@@ -96,6 +96,7 @@ jobs:
 
   # The Revit add-in's worker client (apps/revit_addin: C#, no Revit needed) against the real Python worker,
   # installed the way the trial installs it (Python 3.12). Here on Ubuntu on every push; the Windows leg, where the add-in runs, is in windows.yml.
+  # This Ubuntu leg also compiles the add-in itself and the pane renders tool against Revit's API files (no Revit installed).
   revit_worker_client:
     runs-on: ${{ matrix.os }}
     strategy:
@@ -130,8 +131,8 @@ jobs:
       - name: Restore the pinned test packages (fails if a version differs from the lock files)
         working-directory: apps/revit_addin
         run: dotnet restore --locked-mode
-      # The add-in itself (src/Gordium.Revit.Addin) and the pane renders tool name Revit's types, so the steps above
-      # don't build them: two PRs that each passed could together break the add-in's build (on 2026-11-27 a new
+      # The add-in itself (src/Gordium.Revit.Addin) and the pane renders tool name Revit's types, so the solution's
+      # build and tests (Gordium.Worker.slnx, the steps below) leave them out: two PRs that each passed could together break the add-in's build (on 2026-11-27 a new
       # argument of OpeningOf and a call to it from another PR, CS7036, caught only by a build on the trial laptop).
       # So every push to a PR (and to main) compiles them here, with no Revit installed, against Revit's API files (apps/revit_addin/README.md,
       # "The add-in in Revit"), warnings as errors as everywhere in apps/revit_addin
