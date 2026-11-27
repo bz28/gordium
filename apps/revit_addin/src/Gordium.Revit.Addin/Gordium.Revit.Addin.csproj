@@ -1,14 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The Revit add-in itself: the ribbon buttons and the thin layer over the Revit API. It needs Revit's own
-       RevitAPI.dll and RevitAPIUI.dll, so it builds only on a Windows machine with Revit installed, and it is not
-       in Gordium.Worker.slnx (CI and the Mac build and test everything else). One build per Revit version:
-       net10.0-windows against Revit 2027, net8.0-windows against Revit 2026 (each only where that Revit is
-       installed). docs/revit/windows_trial_runbook.md, days 3 and 4. -->
+       RevitAPI.dll and RevitAPIUI.dll, so an installable build is made only on a Windows machine with Revit
+       installed, and it is not in Gordium.Worker.slnx (CI and the Mac build and test everything else). One build per
+       Revit version: net10.0-windows against Revit 2027, net8.0-windows against Revit 2026 (each only where that
+       Revit is installed). docs/revit/windows_trial_runbook.md, days 3 and 4. CI only compiles it, with no Revit
+       installed: -p:EveryRevit=true and the folders holding each year's API files, RevitApiDir2027 and
+       RevitApiDir2026 (ci.yml, job revit_worker_client; apps/revit_addin/README.md, "The add-in in Revit"). -->
   <PropertyGroup>
     <!-- not Directory.Build.props' net8.0;net10.0: only the builds whose Revit is installed here -->
     <TargetFrameworks></TargetFrameworks>
     <TargetFrameworks Condition="Exists('$(ProgramW6432)\Autodesk\Revit 2027\RevitAPI.dll')">net10.0-windows</TargetFrameworks>
     <TargetFrameworks Condition="Exists('$(ProgramW6432)\Autodesk\Revit 2026\RevitAPI.dll')">$(TargetFrameworks);net8.0-windows</TargetFrameworks>
+    <!-- CI, with no Revit installed: every build, whatever this machine has, each against the API files in its
+         year's folder (RevitDir below), so a change that breaks the add-in's compile fails CI -->
+    <TargetFrameworks Condition="'$(EveryRevit)' == 'true'">net10.0-windows;net8.0-windows</TargetFrameworks>
     <!-- with no Revit installed there is nothing to build: say so plainly (the target below), not as missing types -->
     <TargetFramework Condition="'$(TargetFrameworks)' == ''">net10.0-windows</TargetFramework>
     <RootNamespace>Gordium.Revit.Addin</RootNamespace>
@@ -31,6 +36,9 @@
   </PropertyGroup>
   <PropertyGroup>
     <RevitDir>$(ProgramW6432)\Autodesk\Revit $(RevitVersion)</RevitDir>
+    <!-- a folder given for the year (CI's) is used in place of the Revit install's -->
+    <RevitDir Condition="'$(RevitApiDir2026)' != '' And '$(RevitVersion)' == '2026'">$(RevitApiDir2026)</RevitDir>
+    <RevitDir Condition="'$(RevitApiDir2027)' != '' And '$(RevitVersion)' == '2027'">$(RevitApiDir2027)</RevitDir>
     <DefineConstants>$(DefineConstants);REVIT$(RevitVersion)</DefineConstants>
   </PropertyGroup>
   <!-- a trial build (install_trial_addin.ps1 builds one: -p:GordiumTrial=true) always shows the Trial panel's test
@@ -54,7 +62,12 @@
     <ProjectReference Include="../Gordium.Revit.Reading/Gordium.Revit.Reading.csproj" />
   </ItemGroup>
   <Target Name="NeedsRevit" BeforeTargets="Restore;_CheckForInvalidConfigurationAndPlatform"
-          Condition="!Exists('$(ProgramW6432)\Autodesk\Revit 2027\RevitAPI.dll') And !Exists('$(ProgramW6432)\Autodesk\Revit 2026\RevitAPI.dll')">
+          Condition="'$(EveryRevit)' != 'true' And !Exists('$(ProgramW6432)\Autodesk\Revit 2027\RevitAPI.dll') And !Exists('$(ProgramW6432)\Autodesk\Revit 2026\RevitAPI.dll')">
     <Error Text="No Revit 2026 or 2027 found under $(ProgramW6432)\Autodesk (looked for Revit 2026 and Revit 2027): the Gordium add-in builds only on a Windows machine with Revit installed" />
+  </Target>
+  <!-- each build's API files must be there (a CI folder named wrongly would otherwise fail as missing types) -->
+  <Target Name="NeedsRevitApi" BeforeTargets="ResolveAssemblyReferences"
+          Condition="!Exists('$(RevitDir)\RevitAPI.dll') Or !Exists('$(RevitDir)\RevitAPIUI.dll')">
+    <Error Text="No RevitAPI.dll and RevitAPIUI.dll in $(RevitDir) (the Revit $(RevitVersion) build, $(TargetFramework))" />
   </Target>
 </Project>
