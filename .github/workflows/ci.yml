@@ -130,6 +130,35 @@ jobs:
       - name: Restore the pinned test packages (fails if a version differs from the lock files)
         working-directory: apps/revit_addin
         run: dotnet restore --locked-mode
+      # The add-in itself (src/Gordium.Revit.Addin) and the pane renders tool name Revit's types, so the steps above
+      # don't build them: two PRs that each passed could together break the add-in's build (on 2026-11-27 a new
+      # argument of OpeningOf and a call to it from another PR, CS7036, caught only by a build on the trial laptop).
+      # So every push compiles them here, with no Revit installed, against Revit's API files (apps/revit_addin/README.md,
+      # "The add-in in Revit"), warnings as errors as everywhere in apps/revit_addin
+      - name: Fetch the Revit API files the add-in compiles against (one pinned version per Revit year, locked)
+        working-directory: apps/revit_addin
+        run: |
+          dotnet restore tools/revit_api_files --locked-mode
+          dotnet build tools/revit_api_files --no-restore
+      - name: The Revit add-in compiles for Revit 2027 (.NET 10)
+        working-directory: apps/revit_addin
+        run: >-
+          dotnet build src/Gordium.Revit.Addin --framework net10.0-windows -p:EnableWindowsTargeting=true
+          -p:EveryRevit=true -p:RevitApiDir2027="$PWD/tools/revit_api_files/bin/2027" -p:RestoreLockedMode=true
+      # Revit 2026 (.NET 8) is held off: the add-in doesn't compile for it yet. It reads and draws lots with
+      # PropertyLine.GetBoundary and PropertyLine.Create, which Revit 2026's API doesn't have (5 errors: RevitRead.cs,
+      # SceneDraw.cs, RealSite.cs, ModelBuild.cs). Whether Gordium supports Revit 2026 is Ben's call (2026-11-27); once
+      # the add-in compiles for it, this step runs, unchanged but for its leading '#':
+      # - name: The Revit add-in compiles for Revit 2026 (.NET 8)
+      #   working-directory: apps/revit_addin
+      #   run: >-
+      #     dotnet build src/Gordium.Revit.Addin --framework net8.0-windows -p:EnableWindowsTargeting=true
+      #     -p:EveryRevit=true -p:RevitApiDir2026="$PWD/tools/revit_api_files/bin/2026" -p:RestoreLockedMode=true
+      - name: The pane renders tool compiles (the add-in's own view files, for Revit 2027)
+        working-directory: apps/revit_addin
+        run: >-
+          dotnet build tools/pane_renders -p:EnableWindowsTargeting=true
+          -p:RevitApiDir2027="$PWD/tools/revit_api_files/bin/2027" -p:RestoreLockedMode=true
       - name: The worker client's and the Revit reader's tests on .NET 8 (every conformance scene, read from fake Revit records too; crashes, timeouts, bad answers)
         working-directory: apps/revit_addin
         run: dotnet test --no-restore --framework net8.0

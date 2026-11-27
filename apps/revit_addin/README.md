@@ -804,9 +804,35 @@ CI restores in locked mode.
 ## The add-in in Revit (Windows only)
 
 `src/Gordium.Revit.Addin` is the part that runs inside Revit. It needs Revit's own `RevitAPI.dll` and
-`RevitAPIUI.dll`, so it builds only on a Windows machine with Revit installed, and it is left out of
-`Gordium.Worker.slnx` (which CI and the Mac build and test). It is built once per Revit version installed:
+`RevitAPIUI.dll`, so a build to install is made only on a Windows machine with Revit installed, and it is left out
+of `Gordium.Worker.slnx` (which CI and the Mac build and test). It is built once per Revit version installed:
 `net10.0-windows` against Revit 2027, `net8.0-windows` against Revit 2026.
+
+**CI compiles it on every push** (`.github/workflows/ci.yml`, job `revit_worker_client`, on Ubuntu), with the pane
+renders tool (`tools/pane_renders`, which compiles the add-in's view files), so a change that breaks the add-in's build
+fails CI. Before this, no CI job compiled them: two PRs that each passed could together break the add-in, and on
+2026-11-27 they did (a new required argument of `RevitInterior.OpeningOf` in one PR, a call to it with the old three
+in another: error CS7036, caught only by a build on the trial laptop). CI has no Revit, so it compiles against Revit's
+API files from a folder, one per Revit year: `-p:EveryRevit=true` builds every Revit year whatever is installed, and
+`-p:RevitApiDir2027=<folder>` (and `RevitApiDir2026`) names the folder holding that year's `RevitAPI.dll` and
+`RevitAPIUI.dll` in place of the Revit install's (a folder without both fails the build saying so). The folders come from
+`tools/revit_api_files`, a project CI only builds to fetch them: Nice3point's NuGet packages
+(`Nice3point.Revit.Api.RevitAPI` and `.RevitAPIUI`, github.com/Nice3point/RevitApi), pinned to one version per year
+(2027.4.0, the Revit the trial laptop runs; 2026.4.10) and restored in locked mode. They are Revit's own files, byte for
+byte (checked 2026-11-27: the 2027.4.0 files have the same SHA-256 as the trial laptop's Revit 2027.4 install), not
+stripped-down copies; the packages' MIT licence covers Nice3point's packaging, not Autodesk's files. They sit in the
+packages' compile-only folder, so nothing is copied into a build, and nothing of them is in this repository. To
+compile as CI does on a machine with Revit (from `apps/revit_addin`):
+
+```
+dotnet build src/Gordium.Revit.Addin --framework net10.0-windows -p:EveryRevit=true -p:RevitApiDir2027="C:\Program Files\Autodesk\Revit 2027"
+```
+
+**The Revit 2026 build doesn't compile yet**, so CI compiles only Revit 2027's (its Revit 2026 step is written in
+`ci.yml`, commented out). The add-in reads and draws lots with `PropertyLine.GetBoundary` and `PropertyLine.Create`,
+which are new in Revit 2027's API (5 errors against Revit 2026.4's: `RevitRead.cs`, `SceneDraw.cs`, `RealSite.cs`,
+`ModelBuild.cs`). Whether Gordium supports Revit 2026, and how it then reads a lot drawn as a property line, is open
+(Ben, 2026-11-27).
 
 **The Gordium tab** (`Ribbon.cs`, built from `RibbonPlan` in `Gordium.Revit.Reading`; design pass section 2.2; UI
 polish change 48, Ben 2026-11-23):
@@ -865,5 +891,6 @@ from `certmgr.msc` (Personal, Trusted Publishers and Trusted Root Certification 
 
 **How we know it works:** the trial ran it in Revit 2027.4 on 2026-11-19 (runbook section 5, Q2): it loaded on
 .NET 10.0.15, the box house's 32 rows matched the hand-worked verdicts four times out of four, and closing Revit
-stopped the worker. There are no automated tests of this project (Revit can't run in CI); its logic is kept thin, and
-what can be tested without Revit lives in `Gordium.Worker` and `Gordium.Revit.Reading`.
+stopped the worker. CI compiles this project on every push (above) but can't run it (Revit can't run in CI), so
+there are no automated tests of it; its logic is kept thin, and what can be tested without Revit lives in
+`Gordium.Worker` and `Gordium.Revit.Reading`.

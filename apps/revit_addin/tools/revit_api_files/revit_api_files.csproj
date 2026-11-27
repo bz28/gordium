@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- CI only: building this puts the Revit API files CI compiles the add-in against (CI has no Revit installed) in
+       bin/2027 and bin/2026, one folder per Revit year (ci.yml, job revit_worker_client; apps/revit_addin/README.md,
+       "The add-in in Revit"). They come from Nice3point's NuGet packages, which hold Revit's own RevitAPI.dll and
+       RevitAPIUI.dll (byte for byte the files a Revit install has) in their compile-only folder (ref/): a build
+       compiles against them and never copies them. Pinned to one version per Revit year and restored in locked mode
+       (packages.lock.json beside this file): 2027.4.0 is the Revit the trial laptop runs (2027.4.0.31), 2026.4.10
+       Revit 2026's last. Nothing here is part of the add-in or loaded by Revit. -->
+  <PropertyGroup>
+    <TargetFrameworks>net10.0-windows;net8.0-windows</TargetFrameworks>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <!-- an empty library: nothing of its own to document or produce -->
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-windows'">
+    <RevitVersion>2027</RevitVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net8.0-windows'">
+    <RevitVersion>2026</RevitVersion>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(RevitVersion)' == '2027'">
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="[2027.4.0]" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="[2027.4.0]" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(RevitVersion)' == '2026'">
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="[2026.4.10]" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="[2026.4.10]" />
+  </ItemGroup>
+  <!-- the two files each year's build resolved, into that year's folder: exactly two, or the build fails -->
+  <Target Name="RevitApiFolder" AfterTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <RevitApiFile Include="@(ReferencePath)" Condition="'%(Filename)%(Extension)' == 'RevitAPI.dll' Or '%(Filename)%(Extension)' == 'RevitAPIUI.dll'" />
+    </ItemGroup>
+    <Error Condition="'@(RevitApiFile->Count())' != '2'" Text="Expected RevitAPI.dll and RevitAPIUI.dll for Revit $(RevitVersion), found: @(RevitApiFile)" />
+    <Copy SourceFiles="@(RevitApiFile)" DestinationFolder="$(MSBuildThisFileDirectory)bin/$(RevitVersion)" />
+  </Target>
+</Project>
