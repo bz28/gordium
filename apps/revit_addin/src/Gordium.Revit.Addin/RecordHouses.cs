@@ -135,8 +135,7 @@ public sealed class RecordHousesCommand : IExternalCommand
                 ["revit_layer"] = new JsonArray(model.Interior!.Diagnostics.Select(d => (JsonNode?)d).ToArray()),
             };
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path, recording.ToJsonString(new JsonSerializerOptions { WriteIndented = true, NewLine = "\n" }) + "\n",
-                              new UTF8Encoding(false));
+            File.WriteAllText(path, Trial.RecordingText(recording), new UTF8Encoding(false));
             sw.Restart();
             var problems = JsonNode.Parse(PythonOnce.Run(python, clone,
                 ["-m", "model_measurement.interior.recordings", "check", path], TimeSpan.FromMinutes(2), Trial.PythonEnvironment(clone)))!.AsArray();

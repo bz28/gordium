@@ -153,8 +153,7 @@ public sealed class RecordScenesCommand : IExternalCommand
                 ["steps"] = steps,
             };
             var path = Path.Combine(clone, "test_data", "host_conformance", "recorded", "revit", name + ".json");
-            File.WriteAllText(path, recording.ToJsonString(new JsonSerializerOptions { WriteIndented = true, NewLine = "\n" }) + "\n",
-                              new UTF8Encoding(false));
+            File.WriteAllText(path, Trial.RecordingText(recording), new UTF8Encoding(false));
             sw.Restart();
             var problems = JsonNode.Parse(PythonOnce.Run(Trial.Python(clone), clone,
                 [Path.Combine(tests, "check_recording.py"), path], TimeSpan.FromMinutes(2)))!.AsArray();

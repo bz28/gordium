@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Gordium.Worker;
 
 namespace Gordium.Revit.Addin;
@@ -116,6 +117,17 @@ internal static class Trial
 
     /// <summary>The .NET runtime Revit is running this add-in on.</summary>
     internal static string Runtime() => $"{RuntimeInformation.FrameworkDescription} ({Environment.Version})";
+
+    /// <summary>A recording as it is committed: indented JSON, "\n" line ends on every machine and runtime, and a
+    /// final "\n". .NET 9 and later say so with <c>JsonSerializerOptions.NewLine</c>; .NET 8 (the Revit 2026 build)
+    /// has no such option and writes <c>Environment.NewLine</c>, so its line ends become "\n" (a raw line end is only
+    /// ever between tokens: System.Text.Json escapes every control character inside a string).</summary>
+    internal static string RecordingText(JsonNode recording) =>
+#if NET9_0_OR_GREATER
+        recording.ToJsonString(new JsonSerializerOptions { WriteIndented = true, NewLine = "\n" }) + "\n";
+#else
+        recording.ToJsonString(new JsonSerializerOptions { WriteIndented = true }).Replace(Environment.NewLine, "\n") + "\n";
+#endif
 
     /// <summary>The results log: one JSON line per event, in the user's local app data, so whoever runs the trial
     /// (a person or a script) can read each button's numbers without reading them off the screen.</summary>
