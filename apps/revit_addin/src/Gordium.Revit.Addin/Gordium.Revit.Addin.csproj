@@ -64,7 +64,7 @@
   </ItemGroup>
   <Target Name="NeedsRevit" BeforeTargets="Restore;_CheckForInvalidConfigurationAndPlatform"
           Condition="'$(EveryRevit)' != 'true' And !Exists('$(ProgramW6432)\Autodesk\Revit 2027\RevitAPI.dll') And !Exists('$(ProgramW6432)\Autodesk\Revit 2026\RevitAPI.dll')">
-    <Error Text="No Revit 2026 or 2027 found under $(ProgramW6432)\Autodesk (looked for Revit 2026 and Revit 2027): the Gordium add-in builds only on a Windows machine with Revit installed" />
+    <Error Text="No Revit 2026 or 2027 found under $(ProgramW6432)\Autodesk (looked for Revit 2026 and Revit 2027): a build of the Gordium add-in to install needs a Windows machine with Revit installed (to only compile it with no Revit, as CI does: -p:EveryRevit=true and the RevitApiDir2027 folder, apps/revit_addin/README.md)" />
   </Target>
   <!-- each build's API files must be there (a CI folder named wrongly would otherwise fail as missing types) -->
   <Target Name="NeedsRevitApi" BeforeTargets="ResolveAssemblyReferences"

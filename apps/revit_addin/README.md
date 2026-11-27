@@ -808,7 +808,7 @@ CI restores in locked mode.
 of `Gordium.Worker.slnx` (which CI and the Mac build and test). It is built once per Revit version installed:
 `net10.0-windows` against Revit 2027, `net8.0-windows` against Revit 2026.
 
-**CI compiles it on every push** (`.github/workflows/ci.yml`, job `revit_worker_client`, on Ubuntu), with the pane
+**CI compiles it on every push to a PR** (and to main) (`.github/workflows/ci.yml`, job `revit_worker_client`, on Ubuntu), with the pane
 renders tool (`tools/pane_renders`, which compiles the add-in's view files), so a change that breaks the add-in's build
 fails CI. Before this, no CI job compiled them: two PRs that each passed could together break the add-in, and on
 2026-11-27 they did (a new required argument of `RevitInterior.OpeningOf` in one PR, a call to it with the old three
@@ -820,8 +820,9 @@ API files from a folder, one per Revit year: `-p:EveryRevit=true` builds every R
 (`Nice3point.Revit.Api.RevitAPI` and `.RevitAPIUI`, github.com/Nice3point/RevitApi), pinned to one version per year
 (2027.4.0, the Revit the trial laptop runs; 2026.4.10) and restored in locked mode. They are Revit's own files, byte for
 byte (checked 2026-11-27: the 2027.4.0 files have the same SHA-256 as the trial laptop's Revit 2027.4 install), not
-stripped-down copies; the packages' MIT licence covers Nice3point's packaging, not Autodesk's files. They sit in the
-packages' compile-only folder, so nothing is copied into a build, and nothing of them is in this repository. To
+stripped-down copies; the packages' MIT licence covers Nice3point's packaging, not Autodesk's files. CI copies them
+from the packages into `tools/revit_api_files/bin/<year>` (gitignored); the add-in references them there as it does
+a Revit install's, never copied into its build (`Private="false"`), and nothing of them is in this repository. To
 compile as CI does on a machine with Revit (from `apps/revit_addin`):
 
 ```
@@ -891,6 +892,6 @@ from `certmgr.msc` (Personal, Trusted Publishers and Trusted Root Certification 
 
 **How we know it works:** the trial ran it in Revit 2027.4 on 2026-11-19 (runbook section 5, Q2): it loaded on
 .NET 10.0.15, the box house's 32 rows matched the hand-worked verdicts four times out of four, and closing Revit
-stopped the worker. CI compiles this project on every push (above) but can't run it (Revit can't run in CI), so
+stopped the worker. CI compiles this project on every push to a PR (above) but can't run it (Revit can't run in CI), so
 there are no automated tests of it; its logic is kept thin, and what can be tested without Revit lives in
 `Gordium.Worker` and `Gordium.Revit.Reading`.

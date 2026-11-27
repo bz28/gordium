@@ -2,8 +2,9 @@
   <!-- CI only: building this puts the Revit API files CI compiles the add-in against (CI has no Revit installed) in
        bin/2027 and bin/2026, one folder per Revit year (ci.yml, job revit_worker_client; apps/revit_addin/README.md,
        "The add-in in Revit"). They come from Nice3point's NuGet packages, which hold Revit's own RevitAPI.dll and
-       RevitAPIUI.dll (byte for byte the files a Revit install has) in their compile-only folder (ref/): a build
-       compiles against them and never copies them. Pinned to one version per Revit year and restored in locked mode
+       RevitAPIUI.dll (2027.4.0's are byte for byte the trial laptop's Revit 2027.4 install's, checked 2026-11-27) in
+       their compile-only folder (ref/); the target below copies them out, and the add-in references them there
+       without copying them into its own build. Pinned to one version per Revit year and restored in locked mode
        (packages.lock.json beside this file): 2027.4.0 is the Revit the trial laptop runs (2027.4.0.31), 2026.4.10
        Revit 2026's last. Nothing here is part of the add-in or loaded by Revit. -->
   <PropertyGroup>
