@@ -4,15 +4,16 @@
        installed, and it is not in Gordium.Worker.slnx (CI and the Mac build and test everything else). One build per
        Revit version: net10.0-windows against Revit 2027, net8.0-windows against Revit 2026 (each only where that
        Revit is installed). docs/revit/windows_trial_runbook.md, days 3 and 4. CI only compiles it, with no Revit
-       installed: -p:EveryRevit=true and the folders holding each year's API files, RevitApiDir2027 and
-       RevitApiDir2026 (ci.yml, job revit_worker_client; apps/revit_addin/README.md, "The add-in in Revit"). -->
+       installed: -p:EveryRevit=true and the folder holding a year's API files (RevitApiDir2027, RevitApiDir2026).
+       It compiles the Revit 2027 build only, for now: the Revit 2026 one doesn't compile yet (ci.yml, job
+       revit_worker_client; apps/revit_addin/README.md, "The add-in in Revit"). -->
   <PropertyGroup>
     <!-- not Directory.Build.props' net8.0;net10.0: only the builds whose Revit is installed here -->
     <TargetFrameworks></TargetFrameworks>
     <TargetFrameworks Condition="Exists('$(ProgramW6432)\Autodesk\Revit 2027\RevitAPI.dll')">net10.0-windows</TargetFrameworks>
     <TargetFrameworks Condition="Exists('$(ProgramW6432)\Autodesk\Revit 2026\RevitAPI.dll')">$(TargetFrameworks);net8.0-windows</TargetFrameworks>
     <!-- CI, with no Revit installed: every build, whatever this machine has, each against the API files in its
-         year's folder (RevitDir below), so a change that breaks the add-in's compile fails CI -->
+         year's folder (RevitDir below); CI picks the ones it compiles with dotnet build's framework option -->
     <TargetFrameworks Condition="'$(EveryRevit)' == 'true'">net10.0-windows;net8.0-windows</TargetFrameworks>
     <!-- with no Revit installed there is nothing to build: say so plainly (the target below), not as missing types -->
     <TargetFramework Condition="'$(TargetFrameworks)' == ''">net10.0-windows</TargetFramework>

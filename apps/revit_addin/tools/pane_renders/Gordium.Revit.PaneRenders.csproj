@@ -3,8 +3,9 @@
        results, a fix opened, a result's detail, What changed, error, stale), from the checker's real answers, light and
        dark, 340 px wide at 430 and 900 px: what docs/revit/ui_design_pass.md's images are made with. It compiles the
        add-in's own view files (linked, unchanged), so what it draws is what Revit shows; it is not part of the add-in,
-       is never loaded by Revit, and is not in Gordium.Worker.slnx or CI. It needs Revit 2027 installed only because the
-       view files name Revit's types (never called here).
+       is never loaded by Revit, and is not in Gordium.Worker.slnx. It needs Revit 2027's API files only because the
+       view files name Revit's types (never called here): a Revit 2027 install's, or the folder given as
+       RevitApiDir2027, as CI compiles it (ci.yml, job revit_worker_client; it doesn't run it).
        Run: dotnet run -c Release - - <out dir>    (from this folder) -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
