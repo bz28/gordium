@@ -296,6 +296,7 @@ def _child(folder: str, repo: str, seen: list, on: list) -> bytes:
         raise PublishError(f"no rulebook in {folder}")
     from . import rulebook
     results, asked = {}, {}
+    begun = time.time_ns()
     for book in books:
         rulebook.names_asked = {}
         results[book] = compiled(folder, book)
@@ -305,8 +306,27 @@ def _child(folder: str, repo: str, seen: list, on: list) -> bytes:
     modules = sorted({Path(f).resolve() for m in list(sys.modules.values())
                       if isinstance(f := getattr(m, "__file__", None), str)})
     shared = _shared(folder, opened, modules)
-    return json.dumps({_rel(b, REPO): _certificate(shared, b, r, asked[b]) for b, r in results.items()},
-                      sort_keys=True).encode("utf-8")
+    certificates = {_rel(b, REPO): _certificate(shared, b, r, asked[b]) for b, r in results.items()}
+    # the fingerprints are taken after the compile: a file saved meanwhile would be frozen as checked though the
+    # compile read its older bytes (review round 5 of PR 4). Anything it was worked out from that changed since the
+    # compile began refuses the publish (try again once the edit is saved)
+    changed = _changed_since(begun, [*books, *(REPO / p for p in shared["inputs"]), *(REPO / p for p in shared["validator"]),
+                                     *(REPO / d for d in shared["listed"])])
+    if changed:
+        raise PublishError(f"{_rel(changed, REPO)} changed while {_shown(folder)} was compiled: publish again")
+    return json.dumps(certificates, sort_keys=True).encode("utf-8")
+
+
+def _changed_since(begun_ns: int, paths) -> Path | None:
+    """The first of these files or folders modified at or after `begun_ns` (a folder's time changes when a name is
+    added to it or taken from it), or None."""
+    for p in paths:
+        try:
+            if Path(p).stat().st_mtime_ns >= begun_ns:
+                return Path(p)
+        except FileNotFoundError:
+            continue
+    return None
 
 
 def _python_roots() -> list[Path]:
@@ -422,7 +442,10 @@ def publish(folder: Path) -> dict[Path, list[str]]:
         path.parent.mkdir(parents=True, exist_ok=True)
         temp = path.with_name(f".{path.name}.{os.getpid()}.tmp")      # a dot file: never one of the folder's inputs
         temp.write_bytes(data)
-        os.replace(temp, path)
+        try:
+            _retried(lambda: os.replace(temp, path))    # Windows refuses it while a check reads the old one
+        finally:
+            temp.unlink(missing_ok=True)
         out[book] = []
     return out
 
@@ -585,8 +608,8 @@ def ensure(missing_only: bool = False, repo: Path = REPO) -> list[str]:
         for folder in todo():
             try:
                 notes += [f"{_shown(book)}: {w}" for book, why in publish(folder).items() for w in why]
-            except PublishError as e:
-                notes.append(str(e))
+            except (PublishError, OSError) as e:         # one folder that can't be written never stops the others
+                notes.append(f"{_shown(folder)}: {e}")
     return notes + (_left_stale(repo) if missing_only else [])
 
 
@@ -616,7 +639,20 @@ class _lock:
                 time.sleep(0.2)
 
     def __exit__(self, *exc):
-        LOCK.unlink(missing_ok=True)
+        _retried(lambda: LOCK.unlink(missing_ok=True))  # Windows refuses it while a waiter reads who owns it
+
+
+def _retried(act, seconds: float = 5.0):
+    """act(), again after a PermissionError (Windows: another process has the file open for a moment) until `seconds`
+    have passed; then the last error is raised."""
+    end = time.time() + seconds
+    while True:
+        try:
+            return act()
+        except PermissionError:
+            if time.time() > end:
+                raise
+            time.sleep(0.05)
 
 
 def _alive(pid: int) -> bool:
@@ -625,10 +661,10 @@ def _alive(pid: int) -> bool:
         return True
     if os.name == "nt":
         import ctypes
-        kernel = ctypes.windll.kernel32
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
         handle = kernel.OpenProcess(0x1000, False, pid)        # PROCESS_QUERY_LIMITED_INFORMATION
         if not handle:
-            return False
+            return ctypes.get_last_error() == 5             # ERROR_ACCESS_DENIED: there, and not ours to open
         try:
             code = ctypes.c_ulong()
             return bool(kernel.GetExitCodeProcess(handle, ctypes.byref(code))) and code.value == 259   # STILL_ACTIVE
