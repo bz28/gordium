@@ -227,3 +227,88 @@ def test_every_golden_row_shows_a_limit_its_verdict_agrees_with():
             if (row["status"] == "does_not_comply") != short and (not row.get("reason") or row.get("rule") in nested):
                 wrong.append((case + path, row.get("rule"), row["status"], row["margin"]))
     assert wrong == []
+
+
+# ---- each law's contents, pinned once (goldens.law_listings, 2026-11-28) ----------------------------------------
+
+def _view(*entries):
+    return {"view": {"items": [], "contents": list(entries)}}
+
+
+def test_a_law_entry_equal_to_its_listing_is_pinned_and_any_other_is_kept_whole():
+    """A case's law contents entry is written as a pointer only where it equals its law's listing; one that differs
+    in any value, the zoning entry (each district's own) and an entry no listing names stay whole; `always` (a
+    recorded session's answer) pins whatever it holds."""
+    law = {"key": "new_york/x", "file": "book.pdf", "document": "Book", "chapters": [{"number": "10", "counts": {"flag": 2}}]}
+    listings = {"law_contents/new_york/x/book": law}
+    zoning = {"key": "zoning", "file": "z.pdf", "document": "Z", "chapters": []}
+    other = dict(law, file="other.pdf")
+    got = goldens.pinned(_view(zoning, law, other), listings)["view"]["contents"]
+    assert got == [zoning, {"key": "new_york/x", "file": "book.pdf", "same_as": "law_contents/new_york/x/book"}, other]
+    changed = dict(law, chapters=[{"number": "10", "counts": {"flag": 3}}])
+    assert goldens.pinned(_view(changed), listings)["view"]["contents"] == [changed]
+    assert goldens.pinned(_view(changed), listings, always=True)["view"]["contents"][0]["same_as"]
+    # a list called contents that isn't a view's is left alone
+    assert goldens.pinned({"contents": [law]}, listings) == {"contents": [law]}
+
+
+def test_in_the_goldens_every_case_shows_each_laws_contents_as_its_listing():
+    """Today every case's law contents equal the law's listing (pinned once, in law_contents/), so a PR adding a
+    rule changes that one file, not every case: no case keeps a law's entry whole, and every listing a case points
+    to is a golden file."""
+    manifest, answers = goldens.stored()
+    files = goldens.stored_listings()
+    assert set(files) == set(goldens.law_listings()) and len(files) == 2      # New York's two codes, one book each
+    seen = 0
+
+    def walk(v):
+        nonlocal seen
+        if isinstance(v, dict):
+            if isinstance(v.get("contents"), list) and "items" in v:
+                laws = [e for e in v["contents"] if e.get("key") != "zoning"]
+                assert laws and all(set(e) == {"key", "file", "same_as"} and e["same_as"] in files for e in laws)
+                seen += 1
+            for x in v.values():
+                walk(x)
+        elif isinstance(v, list):
+            for x in v:
+                walk(x)
+    for a in answers.values():
+        walk(a)
+    assert seen >= 220
+
+
+def test_a_changed_law_listing_is_caught_once_and_a_case_whose_entry_differs_is_caught_too(tmp_path):
+    """The listing's golden file is compared whole (a coverage, a count, a rule id that changed is named), and a case
+    whose own entry differs from the listing keeps it whole, so its answer differs from its golden."""
+    folder = tmp_path / "goldens"
+    shutil.copytree(goldens.FOLDER, folder)
+    listings = goldens.law_listings()
+    texts = goldens.run("106_ithaca_rd/model/check", listings)
+    assert goldens.check(texts, folder, only="106_ithaca_rd/model/check", listings=listings) == []
+    assert goldens.check({}, folder, only="law_contents/", listings=listings) == []
+    name = next(n for n in listings if n.endswith("new_york_state_building/gov.ny.building.2025"))
+    moved = json.loads(json.dumps(listings))
+    chapter = next(c for c in moved[name]["chapters"] if c["number"] == "10")
+    chapter["counts"]["flag"] += 1
+    problems = goldens.check({}, folder, only="law_contents/", listings=moved)
+    assert problems[0] == f"{name}: the law's contents differ from its golden listing"
+    assert any("/counts/flag:" in p for p in problems)
+    # the same case worked out against that listing: its entry no longer equals it, so it is kept whole and caught
+    again = goldens.run("106_ithaca_rd/model/check", moved)
+    problems = goldens.check(again, folder, only="106_ithaca_rd/model/check", listings=listings)
+    assert problems and problems[0].startswith("106_ithaca_rd/model/check: differs (parts: view")
+
+
+def test_written_listings_are_one_value_per_line_and_read_back_as_written(tmp_path):
+    entry = {"key": "a/b", "file": "c.pdf", "chapters": [{"number": "1", "counts": {"rules": 1}}]}
+    goldens.write({"x/case": goldens.canonical_text(_view(entry), {"law_contents/a/b/c": entry})}, tmp_path,
+                  listings={"law_contents/a/b/c": entry})
+    text = (tmp_path / "law_contents/a/b/c.json").read_text(encoding="ascii")
+    assert text == goldens.listing_text(entry) and text.count("\n") > 5 and goldens.stored_listings(tmp_path) == {
+        "law_contents/a/b/c": text}
+    manifest, answers = goldens.stored(tmp_path)
+    assert answers["x/case"]["view"]["contents"] == [{"key": "a/b", "file": "c.pdf", "same_as": "law_contents/a/b/c"}]
+    # a listing no law gives any more is taken away when written again
+    goldens.write({}, tmp_path, listings={})
+    assert goldens.stored_listings(tmp_path) == {}

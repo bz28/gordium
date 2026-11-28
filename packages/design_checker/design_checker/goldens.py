@@ -31,7 +31,16 @@ whose sha256 differs is still its golden when every value other than a shape's p
 verdict, status, word, id and number, to PLACES) and each list of plan points (x, y) under one of SHAPE_KEYS is
 the same line as its golden's (same_line: from the same end to the same end, no point of either farther than
 GEOMETRY_TOL from the other, the same length and enclosed area). `--check` says how many answers matched that
-way. Any other difference fails as before."""
+way. Any other difference fails as before.
+
+Each law's contents, pinned once (`law_listings`; 2026-11-28): a check's view carries `contents`, every chapter,
+section and piece of each law's book with Gordium's coverage and the rule ids that check it (ui_data.py, C7). A
+state law's entry is the same in every case (its book and every one of its rules: contents.listing), so it is
+pinned once, in a text file of its own, test_data/goldens/law_contents/<state>/<law>/<document>.json (one line per
+value, so two PRs changing different chapters merge), and a case's answer holds, in its place, {"key", "file",
+"same_as": that file's name} where its entry equals it, else the entry whole. Nothing is lost: the case's answer
+and the file, both compared, are the entry exactly (a case whose entry differs keeps it whole, and differs from
+its golden), and a PR that adds a rule changes the one file, not every case's answer."""
 
 import argparse
 import hashlib
@@ -103,8 +112,67 @@ def canonical(value, scrubs=None):
     raise TypeError(f"not JSON data: {type(value).__name__}")
 
 
-def canonical_text(value) -> str:
-    return json.dumps(canonical(value), sort_keys=True, ensure_ascii=True, separators=(",", ":"), allow_nan=False)
+def canonical_text(value, listings: dict | None = None) -> str:
+    """`value`'s canonical JSON, one line; with `listings` (law_listings), each view's law contents entry that equals
+    its law's listing is written as a pointer to it (pinned)."""
+    data = canonical(value)
+    if listings is not None:
+        data = pinned(data, listings)
+    return json.dumps(data, sort_keys=True, ensure_ascii=True, separators=(",", ":"), allow_nan=False)
+
+
+# ---- each law's contents, pinned once (module note) -----------------------------------------------------------
+
+LISTINGS = "law_contents"
+SAME_AS = "same_as"
+
+
+def listing_name(entry: dict) -> str:
+    """The name of a law's contents listing: law_contents/<law key>/<document stem> (its golden file, less .json)."""
+    return f"{LISTINGS}/{entry['key']}/{str(entry['file']).rsplit('.', 1)[0]}"
+
+
+def law_listings() -> dict[str, dict]:
+    """{listing name: canonical entry} of each document of each state law the plugin's place inherits, as a check's
+    view gives it (ui_data.add: contents.listing over the law's own book, with every rule the check loads). The
+    zoning entry is not here: it is each district's (its rules), and stays in each case's answer."""
+    from design_checker import contents, egress
+    out = {}
+    for law in egress.laws(plugin_place().jurisdiction)["laws"]:
+        rules = law.get("rules") or []
+        for entry in contents.listing(contents.books([law], None, None), [], rules_for=lambda key, rules=rules: rules):
+            out[listing_name(entry)] = canonical(entry)
+    return out
+
+
+def _is_view(d) -> bool:
+    return isinstance(d, dict) and isinstance(d.get("contents"), list) and "items" in d
+
+
+def pinned(value, listings: dict, always: bool = False):
+    """`value` (canonical data) with each view's law contents entry (any key but zoning) that equals its listing
+    replaced by {"key", "file", "same_as": its listing's name}; an entry that differs, or has no listing, is kept
+    whole. `always`: replaced whatever it holds (a recorded session's answer, which shows the law as it was then:
+    replay.py)."""
+    if isinstance(value, list):
+        return [pinned(v, listings, always) for v in value]
+    if not isinstance(value, dict):
+        return value
+    out = {k: pinned(v, listings, always) for k, v in value.items()}
+    if _is_view(value):
+        entries = []
+        for e in value["contents"]:
+            name = listing_name(e) if isinstance(e, dict) and e.get("key") not in (None, "zoning") and "file" in e \
+                else None
+            same = name in listings and (always or e == listings[name])
+            entries.append({"key": e["key"], "file": e["file"], SAME_AS: name} if same else e)
+        out["contents"] = entries
+    return out
+
+
+def listing_text(entry: dict) -> str:
+    """A listing's golden file: canonical JSON, one value per line (a diff, and a merge, by line)."""
+    return json.dumps(entry, sort_keys=True, ensure_ascii=True, indent=1, allow_nan=False) + "\n"
 
 
 def sha(text: str) -> str:
@@ -199,9 +267,11 @@ def cases() -> dict:
 
 # ---- writing and checking -------------------------------------------------------------------------------------
 
-def run(only: str = "") -> dict:
-    """{case name: its canonical answer (text)} for every case whose name starts with `only`. A case that raises
-    is golden too: its error (type and words)."""
+def run(only: str = "", listings: dict | None = None) -> dict:
+    """{case name: its canonical answer (text), each law's contents pinned (law_listings, worked out now unless
+    given)} for every case whose name starts with `only`. A case that raises is golden too: its error (type and
+    words)."""
+    listings = law_listings() if listings is None else listings
     out = {}
     for name, fn in cases().items():
         if not name.startswith(only):
@@ -210,12 +280,22 @@ def run(only: str = "") -> dict:
             value = fn()
         except Exception as e:                    # noqa: BLE001  (an error is an answer: it must stay the same)
             value = {"error": f"{type(e).__name__}: {e}"}
-        out[name] = canonical_text(value)
+        out[name] = canonical_text(value, listings)
     return out
 
 
-def write(texts: dict, folder: Path = FOLDER) -> None:
+def write(texts: dict, folder: Path = FOLDER, listings: dict | None = None) -> None:
+    """The goldens: the manifest, every answer (compressed) and, given `listings`, each law's contents listing in a
+    file of its own (any other file there taken away)."""
     folder.mkdir(parents=True, exist_ok=True)
+    if listings is not None:
+        for old in (folder / LISTINGS).rglob("*.json") if (folder / LISTINGS).is_dir() else []:
+            if old.relative_to(folder).as_posix()[:-len(".json")] not in listings:
+                old.unlink()
+        for name, entry in listings.items():
+            path = folder / f"{name}.json"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(listing_text(entry).encode("ascii"))
     manifest = {"about": "python -m design_checker.goldens: every case's answer, canonical JSON, as sha256",
                 "places": PLACES, "stress_seed": STRESS_SEED, "stress_designs": STRESS_DESIGNS,
                 "cases": {name: fingerprint(t) for name, t in sorted(texts.items())}}
@@ -223,6 +303,13 @@ def write(texts: dict, folder: Path = FOLDER) -> None:
     # one line per case, {"answer", "case"} (keys in order), the answer its canonical text as it is
     lines = "".join('{"answer":%s,"case":%s}\n' % (t, json.dumps(n, ensure_ascii=True)) for n, t in sorted(texts.items()))
     (folder / OUTPUTS).write_bytes(lzma.compress(lines.encode("ascii"), preset=9))
+
+
+def stored_listings(folder: Path = FOLDER) -> dict[str, str]:
+    """{listing name: its golden file's text} of the committed law contents listings."""
+    top = folder / LISTINGS
+    return {p.relative_to(folder).as_posix()[:-len(".json")]: p.read_bytes().decode("ascii")
+            for p in sorted(top.rglob("*.json"))} if top.is_dir() else {}
 
 
 def stored(folder: Path = FOLDER) -> tuple[dict, dict]:
@@ -323,13 +410,25 @@ def _short(v) -> str:
     return t if len(t) <= 100 else t[:97] + "..."
 
 
-def check(texts: dict, folder: Path = FOLDER, only: str = "", shaped: list | None = None) -> list[str]:
+def check(texts: dict, folder: Path = FOLDER, only: str = "", shaped: list | None = None,
+          listings: dict | None = None) -> list[str]:
     """Why the answers don't match the goldens, or [] when every one is the same: a case missing on either side,
     or an answer whose sha256 differs (with the parts and the values that changed), unless it is its golden but for
-    how a shape's points fall (`same_shape`; its name is added to `shaped`, when given)."""
+    how a shape's points fall (`same_shape`; its name is added to `shaped`, when given). Given `listings`, each
+    law's contents listing whose name starts with `only` must be its golden file's text exactly, too."""
+    problems = []
+    if listings is not None:
+        files = {n: t for n, t in stored_listings(folder).items() if n.startswith(only)}
+        mine = {n: e for n, e in listings.items() if n.startswith(only)}
+        problems += [f"{n}: no golden listing (a law or document added: --write)" for n in sorted(set(mine) - set(files))]
+        problems += [f"{n}: a golden listing no law gives now (--write)" for n in sorted(set(files) - set(mine))]
+        for n in sorted(set(mine) & set(files)):
+            if listing_text(mine[n]) != files[n]:
+                problems.append(f"{n}: the law's contents differ from its golden listing")
+                problems += ["    " + d for d in differences(json.loads(files[n]), mine[n])]
     manifest, answers = stored(folder)
     manifest = {n: m for n, m in manifest.items() if n.startswith(only)}
-    problems = [f"{n}: no golden (a new case: --write)" for n in sorted(set(texts) - set(manifest))]
+    problems += [f"{n}: no golden (a new case: --write)" for n in sorted(set(texts) - set(manifest))]
     problems += [f"{n}: in the goldens but not run (a case removed: --write)" for n in sorted(set(manifest) - set(texts))]
     for name in sorted(set(texts) & set(manifest)):
         if sha(texts[name]) == manifest[name]["sha256"]:
@@ -365,13 +464,15 @@ def main(argv: list[str]) -> int:
     if args.write and notes:
         print("✗ not written: a law can't be published (above), so its rows would be written as needs review")
         return 1
-    texts = run(args.only)
+    listings = law_listings()
+    texts = run(args.only, listings)
     if args.write:
-        write(texts)
-        print(f"wrote {len(texts)} golden answers to {FOLDER.relative_to(REPO).as_posix()}/")
+        write(texts, listings=listings)
+        print(f"wrote {len(texts)} golden answers and {len(listings)} law contents listings to "
+              f"{FOLDER.relative_to(REPO).as_posix()}/")
         return 0
     shaped = []
-    problems = check(texts, only=args.only, shaped=shaped)
+    problems = check(texts, only=args.only, shaped=shaped, listings=listings)
     for p in problems:
         print("✗ " + p)
     if shaped:
@@ -379,7 +480,8 @@ def main(argv: list[str]) -> int:
               f"same; each shape within {GEOMETRY_TOL} ft of its golden's: another kind of computer's maths), e.g. "
               f"{shaped[0]}")
     same = "every answer equals its golden" + (f" ({len(shaped)} as shapes, above)" if shaped else "")
-    print(f"{len(texts)} cases: " + (same if not problems else
+    shown = sum(1 for n in listings if n.startswith(args.only))
+    print(f"{len(texts)} cases and {shown} law contents listings: " + (same if not problems else
                                      f"{sum(1 for p in problems if not p.startswith('    '))} differ"))
     return 1 if problems else 0
 
