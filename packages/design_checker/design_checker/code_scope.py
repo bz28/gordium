@@ -93,6 +93,9 @@ FACTS = {
     # the building facts' marks, PR B (docs/decisions/2026-11-28_revit_marks_building_facts.md): a manual fire alarm
     # system activating occupant notification per 907.5, throughout the building (907.2.1 to 907.2.10.1's systems)
     "manual_fire_alarm_system": "yes_no",
+    # the building's standpipe system by its NFPA 14 class (905.3.1: Class III, Class I where its exceptions allow;
+    # 905.4's Class I hose connections; 905.3.7 and 905.4.2 bind any system provided)
+    "standpipe_system": "standpipe",
     # the lot facts a host had but couldn't send (the Revit add-in's Check now anyway: a count under its least), so
     # the decision reads each as stated and unread, never as not stated (review round 5)
     "facts_not_sent": "names",
@@ -100,6 +103,7 @@ FACTS = {
 GROUPS = ("A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "H-1", "H-2", "H-3", "H-4", "H-5", "I-1",
           "I-2", "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U")
 SPRINKLERS = ("none", "nfpa_13", "nfpa_13r", "nfpa_13d")
+STANDPIPES = ("none", "class_i", "class_ii", "class_iii")
 MIXED = "mixed"                     # occupancy_group's value for a building of two or more groups
 
 RCNYS = "2025 Residential Code of New York State"
@@ -192,7 +196,8 @@ MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stor
         "aircraft_related_occupancy": "Gordium: Aircraft-related occupancy",
         "service_corridors": "Gordium: Service corridors", "assembly_spaces": "Gordium: Assembly spaces",
         # the building facts' marks, PR B: Chapter 9's fire alarm system (907.2)
-        "manual_fire_alarm_system": "Gordium: Manual fire alarm system"}
+        "manual_fire_alarm_system": "Gordium: Manual fire alarm system",
+        "standpipe_system": "Gordium: Standpipe system"}
 # Gordium's reading for a house where these aren't stated (strong common practice, shown as a reading to confirm:
 # docs/decisions/2026-11-22_which_ny_code.md decision 2a): none, so the use's own dwelling decides. Each: the fact,
 # what is assumed, and how the architect says otherwise
@@ -324,7 +329,7 @@ def _given(building) -> tuple[dict, list[str]]:
         kind = FACTS.get(k)
         ok = (kind == "count" and type(v) is int and v >= 1) or (kind == "yes_no" and type(v) is bool) or \
              (kind == "groups" and isinstance(v, list) and v and all(g in GROUPS for g in v)) or \
-             (kind == "sprinkler" and v in SPRINKLERS) or \
+             (kind == "sprinkler" and v in SPRINKLERS) or (kind == "standpipe" and v in STANDPIPES) or \
              (kind == "names" and isinstance(v, list) and all(isinstance(x, str) for x in v))
         if kind is None:
             bad.append(f"the building block sends {value_words(k)}, which is no fact Gordium reads (it reads "
@@ -486,6 +491,11 @@ DERIVED = {
     "service_corridors": ("service_corridors", lambda v: v),
     "assembly_spaces": ("assembly_spaces", lambda v: v),
     "manual_fire_alarm_system": ("manual_fire_alarm_system", lambda v: v),
+    # the building facts' marks, PR B: the standpipe system's class (905.3.1, 905.4), each measure from the one fact
+    "standpipe_any_class": ("standpipe_system", lambda system: system != "none"),
+    "standpipe_class_i_connections": ("standpipe_system", lambda system: system in ("class_i", "class_iii")),
+    "standpipe_class_iii": ("standpipe_system", lambda system: system == "class_iii"),
+    "standpipe_class_i": ("standpipe_system", lambda system: system == "class_i"),
 }
 
 

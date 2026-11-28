@@ -227,6 +227,18 @@ public static class BuildingFacts
                             $"leave it blank{Where}.");
             }
         }
+        if (Marks.Text(Get(Marks.StandpipeSystem)) is { } standpipes)
+        {
+            if (StandpipeWords.Table.Of(standpipes) is { } word)
+                b["standpipe_system"] = word;
+            else
+            {
+                b["standpipe_system"] = standpipes;
+                notRead.Add(Marks.StandpipeSystem);
+                missing.Add($"{Marks.StandpipeSystem.Name} is \"{standpipes}\": type one of {StandpipeWords.Table.Listed}, or " +
+                            $"leave it blank{Where}.");
+            }
+        }
         return new BuildingFactsRead(b.Count > 0 ? b : null, missing) { NotRead = notRead };
     }
 }

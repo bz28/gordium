@@ -11242,10 +11242,27 @@ rules:
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_905_3_1_class_iii_by_height
-  kind: flag
+  kind: rule
   topic: means_of_egress
   title: Class III standpipes by height (BCNYS 905.3.1)
   applies_when: not occupancy_group in ["R-3"] and not (occupancy_group in ["R-2"] and townhouse_units and separate_means_of_egress)
+  check: standpipe_class_iii or (standpipe_class_i and (sprinklered_903_3_1_1 or (sprinklered_903_3_1_2 and
+    occupancy_group in ["R-1", "R-2", "R-3", "R-4"]) or occupancy_group in ["B", "E"]))
+  review_when:
+  - when: standpipe_class_i and not (sprinklered_903_3_1_1 or (sprinklered_903_3_1_2 and occupancy_group in
+      ["R-1", "R-2", "R-3", "R-4"]) or occupancy_group in ["B", "E"])
+    reason: 'A Class I system, in a building not stated sprinklered throughout with a 903.3.1.1 system (or a 903.3.1.2
+      one in Group R: exception 1) nor stated Group B or E (exception 2): 905.3.1''s exceptions 3 to 5 allow one in
+      parking garages, in basements sprinklered throughout, and where occupant-use hose lines won''t be used by trained
+      personnel or the fire department, which the model doesn''t show: a person checks.'
+  - when: not standpipe_class_i_connections and not stories_above_grade_plane >= 4
+    reason: 'No Class III or Class I system stated, and the building isn''t stated four or more stories above grade
+      plane: 905.3.1 also asks Class III where the highest story''s floor is more than 30 feet above the lowest level of
+      fire department vehicle access, the lowest story''s more than 30 feet below the highest, or four or more stories
+      are below grade plane (recessed loading docks for four vehicles or less and impractical topography left out in
+      finding the lowest level of access), which the model doesn''t show: a person checks.'
+  for_each: story
+  when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
     page: 279
@@ -11265,21 +11282,199 @@ rules:
       or less. 6.2. Conditions where topography makes access from the fire department vehicle to the building impractical
       or impossible.'
   examples:
-  - given: {}
+  - given:
+      occupancy_group: M
+      standpipe_class_iii: true
+      standpipe_class_i: false
+      standpipe_class_i_connections: true
+      stories_above_grade_plane: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'A Class III standpipe system, as the building states it: what 905.3.1 asks wherever it applies.'
+  - given:
+      occupancy_group: M
+      standpipe_class_iii: false
+      standpipe_class_i: false
+      standpipe_class_i_connections: false
+      standpipe_any_class: false
+      stories_above_grade_plane: 4
+      sprinklered_903_3_1_1: true
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Four stories above grade plane and no standpipe system: 905.3.1 asks Class III, and each exception allows
+      Class I at the least, never none.'
+  - given:
+      occupancy_group: M
+      standpipe_class_iii: false
+      standpipe_class_i: false
+      standpipe_class_i_connections: false
+      standpipe_any_class: true
+      stories_above_grade_plane: 6
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Six stories above grade plane and a Class II system only: no exception allows Class II.'
+  - given:
+      occupancy_group: M
+      standpipe_class_iii: false
+      standpipe_class_i: true
+      standpipe_class_i_connections: true
+      stories_above_grade_plane: 5
+      sprinklered_903_3_1_1: true
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'A Class I system in a building sprinklered throughout per 903.3.1.1: exception 1 allows it.'
+  - given:
+      occupancy_group: B
+      standpipe_class_iii: false
+      standpipe_class_i: true
+      standpipe_class_i_connections: true
+      stories_above_grade_plane: 5
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'A Class I system in Group B: exception 2 allows it.'
+  - given:
+      occupancy_group: B
+      standpipe_class_iii: false
+      standpipe_class_i: true
+      standpipe_class_i_connections: true
+      stories_above_grade_plane: 5
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'A Class I system in Group B: exception 2 allows it, whatever the sprinkler system.'
+  - given:
+      occupancy_group: M
+      standpipe_class_iii: false
+      standpipe_class_i: true
+      standpipe_class_i_connections: true
+      stories_above_grade_plane: 5
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
     expect: needs_review
-    note: 'Class III standpipes throughout a building with four or more stories above or below grade plane, or its highest
-      story''s floor more than 30 feet above the lowest level of fire department vehicle access, or its lowest story''s more
-      than 30 feet below the highest (Class I allowed in a building sprinklered throughout with a 903.3.1.1 or 903.3.1.2 system,
-      in Groups B and E, parking garages, basements sprinklered throughout, or where occupant-use hose lines won''t be used
-      by trained personnel or the fire department; recessed loading docks for four vehicles or less and impractical topography
-      left out in finding the lowest level of access): a person''s check.'
+    note: 'A Class I system: 905.3.1''s exceptions 3 to 5 allow one in parking garages, in basements sprinklered
+      throughout, and where occupant-use hose lines won''t be used by trained personnel or the fire department, which
+      the model doesn''t show: a person checks.'
+  - given:
+      occupancy_group: M
+      standpipe_class_iii: false
+      standpipe_class_i: false
+      standpipe_class_i_connections: false
+      standpipe_any_class: false
+      stories_above_grade_plane: 3
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'No Class III or Class I system stated, and the building isn''t stated four or more stories above grade plane:
+      905.3.1 also asks Class III where the highest story''s floor is more than 30 feet above the lowest level of fire
+      department vehicle access, the lowest story''s more than 30 feet below the highest, or four or more stories are
+      below grade plane, which the model doesn''t show: a person checks.'
+  - given:
+      occupancy_group: M
+      stories_above_grade_plane: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The standpipe system isn''t stated: a person checks.'
   - given:
       occupancy_group: R-3
+      standpipe_class_iii: false
+      standpipe_class_i: false
+      standpipe_class_i_connections: false
+      standpipe_any_class: false
+      stories_above_grade_plane: 4
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: not_applicable
     expect: not_applicable
-    note: 'Set aside by what the building states: not applicable.'
-  notes: '905.3''s exceptions: no standpipe system in Group R-2 townhouses or Group R-3; set aside where the building is stated
-    so, a Group R-2 building''s every unit stated a townhouse unit with a separate means of egress (BCNYS 202 TOWNHOUSE UNIT).
-    Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part e).'
+    note: 'Group R-3: 905.3''s exception 2, no standpipe system required.'
+  - given:
+      occupancy_group: M
+      standpipe_class_iii: true
+      standpipe_class_i: false
+      standpipe_class_i_connections: true
+    parts:
+      story: []
+    rows:
+    - outcome: needs_review
+    expect: needs_review
+    note: 'No story in the model: with none, the rule needs review.'
+  notes: '905.3''s exceptions: no standpipe system in Group R-2 townhouses or Group R-3; set aside where the building is
+    stated so, a Group R-2 building''s every unit stated a townhouse unit with a separate means of egress (BCNYS 202
+    TOWNHOUSE UNIT). Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part e). A rule since 2026-11-28 (the
+    building facts'' marks, PR B) on the stated standpipe system (Revit''s Gordium: Standpipe system): Class III passes;
+    Class I passes where exception 1 (a 903.3.1.1 system, or a 903.3.1.2 one in Group R) or exception 2 (Group B or E,
+    stated as the one group) allows it, else needs review; none or Class II fails at four or more stories stated above
+    grade plane (no exception allows them), else needs review.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_905_3_2_group_a_standpipes
@@ -11455,6 +11650,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Standpipes to vegetative and landscaped roofs (BCNYS 905.3.7)
+  applies_when: standpipe_any_class
   sources:
   - file: gov.ny.building.2025.pdf
     page: 280
@@ -11469,15 +11665,25 @@ rules:
     expect: needs_review
     note: 'A building with a landscaped or vegetative roof and a standpipe system has it extended to that roof, any standpipe
       system provided (901.2): a person''s check.'
-  notes: 'They bind any standpipe system provided, required or not (901.2: a system not required may be installed where it
-    meets this code), so 905.3''s exceptions for Group R-2 townhouses and Group R-3 don''t set them aside (review round 2).
-    Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part e).'
+  - given:
+      standpipe_any_class: false
+    expect: not_applicable
+    note: 'No standpipe system, as the building states it: not applicable.'
+  - given:
+      standpipe_any_class: true
+    expect: needs_review
+    note: 'A Class III system: a person''s check.'
+  notes: 'They bind any standpipe system provided, required or not (901.2: a system not required may be installed where
+    it meets this code), so 905.3''s exceptions for Group R-2 townhouses and Group R-3 don''t set them aside (review
+    round 2). Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part e). Set aside where the building states
+    no standpipe system (Revit''s Gordium: Standpipe system None; the building facts'' marks, PR B, 2026-11-28).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_905_4_class_i_hose_connections
   kind: flag
   topic: means_of_egress
   title: Class I hose connections in exit stairways and passageways (BCNYS 905.4)
+  applies_when: standpipe_class_i_connections
   sources:
   - file: gov.ny.building.2025.pdf
     page: 280
@@ -11517,15 +11723,30 @@ rules:
       at the roof or the highest landing with roof access per 1011.12 where the roof''s slope is under 4 in 12, and more where
       the fire code official asks (a floor''s most remote point over 150 feet from one, 200 feet sprinklered): a person''s
       check.'
-  notes: 'They bind any standpipe system provided, required or not (901.2: a system not required may be installed where it
-    meets this code), so 905.3''s exceptions for Group R-2 townhouses and Group R-3 don''t set them aside (review round 2).
-    Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part e).'
+  - given:
+      standpipe_class_i_connections: false
+    expect: not_applicable
+    note: 'A Class II system only (no Class I hose connections), as the building states it: not applicable.'
+  - given:
+      standpipe_class_i_connections: false
+    expect: not_applicable
+    note: 'No standpipe system, as the building states it: not applicable.'
+  - given:
+      standpipe_class_i_connections: true
+    expect: needs_review
+    note: 'A Class III system: a person''s check.'
+  notes: 'They bind any standpipe system provided, required or not (901.2: a system not required may be installed where
+    it meets this code), so 905.3''s exceptions for Group R-2 townhouses and Group R-3 don''t set them aside (review
+    round 2). Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part e). Set aside where the building states
+    no standpipe system (Revit''s Gordium: Standpipe system None, or Class II alone, which has no Class I hose
+    connections; the building facts'' marks, PR B, 2026-11-28).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_905_4_1_standpipe_protection
   kind: flag
   topic: means_of_egress
   title: Protection of standpipe risers and laterals (BCNYS 905.4.1)
+  applies_when: standpipe_class_i_connections
   sources:
   - file: gov.ny.building.2025.pdf
     page: 280
@@ -11542,15 +11763,30 @@ rules:
     note: 'Where a Class I or Class III standpipe system is installed (Class III through 905.6 and 905.6.1), required or not
       (901.2), its risers and laterals not in an interior exit stairway have the fire resistance the building''s vertical
       enclosures need (laterals left unenclosed in a building sprinklered throughout): a person''s check.'
-  notes: 'They bind any standpipe system provided, required or not (901.2: a system not required may be installed where it
-    meets this code), so 905.3''s exceptions for Group R-2 townhouses and Group R-3 don''t set them aside (review round 2).
-    Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part e).'
+  - given:
+      standpipe_class_i_connections: false
+    expect: not_applicable
+    note: 'A Class II system only (no Class I risers or laterals), as the building states it: not applicable.'
+  - given:
+      standpipe_class_i_connections: false
+    expect: not_applicable
+    note: 'No standpipe system, as the building states it: not applicable.'
+  - given:
+      standpipe_class_i_connections: true
+    expect: needs_review
+    note: 'A Class III system: a person''s check.'
+  notes: 'They bind any standpipe system provided, required or not (901.2: a system not required may be installed where
+    it meets this code), so 905.3''s exceptions for Group R-2 townhouses and Group R-3 don''t set them aside (review
+    round 2). Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part e). Set aside where the building states
+    no standpipe system (Revit''s Gordium: Standpipe system None, or Class II alone, which has no Class I hose
+    connections; the building facts'' marks, PR B, 2026-11-28).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_905_4_2_standpipe_interconnection
   kind: flag
   topic: means_of_egress
   title: Standpipes interconnected (BCNYS 905.4.2)
+  applies_when: standpipe_any_class
   sources:
   - file: gov.ny.building.2025.pdf
     page: 280
@@ -11564,9 +11800,18 @@ rules:
     expect: needs_review
     note: 'Where a building has more than one standpipe, they are interconnected per NFPA 14, any standpipe system provided
       (901.2): a person''s check.'
-  notes: 'They bind any standpipe system provided, required or not (901.2: a system not required may be installed where it
-    meets this code), so 905.3''s exceptions for Group R-2 townhouses and Group R-3 don''t set them aside (review round 2).
-    Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part e).'
+  - given:
+      standpipe_any_class: false
+    expect: not_applicable
+    note: 'No standpipe system, as the building states it: not applicable.'
+  - given:
+      standpipe_any_class: true
+    expect: needs_review
+    note: 'A Class III system: a person''s check.'
+  notes: 'They bind any standpipe system provided, required or not (901.2: a system not required may be installed where
+    it meets this code), so 905.3''s exceptions for Group R-2 townhouses and Group R-3 don''t set them aside (review
+    round 2). Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part e). Set aside where the building states
+    no standpipe system (Revit''s Gordium: Standpipe system None; the building facts'' marks, PR B, 2026-11-28).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_907_1_3_listed_equipment

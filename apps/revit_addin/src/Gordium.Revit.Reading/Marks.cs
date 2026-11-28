@@ -625,6 +625,17 @@ public static class Marks
         "Groups E, H and I's sections ask more (a voice/alarm system, smoke detection) and stay a person's check. A system in only part of the building, or one whose boxes an exception leaves out: leave it blank. " +
         "No: there is none; each of those sections is a person's check (where it applies turns on floors, loads and units the model may not hold). Blank: as for No.");
 
+    /// <summary>The building's standpipe system by its NFPA 14 class (<c>building.standpipe_system</c>, one of
+    /// <see cref="StandpipeWords"/>; the building facts' marks, PR B): 905.3.1's rule, and the flags that bind a system
+    /// provided (905.3.7, 905.4 to 905.4.2).</summary>
+    public static readonly MarkDefinition StandpipeSystem = new(
+        "Gordium: Standpipe system", new("0b8e1e05-9838-44f4-b859-b18e0455e851"), MarkValueKind.Text,
+        MarkBinding.Instance, [ProjectInformation], "building.standpipe_system",
+        "The standpipe system the building is equipped with throughout, by its NFPA 14 class, one of: " + StandpipeWords.Table.Listed + " (Class I: 2 1/2 in hose connections for the fire department; Class II: 1 1/2 in hose stations; Class III: both). " +
+        "BCNYS 905.3.1: Class III throughout where four or more stories are above or below grade plane, or the highest or lowest story is more than 30 ft above or below fire department vehicle access; its exceptions allow Class I (a building sprinklered throughout per 903.3.1.1 or 903.3.1.2, Groups B and E, parking garages, sprinklered basements, hose lines not used by trained personnel or the fire department), never none. " +
+        "Class III passes it; Class I passes where the building is stated sprinklered (NFPA 13, or NFPA 13R in Group R) or stated Group B or E, else a person checks; None or Class II fails with four or more stories above grade plane stated, else a person checks. " +
+        "None also sets aside the sections that bind a system provided (905.3.7, 905.4.2), and None or Class II those for Class I hose connections (905.4, 905.4.1). Standpipes of two classes in one building: leave it blank. Blank: each needs review.");
+
     /// <summary>Whether the building has an atrium (<c>building.building_has_atrium</c>, BCNYS 1017.3.2.3).</summary>
     public static readonly MarkDefinition Atrium = new(
         "Gordium: Atrium", new("8c3211a5-546b-463e-8d8c-b70fd753c1b6"), MarkValueKind.YesNo,
@@ -937,7 +948,7 @@ public static class Marks
         SprinklerSystem, AssemblyFixedSeating, SpecialEgressSpaces, MerchandisePads, EgressBalconyIncrease, R2SleepingUnits,
         EscapeOpenings1031, Atrium, OccupiedOutdoorAreas, OccupantLoadIncreased, OtherLevelsReachCorridors,
         AmbulatoryCareFacility, CorridorsWithinDwellingUnits, EmergencyVoiceAlarm, Mezzanines, LoadsNotByArea, HighRiseBuilding, UndergroundBuilding,
-        StagesOrPlatforms, AircraftRelatedOccupancy, ServiceCorridors, AssemblySpaces, ManualFireAlarmSystem,
+        StagesOrPlatforms, AircraftRelatedOccupancy, ServiceCorridors, AssemblySpaces, ManualFireAlarmSystem, StandpipeSystem,
         DwellingUnits, UnitsInAttachedBuilding, HomeOccupation, RoomsLetForProfit, AccessoryDwellingUnit,
         AduDetached, AdusOnParcel,
         StreamNearLot, StreamDistance, UnrelatedPersons, OwnerOccupied, FunctionalFamilyUnit, GarageCars, PrivateGarages,
@@ -1159,6 +1170,14 @@ public static class SprinklerWords
 {
     public static WordTable Table { get; } = new(
         ("None", "none"), ("NFPA 13", "nfpa_13"), ("NFPA 13R", "nfpa_13r"), ("NFPA 13D", "nfpa_13d"));
+}
+
+/// <summary>The standpipe system's class (<c>Gordium: Standpipe system</c>) to <c>building.standpipe_system</c>
+/// (code_scope.STANDPIPES).</summary>
+public static class StandpipeWords
+{
+    public static WordTable Table { get; } = new(
+        ("None", "none"), ("Class I", "class_i"), ("Class II", "class_ii"), ("Class III", "class_iii"));
 }
 
 /// <summary>Which exit a door is (<c>Gordium: Exit</c>) → <c>doors[].exit_kind</c>, IBC 2009 1016.1's own list (the

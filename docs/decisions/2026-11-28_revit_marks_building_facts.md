@@ -66,5 +66,5 @@ Planned in outline; its own PR settles the details against the law, as Chapter 7
 ## Status
 
 - **PR A**, branch `feat/marks-building-facts-a` (PR #289): built 2026-11-28. Review round 2 found the same false not applicable for a room stated a mall beside `special_egress_spaces` No (fixed: `ROOM_SHOWS`), and the plan's 907.2.1 in two or more groups and 911.1's fail (fixed above). Review round 1 found a stated No beating a room the model states a stage or a hangar (fixed: `code_scope.ROOM_SHOWS`), three tooltips' effects misdescribed (fixed), and three places where PR B's and D's plans as first written could pass falsely: 907.2.5's and 907.2.6's smoke detection and 907.2.3's connections, and 1023.2's floor assemblies (fixed above).
-- **PR B**, branch `feat/marks-building-facts-b` (stacked on A): building.
+- **PR B**, branch `feat/marks-building-facts-b` (stacked on A): built 2026-11-28. `Gordium: Manual fire alarm system` sets aside 907.2.1 (one group), 907.2.2, 907.2.4, 907.2.7.1, 907.2.8.1, 907.2.9.1 and 907.2.10.1's flags on Yes; `Gordium: Standpipe system` makes 905.3.1 a rule and sets aside 905.3.7, 905.4, 905.4.1 and 905.4.2 on None (905.4 and 905.4.1 on Class II too). Walked in `test_ny_building_chapter_9.py` over every group, system and fact.
 - **PR C** and **PR D**: planned; D's closer after Chapter 7 part b2.

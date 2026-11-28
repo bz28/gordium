@@ -50,7 +50,10 @@ DERIVED = ("occupancy_group", "occupancy_group_i4", "other_occupancy_present", "
            "group_r_present", "group_h_present", "group_i1_i2_i3_present", "stories_above_grade_plane",
            "townhouse_units", "nfpa_13r_stated",
            # part e's, read only by 905.3's standpipe flags with townhouse_units
-           "separate_means_of_egress")
+           "separate_means_of_egress",
+           # the building facts' marks, PR B: the standpipe system's class, read only by 905.3.1's rule and 905.3.7's
+           # and 905.4's flags (their own walk is test_ny_building_chapter_9.py's)
+           "standpipe_any_class", "standpipe_class_i_connections", "standpipe_class_iii", "standpipe_class_i")
 
 
 def _given(group, sprinkler, facts):

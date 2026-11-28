@@ -114,6 +114,7 @@ public sealed class MarksTests
             ("Gordium: Assembly spaces", "ed28622b-f010-4974-be91-5fabeaf65a6f", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
             // the building facts' marks, PR B (Chapter 9: 907.2's manual fire alarm system)
             ("Gordium: Manual fire alarm system", "3c5000c1-8c14-497b-bea7-94c8f5397204", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Standpipe system", "0b8e1e05-9838-44f4-b859-b18e0455e851", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
             // the dwelling's own facts the code decision reads (review round 1: an ask named marks Revit didn't have)
             ("Gordium: Dwelling units", "aa32131a-e757-47a3-abf8-9deb81d7a09a", MarkValueKind.Integer, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Units in the attached building", "bccb088a-c087-475f-9ff9-53fd10133d0e", MarkValueKind.Integer, MarkBinding.Instance, ["OST_ProjectInformation"]),

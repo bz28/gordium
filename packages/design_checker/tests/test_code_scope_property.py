@@ -74,6 +74,7 @@ BUILDING = {
     "aircraft_related_occupancy": (None, True, False, "no"),
     "service_corridors": (None, True, False, "no"),
     "manual_fire_alarm_system": (None, True, False, "no"),            # the building facts' marks, PR B
+    "standpipe_system": (None, "none", "class_iii", "Class III"),
     "facts_not_sent": (None, [], ["dwelling_units"], ["sprinkler_system"], "use"),
 }
 DOMAIN = {**VALUES, **BUILDING}
@@ -95,7 +96,7 @@ BASE = {"use": "one_family_detached", "dwelling_units": 1, "attached_units_in_bu
         "mezzanines": None, "loads_not_by_area": None,
         "high_rise_building": None, "underground_building": None, "stages_or_platforms": None,
         "aircraft_related_occupancy": None, "service_corridors": None, "manual_fire_alarm_system": None,
-        "facts_not_sent": None}
+        "standpipe_system": None, "facts_not_sent": None}
 
 
 def count(v, least=0):
@@ -126,6 +127,7 @@ def law(f):
               f["occupancy_groups"] is None or (isinstance(f["occupancy_groups"], list) and f["occupancy_groups"]
                                                 and set(f["occupancy_groups"]) <= GROUPS),
               f["sprinkler_system"] in (None, *code_scope.SPRINKLERS),
+              f["standpipe_system"] in (None, *code_scope.STANDPIPES),
               f["facts_not_sent"] is None or (isinstance(f["facts_not_sent"], list)
                                               and all(isinstance(x, str) for x in f["facts_not_sent"]))]
     if not all(kinds):

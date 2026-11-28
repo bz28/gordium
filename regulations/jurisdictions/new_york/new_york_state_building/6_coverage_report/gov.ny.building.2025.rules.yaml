@@ -1559,7 +1559,7 @@ pieces:
     rules:
     - general.bc_905_3_standpipes_required
   905.3.1:
-    label: flag
+    label: rule
     heading: Required installations › Height
     rules:
     - general.bc_905_3_1_class_iii_by_height

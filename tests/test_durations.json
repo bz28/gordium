@@ -1059,6 +1059,7 @@
 "packages/rule_format/tests/test_ny_building_chapter_4.py::test_no_rule_passes_short_of_part_fs_limits_where_they_may_apply[1]": 18.0,
 "packages/rule_format/tests/test_ny_building_chapter_4.py::test_no_story_passes_short_of_403_5_2_or_405_7_1_where_they_may_apply[0]": 12.0,
 "packages/rule_format/tests/test_ny_building_chapter_4.py::test_no_story_passes_short_of_403_5_2_or_405_7_1_where_they_may_apply[1]": 12.0,
+"packages/rule_format/tests/test_ny_building_chapter_9.py::test_905_3_1_gives_the_laws_answer_for_every_building": 12.2,
 "packages/rule_format/tests/test_ny_building_chapter_9.py::test_no_rule_passes_on_a_13r_system_outside_group_r": 5.4,
 "packages/rule_format/tests/test_ny_building_door_walk.py::test_no_door_height_passes_short_of_the_law_or_fails_within_it": 2.3,
 "packages/rule_format/tests/test_ny_building_door_walk.py::test_no_door_width_passes_short_of_the_law_or_fails_within_it[A-1]": 8.9,

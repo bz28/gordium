@@ -494,6 +494,25 @@ def test_the_manual_fire_alarm_mark_stated_on_the_apartment(no_mall, laws):
     assert moved[False] == {}
 
 
+def test_the_standpipe_mark_stated_on_the_apartment(no_mall, laws):
+    """The building facts' marks, PR B: Gordium: Standpipe system on the apartment (Group R-2, stories above grade plane
+    not stated). None sets aside the four flags that bind a system provided (905.3.7, 905.4, 905.4.1, 905.4.2), Class
+    II the two for Class I hose connections; 905.3.1 stays needs review while the units aren't stated townhouse units
+    or not (905.3's exception 1), and with them stated not townhouse units, Class III passes it."""
+    def moved(**facts):
+        interior = build.interior_of()
+        interior["building"] = {**interior["building"], **NO_MALL, **facts}
+        now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+        return {k: (no_mall["results"][k], now[k]) for k in no_mall["results"] if no_mall["results"][k] != now[k]}
+    aside = ("general.bc_905_3_7_roof_garden_standpipes", "general.bc_905_4_class_i_hose_connections",
+             "general.bc_905_4_1_standpipe_protection", "general.bc_905_4_2_standpipe_interconnection")
+    assert moved(standpipe_system="none") == {k: ("needs_review", "not_applicable") for k in aside}
+    assert moved(standpipe_system="class_ii") == {k: ("needs_review", "not_applicable") for k in aside[1:3]}
+    assert moved(standpipe_system="class_i") == moved(standpipe_system="class_iii") == {}
+    stated = moved(standpipe_system="class_iii", townhouse_units=False)
+    assert stated.get("general.bc_905_3_1_class_iii_by_height") == ("needs_review", "pass")
+
+
 # ---- the corridor's facts and asks (2026-11-26: the egress UI audit's finding 5) ----------------------------------------
 
 RATING_R = "general.bc_table_1020_2_r"

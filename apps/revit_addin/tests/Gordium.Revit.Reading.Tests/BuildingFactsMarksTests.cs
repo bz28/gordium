@@ -53,6 +53,33 @@ public sealed class BuildingFactsMarksTests
     }
 
     [Fact]
+    public void The_standpipe_mark_sends_its_class_word_only_when_one_is_set()
+    {
+        var m = Marks.StandpipeSystem;
+        Assert.Contains(m, Marks.All);
+        Assert.Equal((MarkValueKind.Text, MarkBinding.Instance, "building.standpipe_system"), (m.Kind, m.Binding, m.Feeds));
+        foreach (var (typed, word) in new[] { ("None", "none"), ("Class I", "class_i"), ("Class II", "class_ii"), ("Class III", "class_iii") })
+            Assert.Equal("{\"standpipe_system\":\"" + word + "\"}",
+                         BuildingFacts.Read(Model(new() { [m.Guid] = new(true, Text: typed) })).Building!.ToJsonString());
+        foreach (var blank in new MarkValue?[] { null, new(false) })
+        {
+            var marks = new Dictionary<Guid, MarkValue>();
+            if (blank is { } b)
+                marks[m.Guid] = b;
+            Assert.Null(BuildingFacts.Read(Model(marks)).Building);            // blank: not stated, never None
+        }
+        var held = BuildingFacts.Read(Model(new() { [m.Guid] = new(true, Text: "Class 3") }));
+        Assert.Equal([m], held.NotRead);                                       // a word not listed: asked again
+        Assert.Equal("{\"standpipe_system\":\"Class 3\"}", held.Building!.ToJsonString());
+        var field = SetupScreen.Build(Model([]), [], null, null).Fields.Single(f => f.Mark == m);
+        Assert.Equal(SetupFacts.CodeGroup, field.Group);
+        var card = new CauseCard("field:building.standpipe_system", CauseKind.Mark, "Set", [], ["r"], null, "review") { Fields = ["building.standpipe_system"] };
+        Assert.Equal([m], CauseCards.MarksOf(card));
+        foreach (var each in new[] { "905.3.1", "905.3.7", "905.4", "905.4.1", "905.4.2", "never none", "Blank: each needs review." })
+            Assert.Contains(each, m.Description, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_manual_fire_alarm_mark_names_what_yes_sets_aside_and_what_it_doesnt()
     {
         var words = Marks.ManualFireAlarmSystem.Description;

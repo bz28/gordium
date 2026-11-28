@@ -136,7 +136,8 @@ def test_every_chapter_9_flag_is_a_persons_check_never_a_pass(labels, book, ctx)
           "assembly_spaces", "assembly_fixed_seating",       # the merge of 9h: 903.2.1.5.1 with 1030.1.1.1
           "special_egress_spaces", "underground_building", "aircraft_related_occupancy",
           "high_rise_building",                  # the merge of Chapter 4: 905.3.3 to 905.3.5, 1023.12, 909.20
-          "manual_fire_alarm_system"}            # the building facts' marks, PR B: 907.2's manual systems
+          "manual_fire_alarm_system",            # the building facts' marks, PR B: 907.2's manual systems
+          "standpipe_any_class", "standpipe_class_i_connections"}   # and 905's standpipes
     for pid, v in labels.items():
         if v["label"] != "flag":
             continue
@@ -638,14 +639,15 @@ def test_part_es_standpipe_flags_follow_905_3s_exceptions(book, ctx):
     assert len(standpipes) == 5
     for r in standpipes:
         def got(b):
-            return outcome(r, code_scope.building_measures(b), allowed)
+            return _answer(r, b, allowed)          # 905.3.1 is a rule read on each story since PR B of the marks
         assert got({"occupancy_groups": ["R-3"]}) == "not_applicable", r["id"]
         assert got({"occupancy_groups": ["R-2"], "townhouse_units": True, "separate_means_of_egress": True}) == \
             "not_applicable", r["id"]
         for b in ({"occupancy_groups": ["R-2"]}, {"occupancy_groups": ["R-2"], "townhouse_units": False},
                   {"occupancy_groups": ["B"]}, {}):
             assert got(b) == "needs_review", (r["id"], b)
-    assert "four or more stories" in _shown_note(_rule(book, "general.bc_905_3_1_class_iii_by_height"))
+    assert any("four or more stories" in w["reason"]
+               for w in _rule(book, "general.bc_905_3_1_class_iii_by_height")["review_when"])
     for r in book:
         if r["id"].startswith(("general.bc_909_", "general.bc_911_")):
             # shown for every building: 909.20 is reached by 1023.12 and by 1023.3.1's and 909.6.3's pressurized
@@ -689,13 +691,14 @@ def test_part_es_review_round_1(book, ctx):
     for r in book:
         if r["id"].startswith("general.bc_905_") and r["id"] not in ANY_STANDPIPE | {"general.bc_905_3_2_group_a_standpipes"}:
             def got(b):
-                return outcome(r, code_scope.building_measures(b), allowed)
+                return _answer(r, b, allowed)      # 905.3.1 is read on each story since PR B of the marks
             assert got({"occupancy_groups": ["R-2"], "townhouse_units": True, "separate_means_of_egress": True}) == \
                 "not_applicable", r["id"]
             for b in ({"occupancy_groups": ["R-2"], "townhouse_units": True, "separate_means_of_egress": False},
                       {"occupancy_groups": ["R-2"], "townhouse_units": True}):
                 assert got(b) == "needs_review", (r["id"], b)
-    n = _shown_note(_rule(book, "general.bc_905_3_1_class_iii_by_height"))
+    # 905.3.1 a rule since PR B of the marks: what the architect reads is its reasons
+    n = " ".join(w["reason"] for w in _rule(book, "general.bc_905_3_1_class_iii_by_height")["review_when"])
     assert "trained personnel or the fire department" in n and "lowest level of fire department vehicle access" in n
     assert "the highest" in n and "finding the lowest level of access" in n
     n = _shown_note(_rule(book, "general.bc_905_3_3_mall_standpipes"))
@@ -787,14 +790,18 @@ def test_part_es_review_round_2(book, ctx):
     allowed = ctx.allowed()
     for rid in ANY_STANDPIPE:
         r = _rule(book, rid)
-        assert "applies_when" not in r and "901.2" in _shown_note(r), rid
+        # set aside only by a stated system that has none of what each binds (PR B of the marks), never by a group
+        assert formula.names(r.get("applies_when") or "true") <= {"standpipe_any_class",
+                                                                  "standpipe_class_i_connections", "true"}, rid
+        assert "901.2" in _shown_note(r), rid
         for b in ({"occupancy_groups": ["R-3"]}, {"occupancy_groups": ["R-2"], "townhouse_units": True,
                                                   "separate_means_of_egress": True}, {}):
             assert outcome(r, code_scope.building_measures(b), allowed) == "needs_review", (rid, b)
     n = _shown_note(_rule(book, "general.bc_909_20_6_1_ventilation_systems"))
     assert "connected to the enclosure directly or by ductwork enclosed by 2-hour" in n
     assert "its intake or exhaust directly from and to the outside" in n and "other mechanical equipment included" in n
-    assert "sprinklered throughout with a 903.3.1.1" in _shown_note(_rule(book, "general.bc_905_3_1_class_iii_by_height"))
+    assert "sprinklered throughout with a 903.3.1.1" in " ".join(
+        w["reason"] for w in _rule(book, "general.bc_905_3_1_class_iii_by_height")["review_when"])
 
 
 def test_the_townhouse_unit_is_quoted_as_the_book_prints_it():
@@ -979,4 +986,102 @@ def test_the_sections_a_manual_system_alone_doesnt_meet_stay_a_persons_check(boo
         assert "manual_fire_alarm_system" not in json.dumps(rule), rid
         b = code_scope.building_measures({"occupancy_groups": [group], "manual_fire_alarm_system": True})
         assert outcome(rule, b, allowed) == "needs_review", rid
+
+
+STANDPIPES = [None, "none", "class_i", "class_ii", "class_iii"]
+
+
+def _class_iii_law(groups, standpipe, system, stories, townhouse):
+    """905.3.1's answer from the law alone: Class III throughout where four or more stories are above or below grade
+    plane, or the highest or lowest story is more than 30 ft above or below fire department vehicle access (neither
+    height in the model); exception 1 allows Class I with a 903.3.1.1 system, or a 903.3.1.2 one (Group R only, four
+    stories or fewer), exception 2 in Groups B and E, exceptions 3 to 5 where the model can't tell; none allows no
+    system or Class II. 905.3's exceptions: none in Group R-3, nor in Group R-2 townhouses (each unit a townhouse unit,
+    which has its own means of egress)."""
+    one = groups[0] if groups is not None and len(set(groups)) == 1 else None
+    if one == "R-3" or (one == "R-2" and townhouse is True):
+        return {"not_applicable"}
+    if groups is None or (one == "R-2" and townhouse is None):
+        # the groups not stated may be R-3's, or R-2 townhouses not ruled out: whether 905.3.1 applies isn't known, so
+        # never a fail; a system that meets it wherever it applies may pass
+        met = _class_iii_law(groups or ["M"], standpipe, system, stories, False) == {"pass"}
+        return {"pass", "needs_review"} if met else {"needs_review"}
+    if standpipe is None:
+        return {"needs_review"}
+    if standpipe == "class_iii":
+        return {"pass"}
+    if standpipe == "class_i":
+        all_r = groups is not None and all(g.startswith("R-") for g in groups)
+        thirteen_r = system == "nfpa_13r" and all_r and one is not None and not (stories is not None and stories > 4)
+        if system == "nfpa_13" or thirteen_r or one in ("B", "E"):
+            return {"pass"}
+        return {"needs_review"}
+    if stories is not None and stories >= 4:
+        return {"fail"}
+    return {"needs_review"}
+
+
+def _standpipe_cases():
+    for groups in [None] + [[g] for g in GROUPS] + MIXED:
+        for standpipe, system, stories, townhouse in itertools.product(STANDPIPES, SPRINKLERS, (UNSTATED, 3, 4, 6),
+                                                                       (UNSTATED, False, True)):
+            yield groups, standpipe, system, stories, townhouse
+
+
+def _standpipe_building(groups, standpipe, system, stories, townhouse):
+    b = {"occupancy_groups": groups, "standpipe_system": standpipe, "sprinkler_system": system,
+         "stories_above_grade_plane": stories, "townhouse_units": townhouse,
+         "separate_means_of_egress": True if townhouse else None}
+    return {k: v for k, v in b.items() if v is not None}
+
+
+def test_905_3_1_gives_the_laws_answer_for_every_building(book, ctx):
+    """The building facts' marks, PR B: 905.3.1 a rule on the stated standpipe class, walked over every group alone
+    and twelve buildings of two or more, every standpipe and sprinkler system stated or not, the stories and townhouse
+    units: never a pass the law doesn't give, never a fail it doesn't."""
+    rule, allowed, wrong = _rule(book, "general.bc_905_3_1_class_iii_by_height"), ctx.allowed(), []
+    for case in _standpipe_cases():
+        got = _answer(rule, _standpipe_building(*case), allowed)
+        if got not in _class_iii_law(*case):
+            wrong.append((case, got))
+    assert not wrong, wrong[:5]
+
+
+def test_the_905_3_1_oracle_catches_a_rule_changed(book, ctx):
+    # the walk's own check: Class II let pass, or 13R counted outside Group R, disagrees with the oracle
+    allowed = ctx.allowed()
+    rule = _rule(book, "general.bc_905_3_1_class_iii_by_height")
+    loose = dict(rule, check="standpipe_any_class")
+    assert _answer(loose, _standpipe_building(["M"], "class_ii", None, 6, None), allowed) not in \
+        _class_iii_law(["M"], "class_ii", None, 6, None)
+    thirteen_r = dict(rule, check="standpipe_class_iii or (standpipe_class_i and (sprinklered_903_3_1_1 or "
+                                  "sprinklered_903_3_1_2))", review_when=[])
+    assert _answer(thirteen_r, _standpipe_building(["M"], "class_i", "nfpa_13r", 3, None), allowed) not in \
+        _class_iii_law(["M"], "class_i", "nfpa_13r", 3, None)
+
+
+def test_the_flags_that_bind_a_standpipe_any_class_are_set_aside_only_by_a_stated_none(book, ctx):
+    """905.3.7 and 905.4.2 bind any standpipe system provided, 905.4 and 905.4.1 its Class I hose connections (Class I
+    or Class III): set aside only where the building states None (or, for 905.4 and 905.4.1, Class II alone); blank
+    leaves each a person's check."""
+    allowed = ctx.allowed()
+    want = {"general.bc_905_3_7_roof_garden_standpipes": {"none"}, "general.bc_905_4_2_standpipe_interconnection": {"none"},
+            "general.bc_905_4_class_i_hose_connections": {"none", "class_ii"},
+            "general.bc_905_4_1_standpipe_protection": {"none", "class_ii"}}
+    for rid, aside in want.items():
+        rule = _rule(book, rid)
+        for standpipe in STANDPIPES:
+            for groups in (None, ["R-3"], ["B"], ["A-2", "B"]):
+                b = {k: v for k, v in (("occupancy_groups", groups), ("standpipe_system", standpipe)) if v is not None}
+                got = outcome(rule, code_scope.building_measures(b), allowed)
+                assert got == ("not_applicable" if standpipe in aside else "needs_review"), (rid, standpipe, groups, got)
+    # 905.3.6's marinas are the Fire Code's own requirement, whatever system is stated
+    marina = _rule(book, "general.bc_905_3_6_marina_standpipes")
+    assert "standpipe" not in json.dumps(marina.get("applies_when", ""))
+
+
+def test_a_standpipe_word_gordium_cant_read_is_never_none():
+    measures = code_scope.building_measures({"standpipe_system": "class 3"})
+    assert not any(k.startswith("standpipe_") for k in measures)
+    assert code_scope.STANDPIPES == ("none", "class_i", "class_ii", "class_iii")
 

@@ -22,13 +22,15 @@ PR_A = {"stages_or_platforms": "Gordium: Stages or platforms",
 
 
 # PR B's: a new fact, read by 907.2's manual fire alarm flags
-PR_B = {"manual_fire_alarm_system": "Gordium: Manual fire alarm system"}
+PR_B = {"manual_fire_alarm_system": "Gordium: Manual fire alarm system", "standpipe_system": "Gordium: Standpipe system"}
 
 
 @pytest.mark.parametrize("key", sorted(PR_B))
 def test_pr_bs_marks_feed_their_facts_and_quote_only_the_law(key):
-    assert code_scope.FACTS[key] == "yes_no" and code_scope.MARK[key] == PR_B[key]
-    assert code_scope.field_of(key) == f"building.{key}"
+    assert code_scope.FACTS[key] in ("yes_no", "standpipe") and code_scope.MARK[key] == PR_B[key]
+    # each measure worked out from the fact is answered by the fact's field (the standpipe class feeds four)
+    measures = [m for m, (fact, _) in code_scope.DERIVED.items() if fact == key]
+    assert measures and all(code_scope.field_of(m) == f"building.{key}" for m in measures), key
     law = _law_words()
     for q in re.findall(r'"([^"]+)"', _description(PR_B[key])):
         assert _plain(q) in law, (PR_B[key], q)
