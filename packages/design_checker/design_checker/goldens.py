@@ -164,10 +164,15 @@ def pinned(value, listings: dict, always: bool = False):
         for e in value["contents"]:
             name = listing_name(e) if isinstance(e, dict) and e.get("key") not in (None, "zoning") and "file" in e \
                 else None
-            same = name in listings and (always or e == listings[name])
+            same = name in listings and (always or _written(e) == _written(listings[name]))
             entries.append({"key": e["key"], "file": e["file"], SAME_AS: name} if same else e)
         out["contents"] = entries
     return out
+
+
+def _written(value) -> str:
+    """A value as JSON text: two values are the same listing only if written the same (True is not 1, 3.0 not 3)."""
+    return json.dumps(value, sort_keys=True, ensure_ascii=True, allow_nan=False)
 
 
 def listing_text(entry: dict) -> str:
@@ -312,11 +317,31 @@ def stored_listings(folder: Path = FOLDER) -> dict[str, str]:
             for p in sorted(top.rglob("*.json"))} if top.is_dir() else {}
 
 
-def stored(folder: Path = FOLDER) -> tuple[dict, dict]:
-    """(the manifest's cases, {case name: its stored answer}) of the committed goldens."""
+def stored(folder: Path = FOLDER, expand: bool = True) -> tuple[dict, dict]:
+    """(the manifest's cases, {case name: its stored answer}) of the committed goldens: each answer whole, every law
+    contents pointer replaced by its listing (`expanded`: what the checker answered, for a test reading the answers),
+    or with `expand=False` as stored (what the manifest's sha256 is of, for comparing with answers worked out now)."""
     manifest = json.loads((folder / MANIFEST).read_text(encoding="utf-8"))["cases"]
     rows = _jsonl_rows(lzma.decompress((folder / OUTPUTS).read_bytes()))     # (rulebook.read_jsonl's reader)
-    return manifest, {row["case"]: row["answer"] for row in rows}
+    answers = {row["case"]: row["answer"] for row in rows}
+    if expand:
+        files = {n: json.loads(t) for n, t in stored_listings(folder).items()}
+        answers = {n: expanded(a, files) for n, a in answers.items()}
+    return manifest, answers
+
+
+def expanded(value, listings: dict):
+    """`value` with each law contents pointer ({"key", "file", "same_as"}) replaced by the listing it names (a
+    pointer to no listing raises: a golden that can't be read whole is never read in part)."""
+    if isinstance(value, list):
+        return [expanded(v, listings) for v in value]
+    if not isinstance(value, dict):
+        return value
+    out = {k: expanded(v, listings) for k, v in value.items()}
+    if _is_view(value):
+        out["contents"] = [json.loads(json.dumps(listings[e[SAME_AS]])) if isinstance(e, dict) and SAME_AS in e
+                           else e for e in value["contents"]]
+    return out
 
 
 # the answer's keys whose lists of (x, y) are shapes (lines and outlines in plan): only these may match as shapes
@@ -414,19 +439,19 @@ def check(texts: dict, folder: Path = FOLDER, only: str = "", shaped: list | Non
           listings: dict | None = None) -> list[str]:
     """Why the answers don't match the goldens, or [] when every one is the same: a case missing on either side,
     or an answer whose sha256 differs (with the parts and the values that changed), unless it is its golden but for
-    how a shape's points fall (`same_shape`; its name is added to `shaped`, when given). Given `listings`, each
-    law's contents listing whose name starts with `only` must be its golden file's text exactly, too."""
+    how a shape's points fall (`same_shape`; its name is added to `shaped`, when given). Given `listings`, every
+    law's contents listing must be its golden file's text exactly, too, whatever `only` names (the cases it names
+    point to them)."""
     problems = []
     if listings is not None:
-        files = {n: t for n, t in stored_listings(folder).items() if n.startswith(only)}
-        mine = {n: e for n, e in listings.items() if n.startswith(only)}
+        files, mine = stored_listings(folder), listings
         problems += [f"{n}: no golden listing (a law or document added: --write)" for n in sorted(set(mine) - set(files))]
         problems += [f"{n}: a golden listing no law gives now (--write)" for n in sorted(set(files) - set(mine))]
         for n in sorted(set(mine) & set(files)):
             if listing_text(mine[n]) != files[n]:
                 problems.append(f"{n}: the law's contents differ from its golden listing")
                 problems += ["    " + d for d in differences(json.loads(files[n]), mine[n])]
-    manifest, answers = stored(folder)
+    manifest, answers = stored(folder, expand=False)
     manifest = {n: m for n, m in manifest.items() if n.startswith(only)}
     problems += [f"{n}: no golden (a new case: --write)" for n in sorted(set(texts) - set(manifest))]
     problems += [f"{n}: in the goldens but not run (a case removed: --write)" for n in sorted(set(manifest) - set(texts))]
@@ -480,7 +505,7 @@ def main(argv: list[str]) -> int:
               f"same; each shape within {GEOMETRY_TOL} ft of its golden's: another kind of computer's maths), e.g. "
               f"{shaped[0]}")
     same = "every answer equals its golden" + (f" ({len(shaped)} as shapes, above)" if shaped else "")
-    shown = sum(1 for n in listings if n.startswith(args.only))
+    shown = len(listings)
     print(f"{len(texts)} cases and {shown} law contents listings: " + (same if not problems else
                                      f"{sum(1 for p in problems if not p.startswith('    '))} differ"))
     return 1 if problems else 0

@@ -654,6 +654,9 @@ def test_each_law_prints_its_own_rulebooks_sha256_and_the_goldens_print_the_reco
         assert law["rulebook_sha256"] == hashlib.sha256(book.read_bytes()).hexdigest() == \
             hashlib.sha256((REPO / law["rulebook"]).read_bytes()).hexdigest()
     recorded = json.loads((goldens.GOLDENS / "1_ranch_compliant" / "manifest.json").read_text(encoding="utf-8"))
-    assert recorded["rulebook_sha256"] == {law["key"]: law["rulebook_sha256"] for law in g["laws"]}
+    # recorded for every law, as a sha256 (review round 1: never that it is today's, or every rule added would make
+    # this fail until the sheets were written again, the very churn the record removes)
+    assert set(recorded["rulebook_sha256"]) == {law["key"] for law in g["laws"]}
+    assert all(len(v) == 64 and set(v) <= set("0123456789abcdef") for v in recorded["rulebook_sha256"].values())
     other = dict(recorded, rulebook_sha256={k: "0" * 64 for k in recorded["rulebook_sha256"]})
     assert {law["rulebook_sha256"] for law in goldens.gathered("1_ranch_compliant", other)["laws"]} == {"0" * 64}
