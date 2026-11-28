@@ -534,7 +534,7 @@ public static class Marks
         "Gordium: Emergency voice/alarm system", new("f4184d32-275e-4423-90c6-66a2e4d247ee"), MarkValueKind.YesNo,
         MarkBinding.Instance, [ProjectInformation], "building.emergency_voice_alarm_system",
         "Yes only when the building is equipped throughout with an emergency voice/alarm communication system in accordance with BCNYS Section 907.5.2.2. A system in only part of the building: No. " +
-        "With an automatic sprinkler system throughout too (NFPA 13; NFPA 13R in Group R only, elsewhere a person checks), BCNYS 1005.3.1 and 1005.3.2 exception 1 lower the egress capacity factors (other than Groups H and I-2): 0.15 in per occupant for corridors and other components, 0.2 in for stairways. " +
+        "With an automatic sprinkler system throughout too (NFPA 13; NFPA 13R only where it counts as a 903.3.1.2 system: Group R alone, four or fewer stories and Gordium: 13R heights within limits Yes), BCNYS 1005.3.1 and 1005.3.2 exception 1 lower the egress capacity factors (other than Groups H and I-2): 0.15 in per occupant for corridors and other components, 0.2 in for stairways. " +
         "No: the full factors (0.2 in and 0.3 in). Blank: a capacity met only at the lower factor needs review.");
 
     /// <summary>Whether the building has a mezzanine (<c>building.mezzanines</c>, BCNYS 505.2): read by the occupant
@@ -634,8 +634,18 @@ public static class Marks
         "The building's standpipe system by its NFPA 14 class, one of: " + StandpipeWords.Table.Listed + " (Class I: 2 1/2 in hose connections for the fire department; Class II: 1 1/2 in hose stations; Class III: both). " +
         "None: no standpipe anywhere in the building. A class: that class throughout the building. Standpipes in only part of the building, or of two classes: leave it blank. " +
         "BCNYS 905.3.1: Class III throughout where four or more stories are above or below grade plane, or the highest or lowest story is more than 30 ft above or below fire department vehicle access; its exceptions allow Class I (a building sprinklered throughout per 903.3.1.1 or 903.3.1.2, Groups B and E, parking garages, sprinklered basements, hose lines not used by trained personnel or the fire department), never none. " +
-        "Where 905.3's exceptions are ruled out (no Group R-3, no Group R-2 townhouses): Class III passes it; Class I passes where the building, stated as one group, is stated sprinklered (NFPA 13, or NFPA 13R in Group R) or Group B or E, else a person checks; None or Class II fails with four or more stories above grade plane stated (a person checks in a building of two or more groups with a Group R occupancy), else a person checks. " +
+        "Where 905.3's exceptions are ruled out (no Group R-3, no Group R-2 townhouses): Class III passes it; Class I passes where the building, stated as one group, is stated sprinklered (NFPA 13, or an NFPA 13R system that counts per 903.3.1.2: Group R with Gordium: 13R heights within limits Yes) or Group B or E, else a person checks; None or Class II fails with four or more stories above grade plane stated (a person checks in a building of two or more groups with a Group R occupancy), else a person checks. " +
         "None also sets aside the sections that bind a system provided (905.3.7, 905.4.2), and None or Class II those for Class I hose connections (905.4, 905.4.1). Blank: each needs review.");
+
+    /// <summary>Whether an NFPA 13R system's building is within 903.3.1.2's heights (<c>building.nfpa_13r_heights_within</c>,
+    /// BCNYS 903.3.1.2 items 2 and 3): with Group R alone and its stories above grade plane stated four or fewer, Yes
+    /// makes a stated 13R system count as one per 903.3.1.2 (code_scope.nfpa_13r_counts).</summary>
+    public static readonly MarkDefinition NfpaThirteenRHeights = new(
+        "Gordium: 13R heights within limits", new("fb542ab9-5869-4104-8996-2508dc05d9c6"), MarkValueKind.YesNo,
+        MarkBinding.Instance, [ProjectInformation], "building.nfpa_13r_heights_within",
+        "For a building with an NFPA 13R sprinkler system (Gordium: Sprinkler system nfpa_13r). Yes when its Group R occupancy meets BCNYS 903.3.1.2 items 2 and 3. Item 2: \"For other than Group R-2 occupancies, the floor level of the highest story is 30 feet (9144 mm) or less above the lowest level of fire department vehicle access.\" For Group R-2, its roof assembly is less than 45 ft above that level, measured from the lowest required fire vehicle access road surface beside the building to the eave of the highest pitched roof, the intersection of the highest roof to the exterior wall, or the top of the highest parapet, whichever is the greatest distance. Item 3: \"The floor level of the lowest story is 30 feet (9144 mm) or less below the lowest level of fire department vehicle access.\" " +
+        "The model can't show where fire trucks reach the building, so Gordium never decides it. " +
+        "Yes, with Group R alone and the stories above grade plane stated four or fewer, and not a Group R-2 high-rise: the 13R system counts as one per 903.3.1.2 (Chapter 10's sprinklered allowances). No, in a building of Group R alone (and in a Group R-2 high-rise, whatever this mark says): it doesn't, so no allowance counts it and 903.2.8 fails it. Blank, or a building of Group R beside another group, Group I-1, or a high-rise of a Group R other than R-2: whether it counts isn't known, so every rule resting on it needs review.");
 
     /// <summary>Whether the building has an atrium (<c>building.building_has_atrium</c>, BCNYS 1017.3.2.3).</summary>
     public static readonly MarkDefinition Atrium = new(
@@ -950,6 +960,7 @@ public static class Marks
         EscapeOpenings1031, Atrium, OccupiedOutdoorAreas, OccupantLoadIncreased, OtherLevelsReachCorridors,
         AmbulatoryCareFacility, CorridorsWithinDwellingUnits, EmergencyVoiceAlarm, Mezzanines, LoadsNotByArea, HighRiseBuilding, UndergroundBuilding,
         StagesOrPlatforms, AircraftRelatedOccupancy, ServiceCorridors, AssemblySpaces, ManualFireAlarmSystem, StandpipeSystem,
+        NfpaThirteenRHeights,
         DwellingUnits, UnitsInAttachedBuilding, HomeOccupation, RoomsLetForProfit, AccessoryDwellingUnit,
         AduDetached, AdusOnParcel,
         StreamNearLot, StreamDistance, UnrelatedPersons, OwnerOccupied, FunctionalFamilyUnit, GarageCars, PrivateGarages,

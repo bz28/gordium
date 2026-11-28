@@ -163,7 +163,9 @@ public static class BuildingFacts
                      (Marks.AircraftRelatedOccupancy, "aircraft_related_occupancy"),
                      (Marks.ServiceCorridors, "service_corridors"), (Marks.AssemblySpaces, "assembly_spaces"),
                      // the building facts' marks, PR B: Chapter 9's manual fire alarm system (907.2, 907.5)
-                     (Marks.ManualFireAlarmSystem, "manual_fire_alarm_system") })
+                     (Marks.ManualFireAlarmSystem, "manual_fire_alarm_system"),
+                     // 903.3.1.2 items 2 and 3: an NFPA 13R system's heights against fire department access
+                     (Marks.NfpaThirteenRHeights, "nfpa_13r_heights_within") })
         {
             var v = Get(mark);
             if (Marks.YesNo(v) is { } yes)
