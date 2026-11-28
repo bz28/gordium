@@ -21,6 +21,20 @@ PR_A = {"stages_or_platforms": "Gordium: Stages or platforms",
         "service_corridors": "Gordium: Service corridors", "assembly_spaces": "Gordium: Assembly spaces"}
 
 
+# PR B's: a new fact, read by 907.2's manual fire alarm flags
+PR_B = {"manual_fire_alarm_system": "Gordium: Manual fire alarm system"}
+
+
+@pytest.mark.parametrize("key", sorted(PR_B))
+def test_pr_bs_marks_feed_their_facts_and_quote_only_the_law(key):
+    assert code_scope.FACTS[key] == "yes_no" and code_scope.MARK[key] == PR_B[key]
+    assert code_scope.field_of(key) == f"building.{key}"
+    law = _law_words()
+    for q in re.findall(r'"([^"]+)"', _description(PR_B[key])):
+        assert _plain(q) in law, (PR_B[key], q)
+    assert key not in code_scope.building_measures({"occupancy_groups": ["R-2"]})
+
+
 def _description(name: str) -> str:
     """A mark's tooltip, its C# string literals joined (escaped quotes read as quotes)."""
     text = MARKS.read_text(encoding="utf-8")

@@ -90,6 +90,9 @@ FACTS = {
     # flags show where it is true or not stated. True also from a room's Table 1004.5 Assembly function
     # (assembly_spaces_from_rooms); false only as stated (a model may hold only some floors)
     "assembly_spaces": "yes_no",
+    # the building facts' marks, PR B (docs/decisions/2026-11-28_revit_marks_building_facts.md): a manual fire alarm
+    # system activating occupant notification per 907.5, throughout the building (907.2.1 to 907.2.10.1's systems)
+    "manual_fire_alarm_system": "yes_no",
     # the lot facts a host had but couldn't send (the Revit add-in's Check now anyway: a count under its least), so
     # the decision reads each as stated and unread, never as not stated (review round 5)
     "facts_not_sent": "names",
@@ -187,7 +190,9 @@ MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stor
         # Chapter 4 part f's (410.5 stages, Section 412, 415.11.3 service corridors) and section group 9h's (1030.1)
         "stages_or_platforms": "Gordium: Stages or platforms",
         "aircraft_related_occupancy": "Gordium: Aircraft-related occupancy",
-        "service_corridors": "Gordium: Service corridors", "assembly_spaces": "Gordium: Assembly spaces"}
+        "service_corridors": "Gordium: Service corridors", "assembly_spaces": "Gordium: Assembly spaces",
+        # the building facts' marks, PR B: Chapter 9's fire alarm system (907.2)
+        "manual_fire_alarm_system": "Gordium: Manual fire alarm system"}
 # Gordium's reading for a house where these aren't stated (strong common practice, shown as a reading to confirm:
 # docs/decisions/2026-11-22_which_ny_code.md decision 2a): none, so the use's own dwelling decides. Each: the fact,
 # what is assumed, and how the architect says otherwise
@@ -477,6 +482,7 @@ DERIVED = {
     "aircraft_related_occupancy": ("aircraft_related_occupancy", lambda v: v),
     "service_corridors": ("service_corridors", lambda v: v),
     "assembly_spaces": ("assembly_spaces", lambda v: v),
+    "manual_fire_alarm_system": ("manual_fire_alarm_system", lambda v: v),
 }
 
 

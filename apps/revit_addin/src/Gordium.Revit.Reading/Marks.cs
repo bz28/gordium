@@ -613,6 +613,17 @@ public static class Marks
         "No: the building has none; then, in a building stated as one group other than Group A, with Gordium: Fixed assembly seating No too, Section 1030's checks are set aside (Group E keeps 903.2.1.5.1's). A room whose Gordium: Function is one of Table 1004.5's Assembly rows makes it Yes, whatever this says; one that may be used for assembly (a courtroom, a library reading room, an exercise room, a rink or pool, a stage or platform, an airport waiting area) means a No is not read. " +
         "Blank: the checks that turn on it need review.");
 
+    /// <summary>Whether the building is equipped throughout with a manual fire alarm system that activates the occupant
+    /// notification system per BCNYS 907.5 (<c>building.manual_fire_alarm_system</c>; the building facts' marks, PR B):
+    /// sets aside the 907.2 sections whose only requirement is that system.</summary>
+    public static readonly MarkDefinition ManualFireAlarmSystem = new(
+        "Gordium: Manual fire alarm system", new("3c5000c1-8c14-497b-bea7-94c8f5397204"), MarkValueKind.YesNo,
+        MarkBinding.Instance, [ProjectInformation], "building.manual_fire_alarm_system",
+        "Yes when the building is equipped throughout with a manual fire alarm system that activates the occupant notification system in accordance with BCNYS Section 907.5 (manual fire alarm boxes, to NFPA 72). " +
+        "Yes: the sections that require only that system are met and set aside: Group A (907.2.1, in a building stated as one group: with two or more, Group E's assembly portions have Group E's system, a person's check), Group B (907.2.2), Group F (907.2.4), Group M (907.2.7.1), Group R-1 (907.2.8.1), Group R-2 (907.2.9.1) and Group S public and self-storage (907.2.10.1). " +
+        "Groups E, H and I's sections ask more (a voice/alarm system, smoke detection) and stay a person's check. A system in only part of the building, or one whose boxes an exception leaves out: leave it blank. " +
+        "No: there is none; each of those sections is a person's check (where it applies turns on floors, loads and units the model may not hold). Blank: as for No.");
+
     /// <summary>Whether the building has an atrium (<c>building.building_has_atrium</c>, BCNYS 1017.3.2.3).</summary>
     public static readonly MarkDefinition Atrium = new(
         "Gordium: Atrium", new("8c3211a5-546b-463e-8d8c-b70fd753c1b6"), MarkValueKind.YesNo,
@@ -925,7 +936,7 @@ public static class Marks
         SprinklerSystem, AssemblyFixedSeating, SpecialEgressSpaces, MerchandisePads, EgressBalconyIncrease, R2SleepingUnits,
         EscapeOpenings1031, Atrium, OccupiedOutdoorAreas, OccupantLoadIncreased, OtherLevelsReachCorridors,
         AmbulatoryCareFacility, CorridorsWithinDwellingUnits, EmergencyVoiceAlarm, Mezzanines, LoadsNotByArea, HighRiseBuilding, UndergroundBuilding,
-        StagesOrPlatforms, AircraftRelatedOccupancy, ServiceCorridors, AssemblySpaces,
+        StagesOrPlatforms, AircraftRelatedOccupancy, ServiceCorridors, AssemblySpaces, ManualFireAlarmSystem,
         DwellingUnits, UnitsInAttachedBuilding, HomeOccupation, RoomsLetForProfit, AccessoryDwellingUnit,
         AduDetached, AdusOnParcel,
         StreamNearLot, StreamDistance, UnrelatedPersons, OwnerOccupied, FunctionalFamilyUnit, GarageCars, PrivateGarages,

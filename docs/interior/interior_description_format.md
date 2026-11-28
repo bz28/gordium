@@ -261,6 +261,10 @@ building:
                                        # held to 415.11.3.4; in Group H-5, Table 1017.2's H-5 row, Table
                                        # 1006.3.4(2)'s one-exit stories, 1020.5's dead ends and Table 1020.3's width
                                        # held to 415.11.3.3 and 415.11.3.4
+  manual_fire_alarm_system: false      # a manual fire alarm system activating occupant notification per BCNYS
+                                       # 907.5, throughout the building: true sets aside 907.2.1, 907.2.2, 907.2.4,
+                                       # 907.2.7.1, 907.2.8.1, 907.2.9.1 and 907.2.10.1's flags (907.2.1's only
+                                       # in a building stated as one group)
   assembly_spaces: false               # a room or space used for assembly purposes, whatever the building's group
                                        # (BCNYS 1030.1; 303.1.1 and 303.1.2 put small ones in Group B or the main
                                        # occupancy): Section 1030's checks show where true or not stated. Also true

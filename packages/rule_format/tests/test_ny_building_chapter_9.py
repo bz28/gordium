@@ -135,7 +135,8 @@ def test_every_chapter_9_flag_is_a_persons_check_never_a_pass(labels, book, ctx)
           "separate_means_of_egress",
           "assembly_spaces", "assembly_fixed_seating",       # the merge of 9h: 903.2.1.5.1 with 1030.1.1.1
           "special_egress_spaces", "underground_building", "aircraft_related_occupancy",
-          "high_rise_building"}                  # the merge of Chapter 4: 905.3.3 to 905.3.5, 1023.12, 909.20
+          "high_rise_building",                  # the merge of Chapter 4: 905.3.3 to 905.3.5, 1023.12, 909.20
+          "manual_fire_alarm_system"}            # the building facts' marks, PR B: 907.2's manual systems
     for pid, v in labels.items():
         if v["label"] != "flag":
             continue
@@ -915,3 +916,67 @@ def test_chapter_9s_lines_set_aside_on_chapter_4s_stated_facts(book, ctx):
         assert outcome(r, code_scope.building_measures({"occupancy_groups": ["B"], **no}), allowed) == "not_applicable", rid
         assert outcome(r, code_scope.building_measures({"occupancy_groups": ["B"]}), allowed) == "needs_review", rid
     assert "high-rise is now the architect's statement" in _rule(book, "general.bc_911_1_fire_command_center")["notes"]
+
+
+# ---- the building facts' marks, PR B (docs/decisions/2026-11-28_revit_marks_building_facts.md) ----------------------
+
+# the manual fire alarm sections whose only requirement is the system, each with the groups it is for
+MANUAL_ALARM = {"general.bc_907_2_1_group_a_fire_alarm": {"A-1", "A-2", "A-3", "A-4", "A-5"},
+                "general.bc_907_2_2_group_b_fire_alarm": {"B"},
+                "general.bc_907_2_4_group_f_fire_alarm": {"F-1", "F-2"},
+                "general.bc_907_2_7_1_group_m_fire_alarm": {"M"},
+                "general.bc_907_2_8_1_group_r1_fire_alarm": {"R-1"},
+                "general.bc_907_2_9_1_group_r2_fire_alarm": {"R-2"},
+                "general.bc_907_2_10_1_storage_fire_alarm": {"S-1", "S-2"}}
+
+
+def _alarm_law(groups_of_rule, groups, manual, voice):
+    """The law's answer, from the section's words alone: a section for a group none of the stated ones is doesn't
+    apply; one whose system the building states throughout is met (set aside: not applicable), but in a building of
+    two or more groups (or groups not stated) Group A's also asks Group E's system for Group E's assembly portions
+    (907.2.1; 907.2.3: an emergency voice/alarm system, sprinklers and detectors connected to it), which no stated fact
+    settles, so there it is never set aside (review round 2 of PR A, on the plan); anything else
+    is a person's check (where each section applies turns on floors, loads and units a model may hold only some of)."""
+    if groups is not None and len(set(groups)) == 1 and not set(groups) & groups_of_rule:
+        return "not_applicable"
+    maybe_mixed = groups is None or len(set(groups)) > 1      # groups not stated: it may be of two or more
+    if manual is True and (not maybe_mixed or "A-1" not in groups_of_rule):
+        return "not_applicable"
+    return "needs_review"
+
+
+@pytest.mark.parametrize("rid", sorted(MANUAL_ALARM))
+def test_each_manual_fire_alarm_flag_is_set_aside_only_by_a_stated_system(book, ctx, rid):
+    """Never a pass, and never set aside on a system not stated: blank and No leave each a person's check."""
+    rule, allowed = _rule(book, rid), ctx.allowed()
+    assert rule["kind"] == "flag" and "check" not in rule
+    for groups in [None] + [[g] for g in GROUPS] + MIXED:
+        for manual, voice in itertools.product((None, True, False), (None, True, False)):
+            b = {k: v for k, v in (("occupancy_groups", groups), ("manual_fire_alarm_system", manual),
+                                   ("emergency_voice_alarm_system", voice)) if v is not None}
+            got = outcome(rule, code_scope.building_measures(b), allowed)
+            assert got == _alarm_law(MANUAL_ALARM[rid], groups, manual, voice), (rid, groups, manual, voice, got)
+
+
+def test_the_manual_alarm_oracle_catches_a_flag_set_aside_by_a_no(book, ctx):
+    # the walk's own check: a flag set aside on a stated No (or on blank) would be caught
+    allowed = ctx.allowed()
+    wrong = dict(_rule(book, "general.bc_907_2_9_1_group_r2_fire_alarm"),
+                 applies_when='occupancy_group in ["R-2", "mixed"] and manual_fire_alarm_system')
+    got = outcome(wrong, code_scope.building_measures({"occupancy_groups": ["R-2"], "manual_fire_alarm_system": False}),
+                  allowed)
+    assert got != _alarm_law(MANUAL_ALARM["general.bc_907_2_9_1_group_r2_fire_alarm"], ["R-2"], False, None)
+
+
+def test_the_sections_a_manual_system_alone_doesnt_meet_stay_a_persons_check(book, ctx):
+    """907.2.3 (Group E: initiation through an emergency voice/alarm system, sprinklers and detectors connected),
+    907.2.5 (Group H: smoke detection too) and 907.2.6 (Group I: smoke detection too) never read the manual system
+    (review round 1 of PR A, on the plan)."""
+    allowed = ctx.allowed()
+    for rid, group in (("general.bc_907_2_3_group_e_manual_fire_alarm", "E"), ("general.bc_907_2_5_group_h_fire_alarm", "H-5"),
+                       ("general.bc_907_2_6_group_i_fire_alarm", "I-1"), ("general.bc_907_2_where_required", "R-2")):
+        rule = _rule(book, rid)
+        assert "manual_fire_alarm_system" not in json.dumps(rule), rid
+        b = code_scope.building_measures({"occupancy_groups": [group], "manual_fire_alarm_system": True})
+        assert outcome(rule, b, allowed) == "needs_review", rid
+

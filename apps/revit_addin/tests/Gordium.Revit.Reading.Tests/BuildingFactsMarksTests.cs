@@ -14,6 +14,8 @@ public sealed class BuildingFactsMarksTests
     [
         (Marks.StagesOrPlatforms, "stages_or_platforms"), (Marks.AircraftRelatedOccupancy, "aircraft_related_occupancy"),
         (Marks.ServiceCorridors, "service_corridors"), (Marks.AssemblySpaces, "assembly_spaces"),
+        // PR B: Chapter 9's manual fire alarm system (907.2, 907.5)
+        (Marks.ManualFireAlarmSystem, "manual_fire_alarm_system"),
     ];
 
     public static TheoryData<string> Keys => [.. Each.Select(e => e.Key)];
@@ -51,6 +53,21 @@ public sealed class BuildingFactsMarksTests
     }
 
     [Fact]
+    public void The_manual_fire_alarm_mark_names_what_yes_sets_aside_and_what_it_doesnt()
+    {
+        var words = Marks.ManualFireAlarmSystem.Description;
+        foreach (var each in new[] { "907.2.1", "907.2.2", "907.2.4", "907.2.7.1", "907.2.8.1", "907.2.9.1", "907.2.10.1",
+                                     "in accordance with BCNYS Section 907.5", "equipped throughout" })
+            Assert.Contains(each, words, StringComparison.Ordinal);
+        // a manual system alone doesn't meet Groups E, H and I's sections, nor Group A's in two or more groups
+        // (Group E's assembly portions); blank and No never set anything aside
+        Assert.Contains("Groups E, H and I's sections ask more", words, StringComparison.Ordinal);
+        Assert.Contains("907.2.1, in a building stated as one group", words, StringComparison.Ordinal);
+        Assert.Contains("Blank: as for No.", words, StringComparison.Ordinal);
+        Assert.Contains("leave it blank", words, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Each_quotes_the_law_and_says_what_yes_no_and_blank_do()
     {
         // each quote is the law's words exactly (the Python side checks each against the labels' quotes:
@@ -71,7 +88,7 @@ public sealed class BuildingFactsMarksTests
                         Marks.ServiceCorridors.Description, StringComparison.Ordinal);
         Assert.Contains("\"A room or space used for assembly purposes that contains seats, tables, displays, equipment or other material shall comply with this section.\"",
                         Marks.AssemblySpaces.Description, StringComparison.Ordinal);
-        foreach (var (m, _) in Each)
+        foreach (var (m, _) in Each.Where(e => e.Mark != Marks.ManualFireAlarmSystem))
         {
             Assert.Contains("Yes:", m.Description, StringComparison.Ordinal);
             Assert.Contains("No:", m.Description, StringComparison.Ordinal);

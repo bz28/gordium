@@ -514,6 +514,7 @@ MEASURE_NAMES = {
     "stages_or_platforms": "stages or platforms (whether the building has a stage, a platform or a technical production area, per 410)",
     "aircraft_related_occupancy": "aircraft-related occupancy (whether the building is or holds one, per 412)",
     "service_corridors": "service corridors (whether the building has a passage for transporting HPM, per 415.11.3)",
+    "manual_fire_alarm_system": "manual fire alarm system (whether the whole building has one per 907.2 and 907.5)",
     "space_is_exit": "exit status (whether the space is itself an exit)",
     "story_assembly_seating_possible": "assembly seating on the story (whether a room on it may seat people served by aisles)",
     "space_assembly_seating_possible": "assembly seating on the space's story (whether a room on it may seat people served by aisles)",

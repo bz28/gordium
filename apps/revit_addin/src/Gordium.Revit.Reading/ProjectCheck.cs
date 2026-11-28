@@ -161,7 +161,9 @@ public static class BuildingFacts
                      // 9h's (1030.1: assembly in any group)
                      (Marks.StagesOrPlatforms, "stages_or_platforms"),
                      (Marks.AircraftRelatedOccupancy, "aircraft_related_occupancy"),
-                     (Marks.ServiceCorridors, "service_corridors"), (Marks.AssemblySpaces, "assembly_spaces") })
+                     (Marks.ServiceCorridors, "service_corridors"), (Marks.AssemblySpaces, "assembly_spaces"),
+                     // the building facts' marks, PR B: Chapter 9's manual fire alarm system (907.2, 907.5)
+                     (Marks.ManualFireAlarmSystem, "manual_fire_alarm_system") })
         {
             var v = Get(mark);
             if (Marks.YesNo(v) is { } yes)

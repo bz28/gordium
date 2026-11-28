@@ -475,6 +475,23 @@ def test_chapter_4_part_fs_facts_stated_on_the_apartment(no_mall, laws):
     # with special egress spaces stated no (the fixture), 411.4's two are set aside already
     assert {k: v for k, v in no_mall["results"].items() if k.startswith("general.bc_411_4")} == {
         "general.bc_411_4_exit_marking": "not_applicable", "general.bc_411_4_1_photoluminescent_exit_signs": "not_applicable"}
+
+
+def test_the_manual_fire_alarm_mark_stated_on_the_apartment(no_mall, laws):
+    """The building facts' marks, PR B: Gordium: Manual fire alarm system Yes on the apartment (Group R-2) sets aside
+    907.2.9.1's flag, the one manual fire alarm section for Group R-2; No moves nothing (where 907.2.9.1 requires a
+    system turns on units and floors the model may not hold, and its exceptions). Nothing else moves: Group R-2's
+    smoke alarms and 907.2's general flag ask more than the manual system."""
+    moved = {}
+    for value in (True, False):
+        interior = build.interior_of()
+        interior["building"] = {**interior["building"], "manual_fire_alarm_system": value, **NO_MALL}
+        now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+        moved[value] = {k: (no_mall["results"][k], now[k]) for k in no_mall["results"] if no_mall["results"][k] != now[k]}
+    assert moved[True] == {"general.bc_907_2_9_1_group_r2_fire_alarm": ("needs_review", "not_applicable")}
+    assert moved[False] == {}
+
+
 # ---- the corridor's facts and asks (2026-11-26: the egress UI audit's finding 5) ----------------------------------------
 
 RATING_R = "general.bc_table_1020_2_r"

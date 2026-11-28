@@ -11626,7 +11626,8 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Group A's manual fire alarm system (BCNYS 907.2.1)
-  applies_when: occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "mixed"]
+  applies_when: occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "mixed"] and not (manual_fire_alarm_system and
+    not occupancy_group in ["mixed"])
   sources:
   - file: gov.ny.building.2025.pdf
     page: 284
@@ -11672,7 +11673,35 @@ rules:
       occupancy_group: R-2
     expect: not_applicable
     note: 'Set aside by what the building states: not applicable.'
-  notes: '907.2.1: no fire alarm fact is stated yet (the Revit-fields queue), so a person checks the system. Hand-drafted
+  - given:
+      occupancy_group: A-2
+      manual_fire_alarm_system: true
+    expect: not_applicable
+    note: 'A manual fire alarm system activating the occupant notification system per 907.5 throughout the building, as
+      the building states it: what this section requires is there, so not applicable.'
+  - given:
+      occupancy_group: A-2
+      manual_fire_alarm_system: false
+    expect: needs_review
+    note: 'No manual fire alarm system stated: where this section requires one turns on floors, loads and units a model
+      may hold only some of, and a No may be a system an exception lets leave out its boxes: a person''s check.'
+  - given:
+      occupancy_group: mixed
+      manual_fire_alarm_system: true
+    expect: needs_review
+    note: 'Two or more groups with a manual fire alarm system: Group E''s portions occupied for assembly purposes have
+      Group E''s system (907.2.3: initiating its signal through an emergency voice/alarm communication system, with any
+      sprinklers and smoke detectors connected to it), which no stated fact settles, a person''s check.'
+  - given:
+      occupancy_group: mixed
+      manual_fire_alarm_system: true
+      emergency_voice_alarm_system: true
+    expect: needs_review
+    note: 'Two or more groups with a manual fire alarm system and an emergency voice/alarm communication system: whether
+      Group E''s assembly portions have their sprinklers and detectors connected to the fire alarm system (907.2.3) isn''t
+      stated, a person''s check.'
+  notes: '907.2.1: set aside where the building, stated as one group, states a manual fire alarm system throughout (Revit''s Gordium: Manual
+    fire alarm system, the building facts'' marks PR B, 2026-11-28); otherwise a person checks the system. Hand-drafted
     in a Claude Code session (2026-11-27, Chapter 9 part c).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -11927,7 +11956,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Group B's manual fire alarm system (BCNYS 907.2.2)
-  applies_when: occupancy_group in ["B", "mixed"]
+  applies_when: occupancy_group in ["B", "mixed"] and not manual_fire_alarm_system
   sources:
   - file: gov.ny.building.2025.pdf
     page: 285
@@ -11952,8 +11981,28 @@ rules:
       occupancy_group: R-2
     expect: not_applicable
     note: 'Set aside by what the building states: not applicable.'
-  notes: '907.2.2: no fire alarm fact is stated yet; the floors'' occupant loads together aren''t worked out (a model may
-    hold only some floors). Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part c).'
+  - given:
+      occupancy_group: B
+      manual_fire_alarm_system: true
+    expect: not_applicable
+    note: 'A manual fire alarm system activating the occupant notification system per 907.5 throughout the building, as
+      the building states it: what this section requires is there, so not applicable.'
+  - given:
+      occupancy_group: B
+      manual_fire_alarm_system: false
+    expect: needs_review
+    note: 'No manual fire alarm system stated: where this section requires one turns on floors, loads and units a model
+      may hold only some of, and a No may be a system an exception lets leave out its boxes: a person''s check.'
+  - given:
+      occupancy_group: mixed
+      manual_fire_alarm_system: true
+    expect: not_applicable
+    note: 'Two or more groups with a manual fire alarm system throughout, as the building states it: every group''s
+      portion has it, so not applicable.'
+  notes: '907.2.2: set aside where the building states a manual fire alarm system throughout (Revit''s Gordium: Manual
+    fire alarm system, the building facts'' marks PR B, 2026-11-28); otherwise a person checks the system; the floors''
+    occupant loads together aren''t worked out (a model may hold only some floors). Hand-drafted in a Claude Code
+    session (2026-11-27, Chapter 9 part c).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_907_2_2_1_ambulatory_care_detection
@@ -12196,7 +12245,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Group F's manual fire alarm system (BCNYS 907.2.4)
-  applies_when: occupancy_group in ["F-1", "F-2", "mixed"]
+  applies_when: occupancy_group in ["F-1", "F-2", "mixed"] and not manual_fire_alarm_system
   sources:
   - file: gov.ny.building.2025.pdf
     page: 285
@@ -12224,7 +12273,27 @@ rules:
       occupancy_group: R-2
     expect: not_applicable
     note: 'Set aside by what the building states: not applicable.'
-  notes: '907.2.4: no fire alarm fact is stated yet. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part c).'
+  - given:
+      occupancy_group: F-1
+      manual_fire_alarm_system: true
+    expect: not_applicable
+    note: 'A manual fire alarm system activating the occupant notification system per 907.5 throughout the building, as
+      the building states it: what this section requires is there, so not applicable.'
+  - given:
+      occupancy_group: F-1
+      manual_fire_alarm_system: false
+    expect: needs_review
+    note: 'No manual fire alarm system stated: where this section requires one turns on floors, loads and units a model
+      may hold only some of, and a No may be a system an exception lets leave out its boxes: a person''s check.'
+  - given:
+      occupancy_group: mixed
+      manual_fire_alarm_system: true
+    expect: not_applicable
+    note: 'Two or more groups with a manual fire alarm system throughout, as the building states it: every group''s
+      portion has it, so not applicable.'
+  notes: '907.2.4: set aside where the building states a manual fire alarm system throughout (Revit''s Gordium: Manual
+    fire alarm system, the building facts'' marks PR B, 2026-11-28); otherwise a person checks the system. Hand-drafted
+    in a Claude Code session (2026-11-27, Chapter 9 part c).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_907_2_4_1_battery_manufacturing
@@ -12559,7 +12628,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Group M's manual fire alarm system (BCNYS 907.2.7.1)
-  applies_when: occupancy_group in ["M", "mixed"]
+  applies_when: occupancy_group in ["M", "mixed"] and not manual_fire_alarm_system
   sources:
   - file: gov.ny.building.2025.pdf
     page: 287
@@ -12584,8 +12653,27 @@ rules:
       occupancy_group: R-2
     expect: not_applicable
     note: 'Set aside by what the building states: not applicable.'
-  notes: '907.2.7.1: no fire alarm fact is stated yet (the Revit-fields queue); what the model can''t show is a person''s
-    check. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part d).'
+  - given:
+      occupancy_group: M
+      manual_fire_alarm_system: true
+    expect: not_applicable
+    note: 'A manual fire alarm system activating the occupant notification system per 907.5 throughout the building, as
+      the building states it: what this section requires is there, so not applicable.'
+  - given:
+      occupancy_group: M
+      manual_fire_alarm_system: false
+    expect: needs_review
+    note: 'No manual fire alarm system stated: where this section requires one turns on floors, loads and units a model
+      may hold only some of, and a No may be a system an exception lets leave out its boxes: a person''s check.'
+  - given:
+      occupancy_group: mixed
+      manual_fire_alarm_system: true
+    expect: not_applicable
+    note: 'Two or more groups with a manual fire alarm system throughout, as the building states it: every group''s
+      portion has it, so not applicable.'
+  notes: '907.2.7.1: set aside where the building states a manual fire alarm system throughout (Revit''s Gordium: Manual
+    fire alarm system, the building facts'' marks PR B, 2026-11-28); otherwise a person checks the system; what the
+    model can''t show is a person''s check. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part d).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_907_2_7_1_1_group_m_notification
@@ -12650,7 +12738,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Group R-1's manual fire alarm system (BCNYS 907.2.8.1)
-  applies_when: occupancy_group in ["R-1", "mixed"]
+  applies_when: occupancy_group in ["R-1", "mixed"] and not manual_fire_alarm_system
   sources:
   - file: gov.ny.building.2025.pdf
     page: 287
@@ -12678,8 +12766,27 @@ rules:
       occupancy_group: R-2
     expect: not_applicable
     note: 'Set aside by what the building states: not applicable.'
-  notes: '907.2.8.1: no fire alarm fact is stated yet (the Revit-fields queue); what the model can''t show is a person''s
-    check. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part d).'
+  - given:
+      occupancy_group: R-1
+      manual_fire_alarm_system: true
+    expect: not_applicable
+    note: 'A manual fire alarm system activating the occupant notification system per 907.5 throughout the building, as
+      the building states it: what this section requires is there, so not applicable.'
+  - given:
+      occupancy_group: R-1
+      manual_fire_alarm_system: false
+    expect: needs_review
+    note: 'No manual fire alarm system stated: where this section requires one turns on floors, loads and units a model
+      may hold only some of, and a No may be a system an exception lets leave out its boxes: a person''s check.'
+  - given:
+      occupancy_group: mixed
+      manual_fire_alarm_system: true
+    expect: not_applicable
+    note: 'Two or more groups with a manual fire alarm system throughout, as the building states it: every group''s
+      portion has it, so not applicable.'
+  notes: '907.2.8.1: set aside where the building states a manual fire alarm system throughout (Revit''s Gordium: Manual
+    fire alarm system, the building facts'' marks PR B, 2026-11-28); otherwise a person checks the system; what the
+    model can''t show is a person''s check. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part d).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_907_2_8_2_group_r1_corridor_detection
@@ -12741,7 +12848,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Group R-2's manual fire alarm system (BCNYS 907.2.9.1)
-  applies_when: occupancy_group in ["R-2", "mixed"]
+  applies_when: occupancy_group in ["R-2", "mixed"] and not manual_fire_alarm_system
   sources:
   - file: gov.ny.building.2025.pdf
     page: 287
@@ -12785,8 +12892,27 @@ rules:
       occupancy_group: R-3
     expect: not_applicable
     note: 'Set aside by what the building states: not applicable.'
-  notes: '907.2.9.1: no fire alarm fact is stated yet (the Revit-fields queue); what the model can''t show is a person''s
-    check. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part d).'
+  - given:
+      occupancy_group: R-2
+      manual_fire_alarm_system: true
+    expect: not_applicable
+    note: 'A manual fire alarm system activating the occupant notification system per 907.5 throughout the building, as
+      the building states it: what this section requires is there, so not applicable.'
+  - given:
+      occupancy_group: R-2
+      manual_fire_alarm_system: false
+    expect: needs_review
+    note: 'No manual fire alarm system stated: where this section requires one turns on floors, loads and units a model
+      may hold only some of, and a No may be a system an exception lets leave out its boxes: a person''s check.'
+  - given:
+      occupancy_group: mixed
+      manual_fire_alarm_system: true
+    expect: not_applicable
+    note: 'Two or more groups with a manual fire alarm system throughout, as the building states it: every group''s
+      portion has it, so not applicable.'
+  notes: '907.2.9.1: set aside where the building states a manual fire alarm system throughout (Revit''s Gordium: Manual
+    fire alarm system, the building facts'' marks PR B, 2026-11-28); otherwise a person checks the system; what the
+    model can''t show is a person''s check. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part d).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_907_2_9_2_group_r2_smoke_alarms
@@ -12855,7 +12981,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Public and self-storage of three stories or more (BCNYS 907.2.10.1)
-  applies_when: occupancy_group in ["S-1", "S-2", "mixed"]
+  applies_when: occupancy_group in ["S-1", "S-2", "mixed"] and not manual_fire_alarm_system
   sources:
   - file: gov.ny.building.2025.pdf
     page: 288
@@ -12878,8 +13004,27 @@ rules:
       occupancy_group: R-2
     expect: not_applicable
     note: 'Set aside by what the building states: not applicable.'
-  notes: '907.2.10.1: no fire alarm fact is stated yet (the Revit-fields queue); what the model can''t show is a person''s
-    check. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part d).'
+  - given:
+      occupancy_group: S-1
+      manual_fire_alarm_system: true
+    expect: not_applicable
+    note: 'A manual fire alarm system activating the occupant notification system per 907.5 throughout the building, as
+      the building states it: what this section requires is there, so not applicable.'
+  - given:
+      occupancy_group: S-1
+      manual_fire_alarm_system: false
+    expect: needs_review
+    note: 'No manual fire alarm system stated: where this section requires one turns on floors, loads and units a model
+      may hold only some of, and a No may be a system an exception lets leave out its boxes: a person''s check.'
+  - given:
+      occupancy_group: mixed
+      manual_fire_alarm_system: true
+    expect: not_applicable
+    note: 'Two or more groups with a manual fire alarm system throughout, as the building states it: every group''s
+      portion has it, so not applicable.'
+  notes: '907.2.10.1: set aside where the building states a manual fire alarm system throughout (Revit''s Gordium:
+    Manual fire alarm system, the building facts'' marks PR B, 2026-11-28); otherwise a person checks the system; what
+    the model can''t show is a person''s check. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part d).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_907_2_10_2_battery_storage_detection
