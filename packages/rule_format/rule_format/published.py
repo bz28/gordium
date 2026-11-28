@@ -596,23 +596,51 @@ def _left_stale(repo: Path) -> list[str]:
 
 
 class _lock:
-    """A lock file made only where there is none (open mode "x"): one publisher at a time; a lock left by a process
-    that died is taken after LOCK_STALE_S."""
+    """A lock file made only where there is none (open mode "x"), holding its owner's process id: one publisher at a
+    time. A lock whose owner is gone (a worker the host killed mid-publish: review round 4 of PR 4) is taken at once;
+    any lock older than LOCK_STALE_S is taken too."""
     def __enter__(self):
         while True:
             try:
-                LOCK.open("xb").close()                # made only if there is none (exclusive)
+                with LOCK.open("xb") as f:             # made only if there is none (exclusive)
+                    f.write(str(os.getpid()).encode("ascii"))
                 return self
             except FileExistsError:
                 try:
-                    if time.time() - LOCK.stat().st_mtime > LOCK_STALE_S:
+                    owner = LOCK.read_bytes().decode("ascii", "replace").strip()
+                    old = time.time() - LOCK.stat().st_mtime > LOCK_STALE_S
+                    if old or (owner.isdigit() and not _alive(int(owner))):
                         LOCK.unlink(missing_ok=True)
-                except FileNotFoundError:
+                except (FileNotFoundError, PermissionError):
                     pass
                 time.sleep(0.2)
 
     def __exit__(self, *exc):
         LOCK.unlink(missing_ok=True)
+
+
+def _alive(pid: int) -> bool:
+    """Whether a process with this id is running (a lock's owner)."""
+    if pid == os.getpid():
+        return True
+    if os.name == "nt":
+        import ctypes
+        kernel = ctypes.windll.kernel32
+        handle = kernel.OpenProcess(0x1000, False, pid)        # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return False
+        try:
+            code = ctypes.c_ulong()
+            return bool(kernel.GetExitCodeProcess(handle, ctypes.byref(code))) and code.value == 259   # STILL_ACTIVE
+        finally:
+            kernel.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
 
 
 def _shown(path) -> str:

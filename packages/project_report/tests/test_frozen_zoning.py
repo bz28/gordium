@@ -77,23 +77,46 @@ def test_a_checks_verdicts_come_from_the_checked_rulebook_never_a_second_read_in
     assert [(i["id"], i["status"]) for i in after] == [(i["id"], i["status"]) for i in before]
 
 
-def test_the_worker_publishes_before_its_first_answer(monkeypatch):
-    """Review round 3 of PR 4 (F1): a missing zoning certificate refuses the whole check, and nothing published for a
-    worker started by the Rhino plugin or by hand. `python -m design_checker serve` makes the certificates current
-    (published.ensure: the fresh-process publish, never a live check) before it reads a request."""
+def test_the_worker_publishes_as_it_starts_and_answers_meanwhile(monkeypatch):
+    """Review rounds 3 and 4 of PR 4: a missing zoning certificate refuses the whole check, and nothing published for
+    a worker started by the Rhino plugin or by hand; then publishing before `hello` took longer (80 s after a shared
+    file changed) than the hosts wait for a worker to start, so they killed it. `serve` now publishes beside answering:
+    its first answer doesn't wait on the publish, and an error in it never stops the worker."""
+    import io
+    import os
+    import sys
+    import threading
     from design_checker import __main__ as worker
+    release, served = threading.Event(), []
+    monkeypatch.setattr(published, "ensure", lambda missing_only=False: release.wait(30) and [])
+    monkeypatch.setattr(worker, "serve", lambda **kw: served.append(release.is_set()))
+    monkeypatch.setattr(os, "dup", lambda fd: fd)
+    monkeypatch.setattr(os, "fdopen", lambda fd, *a, **k: io.StringIO())
+    monkeypatch.setattr(os, "dup2", lambda a, b: None)
+    monkeypatch.setattr(sys, "stdout", sys.stdout)
+    assert worker.main(["serve"]) == 0
+    assert served == [False]                       # answered while the publish was still running
+    release.set()
+    monkeypatch.setattr(published, "ensure", lambda missing_only=False: 1 / 0)
+    worker._publish_laws()                         # logged, never raised
 
-    class Stop(Exception):
-        pass
-    asked = []
-    monkeypatch.setattr(published, "ensure", lambda missing_only=False: asked.append(missing_only) or _stop())
-    monkeypatch.setattr(worker, "serve", lambda **kw: asked.append("served"))
 
-    def _stop():
-        raise Stop
-    with pytest.raises(Stop):
-        worker.main(["serve"])
-    assert asked == [False]
+def test_a_lock_left_by_a_publisher_that_died_is_taken_at_once(monkeypatch, tmp_path):
+    """Review round 4 of PR 4: a worker killed mid-publish left the lock, and every later publisher waited ten minutes
+    on it. A lock whose owner is gone is taken at once."""
+    import subprocess
+    import sys
+    import time
+    dead = subprocess.run([sys.executable, "-c", "import os; print(os.getpid())"], capture_output=True)
+    pid = int(dead.stdout.decode("ascii").strip())
+    lock = tmp_path / ".publishing.lock"
+    lock.write_bytes(str(pid).encode("ascii"))
+    monkeypatch.setattr(published, "LOCK", lock)
+    start = time.time()
+    with published._lock():
+        assert lock.read_bytes() == str(__import__("os").getpid()).encode("ascii")
+    assert time.time() - start < 5 and not lock.exists()
+    assert published._alive(__import__("os").getpid()) and not published._alive(pid)
 
 
 def test_ensure_on_current_certificates_hashes_each_file_once(monkeypatch):
