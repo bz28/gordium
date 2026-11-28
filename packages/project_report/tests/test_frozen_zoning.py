@@ -128,3 +128,66 @@ def test_ensure_on_current_certificates_hashes_each_file_once(monkeypatch):
     monkeypatch.setattr(published, "_sha", lambda p: seen.append(str(p)) or real(p))
     assert published.ensure() == []
     assert seen and len(seen) == len(set(seen))
+
+
+def test_a_file_saved_while_its_law_is_compiled_refuses_the_publish(monkeypatch):
+    """Review round 5 of PR 4 (P1): the fingerprints were taken after the compile, so a rulebook saved meanwhile was
+    frozen as checked though the compile had read its older bytes. Anything the certificate is of that changed since
+    the compile began refuses the publish. (The clock is moved, never a repo file touched.)"""
+    import time
+    from rule_format.rulebook import building_code_rulebook
+    maine = REPO / "regulations/jurisdictions/maine/maine_state"
+    monkeypatch.setattr(published, "compiled", lambda f, b: {"problems": [], "kinds": {}, "documents": {}})
+    monkeypatch.setattr(published.time, "time_ns", lambda: 0)          # the compile "began" before every file's time
+    with pytest.raises(published.PublishError, match="changed while"):
+        published._child(str(maine), str(REPO), [], [True])
+    monkeypatch.setattr(published.time, "time_ns", lambda: 2 ** 62)    # and after: nothing changed meanwhile
+    assert published._child(str(maine), str(REPO), [], [True])
+    assert published._changed_since(0, [building_code_rulebook(maine)]) == building_code_rulebook(maine)
+
+
+def test_a_certificate_held_open_for_a_moment_is_still_replaced_and_the_lock_still_freed(monkeypatch, tmp_path):
+    """Review round 5 of PR 4: on Windows os.replace and unlink fail while another process reads the file (a check
+    reading a certificate, a waiter reading the lock's owner); one such moment aborted the publish or left the lock.
+    Both are tried again; a folder that still can't be written never stops the others."""
+    import os
+    folder = REPO / "regulations/jurisdictions/maine/maine_state"
+    book = published.books_of(folder)[0]
+    path = tmp_path / "general.published.json"
+    monkeypatch.setattr(published, "certificate_path", lambda f, b: path)
+    monkeypatch.setattr(published, "fresh", lambda f: {book: published.dumps({"result": {"problems": []},
+                                                                             "outside_repo_reads": []})})
+    real_replace, real_unlink, fails = os.replace, Path.unlink, {"replace": 1, "unlink": 1}
+
+    def replace(a, b):
+        if fails["replace"]:
+            fails["replace"] -= 1
+            raise PermissionError(5, "in use")
+        return real_replace(a, b)
+
+    def unlink(self, missing_ok=False):
+        if self.name == ".publishing.lock" and fails["unlink"]:
+            fails["unlink"] -= 1
+            raise PermissionError(32, "in use")
+        return real_unlink(self, missing_ok=missing_ok)
+    monkeypatch.setattr(published.os, "replace", replace)
+    monkeypatch.setattr(Path, "unlink", unlink)
+    assert published.publish(folder) == {book: []} and path.is_file() and not list(tmp_path.glob(".*.tmp"))
+    monkeypatch.setattr(published, "LOCK", tmp_path / ".publishing.lock")
+    with published._lock():
+        pass
+    assert not (tmp_path / ".publishing.lock").exists() and fails == {"replace": 0, "unlink": 0}
+
+
+def test_a_running_publisher_is_alive_whoever_started_it():
+    """Review round 5 of PR 4: the lock's owner check was pinned only through this process's own id; a running child
+    must read as alive (else a live publisher's lock would be taken), a finished one as gone."""
+    import subprocess
+    import sys
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+    try:
+        assert published._alive(child.pid)
+    finally:
+        child.kill()
+        child.wait()
+    assert not published._alive(child.pid)
