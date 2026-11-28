@@ -534,3 +534,28 @@ def test_the_odyssey_answers_route_join_never_adds_the_building_codes_door_parts
         got = egress.measure_interior(desc)
     assert got["parts"].get("means_of_egress_door") is None
     assert got["parts"]["story"] and got["parts"]["corridor"]
+
+
+def test_a_building_fact_past_an_open_questions_readings_is_asked_beside_the_question():
+    """The 13R limits PR's to-do: a row whose measure is an open question's readings (a story's occupant load under
+    question 3) and that also waits on a building fact read past it stopped at the question, so the fact was asked
+    only once the question was answered. needed() now goes on past the readings at each value: both are asked."""
+    rule = {"check": "story_occupant_load <= 500 and sprinkled", "review_when": []}
+    kinds = {"story_occupant_load": "number", "sprinkled": "boolean"}
+    readings = {"story_occupant_load": [{"value": 20.0, "named": {"q": "a"}}, {"value": 40.0, "named": {"q": "b"}}]}
+    assert panel_data.needed(rule, {}, kinds) == ["story_occupant_load"]                    # as before, no readings
+    assert panel_data.needed(rule, {}, kinds, readings=readings) == ["story_occupant_load", "sprinkled"]
+    assert panel_data.needed(rule, {"sprinkled": True}, kinds, readings=readings) == ["story_occupant_load"]
+
+
+def test_a_review_condition_that_holds_is_shown_beside_the_facts_still_missing(maine):
+    """The 13R limits PR's to-do: a review condition true on what is known is a person's check whatever the missing
+    facts turn out to be, so its card shows beside their asks, never only once they are answered; one that reads a
+    missing fact isn't shown, and the same words never twice."""
+    rule = {"id": "r", "kind": "rule", "for_each": "story", "check": "egress_travel_distance_occupied <= 150",
+            "applies_when": "not day_care_existing or existing_change_of_use",
+            "review_when": [{"when": "egress_travel_distance_occupied > 10", "reason": "A person checks the route."},
+                            {"when": "existing_change_of_use", "reason": "Not yet: reads the missing fact."}]}
+    row = {"outcome": "needs_review", "id": "L1", "values": {"egress_travel_distance_occupied": 20.0}, "reason": None}
+    got = panel_data.causes(rule, row, {}, None, {}, {}, {"day_care_existing": True}, maine[1], ())
+    assert [c["key"] for c in got] == ["fact:existing_change_of_use", "review_when:A person checks the route."], got

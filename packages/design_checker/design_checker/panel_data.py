@@ -249,12 +249,15 @@ def _rooms_cause(found: dict) -> dict:
                       for r in ids]}
 
 
-def needed(rule: dict, known: dict, kinds: dict, depth: int = 3) -> list[str]:
+def needed(rule: dict, known: dict, kinds: dict, depth: int = 3, readings: dict | None = None) -> list[str]:
     """The measures the rule's formulas read that the row has no usable value for, on the way they are worked out
     (a formula stops at the first measure it lacks; `not a or b` with `a` true never reads `b`): every name a
-    formula stops at, then each yes/no one tried both ways to find what it would read next. A measure the formulas
-    never reach on these values is no cause (each_part.unsettled lists every name, which is more cautious for its
-    words; a cause names only what the architect has to give)."""
+    formula stops at, then each yes/no one tried both ways to find what it would read next, and each measure given
+    as an open question's readings (`readings`: the part's {measure: [{"value", ...}]}) tried at each of its values,
+    so a fact the formula reads past the question (a building fact a row waits on whatever the answer) is asked
+    beside the question, never only once it is answered. A measure the formulas never reach on these values is no
+    cause (each_part.unsettled lists every name, which is more cautious for its words; a cause names only what the
+    architect has to give)."""
     texts = [t for t in [rule.get("applies_when"), rule.get("check")] + [w.get("when") for w in
              rule.get("review_when") or [] if isinstance(w, dict)] if isinstance(t, str)]
     out = []
@@ -268,6 +271,11 @@ def needed(rule: dict, known: dict, kinds: dict, depth: int = 3) -> list[str]:
             if left and kinds.get(e.name) == "boolean":
                 for v in (False, True):
                     walk(text, {**vals, e.name: v}, left - 1)
+            given = (readings or {}).get(e.name)
+            if left and isinstance(given, list):         # an open question's readings: on past it at each value
+                for v in dict.fromkeys(r.get("value") for r in given if isinstance(r, dict)):
+                    if v is not None:
+                        walk(text, {**vals, e.name: v}, left - 1)
         except Exception:
             pass
     for t in texts:
@@ -313,9 +321,9 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             missing = [m for m in sorted(parts.formula_names(rule)) if not _usable(known.get(m), kinds.get(m))]
         except formula.FormulaError:
             missing = []
-    else:                          # a rule: only what its formulas reach on these values (needed)
-        missing = needed(rule, known, kinds)
     readings = (part or {}).get("readings") if isinstance((part or {}).get("readings"), dict) else {}
+    if not flag:                   # a rule: only what its formulas reach on these values (needed), past its readings
+        missing = needed(rule, known, kinds, readings=readings)
     rooms = {}
     for m in missing:
         found = ((more or {}).get(m) or {}).get("room_ids_not_measured") if isinstance((more or {}).get(m), dict) \
@@ -364,14 +372,18 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
         add({"kind": DECIDE, "key": f"reason:{row['reason']}", "words": row["reason"], "elements": own_id})
     if flag:
         add({"kind": DECIDE, "key": "flag", "words": FLAG_WORDS, "elements": own_id})
-    elif not missing and not out:
-        for w in rule.get("review_when") or []:      # a review condition that holds: the law's own reason
+    else:
+        # a review condition that holds on what is known: the law's own reason, a person's check whatever the facts
+        # still missing turn out to be, so it is shown beside their asks, never only once they are answered (one that
+        # reads a missing fact can't hold yet: it isn't shown)
+        said = {" ".join(str(c.get("words") or "").split()) for c in out}
+        for w in rule.get("review_when") or []:
             try:
                 holds = formula.evaluate(w["when"], known, kinds) is True
             except Exception:
                 holds = False
-            if holds:
-                words = " ".join(str(w.get("reason") or REVIEW_WHEN_WORDS).split())
+            words = " ".join(str(w.get("reason") or REVIEW_WHEN_WORDS).split())
+            if holds and words not in said:
                 add({"kind": DECIDE, "key": f"review_when:{words}", "words": words, "elements": own_id})
     if not out:                                       # never a row in review without a cause to act on
         add({"kind": DECIDE, "key": f"reason:{row.get('reason') or rule.get('id')}",
