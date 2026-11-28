@@ -11,7 +11,8 @@ Revit add-in's install script, the goldens and permit-sheet commands when one is
 A certificate (FORMAT) is sorted-key JSON with no timestamps, so the same inputs give the same bytes on every
 machine:
 
-- `book`: the rulebook's path (from the repo) and sha256; `code_version`: each source's file and sha256 (sources.yaml);
+- `book`: the rulebook's path (from the repo) and sha256, and for a rulebook kept in files (rulebook.RULE_FILES) each
+  of its files' path and sha256 in order (`rule_files`); `code_version`: each source's file and sha256 (sources.yaml);
 - `inputs`: {path: sha256, or null for a file the compile tried to open that wasn't there}: every file the compile
   opened (recorded by an "open" audit hook in the fresh process, never a list kept by hand), with every file of the
   law folder (place_files, so a file that appears is caught) and the shared files every check reads (shared_files);
@@ -44,7 +45,7 @@ import time
 from pathlib import Path
 
 from .rulebook import (PUBLISHED_SUFFIX, REPO, Context, building_code_rulebook, generated_name, load,
-                       rulebook_file_problems, state_folders)
+                       read_rulebook, rulebook_file_problems, state_folders)
 from .state_law import state_settings_problems
 
 FORMAT = "gordium.published_law/1"
@@ -172,6 +173,25 @@ def _sha(path: Path) -> str | None:
     """A file's sha256, or None when there is no file there (a file that can't be read raises)."""
     path = Path(path)
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+
+
+def _book_now(book: Path, repo: Path) -> tuple[dict, dict | None]:
+    """(the certificate's `book` entry for the rulebook as it is now, {file: bytes} of its files): every file read
+    once (rulebook.read_rulebook), so the bytes handed on are the ones hashed. A rulebook that isn't there gives
+    sha256 None; one whose files can't all be read gives an entry no certificate holds (`rule_files` says why) and no
+    bytes: either way it differs from the certificate's, so the law gives no rules."""
+    book = Path(book)
+    if not book.is_file():
+        return {"path": _rel(book, repo), "sha256": None}, None
+    try:
+        files = read_rulebook(book)
+    except Exception as e:          # a rule file missing or unreadable: never a rule used unchecked
+        return {"path": _rel(book, repo), "sha256": _sha(book), "rule_files": f"unreadable ({type(e).__name__}: {e})"}, None
+    entry = {"path": _rel(book, repo), "sha256": hashlib.sha256(files[book]).hexdigest()}
+    if len(files) > 1:
+        entry["rule_files"] = [{"path": _rel(p, repo), "sha256": hashlib.sha256(b).hexdigest()}
+                               for p, b in files.items() if p != book]
+    return entry, files
 
 
 # ---- the typed JSON (a certificate read back equals the live compile by value) --------------------------------------
@@ -313,7 +333,7 @@ def _certificate(folder: Path, book: Path, result: dict, seen: list, modules: li
     return {
         "format": FORMAT,
         "law": _rel(folder, REPO),
-        "book": {"path": _rel(book, REPO), "sha256": _sha(book)},
+        "book": _book_now(book, REPO)[0],
         "code_version": {d.get("file"): d.get("sha256") for d in sources if isinstance(d, dict)},
         "inputs": {p: _sha(REPO / p) for p in sorted(inputs)},
         "listed": {d: _listing(REPO / d) for d in sorted(listed)},
@@ -436,12 +456,13 @@ def stale(folder: Path, book: Path | None = None, repo: Path = REPO) -> list[str
 def frozen(folder: Path, book: Path, repo: Path = REPO) -> dict:
     """compile_law's answer for a state law, read from its certificate after checking it still matches every file it
     was worked out from (stale's checks): {"problems", "documents", "kinds"} as compile_law gives them, and "book":
-    the rulebook's bytes, exactly the ones whose sha256 the certificate holds (read once, so a rulebook saved between
-    the check and its reading is never taken for the one checked). A certificate that is missing, stale, of an
+    {file: bytes} of the rulebook's files (one, or the rulebook file then each of its rule files), exactly the ones
+    whose sha256 the certificate holds (read once, so a rulebook saved between the check and its reading is never
+    taken for the one checked; rulebook.joined_rulebook reads the rules from them). A certificate that is missing, stale, of an
     unknown format or unreadable gives a problem saying so and how to publish, no documents, no kinds and no book:
     the law gives no rules (needs review, never a row). There is no live compile to fall back on. Never raises."""
     try:
-        why, cert, book_bytes = _read(Path(folder), Path(book), Path(repo))
+        why, cert, book_files = _read(Path(folder), Path(book), Path(repo))
         if not why:
             result = result_of(cert)
             if not (isinstance(result, dict) and result.get("problems") == [] and isinstance(result.get("documents"), dict)
@@ -451,11 +472,11 @@ def frozen(folder: Path, book: Path, repo: Path = REPO) -> dict:
         why = [f"{_shown(certificate_path(folder, book))} can't be checked ({type(e).__name__}: {e}): run {PUBLISH}"]
     if why:
         return {"problems": why, "documents": {}, "kinds": {}, "book": None}
-    return {"problems": [], "documents": result["documents"], "kinds": result["kinds"], "book": book_bytes}
+    return {"problems": [], "documents": result["documents"], "kinds": result["kinds"], "book": book_files}
 
 
-def _read(folder: Path, book: Path, repo: Path) -> tuple[list[str], dict | None, bytes | None]:
-    """(why the certificate doesn't match its files, or [], the certificate, the rulebook's bytes)."""
+def _read(folder: Path, book: Path, repo: Path) -> tuple[list[str], dict | None, dict | None]:
+    """(why the certificate doesn't match its files, or [], the certificate, {file: bytes} of the rulebook's files)."""
     path = certificate_path(folder, book)
     try:
         cert = json.loads(path.read_bytes())
@@ -467,8 +488,7 @@ def _read(folder: Path, book: Path, repo: Path) -> tuple[list[str], dict | None,
         return [f"{_shown(path)} isn't a {FORMAT} certificate: run {PUBLISH}"], None, None
     out = []
     try:
-        book_bytes = book.read_bytes() if book.is_file() else None
-        now = {"path": _rel(book, repo), "sha256": None if book_bytes is None else hashlib.sha256(book_bytes).hexdigest()}
+        now, book_files = _book_now(book, repo)
         if cert["law"] != _rel(folder, repo) or cert["book"] != now:
             out.append(f"the rulebook changed: {_rel(book, repo)}")
         for key, what in (("inputs", "input"), ("validator", "validator file")):
@@ -486,7 +506,7 @@ def _read(folder: Path, book: Path, repo: Path) -> tuple[list[str], dict | None,
     except (KeyError, TypeError, AttributeError, ValueError) as e:
         return ([f"{_shown(path)} can't be read as a {FORMAT} certificate ({type(e).__name__}: {e}): run {PUBLISH}"],
                 None, None)
-    return [f"{_shown(path)} is stale ({w}): run {PUBLISH}" for w in out], cert, book_bytes
+    return [f"{_shown(path)} is stale ({w}): run {PUBLISH}" for w in out], cert, book_files
 
 
 def ensure(missing_only: bool = False, repo: Path = REPO) -> list[str]:

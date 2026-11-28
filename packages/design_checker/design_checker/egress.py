@@ -51,7 +51,7 @@ from rule_format.formula import names as formula_names
 from rule_format.labels import load_pieces
 from rule_format.place import place as place_of
 from rule_format.published import frozen, unreadable as _unreadable   # the validation, frozen (published.py)
-from rule_format.rulebook import REPO, STATE_SETTINGS, load, load_bytes
+from rule_format.rulebook import REPO, STATE_SETTINGS, joined_rulebook, load
 
 from design_checker import code_scope, each_part, escape_openings, occupant_load, present
 
@@ -140,7 +140,7 @@ def laws(jurisdiction) -> dict:
                        unpublished=bool(got["problems"]))
             if not law["problems"]:
                 try:      # never a crash (zoning's answer goes with it); the very bytes the certificate's sha256 is of
-                    law["rules"] = load_bytes(got["book"])["rules"]
+                    law["rules"] = joined_rulebook(book, got["book"])["rules"]
                     law["section_of"] = _sections(folder)
                 except Exception as e:
                     law["problems"], law["rules"], law["section_of"] = [_unreadable(e)], [], None

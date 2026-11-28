@@ -11,21 +11,14 @@ The sheets are a print-out of the check, never a second check (docs/permit_sheet
   be today's, and every rule id and quote must be in the rulebook loaded now.
 """
 
-import hashlib
-from pathlib import Path
-
 from design_checker import egress, each_part, present
 from design_checker.protocol import rulebook_fingerprints, worker_fingerprint
 from rule_format.place import places
-from rule_format.rulebook import REPO, building_code_rulebook, load
+from rule_format.rulebook import REPO, building_code_rulebook, load, rulebook_sha256
 
 from .words import Refused, result_words, worst
 
 STATUS = each_part.STATUS                       # a raw row's outcome → the item status it must have
-
-
-def _sha_file(path: Path) -> str:
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
 def _quote(rule: dict) -> str:
@@ -40,15 +33,15 @@ def fingerprints_now() -> dict:
 
 
 def _law(key: str, about_rulebook: dict) -> dict:
-    """A law's rulebook, as loaded now, with what proves it is the check's: its file's sha256 and the fingerprint of
-    every place that inherits it."""
+    """A law's rulebook, as loaded now, with what proves it is the check's: its sha256 (rulebook.rulebook_sha256: its
+    file's, or for a rulebook kept in files, of every one of them) and the fingerprint of every place that inherits it."""
     folder = REPO / "regulations/jurisdictions" / key
     book = building_code_rulebook(folder)
     if book is None:
         raise Refused(f"no rulebook for {key}: the sheets can't say what the check was checked against")
     rules = {r["id"]: r for r in load(book)["rules"] if isinstance(r, dict) and isinstance(r.get("id"), str)}
     under = sorted(p.key for p in places() if folder.resolve() in [f.resolve() for f in p.inherits])
-    return {"key": key, "rulebook": book.relative_to(REPO).as_posix(), "rulebook_sha256": _sha_file(book),
+    return {"key": key, "rulebook": book.relative_to(REPO).as_posix(), "rulebook_sha256": rulebook_sha256(book),
             "rules": rules, "fingerprints": {k: about_rulebook.get(k) for k in under}}
 
 
