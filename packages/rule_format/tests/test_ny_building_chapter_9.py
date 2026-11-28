@@ -1152,3 +1152,21 @@ def test_no_rule_or_label_still_says_a_13r_system_is_taken_on_its_statement():
         for words in stale:
             assert words not in text, (f.name, words)
     assert "fire department access" in ui_data.FIELD_HEADLINES["building.nfpa_13r_heights_within"]
+
+
+def test_905_3_1_counts_a_13r_system_only_where_903_3_1_2_counts_it(book, ctx):
+    """Review round 2 of PR B: the walk never states 903.3.1.2's heights, so exception 1's 13R branch is pinned here:
+    a Class I system with a 13R system in a Group R-2 building of four stories or fewer whose heights are stated within
+    the limits passes; above four stories, with the heights not stated, in a stated Group R-2 high-rise, or with a
+    second group, it needs review, never a pass or a fail."""
+    rule, allowed = _rule(book, "general.bc_905_3_1_class_iii_by_height"), ctx.allowed()
+    base = {"occupancy_groups": ["R-2"], "standpipe_system": "class_i", "sprinkler_system": "nfpa_13r",
+            "townhouse_units": False, "stories_above_grade_plane": 4, "nfpa_13r_heights_within": True}
+    assert _answer(rule, base, allowed) == "pass"
+    for change in ({"stories_above_grade_plane": 5}, {"nfpa_13r_heights_within": None}, {"high_rise_building": True},
+                   {"occupancy_groups": ["R-2", "S-2"]}):
+        b = {k: v for k, v in {**base, **change}.items() if v is not None}
+        assert _answer(rule, b, allowed) == "needs_review", change
+    # with NFPA 13, exception 1 needs no one group
+    assert _answer(rule, {**base, "sprinkler_system": "nfpa_13", "occupancy_groups": ["R-2", "S-2"]}, allowed) == "pass"
+

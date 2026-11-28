@@ -81,7 +81,8 @@ public sealed class BuildingFactsMarksTests
         foreach (var each in new[] { "905.3.1", "905.3.7", "905.4", "905.4.1", "905.4.2", "never none", "Blank: each needs review.",
                                      "None: no standpipe anywhere in the building.", "that class throughout the building",
                                      "Standpipes in only part of the building, or of two classes: leave it blank.",
-                                     "no Group R-3, no Group R-2 townhouses", "stated as one group" })
+                                     "no Group R-3, no Group R-2 townhouses", "stated as one group, B or E",
+                                     "sprinklered throughout with NFPA 13" })
             Assert.Contains(each, m.Description, StringComparison.Ordinal);
     }
 
