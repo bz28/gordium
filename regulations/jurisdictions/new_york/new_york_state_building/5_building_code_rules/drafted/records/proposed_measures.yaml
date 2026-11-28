@@ -916,8 +916,8 @@ manual_fire_alarm_system:
   - general.bc_907_2_8_1_group_r1_fire_alarm
   - general.bc_907_2_9_1_group_r2_fire_alarm
 standpipe_any_class:
-  meaning: 'The building has a standpipe system of any class (2025 BCNYS 905), as the architect states it (Revit''s
-    Gordium: Standpipe system: anything but None)'
+  meaning: 'The building has a standpipe system of any class somewhere in it (2025 BCNYS 905), as the architect states
+    it (Revit''s Gordium: Standpipe system: anything but None, which states no standpipe anywhere)'
   unit: yes_no
   needed_by:
   - general.bc_905_3_7_roof_garden_standpipes
@@ -948,6 +948,7 @@ group_r_present:
   unit: yes_no
   needed_by:
   - general.bc_903_2_8_group_r_sprinklers
+  - general.bc_905_3_1_class_iii_by_height
 group_h_present:
   meaning: 'The building has a Group H occupancy (H-1 to H-5) among the groups the architect states, alone or with others
     (2025 BCNYS 903.2.5.1: "An automatic sprinkler system shall be installed in Group H occupancies")'

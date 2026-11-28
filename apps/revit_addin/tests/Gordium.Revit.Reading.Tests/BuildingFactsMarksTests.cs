@@ -75,7 +75,13 @@ public sealed class BuildingFactsMarksTests
         Assert.Equal(SetupFacts.CodeGroup, field.Group);
         var card = new CauseCard("field:building.standpipe_system", CauseKind.Mark, "Set", [], ["r"], null, "review") { Fields = ["building.standpipe_system"] };
         Assert.Equal([m], CauseCards.MarksOf(card));
-        foreach (var each in new[] { "905.3.1", "905.3.7", "905.4", "905.4.1", "905.4.2", "never none", "Blank: each needs review." })
+        // None is no standpipe anywhere; a class is that class throughout; part of the building or two classes, blank
+        // (review round 1 of PR B: "throughout" alone made None the answer for a garage's standpipes, setting aside the
+        // flags that bind any system provided)
+        foreach (var each in new[] { "905.3.1", "905.3.7", "905.4", "905.4.1", "905.4.2", "never none", "Blank: each needs review.",
+                                     "None: no standpipe anywhere in the building.", "that class throughout the building",
+                                     "Standpipes in only part of the building, or of two classes: leave it blank.",
+                                     "no Group R-3, no Group R-2 townhouses", "stated as one group" })
             Assert.Contains(each, m.Description, StringComparison.Ordinal);
     }
 

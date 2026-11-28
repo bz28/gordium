@@ -1010,6 +1010,9 @@ def _class_iii_law(groups, standpipe, system, stories, townhouse):
         return {"needs_review"}
     if standpipe == "class_iii":
         return {"pass"}
+    if groups is not None and len(set(groups)) > 1 and any(g.startswith("R-") for g in groups) and \
+            standpipe in ("none", "class_ii"):
+        return {"needs_review"}       # which portion is a Group R-3 or a Group R-2 townhouse isn't stated (round 1)
     if standpipe == "class_i":
         all_r = groups is not None and all(g.startswith("R-") for g in groups)
         thirteen_r = system == "nfpa_13r" and all_r and one is not None and not (stories is not None and stories > 4)
@@ -1022,7 +1025,8 @@ def _class_iii_law(groups, standpipe, system, stories, townhouse):
 
 
 def _standpipe_cases():
-    for groups in [None] + [[g] for g in GROUPS] + MIXED:
+    # with a Group R-2 or R-3 whose only companion is a private garage (review round 1 of PR B)
+    for groups in [None] + [[g] for g in GROUPS] + MIXED + [["R-2", "U"], ["R-3", "U"], ["R-1", "S-2"]]:
         for standpipe, system, stories, townhouse in itertools.product(STANDPIPES, SPRINKLERS, (UNSTATED, 3, 4, 6),
                                                                        (UNSTATED, False, True)):
             yield groups, standpipe, system, stories, townhouse

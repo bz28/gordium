@@ -11255,6 +11255,8 @@ rules:
       one in Group R: exception 1) nor stated Group B or E (exception 2): 905.3.1''s exceptions 3 to 5 allow one in
       parking garages, in basements sprinklered throughout, and where occupant-use hose lines won''t be used by trained
       personnel or the fire department, which the model doesn''t show: a person checks.'
+  - when: occupancy_group in ["mixed"] and group_r_present and not standpipe_class_i_connections
+    reason: 'A building of two or more groups with a Group R occupancy and no Class I or Class III system stated: 905.3''s exceptions leave standpipes out of Group R-3 and Group R-2 townhouses, and which portion is which isn''t stated: a person checks.'
   - when: not standpipe_class_i_connections and not stories_above_grade_plane >= 4
     reason: 'No Class III or Class I system stated, and the building isn''t stated four or more stories above grade
       plane: 905.3.1 also asks Class III where the highest story''s floor is more than 30 feet above the lowest level of
@@ -11672,7 +11674,7 @@ rules:
   - given:
       standpipe_any_class: true
     expect: needs_review
-    note: 'A Class III system: a person''s check.'
+    note: 'A standpipe system of some class: a person''s check.'
   notes: 'They bind any standpipe system provided, required or not (901.2: a system not required may be installed where
     it meets this code), so 905.3''s exceptions for Group R-2 townhouses and Group R-3 don''t set them aside (review
     round 2). Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part e). Set aside where the building states
@@ -11726,15 +11728,12 @@ rules:
   - given:
       standpipe_class_i_connections: false
     expect: not_applicable
-    note: 'A Class II system only (no Class I hose connections), as the building states it: not applicable.'
-  - given:
-      standpipe_class_i_connections: false
-    expect: not_applicable
-    note: 'No standpipe system, as the building states it: not applicable.'
+    note: 'No Class I hose connections in the building (no standpipe system, or a Class II system only), as the building
+      states it: not applicable.'
   - given:
       standpipe_class_i_connections: true
     expect: needs_review
-    note: 'A Class III system: a person''s check.'
+    note: 'Class I hose connections (a Class I or Class III system): a person''s check.'
   notes: 'They bind any standpipe system provided, required or not (901.2: a system not required may be installed where
     it meets this code), so 905.3''s exceptions for Group R-2 townhouses and Group R-3 don''t set them aside (review
     round 2). Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part e). Set aside where the building states
@@ -11766,15 +11765,12 @@ rules:
   - given:
       standpipe_class_i_connections: false
     expect: not_applicable
-    note: 'A Class II system only (no Class I risers or laterals), as the building states it: not applicable.'
-  - given:
-      standpipe_class_i_connections: false
-    expect: not_applicable
-    note: 'No standpipe system, as the building states it: not applicable.'
+    note: 'No Class I risers or laterals in the building (no standpipe system, or a Class II system only), as the building
+      states it: not applicable.'
   - given:
       standpipe_class_i_connections: true
     expect: needs_review
-    note: 'A Class III system: a person''s check.'
+    note: 'Class I risers and laterals (a Class I or Class III system): a person''s check.'
   notes: 'They bind any standpipe system provided, required or not (901.2: a system not required may be installed where
     it meets this code), so 905.3''s exceptions for Group R-2 townhouses and Group R-3 don''t set them aside (review
     round 2). Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part e). Set aside where the building states
@@ -11807,7 +11803,7 @@ rules:
   - given:
       standpipe_any_class: true
     expect: needs_review
-    note: 'A Class III system: a person''s check.'
+    note: 'A standpipe system of some class: a person''s check.'
   notes: 'They bind any standpipe system provided, required or not (901.2: a system not required may be installed where
     it meets this code), so 905.3''s exceptions for Group R-2 townhouses and Group R-3 don''t set them aside (review
     round 2). Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part e). Set aside where the building states

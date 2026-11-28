@@ -264,9 +264,11 @@ building:
                                        # held to 415.11.3.4; in Group H-5, Table 1017.2's H-5 row, Table
                                        # 1006.3.4(2)'s one-exit stories, 1020.5's dead ends and Table 1020.3's width
                                        # held to 415.11.3.3 and 415.11.3.4
-  standpipe_system: class_iii          # the standpipe system by its NFPA 14 class (none, class_i, class_ii,
-                                       # class_iii): BCNYS 905.3.1's rule (Class III; Class I where exception 1 or 2
-                                       # allows it; none or Class II fails at four or more stories above grade plane);
+  standpipe_system: class_iii          # the standpipe system by its NFPA 14 class (none: no standpipe anywhere;
+                                       # class_i, class_ii, class_iii: that class throughout; part of the building or
+                                       # two classes: left out): BCNYS 905.3.1's rule (Class III; Class I where
+                                       # exception 1 or 2 allows it; none or Class II fails at four or more stories
+                                       # above grade plane, but in two or more groups with a Group R one);
                                        # none sets aside 905.3.7's and 905.4.2's flags, none or class_ii 905.4's and
                                        # 905.4.1's (Class I hose connections)
   manual_fire_alarm_system: false      # a manual fire alarm system activating occupant notification per BCNYS
