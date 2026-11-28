@@ -138,11 +138,21 @@ def test_a_file_saved_while_its_law_is_compiled_refuses_the_publish(monkeypatch)
     from rule_format.rulebook import building_code_rulebook
     maine = REPO / "regulations/jurisdictions/maine/maine_state"
     monkeypatch.setattr(published, "compiled", lambda f, b: {"problems": [], "kinds": {}, "documents": {}})
-    monkeypatch.setattr(published.time, "time_ns", lambda: 0)          # the compile "began" before every file's time
+    with pytest.raises(published.PublishError, match="changed while"):  # "began" before every file's time
+        published._child(str(maine), str(REPO), [], [True], 0)
+    assert published._child(str(maine), str(REPO), [], [True], time.time_ns())   # nothing changed meanwhile
+    # an edit that keeps the file's time (a copy that keeps times) is caught by its bytes (review round 6)
+    real, book = published.compiled, published.books_of(maine)[0]
+    calls = []
+
+    def edited_after(f, b):
+        calls.append(b)
+        monkeypatch.setattr(published, "_sha", lambda p, real_sha=published._sha: "0" * 64 if Path(p) == Path(book)
+                            else real_sha(p))
+        return {"problems": [], "kinds": {}, "documents": {}}
+    monkeypatch.setattr(published, "compiled", edited_after)
     with pytest.raises(published.PublishError, match="changed while"):
-        published._child(str(maine), str(REPO), [], [True])
-    monkeypatch.setattr(published.time, "time_ns", lambda: 2 ** 62)    # and after: nothing changed meanwhile
-    assert published._child(str(maine), str(REPO), [], [True])
+        published._child(str(maine), str(REPO), [], [True], time.time_ns())
     assert published._changed_since(0, [building_code_rulebook(maine)]) == building_code_rulebook(maine)
 
 
@@ -191,3 +201,51 @@ def test_a_running_publisher_is_alive_whoever_started_it():
         child.kill()
         child.wait()
     assert not published._alive(child.pid)
+
+
+def test_the_compile_window_starts_before_any_repo_file_is_read_and_ignores_future_times(monkeypatch, tmp_path):
+    """Review round 6 of PR 4: the window began after the fresh process had imported the checking code, so an edit to
+    rulebook.py or measures.yaml saved in that moment was frozen with the old code's answer. The time is taken first
+    thing, before any import; a file's coarser clock gets a margin; a time in the future (a clock that was ahead) is no
+    edit made meanwhile and refuses nothing."""
+    import os
+    import time
+    child = published._CHILD
+    assert child.index("begun = time.time_ns()") < child.index("from rule_format")
+    f = tmp_path / "x.yaml"
+    f.write_text("a: 1\n", encoding="utf-8")
+    now = time.time_ns()
+    os.utime(f, ns=(now, now - 20_000_000))                              # stamped 20 ms before the window began
+    assert published._changed_since(now - published.CLOCK_MARGIN_NS, [f]) == f
+    os.utime(f, ns=(now, now + 3600 * 10 ** 9))                          # an hour ahead
+    assert published._changed_since(now - published.CLOCK_MARGIN_NS, [f]) is None
+
+
+def test_only_its_owner_frees_a_lock_and_a_slow_live_owner_keeps_it(monkeypatch, tmp_path):
+    """Review round 6 of PR 4: a lock older than ten minutes was taken even from a publisher still running (a publish
+    took 16 minutes on a busy laptop), and its owner then deleted the newcomer's lock: two publishers at once."""
+    import os
+    import subprocess
+    import sys
+    import time
+    lock = tmp_path / ".publishing.lock"
+    monkeypatch.setattr(published, "LOCK", lock)
+    with published._lock():
+        lock.write_bytes(b"999999999")                                    # taken over meanwhile by someone else
+    assert lock.read_bytes() == b"999999999"                              # not ours: left alone
+    lock.unlink()
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+    try:
+        lock.write_bytes(str(child.pid).encode("ascii"))
+        old = time.time() - published.LOCK_STALE_S - 60
+        os.utime(lock, (old, old))
+        monkeypatch.setattr(published.time, "sleep", lambda s: (_ for _ in ()).throw(TimeoutError("waits, as it should")))
+        try:
+            with published._lock():
+                raise AssertionError("took a live owner's lock")
+        except TimeoutError:
+            pass
+        assert lock.read_bytes() == str(child.pid).encode("ascii")
+    finally:
+        child.kill()
+        child.wait()

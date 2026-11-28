@@ -270,7 +270,8 @@ def result_of(certificate: dict) -> dict:
 # Runs in a fresh interpreter: the audit hook is set before anything of the repo is imported, so every file the
 # import and the compile open is seen. Stdout is the certificate alone (anything the compile prints goes to stderr).
 _CHILD = """
-import sys
+import sys, time
+begun = time.time_ns()          # before any file of the repo is read, its own code included (review round 6)
 on, seen = [True], []
 def _hook(event, args):
     if on and event in ("open", "os.scandir", "os.listdir"):
@@ -280,12 +281,12 @@ def _hook(event, args):
 sys.addaudithook(_hook)
 out, sys.stdout = sys.stdout.buffer, sys.stderr
 from rule_format import published
-out.write(published._child(sys.argv[1], sys.argv[2], seen, on))
+out.write(published._child(sys.argv[1], sys.argv[2], seen, on, begun))
 out.flush()
 """
 
 
-def _child(folder: str, repo: str, seen: list, on: list) -> bytes:
+def _child(folder: str, repo: str, seen: list, on: list, begun: int | None = None) -> bytes:
     """In the fresh process: compile each of the folder's rulebooks, then build their certificates from what was
     opened, listed and imported (by all of them: one compile process per folder): {rulebook: certificate}."""
     if Path(repo).resolve() != REPO:
@@ -296,7 +297,11 @@ def _child(folder: str, repo: str, seen: list, on: list) -> bytes:
         raise PublishError(f"no rulebook in {folder}")
     from . import rulebook
     results, asked = {}, {}
-    begun = time.time_ns()
+    begun = time.time_ns() if begun is None else begun
+    # and the bytes of what is known before compiling (the rulebooks, the law folder's and the shared files, the code
+    # imported so far), compared after: an edit that keeps a file's time (a copy that keeps times) changes no time
+    # (review round 6 of PR 4)
+    before = {p: _sha(p) for p in [*books, *(REPO / r for r in _folder_inputs(folder, REPO)), *_repo_modules()]}
     for book in books:
         rulebook.names_asked = {}
         results[book] = compiled(folder, book)
@@ -307,22 +312,39 @@ def _child(folder: str, repo: str, seen: list, on: list) -> bytes:
                       if isinstance(f := getattr(m, "__file__", None), str)})
     shared = _shared(folder, opened, modules)
     certificates = {_rel(b, REPO): _certificate(shared, b, r, asked[b]) for b, r in results.items()}
+    for p, sha in before.items():
+        if _sha(p) != sha:
+            raise PublishError(f"{_rel(p, REPO)} changed while {_shown(folder)} was compiled: publish again")
     # the fingerprints are taken after the compile: a file saved meanwhile would be frozen as checked though the
     # compile read its older bytes (review round 5 of PR 4). Anything it was worked out from that changed since the
     # compile began refuses the publish (try again once the edit is saved)
-    changed = _changed_since(begun, [*books, *(REPO / p for p in shared["inputs"]), *(REPO / p for p in shared["validator"]),
+    changed = _changed_since(begun - CLOCK_MARGIN_NS, [*books, *(REPO / p for p in shared["inputs"]), *(REPO / p for p in shared["validator"]),
                                      *(REPO / d for d in shared["listed"])])
     if changed:
         raise PublishError(f"{_rel(changed, REPO)} changed while {_shown(folder)} was compiled: publish again")
     return json.dumps(certificates, sort_keys=True).encode("utf-8")
 
 
+# A file's time comes from a coarser clock than time.time_ns() (about 16 ms on Windows): a write just after the compile
+# began may be stamped a little before it
+CLOCK_MARGIN_NS = 50_000_000             # no wider: files written just before a publish (a checkout) must not refuse it
+
+
+def _repo_modules() -> list[Path]:
+    """The source files of the repo's modules imported so far (this process's validator, as far as it is known)."""
+    packages = REPO / "packages"
+    return sorted({p for m in list(sys.modules.values()) if isinstance(f := getattr(m, "__file__", None), str)
+                   and (p := Path(f).resolve()).is_relative_to(packages)})
+
+
 def _changed_since(begun_ns: int, paths) -> Path | None:
-    """The first of these files or folders modified at or after `begun_ns` (a folder's time changes when a name is
-    added to it or taken from it), or None."""
+    """The first of these files or folders modified from `begun_ns` until now (a folder's time changes when a name is
+    added to it or taken from it), or None. A time later than now (a clock that was ahead) is no edit made meanwhile,
+    and would refuse every publish until then."""
+    until = time.time_ns() + CLOCK_MARGIN_NS
     for p in paths:
         try:
-            if Path(p).stat().st_mtime_ns >= begun_ns:
+            if begun_ns <= Path(p).stat().st_mtime_ns <= until:
                 return Path(p)
         except FileNotFoundError:
             continue
@@ -621,7 +643,7 @@ def _left_stale(repo: Path) -> list[str]:
 class _lock:
     """A lock file made only where there is none (open mode "x"), holding its owner's process id: one publisher at a
     time. A lock whose owner is gone (a worker the host killed mid-publish: review round 4 of PR 4) is taken at once;
-    any lock older than LOCK_STALE_S is taken too."""
+    a lock with no owner written is taken once older than LOCK_STALE_S; only its owner frees a lock."""
     def __enter__(self):
         while True:
             try:
@@ -632,14 +654,20 @@ class _lock:
                 try:
                     owner = LOCK.read_bytes().decode("ascii", "replace").strip()
                     old = time.time() - LOCK.stat().st_mtime > LOCK_STALE_S
-                    if old or (owner.isdigit() and not _alive(int(owner))):
+                    # an owner that is running keeps its lock however long it takes (a publish took 16 minutes on a
+                    # busy laptop); one that is gone, or a lock with no owner written that is old, is taken
+                    if (owner.isdigit() and not _alive(int(owner))) or (not owner.isdigit() and old):
                         LOCK.unlink(missing_ok=True)
                 except (FileNotFoundError, PermissionError):
                     pass
                 time.sleep(0.2)
 
     def __exit__(self, *exc):
-        _retried(lambda: LOCK.unlink(missing_ok=True))  # Windows refuses it while a waiter reads who owns it
+        try:                                            # only our own lock; Windows refuses while a waiter reads it
+            if LOCK.read_bytes().decode("ascii", "replace").strip() == str(os.getpid()):
+                _retried(lambda: LOCK.unlink(missing_ok=True))
+        except OSError:                                 # still ours: once this process ends, it is taken at once
+            pass
 
 
 def _retried(act, seconds: float = 5.0):
