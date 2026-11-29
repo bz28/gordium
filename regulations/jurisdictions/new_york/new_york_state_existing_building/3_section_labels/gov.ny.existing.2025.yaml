@@ -136,10 +136,12 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   101.4.2:
-    label: reference
+    label: flag
     topic: existing_buildings
-    reason: 'Scope: a building''s legal occupancy may continue without change but as this code, the Fire Code or the Property
-      Maintenance Code covers; says when work triggers the code, no requirement of a design.'
+    reason: 'A building''s legal occupancy on the date of adoption may continue without change, except as this code, the Fire
+      Code of New York State or the Property Maintenance Code of New York State specifically covers, or as the code official
+      deems necessary: so an existing building, work or none, still meets those codes'' provisions for existing buildings
+      (egress among them), whose law isn''t brought in: a person''s check once a check runs this law (part b).'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 17
@@ -762,9 +764,11 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   301.3.1:
-    label: reference
+    label: flag
     topic: existing_buildings
-    reason: 'A pointer: the prescriptive method is Chapter 5 (a later part).'
+    reason: 'The prescriptive method (Chapter 5, a later part) counts as compliance only "in buildings complying with the
+      Fire Code of New York State": the whole building meets the Fire Code, law not brought in, a person''s check once a check
+      runs this law (part b).'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 30
