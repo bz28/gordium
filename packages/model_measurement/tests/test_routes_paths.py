@@ -410,7 +410,8 @@ def test_every_reason_has_a_case():
     from test_routes_dwelling_units import UNITS_KEYS                        # test_routes_dwelling_units.py
     from test_routes_stair_rooms import STAIR_KEYS                           # test_routes_stair_rooms.py (group 7c)
     from test_routes_story_place import PLACE_KEYS                           # test_routes_story_place.py
-    keys = set(FLOOR_CASES) | PATH_KEYS | LATER_KEYS | DOOR_KEYS | STAIR_KEYS | PLACE_KEYS | OUTSIDE_KEYS | UNITS_KEYS
+    from test_fire_ratings import FIRE_KEYS                                  # test_fire_ratings.py (marks' PR D)
+    keys = set(FLOOR_CASES) | PATH_KEYS | LATER_KEYS | DOOR_KEYS | STAIR_KEYS | PLACE_KEYS | OUTSIDE_KEYS | UNITS_KEYS |         FIRE_KEYS
     assert keys == set(STOPS)
 
 
