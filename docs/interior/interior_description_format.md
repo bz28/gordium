@@ -211,7 +211,8 @@ building:
                                        # false, the building not Group I-4, sets aside 308.5 to 308.5.4's
                                        # classification flags; for those flags, true whatever is stated where a
                                        # room states a function or use of care (day_care, inpatient_treatment,
-                                       # outpatient, institutional_sleeping) or the groups include I-1, I-2 or R-4
+                                       # outpatient, institutional_sleeping), the groups include I-1, I-2 or R-4,
+                                       # or the lot's use is a day care one
                                        # (which code governs reads only the stated fact)
   occupancy_groups: [R-2]              # BCNYS Chapter 3 groups (A-1 ... U)
   sprinkler_system: none               # none, nfpa_13 (903.3.1.1), nfpa_13r (903.3.1.2), nfpa_13d (903.3.1.3)

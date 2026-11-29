@@ -976,9 +976,11 @@ ambulatory_care_facility:
   - general.bc_table_1020_3_corridor_width
 care_facility:
   meaning: 'People other than the household receive care or day care in the building (custodial care, day care, care during
-    religious functions), as the architect states it (Gordium: Care facility, the fact the code choice reads too): stated
-    no, with the building not Group I-4, sets aside 308.5''s classification flags, every one of which classifies a place
-    of care; left unstated, they show'
+    religious functions), as the architect states it (Gordium: Care facility, the fact the code choice reads too), and
+    true whatever is stated where a room states a function or use of care, the groups include I-1, I-2 or R-4, or the
+    building''s use is a day care one (design_checker/code_scope.py building_measures, egress._law_values): no, with the
+    building not Group I-4, sets aside 308.5''s classification flags, every one of which classifies a place of care;
+    left unstated, they show'
   unit: yes_no
   needed_by:
   - general.bc_308_5_1_group_e

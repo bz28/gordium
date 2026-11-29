@@ -677,8 +677,8 @@ def test_part_es_standpipe_flags_follow_905_3s_exceptions(book, ctx):
     building, a Group R-2 whose units aren't stated townhouse units among them, sees the standpipe flags; 909.20's
     smokeproof enclosures are a person's check for every building (their triggers are heights above the fire
     department's access the model doesn't show, and 909.6.3's pressurized stairways); 911.1's fire command center is
-    set aside only where the building is stated neither a high-rise nor aircraft-related, with no assembly spaces, of
-    no Group F-1 or S-1 (the needs-review audit: 403.4.6, 412.2.3.2 and 909.16, smoke-protected assembly seating, are
+    set aside only where the building is stated neither a high-rise nor aircraft-related, with no assembly spaces and
+    no fixed seating, of no Group A, F-1 or S-1 (the needs-review audit: 403.4.6, 412.2.3.2 and 909.16, smoke-protected assembly seating, are
     the only sections requiring one; review round 1 found 909.16)."""
     allowed = ctx.allowed()
     standpipes = [r for r in book if r["id"].startswith("general.bc_905_") and r["id"] != "general.bc_905_3_2_group_a_standpipes"
@@ -712,8 +712,11 @@ def test_part_es_standpipe_flags_follow_905_3s_exceptions(book, ctx):
                         ({**no, "occupancy_group": "A-1"}, "needs_review"),
                         ({**no, "assembly_fixed_seating": True, "occupancy_group": "R-2"}, "needs_review"),
                         ({**no, "high_rise_building": True, "occupancy_group": "R-2"}, "needs_review"),
-                        ({"high_rise_building": False, "assembly_spaces": False, "occupancy_group": "R-2"},
-                         "needs_review"),
+                        ({"high_rise_building": False, "assembly_spaces": False, "assembly_fixed_seating": False,
+                          "occupancy_group": "R-2"}, "needs_review"),
+                        # round 4: each clause pinned alone (the tower, F-1)
+                        ({**no, "aircraft_related_occupancy": True, "occupancy_group": "R-2"}, "needs_review"),
+                        ({**no, "occupancy_group": "F-1"}, "needs_review"),
                         ({"aircraft_related_occupancy": False, "assembly_spaces": False, "occupancy_group": "R-2"},
                          "needs_review"),
                         (no, "needs_review")):

@@ -483,6 +483,8 @@ def _law_values(law: dict, values: dict, allowed: dict, building, interior=None)
         given = {k: values[k] for k in code_scope.FACTS if k in values}
         values = {**values, **code_scope.building_measures({**given, **(building if isinstance(building, dict) else {})},
                                                            interior)}
+        if values.get("use") in code_scope.CARE_LOT_USES:   # a day care use shows care, whatever is stated
+            values["care_facility"] = True
     kinds = {k: v for k, v in (law.get("kinds") or {}).items() if (is_bc or k in values) and k not in allowed}
     return values, ({**allowed, **kinds} if kinds else allowed)
 

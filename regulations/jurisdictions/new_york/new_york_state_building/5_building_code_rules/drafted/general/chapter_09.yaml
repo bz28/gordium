@@ -6163,6 +6163,7 @@ rules:
   - given:
       high_rise_building: false
       assembly_spaces: false
+      assembly_fixed_seating: false
       occupancy_group: R-2
     expect: needs_review
     note: 'Whether the building is or holds an airport traffic control tower isn''t stated: a person''s check.'
