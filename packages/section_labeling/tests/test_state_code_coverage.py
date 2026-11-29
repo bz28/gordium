@@ -91,3 +91,12 @@ def test_the_report_counts_each_books_own_second_reading_and_never_says_agree_un
     said = coverage.counted(None, None, some)[0]
     assert "all agree" not in said and "1 agree, 1 differ" in said and "1 with no second reading recorded: 3" in said
     assert coverage.law_counts(REPO / "regulations/jurisdictions/new_york/ithaca_city", "x.pdf") == {}   # a place
+    # review round 2 (P3): a rulebook quoting two books says each book's own share, so the IBC's report (every IBC
+    # requirement a flag) never reads as holding NFPA 101's rules
+    rules = coverage.law_counts(maine, "icc.ibc.2009.pdf")
+    ibc_line = coverage.counted(rules["rulebook"], rules["rules"], None, "icc.ibc.2009.pdf")[0]
+    nfpa_line = coverage.counted(rules["rulebook"], rules["rules"], None, "gov.law.nfpa.101.2012.pdf")[0]
+    assert "; quoting icc.ibc.2009.pdf: 0 rules and " in ibc_line
+    assert "; quoting gov.law.nfpa.101.2012.pdf: 18 rules and " in nfpa_line
+    ny = coverage.law_counts(REPO / "regulations/jurisdictions/new_york/new_york_state_building", "gov.ny.building.2025.pdf")
+    assert "quoting" not in coverage.counted(ny["rulebook"], ny["rules"], None, "gov.ny.building.2025.pdf")[0]

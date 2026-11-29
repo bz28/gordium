@@ -72,7 +72,7 @@ def report(rows: list[dict], header: dict, pieces: dict[str, dict], labels: dict
            + (" ✓" if not problems else " ✗"),
            f"- **Labels:** " + ", ".join(f"{k} {counts[k]}" for k in (*LABEL_KINDS, "unlabeled")),
            f"- **Approved by an architect:** {approved} of {len(pieces)} (approval is deferred for now)",
-           *counted(rulebook, rules, verification), ""]
+           *counted(rulebook, rules, verification, header.get("file")), ""]
     out += [f"- ✗ {p}" for p in problems[:50]] + ([""] if problems else [])
     out += ["| Piece | Title | Pages | Label | Status |", "|---|---|---|---|---|"]
     for pid, p in pieces.items():
@@ -100,13 +100,24 @@ def law_counts(j: Path, file: str) -> dict:
             "verification": dict(found[0][1], _file=found[0][0].name) if found else None}
 
 
-def counted(rulebook: str | None, rules: list | None, verification: dict | None) -> list[str]:
-    """The report's lines for a state law's rulebook and second reading (report's note); none for what isn't given."""
+def _cites(rule, file) -> bool:
+    return isinstance(rule, dict) and any(isinstance(s, dict) and s.get("file") == file for s in rule.get("sources") or [])
+
+
+def counted(rulebook: str | None, rules: list | None, verification: dict | None, file: str | None = None) -> list[str]:
+    """The report's lines for a state law's rulebook and second reading (report's note); none for what isn't given.
+    Where the rulebook also quotes another book (Maine's NFPA 101 and IBC), this book's own share too: the rules and
+    flags that quote it."""
     out = []
     if rulebook is not None and rules is not None:
         flags = sum(isinstance(r, dict) and r.get("kind") == "flag" for r in rules)
-        out.append(f"- **Rules in the rulebook** (`{rulebook}`, read whole): {len(rules)}: {len(rules) - flags} rules "
-                   f"and {flags} flags (drafts: approval is deferred)")
+        line = (f"- **Rules in the rulebook** (`{rulebook}`, read whole): {len(rules)}: {len(rules) - flags} rules "
+                f"and {flags} flags (drafts: approval is deferred)")
+        mine = [r for r in rules if _cites(r, file)]
+        if file is not None and len(mine) != len(rules):
+            own = sum(r.get("kind") == "flag" for r in mine)
+            line += f"; quoting {file}: {len(mine) - own} rules and {own} flags"
+        out.append(line)
     read = (verification or {}).get("pieces")
     if isinstance(read, dict):
         name = verification.get("_file", "text_verification.yaml")
