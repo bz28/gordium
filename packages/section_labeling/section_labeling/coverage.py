@@ -26,7 +26,8 @@ import yaml
 
 from document_extraction.sections import piece_keys
 from rule_format.labels import LABEL_KINDS
-from rule_format.rulebook import STATE_SETTINGS, TERM_SCHEMAS, building_code_rulebook, load, rulebook_paths, rules_folder
+from rule_format.rulebook import (STATE_SETTINGS, TERM_SCHEMAS, building_code_rulebook, load, rulebook_paths, rules_folder,
+                                  verification_files)
 
 
 def line_problems(rows: list[dict], header: dict, pieces: dict[str, dict]) -> list[str]:
@@ -91,10 +92,12 @@ def law_counts(j: Path, file: str) -> dict:
     if not (j / STATE_SETTINGS).is_file():
         return {}
     book = building_code_rulebook(j)
-    verification = (load(j / "text_verification.yaml") or {}) if (j / "text_verification.yaml").is_file() else {}
+    # the second reading of this book: text_verification.yaml (one book), or text_verification.<book>.yaml (Maine's
+    # two), whichever is of this document (rulebook.verification_files, the validator's own list)
+    found = [(p, d) for p in verification_files(j) if isinstance(d := load(p) or {}, dict) and d.get("document") == file]
     return {"rulebook": book.relative_to(j).as_posix() if book else None,
             "rules": (load(book) or {}).get("rules") or [] if book else None,
-            "verification": verification if verification.get("document") == file else None}
+            "verification": dict(found[0][1], _file=found[0][0].name) if found else None}
 
 
 def counted(rulebook: str | None, rules: list | None, verification: dict | None) -> list[str]:
@@ -106,11 +109,22 @@ def counted(rulebook: str | None, rules: list | None, verification: dict | None)
                    f"and {flags} flags (drafts: approval is deferred)")
     read = (verification or {}).get("pieces")
     if isinstance(read, dict):
+        name = verification.get("_file", "text_verification.yaml")
         numbers = sum(len(e.get("numbers") or []) for e in read.values() if isinstance(e, dict))
-        differ = [p for p, e in read.items() if isinstance(e, dict) and e.get("second_reading") == "differs"]
-        out.append(f"- **Read a second time** (`text_verification.yaml`): {len(read)} pieces, {numbers} numbers; "
-                   + ("all agree" if not differ else
-                      f"all agree but {len(differ)}, whose flag says which reading is right: {', '.join(differ)}"))
+        if "not_verified" in verification:          # numbers recorded from the extracted text alone: never "agree"
+            out.append(f"- **Not read a second time** (`{name}`, not_verified): {len(read)} pieces, {numbers} numbers "
+                       "recorded from the extracted text alone")
+            return out
+        said = {p: e.get("second_reading") if isinstance(e, dict) else None for p, e in read.items()}
+        differ = [p for p, v in said.items() if v == "differs"]
+        unread = [p for p, v in said.items() if v not in ("agrees", "differs")]    # only "agrees" counts as agreeing
+        words = ("all agree" if not differ else
+                 f"all agree but {len(differ)}, whose flag says which reading is right: {', '.join(differ)}")
+        if unread:
+            words = (f"{len(read) - len(differ) - len(unread)} agree, {len(differ)} differ"
+                     + (f" ({', '.join(differ)}, each with a flag that says which reading is right)" if differ else "")
+                     + f", {len(unread)} with no second reading recorded: {', '.join(unread)}")
+        out.append(f"- **Read a second time** (`{name}`): {len(read)} pieces, {numbers} numbers; {words}")
     return out
 
 

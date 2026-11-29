@@ -218,7 +218,7 @@ def test_each_flag_is_its_own_line_with_its_section(got, expected):
     flags = [i for i in got["items"] if i["reason"].startswith("A person checks this")]
     assert {i["rule"] for i in flags} == want and len(flags) == len(want) >= 563
     assert all(i["status"] == present.REVIEW and i["code"]["section"] for i in flags)
-    # review round 4 of section group 9g: the docstring's per-section counts for 9g, pinned
+    # review round 4 of section group 9g: Section 1026's seven, 1027's five, 1028's four and 1029's two flags, pinned
     from collections import Counter
     assert Counter(i["code"]["section"].split(".")[0] for i in flags
                    if i["code"]["section"][:4] in ("1026", "1027", "1028", "1029")) == {
