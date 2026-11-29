@@ -238,7 +238,7 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
 # state.yaml `runs_for`: a law a check runs only for stated work on an existing building (the EBCNYS's, beside the
 # Building Code's guarded answers), never for a house the Residential Code covers (its own plan, later)
 RUNS_FOR = EXISTING
-LEVEL = "alteration_level"
+LEVEL_FACT = "alteration_level"
 WORK_AREA = "in_work_area"                       # rooms[]: the room is in the work area (202 WORK AREA)
 LEVEL_ID = "existing_building.level_check"
 LEVEL_NAME = "The stated alteration level against the work area drawn"
@@ -296,8 +296,8 @@ def level_contradiction(building, interior, values=None) -> str | None:
     exceeds 50 percent of the building area). Gordium's reading: the building area as every story's floor area added
     together (a reading to confirm; it only ever takes a stated level away, never adds a pass). Level 1 isn't
     measured: it is no reconfiguration (602), which the rooms marked can't show."""
-    said = {k: v for d in (values, building) if isinstance(d, dict) for k, v in d.items() if k == LEVEL}
-    level = code_scope._given(said)[0].get(LEVEL)          # the building block's over the check's values
+    said = {k: v for d in (values, building) if isinstance(d, dict) for k, v in d.items() if k == LEVEL_FACT}
+    level = code_scope._given(said)[0].get(LEVEL_FACT)          # the building block's over the check's values
     got = work_area_share(interior)
     if level not in ("level_2", "level_3") or got is None:
         return None
@@ -313,7 +313,7 @@ def level_checked(building, interior, values=None):
     """The building block as the Existing Building Code's law reads it: the stated alteration level left out where
     level_contradiction says the work area drawn contradicts it (unknown: its rows need review)."""
     if isinstance(building, dict) and level_contradiction(building, interior, values):
-        return {k: v for k, v in building.items() if k != LEVEL}
+        return {k: v for k, v in building.items() if k != LEVEL_FACT}
     return building
 
 
@@ -323,6 +323,6 @@ def level_items(law: dict, building, interior, own_item, values=None) -> list[di
     if not why:
         return []
     item = own_item(LEVEL_ID, LEVEL_NAME, present.REVIEW, why)
-    item["causes"] = [{"kind": "mark", "key": f"fact:{LEVEL}", "words": why, "elements": [], "measure": LEVEL,
-                       "field": f"building.{LEVEL}"}]
+    item["causes"] = [{"kind": "mark", "key": f"fact:{LEVEL_FACT}", "words": why, "elements": [], "measure": LEVEL_FACT,
+                       "field": f"building.{LEVEL_FACT}"}]
     return [item]

@@ -208,3 +208,50 @@ def test_a_word_gordium_cant_read_is_said_and_never_decides_the_book():
     house = {"use": "one_family_detached", "dwelling_units": 1, "stories_above_grade_plane": 2}
     for bad in ({"existing_building_work": "yes"}, {"existing_building_method": "work area"}):
         assert code_scope.decide(house, bad)["code"] == code_scope.decide(house, {})["code"] is not None
+
+
+# ---- part c2: the Existing Building Code's own law ------------------------------------------------------------------
+
+def _sq(x0, y0, x1, y1):
+    return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+
+
+def test_the_existing_building_law_runs_only_for_stated_existing_work_never_a_house():
+    """Its state.yaml runs_for: run where the building block (or the check's values) states work on an existing
+    building, read; never where it is new, unstated or unreadable, and never for a house the Residential Code covers
+    (a later plan); a law without runs_for always runs."""
+    law = {"runs_for": existing_work.RUNS_FOR}
+    assert existing_work.runs(law, {"existing_building_work": True}, {}, {"code": "building_code"})
+    assert existing_work.runs(law, {"existing_building_work": True}, {}, {"code": None})
+    assert existing_work.runs(law, None, {"existing_building_work": True}, None)
+    for building, scope in (({"existing_building_work": True}, {"code": "residential_code"}),
+                            ({"existing_building_work": False}, None), ({}, None),
+                            ({"existing_building_work": "yes"}, None)):
+        assert not existing_work.runs(law, building, {}, scope), (building, scope)
+    assert existing_work.runs({}, {}, {}, {"code": "residential_code"})
+
+
+def test_the_stated_level_is_checked_against_the_work_area_drawn():
+    """604.1: Level 3 where the work area exceeds 50 percent of the building area. A stated Level 2 with more than half
+    the floor area drawn marked in the work area, or Level 3 with half or less, isn't read (its rows need review) and
+    one line says why, measured on the floors drawn (a partial model inflates the share: the coordinator, 2026-11-29);
+    no room marked, or Level 1 (no reconfiguration, which the rooms can't show), checks nothing."""
+    interior = {"rooms": [{"level": "L1", "floor": _sq(0, 0, 10, 10), "in_work_area": True},
+                          {"level": "L1", "floor": _sq(10, 0, 20, 10), "in_work_area": False},
+                          {"level": "L2", "floor": _sq(0, 0, 10, 10)}],
+                "all_levels": [{"id": "L1"}, {"id": "L2"}, {"id": "L3"}]}
+    got = existing_work.work_area_share(interior)
+    assert abs(got["share"] - 1 / 3) < 1e-9 and got["floors"] == ["L1", "L2"] and not got["all_floors"]
+    why = existing_work.level_contradiction({"alteration_level": "level_3"}, interior)
+    assert why and "33 percent" in why and "measured on the floors drawn" in why and "not every floor is drawn" in why
+    assert existing_work.level_contradiction({"alteration_level": "level_2"}, interior) is None
+    assert existing_work.level_contradiction({"alteration_level": "level_1"}, interior) is None
+    assert existing_work.level_checked({"alteration_level": "level_3", "x": 1}, interior) == {"x": 1}
+    over = {**interior, "rooms": [{**r, "in_work_area": True} for r in interior["rooms"]]}
+    assert "over 50 percent" in existing_work.level_contradiction({"alteration_level": "level_2"}, over)
+    assert existing_work.level_contradiction({"alteration_level": "level_3"}, over) is None
+    none_marked = {**interior, "rooms": [{k: v for k, v in r.items() if k != "in_work_area"} for r in interior["rooms"]]}
+    assert existing_work.work_area_share(none_marked) is None
+    own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
+    [item] = existing_work.level_items({}, {"alteration_level": "level_3"}, interior, own)
+    assert item["status"] == present.REVIEW and item["causes"][0]["field"] == "building.alteration_level"

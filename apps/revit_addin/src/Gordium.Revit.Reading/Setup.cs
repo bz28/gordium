@@ -224,6 +224,7 @@ public static class SetupFacts
         [Marks.StandpipeSystem.Guid] = () => StandpipeWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
         [Marks.ProjectWork.Guid] = () => ProjectWorkWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
         [Marks.ExistingBuildingMethod.Guid] = () => ExistingMethodWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
+        [Marks.AlterationLevel.Guid] = () => AlterationLevelWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
     };
 
     /// <summary>What a project mark holds, or null.</summary>

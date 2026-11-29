@@ -87,6 +87,10 @@ public static class RouteReader
         // left out, and the room is occupied (measured), so no note: blank is the usual answer
         if (r.NotOccupied is { } notOccupied)
             room["not_occupied"] = notOccupied;
+        // in the work area (Gordium: Work area, EBCNYS 202): sent as marked, blank left out (not known), no note: only
+        // work on an existing building reads it (design_checker/existing_work.py work_area_share)
+        if (r.WorkArea is { } workArea)
+            room["in_work_area"] = workArea;
         // its Table 1004.5 function (the Building Code's occupant loads): one of Gordium's words as the table's row; a
         // word not in the list is sent as typed, so the checker says it and leaves the room's load, and its story's, not
         // worked out (the format's rule) and still sees a function stated on a corridor or an exit: never dropped, which
