@@ -400,11 +400,12 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             words = norm(w.get("reason") or REVIEW_WHEN_WORDS)
             if (holds or f"; {words}; " in reason) and not already(words):
                 add({"kind": DECIDE, "key": f"review_when:{words}", "words": words, "elements": own_id})
-        # a row with readings whose reason no card carries yet (they can't be combined, the part may not be of its
-        # kind): the walk past the readings may have asked a fact, so out isn't empty, yet the reason still stands
-        # (review round 4 of #290)
+        # a reason no card carries yet (readings that can't be combined, a part that may not be of its kind, one
+        # not within any part read): it stands whatever the facts asked turn out to be, so it is shown beside them,
+        # readings or none (review rounds 4 and 5 of #290); Gordium's gap (above) already carries its own
         said = row.get("reason")
-        if (readings and isinstance(said, str) and said.strip() and not row.get("has_none")
+        if (isinstance(said, str) and said.strip() and not row.get("has_none")
+                and o.get("gordium") not in ("not_read", "not_measured")
                 and not parts.is_reading_words(said) and not all(already(p) for p in norm(said).split("; "))):
             add({"kind": DECIDE, "key": f"reason:{said}", "words": said, "elements": own_id})
     if not out:                                       # never a row in review without a cause to act on

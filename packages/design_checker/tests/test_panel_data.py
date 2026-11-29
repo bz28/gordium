@@ -635,3 +635,13 @@ def test_a_rows_reason_past_its_readings_is_shown_beside_the_facts_the_walk_asks
         assert len(rows) == 1 and rows[0]["outcome"] == "needs_review", rows
         got = [c["key"] for c in panel_data.causes(rule, rows[0], {}, part, {}, {}, {}, maine[1], ())]
         assert got == ["fact:existing_change_of_use", f"reason:{rows[0]['reason']}"], got
+    # round 5: readings or none, the reason stands beside the facts asked; but beside Gordium's own gap card (the
+    # kind isn't read yet) it isn't said twice
+    plain = {"id": "L1", "maybe": "may not be a story at all", "measures": {"story_occupant_load": 20.0}}
+    rows = parts.rows(rule, {"story": [plain]}, {}, maine[1])
+    got = [c["key"] for c in panel_data.causes(rule, rows[0], {}, plain, {}, {}, {}, maine[1], ())]
+    assert got == ["fact:existing_change_of_use", "reason:may not be a story at all"], got
+    rows = parts.rows(rule, {}, {}, maine[1])
+    got = [c["key"] for c in panel_data.causes(rule, rows[0], {"gordium": "not_read", "kinds": ["story"]}, None, {},
+                                               {}, {}, maine[1], ())]
+    assert got == ["not_read:story"], (rows, got)
