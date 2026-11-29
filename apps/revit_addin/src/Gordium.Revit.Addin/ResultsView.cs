@@ -28,11 +28,13 @@ internal sealed record CardRequest(CauseCard Card, CardAction Action, IReadOnlyL
 /// check is compared with and its ticks carried by; null for the Setup form (UI changes 13-15, review round 2).</param>
 /// <param name="Questions">The project's facts as the Setup form's fields (SetupRun.Questions), read when the answer was
 /// shown: what "Answer N questions about the project" asks with (UI polish changes 22, 23); null when not read.</param>
+/// <param name="Sets">The check sets chosen, as Project Information keeps them (Gordium: Check sets), read with the
+/// check; null when not read (every set on).</param>
 internal sealed record PanelContent(string Project, DateTime When, ResultModel? Model, IReadOnlyList<string> Missing,
                                     int MarksAdded, IReadOnlyDictionary<string, string> Labels, string Files,
                                     string ClearWords, IReadOnlyDictionary<string, long>? Ids = null,
                                     IReadOnlyList<string>? NotStated = null, string? Key = null,
-                                    IReadOnlyList<SetupField>? Questions = null);
+                                    IReadOnlyList<SetupField>? Questions = null, CheckSetChoice? Sets = null);
 
 /// <summary>
 /// The results panel itself (a WPF view in Revit's dockable pane, beside Properties), matching the agreed mockup
@@ -58,6 +60,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private readonly Action _setUp;
     private readonly Action<IReadOnlyList<MarkWrite>> _saveAnswers;
     private readonly Action _moreTime;                        // "Try again with more time" (UI polish change 15)
+    private readonly Action<string> _saveSets;                // the check sets chosen, kept on Project Information
     // UI polish changes 22, 23: the answers chosen in the questions card, not saved yet (each new check starts afresh)
     private SetupDraft _answers = new();
     private readonly C.TextBlock _sub = Small("");
@@ -104,6 +107,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private ResultsViewKind _view = ResultsViewKind.WhatToFix;
     private static readonly ViewChoices Views = new(ViewChoices.DefaultFile);      // per project, across sessions
     private readonly HashSet<string> _openView = new(StringComparer.Ordinal);
+    // the check sets chosen, per project (by the document's identity), kept until Revit next reads them back
+    private readonly Dictionary<string, CheckSetChoice> _chosen = new(StringComparer.Ordinal);
     private string? _detailId;                                // the row whose detail is shown, or null for the list
     private double _listOffset;                               // where the list was scrolled when the detail opened
     private bool _quiet;                                      // a selection the panel makes itself: never sent to Revit
@@ -122,9 +127,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     internal ResultsView(Action<ResultRow> zoom, Action<ResultRow> select, Action checkAgain, Action projectInformation,
                          Action<CardRequest> card, Action setUp, PanelTheme theme, Action<IReadOnlyList<MarkWrite>>? saveAnswers = null,
-                         Action? moreTime = null)
+                         Action? moreTime = null, Action<string>? saveSets = null)
     {
         _saveAnswers = saveAnswers ?? (_ => { });
+        _saveSets = saveSets ?? (_ => { });
         _moreTime = moreTime ?? checkAgain;
         _zoom = zoom;
         _card = card;
@@ -441,6 +447,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     internal void Show(PanelContent content)
     {
+        // the check sets: the choice kept on the project (the one chosen here since, while Revit hasn't written it yet)
+        var key = content.Key ?? content.Project;
+        if (content.Sets is { } stored && !_chosen.ContainsKey(key))
+            _chosen[key] = stored;
+        if (content.Model?.Views is { } all && _chosen.TryGetValue(key, out var choice))
+            content = content with { Model = content.Model with { Views = ResultViews.Filtered(all, choice) } };
         NewCheck(content);
         _content = content;
         _failed = false;
@@ -1186,6 +1198,27 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _chips.Children.Clear();
         if (_content?.Model?.Views is not null)
         {
+            // the phase presets (check sets): All, then each phase, the team's names; the choice is one click
+            if (_content.Model.Views.Sets is { } sets)
+            {
+                var shownPreset = sets.Choice.PresetShown(sets.Catalog);
+                foreach (var preset in sets.Catalog.Presets.Select(p => p.Key).Prepend(CheckSetCatalog.All))
+                {
+                    var name = sets.Choice.NameOf(preset, sets.Catalog);
+                    var chip = new C.Primitives.ToggleButton
+                    {
+                        Content = Typed(new C.TextBlock { Text = name }, Caption), IsChecked = preset == shownPreset,
+                        Padding = new W.Thickness(9, 2, 9, 2), Margin = new W.Thickness(0, 0, 4, 4), Tag = PhaseTag,
+                        ToolTip = preset == CheckSetCatalog.All ? "Every check set: the permit view"
+                            : $"{name}: {string.Join(", ", sets.Catalog.Preset(preset)!.Sets.Select(s => sets.Catalog.Set(s)!.Name))}",
+                    };
+                    W.Automation.AutomationProperties.SetName(chip, name);
+                    var picked = preset;
+                    chip.Click += (_, _) => PickSets(sets.Choice.Pick(picked));
+                    _chips.Children.Add(chip);
+                }
+                _chips.Children.Add(new C.Border { Width = 4000, Height = 0 });     // the views' switch on a line of its own
+            }
             // change 17: one switch, What to fix (the default) · By code; filters go (change 20), Search stays
             _filter = ListFilter.All;
             foreach (var view in new[] { ResultsViewKind.WhatToFix, ResultsViewKind.ByCode })
@@ -1313,6 +1346,18 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 case AnswerFootEntry f:
                     items.Add(new AnswerFootItem(this, f));
                     break;
+                case CheckSetsEntry s:
+                    items.Add(new CheckSetsItem(this, s));
+                    break;
+                case SetToggleEntry s:
+                    items.Add(new SetToggleItem(this, s));
+                    break;
+                case PhaseNamesEntry n:
+                    items.Add(new PhaseNamesItem(this, n));
+                    break;
+                case OffFailsEntry f:
+                    items.Add(new OffFailsItem(this, f));
+                    break;
                 case ListRowEntry r:
                     var row = new RowItem(this, r.Row);
                     if (r.Row.Row.Id == _selectedId)
@@ -1351,7 +1396,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (_list.SelectedItem is not RowItem row)
         {
             // a heading is never the selection; an opener of the two views is (the keyboard is on it), sent to Revit never
-            if (!_quiet && _list.SelectedItem is not null and not (FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem))
+            if (!_quiet && _list.SelectedItem is not null and not (FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem
+                                                                   or CheckSetsItem or SetToggleItem or OffFailsItem))
                 _list.SelectedItem = null;
             return;
         }
@@ -1408,7 +1454,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 }
             }
         }
-        if (!ResultList.ListTakesKey(onRow: on is RowItem or FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem,
+        if (!ResultList.ListTakesKey(onRow: on is RowItem or FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem
+                                            or CheckSetsItem or SetToggleItem or OffFailsItem,
                                      onList: ReferenceEquals(e.OriginalSource, _list)))
             return;
         // a key in a question's own control (its dropdown, its box, its Yes / No) is the control's: never the list's
@@ -1430,6 +1477,17 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (!ctrl && at >= 0 && at < _entries.Count && ResultViewList.Saves(_entries[at], e.Key.ToString()) && _entries[at] is AnswerFootEntry foot)
         {
             SaveAnswers(foot.Questions);
+            e.Handled = true;
+            return;
+        }
+        // a set's line: Enter or Space turns it on or off, as a click on its box does, the keyboard kept on it
+        if (!ctrl && at >= 0 && at < _entries.Count && _entries[at] is SetToggleEntry toggle && e.Key is I.Key.Enter or I.Key.Space
+            && Sets is { } shownSets)
+        {
+            PickSets(shownSets.Choice.Toggle(toggle.Count.Set.Key, !toggle.Count.On, shownSets.Catalog));
+            var again = _items.FindIndex(i => i is SetToggleItem x && x.Entry.Key == toggle.Key);
+            if (again >= 0)
+                FocusEntry(again);
             e.Handled = true;
             return;
         }
@@ -1771,6 +1829,31 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     }
 
     public void OpenProjectInformation() => _projectInformation();
+
+    // ---- check sets (docs/decisions/2026-11-29_check_sets.md; IListHost) --------------------------------------
+
+    /// <summary>The phase chips' tag (the renders find them by it).</summary>
+    internal const string PhaseTag = "pane.phase";
+
+    public CheckSetsShown? Sets => _content?.Model?.Views?.Sets;
+
+    /// <summary>The check sets chosen: the views made again from the same answer (nothing checked again: the checker
+    /// ran every rule), the chips and the list redrawn, and the choice kept on Project Information for the team.</summary>
+    public void PickSets(CheckSetChoice choice)
+    {
+        ArgumentNullException.ThrowIfNull(choice);
+        if (_content?.Model?.Views is not { } views)
+            return;
+        _chosen[_content.Key ?? _content.Project] = choice;
+        _content = _content with { Model = _content.Model with { Views = ResultViews.Filtered(views, choice) } };
+        if (_headline is not null && _content.Model.Stale is null)
+            _headline.Text = ResultViews.HeadlineOf(_content.Model.Views!, _content.Questions, _answers);
+        var model = _content.Model;
+        _summary = () => Summary(model, ResultRows.Layout(model), model.Stale is not null);
+        Chips(Stale);
+        Relayout();
+        _saveSets(choice.Words());
+    }
 
     private static T? Find<T>(W.DependencyObject root) where T : W.DependencyObject
     {

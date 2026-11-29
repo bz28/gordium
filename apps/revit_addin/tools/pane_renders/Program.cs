@@ -119,6 +119,49 @@ internal static class Program
                     var views = rows.Views!;
                     Check(views.Fix.Count > 0 && views.Code.Count > 0, "apartment: both views have entries");
                     Step(make(theme, []), "13_what_to_fix_apartment", 900, dark, p => p.Show(title, when, rows, Labels(apartment)));
+                    // check sets and phase presets (docs/decisions/2026-11-29_check_sets.md): schematic design chosen
+                    // (the headline counts what is off), the sets' fold open (each set's toggle and counts), and a
+                    // fail in a set turned off (this answer has none: one Chapter 8 result made to fail here, so the
+                    // line shows), never hidden
+                    if (views.Sets is not null)
+                    {
+                        var sd = CheckSetChoice.All.Pick("schematic_design");
+                        Step(make(theme, []), "13c_sets_schematic_design_apartment", 900, dark, p =>
+                        {
+                            p.Show(title, when, rows, Labels(apartment));
+                            p.Sets(sd);
+                            var shown = p.ShownSets!;
+                            Check(shown.Off > 0 && FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).Contains("more results are in sets you haven't turned on", StringComparison.Ordinal)),
+                                  "13c: the headline counts what is off");
+                            Check(FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Count(b => Equals(b.Tag, ResultsView.PhaseTag)) == 1 + shown.Catalog.Presets.Count,
+                                  "13c: a chip for All and one per phase");
+                        });
+                        Step(make(theme, []), "13d_sets_open_apartment", 1100, dark, p =>
+                        {
+                            p.Show(title, when, rows, Labels(apartment));
+                            p.Sets(sd);
+                            p.Toggle(ResultViewList.SetsKey);
+                            Check(FindAll<CheckBox>(p.View).Count(b => b.IsVisible) >= 5, "13d: the sets' toggles are listed");
+                        });
+                        var failing = LoadFailing(Path.Combine(answers, "four_unit_apartment_check_answer.json"), "interior_finishes");
+                        var failRows = ResultRows.Build(failing, "New Construction", [], null);
+                        Step(make(theme, []), "13e_sets_fail_in_a_set_off_apartment", 900, dark, p =>
+                        {
+                            p.Show(title, when, failRows, Labels(failing));
+                            p.Sets(sd);
+                            Check(p.ShownSets!.OffFails.Count == 1, "13e: the one fail made is in a set turned off");
+                            Check(FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).StartsWith("1 result fails in a set you've turned off", StringComparison.Ordinal)),
+                                  "13e: the fail in a set turned off is one line, shown");
+                            Check(FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).Contains("1 rule fails", StringComparison.Ordinal)),
+                                  "13e: the headline says it fails");
+                        });
+                        Step(make(theme, []), "13f_sets_fail_shown_apartment", 900, dark, p =>
+                        {
+                            p.Show(title, when, failRows, Labels(failing));
+                            p.Sets(sd);
+                            p.Toggle(ResultViewList.OffFailsKey);
+                        });
+                    }
                     Step(make(theme, []), "13b_what_to_fix_card_open_apartment", 900, dark, p =>
                     {
                         p.Show(title, when, rows, Labels(apartment));
@@ -561,6 +604,43 @@ internal static class Program
                                                    && i!["asks"] is System.Text.Json.Nodes.JsonArray a && a.Any(Asked)).Take(1));
         foreach (var i in picked)
             i!["reason"] = "the building holds another occupancy: this rulebook's rules are " + ResultViews.DraftedFor + ", so a person checks";
+        var doc = JsonDocument.Parse(node.ToJsonString());
+        return (CheckResult)typeof(CheckResult).GetMethod("Parse", BindingFlags.NonPublic | BindingFlags.Static)!
+            .Invoke(null, [new WorkerAnswer(doc.RootElement.GetProperty("result").Clone(), About)])!;
+    }
+
+    /// <summary>The answer with its first result in <paramref name="set"/> made to fail (its words say so): what the
+    /// line for a fail in a set turned off looks like (the apartment's real answer has no fail).</summary>
+    internal static CheckResult LoadFailing(string path, string set)
+    {
+        var node = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path, Encoding.UTF8))!;
+        var groups = node["result"]!["view"]!["groups"]!.AsArray();
+        // a result of the set whose line holds others too (a line is never left with none)
+        var shared = groups.SelectMany(g => g!["lines"] is System.Text.Json.Nodes.JsonArray ls ? ls : [])
+                           .Where(l => l!["items"]!.AsArray().Count > 1).SelectMany(l => l!["items"]!.AsArray()).Select(i => (string)i!).ToHashSet();
+        var item = node["result"]!["view"]!["items"]!.AsArray().First(i => (string?)i!["check_set"] == set && shared.Contains((string)i!["id"]!))!;
+        item["status"] = "does_not_comply";
+        item["reason"] = "made to fail for this picture: the line for a fail in a set turned off";
+        var id = (string)item["id"]!;
+        foreach (var g in groups)
+        {
+            if (g!["items"] is System.Text.Json.Nodes.JsonArray ids)
+                for (var k = ids.Count - 1; k >= 0; k--)
+                    if ((string?)ids[k] == id)
+                        ids.RemoveAt(k);
+            if (g["lines"] is System.Text.Json.Nodes.JsonArray lines)
+                foreach (var l in lines)
+                    if (l!["items"] is System.Text.Json.Nodes.JsonArray li)
+                        for (var k = li.Count - 1; k >= 0; k--)
+                            if ((string?)li[k] == id)
+                                li.RemoveAt(k);
+        }
+        groups.Insert(0, new System.Text.Json.Nodes.JsonObject
+        {
+            ["key"] = "fails", ["title"] = "Does not comply", ["count"] = 1, ["folded"] = false,
+            ["items"] = new System.Text.Json.Nodes.JsonArray(id),
+        });
+        node["result"]!["view"]!["state"] = "does_not_comply";
         var doc = JsonDocument.Parse(node.ToJsonString());
         return (CheckResult)typeof(CheckResult).GetMethod("Parse", BindingFlags.NonPublic | BindingFlags.Static)!
             .Invoke(null, [new WorkerAnswer(doc.RootElement.GetProperty("result").Clone(), About)])!;

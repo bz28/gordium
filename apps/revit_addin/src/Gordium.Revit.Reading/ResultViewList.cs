@@ -49,6 +49,10 @@ public sealed record CheckSetsEntry(CheckSetsShown Sets, string Key, bool Open) 
 /// <summary>One set's toggle in the open fold: its name, what it covers, its counts, on or off.</summary>
 public sealed record SetToggleEntry(SetCount Count, string Key) : ListEntry;
 
+/// <summary>The phases' names, under the open fold's toggles (the team's own: "SD", "Stage 2"; kept on Project
+/// Information with the choice).</summary>
+public sealed record PhaseNamesEntry(CheckSetsShown Sets) : ListEntry;
+
 /// <summary>The line for the results that fail in sets turned off (safety rule 3: a fail is never hidden): its words
 /// and Show, opening to the rows.</summary>
 public sealed record OffFailsEntry(string Words, int Count, string Key, bool Open) : ListEntry;
@@ -57,6 +61,11 @@ public static class ResultViewList
 {
     /// <summary>The key of the check sets' fold.</summary>
     public const string SetsKey = "sets:choose";
+
+    /// <summary>What the check sets' fold says on hover: what a set does and doesn't do.</summary>
+    public const string SetsTip = "Choose what to see first. Gordium still checks every rule: a set turned off is only " +
+                                  "left out of this list, every fail is still shown, and the headline counts what is off. " +
+                                  "Saved on Project Information (Gordium: Check sets), so the whole team sees the same view.";
 
     /// <summary>The key of the line of fails in sets turned off.</summary>
     public const string OffFailsKey = "sets:off_fails";
@@ -154,8 +163,11 @@ public static class ResultViewList
                 var setsOpen = open.Contains(SetsKey);
                 entries.Add(new CheckSetsEntry(sets, SetsKey, setsOpen));
                 if (setsOpen)
+                {
                     foreach (var c in sets.Counts)
                         entries.Add(new SetToggleEntry(c, "set:" + c.Set.Key));
+                    entries.Add(new PhaseNamesEntry(sets));
+                }
                 if (sets.OffFailsWords is { } offWords)
                 {
                     var failsOpen = open.Contains(OffFailsKey);
@@ -325,6 +337,10 @@ public static class ResultViewList
                            + (q.Question.Field is null ? ", " + ProjectQuestions.NoField : "") + (q.Open ? ", results shown" : ""),
         MoreQuestionsEntry m => ProjectQuestions.MoreWords(m.Hidden, m.Open),
         AnswerFootEntry f => string.Join(" ", new[] { f.Scope, FootWords }.OfType<string>()),
+        CheckSetsEntry s => $"Check sets: {s.Words}" + (s.Open ? ", open" : ", folded") + (s.NextWords is { } next ? ". " + next : ""),
+        SetToggleEntry t => $"{t.Count.Set.Name}, {(t.Count.On ? "on" : "off")}, {t.Count.Words}",
+        OffFailsEntry f => $"{f.Words} {(f.Open ? "Shown" : "Show them")}",
+        PhaseNamesEntry => "The phases' names",
         _ => null,
     };
 
@@ -337,6 +353,8 @@ public static class ResultViewList
         FixCardEntry c => (c.Card.Title == c.Card.Headline ? c.Card.Headline : $"{c.Card.Title}\n{c.Card.Headline}")
                           + (c.Card.Why is { } why ? $"\n\nWhy: {why}" : ""),
         CodeNodeEntry { Node.Note: { } note } n => n.Node.NoteTooltip is { } quotes ? $"{note}\n\n{quotes}" : note,
+        SetToggleEntry t => t.Count.Set.Covers,
+        CheckSetsEntry => SetsTip,
         _ => null,
     };
 

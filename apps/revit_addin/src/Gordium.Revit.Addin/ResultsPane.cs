@@ -32,7 +32,19 @@ internal sealed class ResultsPane : IDockablePaneProvider
         };
     }
 
-    private static ResultsView View() => _view ??= new ResultsView(Zoom, Select, CheckAgain, OpenProjectInformation, Card, SetUp, _theme, SaveAnswers, MoreTime);
+    private static ResultsView View() => _view ??= new ResultsView(Zoom, Select, CheckAgain, OpenProjectInformation, Card, SetUp, _theme, SaveAnswers, MoreTime,
+                                                                   SaveSets);
+
+    /// <summary>The check sets chosen in the pane, kept on Project Information (<see cref="CheckSetsMark"/>), so the
+    /// team sees the same view; nothing is checked again (the checker ran every rule). A write Revit refuses is said,
+    /// and the choice holds in the pane.</summary>
+    private static void SaveSets(string words) => Post("Save the check sets", ui =>
+    {
+        if (_checked is not { IsValidObject: true } doc)
+            return;
+        if (CheckSetsMark.Write(doc, ui.Application, words) is { } why)
+            Say(why);
+    });
 
     /// <summary>"Save and check again" in the questions card (UI polish changes 22, 23): the answers written to Project
     /// Information in one transaction (one Ctrl+Z, named for Gordium like the Setup form's Save), then the project

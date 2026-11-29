@@ -34,6 +34,13 @@ internal interface IListHost
 
     /// <summary>Open Project Information (Revit's own dialog).</summary>
     void OpenProjectInformation();
+
+    /// <summary>The check sets chosen (a preset, a set turned on or off, a phase renamed): the list made again and
+    /// the choice kept on Project Information.</summary>
+    void PickSets(CheckSetChoice choice);
+
+    /// <summary>The check sets the list is showing (the toggles read the choice they change from it), or null.</summary>
+    CheckSetsShown? Sets { get; }
 }
 
 /// <summary>One item of the list's ItemsSource: what <see cref="EntryView"/> draws.</summary>
@@ -120,6 +127,42 @@ internal sealed class AnswerFootItem(IListHost host, AnswerFootEntry entry) : Li
     internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
 
+/// <summary>The check sets' fold (what is chosen; open: each set's toggle).</summary>
+internal sealed class CheckSetsItem(IListHost host, CheckSetsEntry entry) : ListItem(host)
+{
+    internal CheckSetsEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+
+    internal override string? Tip => ResultViewList.Tip(Entry);
+}
+
+/// <summary>One set's toggle.</summary>
+internal sealed class SetToggleItem(IListHost host, SetToggleEntry entry) : ListItem(host)
+{
+    internal SetToggleEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+
+    internal override string? Tip => ResultViewList.Tip(Entry);
+}
+
+/// <summary>The phases' names, editable.</summary>
+internal sealed class PhaseNamesItem(IListHost host, PhaseNamesEntry entry) : ListItem(host)
+{
+    internal PhaseNamesEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+}
+
+/// <summary>The line of the fails in sets turned off, with Show.</summary>
+internal sealed class OffFailsItem(IListHost host, OffFailsEntry entry) : ListItem(host)
+{
+    internal OffFailsEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+}
+
 /// <summary>The list's first entry: the worker's state and counts, made afresh each time it scrolls into view.</summary>
 internal sealed class SummaryItem(IListHost host, Func<W.UIElement> build) : ListItem(host)
 {
@@ -165,7 +208,8 @@ internal sealed class EntryStyles : C.StyleSelector
         return (W.Style)c.FindResource(item switch
         {
             RowItem => "list.row",
-            FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem => "list.opener",   // reached and opened by the keyboard too
+            FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem or CheckSetsItem
+                or OffFailsItem or SetToggleItem => "list.opener",   // reached and opened by the keyboard too
             _ => "list.heading",
         });
     }
@@ -204,6 +248,10 @@ public sealed class EntryView : C.Border
             QuestionItem q => QuestionView(q),
             MoreQuestionsItem m => MoreQuestionsView(m),
             AnswerFootItem f => AnswerFootView(f),
+            CheckSetsItem s => CheckSetsView(s),
+            SetToggleItem s => SetToggleView(s),
+            PhaseNamesItem n => PhaseNamesView(n),
+            OffFailsItem f => OffFailsView(f),
             _ => null,
         };
     }
@@ -445,6 +493,106 @@ public sealed class EntryView : C.Border
             }
         }
     }
+
+    // ---- check sets (docs/decisions/2026-11-29_check_sets.md) --------------------------------------------------
+
+    /// <summary>"Check sets: Schematic design · 6 of 15 sets on", opening to the toggles; the next phase suggested
+    /// under it (a link, never required).</summary>
+    private static W.UIElement CheckSetsView(CheckSetsItem item)
+    {
+        var e = item.Entry;
+        var box = new C.StackPanel { Margin = new W.Thickness(0, 6, 0, 2), Tag = CheckSetsTag };
+        var line = Opener(item.Host, e.Key, canOpen: true, e.Open, PanelStatus.NotApplicable, 12, new W.Thickness(0));
+        var hide = Typed(new C.TextBlock { Text = e.Open ? "Hide" : "Choose", Margin = new W.Thickness(8, 0, 0, 0) }, Caption);
+        Ink(hide, PanelTokens.Accent);
+        C.DockPanel.SetDock(hide, C.Dock.Right);
+        line.Children.Add(hide);
+        line.Children.Add(Typed(new C.TextBlock { Text = "Check sets: " + e.Words, TextWrapping = W.TextWrapping.Wrap, FontWeight = W.FontWeights.SemiBold }, Body));
+        box.Children.Add(line);
+        if (e.NextWords is { } next && e.Sets.Next is { } preset)
+        {
+            var go = CauseCardsView.Link(next, () => item.Host.PickSets(e.Sets.Choice.Pick(preset.Key)));
+            go.Margin = new W.Thickness(28, 4, 0, 0);
+            box.Children.Add(go);
+        }
+        return box;
+    }
+
+    /// <summary>The check sets' fold's tag (the renders find it by it).</summary>
+    internal const string CheckSetsTag = "pane.check_sets";
+
+    /// <summary>One set: a box to tick (on: listed), its name, its counts; what it covers on hover.</summary>
+    private static W.UIElement SetToggleView(SetToggleItem item)
+    {
+        var c = item.Entry.Count;
+        var box = new C.CheckBox { IsChecked = c.On, Margin = new W.Thickness(28, 3, 0, 3), VerticalContentAlignment = W.VerticalAlignment.Top };
+        var words = new C.StackPanel();
+        words.Children.Add(Typed(new C.TextBlock { Text = c.Set.Name, TextWrapping = W.TextWrapping.Wrap }, Body));
+        words.Children.Add(Muted(c.Words));
+        box.Content = words;
+        W.Automation.AutomationProperties.SetName(box, $"{c.Set.Name}, {c.Words}");
+        box.Click += (_, a) =>
+        {
+            a.Handled = true;
+            if (item.Host.Sets is { } sets)
+                item.Host.PickSets(sets.Choice.Toggle(c.Set.Key, box.IsChecked == true, sets.Catalog));
+        };
+        return box;
+    }
+
+    /// <summary>The phases' names: one box each (blank: the name Gordium gives), and Save names.</summary>
+    private static W.UIElement PhaseNamesView(PhaseNamesItem item)
+    {
+        var sets = item.Entry.Sets;
+        var box = new C.StackPanel { Margin = new W.Thickness(28, 8, 4, 6) };
+        box.Children.Add(Muted("Your firm's names for the phases (blank: Gordium's):"));
+        var fields = new List<(PhasePreset Preset, C.TextBox Box)>();
+        foreach (var p in sets.Catalog.Presets)
+        {
+            var row = new C.DockPanel { Margin = new W.Thickness(0, 4, 0, 0) };
+            var label = Muted(p.Name);
+            label.Width = 140;
+            C.DockPanel.SetDock(label, C.Dock.Left);
+            row.Children.Add(label);
+            var text = new C.TextBox
+            {
+                Text = sets.Choice.Names.TryGetValue(p.Key, out var n) ? n : "", MaxLength = CheckSetChoice.NameMax, MinWidth = 90,
+            };
+            W.Automation.AutomationProperties.SetName(text, $"Name for {p.Name}");
+            row.Children.Add(text);
+            box.Children.Add(row);
+            fields.Add((p, text));
+        }
+        var save = new C.Button { Content = "Save names", Padding = new W.Thickness(10, 2, 10, 2), Margin = new W.Thickness(0, 6, 0, 0), HorizontalAlignment = W.HorizontalAlignment.Left };
+        save.Click += (_, a) =>
+        {
+            a.Handled = true;
+            var choice = sets.Choice;
+            foreach (var (p, text) in fields)
+                choice = choice.Rename(p.Key, text.Text);
+            item.Host.PickSets(choice);
+        };
+        box.Children.Add(save);
+        box.MouseLeftButtonDown += (_, a) => a.Handled = true;              // never selected
+        return box;
+    }
+
+    /// <summary>"2 results fail in sets you've turned off" with the fails' glyph, and Show (Hide).</summary>
+    private static W.UIElement OffFailsView(OffFailsItem item)
+    {
+        var e = item.Entry;
+        var line = Opener(item.Host, e.Key, canOpen: true, e.Open, PanelStatus.Fails, 14, new W.Thickness(0, 8, 0, 4));
+        var show = Typed(new C.TextBlock { Text = e.Open ? "Hide" : "Show", Margin = new W.Thickness(8, 0, 0, 0) }, Caption);
+        Ink(show, PanelTokens.Accent);
+        C.DockPanel.SetDock(show, C.Dock.Right);
+        line.Children.Add(show);
+        line.Children.Add(Typed(new C.TextBlock { Text = e.Words, TextWrapping = W.TextWrapping.Wrap, FontWeight = W.FontWeights.SemiBold }, Body));
+        line.Tag = OffFailsTag;
+        return line;
+    }
+
+    /// <summary>The off fails' line's tag (the renders find it by it).</summary>
+    internal const string OffFailsTag = "pane.off_fails";
 
     private static W.UIElement MoreQuestionsView(MoreQuestionsItem item)
     {
