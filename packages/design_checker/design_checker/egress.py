@@ -491,6 +491,9 @@ def _law_values(law: dict, values: dict, allowed: dict, building, interior=None)
             # check's values alike (review round 1 of part c2: a level sent in the values was still read)
             building = existing_work.level_checked(building, interior, values)
             values = {k: v for k, v in values.items() if k != existing_work.LEVEL_FACT}
+        if law.get("runs_for") and (split := existing_work.two_ways(building, values)):
+            building = {k: v for k, v in building.items() if k not in split}       # stated two ways: neither read
+            values = {k: v for k, v in values.items() if k not in split}
         given = {k: values[k] for k in code_scope.FACTS if k in values}
         values = {**values, **code_scope.building_measures({**given, **(building if isinstance(building, dict) else {})},
                                                            interior)}

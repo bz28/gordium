@@ -1171,3 +1171,19 @@ def test_a_contradicted_level_is_unread_from_the_values_too(routes):
         mine = {i.get("rule") or i["id"]: i["status"] for i in _ebc(got)}
         assert mine["general.ebc_802_4_interior_finish"] == present.REVIEW, in_values
         assert any(k.endswith("existing_building.level_check") for k in mine), in_values
+
+
+def test_a_work_fact_the_block_and_values_state_two_ways_is_read_as_neither(routes):
+    """Review round 2 of part c2: Level 1 and no change of occupancy in the building block, but a change of occupancy
+    in the check's values: neither is read, so Chapter 8's flags show (802.4 needs review), never hidden by the
+    block's no."""
+    desc = build.interior_of()
+    base = {k: v for k, v in desc["building"].items() if k != "existing_building_work"}
+    desc["building"] = {**base, "existing_building_work": True, "existing_building_method": "work_area",
+                        "alteration_level": "level_1", "change_of_occupancy": False}
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(egress, "measure_routes", lambda interior, **_: copy.deepcopy(routes))
+        got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc,
+                           {**VALUES, "change_of_occupancy": True}, ALLOWED)
+    mine = {i.get("rule"): i["status"] for i in _ebc(got) if i.get("rule")}
+    assert mine["general.ebc_802_4_interior_finish"] == present.REVIEW

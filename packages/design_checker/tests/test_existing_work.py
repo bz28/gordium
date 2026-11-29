@@ -273,3 +273,11 @@ def test_a_stated_method_rules_chapters_7_and_8_out_only_where_it_can_stand():
     for groups in ([], ["R-2", "I-1"], ["H-3"], ["I-4"], ["U"]):
         assert m(existing_building_method="performance", **({"occupancy_groups": groups} if groups else {})) is None
     assert m(existing_building_method="performance", occupancy_groups=["U"], change_of_occupancy=True) is False
+
+
+def test_a_work_fact_stated_two_ways_is_neither():
+    """Review round 2 of part c2: the building block and the check's values stating the level, a change of occupancy,
+    shared exits or corridors or the method two ways: neither is read (as the work itself), so its flags show."""
+    assert existing_work.two_ways({"alteration_level": "level_1", "change_of_occupancy": False},
+                                  {"alteration_level": "level_2", "change_of_occupancy": False}) == ["alteration_level"]
+    assert existing_work.two_ways({"alteration_level": "level_1"}, {}) == []

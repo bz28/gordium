@@ -242,8 +242,8 @@ LEVEL_FACT = "alteration_level"
 WORK_AREA = "in_work_area"                       # rooms[]: the room is in the work area (202 WORK AREA)
 LEVEL_ID = "existing_building.level_check"
 LEVEL_NAME = "The stated alteration level against the work area drawn"
-LEVEL_WHY = ("Stated {level}, but the rooms marked in the work area (Gordium: Work area) are {share} of the floor area "
-             "drawn, measured on the floors drawn ({floors}): {words}. So the stated level isn't read: the rows that "
+LEVEL_WHY = ("Stated alteration {level}, but the rooms marked in the work area (Gordium: Work area) are {share} of the "
+             "floor area drawn, measured on the floors drawn (the floors drawn: {floors}): {words}. So the stated level isn't read: the rows that "
              "rest on it need review. Correct the level or the work area's rooms")
 LEVEL_WORDS = {"level_1": "Level 1", "level_2": "Level 2", "level_3": "Level 3"}
 OVER = "over 50 percent, which 604.1 classifies as Level 3"
@@ -315,6 +315,17 @@ def level_contradiction(building, interior, values=None) -> str | None:
     floors = ", ".join(got["floors"]) + ("; not every floor is drawn" if got["all_floors"] is False else "")
     words = LEVEL_1_MARKED if level == "level_1" else OVER if over else NOT_OVER
     return LEVEL_WHY.format(level=LEVEL_WORDS[level], share=pct, floors=floors, words=words)
+
+
+WORK_FACTS = ("alteration_level", "change_of_occupancy", "shared_exits_or_corridors", METHOD)
+
+
+def two_ways(building, values) -> list[str]:
+    """The work's facts the building block and the check's values state two ways: neither is read (as `stated` reads
+    the work itself; review round 2 of part c2), so the flags resting on them show."""
+    if not (isinstance(building, dict) and isinstance(values, dict)):
+        return []
+    return [k for k in WORK_FACTS if k in building and k in values and building[k] != values[k]]
 
 
 def level_checked(building, interior, values=None):
