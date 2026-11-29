@@ -83,6 +83,10 @@ def test_a_law_that_cites_another_loads_its_book_beside_its_own(laws):
     assert set(ctx.pages) == {"own.pdf", "code.pdf"} and set(ctx.verification) == {"own.pdf", "code.pdf"}
     assert "R1.1" not in ctx.pieces                    # the cited law's pieces are its own, never this law's to label
     assert cited_folders(citing) == [(CITED, cited)]
+    settings = yaml.safe_load((citing / STATE_SETTINGS).read_text(encoding="utf-8"))
+    (citing / STATE_SETTINGS).write_text(yaml.safe_dump(settings | {"cites": ["C:/x", "/" + CITED, CITED, CITED]}),
+                                         encoding="utf-8")
+    assert cited_folders(citing) == [(CITED, cited)]           # a drive or absolute path never; each law once
 
 
 def test_a_cited_quote_is_checked_word_for_word_against_the_cited_text(laws):
@@ -117,6 +121,52 @@ def test_without_the_cited_text_the_piece_rule_still_holds_and_the_quote_is_skip
     assert any("not in a piece" in p for p in _source_problems([outside], ctx))
 
 
+@pytest.mark.parametrize("source, said", [
+    ({"law": CITED, "file": "code.pdf", "page": 1, "quote": "not more than 8 1/4 inches"}, "needs 'page' (number), 'lines'"),
+    (QUOTE | {"cell": [1, 1]}, "a chart cell of test_state/cited_law can't be cited"),
+    ({"law": CITED, "file": "code.pdf", "page": 1, "cell": [1, 1]}, "a chart cell of test_state/cited_law can't be cited"),
+])
+def test_without_the_cited_text_a_badly_shaped_cited_source_is_still_refused(laws, monkeypatch, tmp_path, source,
+                                                                              said):
+    """Review round 1 (F1): a cited source without lines, or a cited cell, was only skipped where the cache isn't (the
+    certificate's compile, CI): its shape and its piece are checked before anything is skipped now."""
+    monkeypatch.setenv(CODE_CACHE_ENV, str(tmp_path / "no_cache_here"))
+    ctx = Context.for_jurisdiction(laws[0], use_cache=False)
+    found = _source_problems([source], ctx)
+    assert any(said in p for p in found), found
+
+
+def test_only_the_cited_laws_own_second_reading_counts_for_its_book(laws):
+    """Review round 1 (F2, hardening): a second reading the citing law keeps for the cited book (here marking R1.2 read
+    twice) is never used: with the cited law's own reading gone, no piece of its book is read twice."""
+    citing, cited = laws
+    (cited / "text_verification.yaml").unlink()
+    (citing / "2_extracted_text/code.sections.jsonl").write_bytes((cited / "2_extracted_text/code.sections.jsonl")
+                                                                  .read_bytes())
+    (citing / "text_verification.code.yaml").write_text(yaml.safe_dump({"document": "code.pdf", "pieces": {
+        pid: {"piece_sha256": "x", "numbers": ["1"], "second_reading": "agrees"} for pid in ("R1.1", "R1.2")}}),
+        encoding="utf-8")
+    ctx = Context.for_jurisdiction(citing)
+    assert "code.pdf" not in ctx.verification
+    assert any("not in a piece" in p for p in _source_problems([QUOTE], ctx))
+
+
+@pytest.mark.parametrize("change, said", [
+    (lambda e: [e, e], "listed more than once in test_state/cited_law's sources.yaml"),
+    (lambda e: [e | {"bogus_gate": 1}], "(of test_state/cited_law) unknown field 'bogus_gate'"),
+])
+def test_a_cited_books_entry_is_checked_as_this_laws_own_are(laws, change, said):
+    """Review round 1 (F3, hardening): the citing law's certificate never stands on a cited entry its law's checks
+    refuse (the cited law's own validation says so too)."""
+    citing, cited = laws
+    path = cited / "1_source_documents/sources.yaml"
+    (entry,) = yaml.safe_load(path.read_text(encoding="utf-8"))["documents"]
+    path.write_text(yaml.safe_dump({"documents": change(entry)}), encoding="utf-8")
+    ctx = Context.for_jurisdiction(citing)
+    assert any(said in p for p in ctx.problems), ctx.problems
+    assert _source_problems([QUOTE], ctx)                      # its file has problems: never quoted
+
+
 def test_a_cited_book_whose_name_this_law_also_uses_is_a_problem(tmp_path, monkeypatch):
     root, cache = tmp_path / "regulations/jurisdictions", tmp_path / "cache"
     monkeypatch.setenv(CODE_CACHE_ENV, str(cache))
@@ -144,6 +194,9 @@ def test_a_cited_documents_fingerprint_is_in_what_an_approval_covers(laws):
     (["test_state/no_such_law"], "cites 'test_state/no_such_law' is no state law folder"),
     (["../test_state/cited_law"], "is no state law folder"),
     (["test_state"], "is no state law folder"),
+    (["C:/x"], "is no state law folder"),                 # review round 1 (F6): a drive, never joined on
+    (["/test_state/cited_law"], "is no state law folder"),
+    (["Test_State/Cited_Law"], "is no state law folder"),
 ])
 def test_a_cites_list_that_cant_be_used_is_a_problem(laws, cites, said):
     found = state_law.cites_problems(laws[0], cites)

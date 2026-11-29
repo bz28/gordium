@@ -644,12 +644,21 @@ class Context:
             self.cites.append(key)
             documents = (load(folder / "1_source_documents/sources.yaml") or {}).get("documents") or []
             listed = {d["file"]: d for d in documents if isinstance(d, dict) and isinstance(d.get("file"), str)}
+            counts = Counter(d["file"] for d in documents if isinstance(d, dict) and isinstance(d.get("file"), str))
             for name, entry in listed.items():
                 if name in self.sources or name in self.cited:
                     self._problem(name, f"is a document of {self.cited.get(name, 'this law')} and of {key}: a "
                                         "quote must name one book")
                     continue
                 self.cited[name], self.cited_sources[name] = key, entry
+                # its entry checked as this law's own are (a cited law's own validation says so too, but this
+                # law's certificate must never stand on a book its law's checks would refuse)
+                if counts[name] > 1:
+                    self._problem(name, f"listed more than once in {key}'s sources.yaml")
+                for problem in _source_entry_problems(entry):
+                    self._problem(name, f"(of {key}) {problem}")
+                # only the cited law's own second reading counts for its book, never one this law keeps for it
+                self.verification.pop(name, None)
             self._load_documents(folder, {n: e for n, e in listed.items() if self.cited.get(n) == key}, use_cache,
                                  pieces=set())
             for name, book in _verification(folder).items():
@@ -685,6 +694,9 @@ class Context:
         self.pages[name] = found
 
 
+LAW_KEY = re.compile(r"[a-z0-9_]+/[a-z0-9_]+")      # a state law folder from regulations/jurisdictions
+
+
 def cited_folders(j) -> list[tuple[str, Path]]:
     """[(<state>/<name>, its folder)] of the state law folders a law's state.yaml `cites` names (cross-law
     citation), each once, in its order; a name that is no other state law folder is left out (state_law.cites_problems
@@ -696,8 +708,7 @@ def cited_folders(j) -> list[tuple[str, Path]]:
         return []
     out, root = [], j.parents[1]
     for key in cites if isinstance(cites, list) else []:
-        if not (isinstance(key, str) and key.count("/") == 1 and ".." not in key.split("/") and key.strip("/") == key
-                and key not in [k for k, _ in out]):
+        if not (isinstance(key, str) and LAW_KEY.fullmatch(key) and key not in [k for k, _ in out]):
             continue
         folder = root / key
         if (folder / STATE_SETTINGS).is_file() and folder.resolve() != j.resolve():
@@ -1594,16 +1605,20 @@ def _source_problems(sources: list[dict], ctx: Context, district: str | None = N
             p.append(problem)
         elif reason := not_quotable(source_entry(name, ctx)):
             p.append(f"source {name} {reason}")
-        elif name in ctx.cited and type(page) is int and _is_line_range(lines) and not _in_read_piece(s, ctx):
-            # read from the cited law's pieces and second reading (in the repo): checked with or without its text
+        # a cited book's quote: its shape and its piece (from the cited law's pieces and second reading, in the
+        # repo) checked before anything is skipped for want of the code cache, so they hold in every compile
+        elif name in ctx.cited and "cell" in s:
+            p.append(f"source {name}: a chart cell of {ctx.cited[name]} can't be cited from another law; quote its lines")
+        elif name in ctx.cited and not (type(page) is int and isinstance(quote, str) and tokenize(quote)
+                                        and _is_line_range(lines)):
+            p.append(f"source {name}: needs 'page' (number), 'lines' ([first, last]) and 'quote' (text)")
+        elif name in ctx.cited and not _in_read_piece(s, ctx):
             p.append(f"source {name} p.{page} lines {lines[0]}-{lines[1]}: not in a piece {ctx.cited[name]} brought "
                      "in and read a second time (its text_verification.yaml): a law may quote another's only there")
         elif name in ctx.uncached:          # skipped, never passed: listed so the run says what it didn't check
             ctx.skipped.append(f"{name} p.{page} lines {lines}: quote not checked here ({ctx.uncached[name]})")
         elif name in ctx.file_problems:
             p.append(f"source {name} has problems: {'; '.join(ctx.file_problems[name])}")
-        elif "cell" in s and name in ctx.cited:
-            p.append(f"source {name}: a chart cell of {ctx.cited[name]} can't be cited from another law; quote its lines")
         elif "cell" in s:
             p += _cell_source_problems(s, ctx, district)
         elif not (type(page) is int and isinstance(quote, str) and tokenize(quote) and _is_line_range(lines)):

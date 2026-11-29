@@ -237,14 +237,14 @@ def _sections(folder: Path):
 
 def _book_short(folder: Path, file: str) -> str:
     """A book's short name, the letters its sources.yaml title ends with in brackets ("2025 Building Code of New York
-    State (BCNYS)": BCNYS), else its law's name before any bracket."""
+    State (BCNYS)": BCNYS), else its file name: never its law's results heading ("Egress (...)")."""
     try:
         entry = next((d for d in load(folder / "1_source_documents/sources.yaml")["documents"]
                       if isinstance(d, dict) and d.get("file") == file), {})
     except Exception:
         entry = {}
     found = re.search(r"\(([A-Z][A-Za-z]*)\)\s*$", str(entry.get("title") or ""))
-    return found.group(1) if found else _title(folder).split(" (")[0]
+    return found.group(1) if found else file
 
 
 def _no_rooms(interior) -> bool:

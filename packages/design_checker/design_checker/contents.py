@@ -81,7 +81,10 @@ def books(laws: list[dict], place_folder, documents: dict | None) -> dict:
 def _book_for(books: dict, item: dict, file: str | None) -> dict | None:
     key = item.get("law_key") if item.get("group") == "law" else "zoning"
     found = books.get(key) or []
-    return next((b for b in found if b["file"] == file), None) or (found[0] if found else None)
+    if file is None:                                     # the chart's row: its chapter's book
+        return found[0] if found else None
+    # a named file that is none of its law's books (a quote of a law it cites): no place in them, never another's
+    return next((b for b in found if b["file"] == file), None)
 
 
 def _piece_at(book: dict, page, line) -> str | None:

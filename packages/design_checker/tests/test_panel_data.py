@@ -269,6 +269,25 @@ def test_a_quote_of_a_cited_law_shows_its_own_book_and_section():
     assert quote["url"] == "https://archive.org/details/gov.ny.building.2025"
 
 
+def test_a_cited_book_with_no_short_name_is_named_by_its_file_and_never_shown_in_the_citing_book(tmp_path):
+    """Review round 1 (F5): a cited book whose title ends in no bracketed short name is named by its file, never by
+    its law's results heading ("Egress ..."). (F4): a rule whose first quote is a cited law's is in none of the citing
+    law's books in the By code view, never put in its first book."""
+    from design_checker import contents
+    bc = REPO / "regulations/jurisdictions/new_york/new_york_state_building"
+    assert egress._book_short(bc, "gov.ny.building.2025.pdf") == "BCNYS"
+    assert egress._book_short(bc, "not_a_book.pdf") == "not_a_book.pdf"
+    book = {"file": "gov.ny.existing.2025.pdf", "document": "EBCNYS", "rows": [],
+            "pieces": {"804.8": {"lines": [[1, 1, 99]], "title": "Dead ends"}}}
+    item = {"rule": "x", "group": "law", "law_key": "new_york/new_york_state_existing_building"}
+    rule = {"sources": [{"law": "new_york/new_york_state_building", "file": "gov.ny.building.2025.pdf", "page": 1,
+                         "lines": [5, 6]}]}
+    books = {"new_york/new_york_state_existing_building": [book]}
+    assert contents.in_code(item, rule, books) is None
+    own = {"sources": [{"file": "gov.ny.existing.2025.pdf", "page": 1, "lines": [5, 6]}]}
+    assert contents.in_code(item, own, books)["piece"] == "804.8"
+
+
 def test_a_part_row_carries_its_rules_sources_in_its_quotes_order(maine):
     rules, _ = maine
     items = _items(maine, day_care(branch=26))

@@ -21,7 +21,7 @@ is also read by a person from the whole printed sentence, without seeing numbers
 import datetime
 from pathlib import Path
 
-from .rulebook import STATE_SETTINGS, Context, kept_text, load, read_jsonl, verification_files
+from .rulebook import LAW_KEY, STATE_SETTINGS, Context, kept_text, load, read_jsonl, verification_files
 
 SCOPES = ("residential_code", "building_code")   # a state.yaml `scope`: design_checker/code_scope.py CODES
 VERIFICATION = "text_verification.yaml"
@@ -91,7 +91,7 @@ def cites_problems(folder: Path, cites) -> list[str]:
     for c in cites:
         if c == here:
             out.append(f"cites names this law itself ({c})")
-        elif c.count("/") != 1 or ".." in c or not (root / c / STATE_SETTINGS).is_file():
+        elif not LAW_KEY.fullmatch(c) or not (root / c / STATE_SETTINGS).is_file():
             out.append(f"cites {c!r} is no state law folder (regulations/jurisdictions/<state>/<name> with a "
                        f"{STATE_SETTINGS})")
     seen, todo = set(), [c for c in cites if c != here]
@@ -106,7 +106,7 @@ def cites_problems(folder: Path, cites) -> list[str]:
             continue                     # its own check says why
         if here in more:
             out.append(f"cites {c}, which cites this law back: a law can't be checked against a law that waits on it")
-        todo += [m for m in more if isinstance(m, str) and m.count("/") == 1 and ".." not in m]
+        todo += [m for m in more if isinstance(m, str) and LAW_KEY.fullmatch(m)]
     return out
 
 
