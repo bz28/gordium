@@ -104,7 +104,8 @@ def cmd_coverage(args) -> int:
         for problem in coverage.provenance_problems(labels, runs, pieces, rows, file, ctx):
             print(f"✗ provenance: {problem}")
             failed += 1
-        outputs = {j / "6_coverage_report" / f"{Path(file).stem}.md": coverage.report(rows, header, pieces, labels)}
+        outputs = {j / "6_coverage_report" / f"{Path(file).stem}.md":
+                   coverage.report(rows, header, pieces, labels, **coverage.law_counts(j, file))}
         review = j / "3_section_labels" / f"{Path(file).stem}.review.md"
         if rows[0].get("no_text"):          # the review list reads the words: skipped here, never passed
             print(f"– {review.relative_to(REPO)}: not checked here (the book is kept outside the repo and not in "

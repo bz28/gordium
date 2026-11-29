@@ -18,8 +18,7 @@ NY = REPO / "regulations/jurisdictions/new_york/new_york_state_building"
 RULEBOOK = NY / "5_building_code_rules/drafted/general.yaml"
 SECTIONS = NY / "2_extracted_text/gov.ny.building.2025.sections.jsonl"
 LABELS = NY / "3_section_labels/gov.ny.building.2025.yaml"
-START = "# ---- Chapter 4 (special detailed requirements based on occupancy and use)"
-END = "# ---- end of Chapter 4 ----"
+CHAPTER_4 = RULEBOOK.parent / "general/chapter_04.yaml"    # its rule file (the rulebook is kept in one per chapter)
 GROUPS = ["A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "H-1", "H-2", "H-3", "H-4", "H-5", "I-1", "I-2",
           "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U"]
 # the stated fact each part a section's flags turn on: a mall is a space the code gives its own exits or travel limit
@@ -63,12 +62,13 @@ def _prefix(pid):
 
 
 def _block_ids():
-    text = RULEBOOK.read_text(encoding="utf-8")
-    assert text.count(START) == 1 and text.count(END) == 1 and text.index(START) < text.index(END)
-    block = text[text.index(START):text.index(END)]
-    nxt = text[text.index(END):].split("\n- id: ", 2)[1].split("\n", 1)[0]
-    assert nxt == "general.bc_508_2_1_classification"     # the block sits just before 508.2.1's rules
-    return re.findall(r"\n- id: (\S+)", block)
+    """Chapter 4's rules: every rule of its own rule file (general/chapter_04.yaml, 2026-11-28: the rulebook kept in
+    one file per chapter), which the rulebook reads just before 508.2.1's rules."""
+    ids = [r["id"] for r in load(CHAPTER_4)["rules"]]
+    every = [r["id"] for r in load(RULEBOOK)["rules"]]
+    at = every.index(ids[0])
+    assert every[at:at + len(ids)] == ids and every[at + len(ids)] == "general.bc_508_2_1_classification"
+    return ids
 
 
 @pytest.mark.parametrize("section", sorted(SHOWN_WHERE))

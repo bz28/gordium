@@ -811,6 +811,23 @@ def _scratch(inputs, tmp_path):
     return i
 
 
+def test_a_rulebook_kept_in_files_is_never_written_over_by_a_draft(inputs, tmp_path):
+    """Review round 2 of the rulebook split (PR #293): a draft saves each rulebook back as one file, so a rulebook kept
+    in files (rule_files, one file per chapter) is refused before anything is written, never turned into one file."""
+    import pytest
+    i, log = _scratch(inputs, tmp_path), {"units": {}}
+    (i.drafted / "general").mkdir(parents=True)
+    index = b"district: general\nrule_files:\n- general/chapter_03.yaml\n"
+    chapter = b"rules:\n- id: general.bc_308_5_a\n  kind: flag\n"
+    (i.drafted / "general.yaml").write_bytes(index)
+    (i.drafted / "general/chapter_03.yaml").write_bytes(chapter)
+    rule = {"id": "general.x", "kind": "rule", "check": "height <= 35", "sources": [], "examples": []}
+    with pytest.raises(ValueError, match="keeps its rules in files"):
+        cli.save_result(i, log, "u1", {"rules": {"general": [rule]}, "proposed": {}})
+    assert (i.drafted / "general.yaml").read_bytes() == index
+    assert (i.drafted / "general/chapter_03.yaml").read_bytes() == chapter and not i.records.exists()
+
+
 def test_proposed_measures_follow_the_saved_rules(inputs, tmp_path):
     """Re-drafting a unit that no longer needs a measure drops it (and its rule id); a short name is credited
     only to the rules that name it, not to rules whose other names merely contain it."""
