@@ -63,6 +63,8 @@ def test_every_law_folders_rules_are_placed(placed):
     ("new_york/new_york_state_building", "general.bc_1023_2_enclosure_construction", "stairs_ramps_and_doors",
      "section 1023"),
     ("new_york/new_york_state_building", "general.bc_1004_9_posting", "signs_and_lighting", "section 1004.9"),
+    # 1006.2.2.6 limits only travel distance (R-3 and R-4 with NFPA 13D), as 1017.2 does (review round 2)
+    ("new_york/new_york_state_building", "general.bc_1006_2_2_6_r3_r4_nfpa_13d", "travel_distance", "section 1006.2.2.6"),
     # a table is in the section it is numbered by: Table 716.1(2) is 716.1's, Chapter 7's
     ("new_york/new_york_state_building", "general.bc_table_716_1_2__corridors", "rated_walls_and_shafts", "chapter 7"),
     ("new_york/new_york_state_building", "general.bc_716_2_9_1_fire_door_labels", "door_hardware_and_labels",

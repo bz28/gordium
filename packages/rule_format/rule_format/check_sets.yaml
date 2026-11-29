@@ -112,6 +112,7 @@ books:
       "1004.9": signs_and_lighting             # posting of occupant load: a sign
       "1005": occupant_load_and_exits          # means of egress sizing: capacity and width
       "1006": occupant_load_and_exits          # number of exits and exit access doorways
+      "1006.2.2.6": travel_distance            # Groups R-3 and R-4 with NFPA 13D: exit access travel distance only
       "1008": signs_and_lighting               # means of egress illumination
       "1009": accessible_exits                 # accessible means of egress
       "1010": stairs_ramps_and_doors           # doors, gates and turnstiles
