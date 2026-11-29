@@ -16,5 +16,6 @@ rule_files:
 - general/chapter_04.yaml
 - general/chapter_05.yaml
 - general/chapter_07.yaml
+- general/chapter_08.yaml
 - general/chapter_09.yaml
 - general/chapter_10.yaml
