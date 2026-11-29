@@ -85,6 +85,7 @@ FIELD_HEADLINES = {
     "building.assembly_spaces": "Say whether any room or space is used for assembly purposes, whatever the building's group (1030.1)",
     "building.existing_building_work": "Say whether this is a new building or work on an existing one (an addition, a renovation…)",
     "building.standpipe_system": "Set the standpipe: None if none anywhere, else its class throughout; blank if partial or mixed (905)",
+    "building.smokeproof_enclosures": "Say whether all of the interior exit stairways and ramps are smokeproof enclosures, none is, or some are (909.20, 1023.12)",
     "building.manual_fire_alarm_system": "Say whether the whole building has a manual fire alarm system that activates occupant notification (907.2, 907.5)",
     "building.other_level_egress_into_corridors": "Say whether another level's occupants reach the corridors",
     "building.mezzanines": "Say whether the building has a mezzanine (505.2)",
