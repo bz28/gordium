@@ -1,0 +1,108 @@
+using System.Text.Json.Nodes;
+using Xunit;
+
+namespace Gordium.Revit.Reading.Tests;
+
+/// <summary>Fire ratings read from what Revit already holds (the building facts' marks, PR D,
+/// docs/decisions/2026-11-28_revit_marks_building_facts.md): a door type's Fire Rating sent as typed
+/// (<c>doors[].fire_rating</c>), and, for a room a door marked an exit enclosure or exit passageway touches, the Fire
+/// Rating of each piece of its boundary (<c>rooms[].boundary_ratings</c>): the wall type's as typed, or null where the
+/// piece isn't a wall of this model with one. Nothing is read as a duration here; the checker does that
+/// (model_measurement/fire_rating.py), and takes an enclosure's rating only where every piece reads.</summary>
+public sealed class FireRatingTests
+{
+    private static JsonObject Room(InteriorReadResult r, string id) => FakeFloor.Part(r, "rooms", id)!;
+
+    private static JsonObject Door(InteriorReadResult r, string id) => FakeFloor.Part(r, "doors", id)!;
+
+    // the stair S's boundary in FakeFloor: wall-c2, wall-sl, wall-n, wall-w
+    private static Dictionary<string, WallRating> Rated(string rating = "2 HR") => new(StringComparer.Ordinal)
+    {
+        ["wall-c2"] = new(rating, false), ["wall-sl"] = new(rating, false), ["wall-n"] = new(rating, false),
+        ["wall-w"] = new(rating, false), ["wall-s"] = new(null, false), ["wall-ab"] = new(null, false),
+        ["wall-c1"] = new("1 hr", false), ["wall-e"] = new(null, false),
+    };
+
+    private static string[] Ratings(JsonObject room) =>
+        [.. room["boundary_ratings"]!.AsArray().Select(x => x is null ? "(none)" : x.GetValue<string>())];
+
+    [Fact]
+    public void An_exit_enclosures_room_sends_each_boundary_pieces_rating_as_typed()
+    {
+        var floor = new FakeFloor { WallRatings = Rated() };
+        var read = InteriorReader.Read(floor.Model());
+        Assert.Equal(["2 HR", "2 HR", "2 HR", "2 HR"], Ratings(Room(read, "S")));
+        // only rooms a door marked an exit enclosure or exit passageway touches: the corridor (dS's other side) too,
+        // never an office or the lobby (its exit door is an exterior door at discharge)
+        Assert.NotNull(Room(read, "C")["boundary_ratings"]);
+        foreach (var other in new[] { "A", "B", "L" })
+            Assert.Null(Room(read, other)["boundary_ratings"]);
+    }
+
+    [Fact]
+    public void A_piece_that_isnt_a_rated_wall_of_this_model_is_null_never_dropped()
+    {
+        var walls = Rated();
+        walls["wall-sl"] = new("2 HR", true);          // a curtain wall: its rating never read
+        walls["wall-n"] = new(null, false);            // a blank Fire Rating
+        walls.Remove("wall-w");                        // a wall in a linked model, or nothing Revit names
+        var read = InteriorReader.Read(new FakeFloor { WallRatings = walls }.Model());
+        Assert.Equal(["2 HR", "(none)", "(none)", "(none)"], Ratings(Room(read, "S")));
+    }
+
+    [Fact]
+    public void Walls_not_read_send_no_ratings_and_say_so()
+    {
+        var read = InteriorReader.Read(new FakeFloor().Model());        // WallRatings null
+        Assert.Null(Room(read, "S")["boundary_ratings"]);
+        Assert.Contains(read.RouteNotes, n => n.Field == "boundary_ratings");
+    }
+
+    [Fact]
+    public void A_door_types_fire_rating_is_sent_as_typed_and_blank_is_left_out()
+    {
+        var floor = new FakeFloor { WallRatings = Rated() };
+        var i = floor.OpeningIndex("dS");
+        floor.Openings[i] = floor.Openings[i] with { TypeFireRating = "90 MIN" };
+        var read = InteriorReader.Read(floor.Model());
+        Assert.Equal("90 MIN", Door(read, "dS")["fire_rating"]!.GetValue<string>());
+        Assert.Null(Door(read, "dA")["fire_rating"]);
+    }
+
+    [Fact]
+    public void The_route_code_reads_the_enclosures_least_rating_and_the_doors_own()
+    {
+        var walls = Rated();
+        walls["wall-n"] = new("1 hr", false);
+        var floor = new FakeFloor { WallRatings = walls };
+        var i = floor.OpeningIndex("dS");
+        floor.Openings[i] = floor.Openings[i] with { TypeFireRating = "1 HR" };
+        var read = InteriorReader.Read(floor.Model());
+        const string code = """
+            import json, sys
+            from model_measurement.routes import measure
+            with open(sys.argv[1], encoding="utf-8") as f:
+                got = measure(json.load(f))["parts"]
+            space = {p["id"]: p for p in got["space"]}
+            door = {p["id"]: p for p in got["means_of_egress_door"]}
+            print(json.dumps({"enclosure": space[sys.argv[2]]["measures"].get("space_enclosure_rating_minutes"),
+                              "door": door[sys.argv[3]]["measures"].get("moe_door_fire_rating_minutes"),
+                              "in": door[sys.argv[3]]["measures"].get("moe_door_in_exit_enclosure"),
+                              "wall": door[sys.argv[3]]["measures"].get("moe_door_exit_enclosure_rating_minutes")}))
+            """;
+        var path = Path.Combine(Path.GetTempPath(), $"gordium_ratings_{Guid.NewGuid():N}.json");
+        File.WriteAllText(path, read.Interior.ToJsonString());
+        try
+        {
+            var got = JsonNode.Parse(Env.RunCode(code, path, FakeFloor.Uid("S"), FakeFloor.Uid("dS")))!.AsObject();
+            Assert.Equal(60, got["enclosure"]!.GetValue<int>());
+            Assert.Equal(60, got["door"]!.GetValue<int>());
+            Assert.True(got["in"]!.GetValue<bool>());
+            Assert.Equal(60, got["wall"]!.GetValue<int>());
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+}

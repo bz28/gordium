@@ -115,6 +115,32 @@ public static class RouteReader
             room["walls_smoke_partitions"] = smoke;
     }
 
+    /// <summary>The Fire Rating of what bounds the room, one per piece of its boundary (<c>boundary_ratings</c>, the
+    /// building facts' marks, PR D), for a room a door marked an exit enclosure or exit passageway touches: each piece's
+    /// wall type's Fire Rating as typed, or null where the piece isn't a wall of this model with one (a room separation
+    /// line, a curtain wall, a wall in a linked model, nothing, a blank rating). The checker takes the least only where
+    /// every piece reads (model_measurement/routes _enclosure_rating); here nothing is decided. Not sent where the walls
+    /// or the room's boundary weren't read (its rating is then not stated).</summary>
+    internal static void BoundaryRatings(RevitModel model, InteriorRecords records, RoomRecord rec, JsonObject room,
+                                         List<InteriorNote> notes)
+    {
+        var exits = MarkReading.Doors(model).Where(d => d.ExitKind is ExitKinds.Enclosure or ExitKinds.Passageway)
+            .Select(d => d.Id).ToHashSet(StringComparer.Ordinal);
+        var touches = records.Openings.Any(o => exits.Contains(o.UniqueId) && (o.FromRoom == rec.UniqueId || o.ToRoom == rec.UniqueId));
+        if (!touches)
+            return;
+        if (records.WallRatings is not { } walls || rec.Boundary is not { Count: > 0 } loops)
+        {
+            notes.Add(new(rec.UniqueId, "boundary_ratings", "the walls bounding it, or its boundary, weren't read: its enclosure's rating isn't stated"));
+            return;
+        }
+        var got = new JsonArray();
+        foreach (var seg in loops.SelectMany(l => l))
+            got.Add(seg.Element is { } id && walls.TryGetValue(id, out var w) && !w.Curtain && w.FireRating is { } r
+                ? JsonValue.Create(r) : null);
+        room["boundary_ratings"] = got;
+    }
+
     // ---- everything else, once the rooms and doors are read ----------------------------------------------------
 
     internal static void Add(RevitModel model, InteriorRecords records, JsonObject interior,

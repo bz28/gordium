@@ -129,6 +129,8 @@ public static class InteriorReader
                 else
                     ReadRoom(model, records, rec, room, notes, r.Sleeping, plans);
                 RouteReader.RoomMarks(r, room, routeNotes);
+                if (rec is not null)
+                    RouteReader.BoundaryRatings(model, records, rec, room, routeNotes);
                 rooms.Add(room);
             }
         }
@@ -967,6 +969,10 @@ public static class InteriorReader
                 : Marks.DoorHardware.Name + " is not set");
         Out("threshold_top", "a door's drawn stops, hinge, leaf, threshold and head stop aren't read from its family (door " +
                              "families don't model them consistently): its maker's clear opening is read instead");
+        if (records.Openings.FirstOrDefault(x => x.UniqueId == d.Id) is { TypeFireRating: { } rating })
+            door["fire_rating"] = rating;          // as typed on its type: the checker reads it as a duration, or says not
+        else
+            Out("fire_rating", "its type's Fire Rating is blank");
         if (records.Openings.FirstOrDefault(x => x.UniqueId == d.Id) is not { } rec)
             Out("stated_clear", "the Revit layer gave nothing for this door");
         else if (DoorClear(e, rec, evidence, out var why) is { } clear)

@@ -33,6 +33,8 @@ internal sealed class FakeFloor
     public List<LevelRecord>? Levels { get; set; }
     public List<string>? SeparationLines { get; set; } = ["sep-1"];
     public Dictionary<string, GrossArea>? GrossAreas { get; set; }
+    /// <summary>Each wall's type's Fire Rating and curtain kind (the building facts' marks, PR D); null: not read.</summary>
+    public Dictionary<string, WallRating>? WallRatings { get; set; }
 
     public RevitModel Model() => new()
     {
@@ -42,7 +44,7 @@ internal sealed class FakeFloor
         Marked = Marked,
         Interior = new InteriorRecords
         {
-            Rooms = Rooms, Openings = Openings, EnclosedAreas = Areas, Levels = Levels, SeparationLines = SeparationLines, GrossAreas = GrossAreas,
+            Rooms = Rooms, Openings = Openings, EnclosedAreas = Areas, Levels = Levels, SeparationLines = SeparationLines, GrossAreas = GrossAreas, WallRatings = WallRatings,
             Stairs = [], Railings = [], Ramps = [],
         },
     };

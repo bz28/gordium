@@ -100,6 +100,7 @@ internal static class RevitInterior
             Levels = new FilteredElementCollector(doc).OfClass(typeof(Level)).Cast<Level>()
                 .Select(l => new LevelRecord(l.UniqueId, l.Name, l.ProjectElevation)).ToList(),
             SeparationLines = ReadSteps.Time("inside.separation_lines", () => SeparationLinesOf(doc, diagnostics)),
+            WallRatings = ReadSteps.Time("inside.wall_ratings", () => WallRatingsOf(doc, diagnostics)),
             GrossAreas = phase is null ? null : ReadSteps.Time("inside.gross_areas", () => GrossAreasOf(doc, phase, diagnostics)),
             Grounds = grounds,
             Diagnostics = diagnostics,
@@ -1679,6 +1680,33 @@ internal static class RevitInterior
         }
     }
 
+    // ---- fire ratings as typed (the building facts' marks, PR D) -------------------------------------------------
+
+    /// <summary>A text parameter as typed, or null when it is missing, not text, or blank.</summary>
+    private static string? Typed(Parameter? p) =>
+        p is { StorageType: StorageType.String } && p.AsString() is { } s && !string.IsNullOrWhiteSpace(s) ? s.Trim() : null;
+
+    /// <summary>Every wall's type's Fire Rating and whether it is a curtain wall; null when the walls couldn't be listed.</summary>
+    private static Dictionary<string, WallRating>? WallRatingsOf(Document doc, List<string> diagnostics)
+    {
+        try
+        {
+            var out_ = new Dictionary<string, WallRating>(StringComparer.Ordinal);
+            foreach (var w in new FilteredElementCollector(doc).OfClass(typeof(Wall)).Cast<Wall>())
+            {
+                var type = w.WallType;
+                out_[w.UniqueId] = new WallRating(Typed(type?.get_Parameter(BuiltInParameter.FIRE_RATING)),
+                                                  type?.Kind == WallKind.Curtain);
+            }
+            return out_;
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)
+        {
+            diagnostics.Add("the walls' fire ratings couldn't be read: " + x.Message);
+            return null;
+        }
+    }
+
     // ---- a window or door ---------------------------------------------------------------------------------------
 
     private static OpeningRecord OpeningOf(Document doc, FamilyInstance fi, Phase? phase, bool anyGround)
@@ -1705,6 +1733,7 @@ internal static class RevitInterior
             TypeWidth = width,
             TypeHeight = height,
             TypeLengths = type is null ? new Dictionary<string, double>() : Lengths(type),
+            TypeFireRating = Typed(type?.get_Parameter(BuiltInParameter.DOOR_FIRE_RATING)),
             Placed = failed || faces is null || faces.Count == 0 ? null : faces.SelectMany(f => f.Points).ToList(),
             WallOpening = cut.Points,
             WallOpeningBy = cut.By,
