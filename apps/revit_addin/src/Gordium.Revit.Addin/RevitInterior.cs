@@ -1693,6 +1693,10 @@ internal static class RevitInterior
         try
         {
             var out_ = new Dictionary<string, WallRating>(StringComparer.Ordinal);
+            // the walls an opening is cut through (a wall opening, a rectangular or arched cut): a gap in the wall
+            // (PR E); doors and windows aren't Openings, read as openings of their own
+            var cut = new FilteredElementCollector(doc).OfClass(typeof(Opening)).Cast<Opening>()
+                .Where(o => o.Host is Wall).Select(o => o.Host.UniqueId).ToHashSet(StringComparer.Ordinal);
             foreach (var w in new FilteredElementCollector(doc).OfClass(typeof(Wall)).Cast<Wall>())
             {
                 var type = w.WallType;
@@ -1701,7 +1705,8 @@ internal static class RevitInterior
                 var edited = w.SketchId != ElementId.InvalidElementId;
                 var box = edited ? null : w.get_BoundingBox(null);
                 out_[w.UniqueId] = new WallRating(Typed(type?.get_Parameter(BuiltInParameter.FIRE_RATING)),
-                                                  type?.Kind == WallKind.Curtain, box?.Max.Z, box?.Min.Z);
+                                                  type?.Kind == WallKind.Curtain, box?.Max.Z, box?.Min.Z,
+                                                  cut.Contains(w.UniqueId));
             }
             return out_;
         }

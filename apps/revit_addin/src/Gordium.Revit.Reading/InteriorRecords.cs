@@ -123,7 +123,10 @@ public sealed record WallFootprint(string UniqueId, string? Mark, bool RoomBound
 /// its rating isn't the enclosure's (review round 2 of PR D).</param>
 /// <param name="Bottom">The wall's base (its box's lowest point, <c>get_BoundingBox(null).Min.Z</c>, internal), or null:
 /// a wall raised off the room's floor leaves the enclosure open below it (the second skeptics' check of PR D).</param>
-public sealed record WallRating(string? FireRating, bool Curtain, double? Top = null, double? Bottom = null);
+/// <param name="Cut">An opening is cut through the wall (a Revit <c>Opening</c> hosted on it: a wall opening, a
+/// rectangular or arched cut), so it leaves a gap in the enclosure (PR E); a door or window in it is its own, read as
+/// an opening, never a gap.</param>
+public sealed record WallRating(string? FireRating, bool Curtain, double? Top = null, double? Bottom = null, bool Cut = false);
 
 /// <summary>A level (<c>Level</c>): its <c>UniqueId</c>, <c>Name</c> and <c>ProjectElevation</c> (internal).</summary>
 public sealed record LevelRecord(string UniqueId, string Name, double Elevation);
