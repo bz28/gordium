@@ -1142,6 +1142,85 @@ def test_a_guarded_row_asks_the_setup_question_through_a_real_check(routes):
         assert a["kind"] == ui_data.CONFIRM, i["id"]          # "confirm against the code", never "from you"
 
 
+# ---- part c2 of the Existing Building Code plan: its own law, run for work on an existing building ------------------
+EBC = "new_york/new_york_state_existing_building"
+
+
+def _ebc(got):
+    return [i for i in got["items"] if i.get("law_key") == EBC]
+
+
+def test_the_existing_building_code_runs_only_for_stated_existing_work(routes, got):
+    """Stated a new building (the eval's) or left blank, no line of the Existing Building Code's law; stated work on an
+    existing building, its section with its flags, each a person's check where the work's stated facts don't rule its
+    chapter out, never a pass, and the four rule pieces not checked yet until part c3."""
+    assert EBC not in [s["key"] for s in got["sections"]] and not _ebc(got)
+    assert not _ebc(_work(routes))
+    old = _work(routes, existing_building_work=True)
+    assert EBC in [s["key"] for s in old["sections"]]
+    mine = _ebc(old)
+    assert mine and {i["status"] for i in mine} == {present.REVIEW}
+    assert any(i["id"].endswith("not_checked_yet") or "Not checked yet" in i["name"] for i in mine)
+
+
+def test_the_work_stated_rules_chapters_out_never_in(routes):
+    """The flags' applies_when on the work's stated facts: Level 1 with no change of occupancy under the work area
+    method takes Chapter 8's flags away (not applicable), never Chapter 7's; the prescriptive method takes both away
+    (Chapter 5's method), never part a's frame; Level 2 with no shared exits or corridors and no change of occupancy
+    keeps 801 and 802's, takes 804's away (804.1). Nothing becomes a pass."""
+    def flags(**facts):
+        got = _ebc(_work(routes, existing_building_work=True, **facts))
+        return {i["rule"]: i["status"] for i in got if i.get("rule")}
+    level_1 = flags(existing_building_method="work_area", alteration_level="level_1", change_of_occupancy=False)
+    assert level_1["general.ebc_704_1_general"] == present.REVIEW
+    assert level_1["general.ebc_802_4_interior_finish"] == present.NOT_APPLICABLE
+    assert level_1["general.ebc_804_7_1_corridor_doors"] == present.NOT_APPLICABLE
+    prescriptive = flags(existing_building_method="prescriptive")
+    assert prescriptive["general.ebc_704_1_general"] == present.NOT_APPLICABLE
+    assert prescriptive["general.ebc_301_3_1_prescriptive_compliance_method"] == present.REVIEW
+    level_2 = flags(existing_building_method="work_area", alteration_level="level_2", change_of_occupancy=False,
+                    shared_exits_or_corridors=False)
+    assert level_2["general.ebc_802_4_interior_finish"] == present.REVIEW
+    assert level_2["general.ebc_804_7_1_corridor_doors"] == present.NOT_APPLICABLE
+    assert present.COMPLIES not in set(level_1.values()) | set(prescriptive.values()) | set(level_2.values())
+
+
+def test_a_contradicted_level_is_unread_from_the_values_too(routes):
+    """Review round 1 of part c2: a level sent in the check's values was still read after the work area drawn
+    contradicted it, hiding Chapter 8's flags. Every room marked in the work area with Level 1 stated, through the
+    building block or the values alike: the level line needs review, and 802.4's flag shows."""
+    desc = build.interior_of()
+    desc["rooms"] = [{**r, "in_work_area": True} for r in desc["rooms"]]
+    base = {k: v for k, v in desc["building"].items() if k != "existing_building_work"}
+    for in_values in (False, True):
+        level = {"alteration_level": "level_1"}
+        desc["building"] = {**base, "existing_building_work": True, "existing_building_method": "work_area",
+                            "change_of_occupancy": False, **({} if in_values else level)}
+        with pytest.MonkeyPatch.context() as m:
+            m.setattr(egress, "measure_routes", lambda interior, **_: copy.deepcopy(routes))
+            got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc,
+                               {**VALUES, **(level if in_values else {})}, ALLOWED)
+        mine = {i.get("rule") or i["id"]: i["status"] for i in _ebc(got)}
+        assert mine["general.ebc_802_4_interior_finish"] == present.REVIEW, in_values
+        assert any(k.endswith("existing_building.level_check") for k in mine), in_values
+
+
+def test_a_work_fact_the_block_and_values_state_two_ways_is_read_as_neither(routes):
+    """Review round 2 of part c2: Level 1 and no change of occupancy in the building block, but a change of occupancy
+    in the check's values: neither is read, so Chapter 8's flags show (802.4 needs review), never hidden by the
+    block's no."""
+    desc = build.interior_of()
+    base = {k: v for k, v in desc["building"].items() if k != "existing_building_work"}
+    desc["building"] = {**base, "existing_building_work": True, "existing_building_method": "work_area",
+                        "alteration_level": "level_1", "change_of_occupancy": False}
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(egress, "measure_routes", lambda interior, **_: copy.deepcopy(routes))
+        got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc,
+                           {**VALUES, "change_of_occupancy": True}, ALLOWED)
+    mine = {i.get("rule"): i["status"] for i in _ebc(got) if i.get("rule")}
+    assert mine["general.ebc_802_4_interior_finish"] == present.REVIEW
+
+
 def test_smokeproof_enclosures_are_required_only_where_a_section_requires_them(no_mall, laws):
     """The needs-review audit (docs/audits/2026-11-29_needs_review_audit.md, class 1): 1023.12 requires smokeproof
     enclosures only "Where required by Section 403.5.4, 405.7.2 or 412.2.2.1" (high-rise buildings, underground

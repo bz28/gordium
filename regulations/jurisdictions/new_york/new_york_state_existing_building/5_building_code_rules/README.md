@@ -1,0 +1,8 @@
+# 5_building_code_rules
+
+The rulebook for this state law: `drafted/general.yaml`, under the 2025 Existing Building Code of New York State, hand-drafted in a Claude Code session (drafts, approval deferred; part c2 of [the plan](../../../../../docs/decisions/2026-11-29_ny_existing_building_code.md)).
+
+- **Flags only, for now:** one per piece labeled flag (`../3_section_labels/gov.ny.existing.2025.yaml`), quoting the label's words, each a person's check. The four pieces labeled rule (804.5.1.1, 804.6.1.1, 804.6.2, 804.8) get their measured rules in part c3; until then a check names them not checked yet.
+- **Which flags show** (`applies_when`, on the work's stated facts; a fact not stated shows the flag, never hides it): part a's (scope, compliance methods, classification) for every check of work on an existing building; Chapter 7's under the work area method (or the method not stated); Chapter 8's also only for Level 2 or 3 work or a change of occupancy; 804's also only where the work area shares exits or corridors between tenants (804.1), at Level 3 (901.2) or in a change of occupancy.
+- The facts are proposed measures (`drafted/records/proposed_measures.yaml`), each worked out from a building fact the architect states on Project Information (`design_checker/code_scope.py` DERIVED): the compliance method, the alteration level, a change of occupancy, shared exits or corridors. A stated level the work area drawn contradicts (`design_checker/existing_work.py` level_contradiction) isn't read.
+- Run only for stated work on an existing building (`../state.yaml` runs_for), beside the Building Code's guarded answers.

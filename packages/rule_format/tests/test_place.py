@@ -93,7 +93,7 @@ def test_two_places_need_a_picker_never_the_first_one(tmp_path):
     shutil.copytree(FIXTURES, root)
     shutil.copytree(REPO / "regulations/jurisdictions/new_york/ithaca_city", root / "regulations/jurisdictions/new_york/ithaca_city",
                     ignore=lambda d, names: [n for n in names if n != "jurisdiction.yaml"])
-    for name in ("new_york_state", "new_york_state_building"):      # the two state laws Ithaca inherits
+    for name in ("new_york_state", "new_york_state_building", "new_york_state_existing_building"):   # Ithaca's laws
         state = root / "regulations/jurisdictions/new_york" / name
         state.mkdir(parents=True)
         shutil.copy(REPO / "regulations/jurisdictions/new_york" / name / "state.yaml", state)
