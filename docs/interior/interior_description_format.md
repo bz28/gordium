@@ -257,10 +257,9 @@ building:
                                        # it not; left out, whether it counts isn't known (its rules need review)
   existing_building_work: false        # work on an existing building (an alteration, a change of use, an addition),
                                        # which the 2025 Existing Building Code of New York State governs (19 NYCRR
-                                       # Part 1227); false: a new building, the Building Code's answers stand; true: a
-                                       # Building Code pass stands only where the Existing Building Code can't be
-                                       # stricter, a fail needs review; left out: the passes it could make stricter need
-                                       # review (design_checker/existing_work.py)
+                                       # Part 1227); false: a new building, the Building Code's answers stand; true:
+                                       # every Building Code pass and fail needs review; left out: every pass needs
+                                       # review, fails stand, one line asks (design_checker/existing_work.py)
   existing_building_method: work_area  # for work on an existing building, the method the applicant selects (EBCNYS
                                        # 301.3): prescriptive, work_area or performance (no Building Code pass stands)
   stages_or_platforms: false           # a stage, a platform or a technical production area (BCNYS 202): Section

@@ -116,6 +116,10 @@ GROUPS = ("A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "H-1", "H-2
 SPRINKLERS = ("none", "nfpa_13", "nfpa_13r", "nfpa_13d")
 STANDPIPES = ("none", "class_i", "class_ii", "class_iii")
 METHODS = ("prescriptive", "work_area", "performance")   # the Existing Building Code's 301.3.1 to 301.3.3
+# facts that say what the work is (a new building or work on an existing one, design_checker/existing_work.py), never
+# which book governs: decide leaves them out, so one that can't be read is said by the guard's own line, never "can't
+# tell which code covers this building" on every project, a house's too (review round 1 of part b)
+NOT_FOR_DECIDING = ("existing_building_work", "existing_building_method")
 MIXED = "mixed"                     # occupancy_group's value for a building of two or more groups
 
 RCNYS = "2025 Residential Code of New York State"
@@ -655,8 +659,10 @@ def decide(values: dict, building: dict | None, uses=None, place=None) -> dict:
     values = values or {}
     # the building block's facts, and any the check's values carry (a host with no interior description may state
     # them as facts); the building block's own stand where both give one
-    given = {k: values[k] for k in FACTS if k in values}
+    given = {k: values[k] for k in FACTS if k not in NOT_FOR_DECIDING and k in values}
     block = {**given, **building} if isinstance(building, dict) else given if building is None else building
+    if isinstance(block, dict):          # what the work is never decides the book: existing_work.py reads and says it
+        block = {k: v for k, v in block.items() if k not in NOT_FOR_DECIDING}
     facts, bad = _given(block)
     used = dict(facts)
     by_hand = BY_HAND

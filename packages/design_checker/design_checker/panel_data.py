@@ -299,16 +299,6 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             keys.add(c["key"])
             out.append(c)
     own_id = [row["id"]] if isinstance(row.get("id"), str) else []
-    # a Building Code answer the Existing Building Code guard turned (design_checker/existing_work.py): not stated
-    # whether it is a new building, the one fact the architect states settles it (a Setup question, never a person's
-    # check); stated work on an existing building, a person checks it against the Existing Building Code
-    from design_checker import existing_work
-    if row.get(existing_work.ROW_KEY) == existing_work.UNSTATED_ROW:
-        return [{"kind": MARK, "key": f"fact:{existing_work.EXISTING}", "words": existing_work.ASK_WORDS,
-                 "elements": [], "measure": existing_work.EXISTING, "field": f"building.{existing_work.EXISTING}"}]
-    if row.get(existing_work.ROW_KEY) == existing_work.EXISTING_ROW:
-        return [{"kind": DECIDE, "key": f"decide:{existing_work.EXISTING}", "words": existing_work.DECIDE_WORDS,
-                 "elements": own_id}]
     o = open_ or {}
     flag = rule.get("kind") == "flag"
     if o.get("gordium") == "not_read":

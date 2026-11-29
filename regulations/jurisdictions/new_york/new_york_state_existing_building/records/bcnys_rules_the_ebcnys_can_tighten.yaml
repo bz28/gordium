@@ -2,19 +2,25 @@
 # Existing Building Code of New York State: can any of its provisions, under any compliance method or kind of work, be
 # STRICTER on the rule's subject, so a renovation could pass the Building Code's rule and fail the Existing Building
 # Code? `stricter`: yes (the sections and their words); `not_stricter`: the Existing Building Code says the same, is
-# looser or sends the subject to the Building Code. design_checker/existing_work.py reads it: a stricter rule's pass
-# needs review for work on an existing building, and where whether it is one isn't stated
-# (docs/decisions/2026-11-29_ny_existing_building_code.md, part b). When unsure, stricter.
+# looser or sends the subject to the Building Code. design_checker/existing_work.py reads it for the words of a
+# turned pass only (a stricter rule's names the sections that can be stricter): for work on an existing building, or
+# where whether it is one isn't stated, every Building Code pass needs review whatever its verdict here
+# (docs/decisions/2026-11-29_ny_existing_building_code.md, part b). It is the base for bringing passes back as the
+# Existing Building Code's own rules are drafted (parts c to g). When unsure, stricter.
 # Walked by hand in a Claude Code session (claude-opus-5-5, 2026-11-29) from the two books' own words (both kept
 # outside the repo: only short quotes here), reviewed by two independent skeptics (part b's review loop: skeptic 1
 # turned 9 verdicts to stricter, 903.2.6's Group I and 1031.4 to 1031.5.2.2's escape doors and area wells, by the
 # single-exit tables' notes c and d; skeptic 2 found that a repair keeps the existing level of protection, 401.2 and
 # 404.1, and an alteration the existing safety, 701.2 and 704.1, under every method, so for work on an existing
 # building no Building Code pass stands at all: existing_work.py). Drafts: approval is deferred.
-# Walk of the 86 measured BCNYS rules against the 2025 EBCNYS (all compliance methods, all work types).
+# Walk of the 87 measured BCNYS rules (905.3.1's since the marks line) against the 2025 EBCNYS (all compliance
+# methods, all work types): 41 stricter.
 # stricter = a design that passes the BCNYS rule could still fail an EBCNYS provision on the same subject.
 # Quotes are the book's own words (its text in the code cache); a quote spanning a printed line break is joined with one space (a word
-# hyphenated across a line, e.g. "self-clos-/ing", is joined back into the word).
+# hyphenated across a line, e.g. "self-clos-/ing", is joined back into the word). Most come from chapters not yet
+# extracted into 2_extracted_text (part a brought in Chapters 1 to 3 and 6), so no code checks them against the book yet:
+# they choose a reason's words, never a status, and are checked against the extracted text as parts c to g bring
+# those chapters in.
 # Method notes used throughout:
 # - Chapter 5 (prescriptive) sends alterations, additions and changes of occupancy to the BCNYS for new
 #   construction (502.1, 503.1, 506.1), so it is never stricter than a BCNYS rule; its own extras are relaxations

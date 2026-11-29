@@ -62,4 +62,4 @@ lot: [-20, -30, 80, 60]
 ground: 0
 
 # the architect's statements on Project Information (eval_marks.yaml marks them)
-building: {occupancy_groups: [R-2], sprinkler_system: none, existing_building_work: false}
+building: {occupancy_groups: [R-2], sprinkler_system: none}

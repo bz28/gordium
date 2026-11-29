@@ -264,8 +264,8 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
         if not waiting and not law["problems"]:   # rules refused: none was used (BAD_RULES says so); waiting stays
             mine += _not_yet_items(law)           # waiting, its row lists them (_waiting_item)
         if not waiting and not law["problems"]:   # work on an existing building: the Building Code's answers guarded
-            mine = existing_work.apply(law, mine, rows, results, code_scope._given(building)[0],
-                                       lambda i, n, s, r, law=law: _own_item(law, i, n, s, r))
+            mine = existing_work.apply(law, mine, rows, results, building,
+                                       lambda i, n, s, r, law=law: _own_item(law, i, n, s, r), values)
         if scope is not None and law.get("scope"):
             mine += _scope_items(law, scope)
         mine.sort(key=lambda i: ORDER[i["status"]])          # what fails first, then needs review (stable)
