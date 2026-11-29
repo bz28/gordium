@@ -50,7 +50,8 @@ def _law(rid, smokeproof, fact, underground=None, aircraft=None):
         return "not_applicable" if spared else "needs_review"
     if REQUIRED[rid] is not None and fact is False:
         return "not_applicable"                 # not a high-rise, as stated
-    if rid == "general.bc_1023_12_smokeproof_enclosures" and fact is False and underground is False             and aircraft is False:
+    if (rid == "general.bc_1023_12_smokeproof_enclosures" and fact is False and underground is False
+            and aircraft is False):
         return "not_applicable"                 # none of 403.5.4, 405.7.2, 412.2.2.1 can require one (the audit)
     return "not_applicable" if smokeproof is True else "needs_review"
 
