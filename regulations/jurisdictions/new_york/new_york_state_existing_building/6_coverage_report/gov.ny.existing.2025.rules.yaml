@@ -217,7 +217,8 @@ pieces:
   804.5.1.1:
     label: rule
     heading: Minimum number › Single-exit buildings
-    rules: []
+    rules:
+    - general.ebc_804_5_1_1_single_exit_story
   Table 804.5.1.1(1):
     label: flag
     heading: Group b, s-2 or m located on the level of exit discharge single exit building
@@ -261,7 +262,8 @@ pieces:
   804.6.1.1:
     label: rule
     heading: Two egress doorways required › Occupant load and travel distance
-    rules: []
+    rules:
+    - general.ebc_804_6_1_1_two_egress_doorways
   804.6.1.2:
     label: flag
     heading: Two egress doorways required › Group I-2
@@ -270,7 +272,8 @@ pieces:
   804.6.2:
     label: rule
     heading: Egress doorways › Door swing
-    rules: []
+    rules:
+    - general.ebc_804_6_2_door_swing
   804.6.2.1:
     label: flag
     heading: Door swing › Supplemental requirements for door swing
@@ -332,9 +335,10 @@ pieces:
     rules:
     - general.ebc_804_7_4_supplemental_requirements_corridor_openings
   '804.8':
-    label: rule
+    label: flag
     heading: Means of egress › Dead-end corridors
-    rules: []
+    rules:
+    - general.ebc_804_8_dead_end_corridors
   804.9.1:
     label: flag
     heading: Means-of-egress lighting › Artificial lighting required
@@ -375,8 +379,4 @@ pieces:
     heading: Guards › Design
     rules:
     - general.ebc_804_14_2_design
-not_checked_yet:
-- 804.5.1.1
-- 804.6.1.1
-- 804.6.2
-- '804.8'
+not_checked_yet: []
