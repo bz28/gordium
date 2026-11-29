@@ -264,6 +264,8 @@ def test_table_803_13s_flags_state_the_pages_classes_and_quote_their_rows_and_no
         for col, classes in (("sprinklered", spr), ("nonsprinklered", non)):
             r = rules[f"general.bc_table_803_13__{row}_{col}"]
             assert _row_note_classes(_shown(r)) == classes, r["id"]
+            # review round 4: a 13R system counts only throughout Group R (903.3.1.2), said on every row
+            assert "903.3.1.2 permits only throughout Group R occupancies" in _shown(r), r["id"]
             # review round 1: the classes first, the sprinkler condition after them
             assert re.match(r"Table 803\.13, [^:]+, (non)?sprinklered columns: interior wall and ceiling finish of Class",
                             _shown(r)), r["id"]
@@ -356,7 +358,8 @@ def test_chapter_8s_notes_keep_the_laws_numbers_and_conditions(rules):
         "general.bc_806_6_interior_trim": ["at least a Class C", "(not counting handrails and guardrails) covers no "
                                            "more than 10 percent"],                  # review round 1: never "but"
         "general.bc_803_1_finish_classification": ["except as 803.1.3 to 803.15 provide"],
-        "general.bc_806_7_floor_wall_base": ["6 inches or less", "not less than Class II", "it is Class I"],
+        "general.bc_806_7_floor_wall_base": ["6 inches or less", "not less than Class II",
+                                             "it is Class I (except interior trim that meets 806.6)"],   # round 4
         "general.bc_806_8_combustible_lockers": ["Section 803", "Class C per 803.1.2"],
     }
     for rid, words in want.items():

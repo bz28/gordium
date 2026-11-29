@@ -10435,16 +10435,17 @@ rules:
       exit stairways and ramps and exit passageways, Class A or B in corridors and enclosures for exit access stairways and
       ramps, and Class A, B or C in rooms and enclosed spaces (Class A has the lowest flame spread; a finish meeting NFPA
       286''s criteria in 803.1.1.1 may stand where Class A is required, 803.13). These columns apply where the building is
-      protected by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R within 903.3.1.2''s limits:
-      four stories or fewer above grade plane and its heights), note l. Note a: Class C is permitted for wainscotting or paneling
-      of not more than 1,000 square feet of applied surface area in the grade lobby, applied directly to a noncombustible
-      base or over furring strips applied to one and fireblocked per 803.15.1; note b: in other than Group I-3, in buildings
-      less than three stories above grade plane, Class C (sprinklered) is permitted in interior exit stairways and ramps;
-      note c: rooms and enclosed spaces are those enclosed by partitions (where structural elements need a fire-resistance
-      rating, the enclosing partitions run from the floor to the ceiling, or the rooms or spaces on both sides count as one),
-      and a room''s or space''s own occupancy governs, whatever the building''s group; note k: other sections of this code
-      may require more of a finish (803.3, 803.15, 804 and 806 among them). The finishes, their materials'' tests and classes
-      aren''t in the model, so a person''s check.'
+      protected by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R, which 903.3.1.2 permits only
+      throughout Group R occupancies (Group I-1 Condition 1 by 903.2.6 exception 1) of four stories or fewer above grade plane,
+      within its heights of fire department vehicle access), note l: an NFPA 13R system in another group''s rooms isn''t one.
+      Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of applied surface area
+      in the grade lobby, applied directly to a noncombustible base or over furring strips applied to one and fireblocked
+      per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above grade plane, Class C (sprinklered)
+      is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces are those enclosed by partitions
+      (where structural elements need a fire-resistance rating, the enclosing partitions run from the floor to the ceiling,
+      or the rooms or spaces on both sides count as one), and a room''s or space''s own occupancy governs, whatever the building''s
+      group; note k: other sections of this code may require more of a finish (803.3, 803.15, 804 and 806 among them). The
+      finishes, their materials'' tests and classes aren''t in the model, so a person''s check.'
   - given:
       occupancy_group: R-2
       sprinklered_903_3_1_1: true
@@ -10535,17 +10536,19 @@ rules:
       exit stairways and ramps and exit passageways, Class A in corridors and enclosures for exit access stairways and ramps,
       and Class A or B in rooms and enclosed spaces (Class A has the lowest flame spread; a finish meeting NFPA 286''s criteria
       in 803.1.1.1 may stand where Class A is required, 803.13). These columns apply where the building isn''t protected by
-      an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R within its limits), note l; an NFPA 13D
-      system or none. Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of applied
-      surface area in the grade lobby, applied directly to a noncombustible base or over furring strips applied to one and
-      fireblocked per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above grade plane, Class
-      B (nonsprinklered) is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces are those enclosed
-      by partitions (where structural elements need a fire-resistance rating, the enclosing partitions run from the floor
-      to the ceiling, or the rooms or spaces on both sides count as one), and a room''s or space''s own occupancy governs,
-      whatever the building''s group; note k: other sections of this code may require more of a finish (803.3, 803.15, 804
-      and 806 among them); note d: lobby areas in Groups A-1, A-2 and A-3 are at least Class B (Class A or B); note e: Class
-      C is permitted in places of assembly with an occupant load of 300 persons or less. The finishes, their materials'' tests
-      and classes aren''t in the model, so a person''s check.'
+      an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R, which 903.3.1.2 permits only throughout
+      Group R occupancies (Group I-1 Condition 1 by 903.2.6 exception 1) of four stories or fewer above grade plane, within
+      its heights of fire department vehicle access), note l: an NFPA 13D system, none, or an NFPA 13R system outside those
+      limits or in another group''s rooms. Note a: Class C is permitted for wainscotting or paneling of not more than 1,000
+      square feet of applied surface area in the grade lobby, applied directly to a noncombustible base or over furring strips
+      applied to one and fireblocked per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above
+      grade plane, Class B (nonsprinklered) is permitted in interior exit stairways and ramps; note c: rooms and enclosed
+      spaces are those enclosed by partitions (where structural elements need a fire-resistance rating, the enclosing partitions
+      run from the floor to the ceiling, or the rooms or spaces on both sides count as one), and a room''s or space''s own
+      occupancy governs, whatever the building''s group; note k: other sections of this code may require more of a finish
+      (803.3, 803.15, 804 and 806 among them); note d: lobby areas in Groups A-1, A-2 and A-3 are at least Class B (Class
+      A or B); note e: Class C is permitted in places of assembly with an occupant load of 300 persons or less. The finishes,
+      their materials'' tests and classes aren''t in the model, so a person''s check.'
   - given:
       occupancy_group: R-2
       sprinklered_903_3_1_1: false
@@ -10632,17 +10635,18 @@ rules:
       interior exit stairways and ramps and exit passageways, Class A or B in corridors and enclosures for exit access stairways
       and ramps, and Class A, B or C in rooms and enclosed spaces (Class A has the lowest flame spread; a finish meeting NFPA
       286''s criteria in 803.1.1.1 may stand where Class A is required, 803.13). These columns apply where the building is
-      protected by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R within 903.3.1.2''s limits:
-      four stories or fewer above grade plane and its heights), note l. Note a: Class C is permitted for wainscotting or paneling
-      of not more than 1,000 square feet of applied surface area in the grade lobby, applied directly to a noncombustible
-      base or over furring strips applied to one and fireblocked per 803.15.1; note b: in other than Group I-3, in buildings
-      less than three stories above grade plane, Class C (sprinklered) is permitted in interior exit stairways and ramps;
-      note c: rooms and enclosed spaces are those enclosed by partitions (where structural elements need a fire-resistance
-      rating, the enclosing partitions run from the floor to the ceiling, or the rooms or spaces on both sides count as one),
-      and a room''s or space''s own occupancy governs, whatever the building''s group; note k: other sections of this code
-      may require more of a finish (803.3, 803.15, 804 and 806 among them); note f: in places of religious worship, wood used
-      for ornamental purposes, trusses, paneling or chancel furnishing is permitted. The finishes, their materials'' tests
-      and classes aren''t in the model, so a person''s check.'
+      protected by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R, which 903.3.1.2 permits only
+      throughout Group R occupancies (Group I-1 Condition 1 by 903.2.6 exception 1) of four stories or fewer above grade plane,
+      within its heights of fire department vehicle access), note l: an NFPA 13R system in another group''s rooms isn''t one.
+      Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of applied surface area
+      in the grade lobby, applied directly to a noncombustible base or over furring strips applied to one and fireblocked
+      per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above grade plane, Class C (sprinklered)
+      is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces are those enclosed by partitions
+      (where structural elements need a fire-resistance rating, the enclosing partitions run from the floor to the ceiling,
+      or the rooms or spaces on both sides count as one), and a room''s or space''s own occupancy governs, whatever the building''s
+      group; note k: other sections of this code may require more of a finish (803.3, 803.15, 804 and 806 among them); note
+      f: in places of religious worship, wood used for ornamental purposes, trusses, paneling or chancel furnishing is permitted.
+      The finishes, their materials'' tests and classes aren''t in the model, so a person''s check.'
   - given:
       occupancy_group: R-2
       sprinklered_903_3_1_1: true
@@ -10733,12 +10737,14 @@ rules:
       exit stairways and ramps and exit passageways, Class A in corridors and enclosures for exit access stairways and ramps,
       and Class A, B or C in rooms and enclosed spaces (Class A has the lowest flame spread; a finish meeting NFPA 286''s
       criteria in 803.1.1.1 may stand where Class A is required, 803.13). These columns apply where the building isn''t protected
-      by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R within its limits), note l; an NFPA
-      13D system or none. Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of
-      applied surface area in the grade lobby, applied directly to a noncombustible base or over furring strips applied to
-      one and fireblocked per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above grade
-      plane, Class B (nonsprinklered) is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces
-      are those enclosed by partitions (where structural elements need a fire-resistance rating, the enclosing partitions
+      by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R, which 903.3.1.2 permits only throughout
+      Group R occupancies (Group I-1 Condition 1 by 903.2.6 exception 1) of four stories or fewer above grade plane, within
+      its heights of fire department vehicle access), note l: an NFPA 13D system, none, or an NFPA 13R system outside those
+      limits or in another group''s rooms. Note a: Class C is permitted for wainscotting or paneling of not more than 1,000
+      square feet of applied surface area in the grade lobby, applied directly to a noncombustible base or over furring strips
+      applied to one and fireblocked per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above
+      grade plane, Class B (nonsprinklered) is permitted in interior exit stairways and ramps; note c: rooms and enclosed
+      spaces are those enclosed by partitions (where structural elements need a fire-resistance rating, the enclosing partitions
       run from the floor to the ceiling, or the rooms or spaces on both sides count as one), and a room''s or space''s own
       occupancy governs, whatever the building''s group; note k: other sections of this code may require more of a finish
       (803.3, 803.15, 804 and 806 among them); note d: lobby areas in Groups A-1, A-2 and A-3 are at least Class B (Class
@@ -10829,16 +10835,18 @@ rules:
       interior exit stairways and ramps and exit passageways, Class A, B or C in corridors and enclosures for exit access
       stairways and ramps, and Class A, B or C in rooms and enclosed spaces (Class A has the lowest flame spread; a finish
       meeting NFPA 286''s criteria in 803.1.1.1 may stand where Class A is required, 803.13). These columns apply where the
-      building is protected by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R within 903.3.1.2''s
-      limits: four stories or fewer above grade plane and its heights), note l. Note a: Class C is permitted for wainscotting
-      or paneling of not more than 1,000 square feet of applied surface area in the grade lobby, applied directly to a noncombustible
-      base or over furring strips applied to one and fireblocked per 803.15.1; note b: in other than Group I-3, in buildings
-      less than three stories above grade plane, Class C (sprinklered) is permitted in interior exit stairways and ramps;
-      note c: rooms and enclosed spaces are those enclosed by partitions (where structural elements need a fire-resistance
-      rating, the enclosing partitions run from the floor to the ceiling, or the rooms or spaces on both sides count as one),
-      and a room''s or space''s own occupancy governs, whatever the building''s group; note k: other sections of this code
-      may require more of a finish (803.3, 803.15, 804 and 806 among them); note m: corridors in ambulatory care facilities
-      are Class A or B. The finishes, their materials'' tests and classes aren''t in the model, so a person''s check.'
+      building is protected by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R, which 903.3.1.2
+      permits only throughout Group R occupancies (Group I-1 Condition 1 by 903.2.6 exception 1) of four stories or fewer
+      above grade plane, within its heights of fire department vehicle access), note l: an NFPA 13R system in another group''s
+      rooms isn''t one. Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of applied
+      surface area in the grade lobby, applied directly to a noncombustible base or over furring strips applied to one and
+      fireblocked per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above grade plane, Class
+      C (sprinklered) is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces are those enclosed
+      by partitions (where structural elements need a fire-resistance rating, the enclosing partitions run from the floor
+      to the ceiling, or the rooms or spaces on both sides count as one), and a room''s or space''s own occupancy governs,
+      whatever the building''s group; note k: other sections of this code may require more of a finish (803.3, 803.15, 804
+      and 806 among them); note m: corridors in ambulatory care facilities are Class A or B. The finishes, their materials''
+      tests and classes aren''t in the model, so a person''s check.'
   - given:
       occupancy_group: R-2
       sprinklered_903_3_1_1: true
@@ -10916,12 +10924,14 @@ rules:
       exit stairways and ramps and exit passageways, Class A or B in corridors and enclosures for exit access stairways and
       ramps, and Class A, B or C in rooms and enclosed spaces (Class A has the lowest flame spread; a finish meeting NFPA
       286''s criteria in 803.1.1.1 may stand where Class A is required, 803.13). These columns apply where the building isn''t
-      protected by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R within its limits), note l;
-      an NFPA 13D system or none. Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square
-      feet of applied surface area in the grade lobby, applied directly to a noncombustible base or over furring strips applied
-      to one and fireblocked per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above grade
-      plane, Class B (nonsprinklered) is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces
-      are those enclosed by partitions (where structural elements need a fire-resistance rating, the enclosing partitions
+      protected by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R, which 903.3.1.2 permits only
+      throughout Group R occupancies (Group I-1 Condition 1 by 903.2.6 exception 1) of four stories or fewer above grade plane,
+      within its heights of fire department vehicle access), note l: an NFPA 13D system, none, or an NFPA 13R system outside
+      those limits or in another group''s rooms. Note a: Class C is permitted for wainscotting or paneling of not more than
+      1,000 square feet of applied surface area in the grade lobby, applied directly to a noncombustible base or over furring
+      strips applied to one and fireblocked per 803.15.1; note b: in other than Group I-3, in buildings less than three stories
+      above grade plane, Class B (nonsprinklered) is permitted in interior exit stairways and ramps; note c: rooms and enclosed
+      spaces are those enclosed by partitions (where structural elements need a fire-resistance rating, the enclosing partitions
       run from the floor to the ceiling, or the rooms or spaces on both sides count as one), and a room''s or space''s own
       occupancy governs, whatever the building''s group; note k: other sections of this code may require more of a finish
       (803.3, 803.15, 804 and 806 among them). The finishes, their materials'' tests and classes aren''t in the model, so
@@ -11005,16 +11015,17 @@ rules:
       stairways and ramps and exit passageways, Class A, B or C in corridors and enclosures for exit access stairways and
       ramps, and Class A, B or C in rooms and enclosed spaces (Class A has the lowest flame spread; a finish meeting NFPA
       286''s criteria in 803.1.1.1 may stand where Class A is required, 803.13). These columns apply where the building is
-      protected by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R within 903.3.1.2''s limits:
-      four stories or fewer above grade plane and its heights), note l. Note a: Class C is permitted for wainscotting or paneling
-      of not more than 1,000 square feet of applied surface area in the grade lobby, applied directly to a noncombustible
-      base or over furring strips applied to one and fireblocked per 803.15.1; note b: in other than Group I-3, in buildings
-      less than three stories above grade plane, Class C (sprinklered) is permitted in interior exit stairways and ramps;
-      note c: rooms and enclosed spaces are those enclosed by partitions (where structural elements need a fire-resistance
-      rating, the enclosing partitions run from the floor to the ceiling, or the rooms or spaces on both sides count as one),
-      and a room''s or space''s own occupancy governs, whatever the building''s group; note k: other sections of this code
-      may require more of a finish (803.3, 803.15, 804 and 806 among them). The finishes, their materials'' tests and classes
-      aren''t in the model, so a person''s check.'
+      protected by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R, which 903.3.1.2 permits only
+      throughout Group R occupancies (Group I-1 Condition 1 by 903.2.6 exception 1) of four stories or fewer above grade plane,
+      within its heights of fire department vehicle access), note l: an NFPA 13R system in another group''s rooms isn''t one.
+      Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of applied surface area
+      in the grade lobby, applied directly to a noncombustible base or over furring strips applied to one and fireblocked
+      per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above grade plane, Class C (sprinklered)
+      is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces are those enclosed by partitions
+      (where structural elements need a fire-resistance rating, the enclosing partitions run from the floor to the ceiling,
+      or the rooms or spaces on both sides count as one), and a room''s or space''s own occupancy governs, whatever the building''s
+      group; note k: other sections of this code may require more of a finish (803.3, 803.15, 804 and 806 among them). The
+      finishes, their materials'' tests and classes aren''t in the model, so a person''s check.'
   - given:
       occupancy_group: R-2
       sprinklered_903_3_1_1: true
@@ -11092,15 +11103,17 @@ rules:
       and ramps and exit passageways, Class A or B in corridors and enclosures for exit access stairways and ramps, and Class
       A or B in rooms and enclosed spaces (Class A has the lowest flame spread; a finish meeting NFPA 286''s criteria in 803.1.1.1
       may stand where Class A is required, 803.13). These columns apply where the building isn''t protected by an automatic
-      sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R within its limits), note l; an NFPA 13D system or none.
-      Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of applied surface area
-      in the grade lobby, applied directly to a noncombustible base or over furring strips applied to one and fireblocked
-      per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above grade plane, Class B (nonsprinklered)
-      is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces are those enclosed by partitions
-      (where structural elements need a fire-resistance rating, the enclosing partitions run from the floor to the ceiling,
-      or the rooms or spaces on both sides count as one), and a room''s or space''s own occupancy governs, whatever the building''s
-      group; note k: other sections of this code may require more of a finish (803.3, 803.15, 804 and 806 among them). The
-      finishes, their materials'' tests and classes aren''t in the model, so a person''s check.'
+      sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R, which 903.3.1.2 permits only throughout Group R occupancies
+      (Group I-1 Condition 1 by 903.2.6 exception 1) of four stories or fewer above grade plane, within its heights of fire
+      department vehicle access), note l: an NFPA 13D system, none, or an NFPA 13R system outside those limits or in another
+      group''s rooms. Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of applied
+      surface area in the grade lobby, applied directly to a noncombustible base or over furring strips applied to one and
+      fireblocked per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above grade plane, Class
+      B (nonsprinklered) is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces are those enclosed
+      by partitions (where structural elements need a fire-resistance rating, the enclosing partitions run from the floor
+      to the ceiling, or the rooms or spaces on both sides count as one), and a room''s or space''s own occupancy governs,
+      whatever the building''s group; note k: other sections of this code may require more of a finish (803.3, 803.15, 804
+      and 806 among them). The finishes, their materials'' tests and classes aren''t in the model, so a person''s check.'
   - given:
       occupancy_group: R-2
       sprinklered_903_3_1_1: false
@@ -11180,16 +11193,17 @@ rules:
       stairways and ramps and exit passageways, Class A, B or C in corridors and enclosures for exit access stairways and
       ramps, and Class A, B or C in rooms and enclosed spaces (Class A has the lowest flame spread; a finish meeting NFPA
       286''s criteria in 803.1.1.1 may stand where Class A is required, 803.13). These columns apply where the building is
-      protected by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R within 903.3.1.2''s limits:
-      four stories or fewer above grade plane and its heights), note l. Note a: Class C is permitted for wainscotting or paneling
-      of not more than 1,000 square feet of applied surface area in the grade lobby, applied directly to a noncombustible
-      base or over furring strips applied to one and fireblocked per 803.15.1; note b: in other than Group I-3, in buildings
-      less than three stories above grade plane, Class C (sprinklered) is permitted in interior exit stairways and ramps;
-      note c: rooms and enclosed spaces are those enclosed by partitions (where structural elements need a fire-resistance
-      rating, the enclosing partitions run from the floor to the ceiling, or the rooms or spaces on both sides count as one),
-      and a room''s or space''s own occupancy governs, whatever the building''s group; note k: other sections of this code
-      may require more of a finish (803.3, 803.15, 804 and 806 among them). The finishes, their materials'' tests and classes
-      aren''t in the model, so a person''s check.'
+      protected by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R, which 903.3.1.2 permits only
+      throughout Group R occupancies (Group I-1 Condition 1 by 903.2.6 exception 1) of four stories or fewer above grade plane,
+      within its heights of fire department vehicle access), note l: an NFPA 13R system in another group''s rooms isn''t one.
+      Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of applied surface area
+      in the grade lobby, applied directly to a noncombustible base or over furring strips applied to one and fireblocked
+      per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above grade plane, Class C (sprinklered)
+      is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces are those enclosed by partitions
+      (where structural elements need a fire-resistance rating, the enclosing partitions run from the floor to the ceiling,
+      or the rooms or spaces on both sides count as one), and a room''s or space''s own occupancy governs, whatever the building''s
+      group; note k: other sections of this code may require more of a finish (803.3, 803.15, 804 and 806 among them). The
+      finishes, their materials'' tests and classes aren''t in the model, so a person''s check.'
   - given:
       occupancy_group: R-2
       sprinklered_903_3_1_1: true
@@ -11267,12 +11281,14 @@ rules:
       stairways and ramps and exit passageways, Class A, B or C in corridors and enclosures for exit access stairways and
       ramps, and Class A, B or C in rooms and enclosed spaces (Class A has the lowest flame spread; a finish meeting NFPA
       286''s criteria in 803.1.1.1 may stand where Class A is required, 803.13). These columns apply where the building isn''t
-      protected by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R within its limits), note l;
-      an NFPA 13D system or none. Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square
-      feet of applied surface area in the grade lobby, applied directly to a noncombustible base or over furring strips applied
-      to one and fireblocked per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above grade
-      plane, Class B (nonsprinklered) is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces
-      are those enclosed by partitions (where structural elements need a fire-resistance rating, the enclosing partitions
+      protected by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R, which 903.3.1.2 permits only
+      throughout Group R occupancies (Group I-1 Condition 1 by 903.2.6 exception 1) of four stories or fewer above grade plane,
+      within its heights of fire department vehicle access), note l: an NFPA 13D system, none, or an NFPA 13R system outside
+      those limits or in another group''s rooms. Note a: Class C is permitted for wainscotting or paneling of not more than
+      1,000 square feet of applied surface area in the grade lobby, applied directly to a noncombustible base or over furring
+      strips applied to one and fireblocked per 803.15.1; note b: in other than Group I-3, in buildings less than three stories
+      above grade plane, Class B (nonsprinklered) is permitted in interior exit stairways and ramps; note c: rooms and enclosed
+      spaces are those enclosed by partitions (where structural elements need a fire-resistance rating, the enclosing partitions
       run from the floor to the ceiling, or the rooms or spaces on both sides count as one), and a room''s or space''s own
       occupancy governs, whatever the building''s group; note k: other sections of this code may require more of a finish
       (803.3, 803.15, 804 and 806 among them). The finishes, their materials'' tests and classes aren''t in the model, so
@@ -11362,16 +11378,18 @@ rules:
       and ramps and exit passageways, Class A or B in corridors and enclosures for exit access stairways and ramps, and Class
       A, B or C in rooms and enclosed spaces (Class A has the lowest flame spread; a finish meeting NFPA 286''s criteria in
       803.1.1.1 may stand where Class A is required, 803.13). These columns apply where the building is protected by an automatic
-      sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R within 903.3.1.2''s limits: four stories or fewer above
-      grade plane and its heights), note l. Note a: Class C is permitted for wainscotting or paneling of not more than 1,000
-      square feet of applied surface area in the grade lobby, applied directly to a noncombustible base or over furring strips
-      applied to one and fireblocked per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above
-      grade plane, Class C (sprinklered) is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces
-      are those enclosed by partitions (where structural elements need a fire-resistance rating, the enclosing partitions
-      run from the floor to the ceiling, or the rooms or spaces on both sides count as one), and a room''s or space''s own
-      occupancy governs, whatever the building''s group; note k: other sections of this code may require more of a finish
-      (803.3, 803.15, 804 and 806 among them); note g: rooms and enclosed spaces are Class B (Class A or B) where the building
-      exceeds two stories. The finishes, their materials'' tests and classes aren''t in the model, so a person''s check.'
+      sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R, which 903.3.1.2 permits only throughout Group R occupancies
+      (Group I-1 Condition 1 by 903.2.6 exception 1) of four stories or fewer above grade plane, within its heights of fire
+      department vehicle access), note l: an NFPA 13R system in another group''s rooms isn''t one. Note a: Class C is permitted
+      for wainscotting or paneling of not more than 1,000 square feet of applied surface area in the grade lobby, applied
+      directly to a noncombustible base or over furring strips applied to one and fireblocked per 803.15.1; note b: in other
+      than Group I-3, in buildings less than three stories above grade plane, Class C (sprinklered) is permitted in interior
+      exit stairways and ramps; note c: rooms and enclosed spaces are those enclosed by partitions (where structural elements
+      need a fire-resistance rating, the enclosing partitions run from the floor to the ceiling, or the rooms or spaces on
+      both sides count as one), and a room''s or space''s own occupancy governs, whatever the building''s group; note k: other
+      sections of this code may require more of a finish (803.3, 803.15, 804 and 806 among them); note g: rooms and enclosed
+      spaces are Class B (Class A or B) where the building exceeds two stories. The finishes, their materials'' tests and
+      classes aren''t in the model, so a person''s check.'
   - given:
       occupancy_group: R-2
       sprinklered_903_3_1_1: true
@@ -11449,15 +11467,17 @@ rules:
       and ramps and exit passageways, Class A in corridors and enclosures for exit access stairways and ramps, and Class A
       or B in rooms and enclosed spaces (Class A has the lowest flame spread; a finish meeting NFPA 286''s criteria in 803.1.1.1
       may stand where Class A is required, 803.13). These columns apply where the building isn''t protected by an automatic
-      sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R within its limits), note l; an NFPA 13D system or none.
-      Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of applied surface area
-      in the grade lobby, applied directly to a noncombustible base or over furring strips applied to one and fireblocked
-      per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above grade plane, Class B (nonsprinklered)
-      is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces are those enclosed by partitions
-      (where structural elements need a fire-resistance rating, the enclosing partitions run from the floor to the ceiling,
-      or the rooms or spaces on both sides count as one), and a room''s or space''s own occupancy governs, whatever the building''s
-      group; note k: other sections of this code may require more of a finish (803.3, 803.15, 804 and 806 among them). The
-      finishes, their materials'' tests and classes aren''t in the model, so a person''s check.'
+      sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R, which 903.3.1.2 permits only throughout Group R occupancies
+      (Group I-1 Condition 1 by 903.2.6 exception 1) of four stories or fewer above grade plane, within its heights of fire
+      department vehicle access), note l: an NFPA 13D system, none, or an NFPA 13R system outside those limits or in another
+      group''s rooms. Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of applied
+      surface area in the grade lobby, applied directly to a noncombustible base or over furring strips applied to one and
+      fireblocked per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above grade plane, Class
+      B (nonsprinklered) is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces are those enclosed
+      by partitions (where structural elements need a fire-resistance rating, the enclosing partitions run from the floor
+      to the ceiling, or the rooms or spaces on both sides count as one), and a room''s or space''s own occupancy governs,
+      whatever the building''s group; note k: other sections of this code may require more of a finish (803.3, 803.15, 804
+      and 806 among them). The finishes, their materials'' tests and classes aren''t in the model, so a person''s check.'
   - given:
       occupancy_group: R-2
       sprinklered_903_3_1_1: false
@@ -11537,16 +11557,17 @@ rules:
       stairways and ramps and exit passageways, Class A, B or C in corridors and enclosures for exit access stairways and
       ramps, and Class A, B or C in rooms and enclosed spaces (Class A has the lowest flame spread; a finish meeting NFPA
       286''s criteria in 803.1.1.1 may stand where Class A is required, 803.13). These columns apply where the building is
-      protected by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R within 903.3.1.2''s limits:
-      four stories or fewer above grade plane and its heights), note l. Note a: Class C is permitted for wainscotting or paneling
-      of not more than 1,000 square feet of applied surface area in the grade lobby, applied directly to a noncombustible
-      base or over furring strips applied to one and fireblocked per 803.15.1; note b: in other than Group I-3, in buildings
-      less than three stories above grade plane, Class C (sprinklered) is permitted in interior exit stairways and ramps;
-      note c: rooms and enclosed spaces are those enclosed by partitions (where structural elements need a fire-resistance
-      rating, the enclosing partitions run from the floor to the ceiling, or the rooms or spaces on both sides count as one),
-      and a room''s or space''s own occupancy governs, whatever the building''s group; note k: other sections of this code
-      may require more of a finish (803.3, 803.15, 804 and 806 among them). The finishes, their materials'' tests and classes
-      aren''t in the model, so a person''s check.'
+      protected by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R, which 903.3.1.2 permits only
+      throughout Group R occupancies (Group I-1 Condition 1 by 903.2.6 exception 1) of four stories or fewer above grade plane,
+      within its heights of fire department vehicle access), note l: an NFPA 13R system in another group''s rooms isn''t one.
+      Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of applied surface area
+      in the grade lobby, applied directly to a noncombustible base or over furring strips applied to one and fireblocked
+      per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above grade plane, Class C (sprinklered)
+      is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces are those enclosed by partitions
+      (where structural elements need a fire-resistance rating, the enclosing partitions run from the floor to the ceiling,
+      or the rooms or spaces on both sides count as one), and a room''s or space''s own occupancy governs, whatever the building''s
+      group; note k: other sections of this code may require more of a finish (803.3, 803.15, 804 and 806 among them). The
+      finishes, their materials'' tests and classes aren''t in the model, so a person''s check.'
   - given:
       occupancy_group: R-2
       sprinklered_903_3_1_1: true
@@ -11624,15 +11645,17 @@ rules:
       and ramps and exit passageways, Class A or B in corridors and enclosures for exit access stairways and ramps, and Class
       A or B in rooms and enclosed spaces (Class A has the lowest flame spread; a finish meeting NFPA 286''s criteria in 803.1.1.1
       may stand where Class A is required, 803.13). These columns apply where the building isn''t protected by an automatic
-      sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R within its limits), note l; an NFPA 13D system or none.
-      Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of applied surface area
-      in the grade lobby, applied directly to a noncombustible base or over furring strips applied to one and fireblocked
-      per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above grade plane, Class B (nonsprinklered)
-      is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces are those enclosed by partitions
-      (where structural elements need a fire-resistance rating, the enclosing partitions run from the floor to the ceiling,
-      or the rooms or spaces on both sides count as one), and a room''s or space''s own occupancy governs, whatever the building''s
-      group; note k: other sections of this code may require more of a finish (803.3, 803.15, 804 and 806 among them). The
-      finishes, their materials'' tests and classes aren''t in the model, so a person''s check.'
+      sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R, which 903.3.1.2 permits only throughout Group R occupancies
+      (Group I-1 Condition 1 by 903.2.6 exception 1) of four stories or fewer above grade plane, within its heights of fire
+      department vehicle access), note l: an NFPA 13D system, none, or an NFPA 13R system outside those limits or in another
+      group''s rooms. Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of applied
+      surface area in the grade lobby, applied directly to a noncombustible base or over furring strips applied to one and
+      fireblocked per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above grade plane, Class
+      B (nonsprinklered) is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces are those enclosed
+      by partitions (where structural elements need a fire-resistance rating, the enclosing partitions run from the floor
+      to the ceiling, or the rooms or spaces on both sides count as one), and a room''s or space''s own occupancy governs,
+      whatever the building''s group; note k: other sections of this code may require more of a finish (803.3, 803.15, 804
+      and 806 among them). The finishes, their materials'' tests and classes aren''t in the model, so a person''s check.'
   - given:
       occupancy_group: R-2
       sprinklered_903_3_1_1: false
@@ -11724,17 +11747,18 @@ rules:
       stairways and ramps and exit passageways, Class A or B in corridors and enclosures for exit access stairways and ramps,
       and Class A or B in rooms and enclosed spaces (Class A has the lowest flame spread; a finish meeting NFPA 286''s criteria
       in 803.1.1.1 may stand where Class A is required, 803.13). These columns apply where the building is protected by an
-      automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R within 903.3.1.2''s limits: four stories or
-      fewer above grade plane and its heights), note l. Note a: Class C is permitted for wainscotting or paneling of not more
-      than 1,000 square feet of applied surface area in the grade lobby, applied directly to a noncombustible base or over
-      furring strips applied to one and fireblocked per 803.15.1; note b: in other than Group I-3, in buildings less than
-      three stories above grade plane, Class C (sprinklered) is permitted in interior exit stairways and ramps; note c: rooms
-      and enclosed spaces are those enclosed by partitions (where structural elements need a fire-resistance rating, the enclosing
-      partitions run from the floor to the ceiling, or the rooms or spaces on both sides count as one), and a room''s or space''s
-      own occupancy governs, whatever the building''s group; note k: other sections of this code may require more of a finish
-      (803.3, 803.15, 804 and 806 among them); note h: Class C is permitted in administrative spaces; note i: Class C is permitted
-      in rooms with a capacity of four persons or less. The finishes, their materials'' tests and classes aren''t in the model,
-      so a person''s check.'
+      automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R, which 903.3.1.2 permits only throughout Group
+      R occupancies (Group I-1 Condition 1 by 903.2.6 exception 1) of four stories or fewer above grade plane, within its
+      heights of fire department vehicle access), note l: an NFPA 13R system in another group''s rooms isn''t one. Note a:
+      Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of applied surface area in the
+      grade lobby, applied directly to a noncombustible base or over furring strips applied to one and fireblocked per 803.15.1;
+      note b: in other than Group I-3, in buildings less than three stories above grade plane, Class C (sprinklered) is permitted
+      in interior exit stairways and ramps; note c: rooms and enclosed spaces are those enclosed by partitions (where structural
+      elements need a fire-resistance rating, the enclosing partitions run from the floor to the ceiling, or the rooms or
+      spaces on both sides count as one), and a room''s or space''s own occupancy governs, whatever the building''s group;
+      note k: other sections of this code may require more of a finish (803.3, 803.15, 804 and 806 among them); note h: Class
+      C is permitted in administrative spaces; note i: Class C is permitted in rooms with a capacity of four persons or less.
+      The finishes, their materials'' tests and classes aren''t in the model, so a person''s check.'
   - given:
       occupancy_group: R-2
       sprinklered_903_3_1_1: true
@@ -11812,15 +11836,17 @@ rules:
       and ramps and exit passageways, Class A in corridors and enclosures for exit access stairways and ramps, and Class A
       or B in rooms and enclosed spaces (Class A has the lowest flame spread; a finish meeting NFPA 286''s criteria in 803.1.1.1
       may stand where Class A is required, 803.13). These columns apply where the building isn''t protected by an automatic
-      sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R within its limits), note l; an NFPA 13D system or none.
-      Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of applied surface area
-      in the grade lobby, applied directly to a noncombustible base or over furring strips applied to one and fireblocked
-      per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above grade plane, Class B (nonsprinklered)
-      is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces are those enclosed by partitions
-      (where structural elements need a fire-resistance rating, the enclosing partitions run from the floor to the ceiling,
-      or the rooms or spaces on both sides count as one), and a room''s or space''s own occupancy governs, whatever the building''s
-      group; note k: other sections of this code may require more of a finish (803.3, 803.15, 804 and 806 among them). The
-      finishes, their materials'' tests and classes aren''t in the model, so a person''s check.'
+      sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R, which 903.3.1.2 permits only throughout Group R occupancies
+      (Group I-1 Condition 1 by 903.2.6 exception 1) of four stories or fewer above grade plane, within its heights of fire
+      department vehicle access), note l: an NFPA 13D system, none, or an NFPA 13R system outside those limits or in another
+      group''s rooms. Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of applied
+      surface area in the grade lobby, applied directly to a noncombustible base or over furring strips applied to one and
+      fireblocked per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above grade plane, Class
+      B (nonsprinklered) is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces are those enclosed
+      by partitions (where structural elements need a fire-resistance rating, the enclosing partitions run from the floor
+      to the ceiling, or the rooms or spaces on both sides count as one), and a room''s or space''s own occupancy governs,
+      whatever the building''s group; note k: other sections of this code may require more of a finish (803.3, 803.15, 804
+      and 806 among them). The finishes, their materials'' tests and classes aren''t in the model, so a person''s check.'
   - given:
       occupancy_group: R-2
       sprinklered_903_3_1_1: false
@@ -11907,16 +11933,17 @@ rules:
       and ramps and exit passageways, Class A in corridors and enclosures for exit access stairways and ramps, and Class A,
       B or C in rooms and enclosed spaces (Class A has the lowest flame spread; a finish meeting NFPA 286''s criteria in 803.1.1.1
       may stand where Class A is required, 803.13). These columns apply where the building is protected by an automatic sprinkler
-      system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R within 903.3.1.2''s limits: four stories or fewer above grade
-      plane and its heights), note l. Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square
-      feet of applied surface area in the grade lobby, applied directly to a noncombustible base or over furring strips applied
-      to one and fireblocked per 803.15.1; note b doesn''t reach Group I-3; note c: rooms and enclosed spaces are those enclosed
-      by partitions (where structural elements need a fire-resistance rating, the enclosing partitions run from the floor
-      to the ceiling, or the rooms or spaces on both sides count as one), and a room''s or space''s own occupancy governs,
-      whatever the building''s group; note k: other sections of this code may require more of a finish (803.3, 803.15, 804
-      and 806 among them); note j: Class B is permitted as wainscotting not more than 48 inches above the finished floor in
-      corridors and exit access stairways and ramps. The finishes, their materials'' tests and classes aren''t in the model,
-      so a person''s check.'
+      system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R, which 903.3.1.2 permits only throughout Group R occupancies (Group
+      I-1 Condition 1 by 903.2.6 exception 1) of four stories or fewer above grade plane, within its heights of fire department
+      vehicle access), note l: an NFPA 13R system in another group''s rooms isn''t one. Note a: Class C is permitted for wainscotting
+      or paneling of not more than 1,000 square feet of applied surface area in the grade lobby, applied directly to a noncombustible
+      base or over furring strips applied to one and fireblocked per 803.15.1; note b doesn''t reach Group I-3; note c: rooms
+      and enclosed spaces are those enclosed by partitions (where structural elements need a fire-resistance rating, the enclosing
+      partitions run from the floor to the ceiling, or the rooms or spaces on both sides count as one), and a room''s or space''s
+      own occupancy governs, whatever the building''s group; note k: other sections of this code may require more of a finish
+      (803.3, 803.15, 804 and 806 among them); note j: Class B is permitted as wainscotting not more than 48 inches above
+      the finished floor in corridors and exit access stairways and ramps. The finishes, their materials'' tests and classes
+      aren''t in the model, so a person''s check.'
   - given:
       occupancy_group: R-2
       sprinklered_903_3_1_1: true
@@ -11994,12 +12021,14 @@ rules:
       and ramps and exit passageways, Class A in corridors and enclosures for exit access stairways and ramps, and Class A
       or B in rooms and enclosed spaces (Class A has the lowest flame spread; a finish meeting NFPA 286''s criteria in 803.1.1.1
       may stand where Class A is required, 803.13). These columns apply where the building isn''t protected by an automatic
-      sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R within its limits), note l; an NFPA 13D system or none.
-      Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of applied surface area
-      in the grade lobby, applied directly to a noncombustible base or over furring strips applied to one and fireblocked
-      per 803.15.1; note b doesn''t reach Group I-3; note c: rooms and enclosed spaces are those enclosed by partitions (where
-      structural elements need a fire-resistance rating, the enclosing partitions run from the floor to the ceiling, or the
-      rooms or spaces on both sides count as one), and a room''s or space''s own occupancy governs, whatever the building''s
+      sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R, which 903.3.1.2 permits only throughout Group R occupancies
+      (Group I-1 Condition 1 by 903.2.6 exception 1) of four stories or fewer above grade plane, within its heights of fire
+      department vehicle access), note l: an NFPA 13D system, none, or an NFPA 13R system outside those limits or in another
+      group''s rooms. Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of applied
+      surface area in the grade lobby, applied directly to a noncombustible base or over furring strips applied to one and
+      fireblocked per 803.15.1; note b doesn''t reach Group I-3; note c: rooms and enclosed spaces are those enclosed by partitions
+      (where structural elements need a fire-resistance rating, the enclosing partitions run from the floor to the ceiling,
+      or the rooms or spaces on both sides count as one), and a room''s or space''s own occupancy governs, whatever the building''s
       group; note k: other sections of this code may require more of a finish (803.3, 803.15, 804 and 806 among them). The
       finishes, their materials'' tests and classes aren''t in the model, so a person''s check.'
   - given:
@@ -12093,17 +12122,18 @@ rules:
       stairways and ramps and exit passageways, Class A or B in corridors and enclosures for exit access stairways and ramps,
       and Class A or B in rooms and enclosed spaces (Class A has the lowest flame spread; a finish meeting NFPA 286''s criteria
       in 803.1.1.1 may stand where Class A is required, 803.13). These columns apply where the building is protected by an
-      automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R within 903.3.1.2''s limits: four stories or
-      fewer above grade plane and its heights), note l. Note a: Class C is permitted for wainscotting or paneling of not more
-      than 1,000 square feet of applied surface area in the grade lobby, applied directly to a noncombustible base or over
-      furring strips applied to one and fireblocked per 803.15.1; note b: in other than Group I-3, in buildings less than
-      three stories above grade plane, Class C (sprinklered) is permitted in interior exit stairways and ramps; note c: rooms
-      and enclosed spaces are those enclosed by partitions (where structural elements need a fire-resistance rating, the enclosing
-      partitions run from the floor to the ceiling, or the rooms or spaces on both sides count as one), and a room''s or space''s
-      own occupancy governs, whatever the building''s group; note k: other sections of this code may require more of a finish
-      (803.3, 803.15, 804 and 806 among them); note h: Class C is permitted in administrative spaces; note i: Class C is permitted
-      in rooms with a capacity of four persons or less. The finishes, their materials'' tests and classes aren''t in the model,
-      so a person''s check.'
+      automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R, which 903.3.1.2 permits only throughout Group
+      R occupancies (Group I-1 Condition 1 by 903.2.6 exception 1) of four stories or fewer above grade plane, within its
+      heights of fire department vehicle access), note l: an NFPA 13R system in another group''s rooms isn''t one. Note a:
+      Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of applied surface area in the
+      grade lobby, applied directly to a noncombustible base or over furring strips applied to one and fireblocked per 803.15.1;
+      note b: in other than Group I-3, in buildings less than three stories above grade plane, Class C (sprinklered) is permitted
+      in interior exit stairways and ramps; note c: rooms and enclosed spaces are those enclosed by partitions (where structural
+      elements need a fire-resistance rating, the enclosing partitions run from the floor to the ceiling, or the rooms or
+      spaces on both sides count as one), and a room''s or space''s own occupancy governs, whatever the building''s group;
+      note k: other sections of this code may require more of a finish (803.3, 803.15, 804 and 806 among them); note h: Class
+      C is permitted in administrative spaces; note i: Class C is permitted in rooms with a capacity of four persons or less.
+      The finishes, their materials'' tests and classes aren''t in the model, so a person''s check.'
   - given:
       occupancy_group: R-2
       sprinklered_903_3_1_1: true
@@ -12181,15 +12211,17 @@ rules:
       and ramps and exit passageways, Class A in corridors and enclosures for exit access stairways and ramps, and Class A
       or B in rooms and enclosed spaces (Class A has the lowest flame spread; a finish meeting NFPA 286''s criteria in 803.1.1.1
       may stand where Class A is required, 803.13). These columns apply where the building isn''t protected by an automatic
-      sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R within its limits), note l; an NFPA 13D system or none.
-      Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of applied surface area
-      in the grade lobby, applied directly to a noncombustible base or over furring strips applied to one and fireblocked
-      per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above grade plane, Class B (nonsprinklered)
-      is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces are those enclosed by partitions
-      (where structural elements need a fire-resistance rating, the enclosing partitions run from the floor to the ceiling,
-      or the rooms or spaces on both sides count as one), and a room''s or space''s own occupancy governs, whatever the building''s
-      group; note k: other sections of this code may require more of a finish (803.3, 803.15, 804 and 806 among them). The
-      finishes, their materials'' tests and classes aren''t in the model, so a person''s check.'
+      sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R, which 903.3.1.2 permits only throughout Group R occupancies
+      (Group I-1 Condition 1 by 903.2.6 exception 1) of four stories or fewer above grade plane, within its heights of fire
+      department vehicle access), note l: an NFPA 13D system, none, or an NFPA 13R system outside those limits or in another
+      group''s rooms. Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of applied
+      surface area in the grade lobby, applied directly to a noncombustible base or over furring strips applied to one and
+      fireblocked per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above grade plane, Class
+      B (nonsprinklered) is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces are those enclosed
+      by partitions (where structural elements need a fire-resistance rating, the enclosing partitions run from the floor
+      to the ceiling, or the rooms or spaces on both sides count as one), and a room''s or space''s own occupancy governs,
+      whatever the building''s group; note k: other sections of this code may require more of a finish (803.3, 803.15, 804
+      and 806 among them). The finishes, their materials'' tests and classes aren''t in the model, so a person''s check.'
   - given:
       occupancy_group: R-2
       sprinklered_903_3_1_1: false
@@ -12269,16 +12301,17 @@ rules:
       stairways and ramps and exit passageways, Class A, B or C in corridors and enclosures for exit access stairways and
       ramps, and Class A, B or C in rooms and enclosed spaces (Class A has the lowest flame spread; a finish meeting NFPA
       286''s criteria in 803.1.1.1 may stand where Class A is required, 803.13). These columns apply where the building is
-      protected by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R within 903.3.1.2''s limits:
-      four stories or fewer above grade plane and its heights), note l. Note a: Class C is permitted for wainscotting or paneling
-      of not more than 1,000 square feet of applied surface area in the grade lobby, applied directly to a noncombustible
-      base or over furring strips applied to one and fireblocked per 803.15.1; note b: in other than Group I-3, in buildings
-      less than three stories above grade plane, Class C (sprinklered) is permitted in interior exit stairways and ramps;
-      note c: rooms and enclosed spaces are those enclosed by partitions (where structural elements need a fire-resistance
-      rating, the enclosing partitions run from the floor to the ceiling, or the rooms or spaces on both sides count as one),
-      and a room''s or space''s own occupancy governs, whatever the building''s group; note k: other sections of this code
-      may require more of a finish (803.3, 803.15, 804 and 806 among them). The finishes, their materials'' tests and classes
-      aren''t in the model, so a person''s check.'
+      protected by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R, which 903.3.1.2 permits only
+      throughout Group R occupancies (Group I-1 Condition 1 by 903.2.6 exception 1) of four stories or fewer above grade plane,
+      within its heights of fire department vehicle access), note l: an NFPA 13R system in another group''s rooms isn''t one.
+      Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of applied surface area
+      in the grade lobby, applied directly to a noncombustible base or over furring strips applied to one and fireblocked
+      per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above grade plane, Class C (sprinklered)
+      is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces are those enclosed by partitions
+      (where structural elements need a fire-resistance rating, the enclosing partitions run from the floor to the ceiling,
+      or the rooms or spaces on both sides count as one), and a room''s or space''s own occupancy governs, whatever the building''s
+      group; note k: other sections of this code may require more of a finish (803.3, 803.15, 804 and 806 among them). The
+      finishes, their materials'' tests and classes aren''t in the model, so a person''s check.'
   - given:
       occupancy_group: B
       sprinklered_903_3_1_1: true
@@ -12356,12 +12389,14 @@ rules:
       stairways and ramps and exit passageways, Class A or B in corridors and enclosures for exit access stairways and ramps,
       and Class A, B or C in rooms and enclosed spaces (Class A has the lowest flame spread; a finish meeting NFPA 286''s
       criteria in 803.1.1.1 may stand where Class A is required, 803.13). These columns apply where the building isn''t protected
-      by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R within its limits), note l; an NFPA
-      13D system or none. Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of
-      applied surface area in the grade lobby, applied directly to a noncombustible base or over furring strips applied to
-      one and fireblocked per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above grade
-      plane, Class B (nonsprinklered) is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces
-      are those enclosed by partitions (where structural elements need a fire-resistance rating, the enclosing partitions
+      by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R, which 903.3.1.2 permits only throughout
+      Group R occupancies (Group I-1 Condition 1 by 903.2.6 exception 1) of four stories or fewer above grade plane, within
+      its heights of fire department vehicle access), note l: an NFPA 13D system, none, or an NFPA 13R system outside those
+      limits or in another group''s rooms. Note a: Class C is permitted for wainscotting or paneling of not more than 1,000
+      square feet of applied surface area in the grade lobby, applied directly to a noncombustible base or over furring strips
+      applied to one and fireblocked per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above
+      grade plane, Class B (nonsprinklered) is permitted in interior exit stairways and ramps; note c: rooms and enclosed
+      spaces are those enclosed by partitions (where structural elements need a fire-resistance rating, the enclosing partitions
       run from the floor to the ceiling, or the rooms or spaces on both sides count as one), and a room''s or space''s own
       occupancy governs, whatever the building''s group; note k: other sections of this code may require more of a finish
       (803.3, 803.15, 804 and 806 among them). The finishes, their materials'' tests and classes aren''t in the model, so
@@ -12445,16 +12480,17 @@ rules:
       stairways and ramps and exit passageways, Class A, B or C in corridors and enclosures for exit access stairways and
       ramps, and Class A, B or C in rooms and enclosed spaces (Class A has the lowest flame spread; a finish meeting NFPA
       286''s criteria in 803.1.1.1 may stand where Class A is required, 803.13). These columns apply where the building is
-      protected by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R within 903.3.1.2''s limits:
-      four stories or fewer above grade plane and its heights), note l. Note a: Class C is permitted for wainscotting or paneling
-      of not more than 1,000 square feet of applied surface area in the grade lobby, applied directly to a noncombustible
-      base or over furring strips applied to one and fireblocked per 803.15.1; note b: in other than Group I-3, in buildings
-      less than three stories above grade plane, Class C (sprinklered) is permitted in interior exit stairways and ramps;
-      note c: rooms and enclosed spaces are those enclosed by partitions (where structural elements need a fire-resistance
-      rating, the enclosing partitions run from the floor to the ceiling, or the rooms or spaces on both sides count as one),
-      and a room''s or space''s own occupancy governs, whatever the building''s group; note k: other sections of this code
-      may require more of a finish (803.3, 803.15, 804 and 806 among them). The finishes, their materials'' tests and classes
-      aren''t in the model, so a person''s check.'
+      protected by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R, which 903.3.1.2 permits only
+      throughout Group R occupancies (Group I-1 Condition 1 by 903.2.6 exception 1) of four stories or fewer above grade plane,
+      within its heights of fire department vehicle access), note l: an NFPA 13R system in another group''s rooms isn''t one.
+      Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of applied surface area
+      in the grade lobby, applied directly to a noncombustible base or over furring strips applied to one and fireblocked
+      per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above grade plane, Class C (sprinklered)
+      is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces are those enclosed by partitions
+      (where structural elements need a fire-resistance rating, the enclosing partitions run from the floor to the ceiling,
+      or the rooms or spaces on both sides count as one), and a room''s or space''s own occupancy governs, whatever the building''s
+      group; note k: other sections of this code may require more of a finish (803.3, 803.15, 804 and 806 among them). The
+      finishes, their materials'' tests and classes aren''t in the model, so a person''s check.'
   - given:
       occupancy_group: R-2
       sprinklered_903_3_1_1: true
@@ -12532,12 +12568,14 @@ rules:
       exit stairways and ramps and exit passageways, Class A, B or C in corridors and enclosures for exit access stairways
       and ramps, and Class A, B or C in rooms and enclosed spaces (Class A has the lowest flame spread; a finish meeting NFPA
       286''s criteria in 803.1.1.1 may stand where Class A is required, 803.13). These columns apply where the building isn''t
-      protected by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R within its limits), note l;
-      an NFPA 13D system or none. Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square
-      feet of applied surface area in the grade lobby, applied directly to a noncombustible base or over furring strips applied
-      to one and fireblocked per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above grade
-      plane, Class B (nonsprinklered) is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces
-      are those enclosed by partitions (where structural elements need a fire-resistance rating, the enclosing partitions
+      protected by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R, which 903.3.1.2 permits only
+      throughout Group R occupancies (Group I-1 Condition 1 by 903.2.6 exception 1) of four stories or fewer above grade plane,
+      within its heights of fire department vehicle access), note l: an NFPA 13D system, none, or an NFPA 13R system outside
+      those limits or in another group''s rooms. Note a: Class C is permitted for wainscotting or paneling of not more than
+      1,000 square feet of applied surface area in the grade lobby, applied directly to a noncombustible base or over furring
+      strips applied to one and fireblocked per 803.15.1; note b: in other than Group I-3, in buildings less than three stories
+      above grade plane, Class B (nonsprinklered) is permitted in interior exit stairways and ramps; note c: rooms and enclosed
+      spaces are those enclosed by partitions (where structural elements need a fire-resistance rating, the enclosing partitions
       run from the floor to the ceiling, or the rooms or spaces on both sides count as one), and a room''s or space''s own
       occupancy governs, whatever the building''s group; note k: other sections of this code may require more of a finish
       (803.3, 803.15, 804 and 806 among them). The finishes, their materials'' tests and classes aren''t in the model, so
@@ -12621,16 +12659,17 @@ rules:
       stairways and ramps and exit passageways, Class A, B or C in corridors and enclosures for exit access stairways and
       ramps, and Class A, B or C in rooms and enclosed spaces (Class A has the lowest flame spread; a finish meeting NFPA
       286''s criteria in 803.1.1.1 may stand where Class A is required, 803.13). These columns apply where the building is
-      protected by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R within 903.3.1.2''s limits:
-      four stories or fewer above grade plane and its heights), note l. Note a: Class C is permitted for wainscotting or paneling
-      of not more than 1,000 square feet of applied surface area in the grade lobby, applied directly to a noncombustible
-      base or over furring strips applied to one and fireblocked per 803.15.1; note b: in other than Group I-3, in buildings
-      less than three stories above grade plane, Class C (sprinklered) is permitted in interior exit stairways and ramps;
-      note c: rooms and enclosed spaces are those enclosed by partitions (where structural elements need a fire-resistance
-      rating, the enclosing partitions run from the floor to the ceiling, or the rooms or spaces on both sides count as one),
-      and a room''s or space''s own occupancy governs, whatever the building''s group; note k: other sections of this code
-      may require more of a finish (803.3, 803.15, 804 and 806 among them). The finishes, their materials'' tests and classes
-      aren''t in the model, so a person''s check.'
+      protected by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R, which 903.3.1.2 permits only
+      throughout Group R occupancies (Group I-1 Condition 1 by 903.2.6 exception 1) of four stories or fewer above grade plane,
+      within its heights of fire department vehicle access), note l: an NFPA 13R system in another group''s rooms isn''t one.
+      Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of applied surface area
+      in the grade lobby, applied directly to a noncombustible base or over furring strips applied to one and fireblocked
+      per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above grade plane, Class C (sprinklered)
+      is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces are those enclosed by partitions
+      (where structural elements need a fire-resistance rating, the enclosing partitions run from the floor to the ceiling,
+      or the rooms or spaces on both sides count as one), and a room''s or space''s own occupancy governs, whatever the building''s
+      group; note k: other sections of this code may require more of a finish (803.3, 803.15, 804 and 806 among them). The
+      finishes, their materials'' tests and classes aren''t in the model, so a person''s check.'
   - given:
       occupancy_group: R-2
       sprinklered_903_3_1_1: true
@@ -12708,12 +12747,14 @@ rules:
       stairways and ramps and exit passageways, Class A or B in corridors and enclosures for exit access stairways and ramps,
       and Class A, B or C in rooms and enclosed spaces (Class A has the lowest flame spread; a finish meeting NFPA 286''s
       criteria in 803.1.1.1 may stand where Class A is required, 803.13). These columns apply where the building isn''t protected
-      by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R within its limits), note l; an NFPA
-      13D system or none. Note a: Class C is permitted for wainscotting or paneling of not more than 1,000 square feet of
-      applied surface area in the grade lobby, applied directly to a noncombustible base or over furring strips applied to
-      one and fireblocked per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above grade
-      plane, Class B (nonsprinklered) is permitted in interior exit stairways and ramps; note c: rooms and enclosed spaces
-      are those enclosed by partitions (where structural elements need a fire-resistance rating, the enclosing partitions
+      by an automatic sprinkler system per 903.3.1.1 (NFPA 13) or 903.3.1.2 (NFPA 13R, which 903.3.1.2 permits only throughout
+      Group R occupancies (Group I-1 Condition 1 by 903.2.6 exception 1) of four stories or fewer above grade plane, within
+      its heights of fire department vehicle access), note l: an NFPA 13D system, none, or an NFPA 13R system outside those
+      limits or in another group''s rooms. Note a: Class C is permitted for wainscotting or paneling of not more than 1,000
+      square feet of applied surface area in the grade lobby, applied directly to a noncombustible base or over furring strips
+      applied to one and fireblocked per 803.15.1; note b: in other than Group I-3, in buildings less than three stories above
+      grade plane, Class B (nonsprinklered) is permitted in interior exit stairways and ramps; note c: rooms and enclosed
+      spaces are those enclosed by partitions (where structural elements need a fire-resistance rating, the enclosing partitions
       run from the floor to the ceiling, or the rooms or spaces on both sides count as one), and a room''s or space''s own
       occupancy governs, whatever the building''s group; note k: other sections of this code may require more of a finish
       (803.3, 803.15, 804 and 806 among them). The finishes, their materials'' tests and classes aren''t in the model, so
@@ -13331,8 +13372,8 @@ rules:
   - given: {}
     expect: needs_review
     note: 'An interior floor-wall base 6 inches or less in height is tested per 804.2 and is not less than Class II; where
-      a Class I floor finish is required (804.4.2), it is Class I; but interior trim meeting 806.6 is exempt: a person''s
-      check (no base is in the model).'
+      a Class I floor finish is required (804.4.2), it is Class I (except interior trim that meets 806.6): a person''s check
+      (no base is in the model).'
   notes: Shown for every building. Hand-drafted in a Claude Code session (2026-11-29), Chapter 8.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
