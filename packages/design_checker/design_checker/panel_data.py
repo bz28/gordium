@@ -273,9 +273,13 @@ def needed(rule: dict, known: dict, kinds: dict, depth: int = 3, readings: dict 
                     walk(text, {**vals, e.name: v}, left - 1)
             given = (readings or {}).get(e.name)
             if left and isinstance(given, list):         # an open question's readings: on past it at each value
-                for v in dict.fromkeys(r.get("value") for r in given if isinstance(r, dict)):
-                    if v is not None:
-                        walk(text, {**vals, e.name: v}, left - 1)
+                values = []
+                for r in given:
+                    v = r.get("value") if isinstance(r, dict) else None
+                    if isinstance(v, (int, float)) and not isinstance(v, bool) and v not in values:
+                        values.append(v)                 # a reading's figure (anything else: not walked, never a crash)
+                for v in values:
+                    walk(text, {**vals, e.name: v}, left - 1)
         except Exception:
             pass
     for t in texts:
@@ -376,8 +380,12 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
         # a review condition that holds on what is known: the law's own reason, a person's check whatever the facts
         # still missing turn out to be, so it is shown beside their asks, never only once they are answered (one that
         # reads a missing fact can't hold yet: it isn't shown)
-        said = {" ".join(str(c.get("words") or "").split()) for c in out}
-        for w in rule.get("review_when") or []:
+        said = {" ".join(piece.split()) for c in out for piece in str(c.get("words") or "").split("; ")}
+        try:                                          # only where the rule applies on what is known: a fact still
+            applies = "applies_when" not in rule or formula.evaluate(rule["applies_when"], known, kinds) is True
+        except Exception:                             # missing may set it aside (review round 1 of #290)
+            applies = False
+        for w in rule.get("review_when") or [] if applies else []:
             try:
                 holds = formula.evaluate(w["when"], known, kinds) is True
             except Exception:

@@ -551,11 +551,39 @@ def test_a_building_fact_past_an_open_questions_readings_is_asked_beside_the_que
 def test_a_review_condition_that_holds_is_shown_beside_the_facts_still_missing(maine):
     """The 13R limits PR's to-do: a review condition true on what is known is a person's check whatever the missing
     facts turn out to be, so its card shows beside their asks, never only once they are answered; one that reads a
-    missing fact isn't shown, and the same words never twice."""
-    rule = {"id": "r", "kind": "rule", "for_each": "story", "check": "egress_travel_distance_occupied <= 150",
-            "applies_when": "not day_care_existing or existing_change_of_use",
+    missing fact isn't shown; nor any where the rule may not apply (its applies_when waits on a missing fact: review
+    round 1 of #290); and the same words never twice, a joined reason's parts included."""
+    rule = {"id": "r", "kind": "rule", "for_each": "story", "check": "egress_travel_distance_occupied <= 150 and "
+            "existing_change_of_use", "applies_when": "not day_care_existing",
             "review_when": [{"when": "egress_travel_distance_occupied > 10", "reason": "A person checks the route."},
                             {"when": "existing_change_of_use", "reason": "Not yet: reads the missing fact."}]}
     row = {"outcome": "needs_review", "id": "L1", "values": {"egress_travel_distance_occupied": 20.0}, "reason": None}
-    got = panel_data.causes(rule, row, {}, None, {}, {}, {"day_care_existing": True}, maine[1], ())
+    got = panel_data.causes(rule, row, {}, None, {}, {}, {"day_care_existing": False}, maine[1], ())
     assert [c["key"] for c in got] == ["fact:existing_change_of_use", "review_when:A person checks the route."], got
+    # the rule may not apply: its applies_when waits on the missing fact, so no person's check is shown for it
+    maybe = {**rule, "applies_when": "not day_care_existing or existing_change_of_use"}
+    got = panel_data.causes(maybe, row, {}, None, {}, {}, {"day_care_existing": True}, maine[1], ())
+    assert not any(c["key"].startswith("review_when:") for c in got), got
+    # a reason already said as a part of the row's joined reason (parts._own_reviews: two reviews holding under every
+    # reading): never a card of its own again
+    two = {"id": "s", "kind": "rule", "for_each": "story", "check": "story_occupant_load <= 500",
+           "review_when": [{"when": "story_exit_count < 2", "reason": "A person checks the exits."},
+                           {"when": "story_dwelling_units > 3", "reason": "A person checks the units."}]}
+    part = {"id": "L1", "readings": {"story_occupant_load": [{"value": 20.0, "named": {"story_area_face": "a"}},
+                                                             {"value": 40.0, "named": {"story_area_face": "b"}}]}}
+    joined = {"outcome": "needs_review", "id": "L1", "values": {"story_exit_count": 1, "story_dwelling_units": 4},
+              "reason": "A person checks the exits.; A person checks the units."}
+    got = panel_data.causes(two, joined, {}, part, {}, {}, {}, maine[1], ())
+    assert [c["key"] for c in got] == ["reason:A person checks the exits.; A person checks the units."], got
+
+
+def test_the_rows_causes_walk_past_its_readings_to_the_facts_it_needs(maine):
+    """causes() hands the part's readings to needed() (review round 1 of #290: unpinned): a story whose figure is an
+    open question's readings and whose rule also needs a building fact asks the fact beside the question."""
+    rule = {"id": "r", "kind": "rule", "for_each": "story", "check": "story_occupant_load <= 500 and "
+            "existing_change_of_use"}
+    part = {"id": "L1", "readings": {"story_occupant_load": [{"value": 20.0, "named": {"q": "a"}},
+                                                             {"value": 40.0, "named": {"q": "b"}}]}}
+    row = {"outcome": "needs_review", "id": "L1", "values": {}, "reason": None}
+    got = panel_data.causes(rule, row, {}, part, {}, {}, {}, maine[1], ())
+    assert "fact:existing_change_of_use" in [c["key"] for c in got], got
