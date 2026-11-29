@@ -192,6 +192,7 @@ def test_a_word_gordium_cant_read_is_said_and_never_decides_the_book():
     own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
     out = existing_work.apply(LAW, [_item(TIGHT, present.COMPLIES)], [], {}, {"existing_building_work": "yes"}, own)
     assert out[0]["id"] == existing_work.QUESTION_ID and out[0]["reason"].startswith("Can't be read: Gordium: Project work")
+    assert "until it is stated in a word Gordium reads" in out[0]["reason"]   # review round 4
     assert _status(out, TIGHT) == [present.REVIEW]
     # review round 3: the rows and their asks never tell the architect who typed a word that it isn't stated
     tight = next(i for i in out if i.get("rule") == TIGHT)

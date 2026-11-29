@@ -45,8 +45,8 @@ QUESTION_ID = "existing_building.question"
 QUESTION_NAME = "New building, or work on an existing building?"
 QUESTION_WHY = ("{said}. Work on an existing building (an alteration, a change of use or an "
                 "addition) is governed by the 2025 Existing Building Code of New York State (19 NYCRR Part 1227), so "
-                "until it is stated no row passes on the Building Code alone: {rows}. Stated a new building, the "
-                "Building Code's passes stand")
+                "until it is stated in a word Gordium reads, no row passes on the Building Code alone: {rows}. Stated "
+                "a new building, the Building Code's passes stand")
 GOVERNS_ID = "existing_building.governs"
 GOVERNS_NAME = "Work on an existing building: the Existing Building Code governs"
 GOVERNS_WHY = ("Stated work on an existing building, so the 2025 Existing Building Code of New York State governs (19 "
