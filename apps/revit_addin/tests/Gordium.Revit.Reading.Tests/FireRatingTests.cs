@@ -106,7 +106,7 @@ public sealed class FireRatingTests
         walls["wall-n"] = new("1 hr", false);
         var floor = new FakeFloor { WallRatings = walls };
         var i = floor.OpeningIndex("dS");
-        floor.Openings[i] = floor.Openings[i] with { TypeFireRating = "1 HR" };
+        floor.Openings[i] = floor.Openings[i] with { TypeFireRating = "1 HR", Host = "wall-c2" };
         var read = InteriorReader.Read(floor.Model());
         const string code = """
             import json, sys
@@ -118,7 +118,7 @@ public sealed class FireRatingTests
             print(json.dumps({"enclosure": space[sys.argv[2]]["measures"].get("space_enclosure_rating_minutes"),
                               "door": door[sys.argv[3]]["measures"].get("moe_door_fire_rating_minutes"),
                               "in": door[sys.argv[3]]["measures"].get("moe_door_in_exit_enclosure"),
-                              "wall": door[sys.argv[3]]["measures"].get("moe_door_exit_enclosure_rating_minutes")}))
+                              "wall": door[sys.argv[3]]["measures"].get("moe_door_wall_rating_minutes")}))
             """;
         var path = Path.Combine(Path.GetTempPath(), $"gordium_ratings_{Guid.NewGuid():N}.json");
         File.WriteAllText(path, read.Interior.ToJsonString());
@@ -128,7 +128,7 @@ public sealed class FireRatingTests
             Assert.Equal(60, got["enclosure"]!.GetValue<int>());
             Assert.Equal(60, got["door"]!.GetValue<int>());
             Assert.True(got["in"]!.GetValue<bool>());
-            Assert.Equal(60, got["wall"]!.GetValue<int>());
+            Assert.Equal(120, got["wall"]!.GetValue<int>());     // the wall it is in, not the enclosure's weakest
         }
         finally
         {
