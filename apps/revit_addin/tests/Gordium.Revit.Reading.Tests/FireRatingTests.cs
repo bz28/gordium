@@ -128,20 +128,20 @@ public sealed class FireRatingTests
                 got = measure(json.load(f))["parts"]
             space = {p["id"]: p for p in got["space"]}
             door = {p["id"]: p for p in got["means_of_egress_door"]}
-            print(json.dumps({"enclosure": space[sys.argv[2]]["measures"].get("space_enclosure_rating_minutes"),
-                              "door": door[sys.argv[3]]["measures"].get("moe_door_fire_rating_minutes"),
+            print(json.dumps({"enclosure": space[sys.argv[2]]["measures"].get("space_enclosure_rating_hours"),
+                              "door": door[sys.argv[3]]["measures"].get("moe_door_fire_rating_hours"),
                               "in": door[sys.argv[3]]["measures"].get("moe_door_in_exit_enclosure"),
-                              "wall": door[sys.argv[3]]["measures"].get("moe_door_wall_rating_minutes")}))
+                              "wall": door[sys.argv[3]]["measures"].get("moe_door_wall_rating_hours")}))
             """;
         var path = Path.Combine(Path.GetTempPath(), $"gordium_ratings_{Guid.NewGuid():N}.json");
         File.WriteAllText(path, read.Interior.ToJsonString());
         try
         {
             var got = JsonNode.Parse(Env.RunCode(code, path, FakeFloor.Uid("S"), FakeFloor.Uid("dS")))!.AsObject();
-            Assert.Equal(60, got["enclosure"]!.GetValue<int>());
-            Assert.Equal(60, got["door"]!.GetValue<int>());
+            Assert.Equal(1.0, got["enclosure"]!.GetValue<double>());
+            Assert.Equal(1.0, got["door"]!.GetValue<double>());
             Assert.True(got["in"]!.GetValue<bool>());
-            Assert.Equal(120, got["wall"]!.GetValue<int>());     // the wall it is in, not the enclosure's weakest
+            Assert.Equal(2.0, got["wall"]!.GetValue<double>());     // the wall it is in, not the enclosure's weakest
         }
         finally
         {

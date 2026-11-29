@@ -1132,7 +1132,7 @@ def _space_part(rid, name, story, routes, room, access, figures, why_not) -> dic
 
 
 def _enclosure_rating(p: dict, item: dict) -> None:
-    """`space_enclosure_rating_minutes` (the building facts' marks, PR D): for a space that is itself an exit (an exit
+    """`space_enclosure_rating_hours` (the building facts' marks, PR D): for a space that is itself an exit (an exit
     stair's enclosure, an exit passageway: `space_is_exit`), the least Fire Rating of the walls bounding it on its
     story, as the architect typed each wall type's (the description's `boundary_ratings`: one per piece of the room's
     boundary, the wall type's Fire Rating, or null where the piece isn't a wall of this model with one). Measured only
@@ -1142,23 +1142,23 @@ def _enclosure_rating(p: dict, item: dict) -> None:
     name = p["name"]
     if p["measures"].get("space_is_exit") is not True:
         if "space_is_exit" in p["measures"]:
-            p["not_measured"]["space_enclosure_rating_minutes"] = Stop("enclosure_not_an_exit", name=name).reason
+            p["not_measured"]["space_enclosure_rating_hours"] = Stop("enclosure_not_an_exit", name=name).reason
         else:
-            p["not_measured"]["space_enclosure_rating_minutes"] = p["not_measured"].get(
+            p["not_measured"]["space_enclosure_rating_hours"] = p["not_measured"].get(
                 "space_is_exit", Stop("enclosure_rating_not_given", name=name).reason)
         return
     got = item.get("boundary_ratings") if isinstance(item, dict) else None
     if not isinstance(got, list) or not got:
-        p["not_measured"]["space_enclosure_rating_minutes"] = Stop("enclosure_rating_not_given", name=name).reason
+        p["not_measured"]["space_enclosure_rating_hours"] = Stop("enclosure_rating_not_given", name=name).reason
         return
     read = [fire_rating.minutes(x) for x in got]
     if any(n is None for n in read):
         bad = sorted({("no wall with a Fire Rating" if x is None else f"\u201c{x}\u201d") for x, n in zip(got, read)
                       if n is None})
-        p["not_measured"]["space_enclosure_rating_minutes"] = Stop("enclosure_rating_gap", name=name,
+        p["not_measured"]["space_enclosure_rating_hours"] = Stop("enclosure_rating_gap", name=name,
                                                                    got=", ".join(bad)).reason
         return
-    p["measures"]["space_enclosure_rating_minutes"] = min(read)
+    p["measures"]["space_enclosure_rating_hours"] = min(read) / 60       # hours, as the law states its ratings
     p["more"]["boundary_ratings"] = list(got)
 
 

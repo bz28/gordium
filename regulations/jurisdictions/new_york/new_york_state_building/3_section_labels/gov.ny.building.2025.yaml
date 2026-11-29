@@ -12014,12 +12014,15 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   Table 716.1(2):
-    label: flag
+    label: rule
     topic: means_of_egress
-    reason: 'The fire protection rating of fire doors and shutters, and their vision panel and sidelight glazing, by the wall
-      they are in (exit enclosures 1 1/2 or 1 hour, rated corridors and smoke barriers 1/3 hour, and so on): the doors'' and
-      walls'' ratings aren''t in the model, a person''s check (general.bc_table_716_1_2__exit_enclosures, general.bc_table_716_1_2__corridors,
-      general.bc_table_716_1_2__smoke_barriers, general.bc_table_716_1_2__other_assemblies).'
+    reason: 'The fire protection rating of fire doors and shutters, and their vision panel and sidelight glazing, by the
+      wall they are in (exit enclosures 1 1/2 or 1 hour, rated corridors and smoke barriers 1/3 hour, and so on): the
+      doors'' and walls'' ratings aren''t in the model, a person''s check (general.bc_table_716_1_2__exit_enclosures,
+      general.bc_table_716_1_2__corridors, general.bc_table_716_1_2__smoke_barriers,
+      general.bc_table_716_1_2__other_assemblies); the exit enclosure and rated corridor doors'' ratings rules per door
+      on their Fire Ratings as typed in Revit (general.bc_table_716_1_2__exit_enclosure_doors_rating and
+      general.bc_table_716_1_2__corridor_doors_rating, the building facts'' marks, PR D).'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 184
@@ -21224,14 +21227,16 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   '1023.2':
-    label: flag
+    label: rule
     topic: means_of_egress
-    reason: 'An interior exit stairway or ramp enclosure is built as fire barriers per 707 or horizontal assemblies per 711,
-      rated at least 2 hours where it connects four stories or more and at least 1 hour where fewer (counting basements, not
-      mezzanines), and at least the rating of the floor assembly it passes through, up to 2 hours; except, as those sections
-      allow, exit stairways and ramps in Group I-3 per 408.3.8, exit stairways (not ramps) within an atrium enclosed per 404.6,
-      and exit stairways (not ramps) per 510.2 (a horizontal building separation): the enclosure''s rating isn''t in the model,
-      so a person''s check.'
+    reason: 'An interior exit stairway or ramp enclosure is built as fire barriers per 707 or horizontal assemblies per
+      711, rated at least 2 hours where it connects four stories or more and at least 1 hour where fewer (counting
+      basements, not mezzanines), and at least the rating of the floor assembly it passes through, up to 2 hours;
+      except, as those sections allow, exit stairways and ramps in Group I-3 per 408.3.8, exit stairways (not ramps)
+      within an atrium enclosed per 404.6, and exit stairways (not ramps) per 510.2 (a horizontal building separation):
+      the enclosure''s rating isn''t in the model, so a person''s check; the enclosure walls'' rating a rule per exit
+      space on the walls'' Fire Ratings as typed in Revit (general.bc_1023_2_exit_enclosure_walls_rating, the building
+      facts'' marks, PR D).'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 345

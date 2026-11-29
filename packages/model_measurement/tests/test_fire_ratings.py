@@ -60,11 +60,11 @@ def _parts(d):
 
 def test_an_exit_enclosure_takes_the_least_rating_of_its_walls():
     spaces, doors = _parts(stair(["2 hr", "120 min", "1 hr", "2 HR"]))
-    assert spaces["st"]["measures"]["space_enclosure_rating_minutes"] == 60
+    assert spaces["st"]["measures"]["space_enclosure_rating_hours"] == 1.0
     assert doors["e"]["measures"]["moe_door_in_exit_enclosure"] is True
     # the wall the door is in, never the enclosure's weakest wall (review round 1 of PR D)
-    assert doors["e"]["measures"]["moe_door_wall_rating_minutes"] == 120
-    assert doors["e"]["measures"]["moe_door_fire_rating_minutes"] == 90
+    assert doors["e"]["measures"]["moe_door_wall_rating_hours"] == 2.0
+    assert doors["e"]["measures"]["moe_door_fire_rating_hours"] == 1.5
     assert doors["d"]["measures"]["moe_door_in_exit_enclosure"] is False      # a room and a corridor
 
 
@@ -73,17 +73,17 @@ def test_any_piece_of_the_boundary_not_read_leaves_the_enclosure_not_measured(ra
     # a room separation line, a curtain wall, a linked wall, a blank or unreadable rating (null or text), or the
     # boundary not given: never the least of the walls that could be read
     spaces, doors = _parts(stair(ratings))
-    assert "space_enclosure_rating_minutes" not in spaces["st"]["measures"]
-    assert spaces["st"]["not_measured"]["space_enclosure_rating_minutes"]
+    assert "space_enclosure_rating_hours" not in spaces["st"]["measures"]
+    assert spaces["st"]["not_measured"]["space_enclosure_rating_hours"]
     assert doors["e"]["measures"]["moe_door_in_exit_enclosure"] is True       # still known an exit's door
 
 
 def test_a_room_that_isnt_an_exit_has_no_enclosure_rating_asked():
     spaces, _ = _parts(stair(["2 hr"] * 4, exit_door=False))
     assert spaces["st"]["measures"]["space_is_exit"] is False
-    assert "space_enclosure_rating_minutes" not in spaces["st"]["measures"]
-    assert spaces["st"]["not_measured"]["space_enclosure_rating_minutes"].startswith("Stair") or \
-        "isn't an exit stair enclosure" in spaces["st"]["not_measured"]["space_enclosure_rating_minutes"]
+    assert "space_enclosure_rating_hours" not in spaces["st"]["measures"]
+    assert spaces["st"]["not_measured"]["space_enclosure_rating_hours"].startswith("Stair") or \
+        "isn't an exit stair enclosure" in spaces["st"]["not_measured"]["space_enclosure_rating_hours"]
 
 
 @pytest.mark.parametrize("rating, measured", [(None, False), ("B", False), ("60", False), ("1 hr", True)])
@@ -91,9 +91,9 @@ def test_a_doors_own_rating_reads_only_as_stated(rating, measured):
     _, doors = _parts(stair(["2 hr"] * 4, door_rating=rating))
     m, why = doors["e"]["measures"], doors["e"]["not_measured"]
     if measured:
-        assert m["moe_door_fire_rating_minutes"] == 60
+        assert m["moe_door_fire_rating_hours"] == 1.0
     else:
-        assert "moe_door_fire_rating_minutes" not in m and "Fire Rating" in why["moe_door_fire_rating_minutes"]
+        assert "moe_door_fire_rating_hours" not in m and "Fire Rating" in why["moe_door_fire_rating_hours"]
 
 
 def test_a_rated_corridors_door_takes_the_corridors_stated_rating():
@@ -106,12 +106,12 @@ def test_a_rated_corridors_door_takes_the_corridors_stated_rating():
     assert doors["d"]["not_measured"]["moe_door_corridor_rating_hours"]
 
 
-@pytest.mark.parametrize("wall, measured", [(None, None), ("2 HR", 120), ("B", None)])
+@pytest.mark.parametrize("wall, measured", [(None, None), ("2 HR", 2.0), ("B", None)])
 def test_the_wall_a_door_is_in_gives_its_own_rating(wall, measured):
     _, doors = _parts(stair(["1 hr"] * 4, wall_rating=wall))
-    assert doors["e"]["measures"].get("moe_door_wall_rating_minutes") == measured
+    assert doors["e"]["measures"].get("moe_door_wall_rating_hours") == measured
     if measured is None:
-        assert "Fire Rating" in doors["e"]["not_measured"]["moe_door_wall_rating_minutes"]
+        assert "Fire Rating" in doors["e"]["not_measured"]["moe_door_wall_rating_hours"]
 
 
 def test_an_exit_passageway_marked_corridor_is_still_an_exit_side():

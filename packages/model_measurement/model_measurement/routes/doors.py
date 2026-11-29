@@ -97,32 +97,35 @@ def door_parts(description, floor, toward=None) -> list | None:
 
 
 def _fire_rating(part, item) -> None:
-    """`moe_door_fire_rating_minutes` (the building facts' marks, PR D): the door type's Fire Rating as the architect
+    """`moe_door_fire_rating_hours` (the building facts' marks, PR D): the door type's Fire Rating as the architect
     typed it (the description's `fire_rating`), read as a duration (model_measurement.fire_rating). Not given, or not a
     duration Gordium reads: not measured, so a rule asking it needs review, never a pass or a fail."""
     got = item.get("fire_rating")
     if got is None:
-        part["not_measured"]["moe_door_fire_rating_minutes"] = Stop("door_fire_rating_not_given", name=part["name"]).reason
+        part["not_measured"]["moe_door_fire_rating_hours"] = Stop("door_fire_rating_not_given", name=part["name"]).reason
+        part["not_measured"]["moe_door_fire_rating_minutes"] = part["not_measured"]["moe_door_fire_rating_hours"]
     elif (n := fire_rating.minutes(got)) is not None:
-        part["measures"]["moe_door_fire_rating_minutes"] = n
+        part["measures"]["moe_door_fire_rating_hours"] = n / 60          # hours, as Table 716.1(2) states them
+        part["measures"]["moe_door_fire_rating_minutes"] = n              # minutes, as 716.2.2.1 states its 20
         part["more"]["fire_rating"] = got
     else:
-        part["not_measured"]["moe_door_fire_rating_minutes"] = Stop("door_fire_rating_not_read", name=part["name"],
+        part["not_measured"]["moe_door_fire_rating_hours"] = Stop("door_fire_rating_not_read", name=part["name"],
                                                                     got=_quoted(got)).reason
+        part["not_measured"]["moe_door_fire_rating_minutes"] = part["not_measured"]["moe_door_fire_rating_hours"]
 
 
 def _wall_rating(part, item) -> None:
-    """`moe_door_wall_rating_minutes`: the Fire Rating of the wall the door is in, as the architect typed its wall type's
+    """`moe_door_wall_rating_hours`: the Fire Rating of the wall the door is in, as the architect typed its wall type's
     (the description's `wall_fire_rating`), read as a duration: Table 716.1(2) reads a door's required rating from the
     wall it is in, never the weakest wall of its room (review round 1 of PR D). Not given or not read: not measured."""
     got = item.get("wall_fire_rating")
     if got is None:
-        part["not_measured"]["moe_door_wall_rating_minutes"] = Stop("door_wall_rating_not_given", name=part["name"]).reason
+        part["not_measured"]["moe_door_wall_rating_hours"] = Stop("door_wall_rating_not_given", name=part["name"]).reason
     elif (n := fire_rating.minutes(got)) is not None:
-        part["measures"]["moe_door_wall_rating_minutes"] = n
+        part["measures"]["moe_door_wall_rating_hours"] = n / 60
         part["more"]["wall_fire_rating"] = got
     else:
-        part["not_measured"]["moe_door_wall_rating_minutes"] = Stop("door_wall_rating_not_read", name=part["name"],
+        part["not_measured"]["moe_door_wall_rating_hours"] = Stop("door_wall_rating_not_read", name=part["name"],
                                                                     got=_quoted(got)).reason
 
 
@@ -138,7 +141,7 @@ def enclosure_sides(doors: list, spaces: list, corridors: list, exit_rooms=froze
     `moe_door_corridor_rating_hours` (the larger of its corridor sides' stated `corridor_fire_rating_hours`). A side
     whose exit status isn't known, or that is read on another story than the door (a room drawn taller than its story),
     leaves the measure not measured, never a guess; outside is no enclosure. The wall the door is in has its own
-    measure (`moe_door_wall_rating_minutes`, _wall_rating), never an enclosure's weakest wall (review round 1 of PR D).
+    measure (`moe_door_wall_rating_hours`, _wall_rating), never an enclosure's weakest wall (review round 1 of PR D).
     `stair_rooms`: the rooms a flight stands in (stair_rooms.rooms_holding_stairs; None: not worked out), and
     `not_occupied` the rooms stated not occupied: a side that isn't an exit but is one of those may be a shaft or a
     stairway's enclosure (Table 716.1(2)'s rows for shafts), so it never makes the door "not in an enclosure" (review
