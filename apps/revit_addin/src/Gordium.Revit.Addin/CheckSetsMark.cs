@@ -11,8 +11,9 @@ namespace Gordium.Revit.Addin;
 /// </summary>
 internal static class CheckSetsMark
 {
-    /// <summary>The transaction's name (one Ctrl+Z undoes a choice).</summary>
-    internal const string Transaction = "Gordium: check sets";
+    /// <summary>The transaction's name (one Ctrl+Z undoes a choice): one of Gordium's own, so it never makes the
+    /// results stale (ResultRows.OwnTransactions); an undo of it does, as every undo does.</summary>
+    internal const string Transaction = ResultRows.CheckSetsTransaction;
 
     /// <summary>The choice the project keeps: its words read back (<see cref="CheckSetChoice.Read"/>: blank, missing or
     /// unreadable is every set on), or every set on when Project Information has no such mark.</summary>

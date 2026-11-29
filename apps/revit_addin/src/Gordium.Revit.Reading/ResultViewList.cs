@@ -55,7 +55,7 @@ public sealed record PhaseNamesEntry(CheckSetsShown Sets) : ListEntry;
 
 /// <summary>The line for the results that fail in sets turned off (safety rule 3: a fail is never hidden): its words
 /// and Show, opening to the rows.</summary>
-public sealed record OffFailsEntry(string Words, int Count, string Key, bool Open) : ListEntry;
+public sealed record OffFailsEntry(string Words, int Count, string Key, bool Open, PanelStatus Status) : ListEntry;
 
 public static class ResultViewList
 {
@@ -171,7 +171,7 @@ public static class ResultViewList
                 if (sets.OffFailsWords is { } offWords)
                 {
                     var failsOpen = open.Contains(OffFailsKey);
-                    entries.Add(new OffFailsEntry(offWords, sets.OffFails.Count, OffFailsKey, failsOpen));
+                    entries.Add(new OffFailsEntry(offWords, sets.OffFails.Count, OffFailsKey, failsOpen, stale ? PanelStatus.Stale : PanelStatus.Fails));
                     if (failsOpen)
                         Rows(sets.OffFails);
                 }
@@ -363,6 +363,18 @@ public static class ResultViewList
 
     /// <summary>The keys to open so a row shows in a view (its group and card, or its document, chapter, section
     /// and rule): what "show this result" opens, so no row is ever out of reach.</summary>
+    /// <summary>Where a result opens (the selection strip, a detail's link): in <paramref name="view"/> by
+    /// <see cref="PathTo"/>, else, for a result What to fix doesn't list (one in a check set turned off), in By code,
+    /// which lists every result; so every result opens somewhere, whatever the check sets.</summary>
+    public static (ResultsViewKind View, IReadOnlyList<string> Keys) WayTo(ResultViewsModel model, ResultsViewKind view, string rowId,
+                                                                          IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var path = PathTo(model, view, rowId, fields, draft);
+        return path.Count > 0 || view == ResultsViewKind.ByCode ? (view, path)
+            : (ResultsViewKind.ByCode, PathTo(model, ResultsViewKind.ByCode, rowId, fields, draft));
+    }
+
     public static IReadOnlyList<string> PathTo(ResultViewsModel model, ResultsViewKind view, string rowId,
                                                IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null)
     {
@@ -383,7 +395,8 @@ public static class ResultViewList
                     ? [GroupKey(g), MoreQuestionsKey, CardKey(cards[at])]
                     : [GroupKey(g), CardKey(cards[at])];
             }
-            return [];
+            // a fail in a set turned off: under its own line (check sets, safety rule 3)
+            return model.Sets is { } sets && sets.OffFails.Any(r => r.Id == rowId) ? [OffFailsKey] : [];
         }
         List<string>? Find(CodeNode n, string key)
         {
