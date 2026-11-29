@@ -26,7 +26,8 @@ import yaml
 
 from document_extraction.sections import piece_keys
 from rule_format.labels import LABEL_KINDS
-from rule_format.rulebook import TERM_SCHEMAS, load, rulebook_paths, rules_folder
+from rule_format.rulebook import (STATE_SETTINGS, TERM_SCHEMAS, building_code_rulebook, load, rulebook_paths, rules_folder,
+                                  verification_files)
 
 
 def line_problems(rows: list[dict], header: dict, pieces: dict[str, dict]) -> list[str]:
@@ -45,8 +46,12 @@ def line_problems(rows: list[dict], header: dict, pieces: dict[str, dict]) -> li
     return problems + list(header.get("problems", ["the sections file has no 'problems' list; re-run python -m document_extraction"]))
 
 
-def report(rows: list[dict], header: dict, pieces: dict[str, dict], labels: dict) -> str:
-    """The Markdown report for one document."""
+def report(rows: list[dict], header: dict, pieces: dict[str, dict], labels: dict, rulebook: str | None = None,
+           rules: list | None = None, verification: dict | None = None) -> str:
+    """The Markdown report for one document. For a state law, given its rulebook (`rulebook`, its path in the law
+    folder, and `rules`, read whole) and its second reading (`verification`, text_verification.yaml): how many rules
+    and flags the rulebook holds, and how many pieces and numbers were read twice and which readings differ. These
+    counts live here, generated, and nowhere written by hand (a law PR then edits no count: README.md points here)."""
     problems = line_problems(rows, header, pieces)
     counts = Counter(labels.get(i, {}).get("label", "unlabeled") for i in pieces)
     approved = sum(labels.get(i, {}).get("status") == "approved" for i in pieces)
@@ -66,7 +71,8 @@ def report(rows: list[dict], header: dict, pieces: dict[str, dict], labels: dict
             if not partial else f"- **Lines in no piece or in two, or problems cutting the book:** {len(problems)}")
            + (" ✓" if not problems else " ✗"),
            f"- **Labels:** " + ", ".join(f"{k} {counts[k]}" for k in (*LABEL_KINDS, "unlabeled")),
-           f"- **Approved by an architect:** {approved} of {len(pieces)} (approval is deferred for now)", ""]
+           f"- **Approved by an architect:** {approved} of {len(pieces)} (approval is deferred for now)",
+           *counted(rulebook, rules, verification, header.get("file")), ""]
     out += [f"- ✗ {p}" for p in problems[:50]] + ([""] if problems else [])
     out += ["| Piece | Title | Pages | Label | Status |", "|---|---|---|---|---|"]
     for pid, p in pieces.items():
@@ -76,6 +82,61 @@ def report(rows: list[dict], header: dict, pieces: dict[str, dict], labels: dict
         title = p["title"].replace("|", "/")
         out.append(f"| {pid} | {title} | {where} | {entry.get('label', 'unlabeled')} | {entry.get('status', '')} |")
     return "\n".join(out) + "\n"
+
+
+def law_counts(j: Path, file: str) -> dict:
+    """report()'s rulebook, rules and verification for one document of a law folder: a state law's rulebook (its path
+    in the folder, its rules read whole) and its second reading where text_verification.yaml is of this document;
+    nothing for a place (its rulebooks are each district's)."""
+    j = Path(j)
+    if not (j / STATE_SETTINGS).is_file():
+        return {}
+    book = building_code_rulebook(j)
+    # the second reading of this book: text_verification.yaml (one book), or text_verification.<book>.yaml (Maine's
+    # two), whichever is of this document (rulebook.verification_files, the validator's own list)
+    found = [(p, d) for p in verification_files(j) if isinstance(d := load(p) or {}, dict) and d.get("document") == file]
+    return {"rulebook": book.relative_to(j).as_posix() if book else None,
+            "rules": (load(book) or {}).get("rules") or [] if book else None,
+            "verification": dict(found[0][1], _file=found[0][0].name) if found else None}
+
+
+def _cites(rule, file) -> bool:
+    return isinstance(rule, dict) and any(isinstance(s, dict) and s.get("file") == file for s in rule.get("sources") or [])
+
+
+def counted(rulebook: str | None, rules: list | None, verification: dict | None, file: str | None = None) -> list[str]:
+    """The report's lines for a state law's rulebook and second reading (report's note); none for what isn't given.
+    Where the rulebook also quotes another book (Maine's NFPA 101 and IBC), this book's own share too: the rules and
+    flags that quote it."""
+    out = []
+    if rulebook is not None and rules is not None:
+        flags = sum(isinstance(r, dict) and r.get("kind") == "flag" for r in rules)
+        line = (f"- **Rules in the rulebook** (`{rulebook}`, read whole): {len(rules)}: {len(rules) - flags} rules "
+                f"and {flags} flags (drafts: approval is deferred)")
+        mine = [r for r in rules if _cites(r, file)]
+        if file is not None and len(mine) != len(rules):
+            own = sum(r.get("kind") == "flag" for r in mine)
+            line += f"; quoting {file}: {len(mine) - own} rules and {own} flags"
+        out.append(line)
+    read = (verification or {}).get("pieces")
+    if isinstance(read, dict):
+        name = verification.get("_file", "text_verification.yaml")
+        numbers = sum(len(e.get("numbers") or []) for e in read.values() if isinstance(e, dict))
+        if "not_verified" in verification:          # numbers recorded from the extracted text alone: never "agree"
+            out.append(f"- **Not read a second time** (`{name}`, not_verified): {len(read)} pieces, {numbers} numbers "
+                       "recorded from the extracted text alone")
+            return out
+        said = {p: e.get("second_reading") if isinstance(e, dict) else None for p, e in read.items()}
+        differ = [p for p, v in said.items() if v == "differs"]
+        unread = [p for p, v in said.items() if v not in ("agrees", "differs")]    # only "agrees" counts as agreeing
+        words = ("all agree" if not differ else
+                 f"all agree but {len(differ)}, whose flag says which reading is right: {', '.join(differ)}")
+        if unread:
+            words = (f"{len(read) - len(differ) - len(unread)} agree, {len(differ)} differ"
+                     + (f" ({', '.join(differ)}, each with a flag that says which reading is right)" if differ else "")
+                     + f", {len(unread)} with no second reading recorded: {', '.join(unread)}")
+        out.append(f"- **Read a second time** (`{name}`): {len(read)} pieces, {numbers} numbers; {words}")
+    return out
 
 
 def _pages(header: dict) -> str:

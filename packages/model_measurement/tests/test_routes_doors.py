@@ -120,6 +120,7 @@ def test_the_leaves_meaning_gives_the_mullioned_pair_reading():
     import yaml
 
     import model_measurement.routes.doors as doors
+    from rule_format.rulebook import load
     root = Path(__file__).resolve().parents[3]
     kinds = yaml.safe_load((root / "packages/rule_format/rule_format/parts.yaml").read_text(encoding="utf-8"))
     meaning = kinds["means_of_egress_door"]["measures"]["moe_door_leaves"]["meaning"]
@@ -129,7 +130,7 @@ def test_the_leaves_meaning_gives_the_mullioned_pair_reading():
     width = kinds["means_of_egress_door"]["measures"]["moe_door_clear_width"]["meaning"]
     assert "for a pair with no mullion, the whole opening's" in width and "narrower leaf's own opening" in width
     rules = (root / "regulations/jurisdictions/new_york/new_york_state_building/5_building_code_rules/drafted/general.yaml")
-    rule = next(r for r in yaml.safe_load(rules.read_text(encoding="utf-8"))["rules"]
+    rule = next(r for r in load(rules)["rules"]                  # read whole: one file per chapter
                 if r["id"] == "general.bc_1010_1_1_door_width")
     assert "a mullioned pair not stated at its narrower leaf's own opening" in rule["review_when"][0]["reason"]
     assert "Gordium's reading" in rule["notes"] and "a pair with a mullion between its leaves is two door openings" in " ".join(

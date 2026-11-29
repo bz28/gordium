@@ -197,14 +197,15 @@ def test_716_2_2_3s_exception_needs_a_sprinkler_system_903_3_1_2_allows(book, ct
 
 def test_chapter_7_rules_sit_in_book_order_before_chapter_10(book):
     """The convention that keeps parallel chapters' rules from colliding when merged (PR notes, 2026-11-26): one
-    rulebook per law folder (rulebook.building_code_rulebook), each chapter a block in book order. Chapter 7's flags
-    sit together after 508's and before Chapter 10's first rule (1004.7), Chapter 9's block between them
-    (test_ny_building_chapter_9.py, 2026-11-27)."""
+    rulebook per law folder (rulebook.building_code_rulebook), each chapter a block in book order (since 2026-11-28 each
+    in its own rule file, general/chapter_07.yaml, read in rule_files' order). Chapter 7's flags
+    sit together after 508's and before Chapter 10's first rule (1004.7), Chapter 8's and Chapter 9's blocks between
+    them (test_ny_building_chapter_8.py, 2026-11-29; test_ny_building_chapter_9.py, 2026-11-27)."""
     ids = [r["id"] for r in book]
     seven = [i for i, rid in enumerate(ids) if re.match(r"general\.bc_(table_)?7\d\d_", rid)]
     assert seven == list(range(seven[0], seven[-1] + 1))
     after = ids[seven[-1] + 1]
-    assert after == "general.bc_1004_7_outdoor_areas" or re.match(r"general\.bc_(table_)?9\d\d_", after)
+    assert after == "general.bc_1004_7_outdoor_areas" or re.match(r"general\.bc_(table_)?[89]\d\d_", after)
     assert ids[seven[0] - 1].startswith("general.bc_508_")
 
 
@@ -713,12 +714,19 @@ def test_705_2s_projections_reach_egress_balconies_and_exterior_exit_stairways(b
     assert labels["705.4"]["label"] == "flag" and _flags(book, "705.4")          # round 2: an exit's walls meet all of 705
 
 
-def test_the_readmes_rule_count_is_the_rulebooks():
-    """Review round 1 of part e1: the README's count of hand-drafted rules and flags is the rulebook's own."""
+def test_the_rule_count_people_read_is_the_rulebooks():
+    """Review round 1 of part e1: the count of rules and flags people read is the rulebook's own. Since 2026-11-28 it
+    is generated, in the coverage report's header (section_labeling coverage, read whole; its `--check` keeps it
+    current), so a law PR edits no count by hand; the README points there and states none (one it stated could go
+    stale)."""
     rules = load(RULEBOOK)["rules"]
     flags = sum(r["kind"] == "flag" for r in rules)
+    report = (NY / "6_coverage_report/gov.ny.building.2025.md").read_text(encoding="utf-8")
+    assert (f"- **Rules in the rulebook** (`5_building_code_rules/drafted/general.yaml`, read whole): {len(rules)}: "
+            f"{len(rules) - flags} rules and {flags} flags (drafts: approval is deferred)\n") in report
     readme = " ".join((NY / "README.md").read_text(encoding="utf-8").split())
-    assert f"{len(rules)} hand-drafted (drafts: approval is deferred): {len(rules) - flags} rules and {flags} flags" in readme
+    assert "how many rules and flags: `6_coverage_report/gov.ny.building.2025.md` (generated)" in readme
+    assert f"{len(rules)} hand-drafted" not in readme and f"{flags} flags" not in readme   # the total, nowhere by hand
 
 
 def test_part_e2s_notes_keep_the_laws_limits(book, labels):

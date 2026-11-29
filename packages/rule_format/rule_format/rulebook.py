@@ -170,8 +170,156 @@ class _StrictLoader(yaml.SafeLoader):
 
 def load(path):
     """A YAML file (a rulebook, a term file, sources.yaml...) read with the strict loader. Kept by its bytes
-    (_kept): re-read every call, parsed again only when its bytes changed, a fresh copy every time."""
-    return load_bytes(Path(path).read_bytes())
+    (_kept): re-read every call, parsed again only when its bytes changed, a fresh copy every time. A rulebook kept
+    in files (RULE_FILES) is read whole: its own keys with `rules`, every one of its files' rules in its order."""
+    path = Path(path)
+    data = path.read_bytes()
+    got = load_bytes(data)
+    if not kept_in_files(got):
+        return got
+    return joined_rulebook(path, _with_rule_files(path, data, got))
+
+
+# ---- a rulebook kept in files ---------------------------------------------------------------------------------
+# A rulebook too big for one file (New York's Building Code: one file per chapter, so PRs drafting different chapters
+# never edit the same file) keeps its rules in files of its own: the rulebook file (general.yaml) has its keys
+# (`district`) and `rule_files:`, a list of "<its name>/<file>.yaml", in order; each of those holds `rules:` alone.
+# Read whole it is the same rulebook: its keys, with `rules` the files' rules one after another, in the listed order
+# (load, joined_rulebook). Every reader reads it whole; only validation (rule_files_problems) and the certificate
+# (published.py) look at its files. Decided 2026-11-28: docs/decisions/2026-11-28_rulebook_by_chapter.md.
+RULE_FILES = "rule_files"
+
+
+class RulebookError(ValueError):
+    """A rulebook kept in files that can't be read whole (a file it lists missing or not `rules:` alone)."""
+
+
+def kept_in_files(book) -> bool:
+    """Whether a rulebook file's mapping keeps its rules in files (it has `rule_files:`, whatever its value: an empty
+    or broken list is refused when read, never taken for a rulebook in one file)."""
+    return isinstance(book, dict) and RULE_FILES in book
+
+
+def _rule_file_path(book: Path, entry) -> Path:
+    """Where one entry of a rulebook's `rule_files:` is: in the folder named as the rulebook, beside it. Only a plain
+    "<its name>/<file>.yaml" is read (never a path out of that folder)."""
+    name = entry.split("/", 1)[1] if isinstance(entry, str) and "/" in entry else ""
+    # a plain lowercase file name only (the repo's names): no folder, no drive ("D:x.yaml" on Windows), no dot file
+    if not isinstance(entry, str) or entry.split("/", 1)[0] != book.stem or not _RULE_FILE_NAME.fullmatch(name):
+        raise RulebookError(f"{book.name}: rule_files entry {entry!r} isn't \"{book.stem}/<file>.yaml\"")
+    path = book.parent / book.stem / name
+    if path.parent != book.parent / book.stem:
+        raise RulebookError(f"{book.name}: rule_files entry {entry!r} isn't \"{book.stem}/<file>.yaml\"")
+    return path
+
+
+_RULE_FILE_NAME = re.compile(r"[a-z0-9][a-z0-9_]*\.yaml")
+
+
+def read_rulebook(book) -> dict[Path, bytes]:
+    """{file: its bytes} of every file a rulebook is: the rulebook file first, then each of its `rule_files` in
+    order (a rulebook in one file: that file alone). Each read once, so what is parsed is what was hashed. Raises
+    RulebookError when a listed file isn't there, OSError when one can't be read."""
+    book = Path(book)
+    data = book.read_bytes()
+    return _with_rule_files(book, data, load_bytes(data))
+
+
+def _with_rule_files(book: Path, data: bytes, parsed) -> dict[Path, bytes]:
+    """read_rulebook, from the rulebook file's bytes (and their reading) already read."""
+    files = {book: data}
+    if not kept_in_files(parsed):
+        return files
+    listed = parsed[RULE_FILES]
+    if not isinstance(listed, list) or not listed:
+        raise RulebookError(f"{book.name}: rule_files must be a non-empty list")
+    for entry in listed:
+        path = _rule_file_path(book, entry)
+        if path in files:
+            raise RulebookError(f"{book.name}: rule_files lists {entry} twice")
+        if not path.is_file():
+            raise RulebookError(f"{book.name}: rule_files lists {entry}, which isn't there")
+        files[path] = path.read_bytes()
+    return files
+
+
+def joined_rulebook(book, files: dict[Path, bytes]):
+    """The rulebook read whole from its files' bytes (read_rulebook's): its own keys in their order, `rule_files`
+    replaced by `rules`, every file's rules one after another. A rulebook in one file (or any other YAML file): that
+    file as it reads."""
+    book = Path(book)
+    data = load_bytes(files[book])
+    if not kept_in_files(data):
+        return data
+    listed = data[RULE_FILES]
+    if not isinstance(listed, list):
+        raise RulebookError(f"{book.name}: rule_files must be a non-empty list")
+    if "rules" in data:
+        raise RulebookError(f"{book.name}: lists rule_files and has rules of its own: keep its rules in one place")
+    rules = []
+    for entry in listed:
+        path = _rule_file_path(book, entry)
+        if path not in files:
+            raise RulebookError(f"{book.name}: {entry} wasn't read with it")
+        part = load_bytes(files[path])
+        if not isinstance(part, dict) or set(part) != {"rules"} or not isinstance(part["rules"], list):
+            raise RulebookError(f"{entry}: a rulebook's rule file holds `rules:` (a list) and nothing else")
+        rules += part["rules"]
+    return {("rules" if k == RULE_FILES else k): (rules if k == RULE_FILES else v) for k, v in data.items()}
+
+
+def rulebook_sha256(book) -> str:
+    """A rulebook's sha256: its file's, for a rulebook in one file; for one kept in files, the sha256 of each file's
+    name (from the rulebook's folder) and sha256, in order, so a change to any of them, or to their order, changes it."""
+    book = Path(book)
+    files = read_rulebook(book)
+    if len(files) == 1:
+        return hashlib.sha256(files[book]).hexdigest()
+    h = hashlib.sha256()
+    for path, data in files.items():
+        h.update(path.relative_to(book.parent).as_posix().encode("utf-8") + b"\0"
+                 + hashlib.sha256(data).hexdigest().encode("ascii") + b"\0")
+    return h.hexdigest()
+
+
+def rule_files_problems(book) -> list[str]:
+    """What is wrong with how a rulebook keeps its files: the folder named as it (beside it) holds exactly the files
+    its `rule_files` lists, each `rules:` alone with at least one rule; a rulebook in one file has no such folder of
+    YAML files. So no rule file is ever left out of the rulebook unseen (rulebook_paths skips that folder)."""
+    book = Path(book)
+    folder = book.parent / book.stem
+    present = sorted(p for p in folder.rglob("*") if p.is_file() and p.suffix in (".yaml", ".yml")) \
+        if folder.is_dir() else []
+    try:
+        files = read_rulebook(book)
+        data = load_bytes(files[book])
+    except (OSError, UnicodeDecodeError, yaml.YAMLError, RulebookError) as e:
+        return [f"can't read its rule files ({type(e).__name__}: {e})"]
+    listed = [p for p in files if p != book]
+    out = [f"{p.relative_to(book.parent).as_posix()} is in {folder.name}/ but not in its rule_files: its rules "
+           "would never be read" for p in present if p not in files]
+    if not kept_in_files(data):
+        return out
+    for path in listed:
+        part = load_bytes(files[path])
+        shown = path.relative_to(book.parent).as_posix()
+        if not isinstance(part, dict) or set(part) != {"rules"}:
+            out.append(f"{shown}: holds `rules:` and nothing else")
+        elif not isinstance(part["rules"], list) or not part["rules"]:
+            out.append(f"{shown}: 'rules' must be a non-empty list")
+    if "rules" in data:
+        out.append(f"{book.name} lists rule_files and has rules of its own: keep its rules in one place")
+    return out
+
+
+def _in_rule_files_folder(path: Path, top: Path) -> bool:
+    """Whether a file is in the folder of a rulebook kept in files (a folder with a rulebook file of its name
+    beside it): one of that rulebook's files, read with it, never a rulebook of its own."""
+    for folder in path.relative_to(top).parents:
+        here = top / folder
+        if here != top and (here.parent / f"{here.name}.yaml").is_file():
+            return True
+    return False
 
 
 def load_bytes(data: bytes):
@@ -213,12 +361,13 @@ _KEPT_MAX = 256                                      # results kept; a test run 
 
 def rulebook_paths(folder) -> list[Path]:
     """The rulebook files in a folder (5_zoning_rules/, an answer-key folder): every .yaml or .yml file
-    under it, except the drafting script's own run records (drafted/records/), which aren't rulebooks. The one
-    definition, used by the validator, the review list and the spreadsheet export alike."""
+    under it, except the drafting script's own run records (drafted/records/), which aren't rulebooks, and the files
+    of a rulebook kept in files (general/ beside general.yaml: read with it, by load; rule_files_problems says when
+    one isn't listed). The one definition, used by the validator, the review list and the spreadsheet export alike."""
     folder = Path(folder)
     # Sorted by the path as written ("/", case kept), the same on every computer: Windows paths sort ignoring case.
     return sorted((p for p in folder.rglob("*") if p.suffix in (".yaml", ".yml") and p.is_file()
-                   and "records" not in p.relative_to(folder).parts),
+                   and "records" not in p.relative_to(folder).parts and not _in_rule_files_folder(p, folder)),
                   key=lambda p: p.relative_to(folder).as_posix()) if folder.is_dir() else []
 
 
@@ -1549,18 +1698,37 @@ def generated_name(name: str) -> bool:
     return name.startswith(".") or name in GENERATED_NAMES or name.endswith(GENERATED_SUFFIXES)
 
 
-def _in_repo(name: str) -> bool:
-    """Whether a file of this name is in the repo's top folders (read once, skipping generated names:
-    generated_name)."""
-    global _repo_file_names
-    if _repo_file_names is None:
-        names = set()
+# What a publish's fresh compile records (rule_format/published.py): every name _in_repo was asked, with its answer.
+# The answer turns on that name alone, so a law's certificate keeps these, not the listing of every folder of the
+# repo (with that, any new file anywhere, a Revit recording, a test, made every certificate stale). While it walks,
+# WALKING is set, and the compile's audit hook leaves the walk's own listings out. None outside a publish.
+names_asked: dict[str, bool] | None = None
+WALKING = [False]
+
+
+def repo_file_names(repo: Path = REPO) -> set[str]:
+    """The names of the files in the repo's top folders, generated names left out (generated_name)."""
+    names = set()
+    WALKING[0] = True
+    try:
         for top in _TOP_FOLDERS:
-            for _, dirs, files in os.walk(REPO / top):
+            for _, dirs, files in os.walk(Path(repo) / top):
                 dirs[:] = [d for d in dirs if not generated_name(d)]
                 names.update(f for f in files if not generated_name(f))
-        _repo_file_names = names
-    return name in _repo_file_names
+    finally:
+        WALKING[0] = False
+    return names
+
+
+def _in_repo(name: str) -> bool:
+    """Whether a file of this name is in the repo's top folders (read once: repo_file_names)."""
+    global _repo_file_names
+    if _repo_file_names is None:
+        _repo_file_names = repo_file_names()
+    found = name in _repo_file_names
+    if names_asked is not None:
+        names_asked[name] = found
+    return found
 
 
 def _set_aside_references(text: str) -> str:
@@ -1604,17 +1772,19 @@ def _plain_words_law(path: Path) -> bool:
 
 def rulebook_file_problems(path, ctx: Context) -> list[str]:
     """Everything wrong with one rulebook file: it can be read, passes `validate`, and its district is its
-    file name."""
+    file name. A rulebook kept in files is checked whole (its ids unique across every file) and so are its files
+    (rule_files_problems)."""
     path = Path(path)
     try:
+        problems = rule_files_problems(path)
         book = load(path)
-        problems = validate(book, ctx)
+        problems += validate(book, ctx)
         if isinstance(book, dict) and book.get("district") != path.stem:
             problems.append(f"district {book.get('district')!r} doesn't match the file name {path.stem!r}")
         if isinstance(book, dict) and _plain_words_law(path):
             problems += plain_words_problems(book)
         return problems
-    except (OSError, UnicodeDecodeError, yaml.YAMLError) as e:
+    except (OSError, UnicodeDecodeError, yaml.YAMLError, RulebookError) as e:
         return [f"can't read file ({type(e).__name__}: {e})"]
     except Exception as e:  # reported, never raised: one broken file mustn't hide the rest
         return [f"validator error ({type(e).__name__}: {e})"]
