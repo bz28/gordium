@@ -26,13 +26,14 @@ public sealed class FireRatingTests
         ["wall-c1"] = new("1 hr", false, Top, Bottom), ["wall-e"] = new(null, false, Top, Bottom),
     };
 
-    // a floor with a story 10 ft up holding a room over the stair (S drawn again there): what a wall must reach
+    // a floor with a story 10 ft up holding rooms over its own (each drawn again there): what a wall must reach
     private static FakeFloor Floor(Dictionary<string, WallRating> walls)
     {
         var floor = new FakeFloor { WallRatings = walls };
         var at = floor.Levels![0].Elevation;
         floor.Levels.Add(new LevelRecord("level-up", "Level 2", at + 10));
-        floor.Rooms.Add(floor.Rooms[floor.RoomIndex("S")] with { UniqueId = "room-up", LevelId = "level-up", LevelElevation = at + 10 });
+        foreach (var r in floor.Rooms.ToList())        // every room drawn again over itself, a story up
+            floor.Rooms.Add(r with { UniqueId = r.UniqueId + "-up", LevelId = "level-up", LevelElevation = at + 10 });
         return floor;
     }
 
