@@ -36,6 +36,12 @@ internal sealed class FakeFloor
     /// <summary>Each wall's type's Fire Rating and curtain kind (the building facts' marks, PR D); null: not read.</summary>
     public Dictionary<string, WallRating>? WallRatings { get; set; }
 
+    /// <summary>The model's Shaft Openings (PR E): none by default.</summary>
+    public List<RevitBox>? ShaftOpenings { get; set; } = [];
+
+    /// <summary>Whether the model has design options (PR E): none by default.</summary>
+    public bool? HasDesignOptions { get; set; } = false;
+
     public RevitModel Model() => new()
     {
         Document = "fake floor",
@@ -45,6 +51,7 @@ internal sealed class FakeFloor
         Interior = new InteriorRecords
         {
             Rooms = Rooms, Openings = Openings, EnclosedAreas = Areas, Levels = Levels, SeparationLines = SeparationLines, GrossAreas = GrossAreas, WallRatings = WallRatings,
+            ShaftOpenings = ShaftOpenings, HasDesignOptions = HasDesignOptions,
             Stairs = [], Railings = [], Ramps = [],
         },
     };

@@ -119,64 +119,256 @@ public static class RouteReader
             room["walls_smoke_partitions"] = smoke;
     }
 
-    /// <summary>The Fire Rating of what bounds the room, one per piece of its boundary (<c>boundary_ratings</c>, the
-    /// building facts' marks, PR D), for a room a door marked an exit enclosure or exit passageway touches: each piece's
-    /// wall type's Fire Rating as typed, or null where the piece isn't a wall of this model with one (a room separation
-    /// line, a curtain wall, a wall in a linked model, nothing, a blank rating). The checker takes the least only where
-    /// every piece reads (model_measurement/routes _enclosure_rating); here nothing is decided. Not sent where the walls
-    /// or the room's boundary weren't read (its rating is then not stated).</summary>
+    /// <summary>For a room a door marked an exit enclosure or exit passageway touches: each piece of its boundary's
+    /// wall type's Fire Rating as typed, or null where the piece isn't a wall of this model enclosing the story there
+    /// (a room separation line, a curtain wall, a wall in a linked model, a column, a wall stopping below the floor
+    /// above or raised off the floor, one with an edited profile, one an opening is cut through, a blank rating)
+    /// (<c>boundary_ratings</c>). Whether every piece is such a wall and the floor above is drawn over it all
+    /// (<c>Enclosing</c>, PR E) is kept as evidence only, never sent: the walls rule's pass waits on a proof that
+    /// survives review.
+    /// The checker takes the least only where every piece reads (model_measurement/routes _enclosure_rating); here
+    /// nothing is decided. Every room's pieces, as read, are kept as evidence (<c>room_boundaries</c>), so a real
+    /// model shows which walls were refused and why. Not sent where the walls or the room's boundary weren't read.</summary>
     internal static void BoundaryRatings(IReadOnlySet<string> exits, InteriorRecords records, RoomRecord rec, JsonObject room,
-                                         List<InteriorNote> notes)
+                                         List<InteriorNote> notes, JsonObject? evidence = null)
     {
         var touches = records.Openings.Any(o => exits.Contains(o.UniqueId) && (o.FromRoom == rec.UniqueId || o.ToRoom == rec.UniqueId));
+        var (pieces, why) = Enclosing(records, rec);
+        if (evidence is not null)
+        {
+            var seen = evidence["room_boundaries"] as JsonObject ?? new JsonObject();
+            evidence["room_boundaries"] = seen;
+            seen[rec.UniqueId] = new JsonObject
+            {
+                ["name"] = room["name"]?.GetValue<string>(), ["level"] = rec.Level,
+                ["complete"] = pieces is not null && pieces.All(x => x.Why is null) && why is null,
+                ["why"] = why,
+                ["pieces"] = pieces is null ? null : new JsonArray(pieces.Select(x => (JsonNode)new JsonObject
+                {
+                    ["element"] = x.Element, ["rating"] = x.Rating, ["why"] = x.Why,
+                }).ToArray()),
+            };
+        }
         if (!touches)
             return;
-        if (records.WallRatings is not { } walls || rec.Boundary is not { Count: > 0 } loops || loops[0].Count == 0)
+        if (pieces is null)
         {
-            notes.Add(new(rec.UniqueId, "boundary_ratings", "the walls bounding it, or its boundary, weren't read: its enclosure's rating isn't stated"));
+            notes.Add(new(rec.UniqueId, "boundary_ratings", why + ", so its enclosure's rating isn't stated"));
             return;
         }
+        room["boundary_ratings"] = new JsonArray(pieces.Select(x => x.Why is null && x.Rating is { } r ? JsonValue.Create(r) : null)
+                                                       .Select(v => (JsonNode?)v).ToArray());
+        // the proof itself (Enclosing) is kept as evidence only (room_boundaries, above): never sent as
+        // boundary_walls_complete, so the walls rule never passes on it. Five rounds of review each found shapes it
+        // missed (the last: a stair rising through a floor drawn with no opening, a corner hole under 2 in, a slanted
+        // wall); it ships as groundwork, with every shape it missed listed in docs (the coordinator's rule, PR E)
+    }
+
+    /// <summary>A piece of a room's boundary as the enclosure check reads it: the element bounding it there, its wall
+    /// type's Fire Rating, and why it doesn't enclose the story there (null: it does).</summary>
+    internal sealed record EnclosingPiece(string? Element, string? Rating, string? Why);
+
+    /// <summary>Each piece of the room's boundary, and whether it is a wall of this model from the room's floor to the
+    /// floor above (PR E's proof); or null pieces with why the room's walls can't be read at all. A piece encloses the
+    /// story only where it is a wall of this model (never a room separation line, a column, a wall in a linked
+    /// model), not a curtain wall, standing on the room's floor and reaching the floor above (the next level holding
+    /// rooms over this one, review rounds of PR D; 1/4 in of slack), its profile not edited and no opening cut
+    /// through it; and the pieces' ends meet all round (each loop closed). Why the whole room isn't read: no walls
+    /// or boundary read; a room taller than its story or of no height given; the top story (its roof isn't told from
+    /// a ceiling's level).</summary>
+    internal static (List<EnclosingPiece>? Pieces, string? Why) Enclosing(InteriorRecords records, RoomRecord rec)
+    {
+        if (records.WallRatings is not { } walls || rec.Boundary is not { Count: > 0 } loops || loops[0].Count == 0)
+            return (null, "the walls bounding it, or its boundary, weren't read");
         // a room drawn taller than its story (a stair drawn as one room up the building): its walls are read on its own
-        // level only, so its ratings aren't sent (review round 1 of PR D); its height not given, the same
+        // level only (review round 1 of PR D); its height not given, the same
         var next = records.Levels?.Select(l => l.Elevation).Where(e => rec.LevelElevation is { } at && e > at + 1e-6)
             .DefaultIfEmpty(double.PositiveInfinity).Min();
         if (rec.UnboundedHeight is not { } height || rec.LevelElevation is not { } level || next is not { } top
             || level + (rec.BaseOffset ?? 0) + height > top + 1.0 / 48)
+            return (null, "the room's height isn't given, or reaches past the next level: its walls on the stories above aren't read");
+        // the floor above: the next level whose rooms stand over this one (never a datum between, a mezzanine holding
+        // rooms elsewhere, nor the room's own top, drawn 8 ft tall by default: review rounds of PR D); on the top story
+        // no level tells the roof from a ceiling's datum, so nothing is read
+        // the story above: the lowest level whose rooms, in this room's phase and in the main model or its own design
+        // option, cover this room's plan (points just inside each side, by the rooms' own outlines, never a rectangle
+        // round them: an L-shaped room wrapping the stair isn't over it; the final skeptics' check of PR E)
+        var points = InsidePoints(loops);
+        if (points.Count == 0)
+            return (null, "the room's plan couldn't be read for what stands over it");
+        var above = (records.Levels ?? []).Where(l => l.Elevation > level + 1e-6).OrderBy(l => l.Elevation).ToList();
+        double? found = null;
+        foreach (var l in above)
         {
-            notes.Add(new(rec.UniqueId, "boundary_ratings", "the room's height isn't given, or reaches past the next level: its walls on the stories above aren't read, so its enclosure's rating isn't stated"));
-            return;
+            var over = records.Rooms.Where(r => r.LevelId == l.UniqueId && r.UniqueId != rec.UniqueId && r.Phase == rec.Phase
+                                                && (r.Option is null || r.Option == rec.Option)
+                                                && r.Boundary is { Count: > 0 }).ToList();
+            var covered = points.Count(p => over.Any(r => Inside(r.Boundary!, p)));
+            if (covered == points.Count)
+            {
+                found = l.Elevation;
+                break;
+            }
+            // a level between whose rooms stand over part of it (a loft inside the stair, open to it): never skipped
+            // to a level above (the floor-above check's skeptics, PR E)
+            if (covered > 0)
+                return (null, "a room on the level above stands over only part of it (a loft or landing room open to it): what encloses it there isn't known");
         }
-        // a wall reaching the floor above encloses the story; one stopping below it (a knee wall, a wall to the ceiling
-        // only), or of no top given, doesn't: null (review round 2 of PR D). The floor above is the next level holding
-        // rooms (a story), never a datum between (a "T.O. Ceiling" level), and never the room's own top, drawn 8 ft tall
-        // by default (review round 4 of PR D). On the top story no level tells the roof from a ceiling's datum (both
-        // hold no rooms), so what its walls must reach isn't known, and nothing is sent (the skeptics' check of PR D)
-        // the story above is one whose rooms stand over this room (a placed room on it, its outline over this one's):
-        // a mezzanine, a split level or a podium's roof holding rooms elsewhere is never this room's floor above (the
-        // second skeptics' check of PR D)
-        var (x0, y0, x1, y1) = Box(loops[0]);
-        var stories = records.Rooms
-            .Where(r => r.LevelId is not null && r.UniqueId != rec.UniqueId && r.Boundary is { Count: > 0 } b && b[0].Count > 0
-                        && Box(b[0]) is var o && o.X0 < x1 - 1.0 / 48 && o.X1 > x0 + 1.0 / 48 && o.Y0 < y1 - 1.0 / 48 && o.Y1 > y0 + 1.0 / 48)
-            .Select(r => r.LevelId!).ToHashSet(StringComparer.Ordinal);
-        var above = (records.Levels ?? []).Where(l => l.Elevation > level + 1e-6).ToList();
-        if (above.Where(l => stories.Contains(l.UniqueId)).Select(l => (double?)l.Elevation).Min() is not { } roomTop)
-        {
-            notes.Add(new(rec.UniqueId, "boundary_ratings", "no story above it holds rooms (the top story: its roof isn't told from a ceiling's level): whether its walls reach the roof isn't known, so its enclosure's rating isn't stated"));
-            return;
-        }
-        var got = new JsonArray();
+        if (found is not { } roomTop)
+            return (null, "no story above it holds rooms over it all (the top story: its roof isn't told from a ceiling's level): whether its walls reach the floor or roof above isn't known");
+        var floor = level + (rec.BaseOffset ?? 0);
+        // a room above is no floor above: Revit's rooms don't see a floor's openings, so a room over an open-to-below
+        // void or a ramp coming up through the floor covers it all the same (the repeat skeptics' check of PR E). The
+        // floor above is shown only where a floor or roof drawn in the room's design option (or the main model), not
+        // demolished, has a level face within a slab's depth of that level covering every point, by its own outline
+        // with its openings cut out; a face with a curved edge (a round opening) isn't read exactly, so it shows nothing
+        var capped = Capped(rec, loops, points, roomTop);
+        var pieces = new List<EnclosingPiece>();
         foreach (var seg in loops.SelectMany(l => l))
-            got.Add(seg.Element is { } id && walls.TryGetValue(id, out var w) && !w.Curtain && w.FireRating is { } r
-                    && w.Top is { } t && t >= roomTop - 1.0 / 48
-                    && w.Bottom is { } b && b <= level + (rec.BaseOffset ?? 0) + 1.0 / 48
-                ? JsonValue.Create(r) : null);
-        room["boundary_ratings"] = got;
+        {
+            string? why;
+            WallRating? w = null;
+            if (seg.Element is not { } id)
+                why = "a piece of its boundary is no element (a gap)";
+            else if (!walls.TryGetValue(id, out w))
+                why = "a piece of its boundary isn't a wall of this model (a room separation line, a column, a wall in a linked model)";
+            else if (w.Curtain)
+                why = "a piece is a curtain wall";
+            else if (w.Top is not { } t || t < roomTop - 1.0 / 48)
+                why = "a wall stops below the floor above, or its top isn't known (its profile is edited)";
+            else if (w.Bottom is not { } b || b > floor + 1.0 / 48)
+                why = "a wall is raised off the room's floor, or its base isn't known";
+            else if (w.Cut)
+                why = "an opening is cut through a wall";
+            else
+                why = null;
+            pieces.Add(new(seg.Element, w?.FireRating, why));
+        }
+        // refused explicitly, never left to geometry (the coordinator's last check of PR E): a model with design options
+        // (what another option opens or closes isn't in the geometry read), and a Shaft Opening whose box reaches over
+        // the room's plan at the floor above, however the floor's faces read
+        if (records.HasDesignOptions is not false)
+            return (pieces, "the model has design options (or they couldn't be told): what another option opens or closes over it isn't read");
+        if (records.ShaftOpenings is not { } shafts)
+            return (pieces, "the shaft openings couldn't be listed");
+        var (bx0, by0, bx1, by1) = (loops.SelectMany(l => l).Min(g => Math.Min(g.Start.X, g.End.X)), loops.SelectMany(l => l).Min(g => Math.Min(g.Start.Y, g.End.Y)),
+                                    loops.SelectMany(l => l).Max(g => Math.Max(g.Start.X, g.End.X)), loops.SelectMany(l => l).Max(g => Math.Max(g.Start.Y, g.End.Y)));
+        if (shafts.Any(sh => sh.Transform is not null
+                             || (sh.Min.X < bx1 && sh.Max.X > bx0 && sh.Min.Y < by1 && sh.Max.Y > by0 && sh.Min.Z <= roomTop + 1.0 / 48 && sh.Max.Z >= roomTop - 3)))
+            return (pieces, "a shaft opening reaches over it at the floor above");
+        if (Math.Abs(rec.BaseOffset ?? 1) > 1.0 / 48)
+            return (pieces, "the room starts off its level (a base offset), so the floor under its walls isn't known");
+        if (!capped)
+            return (pieces, "no floor or roof is drawn over all of it at the floor above (an opening in it, a ramp or stair coming up through it, or none drawn)");
+        // the pieces' ends meet all round: each loop closed, each piece's end the next one's start
+        foreach (var loop in loops)
+            for (var n = 0; n < loop.Count; n++)
+            {
+                var a = loop[n].End;
+                var b = loop[(n + 1) % loop.Count].Start;
+                if (Math.Abs(a.X - b.X) > 1.0 / 48 || Math.Abs(a.Y - b.Y) > 1.0 / 48)
+                    return (pieces, "its boundary's pieces don't meet all round (a gap)");
+            }
+        return (pieces, null);
     }
 
-    private static (double X0, double Y0, double X1, double Y1) Box(IReadOnlyList<BoundarySegmentRecord> loop) =>
-        (loop.Min(s => Math.Min(s.Start.X, s.End.X)), loop.Min(s => Math.Min(s.Start.Y, s.End.Y)),
-         loop.Max(s => Math.Max(s.Start.X, s.End.X)), loop.Max(s => Math.Max(s.Start.Y, s.End.Y)));
+    /// <summary>Whether a floor or roof over the room (<see cref="RoomRecord.Over"/>) covers the whole of it at the floor
+    /// above: its top faces level and at that level (1/4 in), every edge straight, openings cut out (even-odd over each
+    /// face's loops), in the room's design option or the main model, not demolished, not divided into parts, its
+    /// geometry read. The whole room, never a few points: every point just inside each of its sides is covered, and
+    /// along every edge of those faces that crosses the room, the room on both sides of the edge is covered too (an
+    /// uncovered part of the room is bounded inside it by such an edge, so a hole of any size, a gap between two slabs
+    /// or a slab stopping short shows; the floor-above check's skeptics, PR E).</summary>
+    internal static bool Capped(RoomRecord rec, IReadOnlyList<IReadOnlyList<BoundarySegmentRecord>> loops,
+                                List<(double X, double Y)> points, double roomTop)
+    {
+        if (rec.Over is not { } over || points.Count == 0)
+            return false;
+        var faces = over.Where(e => e.BuiltInCategory is "OST_Floors" or "OST_Roofs" && !e.GeometryFailed && !e.HasParts
+                                    && e.PhaseDemolished is null && (e.DesignOption is null || e.DesignOption == rec.Option)
+                                    && e.Faces is { Count: > 0 })
+            .SelectMany(e => e.Faces!)
+            .Where(f => f.Planar && f.Normal.Z > 0.999 && f.Loops.Count > 0 && f.Loops.All(l => l.Count >= 3 && l.All(c => c.IsLine))
+                        && f.Points.Count > 0 && f.Points.All(p => Math.Abs(p.Z - roomTop) <= 1.0 / 48))
+            .ToList();
+        bool Covered((double X, double Y) p) => faces.Any(f => InFace(f, p));
+        if (!points.All(Covered))
+            return false;
+        const double step = 0.25, off = 1.0 / 96;
+        foreach (var loop in faces.SelectMany(f => f.Loops))
+            for (var n = 0; n < loop.Count; n++)
+            {
+                var (a, b) = (loop[n].Start, loop[(n + 1) % loop.Count].Start);
+                var (dx, dy) = (b.X - a.X, b.Y - a.Y);
+                var len = Math.Sqrt(dx * dx + dy * dy);
+                if (len < 1e-9)
+                    continue;
+                var (nx, ny) = (-dy / len * off, dx / len * off);
+                var count = Math.Max(2, (int)Math.Ceiling(len / step));
+                for (var k = 0; k <= count; k++)
+                {
+                    var t = (k + 0.5) / (count + 1);
+                    var q = (a.X + dx * t, a.Y + dy * t);
+                    foreach (var o in new[] { (q.Item1 + nx, q.Item2 + ny), (q.Item1 - nx, q.Item2 - ny) })
+                        if (Inside(loops, o) && !Covered(o))
+                            return false;
+                }
+            }
+        return true;
+    }
+
+    private static bool InFace(SurfaceRecord f, (double X, double Y) p)
+    {
+        var inside = false;
+        foreach (var loop in f.Loops)
+            for (var n = 0; n < loop.Count; n++)
+            {
+                var (a, b) = (loop[n].Start, loop[(n + 1) % loop.Count].Start);
+                if ((a.Y > p.Y) != (b.Y > p.Y) && p.X < a.X + (p.Y - a.Y) * (b.X - a.X) / (b.Y - a.Y))
+                    inside = !inside;
+            }
+        return inside;
+    }
+
+    /// <summary>A point just inside each side of the room (6 in in from its middle, on the side the room is), each one
+    /// inside the room by its own outline; empty where none can be found.</summary>
+    internal static List<(double X, double Y)> InsidePoints(IReadOnlyList<IReadOnlyList<BoundarySegmentRecord>> loops)
+    {
+        var out_ = new List<(double, double)>();
+        foreach (var seg in loops.SelectMany(l => l))
+        {
+            var (mx, my) = ((seg.Start.X + seg.End.X) / 2, (seg.Start.Y + seg.End.Y) / 2);
+            var (dx, dy) = (seg.End.X - seg.Start.X, seg.End.Y - seg.Start.Y);
+            var len = Math.Sqrt(dx * dx + dy * dy);
+            if (len < 1e-6)
+                continue;
+            foreach (var side in new[] { 1.0, -1.0 })
+            {
+                var p = (mx - side * dy / len * 0.5, my + side * dx / len * 0.5);
+                if (Inside(loops, p))
+                {
+                    out_.Add(p);
+                    break;
+                }
+            }
+        }
+        return out_;
+    }
+
+    /// <summary>Whether a plan point is inside a room's boundary: inside its loops by the even-odd rule (a hole in it,
+    /// a column or chase, is outside), each segment taken as the straight line between its ends.</summary>
+    internal static bool Inside(IReadOnlyList<IReadOnlyList<BoundarySegmentRecord>> loops, (double X, double Y) p)
+    {
+        var inside = false;
+        foreach (var seg in loops.SelectMany(l => l))
+        {
+            var (ax, ay, bx, by) = (seg.Start.X, seg.Start.Y, seg.End.X, seg.End.Y);
+            if ((ay > p.Y) != (by > p.Y) && p.X < ax + (p.Y - ay) * (bx - ax) / (by - ay))
+                inside = !inside;
+        }
+        return inside;
+    }
+
 
     // ---- everything else, once the rooms and doors are read ----------------------------------------------------
 
