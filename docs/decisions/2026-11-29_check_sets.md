@@ -17,6 +17,6 @@ The design Ben approved to build on 2026-11-29: [Gordium design: choosing what t
 
 ## Status
 
-- **Part 1, data (this PR):** every rule placed in a set; validation refuses a rule with no set. No result changes: the checker doesn't read the sets yet, so every golden answer is unchanged.
-- **Part 2, the pane:** the phase chips, the set toggles with counts, the headline's off-count, the fails-in-off-sets line, storage in Project Information.
+- **Part 1, data (#309):** every rule placed in a set; validation refuses a rule with no set. No result changes: the checker doesn't read the sets yet, so every golden answer is unchanged.
+- **Part 2, the pane (built):** the worker says each result's set (`check_set`) and the sets and presets (`check_sets`); the pane's phase chips, the sets' fold with each set's toggle and counts and the team's phase names, the headline's and the counts line's off-count, the line of fails in sets turned off with Show, the next phase suggested once nothing shown needs the architect, "complies" never said in the headline with a set off, every result reachable (a result What to fix doesn't list opens in By code), By code always whole, and the choice kept on Project Information (`Gordium: Check sets`, one of Gordium's own transactions, so the results never go stale for it). The printed Summary stays the whole check until part 3.
 - **Part 3, outputs:** the Summary's and permit sheets' partial-check stamp.

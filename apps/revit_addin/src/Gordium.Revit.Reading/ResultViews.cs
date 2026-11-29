@@ -153,8 +153,8 @@ public sealed record SetCount(CheckSet Set, bool On, int Fails, int Review, int 
                                      Review > 0 ? $"{Review} {(Review == 1 ? "needs review" : "need review")}" : null }.OfType<string>());
 }
 
-/// <summary>What the check-set choice did to the views (the design's safety rules, each pinned in ResultViewsTests'
-/// check-set tests): which sets are on, how many results are in sets turned off (always said in the headline), the
+/// <summary>What the check-set choice did to the views (the design's safety rules, each pinned in CheckSetsTests; rule 4's
+/// partial-summary stamp is part 3's): which sets are on, how many results are in sets turned off (always said in the headline), the
 /// fails in sets turned off (never hidden: one line with Show), and the next phase to suggest once nothing in this one
 /// needs the architect (suggested, never required).</summary>
 /// <param name="Catalog">The sets and presets.</param>
