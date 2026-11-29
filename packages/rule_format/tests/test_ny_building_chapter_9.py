@@ -677,8 +677,9 @@ def test_part_es_standpipe_flags_follow_905_3s_exceptions(book, ctx):
     building, a Group R-2 whose units aren't stated townhouse units among them, sees the standpipe flags; 909.20's
     smokeproof enclosures are a person's check for every building (their triggers are heights above the fire
     department's access the model doesn't show, and 909.6.3's pressurized stairways); 911.1's fire command center is
-    set aside only where the building is stated neither a high-rise nor aircraft-related, of no Group F-1 or S-1
-    (the needs-review audit: 403.4.6 and 412.2.3.2 are the only sections requiring one)."""
+    set aside only where the building is stated neither a high-rise nor aircraft-related, with no assembly spaces, of
+    no Group F-1 or S-1 (the needs-review audit: 403.4.6, 412.2.3.2 and 909.16, smoke-protected assembly seating, are
+    the only sections requiring one; review round 1 found 909.16)."""
     allowed = ctx.allowed()
     standpipes = [r for r in book if r["id"].startswith("general.bc_905_") and r["id"] != "general.bc_905_3_2_group_a_standpipes"
                   and r["id"] not in ANY_STANDPIPE]
@@ -696,17 +697,21 @@ def test_part_es_standpipe_flags_follow_905_3s_exceptions(book, ctx):
                for w in _rule(book, "general.bc_905_3_1_class_iii_by_height")["review_when"])
     fcc = _rule(book, "general.bc_911_1_fire_command_center")
     assert outcome(fcc, {}, allowed) == "needs_review"
-    for given, want in (({"high_rise_building": False, "aircraft_related_occupancy": False, "occupancy_group": "R-2"},
-                         "not_applicable"),
-                        ({"high_rise_building": False, "aircraft_related_occupancy": False, "occupancy_group": "S-1"},
+    no = {"high_rise_building": False, "aircraft_related_occupancy": False, "assembly_spaces": False}
+    for given, want in (({**no, "occupancy_group": "R-2"}, "not_applicable"),
+                        ({**no, "occupancy_group": "S-1"}, "needs_review"),
+                        ({**no, "occupancy_group": "mixed"}, "needs_review"),
+                        # 909.16: smoke-protected assembly seating, its smoke control panel in a fire command center
+                        ({**no, "assembly_spaces": True, "occupancy_group": "A-4"}, "needs_review"),
+                        ({**no, "assembly_spaces": True, "occupancy_group": "R-2"}, "needs_review"),
+                        ({"high_rise_building": False, "aircraft_related_occupancy": False, "occupancy_group": "A-4"},
                          "needs_review"),
-                        ({"high_rise_building": False, "aircraft_related_occupancy": False, "occupancy_group": "mixed"},
+                        ({**no, "high_rise_building": True, "occupancy_group": "R-2"}, "needs_review"),
+                        ({"high_rise_building": False, "assembly_spaces": False, "occupancy_group": "R-2"},
                          "needs_review"),
-                        ({"high_rise_building": True, "aircraft_related_occupancy": False, "occupancy_group": "R-2"},
+                        ({"aircraft_related_occupancy": False, "assembly_spaces": False, "occupancy_group": "R-2"},
                          "needs_review"),
-                        ({"high_rise_building": False, "occupancy_group": "R-2"}, "needs_review"),
-                        ({"aircraft_related_occupancy": False, "occupancy_group": "R-2"}, "needs_review"),
-                        ({"high_rise_building": False, "aircraft_related_occupancy": False}, "needs_review")):
+                        (no, "needs_review")):
         assert outcome(fcc, given, allowed) == want, given
     for r in book:
         if r["id"].startswith("general.bc_909_"):
@@ -984,7 +989,7 @@ def test_chapter_9s_lines_set_aside_on_chapter_4s_stated_facts(book, ctx):
         r = _rule(book, rid)
         assert outcome(r, code_scope.building_measures({"occupancy_groups": ["B"], **no}), allowed) == "not_applicable", rid
         assert outcome(r, code_scope.building_measures({"occupancy_groups": ["B"]}), allowed) == "needs_review", rid
-    assert "high-rise is now the architect's statement" in _rule(book, "general.bc_911_1_fire_command_center")["notes"]
+    assert "909.16" in _rule(book, "general.bc_911_1_fire_command_center")["notes"]       # review round 1
 
 
 # ---- the building facts' marks, PR B (docs/decisions/2026-11-28_revit_marks_building_facts.md) ----------------------

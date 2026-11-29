@@ -1114,9 +1114,9 @@ def test_stated_facts_set_aside_the_day_care_and_fire_command_center_flags(no_ma
     """The needs-review audit (docs/audits/2026-11-29_needs_review_audit.md, class 1): facts the architect already
     states settle flags that didn't read them. No care facility (no one outside the household receives care or day
     care) sets aside 308.5's five classification flags, each about a place of care; stated yes, or stated Group I-4,
-    they stay. Not a high-rise and no aircraft-related occupancy, in a building stated Group R-2, sets aside 911.1's
-    fire command center (403.4.6 and 412.2.3.2 are the only sections requiring one; F-1 and S-1 aren't stated); either
-    fact alone, or a building of two groups, keeps it. Nothing else moves."""
+    they stay. Not a high-rise, no aircraft-related occupancy and no assembly spaces, in a building stated Group R-2,
+    sets aside 911.1's fire command center (403.4.6, 412.2.3.2 and 909.16 are the only sections requiring one; F-1 and
+    S-1 aren't stated); any of the three alone, or a building of two groups, keeps it. Nothing else moves."""
     care = [k for k in no_mall["results"] if k.startswith("general.bc_308_5")]
     assert len(care) == 5 and all(no_mall["results"][k] == "needs_review" for k in care)
     fcc = "general.bc_911_1_fire_command_center"
@@ -1133,11 +1133,13 @@ def test_stated_facts_set_aside_the_day_care_and_fire_command_center_flags(no_ma
     assert moved({"care_facility": False}) == {k: ("needs_review", "not_applicable") for k in care}
     assert {k: v for k, v in moved({"care_facility": True}).items() if k in care} == {}
     assert {k: v for k, v in moved({"care_facility": False}, ["I-4"]).items() if k in care} == {}
-    both = moved({"high_rise_building": False, "aircraft_related_occupancy": False})
-    assert both.pop(fcc) == ("needs_review", "not_applicable")
-    alone = [moved({"high_rise_building": False}), moved({"aircraft_related_occupancy": False})]
+    three = {"high_rise_building": False, "aircraft_related_occupancy": False, "assembly_spaces": False}
+    all3 = moved(three)
+    assert all3.pop(fcc) == ("needs_review", "not_applicable")
+    alone = [moved({k: v}) for k, v in three.items()]
     assert all(fcc not in got for got in alone)
-    # what the two facts move together, but for 911.1, is what each moves alone
-    assert both == {**alone[0], **alone[1]}
-    mixed = moved({"high_rise_building": False, "aircraft_related_occupancy": False}, ["R-2", "B"])
-    assert fcc not in mixed
+    # what the three facts move together, but for 911.1, is what each moves alone
+    assert all3 == {k: v for got in alone for k, v in got.items()}
+    # review round 1: 909.16 puts smoke-protected assembly seating's smoke control panel in a fire command center
+    assert fcc not in moved({**three, "assembly_spaces": True})
+    assert fcc not in moved(three, ["R-2", "B"])
