@@ -98,6 +98,9 @@ FACTS = {
     # the building facts' marks, PR B (docs/decisions/2026-11-28_revit_marks_building_facts.md): a manual fire alarm
     # system activating occupant notification per 907.5, throughout the building (907.2.1 to 907.2.10.1's systems)
     "manual_fire_alarm_system": "yes_no",
+    # the building facts' marks, PR C: every interior exit stairway and ramp a smokeproof enclosure per 909.20 and
+    # 1023.12 (true), or none (false); some but not all is left blank. A stated fact, never the model's rooms
+    "smokeproof_enclosures": "yes_no",
     # the building's standpipe system by its NFPA 14 class (905.3.1: Class III, Class I where its exceptions allow;
     # 905.4's Class I hose connections; 905.3.7 and 905.4.2 bind any system provided)
     "standpipe_system": "standpipe",
@@ -213,6 +216,8 @@ MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stor
         "service_corridors": "Gordium: Service corridors", "assembly_spaces": "Gordium: Assembly spaces",
         # the building facts' marks, PR B: Chapter 9's fire alarm system (907.2)
         "manual_fire_alarm_system": "Gordium: Manual fire alarm system",
+        # the building facts' marks, PR C: 909.20 and 1023.12's smokeproof enclosures
+        "smokeproof_enclosures": "Gordium: Smokeproof enclosures",
         "standpipe_system": "Gordium: Standpipe system",
         # 903.3.1.2 items 2 and 3: an NFPA 13R system's heights (building_measures)
         "nfpa_13r_heights_within": "Gordium: 13R heights within limits",
@@ -543,6 +548,7 @@ DERIVED = {
     "service_corridors": ("service_corridors", lambda v: v),
     "assembly_spaces": ("assembly_spaces", lambda v: v),
     "manual_fire_alarm_system": ("manual_fire_alarm_system", lambda v: v),
+    "smokeproof_enclosures": ("smokeproof_enclosures", lambda v: v),
     # the building facts' marks, PR B: the standpipe system's class (905.3.1, 905.4), each measure from the one fact
     "standpipe_any_class": ("standpipe_system", lambda system: system != "none"),
     "standpipe_class_i_connections": ("standpipe_system", lambda system: system in ("class_i", "class_iii")),
