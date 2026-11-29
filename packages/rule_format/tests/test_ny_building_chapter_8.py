@@ -352,6 +352,7 @@ def test_chapter_8s_notes_keep_the_laws_numbers_and_conditions(rules):
                                                              "up to 50 percent", "wall pads and crash pads",
                                                              "are interior finish, meet Section 803"],   # round 2
         "general.bc_806_4_decorative_material_tests": ["NFPA 701", "at most 100 kW", "NFPA 289"],
+        "general.bc_803_13_finish_by_occupancy": ["the room's or space's own occupancy group (note c"],   # round 3
         "general.bc_806_6_interior_trim": ["at least a Class C", "(not counting handrails and guardrails) covers no "
                                            "more than 10 percent"],                  # review round 1: never "but"
         "general.bc_803_1_finish_classification": ["except as 803.1.3 to 803.15 provide"],

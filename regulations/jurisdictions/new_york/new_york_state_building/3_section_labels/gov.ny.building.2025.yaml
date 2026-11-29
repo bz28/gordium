@@ -14393,9 +14393,9 @@ labels:
   804.4.2:
     label: flag
     topic: means_of_egress
-    reason: 'The critical radiant flux of floor finish in exit enclosures, exit passageways and corridors, Class I in Groups
-      I-1 to I-3, Class II in Groups A, B, E, H, I-4, M, R-1, R-2 and S: two person''s checks narrowed to the stated group (general.bc_804_4_2_class_i_floors,
-      general.bc_804_4_2_class_ii_floors).'
+    reason: 'The critical radiant flux of floor finish in enclosures for stairways and ramps, exit passageways, corridors and
+      rooms not separated from corridors by full-height partitions, Class I in Groups I-1 to I-3, Class II in Groups A, B, E,
+      H, I-4, M, R-1, R-2 and S: two person''s checks narrowed to the stated group (general.bc_804_4_2_class_i_floors, general.bc_804_4_2_class_ii_floors).'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 265
