@@ -32,4 +32,8 @@ public static class PaneScroll
     /// moved by the difference, never past the content's ends (0 to <paramref name="scrollable"/>).</summary>
     public static double KeepAt(double wasTop, double nowTop, double offset, double scrollable) =>
         Math.Clamp(offset + (nowTop - wasTop), 0, Math.Max(0, scrollable));
+
+    /// <summary>Whether a control <paramref name="height"/> tall, its top <paramref name="top"/> from the view's top, shows
+    /// at all in a view <paramref name="viewport"/> tall: any part of it, at either edge alike.</summary>
+    public static bool OnScreen(double top, double height, double viewport) => top + Math.Max(0, height) > 0 && top < viewport;
 }

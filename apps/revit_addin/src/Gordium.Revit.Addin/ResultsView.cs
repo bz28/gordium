@@ -1096,13 +1096,15 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             KeepAnchor(_setup, _setupScroll, a);
     }
 
-    /// <summary>The form's control the architect is using: the one with the keyboard (a click gives it), else the one
-    /// under the pointer; by its accessible name (each of the form's Yes, No, boxes and lists has its own, and the same
-    /// in the form drawn again), with where it is in the scrolled view.</summary>
     /// <summary>A control of the Setup form by its accessible name and kind, where it was in the scrolled view, whether
     /// it had the keyboard, and a box's cursor and selection.</summary>
     internal sealed record SetupAnchorAt(string Name, Type Kind, double Top, bool Focused, int SelectionStart, int SelectionLength);
 
+    /// <summary>The form's control the architect is using: the one with the keyboard (a click gives it), else the one
+    /// under the pointer; by its accessible name (each of the form's Yes, No, boxes and lists has its own, and the same
+    /// in the form drawn again), with where it is in the scrolled view. Only a control at least partly on screen
+    /// (<see cref="PaneScroll.OnScreen"/>): the keyboard stays on a control the wheel has scrolled away, and putting it
+    /// back would scroll the view back to it (review round 1); then the one under the pointer; else none.</summary>
     internal static SetupAnchorAt? SetupAnchor(SetupView? form, C.ScrollViewer scroll)
     {
         if (form is null || !form.IsVisible)
@@ -1113,9 +1115,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     && IsWithin(c, form))
                 {
                     var top = c.TranslatePoint(new W.Point(0, 0), scroll).Y;
-                    // only a control on screen: the keyboard stays on a control the wheel has scrolled away, and putting
-                    // it back would scroll the view back to it (review round 1); then the one under the pointer
-                    if (top < 0 || top >= scroll.ViewportHeight)
+                    // any part of it showing, at either edge alike (review round 2: a box half cut off at the top lost
+                    // the keyboard, one a pixel inside the bottom kept it)
+                    if (!PaneScroll.OnScreen(top, c.ActualHeight, scroll.ViewportHeight))
                         break;
                     var box = c as C.TextBox;
                     return new SetupAnchorAt(name, c.GetType(), top, focused, box?.SelectionStart ?? 0, box?.SelectionLength ?? 0);

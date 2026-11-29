@@ -35,6 +35,16 @@ public sealed class PaneScrollTests
                                                                         double expected) =>
         Assert.Equal(expected, PaneScroll.KeepAt(wasTop, nowTop, offset, scrollable), 6);
 
+    [Theory]
+    [InlineData(100, 30, 500, true)]
+    [InlineData(-5, 30, 500, true)]       // half cut off at the top: still showing (review round 2)
+    [InlineData(-30, 30, 500, false)]     // just above
+    [InlineData(-200, 30, 500, false)]    // scrolled away
+    [InlineData(499, 30, 500, true)]      // a pixel showing at the bottom, as at the top
+    [InlineData(500, 30, 500, false)]     // just below
+    public void A_control_counts_as_on_screen_when_any_part_of_it_shows(double top, double height, double viewport, bool shows) =>
+        Assert.Equal(shows, PaneScroll.OnScreen(top, height, viewport));
+
     [Fact]
     public void The_results_list_the_first_screen_and_Setup_scroll_by_it_and_Setup_keeps_the_row_clicked()
     {
@@ -56,6 +66,6 @@ public sealed class PaneScrollTests
         Assert.Contains("PaneScroll.KeepAt(anchor.Top, same.TranslatePoint(new W.Point(0, 0), scroll).Y, scroll.VerticalOffset, scroll.ScrollableHeight)",
                         view, StringComparison.Ordinal);
         Assert.Contains("box.Select(start, Math.Min(anchor.SelectionLength, box.Text.Length - start));", view, StringComparison.Ordinal);
-        Assert.Contains("if (top < 0 || top >= scroll.ViewportHeight)", view, StringComparison.Ordinal);
+        Assert.Contains("if (!PaneScroll.OnScreen(top, c.ActualHeight, scroll.ViewportHeight))", view, StringComparison.Ordinal);
     }
 }
