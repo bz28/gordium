@@ -30,6 +30,48 @@ FROM_STORY = {"space_story_travel_distance": ("egress_travel_distance", "longest
               "space_story_exit_count": ("story_exit_count", "exits")}
 
 
+# the story's figures a corridor's rule reads (804.8 exception 1, through the Building Code's 1006.3.4: whether the story
+# surely needs two exits), copied once design_checker has worked out the occupant loads (corridor_story_figures)
+TO_CORRIDOR = {"corridor_story_occupant_load": ("story_occupant_load", "design occupant load"),
+               "corridor_story_rooms_exit_directly_outside": ("story_rooms_exit_directly_outside",
+                                                              "rooms' exits directly outside")}
+STANDING = ("confirm", "architect_stated", "rests_on")
+
+
+def corridor_story_figures(parts: dict) -> None:
+    """Each corridor's TO_CORRIDOR measures, in place, from the story it is on: the value, or the two readings a rule
+    must comply under both of, with its standing (a reading to confirm, the architect's statement, what it rests on)
+    and what it waits on (`more`: the rooms whose function isn't stated, which the architect's card opens); where the
+    story's isn't measured, its reason. Run after the occupant loads are worked out (design_checker/egress.py)."""
+    stories = {sp["id"]: sp for sp in parts.get("story") or [] if isinstance(sp, dict) and "id" in sp}
+    for c in parts.get("corridor") or []:
+        if not isinstance(c, dict):
+            continue
+        story = stories.get(c.get("within"))
+        for mine, (theirs, what) in TO_CORRIDOR.items():
+            c["measures"].pop(mine, None)
+            c.get("readings", {}).pop(mine, None)
+            if story is None:
+                c["not_measured"][mine] = NO_STORY_FIGURE.format(name=c.get("name") or c["id"], what=what,
+                                                                 why="its story isn't read")
+                continue
+            if theirs in story["measures"]:
+                c["measures"][mine] = story["measures"][theirs]
+                c["not_measured"].pop(mine, None)
+            elif theirs in (story.get("readings") or {}):
+                c.setdefault("readings", {})[mine] = [dict(r) for r in story["readings"][theirs]]
+            if theirs in story["not_measured"]:
+                c["not_measured"][mine] = story["not_measured"][theirs]
+            elif mine not in c["measures"]:
+                c["not_measured"][mine] = NO_STORY_FIGURE.format(name=c.get("name") or c["id"], what=what,
+                                                                 why="it isn't worked out")
+            for key in STANDING:
+                if isinstance(story.get(key), dict) and theirs in story[key]:
+                    c.setdefault(key, {})[mine] = story[key][theirs]
+            if isinstance((story.get("more") or {}).get(theirs), dict):
+                c.setdefault("more", {})[mine] = dict(story["more"][theirs])
+
+
 def _base(part_id: str) -> str:
     """A part's room id: a room read two ways (an exit passageway marked corridor) carries its reading in brackets."""
     return part_id.split(" (")[0]

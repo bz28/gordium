@@ -87,3 +87,36 @@ def test_a_door_not_known_names_its_unmarked_rooms_never_itself():
     parts["means_of_egress_door"][0]["not_measured"].clear()
     work_area.annotate(parts, desc)
     assert "Office and Hall aren't marked" in parts["means_of_egress_door"][0]["not_measured"]["moe_door_in_work_area"]
+
+
+def test_a_corridor_carries_its_storys_occupant_load_readings_standing_and_asks():
+    """EBCNYS 804.8 (exception 1 read through the Building Code's 1006.3.4): each corridor carries its story's
+    occupant load and rooms-exit-outside reading as its own, once the occupant loads are worked out: a value, or the two
+    readings a rule must comply under both of; the standing and the rooms it waits on with it; the story's reason where
+    it isn't measured, never a guess."""
+    parts = {"story": [{"id": "L1", "measures": {"story_rooms_exit_directly_outside": False},
+                        "not_measured": {"story_occupant_load": "given as two readings"},
+                        "readings": {"story_occupant_load": [{"value": 60, "named": {"q": "a"}},
+                                                             {"value": 90, "named": {"q": "b"}}]},
+                        "confirm": {"story_rooms_exit_directly_outside": "a reading"},
+                        "more": {"story_occupant_load": {"room_ids_without_function": ["r1"]}}},
+                       {"id": "L2", "measures": {"story_occupant_load": 30}, "not_measured": {
+                           "story_rooms_exit_directly_outside": "a door to outside isn't marked"}}],
+             "corridor": [{"id": "C1", "within": "L1", "measures": {}, "not_measured": {}},
+                          {"id": "C2 (dead end 2)", "within": "L2", "measures": {}, "not_measured": {}},
+                          {"id": "C3", "within": "nowhere", "name": "Hall", "measures": {}, "not_measured": {}}]}
+    work_area.corridor_story_figures(parts)
+    c1, c2, c3 = parts["corridor"]
+    assert "corridor_story_occupant_load" not in c1["measures"]
+    assert [r["value"] for r in c1["readings"]["corridor_story_occupant_load"]] == [60, 90]
+    assert c1["not_measured"]["corridor_story_occupant_load"] == "given as two readings"
+    assert c1["more"]["corridor_story_occupant_load"] == {"room_ids_without_function": ["r1"]}
+    assert c1["measures"]["corridor_story_rooms_exit_directly_outside"] is False
+    assert c1["confirm"]["corridor_story_rooms_exit_directly_outside"] == "a reading"
+    assert c2["measures"]["corridor_story_occupant_load"] == 30
+    assert c2["not_measured"]["corridor_story_rooms_exit_directly_outside"] == "a door to outside isn't marked"
+    assert "corridor_story_occupant_load" not in c3["measures"] and "its story isn't read" in \
+        c3["not_measured"]["corridor_story_occupant_load"]
+    parts["story"][1]["measures"]["story_occupant_load"] = 40          # run again: the story's figure as it is now
+    work_area.corridor_story_figures(parts)
+    assert c2["measures"]["corridor_story_occupant_load"] == 40

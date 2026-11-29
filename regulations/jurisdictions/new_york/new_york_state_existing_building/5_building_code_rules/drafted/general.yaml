@@ -2090,10 +2090,22 @@ rules:
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_8_dead_end_corridors
-  kind: flag
+  kind: rule
   topic: existing_buildings
-  title: Dead-end corridors (EBCNYS 804.8)
-  applies_when: work_area_method and (alteration_level_2_or_3 or change_of_occupancy)
+  title: Dead ends in the work area at most 35 ft, 30 in I-2 (EBCNYS 804.8)
+  applies_when: work_area_method and (alteration_level_2_or_3 or change_of_occupancy) and corridor_in_work_area
+  check: corridor_dead_end_length <= 30 or (corridor_dead_end_length <= 35 and occupancy_group not in ("I-2", "mixed")) or corridor_dead_end_length < 2.5 * corridor_dead_end_least_width or not (corridor_story_occupant_load > 49 and occupancy_group in ("A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "H-1", "H-2", "H-3", "H-4", "H-5", "I-1", "I-2", "I-3", "I-4", "M", "R-1", "S-1", "U") and not corridor_story_rooms_exit_directly_outside and corridor_dead_end_length >= 2.5 * corridor_dead_end_least_width and (corridor_dead_end_length > 70 or (occupancy_group in ("A-1", "A-2", "A-3", "A-4", "A-5", "H-1", "H-2", "H-3", "H-4", "H-5") and corridor_dead_end_length > 35) or (occupancy_group == "I-2" and corridor_dead_end_length > 30)))
+  review_when:
+  - when: not (corridor_dead_end_length <= 30 or (corridor_dead_end_length <= 35 and occupancy_group not in ("I-2", "mixed")) or corridor_dead_end_length < 2.5 * corridor_dead_end_least_width) and not (corridor_story_occupant_load > 49 and occupancy_group in ("A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "H-1", "H-2", "H-3", "H-4", "H-5", "I-1", "I-2", "I-3", "I-4", "M", "R-1", "S-1", "U") and not corridor_story_rooms_exit_directly_outside and corridor_dead_end_length >= 2.5 * corridor_dead_end_least_width and (corridor_dead_end_length > 70 or (occupancy_group in ("A-1", "A-2", "A-3", "A-4", "A-5", "H-1", "H-2", "H-3", "H-4", "H-5") and corridor_dead_end_length > 35) or (occupancy_group == "I-2" and corridor_dead_end_length > 30)))
+    reason: 'Longer than 804.8''s 35 feet (30 in Group I-2) and not under 2.5 times its least width, but not surely over
+      every allowance: exceptions 2 to 4 allow an existing dead end 50 feet with a fire alarm system throughout or 70 feet
+      with sprinklers throughout, and any dead end 50 feet on a sprinklered floor, outside Groups A, I-2 and H (which dead
+      ends are existing, and the fire alarm, aren''t in the model); and exception 1 allows what the Building Code permits,
+      whose 1020.5 limits dead ends only where more than one exit is required (1006.3.4 allows one exit from a story of
+      49 or fewer in most groups, and in Groups R-2, R-3, R-4 and S-2, or where the rooms exit directly outside, by other
+      tests): a person checks.'
+  for_each: corridor
+  when_none: not_applicable
   sources:
   - file: gov.ny.existing.2025.pdf
     page: 64
@@ -2102,23 +2114,364 @@ rules:
     - 54
     quote: '804.8 Dead-end corridors. Dead-end corridors in any work area shall not exceed 35 feet (10 670 mm). In Group I-2
       occupancies, dead-end corridors shall not exceed 30 feet (9144 mm). Exceptions:'
+  - file: gov.ny.existing.2025.pdf
+    page: 64
+    lines:
+    - 55
+    - 55
+    quote: 1. Where dead-end corridors of greater length are permitted by the Building Code of New York State.
+  - file: gov.ny.existing.2025.pdf
+    page: 64
+    lines:
+    - 56
+    - 58
+    quote: 2. In other than Group A, I-2 and H occupancies, the maximum length of an existing dead-end corridor shall be 50
+      feet (15 240 mm) in buildings equipped throughout with an automatic fire alarm system installed in accordance with
+      the Building Code of New York State.
+  - file: gov.ny.existing.2025.pdf
+    page: 65
+    lines:
+    - 3
+    - 5
+    quote: 3. In other than Group A, I-2 and H occupancies, the maximum length of an existing dead-end corridor shall be 70
+      feet (21 356 mm) in buildings equipped throughout with an automatic sprinkler system installed in accordance with
+      the Building Code of New York State.
+  - file: gov.ny.existing.2025.pdf
+    page: 65
+    lines:
+    - 6
+    - 8
+    quote: 4. In other than Group A, I-2 and H occupancies, the maximum length of an existing, newly constructed, or extended
+      dead- end corridor shall not exceed 50 feet (15 240 mm) on floors equipped with an automatic sprinkler system installed
+      in accordance with the Building Code of New York State.
+  - law: new_york/new_york_state_building
+    file: gov.ny.building.2025.pdf
+    page: 344
+    lines:
+    - 37
+    - 38
+    quote: 1020.5 Dead ends. Where more than one exit or exit access doorway is required, the exit access shall be arranged
+      such that dead-end corridors do not exceed 20 feet (6096 mm) in length.
+  - law: new_york/new_york_state_building
+    file: gov.ny.building.2025.pdf
+    page: 344
+    lines:
+    - 40
+    - 43
+    quote: 1. In Group I-3, Condition 2, 3 or 4, occupancies, the dead end in a corridor shall not exceed 50 feet (15 240
+      mm). 2. In occupancies in Groups B, E, F, I-1, M, R-1, R-2, S and U, where the building is equipped throughout with
+      an automatic sprinkler system in accordance with Section 903.3.1.1, the length of the dead-end corridors shall not
+      exceed 50 feet (15 240 mm).
+  - law: new_york/new_york_state_building
+    file: gov.ny.building.2025.pdf
+    page: 344
+    lines:
+    - 44
+    - 45
+    quote: 3. A dead-end corridor shall not be limited in length where the length of the dead-end corridor is less than 2.5
+      times the least width of the dead-end corridor.
+  - law: new_york/new_york_state_building
+    file: gov.ny.building.2025.pdf
+    page: 317
+    lines:
+    - 3
+    - 10
+    quote: '1006.3.4 Single exits. A single exit or access to a single exit shall be permitted from any story or occupiable
+      roof where one of the following conditions exists: 1. The occupant load, number of dwelling units and exit access travel
+      distance do not exceed the values in Table 1006.3.4(1) or 1006.3.4(2). 2. Rooms, areas and spaces complying with Section
+      1006.2.1 with exits that discharge directly to the exterior at the level of exit discharge, are permitted to have one
+      exit or access to a single exit. 3. Parking garages where vehicles are mechanically parked shall be permitted to have
+      one exit or access to a single exit. 4. Group R-3 and R-4 occupancies shall be permitted to have one exit or access
+      to a single exit.'
+  - law: new_york/new_york_state_building
+    file: gov.ny.building.2025.pdf
+    page: 317
+    lines:
+    - 39
+    - 39
+    quote: A, B[fnb], E, F[fnb], M, U 49 75
   examples:
-  - given: {}
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      change_of_occupancy: false
+      occupancy_group: "B"
+    parts:
+      corridor:
+      - id: c
+        name: "A 33 ft dead end in a Group B building, within 804.8's 35 feet."
+        measures:
+          corridor_in_work_area: true
+          corridor_dead_end_length: 33
+          corridor_dead_end_least_width: 6
+          corridor_story_occupant_load: 120
+          corridor_story_rooms_exit_directly_outside: false
+    rows:
+    - part: c
+      outcome: pass
+    expect: pass
+    note: "A 33 ft dead end in a Group B building, within 804.8's 35 feet."
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      change_of_occupancy: false
+      occupancy_group: "B"
+    parts:
+      corridor:
+      - id: c
+        name: "A 40 ft dead end 20 ft wide, under 2.5 times its least width: the Building Code's 1020.5 exception 3 sets no limit (exception 1)."
+        measures:
+          corridor_in_work_area: true
+          corridor_dead_end_length: 40
+          corridor_dead_end_least_width: 20
+          corridor_story_occupant_load: 120
+          corridor_story_rooms_exit_directly_outside: false
+    rows:
+    - part: c
+      outcome: pass
+    expect: pass
+    note: "A 40 ft dead end 20 ft wide, under 2.5 times its least width: the Building Code's 1020.5 exception 3 sets no limit (exception 1)."
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      change_of_occupancy: false
+      occupancy_group: "B"
+    parts:
+      corridor:
+      - id: c
+        name: "An 80 ft dead end on a Group B story of 120 occupants, which surely needs two exits: over every allowance."
+        measures:
+          corridor_in_work_area: true
+          corridor_dead_end_length: 80
+          corridor_dead_end_least_width: 6
+          corridor_story_occupant_load: 120
+          corridor_story_rooms_exit_directly_outside: false
+    rows:
+    - part: c
+      outcome: fail
+    expect: fail
+    note: "An 80 ft dead end on a Group B story of 120 occupants, which surely needs two exits: over every allowance."
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      change_of_occupancy: false
+      occupancy_group: "A-2"
+    parts:
+      corridor:
+      - id: c
+        name: "A 40 ft dead end in a Group A-2 building on a story of 120: exceptions 2 to 4 aren't Group A's."
+        measures:
+          corridor_in_work_area: true
+          corridor_dead_end_length: 40
+          corridor_dead_end_least_width: 6
+          corridor_story_occupant_load: 120
+          corridor_story_rooms_exit_directly_outside: false
+    rows:
+    - part: c
+      outcome: fail
+    expect: fail
+    note: "A 40 ft dead end in a Group A-2 building on a story of 120: exceptions 2 to 4 aren't Group A's."
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      change_of_occupancy: false
+      occupancy_group: "I-2"
+    parts:
+      corridor:
+      - id: c
+        name: "A 32 ft dead end in a Group I-2 building on a story of 120: over its 30 feet."
+        measures:
+          corridor_in_work_area: true
+          corridor_dead_end_length: 32
+          corridor_dead_end_least_width: 6
+          corridor_story_occupant_load: 120
+          corridor_story_rooms_exit_directly_outside: false
+    rows:
+    - part: c
+      outcome: fail
+    expect: fail
+    note: "A 32 ft dead end in a Group I-2 building on a story of 120: over its 30 feet."
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      change_of_occupancy: false
+      occupancy_group: "B"
+    parts:
+      corridor:
+      - id: c
+        name: "A 45 ft dead end in a Group B building on a story of 120: an existing one may be allowed 50 feet with a fire alarm system, or 70 with sprinklers."
+        measures:
+          corridor_in_work_area: true
+          corridor_dead_end_length: 45
+          corridor_dead_end_least_width: 6
+          corridor_story_occupant_load: 120
+          corridor_story_rooms_exit_directly_outside: false
+    rows:
+    - part: c
+      outcome: needs_review
     expect: needs_review
-    note: 'Dead-end corridors in the work area at most 35 feet (30 in Group I-2), longer where the Building Code permits (exception
-      1: its 1020.5, a dead end shorter than 2.5 times its least width among them) or, outside Groups A, I-2 and H, per exceptions
-      2 to 4 (an existing dead end with a fire alarm throughout, 50 feet, or sprinklers throughout, 70 feet; any dead end
-      on a sprinklered floor, 50 feet): the dead ends are measured, but exception 1''s Building Code allowance can''t be read
-      from this law yet, and which dead ends are existing isn''t in the model, so a person''s check, its lengths shown.'
+    note: "A 45 ft dead end in a Group B building on a story of 120: an existing one may be allowed 50 feet with a fire alarm system, or 70 with sprinklers."
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      change_of_occupancy: false
+      occupancy_group: "B"
+    parts:
+      corridor:
+      - id: c
+        name: "An 80 ft dead end on a Group B story of 30 occupants: 1006.3.4 may allow it one exit, and then 1020.5 sets no dead-end limit."
+        measures:
+          corridor_in_work_area: true
+          corridor_dead_end_length: 80
+          corridor_dead_end_least_width: 6
+          corridor_story_occupant_load: 30
+          corridor_story_rooms_exit_directly_outside: false
+    rows:
+    - part: c
+      outcome: needs_review
+    expect: needs_review
+    note: "An 80 ft dead end on a Group B story of 30 occupants: 1006.3.4 may allow it one exit, and then 1020.5 sets no dead-end limit."
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      change_of_occupancy: false
+      occupancy_group: "B"
+    parts:
+      corridor:
+      - id: c
+        name: "An 80 ft dead end on a Group B story whose rooms exit directly outside: 1006.3.4 item 2 may allow one exit."
+        measures:
+          corridor_in_work_area: true
+          corridor_dead_end_length: 80
+          corridor_dead_end_least_width: 6
+          corridor_story_occupant_load: 120
+          corridor_story_rooms_exit_directly_outside: true
+    rows:
+    - part: c
+      outcome: needs_review
+    expect: needs_review
+    note: "An 80 ft dead end on a Group B story whose rooms exit directly outside: 1006.3.4 item 2 may allow one exit."
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      change_of_occupancy: false
+      occupancy_group: "R-2"
+    parts:
+      corridor:
+      - id: c
+        name: "An 80 ft dead end in a Group R-2 building: its single exit counts dwelling units (Table 1006.3.4(1))."
+        measures:
+          corridor_in_work_area: true
+          corridor_dead_end_length: 80
+          corridor_dead_end_least_width: 6
+          corridor_story_occupant_load: 120
+          corridor_story_rooms_exit_directly_outside: false
+    rows:
+    - part: c
+      outcome: needs_review
+    expect: needs_review
+    note: "An 80 ft dead end in a Group R-2 building: its single exit counts dwelling units (Table 1006.3.4(1))."
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      change_of_occupancy: false
+    parts:
+      corridor:
+      - id: c
+        name: "A 33 ft dead end where no occupancy group is stated: it may be Group I-2, whose limit is 30 feet."
+        measures:
+          corridor_in_work_area: true
+          corridor_dead_end_length: 33
+          corridor_dead_end_least_width: 6
+          corridor_story_occupant_load: 120
+          corridor_story_rooms_exit_directly_outside: false
+    rows:
+    - part: c
+      outcome: needs_review
+    expect: needs_review
+    note: "A 33 ft dead end where no occupancy group is stated: it may be Group I-2, whose limit is 30 feet."
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      change_of_occupancy: false
+      occupancy_group: mixed
+    parts:
+      corridor:
+      - id: c
+        name: "A 33 ft dead end in a mixed-occupancy building: a Group I-2 portion's limit is 30 feet."
+        measures:
+          corridor_in_work_area: true
+          corridor_dead_end_length: 33
+          corridor_dead_end_least_width: 6
+          corridor_story_occupant_load: 120
+          corridor_story_rooms_exit_directly_outside: false
+    rows:
+    - part: c
+      outcome: needs_review
+    expect: needs_review
+    note: "A 33 ft dead end in a mixed-occupancy building: a Group I-2 portion's limit is 30 feet."
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      change_of_occupancy: false
+      occupancy_group: "B"
+    parts:
+      corridor:
+      - id: c
+        name: "A corridor marked outside the work area: 804.8 is the work area's."
+        measures:
+          corridor_in_work_area: false
+          corridor_dead_end_length: 80
+          corridor_dead_end_least_width: 6
+          corridor_story_occupant_load: 120
+          corridor_story_rooms_exit_directly_outside: false
+    rows:
+    - part: c
+      outcome: not_applicable
+    expect: not_applicable
+    note: "A corridor marked outside the work area: 804.8 is the work area's."
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      change_of_occupancy: false
+      occupancy_group: "B"
+    parts:
+      corridor: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: "No corridor drawn: no dead-end corridor."
   - given:
       work_area_method: true
       alteration_level_2_or_3: false
       change_of_occupancy: false
+      occupancy_group: "B"
+    parts:
+      corridor:
+      - id: c
+        name: "Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn't the work's."
+        measures:
+          corridor_in_work_area: true
+          corridor_dead_end_length: 80
+          corridor_dead_end_least_width: 6
+          corridor_story_occupant_load: 120
+          corridor_story_rooms_exit_directly_outside: false
+    rows:
+    - part: c
+      outcome: not_applicable
     expect: not_applicable
-    note: 'Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn''t the work''s.'
+    note: "Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn't the work's."
   notes: 'Chapter 8''s gate, not 804''s: 801.4 exception 3 sends a newly built space''s dead ends to 804.8 at any Level 2,
-    and 1011.5.1 exception 6 in a change of occupancy. A flag until exception 1''s Building Code allowance can be read from
-    this law: hand-drafted in a Claude Code session (2026-11-29).'
+    and 1011.5.1 exception 6 in a change of occupancy. Exception 1 is read through the Building Code (cross-law citation,
+    docs/decisions/2026-11-29_cross_law_citation.md): its 1020.5 exception 3 (under 2.5 times the least width: no limit)
+    passes in any group; and 1020.5 limits dead ends only where more than one exit is required, so a fail stands only
+    where the story surely needs two: its occupant load over 49, the largest any row of Table 1006.3.4(2) allows one exit
+    for, in a stated group whose single exit that table alone decides (not R-2, whose dwelling units Table 1006.3.4(1)
+    counts, R-3 and R-4, item 4, or S-2, item 3''s parking garages; not mixed), on a story whose rooms aren''t shown to
+    exit directly outside (item 2). Then it fails only past every allowance the model can''t rule out: over 70 feet
+    (exception 3''s existing dead end with sprinklers throughout is the longest), over 35 in Groups A and H (exceptions 2
+    to 4 aren''t theirs, nor 1020.5''s exceptions 1 and 2), over 30 in Group I-2. Hand-drafted in a Claude Code session
+    (2026-11-29).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_9_1_artificial_lighting_required

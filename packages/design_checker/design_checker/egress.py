@@ -46,7 +46,7 @@ from model_measurement.interior.read import FORMAT as INTERIOR_FORMAT
 from model_measurement.interior.stops import Stop as InteriorStop
 import model_measurement.interior as interior_landing
 from model_measurement.routes import measure as measure_routes
-from model_measurement.routes import stair_rooms
+from model_measurement.routes import stair_rooms, work_area
 from rule_format import parts as part_rules
 from rule_format.formula import names as formula_names
 from rule_format.labels import load_pieces
@@ -475,12 +475,17 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
     if kind not in readings:
         if kind.startswith(ROUTES):
             got = measure_routes(interior, ground=ground, stated_stories=_routes_stories(interior, values))
-            factors = Path(law["folder"]) / OCCUPANT_LOAD_FACTORS
-            if factors.exists() and isinstance(interior, dict):      # 1004.5: each room's function's load
+            # 1004.5: each room's function's load, from the law's own Table 1004.5, or the one of a law it cites (the
+            # Existing Building Code has none: its occupant loads are the Building Code's, cross-law citation)
+            factors = next((f for f in [Path(law["folder"]) / OCCUPANT_LOAD_FACTORS]
+                            + [c / OCCUPANT_LOAD_FACTORS for _, c in cited_folders(Path(law["folder"]))]
+                            if f.exists()), Path(law["folder"]) / OCCUPANT_LOAD_FACTORS)
+            if factors.exists() and isinstance(interior, dict):
                 block = interior.get("building")
                 stated = {**{k: v for k, v in (values or {}).items() if k in code_scope.FACTS},
                           **(block if isinstance(block, dict) else {})}       # as _law_values merges them
                 occupant_load.apply(got["parts"], interior, occupant_load.factors_of(factors), block, stated)
+            work_area.corridor_story_figures(got["parts"])   # the story's load, once worked out (EBCNYS 804.8)
             inside = [_stairs_and_guards(interior, _stated_stories(interior, values))] if stairs else []
             if stairs:
                 # each flight's room (in an exit stair enclosure, so no dwelling-unit exception reaches it) and its

@@ -253,3 +253,37 @@ occupied_outdoor_areas:
   unit: yes_no
   needed_by:
   - general.ebc_804_6_2_door_swing
+occupancy_group:
+  meaning: 'The building''s one occupancy group (2025 BCNYS Chapter 3: A-1 to U), as the architect classifies it, or mixed
+    where the architect states two or more; left out where no group is stated (the Building Code''s own measure, read the same way)'
+  unit: text
+  values:
+  - A-1
+  - A-2
+  - A-3
+  - A-4
+  - A-5
+  - B
+  - E
+  - F-1
+  - F-2
+  - H-1
+  - H-2
+  - H-3
+  - H-4
+  - H-5
+  - I-1
+  - I-2
+  - I-3
+  - I-4
+  - M
+  - R-1
+  - R-2
+  - R-3
+  - R-4
+  - S-1
+  - S-2
+  - U
+  - mixed
+  needed_by:
+  - general.ebc_804_8_dead_end_corridors
