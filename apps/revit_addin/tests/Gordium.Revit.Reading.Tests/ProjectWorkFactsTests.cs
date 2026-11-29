@@ -46,6 +46,33 @@ public sealed class ProjectWorkFactsTests
         }
     }
 
+    /// <summary>The Existing Building Code's part c2: the alteration level as its word (Level 1 to 3), a change of
+    /// occupancy and 804.1's shared exits or corridors as Yes/No, a word Gordium can't read sent as typed and asked
+    /// again.</summary>
+    [Theory]
+    [InlineData("Level 1", "level_1")]
+    [InlineData(" level 2 ", "level_2")]
+    [InlineData("Level 3", "level_3")]
+    public void The_alteration_level_is_sent_as_its_word(string typed, string sent)
+    {
+        var read = BuildingFacts.Read(Model(new() { [Marks.AlterationLevel.Guid] = new(true, Text: typed) }));
+        Assert.Empty(read.Missing);
+        Assert.Equal(sent, read.Building!["alteration_level"]!.GetValue<string>());
+        var bad = BuildingFacts.Read(Model(new() { [Marks.AlterationLevel.Guid] = new(true, Text: "two") }));
+        Assert.Equal([Marks.AlterationLevel], bad.NotRead);
+        Assert.Equal("two", bad.Building!["alteration_level"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void A_change_of_occupancy_and_shared_exits_are_sent_yes_or_no()
+    {
+        var read = BuildingFacts.Read(Model(new() { [Marks.ChangeOfOccupancy.Guid] = new(true, 1),
+                                                    [Marks.SharedExitsOrCorridors.Guid] = new(true, 0) }));
+        Assert.True(read.Building!["change_of_occupancy"]!.GetValue<bool>());
+        Assert.False(read.Building!["shared_exits_or_corridors"]!.GetValue<bool>());
+        Assert.Null(BuildingFacts.Read(Model(new() { [Marks.ChangeOfOccupancy.Guid] = new(false, 0) })).Building);
+    }
+
     [Fact]
     public void Blank_sends_nothing()
     {

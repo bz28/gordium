@@ -660,6 +660,35 @@ public static class Marks
         "None: 1023.12.1's termination and 1023.12.2's access, a smokeproof enclosure's own, are set aside where no section can require one: the building stated not an underground building, not a high-rise and not an aircraft-related occupancy (405.7.2, 403.5.4 and 412.2.2.1 hold their stairways to 1023.12's requirements), while 909.20's checks all stay (909.6.3 holds every pressurized stairway to them, smokeproof or not) and so do the requirements to provide them (1023.12, 403.5.4, 405.7.2, 412.2.2.1). " +
         "Some: every check shows. Blank: every check shows.");
 
+    /// <summary>The work's alteration level (<c>building.alteration_level</c>, EBCNYS 602 to 604): one of
+    /// <see cref="AlterationLevelWords"/>. Part c2 of the Existing Building Code plan.</summary>
+    public static readonly MarkDefinition AlterationLevel = new(
+        "Gordium: Alteration level", new("5933e452-249d-4df0-b45d-5c0b0dc6cc21"), MarkValueKind.Text,
+        MarkBinding.Instance, [ProjectInformation], "building.alteration_level",
+        "For work on an existing building: the alteration level the work is classified, one of: " + AlterationLevelWords.Table.Listed + ". Level 1: removing and replacing or covering existing materials, elements, equipment or fixtures with new ones for the same purpose (602). Level 2: adding or eliminating a door or window, reconfiguring or extending a system, or installing additional equipment, where the work area is 50 percent of the building area or less (603.1). Level 3: where the work area exceeds 50 percent of the building area (604). " +
+        "It decides which chapters' person's checks show (Chapter 8's at Level 2 and 3); where the rooms marked Gordium: Work area contradict it (any room marked with Level 1, a work area being reconfigured space; over half the floor area drawn with Level 2; half or less with Level 3), the level isn't read. Blank: every chapter's show.");
+
+    /// <summary>Whether the work is or includes a change of occupancy (<c>building.change_of_occupancy</c>, EBCNYS 202,
+    /// 605).</summary>
+    public static readonly MarkDefinition ChangeOfOccupancy = new(
+        "Gordium: Change of occupancy", new("dadab7e3-2136-4a80-b9f7-6de81693476b"), MarkValueKind.YesNo,
+        MarkBinding.Instance, [ProjectInformation], "building.change_of_occupancy",
+        "For work on an existing building: Yes when the work is or includes a change of occupancy (EBCNYS 202, 605): a change in the occupancy classification, a change in the purpose of or the level of activity within the building, or a change of use, where the current Building Code requires a greater degree of safety, accessibility, structural strength, fire protection, means of egress, ventilation or sanitation than the building has. No when it doesn't. Blank: the checks a change of occupancy brings show.");
+
+    /// <summary>Whether the work area includes exits or corridors more than one tenant shares
+    /// (<c>building.shared_exits_or_corridors</c>, EBCNYS 804.1).</summary>
+    public static readonly MarkDefinition SharedExitsOrCorridors = new(
+        "Gordium: Shared exits or corridors", new("d42e928f-e35a-42af-bc4c-d113a87a7b56"), MarkValueKind.YesNo,
+        MarkBinding.Instance, [ProjectInformation], "building.shared_exits_or_corridors",
+        "For work on an existing building: Yes when the work area includes exits or corridors shared by more than one tenant (EBCNYS 804.1: Section 804's means of egress requirements then apply to a Level 2 alteration). No when it doesn't. Blank: Section 804's checks show.");
+
+    /// <summary>Whether a room is in the work area (<c>rooms[].in_work_area</c>, EBCNYS 202 WORK AREA: the reconfigured
+    /// spaces as the construction documents show them).</summary>
+    public static readonly MarkDefinition WorkArea = new(
+        "Gordium: Work area", new("60ce0c5a-e111-4ad4-b309-94a62f96161c"), MarkValueKind.YesNo, MarkBinding.Instance,
+        [Rooms], "rooms[].in_work_area",
+        "For work on an existing building: Yes when this room is in the work area, a space reconfigured as the construction documents show (EBCNYS 202). No when it isn't. Gordium measures the work area's share of the floor area drawn against the stated alteration level. Blank: not known.");
+
     /// <summary>Whether the project is a new building or work on an existing building (<c>building.existing_building_work</c>,
     /// the 2025 Existing Building Code of New York State, 19 NYCRR Part 1227): one of <see cref="ProjectWorkWords"/>.</summary>
     public static readonly MarkDefinition ProjectWork = new(
@@ -1004,7 +1033,8 @@ public static class Marks
         EscapeOpenings1031, Atrium, OccupiedOutdoorAreas, OccupantLoadIncreased, OtherLevelsReachCorridors,
         AmbulatoryCareFacility, CorridorsWithinDwellingUnits, EmergencyVoiceAlarm, Mezzanines, LoadsNotByArea, HighRiseBuilding, UndergroundBuilding,
         StagesOrPlatforms, AircraftRelatedOccupancy, ServiceCorridors, AssemblySpaces, ManualFireAlarmSystem, SmokeproofEnclosures, StandpipeSystem,
-        NfpaThirteenRHeights, ProjectWork, ExistingBuildingMethod,
+        NfpaThirteenRHeights, ProjectWork, ExistingBuildingMethod, AlterationLevel, ChangeOfOccupancy, SharedExitsOrCorridors,
+        WorkArea,
         DwellingUnits, UnitsInAttachedBuilding, HomeOccupation, RoomsLetForProfit, AccessoryDwellingUnit,
         AduDetached, AdusOnParcel,
         StreamNearLot, StreamDistance, UnrelatedPersons, OwnerOccupied, FunctionalFamilyUnit, GarageCars, PrivateGarages,
@@ -1225,6 +1255,13 @@ public static class WellLadderWords
 public static class ProjectWorkWords
 {
     public static WordTable Table { get; } = new(("New building", "new"), ("Existing building work", "existing"));
+}
+
+/// <summary>The Existing Building Code's alteration levels (EBCNYS 602 to 604) → <c>building.alteration_level</c>
+/// (code_scope.LEVELS).</summary>
+public static class AlterationLevelWords
+{
+    public static WordTable Table { get; } = new(("Level 1", "level_1"), ("Level 2", "level_2"), ("Level 3", "level_3"));
 }
 
 /// <summary>The Existing Building Code's compliance methods (EBCNYS 301.3.1 to 301.3.3) → <c>building.existing_building_method</c>

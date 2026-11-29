@@ -165,7 +165,9 @@ public static class BuildingFacts
                      // the building facts' marks, PR B: Chapter 9's manual fire alarm system (907.2, 907.5)
                      (Marks.ManualFireAlarmSystem, "manual_fire_alarm_system"),
                      // 903.3.1.2 items 2 and 3: an NFPA 13R system's heights against fire department access
-                     (Marks.NfpaThirteenRHeights, "nfpa_13r_heights_within") })
+                     (Marks.NfpaThirteenRHeights, "nfpa_13r_heights_within"),
+                     // the Existing Building Code's part c2: a change of occupancy (605), 804.1's shared exits or corridors
+                     (Marks.ChangeOfOccupancy, "change_of_occupancy"), (Marks.SharedExitsOrCorridors, "shared_exits_or_corridors") })
         {
             var v = Get(mark);
             if (Marks.YesNo(v) is { } yes)
@@ -228,6 +230,17 @@ public static class BuildingFacts
                 b["existing_building_work"] = work;
                 notRead.Add(Marks.ProjectWork);
                 missing.Add($"{Marks.ProjectWork.Name} is \"{work}\": type one of {ProjectWorkWords.Table.Listed}, or leave it blank{Where}.");
+            }
+        }
+        if (Marks.Text(Get(Marks.AlterationLevel)) is { } level)
+        {
+            if (AlterationLevelWords.Table.Of(level) is { } said)
+                b["alteration_level"] = said;
+            else
+            {
+                b["alteration_level"] = level;
+                notRead.Add(Marks.AlterationLevel);
+                missing.Add($"{Marks.AlterationLevel.Name} is \"{level}\": type one of {AlterationLevelWords.Table.Listed}, or leave it blank{Where}.");
             }
         }
         if (Marks.Text(Get(Marks.ExistingBuildingMethod)) is { } method)

@@ -37,6 +37,9 @@ PIECE_FIELDS = {"piece_sha256", "numbers", "second_reading", "second_reading_num
 NOT_VERIFIED_PIECE_FIELDS = {"piece_sha256", "numbers"}
 
 
+RUNS_FOR = "existing_building_work"      # state.yaml runs_for's one value (design_checker/existing_work.RUNS_FOR)
+
+
 def state_settings_problems(folder: Path, ctx: Context) -> list[str]:
     """What's wrong with a state law folder's state.yaml: a name, the heading a check's results of its law go
     under (results_title, if given), and its law naming documents in sources.yaml."""
@@ -44,9 +47,10 @@ def state_settings_problems(folder: Path, ctx: Context) -> list[str]:
         s = load(Path(folder) / STATE_SETTINGS)
     except Exception as e:  # reported, never raised
         return [f"{STATE_SETTINGS} can't be read ({type(e).__name__}: {e})"]
-    if not isinstance(s, dict) or set(s) - {"name", "law", "results_title", "scope", "waiting_why", "plain_words"}:
-        return [f"{STATE_SETTINGS} must be a mapping of name, law, results_title, scope, waiting_why and plain_words "
-                f"only"]
+    if not isinstance(s, dict) or set(s) - {"name", "law", "results_title", "scope", "waiting_why", "plain_words",
+                                            "runs_for"}:
+        return [f"{STATE_SETTINGS} must be a mapping of name, law, results_title, scope, waiting_why, plain_words and "
+                f"runs_for only"]
     out = [] if isinstance(s.get("name"), str) and s["name"].strip() else ["no name"]
     if "plain_words" in s and s["plain_words"] is not True:     # said with the file's other problems, never alone
         out.append("plain_words must be true (the rulebook's architect-visible words carry no engineer's key), "
@@ -55,6 +59,10 @@ def state_settings_problems(folder: Path, ctx: Context) -> list[str]:
     # the Building Code); a check runs a scoped law only where design_checker/code_scope.py finds it covers the building
     if "scope" in s and s["scope"] not in SCOPES:
         out.append(f"scope must be one of {', '.join(SCOPES)} (left out: the law covers every building)")
+    # a law a check runs only for stated work on an existing building (design_checker/existing_work.py runs: New
+    # York's Existing Building Code, beside the Building Code's guarded answers)
+    if "runs_for" in s and s["runs_for"] != RUNS_FOR:
+        out.append(f"runs_for must be {RUNS_FOR} (left out: the law runs for every building its scope covers)")
     if "waiting_why" in s and not (isinstance(s["waiting_why"], str) and s["waiting_why"].strip()):
         out.append("waiting_why must be words: what a check says this law will check once rooms are drawn")
     if "results_title" in s and not (isinstance(s["results_title"], str) and s["results_title"].strip()):
