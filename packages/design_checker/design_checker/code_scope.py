@@ -2,7 +2,10 @@
 or the 2025 Building Code of New York State (BCNYS). Plain code over stated facts, no AI; decided
 2026-11-22 (docs/decisions/2026-11-22_which_ny_code.md).
 
-    decide(values, building) -> {"code": "residential_code" | "building_code" | None, "why": words, "cites": [...]}
+    decide(values, building, uses, place, interior) -> {"code": "residential_code" | "building_code" | None,
+                                                        "why": words, "cites": [...]}
+
+(`interior`: the description checked, read for its rooms of care: care_rooms.)
 
 The law (both books say the same, in their own words):
 
