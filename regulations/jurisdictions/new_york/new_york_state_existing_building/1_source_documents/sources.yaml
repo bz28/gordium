@@ -61,13 +61,16 @@ documents:
       # Part c1 (2026-11-29): the work area method's egress for Level 1 and Level 2 alterations: Chapter 7's Section 701
       # (scope, "not less safe", flood areas), 703 (fire protection kept) and 704 (means of egress kept, casework, school
       # locks), pp.52-53 with SECTION 705 after (p.54 read for its running head "ALTERATIONS-LEVEL 1" only); Chapter 8's
-      # Section 801 (scope, Level 1 included, system installations, new construction), 802.1 (scope) and 802.4 with
-      # 802.4.1 (interior finish in exits and corridors) and Section 804 (means of egress, with Tables 804.5.1.1(1) and
-      # (2)), pp.56-65 with SECTION 805 after. 702, 802.2, 802.3, 802.5, 802.6 and 803 are read (their pages hold
-      # pieces brought in) but not brought in: 702.5 and 702.6 are part f's, the rest isn't egress
-      # (docs/decisions/2026-11-29_ny_existing_building_code.md, part c).
+      # Section 801 (scope, Level 1 included, system installations, new construction), 802.1 (scope), 802.2 (vertical
+      # openings, stairway enclosure among them), 802.4 with 802.4.1 (interior finish in exits and corridors), 802.5
+      # (guards at floor edges in every work area) and Section 804 (means of egress, with Tables 804.5.1.1(1) and (2)),
+      # pp.56-65 with SECTION 805 after (the plan's Level 2 egress, docs/decisions/2026-11-29_ny_existing_building_code.md).
+      # 702, 802.3, 802.6 and 803 are read (their pages hold pieces brought in) but not brought in: 702.5 and 702.6 are
+      # part f's; 702's other parts are finishes, trim and windows' fall prevention, 802.3 Group I-2's smoke
+      # compartments, 802.6 fire-resistance ratings after sprinklers are added, 803 sprinklers and alarms (fire
+      # protection, not the means of egress).
       pages: 16-18, 26-32, 50-54, 56-65
-      sections: ['101.2', '101.3', '101.4', '301', '302.1', '302.2', '302.3', '302.5', '601', '602', '603', '604', '605', '606', '607', '701', '703', '704', '801', '802.1', '802.4', '804', 'Table 804.5.1.1(1)', 'Table 804.5.1.1(2)']
+      sections: ['101.2', '101.3', '101.4', '301', '302.1', '302.2', '302.3', '302.5', '601', '602', '603', '604', '605', '606', '607', '701', '703', '704', '801', '802.1', '802.2', '802.4', '802.5', '804', 'Table 804.5.1.1(1)', 'Table 804.5.1.1(2)']
       tables:      # each table's lines on the pages read, checked on the page image (the text doesn't say where a table
                    # ends); named here though not brought in (p.32 is read for its running head only)
         Table 304.3.1: p.32 lines 3-9

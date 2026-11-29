@@ -226,7 +226,7 @@ labels:
   202:ambulatory_care_facility:
     label: reference
     topic: definitions
-    reason: 'Defines AMBULATORY CARE FACILITY, a term 804.4 print in italics: a definition, no requirement.'
+    reason: 'Defines AMBULATORY CARE FACILITY, a term 804.4 uses in roman type: a definition, no requirement.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 26
@@ -243,7 +243,8 @@ labels:
   202:approved:
     label: reference
     topic: definitions
-    reason: 'Defines APPROVED, a term 802.4, 804.5.1.2.1, 804.7.1 and 804.7.3 print in italics: a definition, no requirement.'
+    reason: 'Defines APPROVED, a term 802.2.1, 802.4, 804.5.1.2.1, 804.5.1.2.2, 804.6.4 and 804.7.1 print in italics: a definition,
+      no requirement.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 26
@@ -348,8 +349,8 @@ labels:
   202:emergency_escape_and_rescue_opening:
     label: reference
     topic: definitions
-    reason: 'Defines EMERGENCY ESCAPE AND RESCUE OPENING, a term Tables 804.5.1.1(1) and (2) print in italics: a definition,
-      no requirement.'
+    reason: 'Defines EMERGENCY ESCAPE AND RESCUE OPENING, a term Table 804.5.1.1(1) and Table 804.5.1.1(2) use in roman type:
+      a definition, no requirement.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 27
@@ -557,7 +558,7 @@ labels:
   202:noncombustible_material:
     label: reference
     topic: definitions
-    reason: 'Defines NONCOMBUSTIBLE MATERIAL, a term 804.5.1.2.2 print in italics: a definition, no requirement.'
+    reason: 'Defines NONCOMBUSTIBLE MATERIAL, a term 804.5.1.2.2 prints in italics: a definition, no requirement.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 28
@@ -573,7 +574,8 @@ labels:
   202:occupiable_roof:
     label: reference
     topic: definitions
-    reason: 'Defines OCCUPIABLE ROOF, a term 804.5.1.1 and its tables print in italics: a definition, no requirement.'
+    reason: 'Defines OCCUPIABLE ROOF, a term 804.5.1.1 and 804.14.2 print in italics and Table 804.5.1.1(1) and Table 804.5.1.1(2)
+      use in roman type: a definition, no requirement.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 28
@@ -1383,7 +1385,7 @@ labels:
   '701.1':
     label: reference
     topic: existing_buildings
-    reason: 'Scope: Level 1 alterations (603) meet this chapter, historic buildings as Chapter 12 modifies it; no requirement
+    reason: 'Scope: Level 1 alterations (602) meet this chapter, historic buildings as Chapter 12 modifies it; no requirement
       of its own.'
     sources:
     - file: gov.ny.existing.2025.pdf
@@ -1417,10 +1419,10 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   '701.3':
-    label: not_for_checking
+    label: flag
     topic: existing_buildings
-    reason: 'Flood hazard areas: substantial improvement meets the Building Code''s 1612 or the Residential Code''s R306; outside
-      egress.'
+    reason: 'In flood hazard areas, an alteration that is a substantial improvement makes the building meet the Building Code''s
+      1612 or the Residential Code''s R306: law not brought in (outside egress), a person''s check once a check runs this law.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 52
@@ -1484,8 +1486,8 @@ labels:
     label: flag
     topic: existing_buildings
     reason: 'Alterations keep the level of protection provided for the means of egress: the existing level isn''t in the model,
-      a person''s check once a check runs this law (the reason a Building Code pass needs review for work on an existing building:
-      design_checker/existing_work.py).'
+      a person''s check once a check runs this law (one reason a Building Code pass needs review for work on an existing building:
+      the plan''s part b).'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 53
@@ -1569,7 +1571,7 @@ labels:
   '801.1':
     label: reference
     topic: existing_buildings
-    reason: 'Scope: Level 2 alterations (604) meet this chapter, or Chapter 7 where the reconfiguration is only for 306.7.1''s
+    reason: 'Scope: Level 2 alterations (603) meet this chapter, or Chapter 7 where the reconfiguration is only for 306.7.1''s
       accessibility; it decides which chapter applies (the stated alteration level), no requirement of its own.'
     sources:
     - file: gov.ny.existing.2025.pdf
@@ -1655,6 +1657,78 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part c1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  '802.2':
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: existing vertical openings meet 802.2.1 to 802.2.3, each labeled on its own.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 56
+      lines:
+      - 42
+      - 42
+      quote: 802.2 Vertical openings. Existing vertical openings shall comply with the provisions of Sections 802.2.1, 802.2.2
+        and 802.2.3.
+    piece_sha256: ec6dd2fb0e0589ed07a76b9a6d9f045fbf49c13b03f90b5268597f7f3d19c167
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part c1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  802.2.1:
+    label: flag
+    topic: existing_buildings
+    reason: 'Existing interior vertical openings joining two or more floors are enclosed with one-hour rated assemblies and
+      opening protectives, with 14 exceptions by group, sprinklers, stories and units: a shaft''s or stairway''s rating isn''t
+      in the model, a person''s check once a check runs this law.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 56
+      lines:
+      - 43
+      - 45
+      quote: '802.2.1 Existing vertical openings. Existing interior vertical openings connecting two or more floors shall be
+        enclosed with approved assemblies having a fire-resistance rating of not less than 1 hour with approved opening protectives.
+        Exceptions:'
+    piece_sha256: 75fcc37d1c252ae36277d02e2f16a075ce4d0bbb7c08d8ad22362183dfe468e5
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part c1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  802.2.2:
+    label: flag
+    topic: existing_buildings
+    reason: 'Where the work area on a floor exceeds 50 percent of it, 802.2''s enclosure holds for vertical openings other than
+      stairways throughout the floor: a person''s check once a check runs this law.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 58
+      lines:
+      - 3
+      - 5
+      quote: 802.2.2 Supplemental shaft and floor opening enclosure requirements. Where the work area on any floor exceeds 50
+        percent of that floor area, the enclosure requirements of Section 802.2 shall apply to vertical openings other than
+        stairways throughout the floor.
+    piece_sha256: d66388b2a94dc45b310b0a3f979a8f296a64ae43864422831da92751a49ae9b8
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part c1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  802.2.3:
+    label: flag
+    topic: existing_buildings
+    reason: 'Where the work area on a floor exceeds 50 percent of it, the stairways serving the work area are enclosed with
+      smoketight construction on the highest work area floor and all floors below (not where the Building Code or the Fire Code
+      requires no enclosure): a person''s check once a check runs this law.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 58
+      lines:
+      - 7
+      - 9
+      quote: 802.2.3 Supplemental stairway enclosure requirements. Where the work area on any floor exceeds 50 percent of that
+        floor area, stairways that are part of the means of egress serving the work area shall, at a minimum, be enclosed with
+        smoketight construction on the highest work area floor and all floors below.
+    piece_sha256: b6db176e46acaadbb3a850337025a3a2d1de9aeb9231edfb7e18821b72204580
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part c1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   '802.4':
     label: flag
     topic: existing_buildings
@@ -1689,6 +1763,57 @@ labels:
         floor area, Section 802.4 shall apply to the interior finish and trim in exits and corridors serving the work area throughout
         the floor. Exception: Interior finish within tenant spaces that are entirely outside the work area.'
     piece_sha256: 3c85410bfc24aca9963e4d81be0bc2aafbfb17a637e92434cfd560384b50ea57
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part c1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '802.5':
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: 802.5.1 and 802.5.2 hold in all work areas, each labeled on its own.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 58
+      lines:
+      - 23
+      - 23
+      quote: 802.5 Guards. The requirements of Sections 802.5.1 and 802.5.2 shall apply in all work areas.
+    piece_sha256: 2847367a0405b39b78406b1f89b4b222db2b71a52b2c21ddcf72f19768764454
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part c1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  802.5.1:
+    label: flag
+    topic: existing_buildings
+    reason: 'Every part of a floor more than 30 inches above the floor or grade below (a balcony, a loading dock) without guards,
+      or with guards in danger of collapse, gets guards: open floor edges aren''t read from the model for this law yet, a person''s
+      check once a check runs this law.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 58
+      lines:
+      - 24
+      - 26
+      quote: 802.5.1 Minimum requirement. Every portion of a floor, such as a balcony or a loading dock, that is more than 30
+        inches (762 mm) above the floor or grade below and is not provided with guards, or those in which the existing guards
+        are judged to be in danger of collapsing, shall be provided with guards.
+    piece_sha256: a8e6884a610000aa2e3570513ef896cfb1e6c2703ddc15441f4ccd3d56d6a1d2
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part c1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  802.5.2:
+    label: flag
+    topic: existing_buildings
+    reason: 'New or replaced guards are designed and installed per the Building Code: a person''s check once a check runs this
+      law.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 58
+      lines:
+      - 27
+      - 28
+      quote: 802.5.2 Design. Where there are no guards or where existing guards must be replaced, the guards shall be designed
+        and installed in accordance with the Building Code of New York State.
+    piece_sha256: 438d9317dd58beb147eb4e3cb89b1d416fa8d6ea1757550bc5c034b09c1764c1
     notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part c1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
@@ -1796,11 +1921,12 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   804.5.1:
-    label: reference
+    label: flag
     topic: existing_buildings
     reason: 'Each story with a work area sharing exits or corridors between tenants has the Building Code''s minimum number
-      of exits (its Table 1006.3.3 rules check it, their passes needing review for work on an existing building: design_checker/existing_work.py)
-      and meets 804.5.1.1 and 804.5.1.2, each labeled on its own.'
+      of exits for its occupancy and occupant load, and meets 804.5.1.1 and 804.5.1.2: the Building Code''s own exit-count rules
+      measure the number, but for work on an existing building their answer isn''t this section''s (the plan''s part b), so
+      a person''s check once a check runs this law.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 60
@@ -1819,8 +1945,9 @@ labels:
     label: rule
     topic: existing_buildings
     reason: 'Only one exit from a building or story where one of items 1 to 7 holds; items 1, 3 and 7 are limits the model measures
-      (stories, the story''s occupant load, travel distance, floor area per story), item 3 also a one-hour enclosure, and items
-      2, 5 and 6 send to Tables 804.5.1.1(1) and (2)''s building features: its rules are part c2''s.'
+      (stories, the story''s occupant load, travel distance, floor area per story), item 3 also a one-hour enclosure; item 4
+      is mechanically parked open parking structures; items 2, 5 and 6 send to Tables 804.5.1.1(1) and (2)''s building features
+      (printed ''Table 804.3.1.1'', read as 804.5.1.1: the plan''s misprint 2): its rules are part c3''s.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 60
@@ -1860,7 +1987,7 @@ labels:
     reason: 'The building features a single-exit Group R-2 or R-3 building of up to five stories needs (804.5.1.1 item 6): content
       limits, 4 dwelling units and 3,500 square feet per story, 50 or 75 feet of travel, escape openings, ratings, venting,
       finishes, fire dampers, alarms, smoke alarms, detection, sprinklers and standpipes, by stories and sprinklers: most aren''t
-      in the model, so a single exit by this table is a person''s check once a check runs this law (part c2''s rule reads its
+      in the model, so a single exit by this table is a person''s check once a check runs this law (part c3''s rule reads its
       measurable limits only to fail).'
     sources:
     - file: gov.ny.existing.2025.pdf
@@ -2016,7 +2143,7 @@ labels:
     label: rule
     topic: existing_buildings
     reason: 'A room or space in the work area with an occupant load over 50, or over 75 feet of travel to an exit, has two egress
-      doorways (storage rooms of 10 or fewer and single-exit work areas excepted): measured from the model, its rule part c2''s.'
+      doorways (storage rooms of 10 or fewer and single-exit work areas excepted): measured from the model, its rule part c3''s.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 63
@@ -2121,7 +2248,8 @@ labels:
     label: flag
     topic: existing_buildings
     reason: 'Group A with more than 100 occupants: required exit doors with latches in the work area and on its egress path
-      have panic or fire exit hardware: a person''s check once a check runs this law.'
+      have panic or fire exit hardware per the Building Code''s 1010.2.8 (printed ''1010.2.98'', its 9 struck through: the plan''s
+      misprint 3): a person''s check once a check runs this law.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 64
@@ -2284,9 +2412,10 @@ labels:
   '804.8':
     label: rule
     topic: existing_buildings
-    reason: 'Dead-end corridors in the work area at most 35 feet (30 in Group I-2), longer where the Building Code permits or
-      per exceptions 2 to 4 (an existing corridor with a fire alarm or sprinklers, a sprinklered floor): measured from the model,
-      its rule part c2''s.'
+    reason: 'Dead-end corridors in the work area at most 35 feet (30 in Group I-2), longer where the Building Code permits (exception
+      1) or, outside Groups A, I-2 and H, per exceptions 2 to 4 (an existing corridor with a fire alarm throughout, 50 feet,
+      or sprinklers throughout, 70 feet; any dead end on a sprinklered floor, 50 feet): measured from the model, its rule part
+      c3''s.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 64
@@ -2474,8 +2603,9 @@ labels:
   804.13.2:
     label: flag
     topic: existing_buildings
-    reason: 'Required handrails are designed and installed per the Building Code (1014.6''s extensions excepted where hazardous):
-      a person''s check once a check runs this law.'
+    reason: 'Required handrails are designed and installed per the Building Code (full extensions excepted where hazardous:
+      printed ''1014.6'', read as the Building Code''s 1014.7, the plan''s misprint 4): a person''s check once a check runs
+      this law.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 65

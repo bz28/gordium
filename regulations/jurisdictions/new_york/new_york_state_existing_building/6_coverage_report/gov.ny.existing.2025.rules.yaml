@@ -88,6 +88,10 @@ pieces:
     label: flag
     heading: General › Conformance
     rules: []
+  '701.3':
+    label: flag
+    heading: General › Flood hazard areas
+    rules: []
   '703.1':
     label: flag
     heading: Fire protection › General
@@ -116,6 +120,18 @@ pieces:
     label: flag
     heading: General › Compliance
     rules: []
+  802.2.1:
+    label: flag
+    heading: Vertical openings › Existing vertical openings
+    rules: []
+  802.2.2:
+    label: flag
+    heading: Vertical openings › Supplemental shaft and floor opening enclosure requirements
+    rules: []
+  802.2.3:
+    label: flag
+    heading: Vertical openings › Supplemental stairway enclosure requirements
+    rules: []
   '802.4':
     label: flag
     heading: Interior finish
@@ -124,6 +140,14 @@ pieces:
     label: flag
     heading: Interior finish › Supplemental interior finish requirements
     rules: []
+  802.5.1:
+    label: flag
+    heading: Guards › Minimum requirement
+    rules: []
+  802.5.2:
+    label: flag
+    heading: Guards › Design
+    rules: []
   '804.3':
     label: flag
     heading: Means of egress › Group I-2
@@ -131,6 +155,10 @@ pieces:
   '804.4':
     label: flag
     heading: Means of egress › Refuge areas
+    rules: []
+  804.5.1:
+    label: flag
+    heading: Number of exits › Minimum number
     rules: []
   804.5.1.1:
     label: rule
@@ -286,6 +314,7 @@ not_checked_yet:
 - '606.2'
 - '607.2'
 - '701.2'
+- '701.3'
 - '703.1'
 - '704.1'
 - 704.1.1
@@ -293,10 +322,16 @@ not_checked_yet:
 - '704.3'
 - '801.3'
 - '801.4'
+- 802.2.1
+- 802.2.2
+- 802.2.3
 - '802.4'
 - 802.4.1
+- 802.5.1
+- 802.5.2
 - '804.3'
 - '804.4'
+- 804.5.1
 - 804.5.1.1
 - Table 804.5.1.1(1)
 - Table 804.5.1.1(2)
