@@ -27,3 +27,11 @@ A PR that edits the one-file `general.yaml` from before the split, in three step
 1. Merge main as it was just before the split (the split merge's first parent), resolving the one file as before.
 2. Merge the split commit. `general.yaml` conflicts (edited on the PR, replaced by the split): take the PR's one file (`git checkout --ours` the path, and remove any `general/` files the merge brought), run `python -m rule_format split` on it, `git add` the rulebook file and `general/`, and finish the merge. That one file already holds everything main had before the split, so its split is main's files plus the PR's rules.
 3. Merge the rest of main as usual: from here on a PR edits its chapter's file and conflicts only where another PR changed the same chapter near the same rules.
+
+## What else a law PR no longer edits by hand (2026-11-29)
+
+The other lines every law PR edited, so that any two of them conflicted:
+
+- **Counts.** How many rules and flags the rulebook holds, and how many pieces and numbers were read twice (and which readings differ), are written by `python -m section_labeling coverage` in each state law's coverage report (`6_coverage_report/<document>.md`, its header; a book not read a second time says so, never "agree"), and its `--check` keeps them current. The Building Code's README points there and states no total (Maine's and the house code's READMEs, which no law PR edits now, keep their own words). The four-unit apartment's tests count from the rulebook and `expected.yaml` (every rule worked out by hand; each building-wide flag it works out as needs review is one line), never a number typed in the test.
+- **The README's long lines.** Its "Rules", "Brought in" and "References … not brought in" entries were each one line of up to 32,000 characters that every PR edited; each is now one line per part or item, in the same order and words, so PRs on different parts change different lines.
+- **Generated files** (the coverage report, the review list) still change in every law PR: where two conflict, run the generator again.

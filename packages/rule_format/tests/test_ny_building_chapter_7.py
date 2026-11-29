@@ -714,12 +714,19 @@ def test_705_2s_projections_reach_egress_balconies_and_exterior_exit_stairways(b
     assert labels["705.4"]["label"] == "flag" and _flags(book, "705.4")          # round 2: an exit's walls meet all of 705
 
 
-def test_the_readmes_rule_count_is_the_rulebooks():
-    """Review round 1 of part e1: the README's count of hand-drafted rules and flags is the rulebook's own."""
+def test_the_rule_count_people_read_is_the_rulebooks():
+    """Review round 1 of part e1: the count of rules and flags people read is the rulebook's own. Since 2026-11-28 it
+    is generated, in the coverage report's header (section_labeling coverage, read whole; its `--check` keeps it
+    current), so a law PR edits no count by hand; the README points there and states none (one it stated could go
+    stale)."""
     rules = load(RULEBOOK)["rules"]
     flags = sum(r["kind"] == "flag" for r in rules)
+    report = (NY / "6_coverage_report/gov.ny.building.2025.md").read_text(encoding="utf-8")
+    assert (f"- **Rules in the rulebook** (`5_building_code_rules/drafted/general.yaml`, read whole): {len(rules)}: "
+            f"{len(rules) - flags} rules and {flags} flags (drafts: approval is deferred)\n") in report
     readme = " ".join((NY / "README.md").read_text(encoding="utf-8").split())
-    assert f"{len(rules)} hand-drafted (drafts: approval is deferred): {len(rules) - flags} rules and {flags} flags" in readme
+    assert "how many rules and flags: `6_coverage_report/gov.ny.building.2025.md` (generated)" in readme
+    assert f"{len(rules)} hand-drafted" not in readme and f"{flags} flags" not in readme   # the total, nowhere by hand
 
 
 def test_part_e2s_notes_keep_the_laws_limits(book, labels):

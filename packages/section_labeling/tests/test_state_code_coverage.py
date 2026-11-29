@@ -32,8 +32,9 @@ def test_without_the_book_the_report_is_rebuilt_from_line_counts_and_matches_the
     assert rows[0].get("no_text") is True and all(r["text"] == "" for r in rows[1:])
     header, pieces = load_pieces(CUT)
     assert len(rows) - 1 == sum(header["line_counts"].values())
-    report = coverage.report(rows, header, pieces, read_labels(NY, BOOK))
+    report = coverage.report(rows, header, pieces, read_labels(NY, BOOK), **coverage.law_counts(NY, BOOK))
     assert "problems cutting the book:** 0 ✓" in report and "unlabeled 0" in report
+    assert "- **Rules in the rulebook**" in report and "- **Read a second time**" in report     # its counts too
     assert report == (NY / "6_coverage_report/gov.ny.residential.2025.md").read_text(encoding="utf-8")
 
 
@@ -71,3 +72,31 @@ def test_a_rule_named_by_its_book_counts_for_its_section_never_for_a_table_it_qu
                                      {"R318.2": {"label": "rule"}}, [{"id": "general.r318_2_door",
                                                                      "sources": [src(1, 1)]}]) == \
         {"R318.2": ["general.r318_2_door"]}
+
+
+def test_the_report_counts_each_books_own_second_reading_and_never_says_agree_unread():
+    """Review round 1 of the counts PR: a law with one second-reading file per book (Maine's) has each book's own
+    counted (rulebook.verification_files, the validator's list); a book never read a second time (not_verified) says
+    so and never "agree"; and a piece with no second reading recorded is never counted as agreeing."""
+    maine = REPO / "regulations/jurisdictions/maine/maine_state"
+    nfpa = coverage.law_counts(maine, "gov.law.nfpa.101.2012.pdf")
+    line = coverage.counted(None, None, nfpa["verification"])[0]
+    assert line.startswith("- **Read a second time** (`text_verification.gov.law.nfpa.101.2012.yaml`): 143 pieces")
+    assert "all agree but 2" in line
+    ibc = coverage.counted(None, None, coverage.law_counts(maine, "icc.ibc.2009.pdf")["verification"])[0]
+    assert ibc.startswith("- **Not read a second time**") and "agree" not in ibc
+    some = {"document": "x.pdf", "pieces": {"1": {"numbers": ["1"], "second_reading": "agrees"},
+                                            "2": {"numbers": ["2"], "second_reading": "differs"},
+                                            "3": {"numbers": ["3"]}}}
+    said = coverage.counted(None, None, some)[0]
+    assert "all agree" not in said and "1 agree, 1 differ" in said and "1 with no second reading recorded: 3" in said
+    assert coverage.law_counts(REPO / "regulations/jurisdictions/new_york/ithaca_city", "x.pdf") == {}   # a place
+    # review round 2 (P3): a rulebook quoting two books says each book's own share, so the IBC's report (every IBC
+    # requirement a flag) never reads as holding NFPA 101's rules
+    rules = coverage.law_counts(maine, "icc.ibc.2009.pdf")
+    ibc_line = coverage.counted(rules["rulebook"], rules["rules"], None, "icc.ibc.2009.pdf")[0]
+    nfpa_line = coverage.counted(rules["rulebook"], rules["rules"], None, "gov.law.nfpa.101.2012.pdf")[0]
+    assert "; quoting icc.ibc.2009.pdf: 0 rules and " in ibc_line
+    assert "; quoting gov.law.nfpa.101.2012.pdf: 18 rules and " in nfpa_line
+    ny = coverage.law_counts(REPO / "regulations/jurisdictions/new_york/new_york_state_building", "gov.ny.building.2025.pdf")
+    assert "quoting" not in coverage.counted(ny["rulebook"], ny["rules"], None, "gov.ny.building.2025.pdf")[0]
