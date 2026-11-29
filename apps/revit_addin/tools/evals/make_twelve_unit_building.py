@@ -45,6 +45,9 @@ Three known violations are planted, each a mistake a real design could make:
   2. Stair 2's door on Level 3 is a 32 in leaf, 29 1/2 in clear (1010.1.1: 32 in clear).
   3. Stair 2 from Level 2 to Level 3 has 16 risers of 7 1/2 in (1011.5.2: at most 7 in).
 
+One mistake was not planted, found in review: Stair 2's Level 1 door swings into the 5 ft corridor, taking about 12 in
+of its required 36 in width when open 90 degrees (1005.7.1 allows 7): expected.yaml, whole_building.
+
 Plain code, no AI. Gordium's own test building: the expected results are worked by hand in expected.yaml, never
 from this file's output.
 """
@@ -423,7 +426,8 @@ def marks() -> dict:
         ("Gordium: Occupancy groups", "R-2", "BCNYS 310.3: more than two dwelling units, permanent occupants"),
         ("Gordium: Sprinkler system", "NFPA 13R", "an NFPA 13R system throughout (903.3.1.2)"),
         ("Gordium: 13R heights within limits", True,
-         "the roof is 30.5 ft above the fire lane at the street (under 45 ft) and Level 1 is at it (903.3.1.2 items 2, 3)"),
+         "the roof (442.5 ft NAVD88) is about 33 ft above Floral Ave at the street (409.2 to 409.75 ft, lot.yaml), under 45 ft; "
+         "Level 1 is about 3 ft above the street, no story below it (903.3.1.2 items 2, 3)"),
         ("Gordium: R-2 sleeping units", "All dwelling units", "apartments"),
         ("Gordium: Project work", "New building", "a new building"),
         ("Gordium: 1031 escape openings", True, "every bedroom has a casement escape window (36 x 60 in, sill 24 in)"),
@@ -450,7 +454,8 @@ def marks() -> dict:
         ("Gordium: Assembly spaces", False, "none"),
         ("Gordium: Manual fire alarm system", False,
          "not required (907.2.9.1: no unit three or more stories above discharge, 12 units)"),
-        ("Gordium: Standpipe system", "None", "not required under four stories (905.3.1)"),
+        ("Gordium: Standpipe system", "None",
+         "not required: three stories, Level 3's floor about 23 ft above the street (not over 30), no story below it (905.3.1)"),
         ("Gordium: Atrium", False, "none"),
         ("Gordium: Abuts R-1 land", False, "no R-1a or R-1b land within 30 ft (lot.yaml)"),
         ("Gordium: Primary buildings", 1, "one building on the lot"),

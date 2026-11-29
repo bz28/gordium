@@ -602,8 +602,10 @@ internal static class ModelBuild
     /// one), duplicated with the data's riser and tread limits; the stair from its base level to its top level with the
     /// data's riser count and tread depth; each straight run on its path, at the height the runs before it reach, its
     /// width the data's; a landing Revit makes between each two runs; and the railings Revit puts on it, kept (Revit's
-    /// own type), each logged. What Revit gives back (its risers, riser height, tread, each run's risers) is logged, and
-    /// a stair unlike the data is a failure, never a stair drawn differently.</summary>
+    /// own type), each logged. What Revit gives back (its risers, riser height, tread, each run's risers and width, its
+    /// landings) is logged, with every error Revit resolved while drawing it; a stair unlike the data in any of these,
+    /// or one Revit resolved an error in, is a failure, never a stair drawn differently. (Where each run lies is set
+    /// by its path and not read back.)</summary>
     private static void DrawStairs(Document doc, BuildModel model, Dictionary<string, Level> levels, Report report)
     {
         var drawn = 0;
@@ -618,14 +620,17 @@ internal static class ModelBuild
                 Step(doc, $"Gordium: the type of {s.Name}", report, [], _ => type = StairTypeFor(doc, model, s, riser, report));
                 ElementId stairsId;
                 var runIds = new List<ElementId>();
+                // what Revit said while drawing it: each error it resolved (by deleting what it names, or its own
+                // resolution) is logged, never passed over (review round 1)
+                var runFailures = new Failures(report);
+                var scopeFailures = new Failures(report);
                 using (var scope = new StairsEditScope(doc, $"Gordium: {s.Name}"))
                 {
                     stairsId = scope.Start(baseLv.Id, topLv.Id);
                     using (var t = new Transaction(doc, $"Gordium: the runs and landings of {s.Name}"))
                     {
-                        var failures = new Failures(report);
                         var options = t.GetFailureHandlingOptions();
-                        options.SetFailuresPreprocessor(failures);
+                        options.SetFailuresPreprocessor(runFailures);
                         t.SetFailureHandlingOptions(options);
                         t.Start();
                         var stair = (Stairs)doc.GetElement(stairsId);
@@ -645,10 +650,12 @@ internal static class ModelBuild
                         for (var i = 0; i + 1 < runIds.Count; i++)
                             StairsLanding.CreateAutomaticLanding(doc, runIds[i], runIds[i + 1]);
                         if (t.Commit() != TransactionStatus.Committed)
-                            throw new InvalidOperationException("its runs weren't committed: " + string.Join(" | ", failures.Errors.Select(e => e.Words)));
+                            throw new InvalidOperationException("its runs weren't committed: " + string.Join(" | ", runFailures.Errors.Select(e => e.Words)));
                     }
-                    scope.Commit(new Failures(report));
+                    scope.Commit(scopeFailures);
                 }
+                foreach (var e in runFailures.Errors.Concat(scopeFailures.Errors))
+                    report.Notes.Add($"{label}: Revit error resolved: {e.Words}");
                 var drawnStair = (Stairs)doc.GetElement(stairsId);
                 var runs = runIds.Select(doc.GetElement).OfType<StairsRun>().ToList();
                 var railings = drawnStair.GetAssociatedRailings().Select(doc.GetElement).OfType<Railing>().ToList();
@@ -662,7 +669,10 @@ internal static class ModelBuild
                 report.Notes.Add($"{label}: railings " + string.Join(", ", railings.Select(x => $"{x.UniqueId} (type {doc.GetElement(x.GetTypeId())?.UniqueId})")));
                 if (drawnStair.ActualRisersNumber != s.Risers || Math.Abs(drawnStair.ActualRiserHeight - riser) > 1e-9
                     || Math.Abs(drawnStair.ActualTreadDepth - s.TreadIn / 12) > 1e-9 || runs.Count != s.Runs.Count
-                    || runs.Zip(s.Runs).Any(x => x.First.ActualRisersNumber != x.Second.Risers))
+                    || runs.Zip(s.Runs).Any(x => x.First.ActualRisersNumber != x.Second.Risers
+                                                 || Math.Abs(x.First.ActualRunWidth - s.WidthIn / 12) > 1e-9)
+                    || drawnStair.GetStairsLandings().Count != s.Runs.Count - 1
+                    || runFailures.Errors.Count + scopeFailures.Errors.Count > 0)
                     report.Failed.Add($"{label}: came out unlike the data: {words}");
                 else
                     drawn++;

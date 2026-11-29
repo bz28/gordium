@@ -32,10 +32,12 @@ hand_work:
     Level 3: {apart: 36.8750, ratio: 0.39124}   # (41.75 - 1.2292) - 3.6458 = 40.5208 - 3.6458
     # Level 1: three exits (the west and east entrances at the corridor's ends, and Stair 1's door into its
     # enclosure, which has its own door outside); the entrances are 73 ft apart (x -0.25 to 72.75), 0.775 of the
-    # diagonal: 1007.1.2 asks two of three to be a third of it apart, which they are
+    # diagonal: two exits are required (the story holds under 500), so 1007.1.1 asks two of them to be a third of it
+    # apart, which these are
     Level 1: {apart: 73.0, ratio: 0.7745}
   # 1020.5: Levels 2 and 3, the corridor runs on past Stair 2's door to its east end (x 72.5): 72.5 - 41.75 = 30.75
-  # from the door's middle, 29.35 from its clear opening's far edge (72.5 - 43.1458; Level 3: 29.52). Over 20 ft
+  # from the door's middle (the figure Gordium measures, and the one used here), 29.35 from its clear opening's far
+  # edge (72.5 - 43.1458; Level 3: 29.52). Over 20 ft
   # however measured: 50 ft is allowed only with an NFPA 13 system (exception 2: 903.3.1.1), not 13R; the corridor is
   # 5 ft wide, so exception 3 (under 2.5 x 5 = 12.5 ft) doesn't apply. The west end: Stair 1's door is 2.25 ft from
   # the corridor's west end (x 0). Level 1 has an entrance at each end: no dead end there
@@ -47,9 +49,12 @@ hand_work:
   # (2.25, 31.75) about 20: about 55 ft
   travel_at_most: 60
   # Table 1006.2.1, R-2 with a sprinkler system: one exit access doorway from a space of 20 or fewer occupants whose
-  # common path is at most 125 ft. Each unit holds 5 (Table 1004.5, residential 200 sq ft gross: about 940 sq ft) and
-  # its farthest point is about 35 ft from the corridor
-  common_path_at_most: 40
+  # common path is at most 125 ft. Each unit holds 5 (Table 1004.5, residential 200 sq ft gross: about 940 sq ft).
+  # The longest common path is from units x02 and x03, whose entries open into the dead end east of Stair 2's door,
+  # so two ways out first appear at that door: x03's bedroom corner (72.5, 58) to its door (60.25, 52) about 13.6,
+  # to the entry (50, 31.75) about 22.7, along the corridor to Stair 2's door (41.75) about 8: about 44 ft (x02's
+  # bedroom 1 about 45). Units x01 and x04 reach the corridor west of it, two ways out there: about 35 ft
+  common_path_at_most: 50
   # Each story holds about 22 (4,336.5 sq ft / 200): every door serves under 50, so 1010.1.2.1 doesn't ask any to
   # swing with egress travel (and every door to a stair or outside does anyway)
   story_occupant_load: 22
@@ -62,8 +67,8 @@ hand_work:
   headroom_at_least: 96
 
 # ---- each rule's answer -------------------------------------------------------------------------------------------
-# `truth`: every part's answer, unless named in `except` (a part named by a word in its row's name: a door's Mark, a
-# room's number, a story's level; or by its id). `gordium`: the Revit answer's rows for the rule, counted by outcome.
+# `truth`: every part's answer, unless named in `except` (a part named by its id, or by how its row's name ends: a
+# door's Mark "(D47)", a room's number "(S1-1)"). `gordium`: the Revit answer's rows for the rule, counted by outcome.
 results:
   general.bc_table_1006_3_4_1__r2_dwelling_units:
     truth: complies                  # two exits on every story (three on Level 1): no single-exit story to limit
@@ -79,11 +84,13 @@ results:
     why: *routes
   general.bc_1020_5_dead_end_other_groups:
     truth: complies
-    except: {"(C-2)": does_not_comply, "(C-3)": does_not_comply}     # PLANTED: about 30 ft past Stair 2's door
+    except:                          # PLANTED: 30.75 ft past Stair 2's door (each corridor's east dead end; its west one, 2.25 ft, complies)
+      7c40392f-02f3-40e2-b590-04a828ceea02-0005bb46: does_not_comply   # CORRIDOR (C-2)
+      7c40392f-02f3-40e2-b590-04a828ceea02-0005bb6f: does_not_comply   # CORRIDOR (C-3)
     gordium: {needs_review: 3}
     why: *routes
   general.bc_table_1006_2_1_r2:
-    truth: complies                  # every space: 5 or fewer occupants, its common path about 35 ft or less
+    truth: complies                  # every space: 5 or fewer occupants, its common path about 45 ft or less
     gordium: {needs_review: 57}
     why: *routes
   general.bc_table_1020_2_r:
@@ -125,7 +132,7 @@ results:
     gordium: {needs_review: 8}
     why: "a stair drawn with a landing (every U stair) has its sides and overhead left out: its runs and landing can't be told apart (finding 2)"
   general.bc_1011_3_stair_headroom:
-    truth: complies                  # 9 ft or more
+    truth: complies                  # 8.4 ft or more (the floor's edge over each first flight's first riser)
     gordium: {needs_review: 8}
     why: "as stair width (finding 2)"
   general.bc_1031_2_escape_opening_where_required:
@@ -134,12 +141,30 @@ results:
     why: "the escape openings aren't read, and whether each story has one exit needs the routes (finding 1)"
   general.bc_1023_2_exit_enclosure_walls_rating:
     truth: not_applicable            # a room that is no exit enclosure and holds no stair
-    except: {"(S1-": complies, "(S2-": complies}                      # the enclosures: every wall typed 1 hr, under four stories
+    except:                          # the enclosures: every wall typed 1 hr, under four stories
+      "(S1-1)": complies
+      "(S1-2)": complies
+      "(S1-3)": complies
+      "(S2-1)": complies
+      "(S2-2)": complies
+      "(S2-3)": complies
     gordium: {needs_review: 57}
     why: "the rule reads 2 hr and leaves a 1 hr enclosure to a person (the stories it connects aren't read); for the other rooms, whether a room holds a stair needs every flight's nosings (finding 3)"
   general.bc_903_2_8_group_r_sprinklers:
     truth: complies
     gordium: {pass: 3}
+
+# ---- whole-building flags (one answer for the building, no rows) -----------------------------------------------
+whole_building:
+  general.bc_1005_7_1_door_encroachment:
+    # NOT PLANTED, found in review: Stair 2's Level 1 door (D06, a 36 in leaf) swings into the 5 ft corridor (Stair 2
+    # discharges there). Open 90 degrees it leaves about 24 in of the corridor, whose required width is 36 in (Table
+    # 1020.3, under 50 occupants): it takes about 12 in, and 1005.7.1 allows 7 ("Doors, when fully opened, shall not
+    # reduce the required width by more than 7 inches"; exception 2 is for doors within a dwelling unit). It would
+    # comply only opening 180 degrees flat to the wall, which the model doesn't show. (The stair doors swinging onto
+    # their 56 in landings depend on the hinge side, which the data leaves to Revit: not worked out here.)
+    truth: does_not_comply
+    gordium: needs_review            # a person's check: Gordium doesn't measure a door's encroachment yet
 
 # ---- once the stair rooms are read ------------------------------------------------------------------------------
 # What Gordium answers from the same request with the six stair rooms' floors given (each enclosure's outline at its

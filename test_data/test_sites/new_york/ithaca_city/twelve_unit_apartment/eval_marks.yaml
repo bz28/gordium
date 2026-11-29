@@ -1048,7 +1048,8 @@ project_information:
   why: an NFPA 13R system throughout (903.3.1.2)
 - mark: 'Gordium: 13R heights within limits'
   value: true
-  why: the roof is 30.5 ft above the fire lane at the street (under 45 ft) and Level 1 is at it (903.3.1.2 items 2, 3)
+  why: the roof (442.5 ft NAVD88) is about 33 ft above Floral Ave at the street (409.2 to 409.75 ft, lot.yaml), under 45 ft;
+    Level 1 is about 3 ft above the street, no story below it (903.3.1.2 items 2, 3)
 - mark: 'Gordium: R-2 sleeping units'
   value: All dwelling units
   why: apartments
@@ -1126,7 +1127,7 @@ project_information:
   why: 'not required (907.2.9.1: no unit three or more stories above discharge, 12 units)'
 - mark: 'Gordium: Standpipe system'
   value: None
-  why: not required under four stories (905.3.1)
+  why: 'not required: three stories, Level 3''s floor about 23 ft above the street (not over 30), no story below it (905.3.1)'
 - mark: 'Gordium: Atrium'
   value: false
   why: none

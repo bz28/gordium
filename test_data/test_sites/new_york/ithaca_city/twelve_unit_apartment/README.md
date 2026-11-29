@@ -16,7 +16,7 @@ lot is real (tax parcel 500700-99.-1-9), the building is ours. Built, marked and
 
 `apps/revit_addin/tools/tests/test_twelve_unit_building.py` checks the plan draws what it says (every opening in its
 wall, every bit of floor in one room, the stairs in their enclosures). `test_twelve_unit_eval.py` checks the answer
-against `expected.yaml`: never a false pass, each rule as recorded, and the planted mistakes caught once the stair
+against `expected.yaml`: no false pass among its hand-worked rules, each rule as recorded, and the planted mistakes caught once the stair
 rooms are read.
 
 To build it again (Revit closed, `revit.lock` taken): the Building Code eval's steps in
@@ -36,6 +36,9 @@ sill. Lot: 25,152 sq ft in R-3a (12 units need 12,750), coverage 17%, every yard
 (1020.5: 20 ft; 50 ft only with NFPA 13, not 13R); (2) Stair 2's Level 3 door is a 32 in leaf, 29.5 in clear
 (1010.1.1: 32 in); (3) Stair 2 from Level 2 to Level 3 has 7.5 in risers (1011.5.2: 7 in). No door swings the wrong
 way for the code: every door here serves fewer than 50 people, so 1010.1.2.1 doesn't ask any to swing with egress.
+**One mistake we didn't plant**, found in review: Stair 2's Level 1 door swings into the 5 ft corridor and, open 90
+degrees, takes about 12 in of the corridor's required 36 in (1005.7.1 allows 7). Gordium leaves 1005.7.1 to a person
+(it doesn't measure a door's encroachment yet), so it says needs review: `expected.yaml`, `whole_building`.
 
 **Marks set** (as a careful architect would): each room's Sleeping room, Use, Can be locked, Pass through, Function
 (Residential on bedrooms and living rooms) and Unit; each corridor's Corridor rating minutes (60); each door type's
@@ -63,7 +66,9 @@ for profit (zoning facts an architect knows), it asked 9.
 
 The Building Code governs (Group R-2); 903.2.8 (sprinklers) complies; corridor ratings (Table 1020.2) comply from the
 typed 1 hr; 59 door widths and all 60 door heights comply from the stamped clear openings; each stair's second flight
-reads its risers (6 2/3 in) and treads (11 in) and complies. **No false pass.**
+reads its risers (6 2/3 in) and treads (11 in) and complies. **No false pass** among the 18 measured egress rules and
+the 1005.7.1 flag worked by hand in `expected.yaml` (the answer's other rows weren't worked by hand; the reviewers'
+spot checks of its other passes, panic hardware and the zoning rows, found them right).
 
 ## What it failed to read (each with what would have told it)
 
@@ -87,8 +92,9 @@ reads its risers (6 2/3 in) and treads (11 in) and complies. **No false pass.**
    ("Toposolid is over it, in a category Gordium doesn't read"), though the ground is below every floor.
 5. **Fixed in this PR:** Gordium's own spot-grade markers (Generic Models) stopped every stair being read; and the
    trial's marks request couldn't write a whole-number mark (Corridor rating minutes, Leaves).
-6. **Asks a stated fact again:** the lot-area row asks for the dwelling units and whether it is a conversion,
-   both stated on Project Information (it lacks only the rooms let for profit).
+6. **Asked a stated fact again** (the second check, before Rooms let for profit was set): the lot-area row asked
+   for the dwelling units and whether it is a conversion, both stated, beside the rooms let for profit it lacked. With
+   all three set (the committed request) it asks nothing more.
 7. **A door's occupant load isn't measured**, so 1010.1.2.1 needs review on all 60 doors although none serves 50.
 8. **1023.2** reads 2 hr and leaves a 1 hr enclosure (all a building under four stories needs) to a person; and while
    any flight's nosings are unread it reviews every room of the building (57 rows) as possibly holding a stair.
@@ -97,5 +103,5 @@ reads its risers (6 2/3 in) and treads (11 in) and complies. **No false pass.**
    exist (the cause is finding 1); zoning's height and stories rows say the building "isn't a closed solid" for the
    walls' types.
 
-No answer was wrong in the sense of a false pass or a false failure; every difference from the truth is Gordium being
-more cautious, for the reasons above.
+Among the rules worked by hand, no answer was wrong in the sense of a false pass or a false failure; every difference
+from the truth is Gordium being more cautious, for the reasons above.

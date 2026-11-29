@@ -68,11 +68,27 @@ def stair_rooms_read():
     return _answer(_with_stair_rooms_read(REQUEST))
 
 
+def _named(key: str, row: dict) -> bool:
+    """A row named by an expected.yaml key: its id exactly, or its name ending in the key ("(D47)", "(S1-1)"), so
+    "(C-2)" names "CORRIDOR (C-2)" and never "CORRIDOR (C-2) (dead end 2)"."""
+    return key == row["id"] or row["name"].endswith(key)
+
+
 def _truth(rule: dict, row: dict) -> str:
     for key, verdict in (rule.get("except") or {}).items():
-        if key == row["id"] or key in row["name"]:
+        if _named(key, row):
             return verdict
     return rule["truth"]
+
+
+def _kinder(answer: dict) -> list:
+    """Each measured row kinder than its hand-worked truth: complies or not applicable where the truth is neither."""
+    out = []
+    for rule, e in EXPECTED["results"].items():
+        for r in answer["egress"]["rows"]:
+            if r["rule"] == rule and KINDNESS[WORDS[r["outcome"]]] == 2 and KINDNESS[_truth(e, r)] < 2:
+                out.append((rule, r["name"], r["outcome"], _truth(e, r)))
+    return out
 
 
 def test_the_building_code_governs_it(result):
@@ -81,13 +97,33 @@ def test_the_building_code_governs_it(result):
 
 
 @pytest.mark.parametrize("rule", sorted(EXPECTED["results"]))
-def test_no_row_is_kinder_than_the_hand_worked_truth(result, rule):
-    rows = [r for r in result["egress"]["rows"] if r["rule"] == rule]
-    assert rows, f"{rule} gave no row"
-    # a false pass: complies or not applicable where the truth is neither (needs review where it fails is cautious)
-    kinder = [(r["name"], r["outcome"], _truth(EXPECTED["results"][rule], r)) for r in rows
-              if KINDNESS[WORDS[r["outcome"]]] == 2 and KINDNESS[_truth(EXPECTED["results"][rule], r)] < 2]
-    assert not kinder, f"false pass: {kinder}"
+def test_every_rule_worked_by_hand_gives_rows(result, rule):
+    assert any(r["rule"] == rule for r in result["egress"]["rows"]), f"{rule} gave no row"
+
+
+def test_no_row_is_kinder_than_the_hand_worked_truth(result, stair_rooms_read):
+    # a false pass: complies or not applicable where the truth is neither (needs review where it fails is cautious);
+    # today's answer, and the answer once the stair rooms are read (where most rows are decided)
+    assert not _kinder(result), f"false pass: {_kinder(result)}"
+    assert not _kinder(stair_rooms_read), f"false pass once the stair rooms are read: {_kinder(stair_rooms_read)}"
+
+
+def test_each_corridors_west_dead_end_is_its_own_row_and_complies(stair_rooms_read):
+    # review round 1: "(C-2)" must not name "CORRIDOR (C-2) (dead end 2)", the 2.25 ft west end, which complies
+    rule = EXPECTED["results"]["general.bc_1020_5_dead_end_other_groups"]
+    west = [r for r in stair_rooms_read["egress"]["rows"]
+            if r["rule"] == "general.bc_1020_5_dead_end_other_groups" and r["name"].endswith("(dead end 2)")]
+    assert len(west) == 2
+    for r in west:
+        assert _truth(rule, r) == "complies" and r["outcome"] == "pass"
+        assert r["values"]["corridor_dead_end_length"] == pytest.approx(EXPECTED["hand_work"]["dead_end_west"])
+
+
+def test_the_whole_building_flags_are_never_kinder_than_the_truth(result):
+    for rule, e in EXPECTED["whole_building"].items():
+        got = WORDS[result["egress"]["results"][rule]]
+        assert got == WORDS[e["gordium"]]
+        assert not (KINDNESS[got] == 2 and KINDNESS[e["truth"]] < 2), rule
 
 
 @pytest.mark.parametrize("rule", sorted(EXPECTED["results"]))
@@ -106,15 +142,14 @@ def test_every_except_names_a_row(result):
 def test_once_the_stair_rooms_are_read_the_planted_mistakes_fail_with_the_hand_worked_figures(stair_rooms_read):
     rows = stair_rooms_read["egress"]["rows"]
     for f in EXPECTED["if_stair_rooms_read"]["fails"]:
-        got = [r for r in rows if r["rule"] == f["rule"] and (f["part"] == r["id"] or r["name"].endswith(f["part"]) or f["part"] in r["name"])
-               and r["outcome"] == "fail"]
+        got = [r for r in rows if r["rule"] == f["rule"] and _named(f["part"], r) and r["outcome"] == "fail"]
         assert got, f
         for k, v in f["figure"].items():
             assert any(r["values"].get(k) == pytest.approx(v, abs=1e-6) for r in got), (f, [r["values"] for r in got])
     # nothing else fails: every other failing row would be a mistake not planted
     planted = {(f["rule"], f["part"]) for f in EXPECTED["if_stair_rooms_read"]["fails"]}
     others = [(r["rule"], r["name"]) for r in rows if r["outcome"] == "fail"
-              and not any(rule == r["rule"] and (part == r["id"] or part in r["name"]) for rule, part in planted)]
+              and not any(rule == r["rule"] and _named(part, r) for rule, part in planted)]
     assert not others, others
     stories = {p["name"]: p for p in stair_rooms_read["egress"]["interior"]["parts"]["story"]}
     for level, want in EXPECTED["if_stair_rooms_read"]["figures"].items():
@@ -122,6 +157,11 @@ def test_once_the_stair_rooms_are_read_the_planted_mistakes_fail_with_the_hand_w
         assert m["exit_remoteness_ratio"] == pytest.approx(want["exit_remoteness_ratio"], abs=5e-5)
         assert m["egress_travel_distance"] <= want["egress_travel_distance_at_most"]
         assert m["story_exit_count"] == 2
+    # each space's common path, as hand-worked: at most 50 ft (x02's and x03's run on to Stair 2's door, about 44)
+    paths = [r["values"]["space_common_path"] for r in rows if r["rule"] == "general.bc_table_1006_2_1_r2"
+             and r["values"].get("space_common_path") is not None]
+    assert paths and max(paths) <= EXPECTED["hand_work"]["common_path_at_most"]
+    assert max(paths) == pytest.approx(44, abs=1.5)
 
 
 def test_the_hand_work_is_its_own_arithmetic():

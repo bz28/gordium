@@ -102,7 +102,7 @@ def _named(given, target: dict, where: str, required: bool = False) -> list[dict
         raise BadMarks(f"{where}: `marks` must name one or more Gordium marks, each with its value")
     out = []
     for name, value in given.items():
-        if not isinstance(name, str) or not name.startswith("Gordium: ") or isinstance(value, float)                 or not isinstance(value, (bool, str, int)):
+        if not (isinstance(name, str) and name.startswith("Gordium: "))                 or isinstance(value, float) or not isinstance(value, (bool, str, int)):
             raise BadMarks(f"{where}: {name!r}: {value!r} isn't a Gordium mark's name with true, false, a whole number or text")
         out.append({**target, "mark": name, "value": value})
     return out
