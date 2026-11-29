@@ -1275,7 +1275,7 @@ labels:
   202:decorative_materials:
     label: reference
     topic: definitions
-    reason: 'Defines DECORATIVE MATERIALS, a term 801.1, 802.3 and 806.1 print in italics: a definition, no requirement.'
+    reason: 'Defines DECORATIVE MATERIALS, a term 801.1, 802.3 and 806.1 to 806.4 print in italics: a definition, no requirement.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 40
@@ -2066,6 +2066,23 @@ labels:
         or continuity head- of-wall system limits the spread of fire through the penetration or void.'
     piece_sha256: f3146bfc444579c6fc6edaeaffc058f0d90dbcd3f95e01badeb3158792392334
     notes: Drafted by hand in a Claude Code session (2026-11-26); no recorded labeling run. Chapter 7 part d.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:fabric_partition:
+    label: reference
+    topic: definitions
+    reason: 'Defines FABRIC PARTITION, a term 806.2 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 44
+      lines:
+      - 21
+      - 22
+      quote: '[BF] FABRIC PARTITION. A partition consisting of a finished surface made of fabric, without a continuous rigid
+        backing, that is directly attached to a framing system in which the vertical framing members are spaced greater than
+        4 feet (1219 mm) on center.'
+    piece_sha256: 207eac5b07c0aadc85e21c4dde9217120b7cd2f74185175c7187750891e865e2
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   202:fabrication_area:
@@ -13676,8 +13693,8 @@ labels:
   '802.3':
     label: reference
     topic: means_of_egress
-    reason: 'A pointer: Section 806 restricts decorative materials and trim; its egress parts (806.1, 806.6 to 806.8) are brought
-      in and labeled one by one, 806.2 to 806.5 (decorative materials) are not.'
+    reason: 'A pointer: Section 806 restricts decorative materials and trim; it is brought in whole, each part labeled on its
+      own.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 262
@@ -14414,6 +14431,105 @@ labels:
         3. Furnishings or other objects shall not be placed to obstruct exits, access thereto, egress therefrom or visibility
         thereof. 4. The permissible amount of decorative vegetation and noncombustible decorative materials shall not be limited.'
     piece_sha256: d2cf58f6466325cb01faf7da4b60ce8c6552cca6889caeaa7ad231adbe4a51dc
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '806':
+    label: not_for_checking
+    topic: means_of_egress
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 266
+      lines:
+      - 13
+      - 13
+      quote: SECTION 806—DECORATIVE MATERIALS AND TRIM
+    piece_sha256: 31a91a8af13756e5d0b32910325ddfbac319b713e7ebf3a1ed709cad17583e8c
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '806.2':
+    label: flag
+    topic: means_of_egress
+    reason: 'Combustible decorative materials at most 10 percent of a wall or ceiling in the groups it names, and walls, partitions,
+      paneling and wall and crash pads counted as interior finish under 803: a person''s check (general.bc_806_2_combustible_decorative_materials).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 266
+      lines:
+      - 20
+      - 38
+      quote: '[F] 806.2 Combustible decorative materials. In Groups A, B, E, I, M and R-1 and in dormitories in Group R-2, curtains,
+        draperies, fabric hangings and similar combustible decorative materials suspended from walls or ceilings shall comply
+        with Section 806.4 and shall not exceed 10 percent of the specific wall or ceiling area to which such materials are
+        attached. Fixed or movable walls and partitions, paneling, wall pads and crash pads applied structurally or for decoration,
+        acoustical correction, surface insulation or other purposes shall be considered to be interior finish, shall comply
+        with Section 803 and shall not be considered to be decorative materials or furnishings. Exceptions: 1. In auditoriums
+        in Group A, the permissible amount of curtains, draperies, fabric hangings and similar combustible deco- rative materials
+        suspended from walls or ceilings shall not exceed 75 percent of the aggregate wall area where the building is equipped
+        throughout with an approved automatic sprinkler system in accordance with Section 903.3.1.1, and where the material
+        is installed in accordance with Section 803.15 of this code. 2. In Group R-2 dormitories, within sleeping units and
+        dwelling units, the permissible amount of curtains, draperies, fabric hangings and similar decorative materials suspended
+        from walls or ceiling shall not exceed 50 percent of the aggregate wall areas where the building is equipped throughout
+        with an approved automatic sprinkler system installed in accor- dance with Section 903.3.1. 3. In Group B and M occupancies,
+        the amount of combustible fabric partitions suspended from the ceiling and not supported by the floor shall comply with
+        Section 806.4 and shall not be limited. 4. The 10-percent limit shall not apply to curtains, draperies, fabric hangings
+        and similar combustible decorative materials used as window coverings.'
+    piece_sha256: 7913f9b2047db2d0eec120c9f6abbdad3a7a6d90d37f3de9f9e1a7b74b4a8a1d
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '806.3':
+    label: flag
+    topic: means_of_egress
+    reason: 'Decorative materials not meeting 806.4 meet the Fire Code''s 807.5.1 to 807.5.6: a person''s check (general.bc_806_3_occupancy_based_decorative_limits).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 266
+      lines:
+      - 39
+      - 41
+      quote: '[F] 806.3 Occupancy-based requirements. Occupancy-based requirements for combustible decorative materials, other
+        than deco- rative vegetation, not complying with Section 806.4 shall comply with Sections 807.5.1 through 807.5.6 of
+        the Fire Code of New York State.'
+    piece_sha256: 5ebf132449e5e625760cd0bd965504cdbe1e0f60e2484b8584e6670f9e79a3bf
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '806.4':
+    label: flag
+    topic: means_of_egress
+    reason: 'Curtains and hangings tested to NFPA 701 or NFPA 289: a person''s check (general.bc_806_4_decorative_material_tests).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 266
+      lines:
+      - 42
+      - 46
+      quote: '[F] 806.4 Acceptance criteria and reports. Where required to exhibit improved fire performance, curtains, draperies,
+        fabric hang- ings and similar combustible decorative materials suspended from walls or ceilings shall be tested by an
+        approved agency and meet the flame propagation performance criteria of Test 1 or 2, as appropriate, of NFPA 701, or
+        exhibit a maximum heat release rate of 100 kW when tested in accordance with NFPA 289, using the 20 kW ignition source.
+        Reports of test results shall be prepared in accordance with the test method used and furnished to the building official
+        on request.'
+    piece_sha256: 1a49e3c36e7c5db9224366c34d4780eb58b2e2d2ebf49bae3b884c49887f6da6
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '806.5':
+    label: flag
+    topic: means_of_egress
+    reason: 'No pyroxylin-based materials in Group A: a person''s check narrowed to Group A (general.bc_806_5_pyroxylin_plastic).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 266
+      lines:
+      - 47
+      - 48
+      quote: '[F] 806.5 Pyroxylin plastic. Imitation leather or other material consisting of or coated with a pyroxylin or similarly
+        hazardous base shall not be used in Group A occupancies.'
+    piece_sha256: c5e5a1f9dd71f0d070a8e0ad626ffa2e2a059d2a7bfd70da5d05e99e5147b7c6
     notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
     drafted_by: claude_code/claude-opus-5-5
     status: draft

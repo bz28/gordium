@@ -1852,12 +1852,32 @@ pieces:
     - general.bc_804_4_2_class_ii_floors
   '806.1':
     label: flag
-    heading: General
+    heading: Decorative materials and trim › General
     rules:
     - general.bc_806_1_furnishings_and_decorations
+  '806.2':
+    label: flag
+    heading: Decorative materials and trim › Combustible decorative materials
+    rules:
+    - general.bc_806_2_combustible_decorative_materials
+  '806.3':
+    label: flag
+    heading: Decorative materials and trim › Occupancy-based requirements
+    rules:
+    - general.bc_806_3_occupancy_based_decorative_limits
+  '806.4':
+    label: flag
+    heading: Decorative materials and trim › Acceptance criteria and reports
+    rules:
+    - general.bc_806_4_decorative_material_tests
+  '806.5':
+    label: flag
+    heading: Decorative materials and trim › Pyroxylin plastic
+    rules:
+    - general.bc_806_5_pyroxylin_plastic
   '806.6':
     label: flag
-    heading: Interior trim
+    heading: Decorative materials and trim › Interior trim
     rules:
     - general.bc_806_6_interior_trim
   806.6.1:
@@ -1867,12 +1887,12 @@ pieces:
     - general.bc_806_6_1_foam_plastic_trim
   '806.7':
     label: flag
-    heading: Interior floor-wall base
+    heading: Decorative materials and trim › Interior floor-wall base
     rules:
     - general.bc_806_7_floor_wall_base
   '806.8':
     label: flag
-    heading: Combustible lockers
+    heading: Decorative materials and trim › Combustible lockers
     rules:
     - general.bc_806_8_combustible_lockers
   903.1.1:

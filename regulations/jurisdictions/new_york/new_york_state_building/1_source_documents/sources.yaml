@@ -220,13 +220,14 @@ documents:
       # enclosures and corridors): 801 (scope, p.262), 802.1, 802.2, 802.3, 802.5 and 802.7 (general: Sections 803, 804
       # and 806 limit finishes; combustible finish permitted; foam plastics), Section 803 whole with Table 803.13 (wall
       # and ceiling finish: classes, tests, exemptions, the table, stability, application to rated elements,
-      # pp.262-265), Section 804 whole (interior floor finish, p.265, with SECTION 805 after), and of Section 806 its
-      # 806.1 (furnishings never obstruct exits), 806.6 whole (interior trim), 806.7 (floor-wall base, the Class I or II
-      # of 804.4.2) and 806.8 (combustible lockers are interior finish), pp.266-267, with SECTION 807 after. Not brought
-      # in: 802.4 (flood-damage-resistant finishes) and 802.6 (show windows in exterior walls), 805 (combustible
-      # materials in Type I and II floors: construction type), 806.2 to 806.5 (decorative materials, curtains,
-      # pyroxylin: furnishings, not the finish of the way out), 807 (insulation, to Section 720) and 808 (acoustical
-      # ceiling systems' suspension; 808.1.1 sends their finish to Section 803, brought in).
+      # pp.262-265), Section 804 whole (interior floor finish, p.265, with SECTION 805 after), and Section 806 whole
+      # (decorative materials and trim: furnishings never obstruct exits, decorative materials' share of a wall or
+      # ceiling and their tests, walls, partitions, paneling and wall and crash pads counted as interior finish (806.2,
+      # review round 2), the Fire Code's occupancy limits, pyroxylin, interior trim, floor-wall base, lockers),
+      # pp.266-267, with SECTION 807 after. Not brought in: 802.4 (flood-damage-resistant finishes) and 802.6 (show
+      # windows in exterior walls), 805 (combustible materials in Type I and II floors: construction type), 807
+      # (insulation, to Section 720) and 808 (acoustical ceiling systems' suspension; 808.1.1 sends their finish to
+      # Section 803, brought in).
       pages: 32-68, 79, 84, 86-88, 90-93, 95-96, 98-103, 105-111, 122-123, 127-129, 133, 147, 160-161, 163-168, 171-182, 184-191,
              262-267, 269-275, 279-280, 284-290, 293-294, 296, 301-303, 305, 310-329, 331-337, 340-362
       sections: ['308.5', '402.1', '402.8', '403.1', '403.2.2', '403.5', '403.6', '404.1', '404.9', '404.10', '404.11',
@@ -240,7 +241,7 @@ documents:
                  Table 716.1(3), '716.2.1', '716.2.2', '716.2.3', '716.2.4', '716.2.5.1', '716.2.5.2', '716.2.5.3',
                  '716.2.6.1', '716.2.6.2', '716.2.6.4', '716.2.6.5', '716.2.6.6', '716.2.6.7', '716.2.7', '716.2.8', '716.2.9', '716.2.10',
                  '716.3.1', '716.3.2.1.2', '716.3.2.1.3', '716.3.3', '716.3.4', '716.3.5', '716.3.6', '716.4', '801', '802.1', '802.2', '802.3', '802.5', '802.7', '803', Table 803.13,
-                 '804', '806.1', '806.6', '806.7', '806.8', '708.1', '708.3', '708.4', '708.5',
+                 '804', '806', '708.1', '708.3', '708.4', '708.5',
                  '708.6', '708.7', '708.8', '708.9', '709.1', '709.3', '709.4', '709.5', '709.6', '709.7', '709.8',
                  '710.1', '710.3', '710.4', '710.5', '710.6', '710.7', '710.8', '711.2.2', '711.2.3', '711.2.4.4',
                  '711.2.4.6', '711.3.2', '712.1.1', '712.1.9', '712.1.12', '714.1', '714.2', '714.3', '714.4', '714.5',

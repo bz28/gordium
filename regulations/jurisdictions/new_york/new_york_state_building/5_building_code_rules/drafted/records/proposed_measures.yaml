@@ -499,6 +499,7 @@ occupancy_group:
   - general.bc_716_2_2_3_exit_enclosure_door_temperature_rise
   - general.bc_804_4_2_class_i_floors
   - general.bc_804_4_2_class_ii_floors
+  - general.bc_806_5_pyroxylin_plastic
   - general.bc_903_2_10_parking_garages
   - general.bc_903_2_11_1_1_opening_dimensions
   - general.bc_903_2_11_1_2_openings_on_one_side

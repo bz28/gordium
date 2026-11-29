@@ -771,11 +771,12 @@ results:
   general.bc_714_5_2_floor_membrane_penetrations: needs_review
   general.bc_714_5_3_floor_dissimilar_materials: needs_review
   general.bc_714_5_4_smoke_barrier_penetrations: needs_review
-  # Chapter 8 (2026-11-29, docs/decisions/2026-11-29_ny_building_chapter_8.md, 63 flags): interior finishes. No wall,
+  # Chapter 8 (2026-11-29, docs/decisions/2026-11-29_ny_building_chapter_8.md, 67 flags): interior finishes. No wall,
   # ceiling or floor finish, trim, locker or furnishing is in the model, so every flag shown is a person's check: the
   # building is stated Group R-2 with no sprinkler system, so of Table 803.13 only the Group R-2 row's nonsprinklered
   # columns show (p.264 line 23: B, B, C), and of 804.4.2 the Class II line (Group R-2 is named there, p.265 line 48);
-  # every other row, the sprinklered columns, Group U's row and the Class I line (Groups I-1 to I-3) don't apply
+  # every other row, the sprinklered columns, Group U's row, the Class I line (Groups I-1 to I-3) and 806.5's
+  # pyroxylin (Group A) don't apply
   general.bc_802_7_foam_plastics: needs_review
   general.bc_803_1_finish_classification: needs_review
   general.bc_803_1_1_nfpa_286: needs_review
@@ -835,6 +836,10 @@ results:
   general.bc_804_4_2_class_i_floors: not_applicable
   general.bc_804_4_2_class_ii_floors: needs_review
   general.bc_806_1_furnishings_and_decorations: needs_review
+  general.bc_806_2_combustible_decorative_materials: needs_review
+  general.bc_806_3_occupancy_based_decorative_limits: needs_review
+  general.bc_806_4_decorative_material_tests: needs_review
+  general.bc_806_5_pyroxylin_plastic: not_applicable
   general.bc_806_6_interior_trim: needs_review
   general.bc_806_6_1_foam_plastic_trim: needs_review
   general.bc_806_7_floor_wall_base: needs_review

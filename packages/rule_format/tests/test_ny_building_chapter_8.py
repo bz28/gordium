@@ -22,7 +22,7 @@ PLAN = REPO / "docs/decisions/2026-11-29_ny_building_chapter_8.md"
 CHAPTER_8 = re.compile(r"(Table )?80\d(\.\d+)*$")                    # 803.15.1.1, Table 803.13
 # the definitions Chapter 8 brought in by the italics of its pieces (sources.yaml names none by hand)
 DEFINITIONS = {"202:backing", "202:decorative_materials", "202:expanded_vinyl_wall_covering", "202:flame_spread",
-               "202:flame_spread_index", "202:interior_floor_wall_base", "202:site_fabricated_stretch_system",
+               "202:flame_spread_index", "202:fabric_partition", "202:interior_floor_wall_base", "202:site_fabricated_stretch_system",
                "202:smoke_developed_index", "202:veneer"}
 # The only facts a Chapter 8 flag may be narrowed by, each one the architect states
 NARROWED_BY = {"occupancy_group", "sprinklered_903_3_1_1", "sprinklered_903_3_1_2"}
@@ -114,7 +114,7 @@ def _shown(rule: dict) -> str:
 def test_every_chapter_8_piece_brought_in_is_labeled_and_every_flag_has_its_own(pieces, labels, book):
     """Each piece is labeled, and each one labeled a flag has a flag whose id names it (the coverage report's own
     rule), so no requirement of these sections is left without a line in the check."""
-    assert len(pieces) == 49 and set(labels) == set(pieces)
+    assert len(pieces) == 54 and set(labels) == set(pieces)
     for pid, v in labels.items():
         if v["label"] in ("flag", "rule"):
             assert _flags(book, pid), pid
@@ -190,7 +190,7 @@ def test_every_section_a_chapter_8_note_names_is_brought_in_or_in_the_readmes_li
 def test_every_chapter_8_flag_is_a_persons_check(labels, book, ctx):
     """No finish's class is in the model: each flag needs review for a building that states nothing, never passes, and
     is narrowed only by the stated group and sprinkler system (NARROWED_BY); those narrowed are Table 803.13's rows and
-    804.4.2's two lines, every other flag shown for every building."""
+    804.4.2's two lines and 806.5's Group A pyroxylin, every other flag shown for every building."""
     from rule_format import formula
     allowed = ctx.allowed()
     narrowed = set()
@@ -209,7 +209,7 @@ def test_every_chapter_8_flag_is_a_persons_check(labels, book, ctx):
                     assert outcome(r, given, allowed) == "needs_review", (r["id"], given)
     want = {f"general.bc_table_803_13__{row}_{col}" for row in CHART for col in ("sprinklered", "nonsprinklered")}
     want |= {"general.bc_table_803_13__u_no_restrictions", "general.bc_804_4_2_class_i_floors",
-             "general.bc_804_4_2_class_ii_floors"}
+             "general.bc_804_4_2_class_ii_floors", "general.bc_806_5_pyroxylin_plastic"}
     assert narrowed == want
 
 
@@ -280,11 +280,13 @@ def test_table_803_13s_flags_state_the_pages_classes_and_quote_their_rows_and_no
                 assert f"note {letter}" in _shown(r), (r["id"], letter)
 
 
-def test_the_chart_catches_a_class_changed():
-    """The pin for the reading back: a note that says Class A or B where the page prints C is caught."""
-    note = ("Class A or B in interior exit stairways and ramps and exit passageways, Class A or B in corridors and "
-            "enclosures for exit access stairways and ramps, and Class A, B or C in rooms and enclosed spaces")
-    assert _row_note_classes(note) == "BBC" != CHART["r2"][1]
+def test_the_chart_catches_a_class_changed(rules):
+    """The pin for the reading back (review round 2: on a real rule, not a made-up note): Group R-2's nonsprinklered
+    flag with its corridor class changed from B to C reads back differently from the page's."""
+    note = _shown(rules["general.bc_table_803_13__r2_nonsprinklered"])
+    assert _row_note_classes(note) == CHART["r2"][2] == "BBC"
+    changed = note.replace("Class A or B in corridors", "Class A, B or C in corridors")
+    assert _row_note_classes(changed) == "BCC" != CHART["r2"][2]
 
 
 def test_note_b_is_said_where_it_reaches_and_never_for_group_i3(rules):
@@ -346,6 +348,10 @@ def test_chapter_8s_notes_keep_the_laws_numbers_and_conditions(rules):
         "general.bc_804_4_2_class_ii_floors": ["not less than Class II", "DOC FF-1"],
         "general.bc_806_1_furnishings_and_decorations": ["obstruct exits, access to them, egress from them or their "
                                                          "visibility"],
+        "general.bc_806_2_combustible_decorative_materials": ["no more than 10 percent", "up to 75 percent",
+                                                             "up to 50 percent", "wall pads and crash pads",
+                                                             "are interior finish, meet Section 803"],   # round 2
+        "general.bc_806_4_decorative_material_tests": ["NFPA 701", "at most 100 kW", "NFPA 289"],
         "general.bc_806_6_interior_trim": ["at least a Class C", "(not counting handrails and guardrails) covers no "
                                            "more than 10 percent"],                  # review round 1: never "but"
         "general.bc_803_1_finish_classification": ["except as 803.1.3 to 803.15 provide"],
@@ -366,7 +372,7 @@ def test_chapter_8_rules_sit_in_book_order_between_chapters_7_and_9(book):
     chapter's block in book order)."""
     ids = [r["id"] for r in book]
     eight = [i for i, rid in enumerate(ids) if re.match(r"general\.bc_(table_)?8\d\d_", rid)]
-    assert eight == list(range(eight[0], eight[-1] + 1)) and len(eight) == 63
+    assert eight == list(range(eight[0], eight[-1] + 1)) and len(eight) == 67
     assert re.match(r"general\.bc_(table_)?7\d\d_", ids[eight[0] - 1])
     assert re.match(r"general\.bc_(table_)?9\d\d_", ids[eight[-1] + 1])
 
