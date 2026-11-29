@@ -358,6 +358,9 @@ public static class ResultViews
     {
         if (sets is null || sets.IsAll)
             return headline;
+        // with sets turned off, never "complies": only what is shown is settled (safety rule 4, said in the pane too)
+        if (headline.StartsWith(AllComply, StringComparison.Ordinal))
+            headline = ShownSettled;
         var said = $"{sets.Choice.Title(sets.Catalog)}: {headline}";
         return sets.OffWords is { } offWords ? $"{said} {offWords}" : said;
     }
@@ -495,10 +498,17 @@ public static class ResultViews
             return $"Nothing fails and nothing needs review, but {Results(notChecked)} {(notChecked == 1 ? "is" : "are")} not checked yet by Gordium: check {(notChecked == 1 ? "it" : "them")} by hand.";
         return all.Count == 0
             ? "Gordium gave no results for this project."
-            : "Every result Gordium checked complies. Gordium doesn't check every part of the code: see By code for what it covers.";
+            : AllComply + " Gordium doesn't check every part of the code: see By code for what it covers.";
     }
 
     private static string Results(int n) => n == 1 ? "1 result" : $"{n} results";
+
+    /// <summary>The headline's words when every result complies: said only with every check set on.</summary>
+    public const string AllComply = "Every result Gordium checked complies.";
+
+    /// <summary>The headline's words, with check sets turned off, when nothing shown fails, needs review or isn't
+    /// checked: never "complies", since the sets off weren't looked at here.</summary>
+    public const string ShownSettled = "Nothing in the sets turned on fails or needs review. That isn't the whole check: turn on All sets before relying on it.";
 
     // ---- "What to fix" ------------------------------------------------------------------------------------------
 

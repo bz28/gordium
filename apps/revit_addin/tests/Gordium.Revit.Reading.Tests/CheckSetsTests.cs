@@ -312,6 +312,37 @@ public sealed class CheckSetsTests
         Assert.Null(ResultViews.Build(settled, CheckSetChoice.Read("off=zoning")).Sets!.Next);
     }
 
+    [Fact]
+    public void The_printed_summary_is_the_whole_check_whatever_the_pane_shows()
+    {
+        // until part 3 stamps a partial summary, the printout is never of part of the check: a choice in the pane changes
+        // nothing in it (it could otherwise say "every result Gordium checked complies" with sets turned off)
+        var at = new DateTime(2026, 11, 29, 9, 0, 0);
+        var settled = Parse(Answer(Catalog(),
+            In("zoning", UxAnswers.Item("z2", "complies")),
+            In("stairs_ramps_and_doors", Doing(UxAnswers.Item("s2", "needs_review"), "fix_model"))));
+        foreach (var r in new[] { Small(), settled })
+        {
+            var model = UxAnswers.Model(r);
+            var whole = ComplianceSummary.Html(model, "House", at, at);
+            foreach (var choice in new[] { "schematic_design", "design_development", "construction_documents" }.Select(CheckSetChoice.All.Pick))
+            {
+                var shown = model with { Views = ResultViews.Filtered(model.Views!, choice) };
+                Assert.Equal(whole, ComplianceSummary.Html(shown, "House", at, at));
+            }
+        }
+        // in schematic design everything shown complies: the pane never says "complies" while a set is off, nor the summary
+        var sd = ResultViews.Build(settled, CheckSetChoice.All.Pick("schematic_design"));
+        Assert.Equal("Schematic design: " + ResultViews.ShownSettled + " 1 more result is in a set you haven't turned on.", sd.Headline);
+        Assert.DoesNotContain("complies", sd.Headline, StringComparison.Ordinal);
+        Assert.DoesNotContain("complies", ResultViews.HeadlineOf(sd, null, null), StringComparison.Ordinal);
+        var printed = ComplianceSummary.Html(UxAnswers.Model(settled) with { Views = sd }, "House", at, at);
+        Assert.DoesNotContain(ResultViews.AllComply, printed, StringComparison.Ordinal);
+        // every set on: as before
+        Assert.StartsWith(ResultViews.AllComply, ResultViews.Build(Parse(Answer(Catalog(), In("zoning", UxAnswers.Item("z2", "complies"))))).Headline,
+                          StringComparison.Ordinal);
+    }
+
     // ---- the four-unit apartment's real answer --------------------------------------------------------------------
 
     private static readonly string Apartment = Path.Combine(UxAnswers.Here, "answers", "four_unit_apartment_check_answer.json");

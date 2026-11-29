@@ -107,7 +107,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private ResultsViewKind _view = ResultsViewKind.WhatToFix;
     private static readonly ViewChoices Views = new(ViewChoices.DefaultFile);      // per project, across sessions
     private readonly HashSet<string> _openView = new(StringComparer.Ordinal);
-    // the check sets chosen, per project (by the document's identity), kept until Revit next reads them back
+    // the check sets chosen, per project (by the document's identity): what Project Information said at the last check,
+    // or what was chosen here since
     private readonly Dictionary<string, CheckSetChoice> _chosen = new(StringComparer.Ordinal);
     private string? _detailId;                                // the row whose detail is shown, or null for the list
     private double _listOffset;                               // where the list was scrolled when the detail opened
@@ -447,9 +448,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     internal void Show(PanelContent content)
     {
-        // the check sets: the choice kept on the project (the one chosen here since, while Revit hasn't written it yet)
+        // the check sets: the choice the project keeps, read with this check (a teammate's change too: a choice made
+        // here is written before the next check reads it, as the two are queued in order); none read: the one chosen
+        // here for this project
         var key = content.Key ?? content.Project;
-        if (content.Sets is { } stored && !_chosen.ContainsKey(key))
+        if (content.Sets is { } stored)
             _chosen[key] = stored;
         if (content.Model?.Views is { } all && _chosen.TryGetValue(key, out var choice))
             content = content with { Model = content.Model with { Views = ResultViews.Filtered(all, choice) } };

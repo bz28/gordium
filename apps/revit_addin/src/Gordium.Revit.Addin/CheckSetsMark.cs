@@ -31,7 +31,7 @@ internal static class CheckSetsMark
         if (step.Action == MarkSetupAction.Conflict)
             return "The check sets chosen weren't saved on Project Information: " + step.Words;
         if (doc.IsReadOnly)
-            return "The check sets chosen weren't saved: this model is read-only. They hold until Revit closes it.";
+            return "The check sets chosen weren't saved: this model is read-only. The pane shows them until the next check.";
         if (Read(doc).Words() == words && step.Action == MarkSetupAction.None)
             return null;
         if (step.Action is MarkSetupAction.Add or MarkSetupAction.AddCategories)
@@ -41,6 +41,6 @@ internal static class CheckSetsMark
         Trial.Log("check_sets", new Dictionary<string, object?> { ["document"] = doc.Title, ["words"] = words, ["status"] = status, ["refused"] = refused });
         return refused.Count == 0 && status == "Committed" ? null
             : "The check sets chosen weren't saved on Project Information (" + (refused.Count > 0 ? string.Join("; ", refused) : status) +
-              "). They hold in this pane until Revit closes the model.";
+              "). The pane shows them until the next check.";
     }
 }

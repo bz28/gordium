@@ -112,7 +112,10 @@ public static class ComplianceSummary
         // 2026-11-28 run, where the pane said 580 under the Building Code and 3 in Other results)
         // the state on its own line, then the sentence, as the pane lays them out: joined into one ("Needs review: Nothing
         // fails and nothing needs review, but …") they read as one claim that contradicts itself (review round 1)
-        if (model.Views is { } top)
+        // the whole check, whatever check sets the pane shows (the pane's choice only filters what it lists first; a
+        // summary of part of the check is part 3's, stamped as such: docs/decisions/2026-11-29_check_sets.md)
+        var whole = model.Views is { } shown ? ResultViews.Filtered(shown, CheckSetChoice.All) : null;
+        if (whole is { } top)
         {
             h.Append("<p id=\"state\"><b>").Append(E(ResultText.StateWords(model.State))).Append("</b></p>\n");
             h.Append("<p id=\"headline\">").Append(E(PrintedHeadline(top))).Append("</p>\n");
@@ -142,7 +145,7 @@ public static class ComplianceSummary
         if (model.Inside.Length > 0)
             h.Append("<h2>Not read from the model</h2>\n<p id=\"not-read\" class=\"verbatim\">").Append(E(model.Inside)).Append("</p>\n");
 
-        if (model.Views is { } views)
+        if (whole is { } views)
             ByCode(h, views);
         else
             foreach (var (group, rows) in Sections(model))
