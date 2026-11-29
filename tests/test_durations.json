@@ -394,7 +394,7 @@
 "packages/design_checker/tests/test_four_unit_apartment.py::test_the_escape_openings_reading_never_says_no_stairs_and_the_stairs_reading_still_does": 10.6,
 "packages/design_checker/tests/test_four_unit_apartment.py::test_the_five_chapter_10_marks_stated_move_only_the_rules_that_read_them[False]": 22.1,
 "packages/design_checker/tests/test_four_unit_apartment.py::test_the_five_chapter_10_marks_stated_move_only_the_rules_that_read_them[True]": 19.1,
-"packages/design_checker/tests/test_four_unit_apartment.py::test_the_smokeproof_mark_stated_on_the_apartment": 41.0,
+"packages/design_checker/tests/test_four_unit_apartment.py::test_the_smokeproof_mark_stated_on_the_apartment": 70.0,
 "packages/design_checker/tests/test_four_unit_apartment.py::test_the_standpipe_mark_stated_on_the_apartment": 41.0,
 "packages/design_checker/tests/test_four_unit_apartment.py::test_the_story_figures_are_the_hand_worked_ones": 51.2,
 "packages/design_checker/tests/test_four_unit_apartment.py::test_the_three_exit_rule_settles_on_the_floor_area_with_no_function_stated[nfpa_13r-False-360]": 5.3,

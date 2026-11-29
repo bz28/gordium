@@ -907,6 +907,8 @@ underground_building:
   unit: yes_no
   needed_by:
   - general.bc_1006_3_3_story_exits
+  - general.bc_1023_12_1_smokeproof_termination
+  - general.bc_1023_12_2_smokeproof_access
   - general.bc_405_1_underground_buildings
   - general.bc_405_4_1_number_of_compartments
   - general.bc_405_4_2_smoke_barrier_between_compartments

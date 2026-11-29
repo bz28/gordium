@@ -657,7 +657,7 @@ public static class Marks
         MarkBinding.Instance, [ProjectInformation], "building.smokeproof_enclosures",
         "Which of the building's interior exit stairways and ramps are smokeproof enclosures in accordance with BCNYS Sections 909.20 and 1023.12 (a vestibule or an open exterior balcony, or the pressurization alternative of 909.20.4), one of: " + SmokeproofWords.Table.Listed + ". " +
         "All: the requirement that interior exit stairways and ramps be smokeproof enclosures is met as stated and set aside (1023.12; 403.5.4 in a high-rise); 909.20's details, 1023.12.1's termination and 1023.12.2's access stay a person's check, and so do 405.7.2 (it asks every required stairway, not only interior exit ones) and 412.2.2.1 (it also asks Section 1011). " +
-        "None: 1023.12.1's termination and 1023.12.2's access, a smokeproof enclosure's own, are set aside, while 909.20's checks all stay (909.6.3 holds every pressurized stairway to them, smokeproof or not) and so do the requirements to provide them (1023.12, 403.5.4, 405.7.2, 412.2.2.1). " +
+        "None: 1023.12.1's termination and 1023.12.2's access, a smokeproof enclosure's own, are set aside in a building stated not an underground building (405.7.2 holds every required stairway serving floors more than 30 ft below to 1023.12's requirements), while 909.20's checks all stay (909.6.3 holds every pressurized stairway to them, smokeproof or not) and so do the requirements to provide them (1023.12, 403.5.4, 405.7.2, 412.2.2.1). " +
         "Some: every check shows. Blank: every check shows.");
 
     /// <summary>Whether the building has an atrium (<c>building.building_has_atrium</c>, BCNYS 1017.3.2.3).</summary>

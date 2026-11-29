@@ -495,8 +495,9 @@ def test_the_standpipe_mark_stated_on_the_apartment(no_mall, laws):
 
 def test_the_smokeproof_mark_stated_on_the_apartment(no_mall, laws):
     """The building facts' marks, PR C: Gordium: Smokeproof enclosures on the apartment (no high-rise or underground
-    building stated). None sets aside 1023.12.1 and 1023.12.2, a smokeproof enclosure's own (909.20's flags stay: 909.6.3
-    holds every pressurized stairway to them); All sets aside
+    building stated). None sets aside 1023.12.1 and 1023.12.2, a smokeproof enclosure's own, only with the building
+    stated not underground (405.7.2), so here, where it isn't, nothing moves (909.20's flags stay: 909.6.3 holds every
+    pressurized stairway to them); All sets aside
     the requirement to provide them as met: 1023.12's, and 403.5.4's, which needs review here while the apartment
     isn't stated not a high-rise (405.7.2 stays: it asks every required stairway). Nothing ever passes on it."""
     moved = {}
@@ -507,8 +508,17 @@ def test_the_smokeproof_mark_stated_on_the_apartment(no_mall, laws):
         moved[value] = {k: (no_mall["results"][k], now[k]) for k in no_mall["results"] if no_mall["results"][k] != now[k]}
     assert moved[True] == {rid: ("needs_review", "not_applicable") for rid in (
         "general.bc_1023_12_smokeproof_enclosures", "general.bc_403_5_4_smokeproof_enclosures")}
-    assert set(moved[False]) == {"general.bc_1023_12_1_smokeproof_termination", "general.bc_1023_12_2_smokeproof_access"}
-    assert all(v == ("needs_review", "not_applicable") for v in moved[False].values())
+    assert moved[False] == {}
+    # stated not underground too, None sets aside a smokeproof enclosure's own two (review round 3 of PR C)
+    runs = {}
+    for value in (None, False):
+        interior = build.interior_of()
+        interior["building"] = {**interior["building"], "underground_building": False, **NO_MALL,
+                                **({} if value is None else {"smokeproof_enclosures": value})}
+        runs[value] = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+    assert {k: (runs[None][k], runs[False][k]) for k in runs[None] if runs[None][k] != runs[False][k]} == {
+        rid: ("needs_review", "not_applicable") for rid in (
+            "general.bc_1023_12_1_smokeproof_termination", "general.bc_1023_12_2_smokeproof_access")}
     assert "pass" not in {v[1] for m in moved.values() for v in m.values()}
 
 

@@ -39,9 +39,11 @@ def book():
     return {r["id"]: r for r in load(RULEBOOK)["rules"]}
 
 
-def _law(rid, smokeproof, fact):
+def _law(rid, smokeproof, fact, underground=None):
     if rid in OWN:
-        return "not_applicable" if smokeproof is False else "needs_review"
+        # 405.7.2 holds an underground building's every required stairway below 30 ft to 1023.12's requirements, these
+        # two among them, smokeproof enclosure or not (review round 3 of PR C)
+        return "not_applicable" if smokeproof is False and underground is False else "needs_review"
     if REQUIRED[rid] is not None and fact is False:
         return "not_applicable"                 # not a high-rise (or underground building), as stated
     return "not_applicable" if smokeproof is True else "needs_review"
@@ -52,11 +54,12 @@ def test_each_flag_is_set_aside_only_by_what_the_building_states(book, ctx, rid)
     rule, allowed = book[rid], ctx.allowed()
     assert rule["kind"] == "flag" and "check" not in rule           # never a pass
     for groups in (None, ["B"], ["R-2"], ["A-1", "B"]):
-        for smokeproof, fact in itertools.product((None, True, False), (None, True, False)):
+        for smokeproof, fact, under in itertools.product((None, True, False), (None, True, False), (None, True, False)):
             b = {k: v for k, v in (("occupancy_groups", groups), ("smokeproof_enclosures", smokeproof),
-                                   (REQUIRED.get(rid) or "high_rise_building", fact)) if v is not None}
+                                   (REQUIRED.get(rid) or "high_rise_building", fact),
+                                   ("underground_building", under)) if v is not None}
             got = outcome(rule, code_scope.building_measures(b), allowed)
-            assert got == _law(rid, smokeproof, fact), (rid, groups, smokeproof, fact, got)
+            assert got == _law(rid, smokeproof, fact, under), (rid, groups, smokeproof, fact, under, got)
 
 
 def test_the_oracle_catches_a_flag_set_aside_the_wrong_way(book, ctx):
@@ -67,6 +70,10 @@ def test_the_oracle_catches_a_flag_set_aside_the_wrong_way(book, ctx):
     wrong = dict(book["general.bc_1023_12_1_smokeproof_termination"], applies_when="not smokeproof_enclosures")
     got = outcome(wrong, code_scope.building_measures({"smokeproof_enclosures": True}), allowed)
     assert got != _law("general.bc_1023_12_1_smokeproof_termination", True, None)
+    # set aside on None in a building that may be underground (405.7.2): caught
+    wrong = dict(book["general.bc_1023_12_1_smokeproof_termination"], applies_when="smokeproof_enclosures")
+    got = outcome(wrong, code_scope.building_measures({"smokeproof_enclosures": False}), allowed)
+    assert got != _law("general.bc_1023_12_1_smokeproof_termination", False, None, None)
 
 
 def test_909_20s_flags_405_7_2_and_412_2_2_1_never_read_it(book):
