@@ -101,6 +101,8 @@ internal static class RevitInterior
                 .Select(l => new LevelRecord(l.UniqueId, l.Name, l.ProjectElevation)).ToList(),
             SeparationLines = ReadSteps.Time("inside.separation_lines", () => SeparationLinesOf(doc, diagnostics)),
             WallRatings = ReadSteps.Time("inside.wall_ratings", () => WallRatingsOf(doc, diagnostics)),
+            ShaftOpenings = ReadSteps.Time("inside.shaft_openings", () => ShaftOpeningsOf(doc, diagnostics)),
+            HasDesignOptions = ReadSteps.Time("inside.design_options", () => DesignOptionsIn(doc, diagnostics)),
             GrossAreas = phase is null ? null : ReadSteps.Time("inside.gross_areas", () => GrossAreasOf(doc, phase, diagnostics)),
             Grounds = grounds,
             Diagnostics = diagnostics,
@@ -1182,6 +1184,9 @@ internal static class RevitInterior
             BaseOffset = offset,
             Boundary = boundary,
             UnboundedHeight = room.UnboundedHeight,
+            Phase = room.get_Parameter(BuiltInParameter.ROOM_PHASE_ID)?.AsElementId() is { } ph && ph != ElementId.InvalidElementId
+                ? doc.GetElement(ph)?.UniqueId : null,
+            Option = room.DesignOption?.UniqueId,
         };
         if (boundary is not { Count: > 0 } || elevation is null || offset is null || loops is null)
             return record;
@@ -1492,7 +1497,10 @@ internal static class RevitInterior
                 {
                     var (faces, failed) = ReadSteps.Time(step + ".faces", () => Faces(e, options));
                     return new NearbyElement(e.UniqueId, cat.ToString(), e.Name, (e as FamilyInstance)?.Host?.UniqueId,
-                                             faces, failed, BoxOf(e), Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id));
+                                             faces, failed, BoxOf(e), Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id))
+                    {
+                        HasParts = cat is BuiltInCategory.OST_Floors or BuiltInCategory.OST_Roofs && PartUtils.HasAssociatedParts(doc, e.Id),
+                    };
                 });
                 if (band is not null)
                 {
@@ -1687,21 +1695,91 @@ internal static class RevitInterior
     private static string? Typed(Parameter? p) =>
         p is { StorageType: StorageType.String } && p.AsString() is { } s && !string.IsNullOrWhiteSpace(s) ? s.Trim() : null;
 
+    /// <summary>Every Shaft Opening's box (an <c>Opening</c> with no host); null when they couldn't be listed.</summary>
+    private static List<RevitBox>? ShaftOpeningsOf(Document doc, List<string> diagnostics)
+    {
+        try
+        {
+            return new FilteredElementCollector(doc).OfClass(typeof(Opening)).Cast<Opening>()
+                .Where(o => o.Host is null).Select(BoxOf).Select(b => b ?? new RevitBox(new Xyz(double.MinValue, double.MinValue, double.MinValue),
+                                                                                       new Xyz(double.MaxValue, double.MaxValue, double.MaxValue)))
+                .ToList();
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)
+        {
+            diagnostics.Add("the shaft openings couldn't be listed: " + x.Message);
+            return null;
+        }
+    }
+
+    /// <summary>Whether the model has any design option; null when it couldn't be told.</summary>
+    private static bool? DesignOptionsIn(Document doc, List<string> diagnostics)
+    {
+        try
+        {
+            return new FilteredElementCollector(doc).OfClass(typeof(DesignOption)).Any();
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)
+        {
+            diagnostics.Add("the design options couldn't be listed: " + x.Message);
+            return null;
+        }
+    }
+
+    /// <summary>Whether anything other than a door or a window is set into or cut through the wall: an insert (a
+    /// louver or grille family, an embedded curtain wall or storefront, an opening), a void instance cutting it, or a
+    /// solid cut (Cut Geometry). Where it can't be told, true: never shown floor to floor on a guess (PR E).</summary>
+    private static bool CutInto(Document doc, Wall w)
+    {
+        try
+        {
+            foreach (var id in w.FindInserts(true, true, true, true))
+            {
+                var cat = doc.GetElement(id)?.Category?.BuiltInCategory;
+                if (cat is not (BuiltInCategory.OST_Doors or BuiltInCategory.OST_Windows))
+                    return true;
+            }
+            // a wall split into parts may have some parts excluded, a hole the wall's own geometry doesn't show
+            return InstanceVoidCutUtils.GetCuttingVoidInstances(w).Count > 0 || SolidSolidCutUtils.GetCuttingSolids(w).Count > 0
+                   || PartUtils.HasAssociatedParts(doc, w.Id);
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException
+                                    or Autodesk.Revit.Exceptions.ArgumentException)
+        {
+            return true;
+        }
+    }
+
     /// <summary>Every wall's type's Fire Rating and whether it is a curtain wall; null when the walls couldn't be listed.</summary>
     private static Dictionary<string, WallRating>? WallRatingsOf(Document doc, List<string> diagnostics)
     {
         try
         {
             var out_ = new Dictionary<string, WallRating>(StringComparer.Ordinal);
+            // the walls an opening is cut through (a wall opening, a rectangular or arched cut): a gap in the wall
+            // (PR E); doors and windows aren't Openings, read as openings of their own
+            var cut = new FilteredElementCollector(doc).OfClass(typeof(Opening)).Cast<Opening>()
+                .Where(o => o.Host is Wall).Select(o => o.Host.UniqueId).ToHashSet(StringComparer.Ordinal);
             foreach (var w in new FilteredElementCollector(doc).OfClass(typeof(Wall)).Cast<Wall>())
             {
                 var type = w.WallType;
                 // a wall whose profile is edited may be full height in one place and low where it bounds a room: its
                 // box's top isn't its top there, so none is given (the skeptics' check of PR D)
                 var edited = w.SketchId != ElementId.InvalidElementId;
-                var box = edited ? null : w.get_BoundingBox(null);
+                // a top or base attached to a floor, roof or ceiling may step or slope along the wall, and a stacked
+                // wall's parent stands for parts of other types: the box's top and base aren't the wall's where it
+                // bounds a room, so none is given (the final skeptics' check of PR E)
+                var attached = w.get_Parameter(BuiltInParameter.WALL_TOP_IS_ATTACHED)?.AsInteger() == 1
+                               || w.get_Parameter(BuiltInParameter.WALL_BOTTOM_IS_ATTACHED)?.AsInteger() == 1;
+                // layers extended past the wall's top or base, or sweeps in its type, make its box reach past its rated
+                // core (the repeat skeptics' check of PR E): no top or base given
+                var extended = Math.Abs(w.get_Parameter(BuiltInParameter.WALL_TOP_EXTENSION_DIST_PARAM)?.AsDouble() ?? 0) > 1e-9
+                               || Math.Abs(w.get_Parameter(BuiltInParameter.WALL_BOTTOM_EXTENSION_DIST_PARAM)?.AsDouble() ?? 0) > 1e-9
+                               || (type?.GetCompoundStructure()?.GetWallSweepsInfo(WallSweepType.Sweep).Count ?? 0) > 0;
+                var box = edited || attached || extended || w.IsStackedWall ? null : w.get_BoundingBox(null);
                 out_[w.UniqueId] = new WallRating(Typed(type?.get_Parameter(BuiltInParameter.FIRE_RATING)),
-                                                  type?.Kind == WallKind.Curtain, box?.Max.Z, box?.Min.Z);
+                                                  type?.Kind == WallKind.Curtain, box?.Max.Z, box?.Min.Z,
+                                                  cut.Contains(w.UniqueId) || CutInto(doc, w));
             }
             return out_;
         }
