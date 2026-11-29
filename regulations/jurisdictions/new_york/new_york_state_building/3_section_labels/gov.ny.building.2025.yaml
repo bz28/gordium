@@ -14622,14 +14622,11 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   905.3.1:
-    label: flag
+    label: rule
     topic: means_of_egress
-    reason: 'Class III standpipes throughout a building with four or more stories above or below grade plane, or its highest
-      story''s floor more than 30 feet above the lowest level of fire department vehicle access, or its lowest story''s more
-      than 30 feet below the highest (Class I allowed in a building sprinklered throughout with a 903.3.1.1 or 903.3.1.2 system,
-      in Groups B and E, parking garages, basements sprinklered throughout, or where occupant-use hose lines won''t be used
-      by trained personnel or the fire department; recessed loading docks for four vehicles or less and impractical topography
-      left out in finding the lowest level of access): a person''s check (general.bc_905_3_1_class_iii_by_height).'
+    reason: 'Class III standpipes by height: a rule on the stated standpipe system and stories above grade plane
+      (general.bc_905_3_1_class_iii_by_height): Class III passes, Class I where exceptions 1 or 2 allow it, none or
+      Class II fails at four or more stories; anything the model doesn''t show needs review.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 279
