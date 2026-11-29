@@ -371,7 +371,8 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             # a mark set on other elements than this row's (a story's occupant load waits on its rooms' function marks:
             # occupant_load.FUNCTION_ROOMS) names those elements, never the row's own (a level can't hold a room mark)
             held = (more or {}).get(m)
-            on = (held.get("room_ids_without_function") or held.get("room_ids_unmarked")) if isinstance(held, dict)                 else None
+            got = held if isinstance(held, dict) else {}
+            on = got.get("room_ids_without_function") or got.get("room_ids_unmarked")
             add({"kind": MARK, "key": f"mark:{kind}:{m}", "words": f"{_words(rule, m)}: {why}",
                  "elements": list(on) if on else own_id,
                  "measure": m, **({"field": field} if (field := field_of_why(m, why)) else {})})

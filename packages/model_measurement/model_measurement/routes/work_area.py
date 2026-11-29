@@ -19,7 +19,9 @@ def _not_marked(part: dict, measure: str, names: list, ids: list) -> str:
     """The reason a door's or story's work area isn't known, naming its rooms not marked, and those rooms' ids in its
     `more`, so the architect's card opens the mark on them, never on the door or level (review round 3 of part c3)."""
     part.setdefault("more", {})[measure] = {UNMARKED: list(ids)}
-    rooms = ", ".join(names[:6]) + (" and others" if len(names) > 6 else "") if len(names) > 2 else " and ".join(names)
+    shown = names[:6]
+    rooms = (", ".join(shown) + " and others" if len(names) > 6 else
+             ", ".join(shown[:-1]) + " and " + shown[-1] if len(shown) > 1 else shown[0] if shown else "")
     return ROOMS_NOT_MARKED.format(name=part.get("name") or part["id"], rooms=rooms,
                                    be="aren't" if len(names) > 1 else "isn't")
 NO_STORY_FIGURE = "{name}: its story's {what} isn't measured ({why})"
