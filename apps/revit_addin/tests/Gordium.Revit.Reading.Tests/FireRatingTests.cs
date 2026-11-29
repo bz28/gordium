@@ -43,7 +43,8 @@ public sealed class FireRatingTests
     private static void Cap(FakeFloor floor, double up, List<(double X, double Y)>? plan = null)
     {
         var slab = new NearbyElement("slab-up", "OST_Floors", "Floor above",
-                                     Faces: floor.Prism(plan ?? [(-1, -1), (51, -1), (51, 27), (-1, 27)], up - 0.4, up));
+                                     Faces: floor.Prism(plan ?? [(-1, -1), (51, -1), (51, 27), (-1, 27)], up - 0.4, up))
+        { Banded = [] };                                // none of it within 80 in of the room's floor
         for (var i = 0; i < floor.Rooms.Count; i++)
             if (floor.Rooms[i].LevelId == FakeFloor.Level)
                 floor.Rooms[i] = floor.Rooms[i] with { Over = [.. floor.Rooms[i].Over ?? [], slab] };
