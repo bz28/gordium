@@ -190,6 +190,20 @@ public sealed record CheckSetsShown(CheckSetCatalog Catalog, CheckSetChoice Choi
     /// <summary>The sets the fails turned off are in.</summary>
     public IReadOnlyList<string> OffFailSets { get; init; } = [];
 
+    /// <summary>The ids of every result in a set turned off, the fails among them included.</summary>
+    public IReadOnlySet<string> OffIds { get; init; } = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>Whether a result is listed in a view of this choice: in a set turned on, in no set, or failing (a
+    /// fail is never left out).</summary>
+    public bool Listed(ResultRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return !OffIds.Contains(row.Id) || row.Verdict == Verdict.DoesNotComply;
+    }
+
+    /// <summary>The sets turned off, by name, in the pane's order.</summary>
+    public IReadOnlyList<string> OffNames => [.. Counts.Where(c => !c.On).Select(c => c.Set.Name)];
+
     private int IndexOf(PhasePreset p) => Catalog.Presets.ToList().FindIndex(x => x.Key == p.Key);
 
     /// <summary>The headline's own sentence for what is off ("410 more results are in sets you haven't turned on."),
@@ -318,6 +332,7 @@ public static class ResultViews
                                       settled && at >= 0 && at + 1 < catalog.Presets.Count ? catalog.Presets[at + 1] : null)
             {
                 OffFailSets = [.. offFails.Select(r => CheckSetCatalog.SetOf(r.Item.Raw)!).Distinct(StringComparer.Ordinal)],
+                OffIds = off.Select(r => r.Row.Id).ToHashSet(StringComparer.Ordinal),
             };
         }
         var model = new ResultViewsModel(SummaryOf(said.Select(r => r.Row.Verdict), sets),
@@ -354,7 +369,7 @@ public static class ResultViews
 
     /// <summary>The headline with the phase it is said of first ("Schematic design: …") and what is off after (safety
     /// rule 2: always counted), unchanged when every set is on.</summary>
-    private static string WithSets(string headline, CheckSetsShown? sets)
+    public static string WithSets(string headline, CheckSetsShown? sets)
     {
         if (sets is null || sets.IsAll)
             return headline;

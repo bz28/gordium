@@ -313,34 +313,67 @@ public sealed class CheckSetsTests
     }
 
     [Fact]
-    public void The_printed_summary_is_the_whole_check_whatever_the_pane_shows()
+    public void Rule_4_a_summary_with_every_set_on_is_the_whole_check_as_before()
     {
-        // until part 3 stamps a partial summary, the printout is never of part of the check: a choice in the pane changes
-        // nothing in it (it could otherwise say "every result Gordium checked complies" with sets turned off)
         var at = new DateTime(2026, 11, 29, 9, 0, 0);
+        var model = UxAnswers.Model(Small());
+        var before = ComplianceSummary.Html(model, "House", at, at);
+        foreach (var all in new[] { CheckSetChoice.All, CheckSetChoice.Read("off="), CheckSetChoice.All.Pick("schematic_design").Pick(CheckSetCatalog.All) })
+            Assert.Equal(before, ComplianceSummary.Html(model with { Views = ResultViews.Filtered(model.Views!, all) }, "House", at, at));
+        Assert.DoesNotContain("Partial check", before, StringComparison.Ordinal);
+        Assert.Equal("House compliance summary 2026-11-29 0900.html", ComplianceSummary.FileName("House", at, model.Views!.Sets));
+    }
+
+    [Fact]
+    public void Rule_4_a_summary_of_part_of_the_check_is_stamped_lists_what_is_off_and_never_says_complies()
+    {
+        var at = new DateTime(2026, 11, 29, 9, 0, 0);
+        // every row complies or needs review; in schematic design, everything shown complies
         var settled = Parse(Answer(Catalog(),
             In("zoning", UxAnswers.Item("z2", "complies")),
-            In("stairs_ramps_and_doors", Doing(UxAnswers.Item("s2", "needs_review"), "fix_model"))));
-        foreach (var r in new[] { Small(), settled })
-        {
-            var model = UxAnswers.Model(r);
-            var whole = ComplianceSummary.Html(model, "House", at, at);
-            foreach (var choice in new[] { "schematic_design", "design_development", "construction_documents" }.Select(CheckSetChoice.All.Pick))
-            {
-                var shown = model with { Views = ResultViews.Filtered(model.Views!, choice) };
-                Assert.Equal(whole, ComplianceSummary.Html(shown, "House", at, at));
-            }
-        }
-        // in schematic design everything shown complies: the pane never says "complies" while a set is off, nor the summary
-        var sd = ResultViews.Build(settled, CheckSetChoice.All.Pick("schematic_design"));
-        Assert.Equal("Schematic design: " + ResultViews.ShownSettled + " 1 more result is in a set you haven't turned on.", sd.Headline);
-        Assert.DoesNotContain("complies", sd.Headline, StringComparison.Ordinal);
-        Assert.DoesNotContain("complies", ResultViews.HeadlineOf(sd, null, null), StringComparison.Ordinal);
-        var printed = ComplianceSummary.Html(UxAnswers.Model(settled) with { Views = sd }, "House", at, at);
-        Assert.DoesNotContain(ResultViews.AllComply, printed, StringComparison.Ordinal);
-        // every set on: as before
-        Assert.StartsWith(ResultViews.AllComply, ResultViews.Build(Parse(Answer(Catalog(), In("zoning", UxAnswers.Item("z2", "complies"))))).Headline,
-                          StringComparison.Ordinal);
+            In("travel_distance", UxAnswers.Item("t2", "complies")),
+            In("stairs_ramps_and_doors", Doing(UxAnswers.Item("s2", "needs_review"), "fix_model")),
+            In("interior_finishes", UxAnswers.Item("i2", "complies"))));
+        var model = UxAnswers.Model(settled);
+        var sd = model with { Views = ResultViews.Filtered(model.Views!, CheckSetChoice.All.Pick("schematic_design").Rename("schematic_design", "SD")) };
+        var html = ComplianceSummary.Html(sd, "House", at, at);
+        Assert.Contains("<div id=\"partial\" class=\"partial\"><p><b>Partial check: SD</b></p>", html, StringComparison.Ordinal);
+        foreach (var off in new[] { "Stairs, ramps and doors", "Escape windows", "Interior finishes" })
+            Assert.Contains($"<li>{off}</li>", html, StringComparison.Ordinal);
+        Assert.Contains("2 results in the sets turned off aren't listed", html, StringComparison.Ordinal);
+        Assert.DoesNotContain(ResultViews.AllComply, html, StringComparison.Ordinal);
+        Assert.Contains("<p id=\"headline\">SD: " + System.Net.WebUtility.HtmlEncode(ResultViews.ShownSettled), html, StringComparison.Ordinal);
+        Assert.Contains("in sets turned off", html, StringComparison.Ordinal);
+        // the rows of the sets on are listed; those off aren't, and each part of the code says how many it leaves out
+        Assert.Contains("data-row=\"z2\"", html, StringComparison.Ordinal);
+        Assert.Contains("data-row=\"t2\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-row=\"s2\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-row=\"i2\"", html, StringComparison.Ordinal);
+        Assert.Equal("House compliance summary (partial, SD) 2026-11-29 0900.html", ComplianceSummary.FileName("House", at, sd.Views!.Sets));
+        // a whole check that complies is never "Complies" on a summary of part of it
+        var allComply = UxAnswers.Model(Parse(Answer(Catalog(), In("zoning", UxAnswers.Item("z2", "complies")),
+            In("interior_finishes", UxAnswers.Item("i2", "complies")))));
+        Assert.Equal(Verdict.Complies, allComply.State);
+        var partial = ComplianceSummary.Html(allComply with { Views = ResultViews.Filtered(allComply.Views!, CheckSetChoice.All.Pick("schematic_design")) }, "House", at, at);
+        Assert.Contains("<p id=\"state\"><b>Partial check</b></p>", partial, StringComparison.Ordinal);
+        Assert.DoesNotContain("<p id=\"state\"><b>Complies</b></p>", partial, StringComparison.Ordinal);
+        Assert.Contains("<p id=\"state\"><b>Complies</b></p>", ComplianceSummary.Html(allComply, "House", at, at), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Rule_3_and_4_a_summary_of_part_of_the_check_lists_every_fail()
+    {
+        var at = new DateTime(2026, 11, 29, 9, 0, 0);
+        var model = UxAnswers.Model(Small());
+        var cd = model with { Views = ResultViews.Filtered(model.Views!, CheckSetChoice.All.Pick("construction_documents")) };
+        var html = ComplianceSummary.Html(cd, "House", at, at);
+        Assert.Contains("Partial check: Construction documents", html, StringComparison.Ordinal);
+        Assert.Contains("data-row=\"s1\"", html, StringComparison.Ordinal);            // the fail, in a set turned off
+        Assert.Contains("data-row=\"i1\"", html, StringComparison.Ordinal);            // the set on
+        Assert.Contains("data-row=\"g1\"", html, StringComparison.Ordinal);            // a row of no set
+        foreach (var off in new[] { "z1", "z2", "t1", "s2", "e1" })
+            Assert.DoesNotContain($"data-row=\"{off}\"", html, StringComparison.Ordinal);
+        Assert.Contains("1 rule fails", html, StringComparison.Ordinal);
     }
 
     // ---- the four-unit apartment's real answer --------------------------------------------------------------------
