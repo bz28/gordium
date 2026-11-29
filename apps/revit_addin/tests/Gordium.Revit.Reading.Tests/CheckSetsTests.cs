@@ -74,12 +74,19 @@ public sealed class CheckSetsTests
                           .Select(g => UxAnswers.Group(g.Key, [.. g.Select(i => (string)i["id"]!)])).ToArray();
         var view = new JsonObject
         {
-            ["items"] = new JsonArray(items.Select(i => (JsonNode)i).ToArray()), ["summary"] = "s", ["state"] = "does_not_comply",
+            ["items"] = new JsonArray(items.Select(i => (JsonNode)i).ToArray()), ["summary"] = "s", ["state"] = StateOf(items),
             ["groups"] = new JsonArray(groups.Select(g => (JsonNode)g).ToArray()),
         };
         if (catalog is not null)
             view["check_sets"] = catalog;
         return new JsonObject { ["view"] = view, ["report_error"] = null };
+    }
+
+    /// <summary>The answer's state as the worker gives it: what fails first, then needs review, else complies.</summary>
+    private static string StateOf(JsonObject[] items)
+    {
+        var s = items.Select(i => (string)i["status"]!).ToList();
+        return s.Contains("does_not_comply") ? "does_not_comply" : s.Any(x => x is "needs_review" or "not_checked") ? "needs_review" : "complies";
     }
 
     private static CheckResult Parse(JsonObject result) => UxAnswers.Parse(result);
