@@ -1504,8 +1504,9 @@ labels:
   704.1.1:
     label: flag
     topic: existing_buildings
-    reason: 'Group I-2 Condition 1 corridors at least 96 inches wide may take projections per the Building Code''s 407.4.3,
-      law not brought in: a person''s check once a check runs this law.'
+    reason: 'Group I-2 Condition 1 corridors at least 96 inches wide may take projections per the Building Code''s 407.4.3 (brought
+      in, a flag there): whether the building is Group I-2 Condition 1 and what projects into its corridors isn''t in the model,
+      a person''s check once a check runs this law.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 53
@@ -2164,8 +2165,8 @@ labels:
   804.6.1.2:
     label: flag
     topic: existing_buildings
-    reason: 'Group I-2 Condition 2 work areas with altered care suites meet the Building Code''s 407.4.4 to 407.4.4.7.2, law
-      not brought in: a person''s check once a check runs this law.'
+    reason: 'Group I-2 Condition 2 work areas with altered care suites meet the Building Code''s 407.4.4 to 407.4.4.7.2 (brought
+      in, flags there): care suites aren''t in the model, a person''s check once a check runs this law.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 63
