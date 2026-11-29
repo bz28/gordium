@@ -164,8 +164,6 @@ public static class BuildingFacts
                      (Marks.ServiceCorridors, "service_corridors"), (Marks.AssemblySpaces, "assembly_spaces"),
                      // the building facts' marks, PR B: Chapter 9's manual fire alarm system (907.2, 907.5)
                      (Marks.ManualFireAlarmSystem, "manual_fire_alarm_system"),
-                     // the building facts' marks, PR C: 909.20 and 1023.12's smokeproof enclosures
-                     (Marks.SmokeproofEnclosures, "smokeproof_enclosures"),
                      // 903.3.1.2 items 2 and 3: an NFPA 13R system's heights against fire department access
                      (Marks.NfpaThirteenRHeights, "nfpa_13r_heights_within") })
         {
@@ -228,6 +226,23 @@ public static class BuildingFacts
                 b["sprinkler_system"] = system;
                 notRead.Add(Marks.SprinklerSystem);
                 missing.Add($"{Marks.SprinklerSystem.Name} is \"{system}\": type one of {SprinklerWords.Table.Listed}, or " +
+                            $"leave it blank{Where}.");
+            }
+        }
+        // the building facts' marks, PR C: which interior exit stairways and ramps are smokeproof enclosures: All true,
+        // None false, Some nothing (not stated: every check shows); another word asked again, sent as typed
+        if (Marks.Text(Get(Marks.SmokeproofEnclosures)) is { } smokeproof)
+        {
+            if (SmokeproofWords.Table.Of(smokeproof) is { } word)
+            {
+                if (word != SmokeproofWords.Some)
+                    b["smokeproof_enclosures"] = word == "true";
+            }
+            else
+            {
+                b["smokeproof_enclosures"] = smokeproof;
+                notRead.Add(Marks.SmokeproofEnclosures);
+                missing.Add($"{Marks.SmokeproofEnclosures.Name} is \"{smokeproof}\": type one of {SmokeproofWords.Table.Listed}, or " +
                             $"leave it blank{Where}.");
             }
         }

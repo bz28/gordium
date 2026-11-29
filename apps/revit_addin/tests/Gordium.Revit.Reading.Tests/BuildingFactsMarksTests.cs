@@ -16,8 +16,6 @@ public sealed class BuildingFactsMarksTests
         (Marks.ServiceCorridors, "service_corridors"), (Marks.AssemblySpaces, "assembly_spaces"),
         // PR B: Chapter 9's manual fire alarm system (907.2, 907.5)
         (Marks.ManualFireAlarmSystem, "manual_fire_alarm_system"),
-        // PR C: 909.20 and 1023.12's smokeproof enclosures
-        (Marks.SmokeproofEnclosures, "smokeproof_enclosures"),
     ];
 
     public static TheoryData<string> Keys => [.. Each.Select(e => e.Key)];
@@ -104,16 +102,36 @@ public sealed class BuildingFactsMarksTests
     }
 
     [Fact]
-    public void The_smokeproof_mark_names_what_yes_and_no_set_aside_and_what_stays()
+    public void The_smokeproof_mark_sends_all_and_none_and_never_some()
     {
-        // the building facts' marks, PR C: a stated fact sets flags aside, never a pass; which stairs are smokeproof
-        // is never read from the model's rooms
-        var words = Marks.SmokeproofEnclosures.Description;
-        foreach (var each in new[] { "909.20 and 1023.12", "1023.12; 403.5.4 in a high-rise; 405.7.2 in an underground building",
-                                     "1023.12.1", "1023.12.2", "909.20's checks all stay", "909.6.3",
-                                     "412.2.2.1 stays", "Some but not all: leave it blank.", "Blank: every check shows." })
-            Assert.Contains(each, words, StringComparison.Ordinal);
-        Assert.DoesNotContain("pass", words, StringComparison.OrdinalIgnoreCase);
+        // the building facts' marks, PR C: a word, so it can go back to not stated (a Revit Yes/No can't be cleared),
+        // and Some, a real answer, states nothing (review round 1 of PR C)
+        var m = Marks.SmokeproofEnclosures;
+        Assert.Contains(m, Marks.All);
+        Assert.Equal((MarkValueKind.Text, MarkBinding.Instance, "building.smokeproof_enclosures"), (m.Kind, m.Binding, m.Feeds));
+        Assert.Equal("{\"smokeproof_enclosures\":true}", BuildingFacts.Read(Model(new() { [m.Guid] = new(true, Text: "All") })).Building!.ToJsonString());
+        Assert.Equal("{\"smokeproof_enclosures\":false}", BuildingFacts.Read(Model(new() { [m.Guid] = new(true, Text: "None") })).Building!.ToJsonString());
+        foreach (var blank in new MarkValue?[] { null, new(false), new(true, Text: "Some") })
+        {
+            var marks = new Dictionary<Guid, MarkValue>();
+            if (blank is { } b)
+                marks[m.Guid] = b;
+            var read = BuildingFacts.Read(Model(marks));
+            Assert.Null(read.Building);                                       // Some or blank: not stated
+            Assert.Empty(read.NotRead);
+        }
+        var held = BuildingFacts.Read(Model(new() { [m.Guid] = new(true, Text: "Yes") }));
+        Assert.Equal([m], held.NotRead);                                     // a word not listed: asked again
+        Assert.Equal("{\"smokeproof_enclosures\":\"Yes\"}", held.Building!.ToJsonString());
+        Assert.Equal(SetupFacts.CodeGroup, SetupScreen.Build(Model([]), [], null, null).Fields.Single(f => f.Mark == m).Group);
+        var card = new CauseCard("field:building.smokeproof_enclosures", CauseKind.Mark, "Set", [], ["r"], null, "review") { Fields = ["building.smokeproof_enclosures"] };
+        Assert.Equal([m], CauseCards.MarksOf(card));
+        // a stated fact sets flags aside, never a pass
+        foreach (var each in new[] { "909.20 and 1023.12", "1023.12; 403.5.4 in a high-rise", "405.7.2 (it asks every required stairway",
+                                     "1023.12.1", "1023.12.2", "909.20's checks all stay", "909.6.3", "412.2.2.1",
+                                     "Some: every check shows.", "Blank: every check shows." })
+            Assert.Contains(each, m.Description, StringComparison.Ordinal);
+        Assert.DoesNotContain("pass", m.Description, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

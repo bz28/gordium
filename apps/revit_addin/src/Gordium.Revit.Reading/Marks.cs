@@ -647,16 +647,18 @@ public static class Marks
         "The model can't show where fire trucks reach the building, so Gordium never decides it. " +
         "Yes, with Group R alone and the stories above grade plane stated four or fewer, and not a Group R-2 high-rise: the 13R system counts as one per 903.3.1.2 (Chapter 10's sprinklered allowances). No, in a building of Group R alone (and in a Group R-2 high-rise, whatever this mark says): it doesn't, so no allowance counts it and 903.2.8 fails it. Blank, or a building of Group R beside another group, Group I-1, or a high-rise of a Group R other than R-2: whether it counts isn't known, so every rule resting on it needs review.");
 
-    /// <summary>Whether every interior exit stairway and ramp is a smokeproof enclosure per BCNYS 909.20 and 1023.12,
-    /// or none is (<c>building.smokeproof_enclosures</c>; the building facts' marks, PR C): which stairs are smokeproof
-    /// isn't read from the model's rooms, so the architect states it.</summary>
+    /// <summary>Which interior exit stairways and ramps are smokeproof enclosures per BCNYS 909.20 and 1023.12, one of
+    /// <see cref="SmokeproofWords"/> (<c>building.smokeproof_enclosures</c>: All true, None false, Some nothing; the
+    /// building facts' marks, PR C): which stairs are smokeproof isn't read from the model's rooms, so the architect
+    /// states it. A word, not a Yes/No: a Revit Yes/No can't be cleared back to blank once set, and Some is a real
+    /// answer (review round 1 of PR C).</summary>
     public static readonly MarkDefinition SmokeproofEnclosures = new(
-        "Gordium: Smokeproof enclosures", new("6a1d8f3e-2b47-4c59-9e0a-7d3c5b81f2a4"), MarkValueKind.YesNo,
+        "Gordium: Smokeproof enclosures", new("6a1d8f3e-2b47-4c59-9e0a-7d3c5b81f2a4"), MarkValueKind.Text,
         MarkBinding.Instance, [ProjectInformation], "building.smokeproof_enclosures",
-        "Yes when every interior exit stairway and ramp is a smokeproof enclosure in accordance with BCNYS Sections 909.20 and 1023.12 (a vestibule or an open exterior balcony, or the pressurization alternative of 909.20.4). " +
-        "Yes: the requirement to provide them is met as stated and set aside (1023.12; 403.5.4 in a high-rise; 405.7.2 in an underground building); 909.20's details, 1023.12.1's termination and 1023.12.2's access stay a person's check, and 412.2.2.1 stays (it also asks Section 1011). " +
-        "No: none is; 1023.12.1's termination and 1023.12.2's access, a smokeproof enclosure's own, are set aside, while 909.20's checks all stay (909.6.3 holds every pressurized stairway to them, smokeproof or not) and so does the requirement itself (1023.12, 403.5.4, 405.7.2). " +
-        "Some but not all: leave it blank. Blank: every check shows.");
+        "Which of the building's interior exit stairways and ramps are smokeproof enclosures in accordance with BCNYS Sections 909.20 and 1023.12 (a vestibule or an open exterior balcony, or the pressurization alternative of 909.20.4), one of: " + SmokeproofWords.Table.Listed + ". " +
+        "All: the requirement that interior exit stairways and ramps be smokeproof enclosures is met as stated and set aside (1023.12; 403.5.4 in a high-rise); 909.20's details, 1023.12.1's termination and 1023.12.2's access stay a person's check, and so do 405.7.2 (it asks every required stairway, not only interior exit ones) and 412.2.2.1 (it also asks Section 1011). " +
+        "None: 1023.12.1's termination and 1023.12.2's access, a smokeproof enclosure's own, are set aside, while 909.20's checks all stay (909.6.3 holds every pressurized stairway to them, smokeproof or not) and so do the requirements to provide them (1023.12, 403.5.4, 405.7.2, 412.2.2.1). " +
+        "Some: every check shows. Blank: every check shows.");
 
     /// <summary>Whether the building has an atrium (<c>building.building_has_atrium</c>, BCNYS 1017.3.2.3).</summary>
     public static readonly MarkDefinition Atrium = new(
@@ -1197,6 +1199,15 @@ public static class SprinklerWords
 
 /// <summary>The standpipe system's class (<c>Gordium: Standpipe system</c>) to <c>building.standpipe_system</c>
 /// (code_scope.STANDPIPES).</summary>
+/// <summary>Which interior exit stairways and ramps are smokeproof enclosures (<c>Gordium: Smokeproof enclosures</c>) →
+/// <c>building.smokeproof_enclosures</c>: All true, None false, Some sent as nothing (not stated).</summary>
+public static class SmokeproofWords
+{
+    public const string Some = "some";
+
+    public static WordTable Table { get; } = new(("All", "true"), ("None", "false"), ("Some", Some));
+}
+
 public static class StandpipeWords
 {
     public static WordTable Table { get; } = new(

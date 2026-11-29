@@ -947,15 +947,14 @@ standpipe_class_i:
   - general.bc_905_3_1_class_iii_by_height
 smokeproof_enclosures:
   meaning: 'Every interior exit stairway and ramp of the building is a smokeproof enclosure per 2025 BCNYS
-    909.20 and 1023.12 (true), or none is (false), as the architect states it (Gordium: Smokeproof enclosures);
-    some but not all is left blank'
+    909.20 and 1023.12 (true), or none is (false), as the architect states it (Gordium: Smokeproof enclosures All or
+    None); Some, or blank, is not stated'
   unit: yes_no
   needed_by:
   - general.bc_1023_12_1_smokeproof_termination
   - general.bc_1023_12_2_smokeproof_access
   - general.bc_1023_12_smokeproof_enclosures
   - general.bc_403_5_4_smokeproof_enclosures
-  - general.bc_405_7_2_smokeproof_enclosures
 group_r_present:
   meaning: 'The building has a Group R occupancy (R-1 to R-4) among the groups the architect states, alone or with others
     (2025 BCNYS 903.2.8: a sprinkler system "throughout all buildings with a Group R fire area")'

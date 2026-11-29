@@ -26775,8 +26775,8 @@ rules:
       check).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 403.5.4 and 405.7.2 are flags of Chapter
     4 part b, 412.2.2.1 of part f; 909.20 is, with its parts, brought in as Chapter 9 part e''s flags. Shown for every
-    building but one stated to have every interior exit stairway and ramp a smokeproof enclosure (909.20.4 is reached
-    by 1023.3.1''s pressurized stairways too, so it stays where none is). The building facts'' marks, PR C: Gordium: Smokeproof enclosures narrows it; a stated fact,
+    building but one stated to have every interior exit stairway and ramp a smokeproof enclosure. The building facts''
+    marks, PR C: Gordium: Smokeproof enclosures narrows it; a stated fact,
     never the model''s rooms (2026-11-29).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -26822,7 +26822,7 @@ rules:
       smokeproof_enclosures: false
     expect: not_applicable
     note: 'The architect states no interior exit stairway or ramp is a smokeproof enclosure: this section binds only
-      one, so it is set aside (where one is required, 1023.12, 403.5.4 and 405.7.2 stay a person''s check).'
+      one, so it is set aside (where one is required, 1023.12, 403.5.4, 405.7.2 and 412.2.2.1 stay a person''s check).'
   - given:
       smokeproof_enclosures: true
     expect: needs_review
@@ -26857,7 +26857,7 @@ rules:
       smokeproof_enclosures: false
     expect: not_applicable
     note: 'The architect states no interior exit stairway or ramp is a smokeproof enclosure: this section binds only
-      one, so it is set aside (where one is required, 1023.12, 403.5.4 and 405.7.2 stay a person''s check).'
+      one, so it is set aside (where one is required, 1023.12, 403.5.4, 405.7.2 and 412.2.2.1 stay a person''s check).'
   - given:
       smokeproof_enclosures: true
     expect: needs_review
