@@ -261,7 +261,8 @@ building:
                                        # every Building Code pass and fail needs review; left out: every pass needs
                                        # review, fails stand, one line asks (design_checker/existing_work.py)
   existing_building_method: work_area  # for work on an existing building, the method the applicant selects (EBCNYS
-                                       # 301.3): prescriptive, work_area or performance (no Building Code pass stands)
+                                       # 301.3): prescriptive, work_area or performance; named on the guard's line
+                                       # (under any method no Building Code pass or fail stands yet)
   stages_or_platforms: false           # a stage, a platform or a technical production area (BCNYS 202): Section
                                        # 410.5's flags, and Table 1006.2.1's 125 ft rows (Groups R-2, R-3 and R-4)
                                        # held to 410.5.3.3's 100 ft common path. Also true where any room

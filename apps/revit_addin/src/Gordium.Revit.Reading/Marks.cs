@@ -654,7 +654,8 @@ public static class Marks
         MarkBinding.Instance, [ProjectInformation], "building.existing_building_work",
         "One of: " + ProjectWorkWords.Table.Listed + ". Work on an existing building (an alteration, a change of use, an addition, a repair or a relocation) is governed by the 2025 Existing Building Code of New York State (19 NYCRR Part 1227: their repair, alteration, change of occupancy, addition and relocation comply with it), whose egress limits can be stricter than the Building Code's on some subjects. " +
         "An addition, a renovation or a change of use is existing building work, even where the new part is new construction. " +
-        "New building: the Building Code's answers stand. Existing building work: every Building Code pass and fail needs review (a person checks it against the Existing Building Code). Blank: every pass needs review; fails stand.");
+        "New building: the Building Code's answers stand. Existing building work: every Building Code pass and fail needs review (a person checks it against the Existing Building Code). Blank: every pass needs review; fails stand. " +
+        "A house checked under the Residential Code: its answers don't change yet (a later plan).");
 
     /// <summary>The Existing Building Code's compliance method the applicant selects (<c>building.existing_building_method</c>,
     /// EBCNYS 301.3): one of <see cref="ExistingMethodWords"/>.</summary>
@@ -662,7 +663,7 @@ public static class Marks
         "Gordium: Existing building method", new("0afd8b94-6350-4deb-9572-3d0c0e2790ab"), MarkValueKind.Text,
         MarkBinding.Instance, [ProjectInformation], "building.existing_building_method",
         "For work on an existing building: the compliance method the applicant selects, one of: " + ExistingMethodWords.Table.Listed + ". EBCNYS 301.3: an alteration, addition or change of occupancy complies with one of its three methods, as the applicant selects. " +
-        "Prescriptive (Chapter 5): the Building Code for new construction. Work area (Chapters 6 to 12): limits by the work's level. Performance (Chapter 13): a scored evaluation, so no Building Code pass stands. Blank: as Work area.");
+        "Prescriptive (Chapter 5): the Building Code for new construction. Work area (Chapters 6 to 12): limits by the work's level. Performance (Chapter 13): a scored evaluation. Whatever the method, no Building Code pass or fail stands for work on an existing building yet; the method is named on its line. Blank: the method not stated.");
 
     /// <summary>Whether the building has an atrium (<c>building.building_has_atrium</c>, BCNYS 1017.3.2.3).</summary>
     public static readonly MarkDefinition Atrium = new(
