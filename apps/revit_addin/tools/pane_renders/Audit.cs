@@ -97,13 +97,23 @@ internal static class Audit
                             pn.Answer(Marks.AccessoryDwellingUnit, value);
                         });
             }
-            foreach (var kind in new[] { FixKind.Decide, FixKind.Confirm, FixKind.Measure })
-                if (views.Fix.FirstOrDefault(g => g.Kind == kind) is { } open)
-                    step(new Pane(PanelTheme.Light, []), $"{name}_c_{kind.ToString().ToLowerInvariant()}_open", 1400, pn =>
-                    {
-                        pn.Show(title, when, rows, labels, fields);
-                        pn.Toggle(ResultViewList.GroupKey(open));
-                    });
+            // every group folded (the questions card, open at first, folded too): the groups as the architect scrolls
+            // to them; then each group of a person's checks open, with the questions card folded so it shows
+            var first = ResultViewList.OpenAtFirst(views).Where(k => k.StartsWith("fix:", StringComparison.Ordinal)).ToList();
+            step(new Pane(PanelTheme.Light, []), $"{name}_a2_groups_folded", 1400, pn =>
+            {
+                pn.Show(title, when, rows, labels, fields);
+                foreach (var k in first)
+                    pn.Toggle(k);
+            });
+            foreach (var open in views.Fix.Where(g => g.Kind.ToString() is "Decide" or "Confirm" or "Measure"))
+                step(new Pane(PanelTheme.Light, []), $"{name}_c_{open.Kind.ToString().ToLowerInvariant()}_open", 1400, pn =>
+                {
+                    pn.Show(title, when, rows, labels, fields);
+                    foreach (var k in first)
+                        pn.Toggle(k);
+                    pn.Toggle(ResultViewList.GroupKey(open));
+                });
             foreach (var (tag, rule) in Groups)
             {
                 var pick = placed.FirstOrDefault(p => p.Row.Id.Contains("." + rule, StringComparison.Ordinal) && p.Section != ListSection.Complies)
