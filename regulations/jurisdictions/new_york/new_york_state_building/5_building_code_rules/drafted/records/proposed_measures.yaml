@@ -17,6 +17,11 @@ occupancy_group_i4:
   - general.bc_1016_2_intervening_spaces
   - general.bc_1017_2_travel_distance
   - general.bc_1020_5_dead_end
+  - general.bc_308_5_1_group_e
+  - general.bc_308_5_2_religious_worship
+  - general.bc_308_5_3_five_or_fewer
+  - general.bc_308_5_4_dwelling_unit
+  - general.bc_308_5_classification
   - general.bc_903_2_6_group_i_sprinklers
 sprinklered_903_3_1_1:
   meaning: The building is equipped throughout with an automatic sprinkler system in accordance with 2025 BCNYS Section 903.3.1.1
@@ -592,6 +597,7 @@ occupancy_group:
   - general.bc_907_5_2_2_4_voice_alarm_captions
   - general.bc_907_5_2_2_5_voice_alarm_standby_power
   - general.bc_907_5_2_2_voice_alarm_design
+  - general.bc_911_1_fire_command_center
   - general.bc_table_1006_2_1_a_e_m
   - general.bc_table_1006_2_1_b
   - general.bc_table_1006_2_1_f
@@ -902,6 +908,7 @@ high_rise_building:
   - general.bc_403_6_1_fire_service_access_elevators
   - general.bc_403_6_2_occupant_evacuation_elevators
   - general.bc_403_6_elevators
+  - general.bc_911_1_fire_command_center
   - general.bc_table_1006_3_4_2__a_b_e_f_m_u
   - general.bc_table_1006_3_4_2__h_i_r
   - general.bc_table_1006_3_4_2__s
@@ -966,6 +973,18 @@ ambulatory_care_facility:
   - general.bc_907_2_2_1_ambulatory_care_detection
   - general.bc_table_1020_2_a_b_e_f_m_s_u
   - general.bc_table_1020_3_corridor_width
+care_facility:
+  meaning: 'People other than the household receive care or day care in the building (custodial care, day care, care during
+    religious functions), as the architect states it (Gordium: Care facility, the fact the code choice reads too): stated
+    no, with the building not Group I-4, sets aside 308.5''s classification flags, every one of which classifies a place
+    of care; left unstated, they show'
+  unit: yes_no
+  needed_by:
+  - general.bc_308_5_1_group_e
+  - general.bc_308_5_2_religious_worship
+  - general.bc_308_5_3_five_or_fewer
+  - general.bc_308_5_4_dwelling_unit
+  - general.bc_308_5_classification
 corridors_within_dwelling_units:
   meaning: 'The building has corridors within a dwelling unit or sleeping unit (2025 BCNYS 1020.2 exception 2: no rating
     required there in Groups I-1 and R; Table 1020.3: 36 inches within a dwelling unit), as the architect states it'
@@ -1136,6 +1155,7 @@ aircraft_related_occupancy:
   - general.bc_412_6_aircraft_manufacturing_facilities
   - general.bc_412_7_3_heliports_and_helistops
   - general.bc_905_3_5_helistop_standpipes
+  - general.bc_911_1_fire_command_center
   - general.bc_table_1006_2_1_u
   - general.bc_table_412_6_aircraft_manufacturing_travel
 service_corridors:

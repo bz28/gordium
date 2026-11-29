@@ -517,6 +517,9 @@ DERIVED = {
     "emergency_escape_openings_1031": ("emergency_escape_openings_1031", lambda v: v),
     "occupied_outdoor_areas": ("occupied_outdoor_areas", lambda v: v),
     "ambulatory_care_facility": ("ambulatory_care_facility", lambda v: v),
+    # people other than the household receive care or day care here (the code choice's fact too): stated no, with the
+    # building not Group I-4, sets 308.5's classification flags aside (the needs-review audit, 2026-11-29)
+    "care_facility": ("care_facility", lambda v: v),
     "corridors_within_dwelling_units": ("corridors_within_dwelling_units", lambda v: v),
     "emergency_voice_alarm_system": ("emergency_voice_alarm_system", lambda v: v),
     # Chapter 9 part a (docs/decisions/2026-11-27_ny_building_chapter_9.md): the groups 903.2 requires a sprinkler

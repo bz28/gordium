@@ -1108,3 +1108,36 @@ def test_a_guarded_row_asks_the_setup_question_through_a_real_check(routes):
         assert [c["kind"] for c in i["causes"]] == [panel_data.CONFIRM], i["id"]
         [a] = ui_data.asks_of(i, {"rule_kinds": {}})
         assert a["kind"] == ui_data.CONFIRM, i["id"]          # "confirm against the code", never "from you"
+
+
+def test_stated_facts_set_aside_the_day_care_and_fire_command_center_flags(no_mall, laws):
+    """The needs-review audit (docs/audits/2026-11-29_needs_review_audit.md, class 1): facts the architect already
+    states settle flags that didn't read them. No care facility (no one outside the household receives care or day
+    care) sets aside 308.5's five classification flags, each about a place of care; stated yes, or stated Group I-4,
+    they stay. Not a high-rise and no aircraft-related occupancy, in a building stated Group R-2, sets aside 911.1's
+    fire command center (403.4.6 and 412.2.3.2 are the only sections requiring one; F-1 and S-1 aren't stated); either
+    fact alone, or a building of two groups, keeps it. Nothing else moves."""
+    care = [k for k in no_mall["results"] if k.startswith("general.bc_308_5")]
+    assert len(care) == 5 and all(no_mall["results"][k] == "needs_review" for k in care)
+    fcc = "general.bc_911_1_fire_command_center"
+    assert no_mall["results"][fcc] == "needs_review"
+
+    def moved(building, groups=None):
+        interior = build.interior_of()
+        interior["building"] = {**interior["building"], **NO_MALL, **building}
+        if groups:
+            interior["building"]["occupancy_groups"] = groups
+        now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+        return {k: (no_mall["results"][k], now[k]) for k in no_mall["results"] if no_mall["results"][k] != now[k]}
+
+    assert moved({"care_facility": False}) == {k: ("needs_review", "not_applicable") for k in care}
+    assert {k: v for k, v in moved({"care_facility": True}).items() if k in care} == {}
+    assert {k: v for k, v in moved({"care_facility": False}, ["I-4"]).items() if k in care} == {}
+    both = moved({"high_rise_building": False, "aircraft_related_occupancy": False})
+    assert both.pop(fcc) == ("needs_review", "not_applicable")
+    alone = [moved({"high_rise_building": False}), moved({"aircraft_related_occupancy": False})]
+    assert all(fcc not in got for got in alone)
+    # what the two facts move together, but for 911.1, is what each moves alone
+    assert both == {**alone[0], **alone[1]}
+    mixed = moved({"high_rise_building": False, "aircraft_related_occupancy": False}, ["R-2", "B"])
+    assert fcc not in mixed

@@ -510,6 +510,7 @@ MEASURE_NAMES = {
     "mezzanines": "mezzanines (whether the building has any, per 505.2)",
     "loads_not_by_area": "loads not by area (whether any area is counted by its seats, lanes or actual load)",
     "high_rise_building": "high-rise (whether the building is one, or more than 420 ft high, per 403)",
+    "care_facility": "care facility (whether people other than the household receive care or day care here, per 308.5)",
     "underground_building": "underground building (whether a floor used for human occupancy is more than 30 ft below the lowest level of exit discharge, per 405.1)",
     "nfpa_13r_heights_within": "NFPA 13R heights (whether the building is within 903.3.1.2's heights of fire department access)",
     "group_r_alone": "occupancy group (whether every group is a Group R)",
