@@ -1413,7 +1413,8 @@ rules:
       room''s own travel isn''t measured (it is at most the story''s), so whether it exceeds 75 ft is a person''s check.'
   - when: not space_is_exit and space_exit_count < 2 and space_occupant_load <= 10 and space_story_travel_distance > 75
     reason: 'One egress doorway and 10 or fewer occupants: if it is a storage room, exception 1 permits one; a person checks.'
-  - when: not space_is_exit and space_exit_count < 2 and space_story_exit_count < 2 and (space_occupant_load > 50 or space_story_travel_distance > 75)
+  - when: not space_is_exit and space_exit_count < 2 and space_story_exit_count < 2 and (space_occupant_load > 50 or space_story_travel_distance
+      > 75)
     reason: 'One egress doorway on a story with one exit: exception 2 permits it where the work area is served by a single
       exit per 804.5.1.1, a person''s check.'
   for_each: space
@@ -1506,9 +1507,10 @@ rules:
     - outcome: not_applicable
     expect: not_applicable
     note: 'None drawn: nothing to check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-29). Run for stated work on an existing building, the rooms marked
-    in the work area; a fact the work leaves blank, or a room not marked, needs review. Its travel is read against the story's
-    longest (a bound, never the room's own figure).
+  notes: 'Hand-drafted in a Claude Code session (2026-11-29). Run for stated work on an existing building, the rooms marked
+    in the work area; a fact the work leaves blank, or a room not marked, needs review. Its travel is read against the story''s
+    longest (a bound, never the room''s own figure). Exception 2 is ruled out by the story''s two or more exits, though they
+    don''t show the work area reaches two (804.5.1.1''s flag): a rare fail it may excuse, never a pass.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_6_1_2_group_i_2

@@ -64,7 +64,8 @@ MEASURE_FIELDS = {"moe_door_leaves": "doors[].leaves",
                   "corridor_walls_smoke_partitions": "rooms[].walls_smoke_partitions",
                   # the work area of work on an existing building: the room's own mark, Revit's Gordium: Work area
                   # (model_measurement/routes/work_area.py; part c3 of the Existing Building Code plan)
-                  "space_in_work_area": "rooms[].in_work_area", "corridor_in_work_area": "rooms[].in_work_area"}
+                  "space_in_work_area": "rooms[].in_work_area", "corridor_in_work_area": "rooms[].in_work_area",
+                  "moe_door_in_work_area": "rooms[].in_work_area", "story_has_work_area": "rooms[].in_work_area"}
 # a part's measure a field of the description states, as a host's mark gives it: {measure: (the field, the mark its
 # reasons name)}. Its cause is that mark only where the measuring's reason names the mark (its "not given" and "can't
 # read" reasons do; any other is the drawing's or Gordium's, as before: a latch's electric lock isn't asked, a drawn
@@ -370,7 +371,7 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             # a mark set on other elements than this row's (a story's occupant load waits on its rooms' function marks:
             # occupant_load.FUNCTION_ROOMS) names those elements, never the row's own (a level can't hold a room mark)
             held = (more or {}).get(m)
-            on = held.get("room_ids_without_function") if isinstance(held, dict) else None
+            on = (held.get("room_ids_without_function") or held.get("room_ids_unmarked")) if isinstance(held, dict)                 else None
             add({"kind": MARK, "key": f"mark:{kind}:{m}", "words": f"{_words(rule, m)}: {why}",
                  "elements": list(on) if on else own_id,
                  "measure": m, **({"field": field} if (field := field_of_why(m, why)) else {})})

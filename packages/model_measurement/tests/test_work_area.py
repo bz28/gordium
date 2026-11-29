@@ -82,3 +82,8 @@ def test_a_door_not_known_names_its_unmarked_rooms_never_itself():
     work_area.annotate(parts, desc)
     why = parts["means_of_egress_door"][0]["not_measured"]["moe_door_in_work_area"]
     assert "Office isn't marked" in why and "on each room" in why and "Hall" not in why
+    assert parts["means_of_egress_door"][0]["more"]["moe_door_in_work_area"] == {work_area.UNMARKED: ["a"]}
+    desc["rooms"][1].pop("in_work_area")                      # both unmarked: plural (review round 3 of part c3)
+    parts["means_of_egress_door"][0]["not_measured"].clear()
+    work_area.annotate(parts, desc)
+    assert "Office and Hall aren't marked" in parts["means_of_egress_door"][0]["not_measured"]["moe_door_in_work_area"]

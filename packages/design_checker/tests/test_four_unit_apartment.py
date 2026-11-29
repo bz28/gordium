@@ -1242,3 +1242,19 @@ def test_the_existing_building_codes_measured_rules_run_on_the_work_area(routes)
     assert {o for (rule, _), o in marked.items() if rule == "general.ebc_804_6_2_door_swing"} == {"needs_review"}
     unmarked = rows(False)
     assert unmarked and "pass" not in set(unmarked.values())
+
+
+def test_a_doors_work_area_ask_opens_its_rooms_never_the_door(routes):
+    """Review rounds 2 and 3 of part c3: a door whose rooms aren't marked asked the architect to mark the door, which
+    can't hold Gordium: Work area: the ask names the rooms not marked, and the field is the room's."""
+    from design_checker import ui_data
+    desc = build.interior_of()
+    desc["rooms"] = [{**r, **({"in_work_area": True} if r["level"] == "L1" else {})} for r in desc["rooms"]]
+    desc["building"] = {**{k: v for k, v in desc["building"].items() if k != "existing_building_work"},
+                        "existing_building_work": True, "existing_building_method": "work_area",
+                        "alteration_level": "level_3", "change_of_occupancy": False}
+    got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
+    level2 = {r["id"] for r in desc["rooms"] if r["level"] == "L2"}
+    asks = [c for i in got["items"] if i.get("rule") == "general.ebc_804_6_2_door_swing" and "L2" in i["id"]
+            for c in i.get("causes") or [] if c.get("measure") == "moe_door_in_work_area"]
+    assert asks and all(set(c["elements"]) <= level2 and c.get("field") == "rooms[].in_work_area" for c in asks)

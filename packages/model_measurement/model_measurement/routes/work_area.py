@@ -10,8 +10,18 @@ WORK = "in_work_area"
 NOT_MARKED = "{name}: whether it is in the work area isn't marked (Gordium: Work area)"
 # a door or a story holds no mark of its own: the rooms not marked are named, the mark being each room's (review round
 # 2 of part c3: the door's reason pointed the architect at the door, which can't hold it)
-ROOMS_NOT_MARKED = ("{name}: whether it is in the work area depends on its rooms, and {rooms} isn't marked (Gordium: "
+ROOMS_NOT_MARKED = ("{name}: whether it is in the work area depends on its rooms, and {rooms} {be} marked (Gordium: "
                     "Work area, on each room)")
+UNMARKED = "room_ids_unmarked"          # a door's or story's `more`: the rooms its ask is set on (panel_data.causes)
+
+
+def _not_marked(part: dict, measure: str, names: list, ids: list) -> str:
+    """The reason a door's or story's work area isn't known, naming its rooms not marked, and those rooms' ids in its
+    `more`, so the architect's card opens the mark on them, never on the door or level (review round 3 of part c3)."""
+    part.setdefault("more", {})[measure] = {UNMARKED: list(ids)}
+    rooms = ", ".join(names[:6]) + (" and others" if len(names) > 6 else "") if len(names) > 2 else " and ".join(names)
+    return ROOMS_NOT_MARKED.format(name=part.get("name") or part["id"], rooms=rooms,
+                                   be="aren't" if len(names) > 1 else "isn't")
 NO_STORY_FIGURE = "{name}: its story's {what} isn't measured ({why})"
 # the story's figures a room's rule reads, each as the room's own measure
 FROM_STORY = {"space_story_travel_distance": ("egress_travel_distance", "longest travel distance"),
@@ -66,16 +76,21 @@ def annotate(parts: dict, description: dict) -> None:
         sides = [s for s in given if isinstance(s, str) and s in rooms] if isinstance(given, list) else []
         said = [marked.get(s) for s in sides]
         value = True if True in said else False if sides and all(v is False for v in said) else None
-        unmarked = [(rooms[s].get("name") or s) for s in sides if s not in marked]
-        _put(d, "moe_door_in_work_area", value,
-             ROOMS_NOT_MARKED.format(name=d.get("name") or d["id"], rooms=" and ".join(unmarked)) if unmarked else
-             f"{d.get('name') or d['id']}: the rooms either side aren't known")
+        unmarked = [s for s in sides if s not in marked]
+        if value is None:
+            _put(d, "moe_door_in_work_area", value,
+                 _not_marked(d, "moe_door_in_work_area", [rooms[s].get("name") or s for s in unmarked], unmarked)
+                 if unmarked else f"{d.get('name') or d['id']}: the rooms either side aren't known")
+        else:
+            _put(d, "moe_door_in_work_area", value, "")
     for sp in stories.values():
         here = [rid for rid, r in rooms.items() if r.get("level") == sp["id"]]
         said = [marked.get(rid) for rid in here]
         value = True if True in said else False if here and all(v is False for v in said) else None
-        unmarked = [(rooms[rid].get("name") or rid) for rid in here if rid not in marked]
-        _put(sp, "story_has_work_area", value,
-             ROOMS_NOT_MARKED.format(name=sp.get("name") or sp["id"], rooms=", ".join(unmarked[:6]) +
-                                     (" and others" if len(unmarked) > 6 else "")) if unmarked else
-             f"{sp.get('name') or sp['id']}: no room is drawn on it")
+        unmarked = [rid for rid in here if rid not in marked]
+        if value is None:
+            _put(sp, "story_has_work_area", value,
+                 _not_marked(sp, "story_has_work_area", [rooms[r].get("name") or r for r in unmarked], unmarked)
+                 if unmarked else f"{sp.get('name') or sp['id']}: no room is drawn on it")
+        else:
+            _put(sp, "story_has_work_area", value, "")
