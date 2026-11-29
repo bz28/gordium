@@ -281,3 +281,14 @@ def test_a_work_fact_stated_two_ways_is_neither():
     assert existing_work.two_ways({"alteration_level": "level_1", "change_of_occupancy": False},
                                   {"alteration_level": "level_2", "change_of_occupancy": False}) == ["alteration_level"]
     assert existing_work.two_ways({"alteration_level": "level_1"}, {}) == []
+
+
+def test_the_level_line_never_rounds_across_50_percent_or_to_nothing():
+    """Review round 3 of part c2: 50.2 percent read "50 percent ... over 50 percent", a tiny marked room "0 percent",
+    and Level 1's line always ended "over 50 percent it is Level 3"."""
+    assert existing_work._percent(0.502) == "50.2 percent" and existing_work._percent(0.4999) == "just under 50 percent"
+    assert existing_work._percent(0.004) == "under 1 percent" and existing_work._percent(0.5) == "50 percent"
+    rooms = [{"level": "L1", "floor": _sq(0, 0, 10, 10), "in_work_area": True},
+             {"level": "L1", "floor": _sq(10, 0, 100, 10)}]
+    why = existing_work.level_contradiction({"alteration_level": "level_1"}, {"rooms": rooms})
+    assert "10 percent" in why and "Level 3" not in why

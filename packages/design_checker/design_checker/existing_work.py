@@ -249,7 +249,20 @@ LEVEL_WORDS = {"level_1": "Level 1", "level_2": "Level 2", "level_3": "Level 3"}
 OVER = "over 50 percent, which 604.1 classifies as Level 3"
 NOT_OVER = "50 percent or less, where 604.1's Level 3 needs more than 50 percent of the building area"
 LEVEL_1_MARKED = ("a work area (202: all reconfigured spaces), which a Level 1 alteration has none of (602: removing and "
-                  "replacing or covering, for the same purpose); over 50 percent it is Level 3 (604.1)")
+                  "replacing or covering, for the same purpose)")
+LEVEL_1_OVER = "; over 50 percent, it is Level 3 (604.1)"
+
+
+def _percent(share: float) -> str:
+    """The share in words, never rounded across 50 percent or to nothing (review round 3 of part c2: 50.2 percent read
+    "50 percent ... over 50 percent", a small marked room "0 percent")."""
+    pct = share * 100
+    if 0 < pct < 1:
+        return "under 1 percent"
+    words = f"{pct:.0f}"
+    if words == "50" and pct != 50:
+        words = f"{pct:.1f}" if f"{pct:.1f}" != "50.0" else ("just over 50" if pct > 50 else "just under 50")
+    return f"{words} percent"
 
 
 def runs(law: dict, building, values, scope: dict | None) -> bool:
@@ -311,9 +324,9 @@ def level_contradiction(building, interior, values=None) -> str | None:
     over = got["share"] > 0.5
     if level == "level_2" and not over or level == "level_3" and over:
         return None
-    pct = f"{got['share'] * 100:.0f} percent"
+    pct = _percent(got["share"])
     floors = ", ".join(got["floors"]) + ("; not every floor is drawn" if got["all_floors"] is False else "")
-    words = LEVEL_1_MARKED if level == "level_1" else OVER if over else NOT_OVER
+    words = LEVEL_1_MARKED + (LEVEL_1_OVER if over else "") if level == "level_1" else OVER if over else NOT_OVER
     return LEVEL_WHY.format(level=LEVEL_WORDS[level], share=pct, floors=floors, words=words)
 
 

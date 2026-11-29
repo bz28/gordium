@@ -660,7 +660,7 @@ public static class Marks
     public static readonly MarkDefinition ChangeOfOccupancy = new(
         "Gordium: Change of occupancy", new("dadab7e3-2136-4a80-b9f7-6de81693476b"), MarkValueKind.YesNo,
         MarkBinding.Instance, [ProjectInformation], "building.change_of_occupancy",
-        "For work on an existing building: Yes when the work is or includes a change of occupancy (a change in the use of the building or a part of it, or of its occupancy classification: EBCNYS 202, 605). No when it doesn't. Blank: the checks a change of occupancy brings show.");
+        "For work on an existing building: Yes when the work is or includes a change of occupancy: a change in the use of the building or a part of it that the current Building Code would make require a greater degree of safety, accessibility, structural strength, fire protection, means of egress, ventilation or sanitation, or a change of its occupancy classification (EBCNYS 202, 605). No when it doesn't. Blank: the checks a change of occupancy brings show.");
 
     /// <summary>Whether the work area includes exits or corridors more than one tenant shares
     /// (<c>building.shared_exits_or_corridors</c>, EBCNYS 804.1).</summary>
