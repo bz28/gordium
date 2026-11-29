@@ -154,7 +154,7 @@ def test_chapter_9_rules_sit_in_book_order_between_chapters_7_and_10(book):
     nine = [i for i, rid in enumerate(ids) if re.match(r"general\.bc_(table_)?9\d\d_", rid)]
     assert nine == list(range(nine[0], nine[-1] + 1))
     assert ids[nine[-1] + 1] == "general.bc_1004_7_outdoor_areas"
-    assert re.match(r"general\.bc_(table_)?7\d\d_", ids[nine[0] - 1])
+    assert re.match(r"general\.bc_(table_)?[78]\d\d_", ids[nine[0] - 1])     # Chapter 8's block between (2026-11-29)
 
     def key(rid):
         m = re.match(r"general\.bc_(?:table_)?((?:\d+_)+)", rid)
