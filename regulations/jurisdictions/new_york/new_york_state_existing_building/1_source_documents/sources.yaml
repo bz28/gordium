@@ -74,6 +74,13 @@ documents:
         Table 304.3.2: p.32 lines 25-44
         Table 804.5.1.1(1): p.61 lines 3-65     # part c1: the whole page under its running head, notes a to d its end
         Table 804.5.1.1(2): p.62 lines 3-67     # notes a to d its end, 804.5.1.2 after (checked on the page image)
+      misread:     # where the text runs a table's raised footnote letter into the number before it ("903.3c" for
+                   # 903.3 with note c): put right by line, as every check reads it (book_text.as_printed), each
+                   # checked by position (character sizes) and on the page image
+        p.61 line 55:
+        - {ocr: '903.3c', printed: '903.3[fnc]', why: 'Table 804.5.1.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.62 line 56:
+        - {ocr: '903.3c', printed: '903.3[fnc]', why: 'Table 804.5.1.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
       italic_not_defined:    # by piece: italic words Section 202 doesn't define, each with why (any other is a problem)
         Table 804.5.1.1(1): &table_italics
           code: 'The table prints "Building Code of New York State" in italics, broken across a cell''s lines ("Building /
