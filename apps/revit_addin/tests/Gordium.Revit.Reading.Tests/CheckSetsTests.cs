@@ -328,6 +328,7 @@ public sealed class CheckSetsTests
         foreach (var all in new[] { CheckSetChoice.All, CheckSetChoice.Read("off="), CheckSetChoice.All.Pick("schematic_design").Pick(CheckSetCatalog.All) })
             Assert.Equal(before, ComplianceSummary.Html(model with { Views = ResultViews.Filtered(model.Views!, all) }, "House", at, at));
         Assert.DoesNotContain("Partial check", before, StringComparison.Ordinal);
+        Assert.Contains("<title>House · compliance summary</title>", before, StringComparison.Ordinal);
         Assert.Equal("House compliance summary 2026-11-29 0900.html", ComplianceSummary.FileName("House", at, model.Views!.Sets));
     }
 
@@ -345,6 +346,8 @@ public sealed class CheckSetsTests
         var sd = model with { Views = ResultViews.Filtered(model.Views!, CheckSetChoice.All.Pick("schematic_design").Rename("schematic_design", "SD")) };
         var html = ComplianceSummary.Html(sd, "House", at, at);
         Assert.Contains("<div id=\"partial\" class=\"partial\"><p><b>Partial check: SD</b></p>", html, StringComparison.Ordinal);
+        Assert.Contains("<title>House · compliance summary · Partial check: SD</title>", html, StringComparison.Ordinal);   // every printed page
+        Assert.Contains("<h1>Compliance summary: Partial check: SD</h1>", html, StringComparison.Ordinal);
         foreach (var off in new[] { "Stairs, ramps and doors", "Escape windows", "Interior finishes" })
             Assert.Contains($"<li>{off}</li>", html, StringComparison.Ordinal);
         Assert.Contains(System.Net.WebUtility.HtmlEncode("2 results in the sets turned off aren't listed"), html, StringComparison.Ordinal);
@@ -365,6 +368,20 @@ public sealed class CheckSetsTests
         Assert.Contains("<p id=\"state\"><b>Partial check</b></p>", partial, StringComparison.Ordinal);
         Assert.DoesNotContain("<p id=\"state\"><b>Complies</b></p>", partial, StringComparison.Ordinal);
         Assert.Contains("<p id=\"state\"><b>Complies</b></p>", ComplianceSummary.Html(allComply, "House", at, at), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_printed_summary_never_says_only_the_questions_are_listed()
+    {
+        // the printout has no questions card: with nothing listed it says nothing is, even though the pane lists questions
+        var at = new DateTime(2026, 11, 29, 9, 0, 0);
+        var asking = Parse(Answer(Catalog(), In("zoning", Asking(UxAnswers.Item("z3", "needs_review"), "building.occupancy_groups"))));
+        var model = UxAnswers.Model(asking);
+        var off = model with { Views = ResultViews.Filtered(model.Views!, CheckSetChoice.Read("off=zoning,travel_distance,stairs_ramps_and_doors,escape_windows,interior_finishes")) };
+        Assert.Contains(ResultViews.OnlyQuestions, off.Views!.Headline, StringComparison.Ordinal);             // the pane: questions listed
+        var printed = ComplianceSummary.PrintedHeadline(off.Views);
+        Assert.Contains(ResultViews.NoneShown, printed, StringComparison.Ordinal);
+        Assert.DoesNotContain(ResultViews.OnlyQuestions, ComplianceSummary.Html(off, "House", at, at), StringComparison.Ordinal);
     }
 
     [Fact]

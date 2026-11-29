@@ -75,12 +75,15 @@ public static class ComplianceSummary
         ArgumentNullException.ThrowIfNull(project);
         if (Refusal(model, checkedAt) is { } why)
             throw new InvalidOperationException(why);
+        // a summary of part of the check says so on every printed page (the title is each page's header) and at its head
+        var partialTitle = model.Views?.Sets is { IsAll: false } shownSets ? PartialStamp(shownSets) : null;
         var light = PanelTokens.Colours(PanelTheme.Light);
         string C(string token) => light[token].ToString();
         var h = new StringBuilder();
         h.Append("<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n")
          .Append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
-         .Append("<title>").Append(E(project)).Append(" · compliance summary</title>\n<style>\n")
+         .Append("<title>").Append(E(project)).Append(" · compliance summary")
+         .Append(partialTitle is null ? "" : " · " + E(partialTitle)).Append("</title>\n<style>\n")
          .Append("@page { size: letter; margin: 0.55in 0.5in; }\n")
          .Append("body { font: 10.5pt/1.35 'Segoe UI', system-ui, sans-serif; color: ").Append(C(PanelTokens.Text))
          .Append("; background: #FFFFFF; margin: 0 auto; max-width: 10.5in; padding: 24px 16px; }\n")
@@ -110,7 +113,7 @@ public static class ComplianceSummary
          .Append("@media print { body { padding: 0; max-width: none; } a { text-decoration: none; } }\n")
          .Append("</style>\n</head>\n<body>\n");
 
-        h.Append("<h1>Compliance summary</h1>\n<div>").Append(E(project)).Append("</div>\n");
+        h.Append("<h1>Compliance summary" + (partialTitle is null ? "" : ": " + E(partialTitle)) + "</h1>\n<div>").Append(E(project)).Append("</div>\n");
         h.Append("<div class=\"not-permit\" id=\"not-a-permit\">").Append(E(NotAPermit)).Append(".</div>\n");
         h.Append("<p class=\"muted\">Prepared with Gordium from the Revit model, checked ")
          .Append(E(checkedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture))).Append(" and saved ")
@@ -185,7 +188,8 @@ public static class ComplianceSummary
     {
         ArgumentNullException.ThrowIfNull(views);
         var said = ResultViews.Headline(views.HeadlineRows, onQuestions: 0, fromYou: views.FromYou);
-        return views.Sets is { IsAll: false } ? ResultViews.WithSets(said, views.Sets, views.Fix.Any(g => g.Kind == FixKind.Answer)) : said;
+        // no questions card in the printout: when nothing is listed, it says nothing is (never "only the questions")
+        return views.Sets is { IsAll: false } ? ResultViews.WithSets(said, views.Sets, questions: false) : said;
     }
 
     /// <summary>The stamp of a summary of part of the check: "Partial check: Schematic design".</summary>
