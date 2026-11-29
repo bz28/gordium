@@ -406,6 +406,13 @@ public sealed class CheckSetsTests
         Assert.Equal("Your own mix (0 of 5 sets): " + ResultViews.NoneShown + " 2 more results are in sets you haven't turned on.", none.Headline);
         Assert.DoesNotContain(ResultViews.NoResults, none.Headline, StringComparison.Ordinal);
         Assert.Equal(ResultViews.NoResults, ResultViews.Headline([]));                              // a check with none: as before
+        // the questions are still listed (always asked): the headline says so, never "nothing is listed" above them
+        var asking = Parse(Answer(Catalog(), In("zoning", Asking(UxAnswers.Item("z3", "needs_review"), "building.occupancy_groups"))));
+        var off = ResultViews.Build(asking, CheckSetChoice.Read("off=zoning,travel_distance,stairs_ramps_and_doors,escape_windows,interior_finishes"));
+        Assert.Contains(off.Fix, g => g.Kind == FixKind.Answer);
+        Assert.Contains(ResultViews.OnlyQuestions, off.Headline, StringComparison.Ordinal);
+        Assert.Contains(ResultViews.OnlyQuestions, ResultViews.HeadlineOf(off, null, null), StringComparison.Ordinal);
+        Assert.DoesNotContain(ResultViews.NoneShown, off.Headline, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -417,6 +424,21 @@ public sealed class CheckSetsTests
         Assert.Equal(PanelStatus.Stale, ResultViewList.Layout(cd, placed, ResultsViewKind.WhatToFix, new HashSet<string>(), null, null, true).OfType<OffFailsEntry>().Single().Status);
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
         Assert.Contains("Opener(item.Host, e.Key, canOpen: true, e.Open, e.Status, 14,", view, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_pane_keeps_the_choice_made_in_it_and_opens_what_the_sets_list()
+    {
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
+        // a choice made in the pane is the content's own (a stale redraw or a restore never brings back the one read)
+        Assert.Contains("_content = _content with { Sets = choice, Model = _content.Model with { Views = ResultViews.Filtered(views, choice) } };", view, StringComparison.Ordinal);
+        // a new check opens what the filtered What to fix lists
+        Assert.Contains("_openView.UnionWith(ResultViewList.OpenAtFirst(filtered));", view, StringComparison.Ordinal);
+        // and what that opens is in the filtered views: here the fail is in a set off, so the first group of work opens
+        var cd = ResultViews.Build(Small(), CheckSetChoice.All.Pick("construction_documents"));
+        var keys = ResultViewList.OpenAtFirst(cd).ToList();
+        Assert.DoesNotContain(ResultViewList.GroupKey(ResultViews.Build(Small()).Fix.First(g => g.Kind == FixKind.Fails)), keys);
+        Assert.Contains(ResultViewList.GroupKey(cd.Fix.First(g => g.Kind is not (FixKind.Done or FixKind.NotChecked))), keys);
     }
 
     [Fact]
