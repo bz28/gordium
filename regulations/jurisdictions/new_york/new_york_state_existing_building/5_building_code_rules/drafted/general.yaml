@@ -1092,147 +1092,38 @@ rules:
     a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
-- id: general.ebc_804_5_1_1_single_exit_story
-  kind: rule
+- id: general.ebc_804_5_1_1_single_exit_buildings
+  kind: flag
   topic: existing_buildings
-  title: A story with a work area has two exits, or one per 804.5.1.1 (EBCNYS 804.5.1.1)
+  title: Single-exit buildings and stories (EBCNYS 804.5.1.1)
   applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
-    and story_has_work_area
-  check: story_exit_count > 1
-  review_when:
-  - when: story_exit_count <= 1 and (occupancy_group == "mixed" or occupancy_group == "S-2" or (occupancy_group in ["A-1",
-      "A-2", "A-3", "A-4", "A-5", "E", "F-1", "F-2", "U"] and stories_above_grade_plane <= 5 and story_occupant_load <= 50
-      and egress_travel_distance <= 75) or (occupancy_group in ["B", "S-2", "M", "F-2"] and stories_above_grade_plane <= 5
-      and story_gross_floor_area <= 3500 and egress_travel_distance <= 75) or (occupancy_group in ["R-2", "R-3"] and stories_above_grade_plane
-      <= 5 and story_gross_floor_area <= 3500 and story_dwelling_units <= 4 and egress_travel_distance <= 75) or (occupancy_group
-      in ["H-4", "H-5", "I-1", "I-2", "I-3", "I-4", "R-1", "R-2", "E"] and story_occupant_load <= 10 and egress_travel_distance
-      <= 75))
-    reason: 'One exit, where one of 804.5.1.1''s items may permit it: item 1 (Groups A, E, F and U on the level of exit discharge,
-      five stories or fewer, 50 occupants or fewer, 75 ft of travel), items 2 and 5 (Groups B, S-2 and M, with Table 804.5.1.1(1)''s
-      building features), item 3 (Groups B, F-2 and S-2, two stories or fewer, 3,500 sq ft a floor, 75 ft of travel, a one-hour
-      exit enclosure and opening protection), item 4 (mechanically parked open parking structures), item 6 (Groups R-2 and
-      R-3, five stories or fewer, with Table 804.5.1.1(2)''s features, four dwelling units and 3,500 sq ft a story), item
-      7 (Groups H-4, H-5 and I, rooming houses and child care centers on the level of exit discharge, 10 occupants or fewer,
-      75 ft of travel). The level of exit discharge, the tables'' features and the enclosure''s rating aren''t in the model:
-      a person checks.'
-  for_each: story
-  when_none: not_applicable
   sources:
   - file: gov.ny.existing.2025.pdf
     page: 60
     lines:
-    - 36
-    - 39
-    quote: 804.5.1 Minimum number. Every story utilized for human occupancy on which there is a work area that includes exits
-      or corri- dors shared by more than one tenant within the work area shall be provided with the minimum number of exits
-      based on the occupancy and the occupant load in accordance with the Building Code of New York State. In addition, the
-      exits shall comply with Sections 804.5.1.1 and 804.5.1.2.
-  - file: gov.ny.existing.2025.pdf
-    page: 60
-    lines:
     - 40
-    - 56
+    - 42
     quote: '[NY] 804.5.1.1 Single-exit buildings. Only one exit is required from buildings and stories, including occupiable
       roofs, of the following occupancies: 1. In Group A, E, F and U occupancies located on the level of exit discharge, in
-      buildings not more than five stories, when the occupant load of the story is not greater than 50 and the exit access
-      travel distance is not greater than 75 feet (22.86 m). 2. Group B, S-2 or M occupancies located on the level of exit
-      discharge in buildings not more than five stories, provided the required building features in Table 804.3.1.1 (1) shall
-      be provided. 3. Group B, F-2, and S-2 occupancies in buildings not more than two stories that are not greater than 3,500
-      square feet per floor (326 m[fn2]) when the exit access travel distance is not greater than 75 feet (22.86 m). The minimum
-      fire-resis- tance rating of the exit enclosure and of the opening protection shall be one hour. 4. Open parking structures
-      where vehicles are mechanically parked. 5. In group B, S-2 or M occupancies in buildings from three stories to five
-      stories, provided the required building features in Table 804.3.1.1(1) shall be provided. 6. In Group R-2 or R-3 buildings
-      not more than five stories, provided the required building features in Table 804.3.1.1(2) shall be provided. 7. In H-4,
-      H-5 and I occupancies and in rooming houses and child care centers located on the level of exit discharge, with a maximum
-      occupant load of 10 and the exit access travel distance not greater than 75 feet (22.86 m).'
-  - file: gov.ny.existing.2025.pdf
-    page: 62
-    lines:
-    - 16
-    - 18
-    quote: 4 Dwelling 4 Dwelling 4 Dwelling 4 Dwelling 4 Dwelling Maximum gross floor area per story (square feet) Units and
-      Units and Units and Units and Units and 3,500 3,500 3,500 3,500 3,500
+      buildings not more than five stories, when'
   examples:
-  - given:
-      work_area_method: true
-      alteration_level_2_or_3: true
-      alteration_level_3: false
-      shared_exits_or_corridors: true
-      change_of_occupancy: false
-    parts:
-      story:
-      - id: L1
-        name: Two exits
-        measures:
-          story_has_work_area: true
-          story_exit_count: 2
-    rows:
-    - part: L1
-      outcome: pass
-    expect: pass
-    note: 'Two exits: 804.5.1.1''s permission isn''t needed.'
-  - given:
-      work_area_method: true
-      alteration_level_2_or_3: true
-      alteration_level_3: false
-      shared_exits_or_corridors: true
-      change_of_occupancy: false
-      occupancy_group: R-1
-      stories_above_grade_plane: 3
-    parts:
-      story:
-      - id: L1
-        name: One exit, Group R-1 with 40 occupants
-        measures:
-          story_has_work_area: true
-          story_exit_count: 1
-          story_occupant_load: 40
-          egress_travel_distance: 60
-          story_gross_floor_area: 3000
-    rows:
-    - part: L1
-      outcome: fail
-    expect: fail
-    note: 'One exit, Group R-1 with 40 occupants: no item permits it (item 7''s rooming house is 10 or fewer).'
-  - given:
-      work_area_method: true
-      alteration_level_2_or_3: true
-      alteration_level_3: false
-      shared_exits_or_corridors: true
-      change_of_occupancy: false
-      occupancy_group: R-2
-      stories_above_grade_plane: 3
-    parts:
-      story:
-      - id: L1
-        name: One exit, Group R-2 within item 6's limits the model shows
-        measures:
-          story_has_work_area: true
-          story_exit_count: 1
-          story_occupant_load: 12
-          egress_travel_distance: 40
-          story_gross_floor_area: 3000
-          story_dwelling_units: 4
-    rows:
-    - part: L1
-      outcome: needs_review
+  - given: {}
     expect: needs_review
-    note: 'One exit, Group R-2 within item 6''s limits the model shows: its table''s features are a person''s check.'
+    note: 'Only one exit from a building or story where one of items 1 to 7 holds (items 2, 5 and 6 by Tables 804.5.1.1(1)
+      and (2)''s building features; printed ''Table 804.3.1.1'', read as 804.5.1.1): a story''s exits are counted, but whether
+      the work area reaches two separate exits isn''t measured yet, and the level of exit discharge, the tables'' features
+      and an exit enclosure''s rating aren''t in the model, so a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
       alteration_level_3: false
-      shared_exits_or_corridors: true
+      shared_exits_or_corridors: false
       change_of_occupancy: false
-    parts:
-      story: []
-    rows:
-    - outcome: not_applicable
     expect: not_applicable
-    note: 'None drawn: nothing to check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-29). Run for stated work on an existing building, the rooms marked
-    in the work area; a fact the work leaves blank, or a room not marked, needs review. Passes only with two exits; one exit
-    fails only where no item can permit it.
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: A flag until the exits the work area reaches are measured (a story's count doesn't show them). Hand-drafted in a
+    Claude Code session (2026-11-29).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_table_804_5_1_1_1__single_exit_b_s2_m
@@ -1658,12 +1549,16 @@ rules:
   topic: existing_buildings
   title: Doors serving 50 or more swing with egress travel (EBCNYS 804.6.2)
   applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
-  check: not moe_door_swinging or moe_door_swings_with_egress or moe_door_occupant_load < 50
+  check: moe_door_swings_with_egress or moe_door_occupant_load < 50
   review_when:
   - when: not moe_door_in_work_area and moe_door_swinging and not moe_door_swings_with_egress and moe_door_occupant_load >=
       50
     reason: 'Swinging against egress travel and serving 50 or more, outside the work area (or not marked): it must swing with
       egress travel only on the egress path from a work area to the exit discharge, which isn''t traced: a person checks.'
+  - when: not moe_door_swinging and moe_door_occupant_load >= 50
+    reason: 'Not a swinging door, serving 50 or more: 804.6.2 asks egress doors serving 50 or more to swing in the direction
+      of exit travel, and whether a sliding or other door may serve here (the Building Code''s 1010.3 special doors) is a
+      person''s check.'
   - when: moe_door_swinging and moe_door_exterior and not moe_door_exit and occupied_outdoor_areas
     reason: 'A door to outside that isn''t an exit, in a building whose occupants use outdoor areas (stated, or not ruled
       out): which way egress travel goes through it isn''t known: a person checks.'
@@ -1724,6 +1619,29 @@ rules:
       outcome: pass
     expect: pass
     note: Serving 60, swinging with egress travel.
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: true
+      change_of_occupancy: false
+      occupied_outdoor_areas: false
+    parts:
+      means_of_egress_door:
+      - id: d
+        name: A sliding door serving 60
+        measures:
+          moe_door_in_work_area: true
+          moe_door_swinging: false
+          moe_door_occupant_load: 60
+          moe_door_exterior: false
+          moe_door_exit: false
+    rows:
+    - part: d
+      outcome: needs_review
+    expect: needs_review
+    note: 'Not a swinging door, serving 60: 804.6.2 asks it to swing; whether a special door may serve is a person''s check
+      (both skeptics of part c3: it once passed).'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
