@@ -1,0 +1,234 @@
+"""Work on an existing building: what the Building Code of New York State's answers mean when the work is a
+renovation, a change of use or an addition (docs/decisions/2026-11-29_ny_existing_building_code.md, part b).
+
+The 2025 Existing Building Code of New York State (EBCNYS, 19 NYCRR Part 1227) governs work on an existing building,
+by one of three methods the applicant selects (301.3): prescriptive (Chapter 5: the BCNYS for new construction),
+work area (Chapters 6 to 12: its own egress limits, some stricter than the BCNYS's) or performance (Chapter 13: a
+scored evaluation). Gordium checks the BCNYS's rules; until the EBCNYS's own are drafted (parts c to g), a BCNYS answer
+is the EBCNYS's only where it can't be wrong for a renovation. This module is that guard, plain code over the
+architect's statements (the building block's `existing_building_work` and `existing_building_method`), never AI:
+
+- **New building** (`existing_building_work` stated No): the BCNYS's answers stand, unchanged.
+- **Not stated** (missing data, principle 4): one needs-review line asks the question; fails stand (a fail is never
+  a false pass); every pass needs review, since the project may be work on an existing building, where no pass of
+  the BCNYS's alone is the EBCNYS's answer (below). The Revit add-in's Setup asks the question of every project, so
+  a check without it is one sent with "Check now anyway", or from a host that doesn't ask yet.
+- **Work on an existing building** (stated Yes): one line says the EBCNYS governs. Every pass needs review: on the
+  rules the EBCNYS can make stricter (TIGHTENED, the walk in the law's records) a renovation could pass the BCNYS and
+  fail the EBCNYS; on every other, a repair keeps the level of protection the existing means of egress has (401.2,
+  404.1, under any method: 301.2) and an alteration the building's existing safety (701.2, 703.1, 704.1), which the
+  model can't show (part b's review round, skeptic 2); under the performance method the building is scored, not held
+  to these limits. A fail needs review too: the existing building may keep what it has (101.4.2) or the EBCNYS may set
+  its own limit, which a later part checks. Passes come back as the EBCNYS's own rules are drafted (parts c to g) and
+  a fact says what the work is.
+
+Only the Building Code's law is guarded (state.yaml scope building_code); a house's code is a later plan."""
+
+from __future__ import annotations
+
+import functools
+import re
+
+from rule_format.rulebook import REPO, load
+
+from . import code_scope, present
+
+EXISTING = "existing_building_work"
+METHOD = "existing_building_method"
+METHODS = ("prescriptive", "work_area", "performance")
+SCOPE = "building_code"                     # the law the guard applies to (state.yaml scope)
+# the BCNYS's rules the EBCNYS can make stricter, each with the EBCNYS's words (part b's walk; a law's records)
+RECORDS = (REPO / "regulations/jurisdictions/new_york/new_york_state_existing_building/records/"
+           "bcnys_rules_the_ebcnys_can_tighten.yaml")
+
+QUESTION_ID = "existing_building.question"
+QUESTION_NAME = "New building, or work on an existing building?"
+QUESTION_WHY = ("{said}. Work on an existing building (an alteration, a change of use or an "
+                "addition) is governed by the 2025 Existing Building Code of New York State (19 NYCRR Part 1227), so "
+                "until it is stated in a word Gordium reads, no row passes on the Building Code alone: {rows}. Stated "
+                "a new building, the Building Code's passes stand")
+GOVERNS_ID = "existing_building.governs"
+GOVERNS_NAME = "Work on an existing building: the Existing Building Code governs"
+GOVERNS_WHY = ("Stated work on an existing building, so the 2025 Existing Building Code of New York State governs (19 "
+               "NYCRR Part 1227), by the method the applicant selects ({method}; 301.3). Gordium checks the Building "
+               "Code's limits, which aren't the Existing Building Code's answer yet: every pass and fail needs review "
+               "(repairs and alterations keep the existing level of protection, 401.2, 404.1, 701.2, 704.1; the "
+               "existing building may keep what it has, 101.4.2; the Existing Building Code sets limits of its own). "
+               "The Fire Code of New York State's Chapter 11 (101.2.2) and the Property Maintenance Code of New York "
+               "State (101.4.2) also bind an existing building: a person's check")
+# a pass turned: why, for work on an existing building (TIGHTENED on the walk's rules, LEVEL on every other), said
+# as a person's check when the work is stated existing (EXISTING_PASS) and as the question when it isn't (UNSTATED_PASS)
+TIGHTENED = "for work on an existing building the Existing Building Code can be stricter here ({sections})"
+LEVEL = ("for work on an existing building a repair keeps the level of protection the existing means of egress has "
+         "(Existing Building Code 401.2, 404.1) and an alteration the building's existing safety (701.2, 704.1), "
+         "which the model can't show")
+EXISTING_PASS = "The Building Code's limit is met, but {why}: a person checks"
+UNSTATED_PASS = ("The Building Code's limit is met, but whether this is a new building {said}: {why}. Stated a new "
+                 "building, this pass stands")
+# whether the work is stated, as a turned row and its ask say it: not stated, or stated in a word Gordium can't read
+# (or two ways at once), never "not stated" to an architect who typed something (review round 3)
+SAID = {False: "isn't stated (Gordium: Project work)",
+        True: "can't be read (Gordium: Project work: see the question line)"}
+PERFORMANCE_WHY = ("The Building Code's limit is met, but under the performance method (Existing Building Code Chapter "
+                   "13) the building is scored, not held to these limits: a person checks")
+FAIL_WHY = ("The Building Code's limit isn't met, but for work on an existing building the existing building may keep "
+            "what it has (101.4.2) or the Existing Building Code may set its own limit (its Chapters 5, 8 to 10 and "
+            "12): a person checks")
+ASK_WORDS = ("New building, or work on an existing building? {said}: stated a new building, the Building Code's "
+             "passes stand")
+ASK_SAID = {False: "Not stated (Gordium: Project work)",
+            True: "Gordium: Project work can't be read (see the question line)"}
+# stated work on an existing building: nothing is missing from the model; the Existing Building Code governs, which
+# the architect checks the design against (a person's check under "confirm against the code", one card for every
+# turned row, never "needs something from you": the coordinator, 2026-11-29)
+CONFIRM_WORDS = ("Check this against the Existing Building Code, which governs work on an existing building (301.3): "
+                 "Gordium checks the Building Code's limits, not that code's yet")
+CONFIRM_HEADLINE = "Check against the Existing Building Code"
+CONFIRM_TOPIC = "Existing Building Code of New York State (19 NYCRR Part 1227)"
+# a pass's line ends in the Building Code's verdict (each_part._line): turned, that word goes (the lead says the limit
+# is met), never "needs review ... complies" (review round 1, skeptic 1)
+COMPLIES_END = re.compile(r": complies(?= \(|$)")
+METHOD_WORDS = {"prescriptive": "prescriptive, Chapter 5", "work_area": "work area, Chapters 6 to 12",
+                "performance": "performance, Chapter 13", None: "the method not stated"}
+
+
+@functools.lru_cache(maxsize=1)
+def tightened() -> dict[str, list[str]]:
+    """The BCNYS rule ids the EBCNYS can make stricter, each with the EBCNYS sections that can (the records' walk)."""
+    data = load(RECORDS) or {}
+    return {r["id"]: list(r.get("ebcnys") or []) for r in data.get("rules") or [] if r.get("verdict") == "stricter"}
+
+
+NOT_STATED = "Not stated (Gordium: Project work)"
+CANT_READ = "Can't be read: {bad}"
+DISAGREE = ("the building block and the check's facts disagree on whether this is work on an existing building, so "
+            "neither is read")
+
+
+def stated(building, values=None) -> tuple[dict, list[str]]:
+    """The two facts as code_scope.decide reads its own (the building block's, and any the check's values carry, the
+    block's standing where both give one; review round 1 of part b), and what can't be read: a value of the wrong
+    kind (code_scope._given's words), or the block and the values stating the work two ways (neither read)."""
+    keys = (EXISTING, METHOD)
+    vals = {k: values[k] for k in keys if k in values} if isinstance(values, dict) else {}
+    block = {k: building[k] for k in keys if k in building} if isinstance(building, dict) else {}
+    got, bad = code_scope._given({**vals, **block})
+    if EXISTING in vals and EXISTING in block and vals[EXISTING] != block[EXISTING]:
+        got.pop(EXISTING, None)
+        bad.append(DISAGREE)
+    return got, bad
+
+
+def facts(given: dict) -> tuple[bool | None, str | None]:
+    """(work on an existing building: True, False or None when not stated; the method or None)."""
+    existing = given.get(EXISTING)
+    method = given.get(METHOD)
+    return (existing if isinstance(existing, bool) else None), (method if method in METHODS else None)
+
+
+def cause(existing: bool | None, elements=(), unread: bool = False) -> dict:
+    """The one cause of a row the guard turns (panel_data's shape, which ui_data makes the row's ask): not stated,
+    the Setup question, a fact the architect states (a question on Project Information, never a person's check);
+    stated work on an existing building, a person's check of the design against the Existing Building Code, which
+    governs (confirm: nothing is missing from the model, so never "needs something from you")."""
+    if existing is None:
+        return {"kind": "mark", "key": f"fact:{EXISTING}", "words": ASK_WORDS.format(said=ASK_SAID[unread]),
+                "elements": [],
+                "measure": EXISTING, "field": f"building.{EXISTING}"}
+    return {"kind": "confirm", "key": f"confirm:{EXISTING}", "words": CONFIRM_WORDS, "elements": list(elements),
+            "headline": CONFIRM_HEADLINE, "topic": CONFIRM_TOPIC}
+
+
+def _turned(words, why: str) -> str:
+    return f"{why}. {COMPLIES_END.sub('', words or '')}".strip()
+
+
+def _how_far(words, passed: bool):
+    """A turned row's how far off, never kinder than its new status (panel_data.how_far_words for a row in review):
+    room "if confirmed"; a shortfall "see why"."""
+    if not isinstance(words, str):
+        return words
+    if passed:
+        return words if words.endswith(" if confirmed") else words + " if confirmed"
+    return words if words.endswith("see why") else words + "; see why"
+
+
+def _review(i: dict, why: str, existing: bool | None, unread: bool = False) -> dict:
+    """An item turned to needs review: its reason first, the Building Code's own words kept after it (less the word
+    "complies"), its one cause the guard's and its how far off said for a row in review."""
+    reason = _turned(i.get("reason"), why)
+    detail = dict(i.get("detail") or {})
+    detail["line"] = reason
+    part = i.get("part") if isinstance(i.get("part"), dict) else {}
+    own = [part["id"]] if isinstance(part.get("id"), str) else []
+    out = {**i, "status": present.REVIEW, "mark": present.MARK[present.REVIEW], "reason": reason, "detail": detail,
+           "causes": [cause(existing, own, unread)]}
+    out.pop("open", None)                # the measuring's why-in-review: not this row's (it passed or failed)
+    if "how_far" in out:
+        out["how_far"] = _how_far(out["how_far"], i.get("status") == present.COMPLIES)
+    return out
+
+
+def apply(law: dict, items: list[dict], rows: list[dict], results: dict, building: dict, own_item,
+          values: dict | None = None) -> list[dict]:
+    """The law's items with the guard applied (rows and results changed in place to match); `building`: the
+    description's building block, `values` the check's (`stated`); `own_item(id, name, status, reason)` makes the
+    law's own line. A law other than the Building Code's is returned as it is."""
+    if law.get("scope") != SCOPE:
+        return items
+    given, bad = stated(building, values)
+    existing, method = facts(given)
+    # the work given but not read (a word Gordium can't read, or stated two ways): said so, never "not stated"
+    unread = existing is None and any(isinstance(d, dict) and EXISTING in d for d in (building, values))
+    if existing is False:
+        return items
+    stricter = tightened()
+    names = {r["id"]: r for r in law.get("rules") or [] if isinstance(r, dict)}
+
+    def why_pass(rule_id: str) -> str | None:
+        if existing and method == "performance":
+            return PERFORMANCE_WHY
+        why = (TIGHTENED.format(sections=", ".join(stricter[rule_id]) or "its Chapters 5, 8 to 10 and 12")
+               if rule_id in stricter else LEVEL)
+        if existing is None:
+            return UNSTATED_PASS.format(why=why, said=SAID[unread])
+        return EXISTING_PASS.format(why=why)
+
+    def why(rule_id: str | None, outcome: str) -> str | None:
+        if not rule_id or (names.get(rule_id) or {}).get("kind") != "rule":
+            return None
+        if outcome == "pass":
+            return why_pass(rule_id)
+        if outcome == "fail" and existing:
+            return FAIL_WHY
+        return None
+
+    out = []
+    for i in items:
+        outcome = {present.COMPLIES: "pass", present.FAILS: "fail"}.get(i.get("status"))
+        w = why(i.get("rule"), outcome) if outcome else None
+        out.append(_review(i, w, existing, unread) if w else i)
+    for r in rows:
+        w = why(r.get("rule"), r.get("outcome"))
+        if w:
+            r["outcome"] = "needs_review"
+            r["reason"] = _turned(r.get("reason"), w)
+            r["line"] = _turned(r.get("line"), w)
+    for key, outcome in list(results.items()):
+        if why(key, outcome):
+            results[key] = "needs_review"
+    if existing is None:
+        changed = sorted({i["rule"] for i, before in zip(out, items) if i is not before and i.get("rule")})
+        out.insert(0, own_item(QUESTION_ID, QUESTION_NAME, present.REVIEW, QUESTION_WHY.format(
+            said=(CANT_READ.format(bad="; ".join(bad)) if unread
+                  else NOT_STATED + (f" ({'; '.join(bad)})" if bad else "")),
+            rows=(f"the passes of {len(changed)} rule{'s' if len(changed) != 1 else ''} turned to needs review ("
+                  + ", ".join(names[c].get("title") or c for c in changed) + ")") if changed
+            else "no row passed in this check")))
+        out[0]["causes"] = [cause(None, (), unread)]
+    else:
+        out.insert(0, own_item(GOVERNS_ID, GOVERNS_NAME, present.REVIEW,
+                               GOVERNS_WHY.format(method=METHOD_WORDS[method] if method or not bad
+                                                  else "the method can't be read: " + "; ".join(bad))))
+        out[0]["causes"] = [cause(True)]
+    return out

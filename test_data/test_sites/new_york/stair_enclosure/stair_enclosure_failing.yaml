@@ -216,3 +216,4 @@ guards:
 building:
   occupancy_groups: [R-2]
   sprinkler_system: nfpa_13
+  existing_building_work: false

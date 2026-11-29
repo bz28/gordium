@@ -48,20 +48,21 @@ public sealed class SetupStepsTests
 
     // ---- change 1: only the things the check needs, numbered --------------------------------------------------------
 
-    /// <summary>The steps are the lot's four facts, then the facts inside the building still to mark; a line already
+    /// <summary>The steps are the lot's four facts, the one question every project is asked (new building or existing),
+    /// then the facts inside the building still to mark; a line already
     /// set is no step (said once), and no optional fact is a step.</summary>
     [Fact]
     public void The_steps_are_what_the_check_needs_in_order()
     {
         var s = Screen();
-        Assert.Equal(["Zoning district", "Use", "Property line drawn from", "Street edge", "Escape openings", "Exit doors"], s.Steps.Select(x => x.Title));
-        Assert.Equal([SetupSteps.Lot, SetupSteps.Lot, SetupSteps.Lot, SetupSteps.Lot, SetupSteps.InModel, SetupSteps.InModel], s.Steps.Select(x => x.Section));
+        Assert.Equal(["Zoning district", "Use", "Property line drawn from", "Street edge", "New building or existing", "Escape openings", "Exit doors"], s.Steps.Select(x => x.Title));
+        Assert.Equal([SetupSteps.Lot, SetupSteps.Lot, SetupSteps.Lot, SetupSteps.Lot, SetupSteps.Building, SetupSteps.InModel, SetupSteps.InModel], s.Steps.Select(x => x.Section));
         Assert.DoesNotContain(s.Steps, x => x.Key == "sleeping_room");                    // set in the model: no step
         Assert.Equal(["sleeping_room"], SetupSteps.AlreadySet(s).Select(l => l.Key));
         Assert.All(s.Steps.Where(x => x.Field is not null), x => Assert.True(x.Field!.Required));
         Assert.All(SetupSteps.MoreFields(s), f => Assert.False(f.Required));
-        Assert.Equal("Set 6 things to check this project", s.Headline);
-        Assert.Equal("0 of 6 set", SetupSteps.Progress(s.Steps));
+        Assert.Equal("Set 7 things to check this project", s.Headline);
+        Assert.Equal("0 of 7 set", SetupSteps.Progress(s.Steps));
         // every step is something SetupGate waits for: the steps and the gate never disagree
         Assert.True(s.Steps.Select(x => x.Key).ToHashSet().SetEquals(s.Needed));
     }
@@ -77,7 +78,7 @@ public sealed class SetupStepsTests
         var s = Screen(draft: draft);
         Assert.True(s.Steps.Single(x => x.Field?.Mark == Marks.Zone).Done);
         Assert.True(s.Steps.Single(x => x.Field?.Mark == Marks.LotSurveyed).Done);
-        Assert.Equal("2 of 6 set", SetupSteps.Progress(s.Steps));
+        Assert.Equal("2 of 7 set", SetupSteps.Progress(s.Steps));
         var bad = new SetupDraft();
         bad.Choose(Marks.Zone, "Z-9");
         Assert.False(Screen(draft: bad).Steps.Single(x => x.Field?.Mark == Marks.Zone).Done);
@@ -97,14 +98,15 @@ public sealed class SetupStepsTests
         var apartment = Screen(draft: Use("multiple_family"));
         Assert.True(apartment.BuildingCode);
         var building = apartment.Steps.Where(x => x.Section == SetupSteps.Building).Select(x => x.Field!.Mark).ToList();
-        Assert.Equal([Marks.OccupancyGroups, Marks.SprinklerSystem], building);
+        Assert.Equal([Marks.OccupancyGroups, Marks.SprinklerSystem, Marks.ProjectWork], building);
         Assert.Contains(Marks.OccupancyGroups.Name, apartment.Needed);
         Assert.Contains(Marks.SprinklerSystem.Name, apartment.Needed);
         Assert.Equal(SetupStep.Show, SetupGate.Decide(apartment.Needed, null));
         Assert.DoesNotContain(SetupSteps.MoreFields(apartment), f => f.Mark == Marks.OccupancyGroups || f.Mark == Marks.SprinklerSystem);
         var house = Screen(draft: Use("one_family_detached"));
         Assert.False(house.BuildingCode);
-        Assert.DoesNotContain(house.Steps, x => x.Section == SetupSteps.Building);
+        // a house is asked only the one question every project is (new building or existing: part b)
+        Assert.Equal([Marks.ProjectWork], house.Steps.Where(x => x.Section == SetupSteps.Building).Select(x => x.Field!.Mark));
         Assert.DoesNotContain(Marks.OccupancyGroups.Name, house.Needed);
         Assert.Contains(SetupSteps.MoreFields(house), f => f.Mark == Marks.OccupancyGroups);   // still there, optional
         // no options yet (the worker hasn't answered): never required by a guess
@@ -209,7 +211,7 @@ public sealed class SetupStepsTests
         var summary = SetupSteps.MoreSummary(s);
         Assert.EndsWith("Gordium asks for one when a result needs it.", summary, StringComparison.Ordinal);
         Assert.DoesNotMatch(@"\d+ of \d+", summary);
-        Assert.Equal("Set 6 things to check this project", s.Headline);
+        Assert.Equal("Set 7 things to check this project", s.Headline);
         Assert.DoesNotContain("Before checking", s.Headline, StringComparison.Ordinal);
     }
 

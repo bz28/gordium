@@ -11,7 +11,9 @@ New fields on an item (each optional; a host that doesn't know them ignores them
               on first.
               kind: "mark" (a fact or a mark the architect states), "fix_model" (the model or its marks, as the
               cause's words say), "measure_by_hand" (Gordium doesn't read or measure this yet), "decide" (a person
-              decides: a flag rule, an open question, a reading to confirm). key: rows sharing a key share the cause
+              decides: a flag rule, an open question, a reading to confirm), "confirm" (a person checks the design
+              against another code's words, which governs here: the Existing Building Code for work on an existing
+              building, design_checker/existing_work.py; its topic names the card). key: rows sharing a key share the cause
               (one card, one job). elements: the element ids the cause names (the rooms with no route). field: on a
               mark, the description field it needs the architect to state ("doors[].exit", "openings[].escape",
               "rooms[].sleeping", "stairs", "facts.zone"), so a host names its own mark (Revit's Gordium: Exit door
@@ -37,8 +39,8 @@ from model_measurement.interior.openings import WELL_FIELDS
 
 from design_checker import present
 
-MARK, FIX_MODEL, BY_HAND, DECIDE = "mark", "fix_model", "measure_by_hand", "decide"
-KINDS = (MARK, FIX_MODEL, BY_HAND, DECIDE)
+MARK, FIX_MODEL, BY_HAND, DECIDE, CONFIRM = "mark", "fix_model", "measure_by_hand", "decide", "confirm"
+KINDS = (MARK, FIX_MODEL, BY_HAND, DECIDE, CONFIRM)
 UNIT_WORDS = {"ft": "ft", "in": "in", "sf": "sq ft"}
 # a ratio of two lengths the measuring gives beside the ratio (`more`): the measure, its numerator and denominator
 # keys, and how the row says them. Only where the ratio is exactly their quotient (checked) is a length worked out.
