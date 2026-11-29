@@ -45,8 +45,7 @@ second_reading:
     55, 316-317''s seven on 2026-11-22); helpers that never saw the extracted text transcribed every line of every
     box from the images alone (tables row by row, raised characters written as sealed marks); the transcript went
     through document_extraction/numbers.py: 1326 pieces, 4233 numbers, every piece agrees but Table 716.1(2), whose extracted text loses its stacked fractions, and HIGHLY TOXIC, whose extracted text reads the subscript 50 of LD50 and LC50 as a number (each flag says the second reading is right). The tables were also read
-    a third way, by position: each cell''s characters with their sizes and x positions (pdfplumber, pp.315-317 and
-    p.341), which shows each raised note letter (5.04-point beside 8.4-point digits) the plain text runs into its
+    a third way, by position: each cell''s characters with their sizes and x positions (pdfplumber, pp.315-317, p.341, and p.264 for Table 803.13''s A-3 note letter f, 2026-11-29), which shows each raised note letter (5.04-point beside 8.4-point digits) the plain text runs into its
     cell; sources.yaml brought_in.misread puts each right by line, and both readings agree with the cells so read.
     A third helper that saw only each piece''s transcribed text and its numbers'' values (and, for a table, the
     sentence that uses it) marked each number''s comparison from the whole sentence (second_reading_comparisons);

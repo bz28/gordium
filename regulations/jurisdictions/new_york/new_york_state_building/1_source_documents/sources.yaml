@@ -372,6 +372,8 @@ documents:
             (the text puts it alone on line 12); the page image shows "1/8 inch (3.2 mm)", the same 1/8 inch exception 4 prints'}
         p.182 line 12:
         - {ocr: '8', printed: '', why: 'The denominator of line 11''s stacked 1/8, put back on line 11 (the page image)'}
+        p.264 line 14:
+        - {ocr: 'A-3f,', printed: 'A-3[fnf],', why: 'Table 803.13 prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
         p.264 line 53:
         - {ocr: '13/ inches', printed: '1 3/4 inches', why: '803.15.1 prints the fraction 1 3/4 with its 3/4 stacked, the 4 below
             the line (the text puts it alone on line 54); the page image shows "furring strips not exceeding 1 3/4 inches (44 mm)"'}
