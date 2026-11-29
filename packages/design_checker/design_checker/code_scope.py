@@ -392,8 +392,8 @@ def building_measures(building: dict | None, interior=None) -> dict:
     aircraft_related_occupancy are true wherever a room states Table 1004.5's "Stages and platforms" or "Aircraft
     hangars", and special_egress_spaces wherever one states its mall buildings (ROOM_SHOWS), whatever the block says;
     and care_facility is true wherever a room states a function of care (CARE_FUNCTIONS: Table 1004.5's day care,
-    inpatient treatment, outpatient and institutional sleeping areas) or the day care use (CARE_USES), whatever the
-    block says."""
+    inpatient treatment, outpatient and institutional sleeping areas) or the day care use (CARE_USES), or the groups
+    stated include one of care (CARE_GROUPS: I-1, I-2, R-4), whatever the block says."""
     facts, _ = _given(building)
     out = {m: worked(facts[fact]) for m, (fact, worked) in DERIVED.items() if fact in facts}
     if out.get("sprinklered_903_3_1_2"):
@@ -409,7 +409,8 @@ def building_measures(building: dict | None, interior=None) -> dict:
     for function, fact in ROOM_SHOWS.items():       # a stage or a hangar the rooms show: never a stated no over it
         if function in functions:
             out[fact] = True
-    if functions & set(CARE_FUNCTIONS) or room_uses(interior) & set(CARE_USES):
+    if functions & set(CARE_FUNCTIONS) or room_uses(interior) & set(CARE_USES) or \
+            set(facts.get("occupancy_groups") or []) & set(CARE_GROUPS):
         out["care_facility"] = True                 # care the rooms show: never a stated no over it (round 2 of the audit's PR)
     if seen == ASSEMBLY_YES:
         out["assembly_spaces"] = True
@@ -489,6 +490,9 @@ ROOM_SHOWS = {"stage_platform": "stages_or_platforms", "aircraft_hangar": "aircr
 # audit's stated-facts PR: a day care room beside a stated No set all five aside)
 CARE_FUNCTIONS = ("day_care", "inpatient_treatment", "outpatient", "institutional_sleeping")
 CARE_USES = ("day_care",)
+# the groups whose occupants receive care (308.2 Group I-1 custodial care, 308.3 Group I-2 medical care, 310.5 Group
+# R-4 custodial care): stated, the building shows care whatever the care facility fact says (review round 3)
+CARE_GROUPS = ("I-1", "I-2", "R-4")
 
 
 def room_uses(interior) -> set:

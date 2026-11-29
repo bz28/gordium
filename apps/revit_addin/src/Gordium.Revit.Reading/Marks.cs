@@ -411,7 +411,7 @@ public static class Marks
     public static readonly MarkDefinition CareFacility = new(
         "Gordium: Care facility", new("58d76f42-7618-4c1c-8765-3af6c45b31d2"), MarkValueKind.YesNo,
         MarkBinding.Instance, [ProjectInformation], "building.care_facility",
-        "Yes when people outside the household receive custodial, medical or personal care, or day care, in the building (BCNYS 308.2.4, 310.4.1: five or fewer in a dwelling may stay under the Residential Code with a sprinkler system). Yes: which code governs needs review, and 308.5's day care classification is a person's check. No (the building not Group I-4, and no room's Gordium: Function or Use a day care, inpatient, outpatient or institutional sleeping area): 308.5's classification flags set aside. Blank: they stay a person's check.");
+        "Yes when people outside the household receive custodial, medical or personal care, or day care, in the building (BCNYS 308.2.4, 310.4.1: five or fewer in a dwelling may stay under the Residential Code with a sprinkler system). Yes: which code governs needs review, and 308.5's day care classification is a person's check. No (the building not Group I-4, I-1, I-2 or R-4, and no room's Gordium: Function or Use a day care, inpatient, outpatient or institutional sleeping area): 308.5's classification flags set aside. Blank: they stay a person's check.");
 
     /// <summary>The building's occupancy groups (BCNYS Chapter 3), comma separated (<c>building.occupancy_groups</c>).</summary>
     public static readonly MarkDefinition OccupancyGroups = new(

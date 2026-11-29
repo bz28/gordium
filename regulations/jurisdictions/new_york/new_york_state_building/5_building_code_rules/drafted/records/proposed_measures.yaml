@@ -742,6 +742,7 @@ assembly_fixed_seating:
   - general.bc_1030_9_8_stairways_connecting_to_vomitories
   - general.bc_1030_9_assembly_aisles_required
   - general.bc_903_2_1_5_1_under_grandstands
+  - general.bc_911_1_fire_command_center
   - general.bc_table_1006_2_1_a_e_m
   - general.bc_table_1006_2_1_b
   - general.bc_table_1006_2_1_f

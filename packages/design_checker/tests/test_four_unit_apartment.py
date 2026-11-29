@@ -1133,6 +1133,9 @@ def test_stated_facts_set_aside_the_day_care_and_fire_command_center_flags(no_ma
     assert moved({"care_facility": False}) == {k: ("needs_review", "not_applicable") for k in care}
     assert {k: v for k, v in moved({"care_facility": True}).items() if k in care} == {}
     assert {k: v for k, v in moved({"care_facility": False}, ["I-4"]).items() if k in care} == {}
+    # review round 3: a stated group of care (I-1, I-2, R-4; beside R-2 too) outranks a stated No
+    for groups in (["I-1"], ["I-2"], ["R-4"], ["R-2", "I-1"]):
+        assert {k: v for k, v in moved({"care_facility": False}, groups).items() if k in care} == {}, groups
     # review round 2: a room of care (Gordium: Function or Use) outranks a stated No: the flags stay
     from design_checker import code_scope
     for room in ({"function": "day_care"}, {"use": "day_care"}, {"function": "inpatient_treatment"},
@@ -1144,13 +1147,18 @@ def test_stated_facts_set_aside_the_day_care_and_fire_command_center_flags(no_ma
     interior["rooms"][0]["function"] = "day_care"
     now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
     assert {k: now[k] for k in care} == {k: "needs_review" for k in care}
-    three = {"high_rise_building": False, "aircraft_related_occupancy": False, "assembly_spaces": False}
+    three = {"high_rise_building": False, "aircraft_related_occupancy": False, "assembly_spaces": False,
+             "assembly_fixed_seating": False}
     all3 = moved(three)
     assert all3.pop(fcc) == ("needs_review", "not_applicable")
     alone = [moved({k: v}) for k, v in three.items()]
     assert all(fcc not in got for got in alone)
-    # what the three facts move together, but for 911.1, is what each moves alone
-    assert all3 == {k: v for got in alone for k, v in got.items()}
+    # what the four facts move together, but for 911.1, is what the high-rise and aircraft facts move alone and the
+    # two assembly facts together (1030's flags read both)
+    parts = [moved({"high_rise_building": False}), moved({"aircraft_related_occupancy": False}),
+             moved({"assembly_spaces": False, "assembly_fixed_seating": False})]
+    assert fcc not in parts[2]
+    assert all3 == {k: v for got in parts for k, v in got.items()}
     # review round 1: 909.16 puts smoke-protected assembly seating's smoke control panel in a fire command center
     assert fcc not in moved({**three, "assembly_spaces": True})
     assert fcc not in moved(three, ["R-2", "B"])

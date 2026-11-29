@@ -6086,7 +6086,8 @@ rules:
   kind: flag
   topic: means_of_egress
   title: A fire command center where required (BCNYS 911.1)
-  applies_when: high_rise_building or aircraft_related_occupancy or assembly_spaces or occupancy_group in ["F-1", "S-1", "mixed"]
+  applies_when: high_rise_building or aircraft_related_occupancy or assembly_spaces or assembly_fixed_seating or occupancy_group
+    in ["A-1", "A-2", "A-3", "A-4", "A-5", "F-1", "S-1", "mixed"]
   sources:
   - file: gov.ny.building.2025.pdf
     page: 305
@@ -6109,6 +6110,7 @@ rules:
       high_rise_building: false
       aircraft_related_occupancy: false
       assembly_spaces: false
+      assembly_fixed_seating: false
       occupancy_group: R-2
     expect: not_applicable
     note: 'Not a high-rise, no airport traffic control tower, no room or space used for assembly purposes, and no Group
@@ -6134,6 +6136,22 @@ rules:
       high_rise_building: false
       aircraft_related_occupancy: false
       assembly_spaces: false
+      occupancy_group: A-4
+    expect: needs_review
+    note: 'A building stated Group A has assembly seating whatever the assembly spaces fact says (review round 3):
+      smoke-protected assembly seating (909.16) isn''t ruled out, a person''s check.'
+  - given:
+      high_rise_building: false
+      aircraft_related_occupancy: false
+      assembly_spaces: false
+      assembly_fixed_seating: true
+      occupancy_group: R-2
+    expect: needs_review
+    note: 'Fixed assembly seating stated: smoke-protected assembly seating (909.16) isn''t ruled out, a person''s check.'
+  - given:
+      high_rise_building: false
+      aircraft_related_occupancy: false
+      assembly_spaces: false
       occupancy_group: mixed
     expect: needs_review
     note: 'Two or more groups: an F-1 or S-1 part with a footprint over 500,000 square feet isn''t ruled out.'
@@ -6154,7 +6172,8 @@ rules:
     whole book searched, 2026-11-29), in high-rise buildings, and
     in Group F-1 and S-1 occupancies with a building footprint over 500,000 square feet. Set aside only where the
     architect states the building is not a high-rise, not aircraft-related, has no room or space used for assembly
-    purposes, and is of one group other than F-1 and S-1 (the needs-review audit); otherwise a person''s check, the room
+    purposes and no fixed assembly seating, and is of one group other than A-1 to A-5, F-1 and S-1 (the needs-review
+    audit; review round 3: a stated Group A has assembly seating whatever else is stated); otherwise a person''s check, the room
     not being in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part e).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft

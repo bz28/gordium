@@ -697,7 +697,8 @@ def test_part_es_standpipe_flags_follow_905_3s_exceptions(book, ctx):
                for w in _rule(book, "general.bc_905_3_1_class_iii_by_height")["review_when"])
     fcc = _rule(book, "general.bc_911_1_fire_command_center")
     assert outcome(fcc, {}, allowed) == "needs_review"
-    no = {"high_rise_building": False, "aircraft_related_occupancy": False, "assembly_spaces": False}
+    no = {"high_rise_building": False, "aircraft_related_occupancy": False, "assembly_spaces": False,
+          "assembly_fixed_seating": False}
     for given, want in (({**no, "occupancy_group": "R-2"}, "not_applicable"),
                         ({**no, "occupancy_group": "S-1"}, "needs_review"),
                         ({**no, "occupancy_group": "mixed"}, "needs_review"),
@@ -706,6 +707,10 @@ def test_part_es_standpipe_flags_follow_905_3s_exceptions(book, ctx):
                         ({**no, "assembly_spaces": True, "occupancy_group": "R-2"}, "needs_review"),
                         ({"high_rise_building": False, "aircraft_related_occupancy": False, "occupancy_group": "A-4"},
                          "needs_review"),
+                        # review round 3: a stated Group A, or fixed seating, has assembly seating whatever is stated
+                        ({**no, "occupancy_group": "A-4"}, "needs_review"),
+                        ({**no, "occupancy_group": "A-1"}, "needs_review"),
+                        ({**no, "assembly_fixed_seating": True, "occupancy_group": "R-2"}, "needs_review"),
                         ({**no, "high_rise_building": True, "occupancy_group": "R-2"}, "needs_review"),
                         ({"high_rise_building": False, "assembly_spaces": False, "occupancy_group": "R-2"},
                          "needs_review"),
