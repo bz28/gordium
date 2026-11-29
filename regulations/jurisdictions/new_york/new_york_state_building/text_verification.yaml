@@ -34,15 +34,17 @@ second_reading:
     twenty-ninth for the 29 of section group 9f (Sections 1024 and 1025 and 1 definition, 2026-11-26), a thirtieth for
     the 30 of section group 9g (Sections 1026 to 1029 and 5 definitions, 2026-11-26), the 31 of section group 9h (1030.1 to
     1030.9, Table 1030.6.2 and 4 definitions, 2026-11-26), the 48 of section group 9i (1030's heading, 1030.10 to
-    1030.17, Table 1030.13.2.1 and 5 definitions, 2026-11-26), one for the 52 of Chapter 7 part a (703.2.1.1, 703.5, 707, 713 and 20 definitions, 2026-11-26), one for the 42 of Chapter 7 part b (716.1, Tables 716.1(1) to 716.1(3), 716.2 to 716.2.4 and 14 definitions), one for the 39 of Chapter 7 part c (708, 709, 710 and 3 definitions), one for the 38 of Chapter 7 part d (711, 712, 714.1 to 714.4 and 15 definitions) and one for its 12 more (714.5 and 5 definitions), one for the 24 of Chapter 7 part e1 (705 and 3 definitions, 2026-11-28) and one for its 9 more (705.2's projections and 3 definitions, its review round 1) and one for 705.4 (its review round 2), one for the 49 of Chapter 7 part e2 (716.2.5 to 716.4 and 2 definitions) and one for its 2 more (716.2.7 and 716.2.8, its review round 1), one for the 29 of Chapter 9 part a (903.1, 903.2, 903.2.5, 903.2.6, 903.2.8, 903.3, 903.3.1, 903.3.1.2.2, 903.3.1.3 and 12 definitions, 2026-11-27), one for the 44 of Chapter 9 part b (903.2.1 to 903.2.4, 903.2.7, 903.2.9, 903.2.10 and 15 definitions), one for the 67 of Chapter 9 part c (903.2.11, Table 903.2.11.6, 903.2.12, 907.1, 907.2, 907.2.1 to 907.2.5 and 39 definitions), one for the 52 of Chapter 9 part d (907.2.6 to 907.2.11, 907.5.2.2 and 13 definitions), one for the 48 of Chapter 9 part e (905.3, 905.4, 909.1, 909.20, 911.1 and 17 definitions), one for the 20 of section group 7c (1011.1 to 1011.11 and 11 definitions, 2026-11-26), one for the 29 of Chapter 4 part a (402.1, 402.1.1, 402.8 whole, 404.1, 404.9 to 404.11 and 7 definitions, 2026-11-26), one for the 39 of Chapter 4 part b (403.1, 403.2.2, 403.5, 403.6, 405.1, 405.4, 405.7 and 15 definitions), one for the 45 of Chapter 4 part c (407.1 to 407.4 and 17 definitions; the last two in its review round 1), one for the 28 of Chapter 4 part d (407.5, 407.6, 407.10, 408.1 to 408.4 and 3 definitions), one for the 24 of Chapter 4 part e (408.6, 408.8, 420.1 to 420.3, 420.6 to 420.9, 422.1 to 422.3 and 1 definition), one for the 47 of Chapter 4 part f (406.4.3, 406.5.7, 410.5, 411.4, 412.2.2, 412.4.2, 412.6, Table 412.6, 412.7.3, 415.11.3.3, 415.11.3.4, 415.11.6.6, 415.11.6.7, 428.3.5 and 18 definitions, 2026-11-27), and a helper for the comparison words)
+    1030.17, Table 1030.13.2.1 and 5 definitions, 2026-11-26), one for the 52 of Chapter 7 part a (703.2.1.1, 703.5, 707, 713 and 20 definitions, 2026-11-26), one for the 42 of Chapter 7 part b (716.1, Tables 716.1(1) to 716.1(3), 716.2 to 716.2.4 and 14 definitions), one for the 39 of Chapter 7 part c (708, 709, 710 and 3 definitions), one for the 38 of Chapter 7 part d (711, 712, 714.1 to 714.4 and 15 definitions) and one for its 12 more (714.5 and 5 definitions), one for the 24 of Chapter 7 part e1 (705 and 3 definitions, 2026-11-28) and one for its 9 more (705.2's projections and 3 definitions, its review round 1) and one for 705.4 (its review round 2), one for the 49 of Chapter 7 part e2 (716.2.5 to 716.4 and 2 definitions) and one for its 2 more (716.2.7 and 716.2.8, its review round 1), one for the 29 of Chapter 9 part a (903.1, 903.2, 903.2.5, 903.2.6, 903.2.8, 903.3, 903.3.1, 903.3.1.2.2, 903.3.1.3 and 12 definitions, 2026-11-27), one for the 44 of Chapter 9 part b (903.2.1 to 903.2.4, 903.2.7, 903.2.9, 903.2.10 and 15 definitions), one for the 67 of Chapter 9 part c (903.2.11, Table 903.2.11.6, 903.2.12, 907.1, 907.2, 907.2.1 to 907.2.5 and 39 definitions), one for the 52 of Chapter 9 part d (907.2.6 to 907.2.11, 907.5.2.2 and 13 definitions), one for the 48 of Chapter 9 part e (905.3, 905.4, 909.1, 909.20, 911.1 and 17 definitions), one for the 20 of section group 7c (1011.1 to 1011.11 and 11 definitions, 2026-11-26), one for the 29 of Chapter 4 part a (402.1, 402.1.1, 402.8 whole, 404.1, 404.9 to 404.11 and 7 definitions, 2026-11-26), one for the 39 of Chapter 4 part b (403.1, 403.2.2, 403.5, 403.6, 405.1, 405.4, 405.7 and 15 definitions), one for the 45 of Chapter 4 part c (407.1 to 407.4 and 17 definitions; the last two in its review round 1), one for the 28 of Chapter 4 part d (407.5, 407.6, 407.10, 408.1 to 408.4 and 3 definitions), one for the 24 of Chapter 4 part e (408.6, 408.8, 420.1 to 420.3, 420.6 to 420.9, 422.1 to 422.3 and 1 definition), one for the 47 of Chapter 4 part f (406.4.3, 406.5.7, 410.5, 411.4, 412.2.2, 412.4.2, 412.6, Table 412.6, 412.7.3, 415.11.3.3, 415.11.3.4, 415.11.6.6, 415.11.6.7, 428.3.5 and 18 definitions, 2026-11-27), one for the 58 of Chapter 8 (801, 802.1, 802.2, 802.3, 802.5, 802.7,
+    Section 803 with Table 803.13, Section 804, 806.1, 806.6 to 806.8 and 9 definitions, 2026-11-29), and a helper for
+    the comparison words)
   'on': 2026-11-21
   how: 'Each brought-in page was rendered from the PDF at 170 dpi with a red box around every brought-in piece,
     labeled by its id (48 pages, 159 boxes, p.317''s Table 1006.3.4(1) on 2026-11-23 as step_4, 14 pages, 24 boxes
     as step_5, 3 pages, 3 boxes as step_7, 14 pages, 29 boxes as step_6 (section group 3), 8 pages, 9 boxes as
-    step_8 (section group 4a), 4 pages, 6 boxes as step_9 (section group 4b), 3 pages, 6 boxes as step_10 (section group 4c), 2 pages, 5 boxes as step_11 (section group 5a), 1 page, 3 boxes as step_12 (section group 5b), 3 pages, 6 boxes as step_13 (section group 5c), 7 pages, 10 boxes as step_14 (section group 6a), 6 pages, 11 boxes as step_15 (section group 6b), 5 pages, 13 boxes as step_16 (section group 6c), and 12 pages, 23 boxes as step_17 (section group 6d, Table 1010.2.4 also cell by cell, and its three raised note letters by position on p.325), and 2 pages, 2 boxes as step_18, and 10 pages, 22 boxes as step_19 (section group 6e), and 4 pages, 6 boxes as step_20 (section group 8a), and 2 pages, 6 boxes as step_21 (section group 8b), and 2 pages, 8 boxes as step_22 (section group 8c), and 7 pages, 39 boxes as step_g9a (section group 9a), and 11 pages, 31 boxes as step_g9b (section group 9b), and 8 pages, 35 boxes as step_g9c (section group 9c), and 4 pages, 11 boxes as step_g9d (section group 9d), and 1 page, 1 box as step_g9d2 (1018''s heading), and 10 pages, 42 boxes as step_g9e (section group 9e), and 4 pages, 30 boxes as step_g9f (section group 9f), and 9 pages, 32 boxes as step_g9g (section group 9g), and 7 pages, 33 boxes as step_g9h (section group 9h, Table 1030.6.2 also cell by cell, its last row''s label wrapped around its values read by position on p.354), and 9 pages, 48 boxes as step_g9i (section group 9i, Table 1030.13.2.1 also cell by cell, its two-line heading placed by position on p.357), and 12 pages, 30 boxes as step_ch04a (Chapter 4 part a), 16 pages, 39 boxes as step_ch04b (Chapter 4 part b), 13 pages, 44 boxes as step_ch04c and 2 pages, 2 boxes as step_ch04c2 (Chapter 4 part c), 6 pages, 29 boxes as step_ch04d (Chapter 4 part d), 5 pages, 25 boxes as step_ch04e (Chapter 4 part e), 24 pages, 47 boxes as step_ch04f (Chapter 4 part f), 18 pages, 53 boxes as step_ch07a (Chapter 7 part a), 13 pages, 44 boxes as step_ch07b (Chapter 7 part b), 7 pages, 40 boxes as step_ch07c (Chapter 7 part c), 14 pages, 39 boxes as step_ch07d and 6 pages, 13 boxes as step_ch07d2 (Chapter 7 part d), 8 pages, 27 boxes as step_ch07e1 (Chapter 7 part e1, Tables 705.5 and 705.9 transcribed line by line as printed, each cell at its own height) and 4 pages, 10 boxes as step_ch07e1b (its review round 1) and 1 page, 1 box as step_ch07e1c (its review round 2), 6 pages, 50 boxes as step_ch07e2 (Chapter 7 part e2; 716.3.4''s stacked 1/2 put right by line, brought_in.misread p.190) and 1 page, 2 boxes as step_ch07e2b (its review round 1), 16 pages, 29 boxes as step_ch09a (Chapter 9 part a), 16 pages, 47 boxes as step_ch09b (Chapter 9 part b), 28 pages, 70 boxes as step_ch09c (Chapter 9 part c), 16 pages, 55 boxes as step_ch09d (Chapter 9 part d), 19 pages, 50 boxes as step_ch09e (Chapter 9 part e), and 12 pages, 20 boxes as step_g7c (section group 7c); p.47''s two and pp.42,
+    step_8 (section group 4a), 4 pages, 6 boxes as step_9 (section group 4b), 3 pages, 6 boxes as step_10 (section group 4c), 2 pages, 5 boxes as step_11 (section group 5a), 1 page, 3 boxes as step_12 (section group 5b), 3 pages, 6 boxes as step_13 (section group 5c), 7 pages, 10 boxes as step_14 (section group 6a), 6 pages, 11 boxes as step_15 (section group 6b), 5 pages, 13 boxes as step_16 (section group 6c), and 12 pages, 23 boxes as step_17 (section group 6d, Table 1010.2.4 also cell by cell, and its three raised note letters by position on p.325), and 2 pages, 2 boxes as step_18, and 10 pages, 22 boxes as step_19 (section group 6e), and 4 pages, 6 boxes as step_20 (section group 8a), and 2 pages, 6 boxes as step_21 (section group 8b), and 2 pages, 8 boxes as step_22 (section group 8c), and 7 pages, 39 boxes as step_g9a (section group 9a), and 11 pages, 31 boxes as step_g9b (section group 9b), and 8 pages, 35 boxes as step_g9c (section group 9c), and 4 pages, 11 boxes as step_g9d (section group 9d), and 1 page, 1 box as step_g9d2 (1018''s heading), and 10 pages, 42 boxes as step_g9e (section group 9e), and 4 pages, 30 boxes as step_g9f (section group 9f), and 9 pages, 32 boxes as step_g9g (section group 9g), and 7 pages, 33 boxes as step_g9h (section group 9h, Table 1030.6.2 also cell by cell, its last row''s label wrapped around its values read by position on p.354), and 9 pages, 48 boxes as step_g9i (section group 9i, Table 1030.13.2.1 also cell by cell, its two-line heading placed by position on p.357), and 12 pages, 30 boxes as step_ch04a (Chapter 4 part a), 16 pages, 39 boxes as step_ch04b (Chapter 4 part b), 13 pages, 44 boxes as step_ch04c and 2 pages, 2 boxes as step_ch04c2 (Chapter 4 part c), 6 pages, 29 boxes as step_ch04d (Chapter 4 part d), 5 pages, 25 boxes as step_ch04e (Chapter 4 part e), 24 pages, 47 boxes as step_ch04f (Chapter 4 part f), 18 pages, 53 boxes as step_ch07a (Chapter 7 part a), 13 pages, 44 boxes as step_ch07b (Chapter 7 part b), 7 pages, 40 boxes as step_ch07c (Chapter 7 part c), 14 pages, 39 boxes as step_ch07d and 6 pages, 13 boxes as step_ch07d2 (Chapter 7 part d), 8 pages, 27 boxes as step_ch07e1 (Chapter 7 part e1, Tables 705.5 and 705.9 transcribed line by line as printed, each cell at its own height) and 4 pages, 10 boxes as step_ch07e1b (its review round 1) and 1 page, 1 box as step_ch07e1c (its review round 2), 6 pages, 50 boxes as step_ch07e2 (Chapter 7 part e2; 716.3.4''s stacked 1/2 put right by line, brought_in.misread p.190) and 1 page, 2 boxes as step_ch07e2b (its review round 1), 16 pages, 29 boxes as step_ch09a (Chapter 9 part a), 16 pages, 47 boxes as step_ch09b (Chapter 9 part b), 28 pages, 70 boxes as step_ch09c (Chapter 9 part c), 16 pages, 55 boxes as step_ch09d (Chapter 9 part d), 19 pages, 50 boxes as step_ch09e (Chapter 9 part e), 14 pages, 60 boxes as step_ch08 (Chapter 8), and 12 pages, 20 boxes as step_g7c (section group 7c); p.47''s two and pp.42,
     55, 316-317''s seven on 2026-11-22); helpers that never saw the extracted text transcribed every line of every
     box from the images alone (tables row by row, raised characters written as sealed marks); the transcript went
-    through document_extraction/numbers.py: 1268 pieces, 4080 numbers, every piece agrees but Table 716.1(2), whose extracted text loses its stacked fractions, and HIGHLY TOXIC, whose extracted text reads the subscript 50 of LD50 and LC50 as a number (each flag says the second reading is right). The tables were also read
+    through document_extraction/numbers.py: 1326 pieces, 4233 numbers, every piece agrees but Table 716.1(2), whose extracted text loses its stacked fractions, and HIGHLY TOXIC, whose extracted text reads the subscript 50 of LD50 and LC50 as a number (each flag says the second reading is right). The tables were also read
     a third way, by position: each cell''s characters with their sizes and x positions (pdfplumber, pp.315-317 and
     p.341), which shows each raised note letter (5.04-point beside 8.4-point digits) the plain text runs into its
     cell; sources.yaml brought_in.misread puts each right by line, and both readings agree with the cells so read.
@@ -279,6 +281,12 @@ pieces:
     second_reading_comparisons: []
   202:automatic_sprinkler_system:
     piece_sha256: 89aac7169d32c3a7900eb907bf184a3a4014edc235d60d095ab99964147411b6
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:backing:
+    piece_sha256: 01d3b04f7e9d369d1fe6b3eac921b101cf79822f5aac5888b1f880870b941247
     numbers: []
     second_reading: agrees
     second_reading_numbers: []
@@ -765,6 +773,21 @@ pieces:
     second_reading: agrees
     second_reading_numbers: []
     second_reading_comparisons: []
+  202:decorative_materials:
+    piece_sha256: 9e16fd990263228b58cee5437cf11b9e2e1b120300e859cc4f30b29716da5017
+    numbers:
+    - 0.025 inch or less
+    - 0.64 mm or less
+    second_reading: agrees
+    second_reading_numbers:
+    - 0.025 inch or less
+    - 0.64 mm or less
+    second_reading_comparisons:
+    - <=
+    - none
+    flags:
+    - '''0.64 mm or less'': the ''or less'' is the 0.025 inch''s (recorded ''<='' with it); the millimetres in brackets
+      are a conversion and set no limit, so the second reading (none) is right. A definition, used by no rule.'
   202:defend_in_place:
     piece_sha256: 1cea632e328d972400a3b32de1eda54e27356b1716305f5b98074704827c2d75
     numbers: []
@@ -1067,6 +1090,28 @@ pieces:
     second_reading: agrees
     second_reading_numbers: []
     second_reading_comparisons: []
+  202:expanded_vinyl_wall_covering:
+    piece_sha256: f29b8f3b20c0aa8d1f38fed0b08ae82a2b84e35d0b6f9461c54c48ed6d949640
+    numbers:
+    - 0.055 inch
+    - 0.070 inch
+    - 1.4 mm
+    - 1.78 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - 0.055 inch
+    - 0.070 inch
+    - 1.4 mm
+    - 1.78 mm
+    second_reading_comparisons:
+    - between
+    - between
+    - none
+    - none
+    flags:
+    - '''0.055 inch'' and ''0.070 inch'' (between): ''approximately 0.055 inch to 0.070 inch'' thick, the ends of
+      a range that describes the product; the recorded words miss it (numbers.py reads comparison words only directly
+      before a number or after its unit). The second reading is right. A definition, used by no rule.'
   202:explosion:
     piece_sha256: 25b97245462307aba60c5b8c102d291b54fb66e1015e47d029a05a5580a1153a
     numbers: []
@@ -1424,6 +1469,21 @@ pieces:
     second_reading: agrees
     second_reading_numbers: []
     second_reading_comparisons: []
+  202:flame_spread:
+    piece_sha256: 70cce15c4ba3bec4c006f9df1640d62e0cb47451af69840cd7e18d109eb2f482
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:flame_spread_index:
+    piece_sha256: 8db17a9e83e829e0ba11c551e88adbae0512cfe1bda61b9472475af2b2d8c526
+    numbers:
+    - '723'
+    second_reading: agrees
+    second_reading_numbers:
+    - '723'
+    second_reading_comparisons:
+    - none
   202:flash_point:
     piece_sha256: 32bed69d4e64143f0bde7cbb4907870a1c571c105223b213ca7656f8704a7ba9
     numbers: []
@@ -1840,6 +1900,12 @@ pieces:
     second_reading_comparisons: []
   202:interior_floor_finish:
     piece_sha256: d736cc7d0f62aa16654049ee6708963db833a35fb0a5194e1ce683fba42fad2c
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:interior_floor_wall_base:
+    piece_sha256: 54ccc23976d8db6afb54be3e7951e05e0a15b2e56eb3bc8f9558dbae9e8b458d
     numbers: []
     second_reading: agrees
     second_reading_numbers: []
@@ -2746,6 +2812,15 @@ pieces:
     second_reading: agrees
     second_reading_numbers: []
     second_reading_comparisons: []
+  202:site_fabricated_stretch_system:
+    piece_sha256: 9a7918abf043e9604743f51e6bc4e9950dba5922c21e733498250be8741f2493
+    numbers:
+    - three
+    second_reading: agrees
+    second_reading_numbers:
+    - three
+    second_reading_comparisons:
+    - none
   202:sleeping_unit:
     piece_sha256: 335f0aad19104c19a345963fb8108c42c8d02c90dc78d65deaebb4ba01012205
     numbers:
@@ -2781,6 +2856,12 @@ pieces:
     second_reading_comparisons: []
   202:smoke_detector:
     piece_sha256: 522da15a335b767701eedf42bdfb4c346aca491af705eb998bf698ea50e567df
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:smoke_developed_index:
+    piece_sha256: a9db6670ac0b51c680b760d8c639daa112a1bcb80f7c3b28358c327f2e3d3f84
     numbers: []
     second_reading: agrees
     second_reading_numbers: []
@@ -3247,6 +3328,12 @@ pieces:
     second_reading_comparisons: []
   202:vegetative_roof:
     piece_sha256: 264074bc9ebfb5ad73e75deb1db7cf05d253a2668c6f8537037fcf01b350e912
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:veneer:
+    piece_sha256: 822924acfa060adfc68be4bf804196a1a416470ea7fa926bc0b9fbbae7540c8e
     numbers: []
     second_reading: agrees
     second_reading_numbers: []
@@ -10117,6 +10204,751 @@ pieces:
     second_reading_numbers:
     - '80'
     second_reading_comparisons:
+    - none
+  '801':
+    piece_sha256: 083644c1df183e2c2d7569d71cb66d830162f45b68a506cef78c6713a984230a
+    numbers:
+    - '801'
+    second_reading: agrees
+    second_reading_numbers:
+    - '801'
+    second_reading_comparisons:
+    - none
+  '801.1':
+    piece_sha256: 5e35cfd8c71ca3b5ea9d2f3e94acbc5925cf6756f406a1f026ed9d75dc723984
+    numbers:
+    - '801.1'
+    second_reading: agrees
+    second_reading_numbers:
+    - '801.1'
+    second_reading_comparisons:
+    - none
+  '802.1':
+    piece_sha256: ea9d79e631aae9766f1f626f9534b03f9467f7dd5747c7bcc114410e4645a887
+    numbers:
+    - '802.1'
+    - '803'
+    second_reading: agrees
+    second_reading_numbers:
+    - '802.1'
+    - '803'
+    second_reading_comparisons:
+    - none
+    - none
+  '802.2':
+    piece_sha256: 40b244a3c26cd13815f88559cbe4c9971b57287367433a57ca3abf5b33d760d6
+    numbers:
+    - '802.2'
+    - '804'
+    second_reading: agrees
+    second_reading_numbers:
+    - '802.2'
+    - '804'
+    second_reading_comparisons:
+    - none
+    - none
+  '802.3':
+    piece_sha256: 3a58381087817979eab8a9360d44ecfa5e297dd74b56f975b95f08956daed329
+    numbers:
+    - '802.3'
+    - '806'
+    second_reading: agrees
+    second_reading_numbers:
+    - '802.3'
+    - '806'
+    second_reading_comparisons:
+    - none
+    - none
+  '802.5':
+    piece_sha256: 873af6459ebdbe9cb70691dabd4129049b18b721e9d376a2e25353029ec2cff6
+    numbers:
+    - '802.5'
+    second_reading: agrees
+    second_reading_numbers:
+    - '802.5'
+    second_reading_comparisons:
+    - none
+  '802.7':
+    piece_sha256: 61dff67f329f607267909fee1fc0b103e5540043614e27d46ddc26e804f65c76
+    numbers:
+    - '802.7'
+    - '803.4'
+    - '2604.2'
+    second_reading: agrees
+    second_reading_numbers:
+    - '802.7'
+    - '803.4'
+    - '2604.2'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+  '803':
+    piece_sha256: 831a14e31be7fa81b913e4614a9e938478148c788525020711eed4a9a026162a
+    numbers:
+    - '803'
+    second_reading: agrees
+    second_reading_numbers:
+    - '803'
+    second_reading_comparisons:
+    - none
+  '803.1':
+    piece_sha256: b3c656e1ef2615129c62f70363b7c03a4ed422cbafea0cd602b9c612cc938aec
+    numbers:
+    - '803.1'
+    - '803.15'
+    second_reading: agrees
+    second_reading_numbers:
+    - '803.1'
+    - '803.15'
+    second_reading_comparisons:
+    - none
+    - none
+  803.1.1:
+    piece_sha256: f43a43ded0afb3df7ebf143a0c38401146309697325a8a7081ed74527f7c0ef6
+    numbers:
+    - '286'
+    - '286'
+    second_reading: agrees
+    second_reading_numbers:
+    - '286'
+    - '286'
+    second_reading_comparisons:
+    - none
+    - none
+  803.1.1.1:
+    piece_sha256: 687b276b2a95a8cfe37f27a3c9412f5f62c8bd998f7e133163e2e5bf652530fb
+    numbers:
+    - '286'
+    - '40'
+    - '286'
+    - not exceed 800
+    - not exceed 1,000 m
+    second_reading: agrees
+    second_reading_numbers:
+    - '286'
+    - '40'
+    - '286'
+    - not exceed 800
+    - not exceed 1,000 m
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - <=
+    - <=
+  803.1.2:
+    piece_sha256: 720beaef8e92b8f7f1b3ebb7c3efe29cebefb044b79ab8a6e2b2c35d42218ce0
+    numbers:
+    - '723'
+    - '723'
+    - '0'
+    - '25'
+    - '0'
+    - '450'
+    - '26'
+    - '75'
+    - '0'
+    - '450'
+    - '76'
+    - '200'
+    - '0'
+    - '450'
+    - '803.13'
+    second_reading: agrees
+    second_reading_numbers:
+    - '723'
+    - '723'
+    - '0'
+    - '25'
+    - '0'
+    - '450'
+    - '26'
+    - '75'
+    - '0'
+    - '450'
+    - '76'
+    - '200'
+    - '0'
+    - '450'
+    - '803.13'
+    second_reading_comparisons:
+    - none
+    - none
+    - between
+    - between
+    - between
+    - between
+    - between
+    - between
+    - between
+    - between
+    - between
+    - between
+    - between
+    - between
+    - none
+    flags:
+    - '''0'', ''25'', ''26'', ''75'', ''76'', ''200'' and ''450'' (between): ''Class A = Flame spread index 0–25;
+      smoke-developed index 0–450'', Class B 26–75 and Class C 76–200, each with 0–450, the ends of each class''s
+      ranges printed with an en dash; numbers.py reads no number joined to a dash before it. The second reading is
+      right. A flag.'
+  803.1.3:
+    piece_sha256: 88d54de030d7dfef69109a60220bc5b4d97a3f14113b2d6afc41aec62b32eaae
+    numbers:
+    - '803.2'
+    - '803.13'
+    second_reading: agrees
+    second_reading_numbers:
+    - '803.2'
+    - '803.13'
+    second_reading_comparisons:
+    - none
+    - none
+  '803.2':
+    piece_sha256: e03b5d98263c3f5f41ad8af62ff910e73d5fc3e7a346e31ebc0629d12c038b60
+    numbers:
+    - '803.2'
+    - less than 0.036 inch
+    - 0.9 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - '803.2'
+    - less than 0.036 inch
+    - 0.9 mm
+    second_reading_comparisons:
+    - none
+    - <
+    - none
+  '803.3':
+    piece_sha256: 7e4cdc3cd5cd562f8193c90d05f75d6e9553ed42b27dee64023242da056bb4f5
+    numbers:
+    - '803.3'
+    - '602.4'
+    - '2304.11'
+    second_reading: agrees
+    second_reading_numbers:
+    - '803.3'
+    - '602.4'
+    - '2304.11'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+  '803.4':
+    piece_sha256: 36e0d9aabce72f4f66b71793db6efdf6f225d3c92de65b7d1628fada35d52660
+    numbers:
+    - '803.4'
+    - '2603.9'
+    second_reading: agrees
+    second_reading_numbers:
+    - '803.4'
+    - '2603.9'
+    second_reading_comparisons:
+    - none
+    - none
+  '803.5':
+    piece_sha256: af0281ef627985efedcb178bdf5c9a1a12a4031c3df52d0f7d4f19267371d786
+    numbers:
+    - '803.5'
+    - one
+    second_reading: agrees
+    second_reading_numbers:
+    - '803.5'
+    - one
+    second_reading_comparisons:
+    - none
+    - none
+  803.5.1:
+    piece_sha256: af2391316a236f6db303890f3cece34b6845a77d6360054bee613fd0c64ae750
+    numbers:
+    - '265'
+    second_reading: agrees
+    second_reading_numbers:
+    - '265'
+    second_reading_comparisons:
+    - none
+  803.5.1.1:
+    piece_sha256: bd4ecf8c0d624ee378f8d5e1fa20562d39cc3b3c0883529f248a63b4f663a1a4
+    numbers:
+    - '265'
+    - '40'
+    - 8 foot
+    - 12 foot
+    - '203'
+    - 305 mm
+    - '265'
+    - not exceed 1,000 m
+    second_reading: agrees
+    second_reading_numbers:
+    - '265'
+    - '40'
+    - 8 foot
+    - 12 foot
+    - '203'
+    - 305 mm
+    - '265'
+    - not exceed 1,000 m
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - <=
+  803.5.2:
+    piece_sha256: c357cfd636184eb31a40392b4cf568275dd091c8bc388978abd891d1048cbd45
+    numbers:
+    - '723'
+    - '723'
+    second_reading: agrees
+    second_reading_numbers:
+    - '723'
+    - '723'
+    second_reading_comparisons:
+    - none
+    - none
+  '803.6':
+    piece_sha256: a95cdb7cc427d95b8dff2316f39e49ab06a25cce71d501e2194556ab370b00c5
+    numbers:
+    - '803.6'
+    second_reading: agrees
+    second_reading_numbers:
+    - '803.6'
+    second_reading_comparisons:
+    - none
+  '803.7':
+    piece_sha256: 5e8be5eeb8892c04a6c50824b02aa13d4b1331729b4c16067a5e1cffc54c198c
+    numbers:
+    - '803.7'
+    - one
+    second_reading: agrees
+    second_reading_numbers:
+    - '803.7'
+    - one
+    second_reading_comparisons:
+    - none
+    - none
+  '803.8':
+    piece_sha256: ec72f912e9f134e6125b58e203610f1c86b1f0699b5166d086fe66707cfa93f0
+    numbers:
+    - '803.8'
+    second_reading: agrees
+    second_reading_numbers:
+    - '803.8'
+    second_reading_comparisons:
+    - none
+  '803.9':
+    piece_sha256: 4ca748dd662935ab43b1d9bb3bf2aae660429c02c9e25c2843ac5cbd6413fe8d
+    numbers:
+    - '803.9'
+    second_reading: agrees
+    second_reading_numbers:
+    - '803.9'
+    second_reading_comparisons:
+    - none
+  '803.10':
+    piece_sha256: 4155bdcf5f7c45e13e312d81736f99c50ae9fc20503c9e1606d9b319456f155d
+    numbers:
+    - '803.10'
+    - three
+    - '2'
+    - '723'
+    second_reading: agrees
+    second_reading_numbers:
+    - '803.10'
+    - three
+    - '2'
+    - '723'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+  '803.11':
+    piece_sha256: 0b21f6b7495438f3d0938507dcd90e42e73276f941a9d3239ac3d7467e44e456
+    numbers:
+    - '803.11'
+    - one
+    - '286'
+    - '5.8'
+    - '286'
+    - '803.13'
+    - '723'
+    second_reading: agrees
+    second_reading_numbers:
+    - '803.11'
+    - one
+    - '286'
+    - '5.8'
+    - '286'
+    - '803.13'
+    - '723'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+  '803.12':
+    piece_sha256: 333489a56c973cfaafa18d405674d46a16420fcef678eca8133bfa10dd6580e4
+    numbers:
+    - '803.12'
+    - one
+    - '286'
+    - '5.9'
+    - '286'
+    - '803.13'
+    - '723'
+    second_reading: agrees
+    second_reading_numbers:
+    - '803.12'
+    - one
+    - '286'
+    - '5.9'
+    - '286'
+    - '803.13'
+    - '723'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+  '803.13':
+    piece_sha256: f5ed307cc66888701fc999f37c7e4fa9af0532d8741cfaad3edf1959047b3820
+    numbers:
+    - '803.13'
+    - '803.13'
+    - '286'
+    - '723'
+    second_reading: agrees
+    second_reading_numbers:
+    - '803.13'
+    - '803.13'
+    - '286'
+    - '723'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+  Table 803.13:
+    piece_sha256: 7836eaf7f2b05ed99a937b8b4458c3bf683a510666a081986a525845fa022e61
+    numbers:
+    - '803.13'
+    - 1 inch
+    - 25.4 mm
+    - 1 square foot
+    - 0.0929 m
+    - not more than 1,000 square foot
+    - less than three
+    - one
+    - '300'
+    - two
+    - four
+    - not more than 48 inch
+    second_reading: agrees
+    second_reading_numbers:
+    - '803.13'
+    - 1 inch
+    - 25.4 mm
+    - 1 square foot
+    - 0.0929 m
+    - not more than 1,000 square foot
+    - less than three
+    - one
+    - '300'
+    - two
+    - four
+    - not more than 48 inch
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+    - <=
+    - <
+    - none
+    - <=
+    - '>'
+    - <=
+    - <=
+    flags:
+    - '''300'' (<=): note e''s ''an occupant load of 300 persons or less''; ''two'' (>): note g''s ''where the building
+      exceeds two stories''; ''four'' (<=): note i''s ''a capacity of four persons or less''; the recorded words miss
+      it (numbers.py reads comparison words only directly before a number or after its unit) (persons and stories
+      are no units it knows). The second reading is right. The table''s flags.'
+  '803.14':
+    piece_sha256: 98aaa4ddeb65df580d07befedf6ca7620388dc24da650e2ae52dd46900e26660
+    numbers:
+    - '803.14'
+    - '200'
+    - '93'
+    - not less than 30
+    second_reading: agrees
+    second_reading_numbers:
+    - '803.14'
+    - '200'
+    - '93'
+    - not less than 30
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - '>='
+  '803.15':
+    piece_sha256: 4db0ca198b2a25c1ea228430b22068f9ead158adf94b4b18bba37bede262d59b
+    numbers:
+    - '803.15'
+    second_reading: agrees
+    second_reading_numbers:
+    - '803.15'
+    second_reading_comparisons:
+    - none
+  803.15.1:
+    piece_sha256: 4e6a8a7184c93b10d8eb4f955949503e6e12351a81843ef8d3e1889048bc10bc
+    numbers:
+    - not exceeding 1 3/4 inch
+    - 44 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - not exceeding 1 3/4 inch
+    - 44 mm
+    second_reading_comparisons:
+    - <=
+    - none
+  803.15.1.1:
+    piece_sha256: 63792bbe05492158e1ceff1303aa3c170b6cc8bca30fec9ea63873f0c836dc32
+    numbers:
+    - one
+    - not greater than 8 foot
+    - 2438 mm
+    - '718'
+    - '1'
+    - '2'
+    - '3'
+    second_reading: agrees
+    second_reading_numbers:
+    - one
+    - not greater than 8 foot
+    - 2438 mm
+    - '718'
+    - '1'
+    - '2'
+    - '3'
+    second_reading_comparisons:
+    - none
+    - <=
+    - none
+    - none
+    - none
+    - none
+    - none
+  803.15.2:
+    piece_sha256: e75516d267fba1007a87479cdc22884d5ecf615b679a610bb5e2e8bbd819449c
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  803.15.2.1:
+    piece_sha256: de355e22cd1791e81752b412eacd6575345725c002fc779e1598d55386106a28
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  803.15.3:
+    piece_sha256: 38a3245aa3d6572cb50dc6699ff3486c4f46f359eb610c0a86800d59d537fbc0
+    numbers:
+    - '2304.11'
+    second_reading: agrees
+    second_reading_numbers:
+    - '2304.11'
+    second_reading_comparisons:
+    - none
+  803.15.4:
+    piece_sha256: 419ca4aa1f3adf5afa683040dd64f81510a733a2d7874940981f8d3fc568d01b
+    numbers:
+    - not more than 1/4 inch
+    - 6.4 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - not more than 1/4 inch
+    - 6.4 mm
+    second_reading_comparisons:
+    - <=
+    - none
+  '804':
+    piece_sha256: 5c4dd2c85fd679f78ef6a75379c9d5bdabe1d40eba4ed3bd85a48f78f4baa695
+    numbers:
+    - '804'
+    second_reading: agrees
+    second_reading_numbers:
+    - '804'
+    second_reading_comparisons:
+    - none
+  '804.1':
+    piece_sha256: cede72c9a5902010344a74e761529d3574b2aa4bf91019093545a1a58509ba55
+    numbers:
+    - '804.1'
+    - '804.2'
+    second_reading: agrees
+    second_reading_numbers:
+    - '804.1'
+    - '804.2'
+    second_reading_comparisons:
+    - none
+    - none
+  '804.2':
+    piece_sha256: a2e998858cd06b5940f1a7eaeb6bafeae0123c343f7fbd340eceff4c79a60804
+    numbers:
+    - '804.2'
+    - '253'
+    - '253'
+    - '0.45'
+    - '0.22'
+    second_reading: agrees
+    second_reading_numbers:
+    - '804.2'
+    - '253'
+    - '253'
+    - '0.45'
+    - '0.22'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - '>='
+    - '>='
+    flags:
+    - '''0.45'' and ''0.22'' (>=): ''Class I, 0.45 watts/cm2 or greater; Class II, 0.22 watts/cm2 or greater''; watts/cm2
+      is no unit numbers.py knows, so its ''or greater'' is missed. The second reading is right. A flag.'
+  '804.3':
+    piece_sha256: d808e3b662a5eb1b852380455ea5601e8ef716a8628e1999738ec2fb5cacaf1c
+    numbers:
+    - '804.3'
+    - '253'
+    - '804.2'
+    second_reading: agrees
+    second_reading_numbers:
+    - '804.3'
+    - '253'
+    - '804.2'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+  '804.4':
+    piece_sha256: 4a724c6159a4910ac0a7a48570a9819293b650875b8830a3c469eff77163522d
+    numbers:
+    - '804.4'
+    second_reading: agrees
+    second_reading_numbers:
+    - '804.4'
+    second_reading_comparisons:
+    - none
+  804.4.1:
+    piece_sha256: 06da5099f4ca33ec23cdec8a42fb5b93ba90b1be8d44d550036e3ad52ff477c8
+    numbers:
+    - '1'
+    - '16'
+    - '1630'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1'
+    - '16'
+    - '1630'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+  804.4.2:
+    piece_sha256: d898f3e6a02f84b21ec949730842286e1de0e56c087e4cd97693b00d8bfebaa4
+    numbers:
+    - '16'
+    - '1630'
+    second_reading: agrees
+    second_reading_numbers:
+    - '16'
+    - '1630'
+    second_reading_comparisons:
+    - none
+    - none
+  '806.1':
+    piece_sha256: d2cf58f6466325cb01faf7da4b60ce8c6552cca6889caeaa7ad231adbe4a51dc
+    numbers:
+    - '806.1'
+    second_reading: agrees
+    second_reading_numbers:
+    - '806.1'
+    second_reading_comparisons:
+    - none
+  '806.6':
+    piece_sha256: 8569db49251f79a9b8c29660306b69c110b53b2e921bd3da3925ff52d9490b7a
+    numbers:
+    - '806.6'
+    - '723'
+    - not exceed 10 percent
+    second_reading: agrees
+    second_reading_numbers:
+    - '806.6'
+    - '723'
+    - not exceed 10 percent
+    second_reading_comparisons:
+    - none
+    - none
+    - <=
+  806.6.1:
+    piece_sha256: 811256ca803fcd2fb3ae1f31068bb70d2a194b4238f4fcde737b9f1bca03e116
+    numbers:
+    - '2604.2'
+    second_reading: agrees
+    second_reading_numbers:
+    - '2604.2'
+    second_reading_comparisons:
+    - none
+  '806.7':
+    piece_sha256: 624c55bba6112e2b0c8cd50f6e029968cd3bfab2cc1d62fa9279c4f33580cf1b
+    numbers:
+    - '806.7'
+    - 6 inch or less
+    - 152 mm or less
+    - '804.2'
+    - '806.6'
+    second_reading: agrees
+    second_reading_numbers:
+    - '806.7'
+    - 6 inch or less
+    - 152 mm or less
+    - '804.2'
+    - '806.6'
+    second_reading_comparisons:
+    - none
+    - <=
+    - none
+    - none
+    - none
+    flags:
+    - '''152 mm or less'': the ''or less'' is the 6 inches'' (recorded ''<='' with it); the millimetres in brackets
+      are a conversion and set no limit, so the second reading (none) is right. A flag.'
+  '806.8':
+    piece_sha256: 2067135ba03dc70d35c8a3e2f9d53450156e751f1168f46c7d14e8627da32855
+    numbers:
+    - '806.8'
+    - '803'
+    second_reading: agrees
+    second_reading_numbers:
+    - '806.8'
+    - '803'
+    second_reading_comparisons:
+    - none
     - none
   '903.1':
     piece_sha256: 45cda6bb6c4619e484151cbdcb37f1bbb37cba15e59e417ec7c2fa6e746072c0
