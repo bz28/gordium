@@ -393,6 +393,12 @@ internal static class Program
                     });
                 }
             }
+        // what a picture can't show: the wheel over the lists, and a Yes / No click in More facts (Interaction.cs)
+        {
+            var (_, im, isides) = Fixture(Path.Combine(fix, "setup_apartment.json"));
+            Interaction.Wheel(apartment, Labels(apartment), SetupScreen.Build(im, isides, options).Fields);
+            Interaction.SetupClicks(im, isides, options, Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment"));
+        }
         File.WriteAllText(Path.Combine(_out, "numbers.tsv"), Numbers.ToString());
         Console.WriteLine(Numbers.ToString());
         Console.WriteLine(Failures == 0 ? "ALL CHECKS OK" : $"{Failures} CHECKS FAILED");
@@ -453,7 +459,7 @@ internal static class Program
 
     internal static int Failures;
 
-    private static void Check(bool ok, string what)
+    internal static void Check(bool ok, string what)
     {
         Console.WriteLine((ok ? "ok   " : "FAIL ") + what);
         if (!ok)

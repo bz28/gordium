@@ -168,6 +168,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             VerticalScrollBarVisibility = C.ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = C.ScrollBarVisibility.Disabled,
             Content = _missing,
         };
+        _missingScroll.PreviewMouseWheel += (_, e) => Wheel(_missingScroll, e);
 
         // the results: only the compact toolbar (filter chips, search, what they show) pinned at the top; the state
         // and the counts are the list's first entry and scroll away with the rows (Revit trial, 106 Ithaca Rd: pinned,
@@ -184,6 +185,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _list.ItemContainerStyleSelector = new EntryStyles();
         _list.SelectionChanged += (_, _) => Selected();
         _list.PreviewKeyDown += ListKeys;
+        _list.PreviewMouseWheel += (_, e) => Wheel(Find<C.ScrollViewer>(_list), e);
         // the keyboard going into an entry's control (a click into a question's dropdown or Yes / No): that entry is
         // selected too (quietly: never sent to Revit), so the selection is always the line the keyboard is on (review
         // round 3: a stale selection on the card's foot let Enter on a question's line save)
@@ -1059,6 +1061,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         {
             VerticalScrollBarVisibility = C.ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = C.ScrollBarVisibility.Disabled,
         };
+        var setupScroll = _setupScroll;
+        setupScroll.PreviewMouseWheel += (_, e) => Wheel(setupScroll, e);
         // the form scrolls; its one action (SetupView.Footer) is pinned at the pane's foot (the intuitive pane, change 3)
         var page = new C.DockPanel();
         if (_setupFoot.Parent is C.Panel before)
@@ -1072,17 +1076,80 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         Relayout();
     }
 
-    /// <summary>The form drawn again at the same scroll position; only while it is shown (never over results).</summary>
+    /// <summary>The form drawn again at the same scroll position; only while it is shown (never over results). The
+    /// control just used (a Yes / No clicked, a box where Enter was pressed) stays where it was on screen, and keeps the
+    /// keyboard: the form is made anew on every choice, and what changed above it (a banner gone, a fact moved into or
+    /// out of the steps, a line of help) would otherwise move every row under the pointer, so a quick second click
+    /// landed on another row (reported 2026-11-29).</summary>
     internal void RedrawSetup(SetupScreen screen, SetupDraft draft, SetupHandlers handlers, string? notice, HashSet<string> open, bool force = false)
     {
         if (_setupScroll is null || !force && !ShowsSetup)
             return;
         var offset = _setupScroll.VerticalOffset;
+        var anchor = SetupAnchor(_setup, _setupScroll);
         _setup = new SetupView(screen, draft, handlers, notice, open);
         _setupScroll.Content = _setup;
         if (!_checkAgainState.IsRunning)                        // while a check runs, its progress holds the foot
             _setupFoot.Child = _setup.Footer;
         _setupScroll.ScrollToVerticalOffset(offset);
+        if (anchor is { } a)
+            KeepAnchor(_setup, _setupScroll, a);
+    }
+
+    /// <summary>The form's control the architect is using: the one with the keyboard (a click gives it), else the one
+    /// under the pointer; by its accessible name (each of the form's Yes, No, boxes and lists has its own, and the same
+    /// in the form drawn again), with where it is in the scrolled view.</summary>
+    internal static (string Name, Type Kind, double Top, bool Focused)? SetupAnchor(SetupView? form, C.ScrollViewer scroll)
+    {
+        if (form is null || !form.IsVisible)
+            return null;
+        foreach (var (start, focused) in new[] { (I.Keyboard.FocusedElement as W.DependencyObject, true), (I.Mouse.DirectlyOver as W.DependencyObject, false) })
+            for (var d = start; d is not null && !ReferenceEquals(d, form); d = d is W.Media.Visual ? M.VisualTreeHelper.GetParent(d) : W.LogicalTreeHelper.GetParent(d))
+                if (d is C.Control c && c.TemplatedParent is null && W.Automation.AutomationProperties.GetName(c) is { Length: > 0 } name && c.IsVisible
+                    && IsWithin(c, form))
+                    return (name, c.GetType(), c.TranslatePoint(new W.Point(0, 0), scroll).Y, focused);
+        return null;
+    }
+
+    /// <summary>The same control in the form drawn again put back where it was on screen (and given the keyboard, if
+    /// it had it); nothing moves when the form has no such control now.</summary>
+    internal static void KeepAnchor(SetupView form, C.ScrollViewer scroll, (string Name, Type Kind, double Top, bool Focused) anchor)
+    {
+        scroll.UpdateLayout();
+        var same = Descendants(form).OfType<C.Control>().FirstOrDefault(c => c.GetType() == anchor.Kind && c.TemplatedParent is null && c.IsVisible
+                                                                            && W.Automation.AutomationProperties.GetName(c) == anchor.Name);
+        if (same is null)
+            return;
+        var moved = same.TranslatePoint(new W.Point(0, 0), scroll).Y - anchor.Top;
+        if (Math.Abs(moved) > 0.5)
+        {
+            scroll.ScrollToVerticalOffset(Math.Clamp(scroll.VerticalOffset + moved, 0, scroll.ScrollableHeight));
+            scroll.UpdateLayout();
+        }
+        if (anchor.Focused)
+            same.Focus();
+    }
+
+    private static bool IsWithin(W.DependencyObject d, W.DependencyObject root)
+    {
+        for (var p = d; p is not null; p = p is W.Media.Visual ? M.VisualTreeHelper.GetParent(p) : W.LogicalTreeHelper.GetParent(p))
+            if (ReferenceEquals(p, root))
+                return true;
+        return false;
+    }
+
+    /// <summary>The mouse wheel over one of the pane's scrolling views: <see cref="PaneScroll.WheelPixels"/> a turn,
+    /// whatever is under the pointer (a box, a list of choices, a button), so it never stops on a control or turns a
+    /// list's choice by itself; an open dropdown keeps its own wheel.</summary>
+    internal static void Wheel(C.ScrollViewer? scroll, I.MouseWheelEventArgs e)
+    {
+        if (e.Handled || scroll is null || I.Mouse.Captured is C.ComboBox { IsDropDownOpen: true })
+            return;
+        e.Handled = true;
+        if (scroll.ScrollableHeight <= 0)
+            return;
+        var to = scroll.VerticalOffset + PaneScroll.WheelPixels(e.Delta, W.SystemParameters.WheelScrollLines, scroll.ViewportHeight);
+        scroll.ScrollToVerticalOffset(Math.Clamp(to, 0, scroll.ScrollableHeight));
     }
 
     // ---- the list ------------------------------------------------------------------------------------------

@@ -1,0 +1,29 @@
+namespace Gordium.Revit.Reading;
+
+/// <summary>How far the pane's lists move for one turn of the mouse wheel. WPF's own list, scrolling by pixels, moves
+/// 48 px a notch whatever the list (3 lines of 16 px): about two rows, so the results list (over 14,000 px with a few
+/// groups open on the four-unit apartment) took some 300 notches end to end, and read as barely scrolling (reported
+/// 2026-11-29). Here a notch moves Windows' "lines per notch" (Mouse settings, 3 unless changed) at
+/// <see cref="LinePixels"/> each, about five rows; a wheel set to "one screen at a time" moves a screen less one line;
+/// a touchpad's small steps move in proportion.</summary>
+public static class PaneScroll
+{
+    /// <summary>One line of the pane's lists for the wheel: about a row of the results list.</summary>
+    public const double LinePixels = 40;
+
+    /// <summary>One notch of the wheel (Windows' WHEEL_DELTA).</summary>
+    public const int Notch = 120;
+
+    /// <summary>The pixels to move down (negative: up) for a wheel turn of <paramref name="delta"/> (positive away from
+    /// the user, as Windows sends it), with Windows' lines per notch (<paramref name="linesPerNotch"/>; WPF's
+    /// SystemParameters.WheelScrollLines, -1 for "one screen at a time") and the list's visible height.</summary>
+    public static double WheelPixels(int delta, int linesPerNotch, double viewport)
+    {
+        if (delta == 0)
+            return 0;
+        var perNotch = linesPerNotch < 0
+            ? Math.Max(LinePixels, viewport - LinePixels)          // one screen at a time, a line kept in view
+            : Math.Max(1, linesPerNotch) * LinePixels;
+        return -(double)delta / Notch * perNotch;
+    }
+}
