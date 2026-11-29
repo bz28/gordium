@@ -142,9 +142,13 @@ public static class RouteReader
             notes.Add(new(rec.UniqueId, "boundary_ratings", "the room's height isn't given, or reaches past the next level: its walls on the stories above aren't read, so its enclosure's rating isn't stated"));
             return;
         }
+        // a wall reaching the room's top encloses it; one stopping below it (a knee wall, a wall to the ceiling only),
+        // or of no top given, doesn't: null (review round 2 of PR D)
+        var roomTop = level + (rec.BaseOffset ?? 0) + height;
         var got = new JsonArray();
         foreach (var seg in loops.SelectMany(l => l))
             got.Add(seg.Element is { } id && walls.TryGetValue(id, out var w) && !w.Curtain && w.FireRating is { } r
+                    && w.Top is { } t && t >= roomTop - 1.0 / 48
                 ? JsonValue.Create(r) : null);
         room["boundary_ratings"] = got;
     }

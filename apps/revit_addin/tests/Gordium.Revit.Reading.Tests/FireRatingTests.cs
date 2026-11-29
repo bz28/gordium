@@ -16,11 +16,13 @@ public sealed class FireRatingTests
     private static JsonObject Door(InteriorReadResult r, string id) => FakeFloor.Part(r, "doors", id)!;
 
     // the stair S's boundary in FakeFloor: wall-c2, wall-sl, wall-n, wall-w
+    private const double Top = 20;                      // every fake wall reaches past the fake rooms' 9 ft
+
     private static Dictionary<string, WallRating> Rated(string rating = "2 HR") => new(StringComparer.Ordinal)
     {
-        ["wall-c2"] = new(rating, false), ["wall-sl"] = new(rating, false), ["wall-n"] = new(rating, false),
-        ["wall-w"] = new(rating, false), ["wall-s"] = new(null, false), ["wall-ab"] = new(null, false),
-        ["wall-c1"] = new("1 hr", false), ["wall-e"] = new(null, false),
+        ["wall-c2"] = new(rating, false, Top), ["wall-sl"] = new(rating, false, Top), ["wall-n"] = new(rating, false, Top),
+        ["wall-w"] = new(rating, false, Top), ["wall-s"] = new(null, false, Top), ["wall-ab"] = new(null, false, Top),
+        ["wall-c1"] = new("1 hr", false, Top), ["wall-e"] = new(null, false, Top),
     };
 
     private static string[] Ratings(JsonObject room) =>
@@ -43,8 +45,8 @@ public sealed class FireRatingTests
     public void A_piece_that_isnt_a_rated_wall_of_this_model_is_null_never_dropped()
     {
         var walls = Rated();
-        walls["wall-sl"] = new("2 HR", true);          // a curtain wall: its rating never read
-        walls["wall-n"] = new(null, false);            // a blank Fire Rating
+        walls["wall-sl"] = new("2 HR", true, Top);     // a curtain wall: its rating never read
+        walls["wall-n"] = new(null, false, Top);       // a blank Fire Rating
         walls.Remove("wall-w");                        // a wall in a linked model, or nothing Revit names
         var read = InteriorReader.Read(new FakeFloor { WallRatings = walls }.Model());
         Assert.Equal(["2 HR", "(none)", "(none)", "(none)"], Ratings(Room(read, "S")));
@@ -74,10 +76,21 @@ public sealed class FireRatingTests
         var i = floor.OpeningIndex("dS");
         floor.Openings[i] = floor.Openings[i] with { Host = "wall-c2" };
         Assert.Equal("2 HR", Door(InteriorReader.Read(floor.Model()), "dS")["wall_fire_rating"]!.GetValue<string>());
-        floor.WallRatings!["wall-c2"] = new("2 HR", true);
+        floor.WallRatings!["wall-c2"] = new("2 HR", true, Top);
         Assert.Null(Door(InteriorReader.Read(floor.Model()), "dS")["wall_fire_rating"]);
         floor.Openings[i] = floor.Openings[i] with { Host = "a-wall-not-listed" };
         Assert.Null(Door(InteriorReader.Read(floor.Model()), "dS")["wall_fire_rating"]);
+    }
+
+    [Fact]
+    public void A_wall_stopping_below_the_rooms_top_is_no_enclosure_there()
+    {
+        // review round 2 of PR D: a knee wall, or a wall to the ceiling only, typed 2 hr encloses nothing above it
+        var walls = Rated();
+        walls["wall-n"] = walls["wall-n"] with { Top = 4 };
+        walls["wall-w"] = walls["wall-w"] with { Top = null };
+        var read = InteriorReader.Read(new FakeFloor { WallRatings = walls }.Model());
+        Assert.Equal(["2 HR", "2 HR", "(none)", "(none)"], Ratings(Room(read, "S")));
     }
 
     [Fact]
@@ -103,7 +116,7 @@ public sealed class FireRatingTests
     public void The_route_code_reads_the_enclosures_least_rating_and_the_doors_own()
     {
         var walls = Rated();
-        walls["wall-n"] = new("1 hr", false);
+        walls["wall-n"] = new("1 hr", false, Top);
         var floor = new FakeFloor { WallRatings = walls };
         var i = floor.OpeningIndex("dS");
         floor.Openings[i] = floor.Openings[i] with { TypeFireRating = "1 HR", Host = "wall-c2" };

@@ -130,14 +130,19 @@ def _quoted(v) -> str:
     return f"\u201c{v}\u201d" if isinstance(v, str) else repr(v)
 
 
-def enclosure_sides(doors: list, spaces: list, corridors: list, exit_rooms=frozenset()) -> None:
+def enclosure_sides(doors: list, spaces: list, corridors: list, exit_rooms=frozenset(), stair_rooms=None,
+                    not_occupied=frozenset()) -> None:
     """Each door part's sides as Table 716.1(2) reads them (the building facts' marks, PR D), once the spaces and
     corridors are measured: `moe_door_in_exit_enclosure` (a side is itself an exit: a space with `space_is_exit`, or a
     room a door marked an exit enclosure or exit passageway enters, `exit_rooms`, a corridor-marked passageway too), and
     `moe_door_corridor_rating_hours` (the larger of its corridor sides' stated `corridor_fire_rating_hours`). A side
     whose exit status isn't known, or that is read on another story than the door (a room drawn taller than its story),
     leaves the measure not measured, never a guess; outside is no enclosure. The wall the door is in has its own
-    measure (`moe_door_wall_rating_minutes`, _wall_rating), never an enclosure's weakest wall (review round 1 of PR D)."""
+    measure (`moe_door_wall_rating_minutes`, _wall_rating), never an enclosure's weakest wall (review round 1 of PR D).
+    `stair_rooms`: the rooms a flight stands in (stair_rooms.rooms_holding_stairs; None: not worked out), and
+    `not_occupied` the rooms stated not occupied: a side that isn't an exit but is one of those may be a shaft or a
+    stairway's enclosure (Table 716.1(2)'s rows for shafts), so it never makes the door "not in an enclosure" (review
+    round 2 of PR D)."""
     space_by = {p["id"]: p for p in spaces or []}
     corridor_by = {}
     for c in corridors or []:
@@ -177,6 +182,8 @@ def enclosure_sides(doors: list, spaces: list, corridors: list, exit_rooms=froze
             elif p is None or "space_is_exit" not in p["measures"]:
                 open_exit = open_exit or Stop("door_side_exit_unknown", name=name,
                                               room=p["name"] if p else side).reason
+            elif stair_rooms is None or side in stair_rooms or side in not_occupied:
+                open_exit = open_exit or Stop("door_side_may_be_shaft", name=name, room=p["name"]).reason
         # a side known an exit settles it yes; else any side unknown leaves it not measured
         if exits:
             m["moe_door_in_exit_enclosure"] = True

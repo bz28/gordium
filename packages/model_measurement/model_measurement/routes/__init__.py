@@ -54,6 +54,7 @@ from model_measurement.interior.stops import Stop as InteriorStop
 from model_measurement.routes import areas, dead_ends, dwelling_units, spaces, story_place, straight
 from model_measurement.routes.common_path import _TravelOnly, at_point, story_figure
 from model_measurement import fire_rating
+from model_measurement.routes import stair_rooms
 from model_measurement.routes.doors import door_parts, enclosure_sides
 from model_measurement.routes.floor import CLEARANCE, OUTSIDE, READING, read, region
 from model_measurement.routes.paths import FOOT, StoryRoutes, _Leg
@@ -125,7 +126,10 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     parts["means_of_egress_door"] = door_parts(description, floor, toward)   # every door given (section group 6a)
     exit_rooms = {d.get("exit_id") for d in _listed(description, "doors") if isinstance(d, dict)
                   and d.get("exit_kind") in ENTERED_EXITS and isinstance(d.get("exit_id"), str)}
-    enclosure_sides(parts["means_of_egress_door"], parts["space"], parts["corridor"], exit_rooms)   # Table 716.1(2)
+    not_occupied = {r.get("id") for r in _listed(description, "rooms") if isinstance(r, dict)
+                    and r.get("not_occupied") is True}
+    enclosure_sides(parts["means_of_egress_door"], parts["space"], parts["corridor"], exit_rooms,   # Table 716.1(2)
+                    stair_rooms.rooms_holding_stairs(description), not_occupied)
     if floor.stops:                                      # a part that can't be placed on a story: none is "none"
         for u in unknown:
             if not isinstance(u.get("level"), str) or u.get("level") not in floor.stories:

@@ -1697,7 +1697,7 @@ internal static class RevitInterior
             {
                 var type = w.WallType;
                 out_[w.UniqueId] = new WallRating(Typed(type?.get_Parameter(BuiltInParameter.FIRE_RATING)),
-                                                  type?.Kind == WallKind.Curtain);
+                                                  type?.Kind == WallKind.Curtain, w.get_BoundingBox(null)?.Max.Z);
             }
             return out_;
         }

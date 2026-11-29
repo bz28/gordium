@@ -48,7 +48,9 @@ def stair(ratings, door_rating="90 min", corridor_rating=None, exit_door=True, w
         doors[2]["fire_rating"] = door_rating
     if wall_rating is not None:
         doors[2]["wall_fire_rating"] = wall_rating
-    return description(rooms, doors)
+    d = description(rooms, doors)
+    d["stairs"] = []                                       # every stair drawn (none): no room may hide a shaft
+    return d
 
 
 def _parts(d):
@@ -133,9 +135,24 @@ def test_a_side_read_on_another_story_leaves_the_door_not_measured():
     assert doors["e2"]["measures"].get("moe_door_in_exit_enclosure") is not True
 
 
+def test_a_door_beside_a_room_that_may_be_a_shaft_is_never_read_as_in_no_enclosure():
+    # review round 2 of PR D: an unmarked stair room, a room stated not occupied, or stairs not given at all
+    d = stair(["2 hr"] * 4, exit_door=False)
+    del d["stairs"]
+    _, doors = _parts(d)                                   # no stairs list: a stair may stand anywhere
+    assert "moe_door_in_exit_enclosure" not in doors["e"]["measures"]
+    d["stairs"] = []                                       # every stair drawn, none: the corridor door is in no enclosure
+    _, doors = _parts(d)
+    assert doors["e"]["measures"]["moe_door_in_exit_enclosure"] is False
+    d["rooms"][2]["not_occupied"] = True                   # a shaft or chase: may be a shaft enclosure
+    _, doors = _parts(d)
+    assert "moe_door_in_exit_enclosure" not in doors["e"]["measures"]
+    assert "may be a shaft" in doors["e"]["not_measured"]["moe_door_in_exit_enclosure"]
+
+
 def test_every_new_reason_is_in_plain_words():
     for key in ("door_fire_rating_not_given", "door_fire_rating_not_read", "enclosure_rating_not_given",
                 "enclosure_rating_gap", "enclosure_not_an_exit", "door_side_exit_unknown", "door_side_rating_unknown",
                 "door_side_other_story", "door_side_exit_corridor", "door_wall_rating_not_given",
-                "door_wall_rating_not_read"):
+                "door_wall_rating_not_read", "door_side_may_be_shaft"):
         assert not any(w in STOPS[key] for w in ("boundary_ratings", "fire_rating_minutes", "space_is_exit")), key

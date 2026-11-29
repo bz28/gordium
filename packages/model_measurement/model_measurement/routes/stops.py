@@ -317,6 +317,9 @@ STOPS = {
     "door_side_exit_corridor": "a side of the door {name}, {room}, is marked a corridor and is entered as an exit (an exit "
                                "passageway marked corridor): its enclosure's walls aren't read",
     "door_no_exit_side": "neither side of the door {name} is an exit stair enclosure or exit passageway",
+    "door_side_may_be_shaft": "a side of the door {name}, {room}, may be a shaft or a stairway's enclosure (it holds a "
+                              "flight of stairs not marked an exit, or is stated not occupied, or where the stairs stand "
+                              "isn't worked out): whether the door is in such a wall isn't known",
     "door_wall_rating_not_given": "the wall the door {name} is in gives no Fire Rating Gordium reads (in Revit, its wall "
                                   "type's Fire Rating parameter: blank, a curtain wall, or a door not hosted in a wall of "
                                   "this model)",
