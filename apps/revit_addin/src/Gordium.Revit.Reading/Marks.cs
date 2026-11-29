@@ -652,7 +652,7 @@ public static class Marks
     public static readonly MarkDefinition AlterationLevel = new(
         "Gordium: Alteration level", new("5933e452-249d-4df0-b45d-5c0b0dc6cc21"), MarkValueKind.Text,
         MarkBinding.Instance, [ProjectInformation], "building.alteration_level",
-        "For work on an existing building: the alteration level the work is classified, one of: " + AlterationLevelWords.Table.Listed + ". Level 1: removing and replacing or covering existing materials, elements, equipment or fixtures with new ones for the same purpose (602). Level 2: reconfiguring space, adding or removing a door or window, reconfiguring or extending a system, or adding equipment (603). Level 3: where the work area exceeds 50 percent of the building area (604). " +
+        "For work on an existing building: the alteration level the work is classified, one of: " + AlterationLevelWords.Table.Listed + ". Level 1: removing and replacing or covering existing materials, elements, equipment or fixtures with new ones for the same purpose (602). Level 2: adding or eliminating a door or window, reconfiguring or extending a system, or installing additional equipment, where the work area is 50 percent of the building area or less (603.1). Level 3: where the work area exceeds 50 percent of the building area (604). " +
         "It decides which chapters' person's checks show (Chapter 8's at Level 2 and 3); where the rooms marked Gordium: Work area contradict it (any room marked with Level 1, a work area being reconfigured space; over half the floor area drawn with Level 2; half or less with Level 3), the level isn't read. Blank: every chapter's show.");
 
     /// <summary>Whether the work is or includes a change of occupancy (<c>building.change_of_occupancy</c>, EBCNYS 202,
@@ -660,7 +660,7 @@ public static class Marks
     public static readonly MarkDefinition ChangeOfOccupancy = new(
         "Gordium: Change of occupancy", new("dadab7e3-2136-4a80-b9f7-6de81693476b"), MarkValueKind.YesNo,
         MarkBinding.Instance, [ProjectInformation], "building.change_of_occupancy",
-        "For work on an existing building: Yes when the work is or includes a change of occupancy: a change in the use of the building or a part of it that the current Building Code would make require a greater degree of safety, accessibility, structural strength, fire protection, means of egress, ventilation or sanitation, or a change of its occupancy classification (EBCNYS 202, 605). No when it doesn't. Blank: the checks a change of occupancy brings show.");
+        "For work on an existing building: Yes when the work is or includes a change of occupancy (EBCNYS 202, 605): a change in the occupancy classification, a change in the purpose of or the level of activity within the building, or a change of use, where the current Building Code requires a greater degree of safety, accessibility, structural strength, fire protection, means of egress, ventilation or sanitation than the building has. No when it doesn't. Blank: the checks a change of occupancy brings show.");
 
     /// <summary>Whether the work area includes exits or corridors more than one tenant shares
     /// (<c>building.shared_exits_or_corridors</c>, EBCNYS 804.1).</summary>

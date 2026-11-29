@@ -243,7 +243,7 @@ WORK_AREA = "in_work_area"                       # rooms[]: the room is in the w
 LEVEL_ID = "existing_building.level_check"
 LEVEL_NAME = "The stated alteration level against the work area drawn"
 LEVEL_WHY = ("Stated alteration {level}, but the rooms marked in the work area (Gordium: Work area) are {share} of the "
-             "floor area drawn, measured on the floors drawn (the floors drawn: {floors}): {words}. So the stated level isn't read: the rows that "
+             "floor area drawn, measured on the floors drawn{floors}: {words}. So the stated level isn't read: the rows that "
              "rest on it need review. Correct the level or the work area's rooms")
 LEVEL_WORDS = {"level_1": "Level 1", "level_2": "Level 2", "level_3": "Level 3"}
 OVER = "over 50 percent, which 604.1 classifies as Level 3"
@@ -325,7 +325,9 @@ def level_contradiction(building, interior, values=None) -> str | None:
     if level == "level_2" and not over or level == "level_3" and over:
         return None
     pct = _percent(got["share"])
-    floors = ", ".join(got["floors"]) + ("; not every floor is drawn" if got["all_floors"] is False else "")
+    floors = (f" ({', '.join(got['floors'])}" if got["floors"] else " (") + (
+        "; not every floor is drawn)" if got["all_floors"] is False else ")")
+    floors = "" if floors == " ()" else floors.replace(" (; ", " (")
     words = LEVEL_1_MARKED + (LEVEL_1_OVER if over else "") if level == "level_1" else OVER if over else NOT_OVER
     return LEVEL_WHY.format(level=LEVEL_WORDS[level], share=pct, floors=floors, words=words)
 
