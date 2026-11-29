@@ -984,7 +984,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Smokeproof enclosures for stairways serving floors over 75 ft (BCNYS 403.5.4)
-  applies_when: high_rise_building
+  applies_when: high_rise_building and not smokeproof_enclosures
   sources:
   - file: gov.ny.building.2025.pdf
     page: 91
@@ -1008,8 +1008,17 @@ rules:
     expect: not_applicable
     note: 'The architect states the building is neither a high-rise (no occupied floor or occupiable roof more than 75 ft
       above the lowest level of fire department vehicle access) nor more than 420 ft in building height: not applicable.'
-  notes: Where fire department vehicle access is and how a stairway is enclosed and ventilated aren't in the model. Hand-drafted
-    in a Claude Code session (2026-11-26, Chapter 4 part b).
+  - given:
+      high_rise_building: true
+      smokeproof_enclosures: true
+    expect: not_applicable
+    note: 'The architect states every interior exit stairway and ramp is a smokeproof enclosure per 909.20 and 1023.12:
+      this requirement is met as stated and set aside (909.20''s details, 1023.12.1 and 1023.12.2 stay a person''s
+      check).'
+  notes: 'Where fire department vehicle access is and how a stairway is enclosed and ventilated aren''t in the model.
+    Hand-drafted in a Claude Code session (2026-11-26, Chapter 4 part b). The building facts'' marks, PR C: Gordium:
+    Smokeproof enclosures narrows it; a stated fact, never the model''s rooms
+    (2026-11-29).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_403_5_5_luminous_egress_path_markings
@@ -1509,7 +1518,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Smokeproof enclosures for stairways below 30 ft (BCNYS 405.7.2)
-  applies_when: underground_building
+  applies_when: underground_building and not smokeproof_enclosures
   sources:
   - file: gov.ny.building.2025.pdf
     page: 93
@@ -1533,7 +1542,16 @@ rules:
     expect: not_applicable
     note: 'The architect states no floor level used for human occupancy is more than 30 ft below the finished floor of the
       lowest level of exit discharge: not applicable.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26, Chapter 4 part b).
+  - given:
+      underground_building: true
+      smokeproof_enclosures: true
+    expect: not_applicable
+    note: 'The architect states every interior exit stairway and ramp is a smokeproof enclosure per 909.20 and 1023.12:
+      this requirement is met as stated and set aside (909.20''s details, 1023.12.1 and 1023.12.2 stay a person''s
+      check).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26, Chapter 4 part b). The building facts'' marks, PR C:
+    Gordium: Smokeproof enclosures narrows it; a stated fact, never the model''s rooms
+    (2026-11-29).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_406_4_3_vehicle_ramps

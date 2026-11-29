@@ -164,6 +164,8 @@ public static class BuildingFacts
                      (Marks.ServiceCorridors, "service_corridors"), (Marks.AssemblySpaces, "assembly_spaces"),
                      // the building facts' marks, PR B: Chapter 9's manual fire alarm system (907.2, 907.5)
                      (Marks.ManualFireAlarmSystem, "manual_fire_alarm_system"),
+                     // the building facts' marks, PR C: 909.20 and 1023.12's smokeproof enclosures
+                     (Marks.SmokeproofEnclosures, "smokeproof_enclosures"),
                      // 903.3.1.2 items 2 and 3: an NFPA 13R system's heights against fire department access
                      (Marks.NfpaThirteenRHeights, "nfpa_13r_heights_within") })
         {

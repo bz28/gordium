@@ -26350,7 +26350,8 @@ rules:
       aren''t in the model, so a person''s check.'
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9e. Whether the building has an interior exit stairway
     or ramp isn't a fact Gordium is given (a door marked an exit enclosure doesn't say so for floors the model doesn't hold),
-    so the 1023 flags show for every building. 1024 and 1028.2 are flags of their own.
+    so 1023's flags show for every building but where a stated smokeproof enclosures fact sets 1023.12's aside (the
+    building facts' marks, PR C). 1024 and 1028.2 are flags of their own.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1023_2_enclosure_construction
@@ -26751,6 +26752,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Smokeproof enclosures where required (BCNYS 1023.12)
+  applies_when: not smokeproof_enclosures
   sources:
   - file: gov.ny.building.2025.pdf
     page: 347
@@ -26765,15 +26767,24 @@ rules:
     note: 'Where 403.5.4 (high-rise buildings), 405.7.2 (underground buildings) or 412.2.2.1 (airport traffic control towers)
       requires it, an interior exit stairway or ramp is a smokeproof enclosure per 909.20: smokeproof enclosures aren''t in
       the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 403.5.4 and 405.7.2 are flags of Chapter 4
-    part b, 412.2.2.1 of part f; 909.20 is, with its parts, brought in as Chapter 9 part e's flags. Shown for every building,
-    as 909.20's flags are (909.20.4 is reached by 1023.3.1's pressurized stairways too).
+  - given:
+      smokeproof_enclosures: true
+    expect: not_applicable
+    note: 'The architect states every interior exit stairway and ramp is a smokeproof enclosure per 909.20 and 1023.12:
+      this requirement is met as stated and set aside (909.20''s details, 1023.12.1 and 1023.12.2 stay a person''s
+      check).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 403.5.4 and 405.7.2 are flags of Chapter
+    4 part b, 412.2.2.1 of part f; 909.20 is, with its parts, brought in as Chapter 9 part e''s flags. Shown for every
+    building but one stated to have every interior exit stairway and ramp a smokeproof enclosure (909.20.4 is reached
+    by 1023.3.1''s pressurized stairways too, so it stays where none is). The building facts'' marks, PR C: Gordium: Smokeproof enclosures narrows it; a stated fact,
+    never the model''s rooms (2026-11-29).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1023_12_1_smokeproof_termination
   kind: flag
   topic: means_of_egress
   title: Smokeproof enclosures end at an exit discharge or public way (BCNYS 1023.12.1)
+  applies_when: smokeproof_enclosures
   sources:
   - file: gov.ny.building.2025.pdf
     page: 347
@@ -26807,14 +26818,26 @@ rules:
       and the passageway isn''t needed where the passageway is protected and pressurized as the enclosure is, and the enclosure
       may egress through areas on the level of exit discharge or vestibules as 1028 allows (1028.2: no more than half of the
       exit stairways and ramps, under its conditions): smokeproof enclosures aren''t in the model, so a person''s check.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 707 and 711 aren''t brought in whole (only
-    parts: Chapter 7''s flags); 1028 is flags of its own.'
+  - given:
+      smokeproof_enclosures: false
+    expect: not_applicable
+    note: 'The architect states no interior exit stairway or ramp is a smokeproof enclosure: this section binds only
+      one, so it is set aside (where one is required, 1023.12, 403.5.4 and 405.7.2 stay a person''s check).'
+  - given:
+      smokeproof_enclosures: true
+    expect: needs_review
+    note: 'Every interior exit stairway and ramp stated a smokeproof enclosure: this section''s requirement is a
+      person''s check.'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 707 and 711 aren''t brought in whole
+    (only parts: Chapter 7''s flags); 1028 is flags of its own. The building facts'' marks, PR C: Gordium: Smokeproof
+    enclosures narrows it; a stated fact, never the model''s rooms (2026-11-29).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1023_12_2_smokeproof_access
   kind: flag
   topic: means_of_egress
   title: Smokeproof enclosures entered by a vestibule or open balcony (BCNYS 1023.12.2)
+  applies_when: smokeproof_enclosures
   sources:
   - file: gov.ny.building.2025.pdf
     page: 348
@@ -26830,8 +26853,19 @@ rules:
     note: 'A stairway or ramp in a smokeproof enclosure is entered through a vestibule or an open exterior balcony, but not
       where it uses the pressurization alternative per 909.20.4: smokeproof enclosures aren''t in the model, so a person''s
       check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 909.20.4 is brought in as Chapter 9 part e's
-    flags.
+  - given:
+      smokeproof_enclosures: false
+    expect: not_applicable
+    note: 'The architect states no interior exit stairway or ramp is a smokeproof enclosure: this section binds only
+      one, so it is set aside (where one is required, 1023.12, 403.5.4 and 405.7.2 stay a person''s check).'
+  - given:
+      smokeproof_enclosures: true
+    expect: needs_review
+    note: 'Every interior exit stairway and ramp stated a smokeproof enclosure: this section''s requirement is a
+      person''s check.'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 909.20.4 is brought in as Chapter 9 part
+    e''s flags. The building facts'' marks, PR C: Gordium: Smokeproof enclosures
+    narrows it; a stated fact, never the model''s rooms (2026-11-29).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1023_13_standpipes

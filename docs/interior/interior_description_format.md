@@ -277,6 +277,11 @@ building:
                                        # above grade plane, but in two or more groups with a Group R one);
                                        # none sets aside 905.3.7's and 905.4.2's flags, none or class_ii 905.4's and
                                        # 905.4.1's (Class I hose connections)
+  smokeproof_enclosures: false         # every interior exit stairway and ramp a smokeproof enclosure per BCNYS
+                                       # 909.20 and 1023.12 (true), or none (false); some but not all: left out.
+                                       # true sets aside 1023.12, 403.5.4 and 405.7.2's flags as met; false sets
+                                       # aside 1023.12.1's and 1023.12.2's (909.20's stay: 909.6.3 holds every
+                                       # pressurized stairway to them)
   manual_fire_alarm_system: false      # a manual fire alarm system activating occupant notification per BCNYS
                                        # 907.5, throughout the building: true sets aside 907.2.1, 907.2.2, 907.2.4,
                                        # 907.2.7.1, 907.2.8.1, 907.2.9.1 and 907.2.10.1's flags (907.2.1's only

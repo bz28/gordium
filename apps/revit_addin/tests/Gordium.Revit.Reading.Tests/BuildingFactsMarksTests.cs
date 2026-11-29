@@ -16,6 +16,8 @@ public sealed class BuildingFactsMarksTests
         (Marks.ServiceCorridors, "service_corridors"), (Marks.AssemblySpaces, "assembly_spaces"),
         // PR B: Chapter 9's manual fire alarm system (907.2, 907.5)
         (Marks.ManualFireAlarmSystem, "manual_fire_alarm_system"),
+        // PR C: 909.20 and 1023.12's smokeproof enclosures
+        (Marks.SmokeproofEnclosures, "smokeproof_enclosures"),
     ];
 
     public static TheoryData<string> Keys => [.. Each.Select(e => e.Key)];
@@ -99,6 +101,19 @@ public sealed class BuildingFactsMarksTests
         Assert.Contains("907.2.1, in a building stated as one group", words, StringComparison.Ordinal);
         Assert.Contains("Blank: as for No.", words, StringComparison.Ordinal);
         Assert.Contains("leave it blank", words, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_smokeproof_mark_names_what_yes_and_no_set_aside_and_what_stays()
+    {
+        // the building facts' marks, PR C: a stated fact sets flags aside, never a pass; which stairs are smokeproof
+        // is never read from the model's rooms
+        var words = Marks.SmokeproofEnclosures.Description;
+        foreach (var each in new[] { "909.20 and 1023.12", "1023.12; 403.5.4 in a high-rise; 405.7.2 in an underground building",
+                                     "1023.12.1", "1023.12.2", "909.20's checks all stay", "909.6.3",
+                                     "412.2.2.1 stays", "Some but not all: leave it blank.", "Blank: every check shows." })
+            Assert.Contains(each, words, StringComparison.Ordinal);
+        Assert.DoesNotContain("pass", words, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
