@@ -81,6 +81,7 @@ FIELD_HEADLINES = {
     "building.change_of_occupancy": "Say whether the work is or includes a change of occupancy (605)",
     "building.shared_exits_or_corridors": "Say whether the work area includes exits or corridors more than one tenant shares (804.1)",
     "building.standpipe_system": "Set the standpipe: None if none anywhere, else its class throughout; blank if partial or mixed (905)",
+    "building.smokeproof_enclosures": "Say whether all of the interior exit stairways and ramps are smokeproof enclosures, none is, or some are (909.20, 1023.12)",
     "building.manual_fire_alarm_system": "Say whether the whole building has a manual fire alarm system that activates occupant notification (907.2, 907.5)",
     "building.other_level_egress_into_corridors": "Say whether another level's occupants reach the corridors",
     "building.mezzanines": "Say whether the building has a mezzanine (505.2)",
