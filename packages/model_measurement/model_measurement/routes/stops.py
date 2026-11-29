@@ -322,9 +322,8 @@ STOPS = {
     "door_required_rating_unread": "the rating Table 716.1(2) asks of the door {name} isn't read yet (the wall it is "
                                    "in may be an exit enclosure's, a corridor's, a shaft's, a fire barrier's or a fire "
                                    "wall's, up to 3 hours): its own rating never passes it yet",
-    "enclosure_walls_unchecked": "whether the walls Revit gives for {name} are every wall around it, on every story "
-                                 "its stair or passageway passes, isn't checked yet (a later step, checked in Revit on "
-                                 "real models): its walls' ratings never pass it",
+    "enclosure_walls_unchecked": "whether the walls given for {name} are every wall round it on its story, from its "
+                                 "floor to the floor above, isn't proved yet: its walls' ratings never pass it",
     "enclosure_rating_short": "fewer Fire Ratings are given for the walls of {name} than its outline has sides: a piece "
                               "of its boundary isn't given at all",
     "stairs_not_placed": "where the flights of stairs stand isn't worked out, so whether {name} holds one isn't known",
