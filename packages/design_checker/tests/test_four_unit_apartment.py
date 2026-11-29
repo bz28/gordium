@@ -497,15 +497,17 @@ def test_the_smokeproof_mark_stated_on_the_apartment(no_mall, laws):
     """The building facts' marks, PR C: Gordium: Smokeproof enclosures on the apartment (no high-rise or underground
     building stated). No sets aside 1023.12.1 and 1023.12.2, a smokeproof enclosure's own (909.20's flags stay: 909.6.3
     holds every pressurized stairway to them); Yes sets aside
-    1023.12's requirement as met (403.5.4 and 405.7.2 need a high-rise or underground building stated, so they move
-    only where those are). Nothing ever passes on it."""
+    the requirement to provide them as met: 1023.12's, and 403.5.4's and 405.7.2's, which need review here while the
+    apartment isn't stated not a high-rise or underground building. Nothing ever passes on it."""
     moved = {}
     for value in (True, False):
         interior = build.interior_of()
         interior["building"] = {**interior["building"], "smokeproof_enclosures": value, **NO_MALL}
         now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
         moved[value] = {k: (no_mall["results"][k], now[k]) for k in no_mall["results"] if no_mall["results"][k] != now[k]}
-    assert moved[True] == {"general.bc_1023_12_smokeproof_enclosures": ("needs_review", "not_applicable")}
+    assert moved[True] == {rid: ("needs_review", "not_applicable") for rid in (
+        "general.bc_1023_12_smokeproof_enclosures", "general.bc_403_5_4_smokeproof_enclosures",
+        "general.bc_405_7_2_smokeproof_enclosures")}
     assert set(moved[False]) == {"general.bc_1023_12_1_smokeproof_termination", "general.bc_1023_12_2_smokeproof_access"}
     assert all(v == ("needs_review", "not_applicable") for v in moved[False].values())
     assert "pass" not in {v[1] for m in moved.values() for v in m.values()}
