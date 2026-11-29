@@ -21,7 +21,7 @@ FRACTIONS = {"½": " 1/2", "¼": " 1/4", "¾": " 3/4", "⅓": " 1/3", "⅔": " 2
 DASHES = ("‐", "‑", "‒", "–", "—", "−")
 UNITS = {"min": 1, "mins": 1, "minute": 1, "minutes": 1, "hr": 60, "hrs": 60, "h": 60, "hour": 60, "hours": 60}
 TAILS = ("", "rated", "fire rated", "fire-rated", "rating", "fire rating", "s")
-NUMBER = re.compile(r"^(?:(?P<whole>\d+(?:\.\d+)?)(?:(?:\s+|\s*-\s*)(?P<frac>\d+/\d+))?|(?P<alone>\d+/\d+))"
+NUMBER = re.compile(r"^(?:(?P<whole>\d+)(?:(?:\s+|\s*-\s*)(?P<frac>\d+/\d+))?|(?P<decimal>\d+\.\d+)|(?P<alone>\d+/\d+))"
                     r"\s*-?\s*(?P<unit>[a-z]+)\.?\s*(?P<tail>.*)$")
 
 
@@ -40,6 +40,8 @@ def minutes(text) -> int | None:
         return None
     if m.group("alone"):
         value = _fraction(m.group("alone"))
+    elif m.group("decimal"):                          # a decimal never takes a fraction after it ("1.5 1/2")
+        value = float(m.group("decimal"))
     else:
         frac = _fraction(m.group("frac")) if m.group("frac") else 0.0
         value = None if frac is None else float(m.group("whole")) + frac

@@ -1181,6 +1181,7 @@ internal static class RevitInterior
             LevelElevation = elevation,
             BaseOffset = offset,
             Boundary = boundary,
+            UnboundedHeight = room.UnboundedHeight,
         };
         if (boundary is not { Count: > 0 } || elevation is null || offset is null || loops is null)
             return record;

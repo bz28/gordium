@@ -24,12 +24,12 @@ from routes_layouts import description, door, rect, room  # noqa: E402
     # not a plain duration: never read, never guessed
     ("60", None), ("B", None), ("B-label", None), ("None", None), ("NR", None), ("Non-rated", None),
     ("2 HR / 90 MIN", None), ("1 3/2 hr", None), ("", None), ("   ", None), (None, None), (60, None),
-    ("abc min", None), ("1 hr B-label", None), ("0.33 hr", None), ("1/0 hr", None)])
+    ("abc min", None), ("1 hr B-label", None), ("0.33 hr", None), ("1/0 hr", None), ("1.5 1/2 hr", None)])
 def test_a_rating_reads_only_as_a_plain_duration(text, want):
     assert fire_rating.minutes(text) == want
 
 
-def stair(ratings, door_rating="90 min", corridor_rating=None, exit_door=True):
+def stair(ratings, door_rating="90 min", corridor_rating=None, exit_door=True, wall_rating="2 hr"):
     """A room 0 to 20 by 0 to 15 with one door onto a corridor 15.5 to 23.5 running 0 to 40; a stair enclosure 40.5 to
     50 by 15.5 to 23.5 entered by an exit door (exit_enclosure) from the corridor, its own door outside; an exterior
     exit at the corridor's west end. `ratings`: the stair room's boundary_ratings."""
@@ -46,6 +46,8 @@ def stair(ratings, door_rating="90 min", corridor_rating=None, exit_door=True):
              door("o", (50.25, 19.5), (0, 1), ("st", "outside"))]
     if door_rating is not None:
         doors[2]["fire_rating"] = door_rating
+    if wall_rating is not None:
+        doors[2]["wall_fire_rating"] = wall_rating
     return description(rooms, doors)
 
 
@@ -58,10 +60,10 @@ def test_an_exit_enclosure_takes_the_least_rating_of_its_walls():
     spaces, doors = _parts(stair(["2 hr", "120 min", "1 hr", "2 HR"]))
     assert spaces["st"]["measures"]["space_enclosure_rating_minutes"] == 60
     assert doors["e"]["measures"]["moe_door_in_exit_enclosure"] is True
-    assert doors["e"]["measures"]["moe_door_exit_enclosure_rating_minutes"] == 60
+    # the wall the door is in, never the enclosure's weakest wall (review round 1 of PR D)
+    assert doors["e"]["measures"]["moe_door_wall_rating_minutes"] == 120
     assert doors["e"]["measures"]["moe_door_fire_rating_minutes"] == 90
     assert doors["d"]["measures"]["moe_door_in_exit_enclosure"] is False      # a room and a corridor
-    assert "moe_door_exit_enclosure_rating_minutes" not in doors["d"]["measures"]
 
 
 @pytest.mark.parametrize("ratings", [["2 hr", None, "2 hr"], ["2 hr", "B-label"], ["2 hr", ""], [], ..., "2 hr"])
@@ -71,7 +73,6 @@ def test_any_piece_of_the_boundary_not_read_leaves_the_enclosure_not_measured(ra
     spaces, doors = _parts(stair(ratings))
     assert "space_enclosure_rating_minutes" not in spaces["st"]["measures"]
     assert spaces["st"]["not_measured"]["space_enclosure_rating_minutes"]
-    assert "moe_door_exit_enclosure_rating_minutes" not in doors["e"]["measures"]
     assert doors["e"]["measures"]["moe_door_in_exit_enclosure"] is True       # still known an exit's door
 
 
@@ -103,7 +104,38 @@ def test_a_rated_corridors_door_takes_the_corridors_stated_rating():
     assert doors["d"]["not_measured"]["moe_door_corridor_rating_hours"]
 
 
+@pytest.mark.parametrize("wall, measured", [(None, None), ("2 HR", 120), ("B", None)])
+def test_the_wall_a_door_is_in_gives_its_own_rating(wall, measured):
+    _, doors = _parts(stair(["1 hr"] * 4, wall_rating=wall))
+    assert doors["e"]["measures"].get("moe_door_wall_rating_minutes") == measured
+    if measured is None:
+        assert "Fire Rating" in doors["e"]["not_measured"]["moe_door_wall_rating_minutes"]
+
+
+def test_an_exit_passageway_marked_corridor_is_still_an_exit_side():
+    # review round 1 of PR D: a corridor-marked room entered as an exit passageway never reads as no enclosure
+    d = stair(["2 hr"] * 4)
+    d["rooms"][2]["use"] = "corridor"
+    d["doors"][2]["exit_kind"] = "exit_passageway"
+    _, doors = _parts(d)
+    assert doors["e"]["measures"].get("moe_door_in_exit_enclosure") is not False
+
+
+def test_a_side_read_on_another_story_leaves_the_door_not_measured():
+    # review round 1 of PR D: a door on Level 2 whose side is a stair room read on Level 1 (a room drawn taller than
+    # its story) never takes that room's enclosure
+    d = stair(["2 hr"] * 4)
+    d["levels"].append({"id": "L2", "name": "Level 2", "elevation": 10})
+    up = dict(d["doors"][2], id="e2", name="e2", level="L2", sides=["c2", "st"])
+    d["rooms"].append(dict(d["rooms"][1], id="c2", name="c2", level="L2", floor_elevation=10))
+    d["doors"].append(up)
+    _, doors = _parts(d)
+    assert doors["e2"]["measures"].get("moe_door_in_exit_enclosure") is not True
+
+
 def test_every_new_reason_is_in_plain_words():
     for key in ("door_fire_rating_not_given", "door_fire_rating_not_read", "enclosure_rating_not_given",
-                "enclosure_rating_gap", "enclosure_not_an_exit", "door_side_exit_unknown", "door_side_rating_unknown"):
+                "enclosure_rating_gap", "enclosure_not_an_exit", "door_side_exit_unknown", "door_side_rating_unknown",
+                "door_side_other_story", "door_side_exit_corridor", "door_wall_rating_not_given",
+                "door_wall_rating_not_read"):
         assert not any(w in STOPS[key] for w in ("boundary_ratings", "fire_rating_minutes", "space_is_exit")), key

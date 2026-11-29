@@ -312,6 +312,16 @@ STOPS = {
     "enclosure_not_an_exit": "{name} isn't an exit stair enclosure or exit passageway: its walls' rating isn't asked",
     "door_side_exit_unknown": "whether a side of the door {name}, {room}, is an exit enclosure isn't worked out",
     "door_side_rating_unknown": "the rating of the {what} on a side of the door {name}, {room}, isn't known: {reason}",
+    "door_side_other_story": "a side of the door {name}, {room}, is read on another story than the door: whether the "
+                             "door is in its enclosure's wall there isn't known",
+    "door_side_exit_corridor": "a side of the door {name}, {room}, is marked a corridor and is entered as an exit (an exit "
+                               "passageway marked corridor): its enclosure's walls aren't read",
+    "door_no_exit_side": "neither side of the door {name} is an exit stair enclosure or exit passageway",
+    "door_wall_rating_not_given": "the wall the door {name} is in gives no Fire Rating Gordium reads (in Revit, its wall "
+                                  "type's Fire Rating parameter: blank, a curtain wall, or a door not hosted in a wall of "
+                                  "this model)",
+    "door_wall_rating_not_read": "the wall the door {name} is in gives its Fire Rating as {got}, not a duration Gordium "
+                                 "reads (such as 1 hr, 2 hr, 120 min)",
 }
 
 

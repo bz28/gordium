@@ -190,6 +190,11 @@ public sealed record RoomRecord
     /// <summary><c>Room.BaseOffset</c>.</summary>
     public double? BaseOffset { get; init; }
 
+    /// <summary><c>Room.UnboundedHeight</c> (internal), or null: a room drawn taller than its story (a stair drawn as one
+    /// room up the building) has its walls read on its own level only, so its boundary ratings aren't sent (the building
+    /// facts' marks, PR D, review round 1).</summary>
+    public double? UnboundedHeight { get; init; }
+
     /// <summary>The room's boundary at the finished wall faces (<c>Room.GetBoundarySegments</c> with
     /// <c>SpatialElementBoundaryLocation.Finish</c>), each loop's segments in order; null when Revit gave none.</summary>
     public IReadOnlyList<IReadOnlyList<BoundarySegmentRecord>>? Boundary { get; init; }

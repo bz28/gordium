@@ -121,17 +121,25 @@ public static class RouteReader
     /// line, a curtain wall, a wall in a linked model, nothing, a blank rating). The checker takes the least only where
     /// every piece reads (model_measurement/routes _enclosure_rating); here nothing is decided. Not sent where the walls
     /// or the room's boundary weren't read (its rating is then not stated).</summary>
-    internal static void BoundaryRatings(RevitModel model, InteriorRecords records, RoomRecord rec, JsonObject room,
+    internal static void BoundaryRatings(IReadOnlySet<string> exits, InteriorRecords records, RoomRecord rec, JsonObject room,
                                          List<InteriorNote> notes)
     {
-        var exits = MarkReading.Doors(model).Where(d => d.ExitKind is ExitKinds.Enclosure or ExitKinds.Passageway)
-            .Select(d => d.Id).ToHashSet(StringComparer.Ordinal);
         var touches = records.Openings.Any(o => exits.Contains(o.UniqueId) && (o.FromRoom == rec.UniqueId || o.ToRoom == rec.UniqueId));
         if (!touches)
             return;
         if (records.WallRatings is not { } walls || rec.Boundary is not { Count: > 0 } loops)
         {
             notes.Add(new(rec.UniqueId, "boundary_ratings", "the walls bounding it, or its boundary, weren't read: its enclosure's rating isn't stated"));
+            return;
+        }
+        // a room drawn taller than its story (a stair drawn as one room up the building): its walls are read on its own
+        // level only, so its ratings aren't sent (review round 1 of PR D); its height not given, the same
+        var next = records.Levels?.Select(l => l.Elevation).Where(e => rec.LevelElevation is { } at && e > at + 1e-6)
+            .DefaultIfEmpty(double.PositiveInfinity).Min();
+        if (rec.UnboundedHeight is not { } height || rec.LevelElevation is not { } level || next is not { } top
+            || level + (rec.BaseOffset ?? 0) + height > top + 1.0 / 48)
+        {
+            notes.Add(new(rec.UniqueId, "boundary_ratings", "the room's height isn't given, or reaches past the next level: its walls on the stories above aren't read, so its enclosure's rating isn't stated"));
             return;
         }
         var got = new JsonArray();

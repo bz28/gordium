@@ -123,7 +123,9 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         sp["not_measured"].update(got["not_measured"])
         sp["more"].update(got["more"])
     parts["means_of_egress_door"] = door_parts(description, floor, toward)   # every door given (section group 6a)
-    enclosure_sides(parts["means_of_egress_door"], parts["space"], parts["corridor"])   # Table 716.1(2)'s sides
+    exit_rooms = {d.get("exit_id") for d in _listed(description, "doors") if isinstance(d, dict)
+                  and d.get("exit_kind") in ENTERED_EXITS and isinstance(d.get("exit_id"), str)}
+    enclosure_sides(parts["means_of_egress_door"], parts["space"], parts["corridor"], exit_rooms)   # Table 716.1(2)
     if floor.stops:                                      # a part that can't be placed on a story: none is "none"
         for u in unknown:
             if not isinstance(u.get("level"), str) or u.get("level") not in floor.stories:
