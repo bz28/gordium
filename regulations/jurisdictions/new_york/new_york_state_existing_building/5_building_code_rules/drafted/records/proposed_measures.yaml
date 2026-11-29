@@ -1,0 +1,231 @@
+# Facts about the work the 2025 Existing Building Code of New York State's rules read (part c2, 2026-11-29),
+# stated by the architect on Project Information, each worked out from a building fact (design_checker/
+# code_scope.py DERIVED): listed here for engineers, never used silently (rulebook.py: PROPOSED_MEASURES).
+# needed_by: the rules that read each one.
+
+work_area_method:
+  meaning: 'The applicant selects the work area compliance method for the work (2025 EBCNYS 301.3.2: Chapters 6 to 12), as
+    the architect states it (Gordium: Existing building method)'
+  unit: yes_no
+  needed_by:
+  - general.ebc_701_1_scope
+  - general.ebc_701_2_conformance
+  - general.ebc_701_3_flood_hazard_areas
+  - general.ebc_703_1_general
+  - general.ebc_704_1_1_projections_nursing_home_corridors
+  - general.ebc_704_1_general
+  - general.ebc_704_2_casework
+  - general.ebc_704_3_locking_arrangements_educational_occupancies
+  - general.ebc_801_1_scope
+  - general.ebc_801_2_alteration_level_1_compliance
+  - general.ebc_801_3_system_installations
+  - general.ebc_801_4_compliance
+  - general.ebc_802_2_1_existing_vertical_openings
+  - general.ebc_802_2_2_supplemental_shaft_floor_opening
+  - general.ebc_802_2_3_supplemental_stairway_enclosure_requirements
+  - general.ebc_802_4_1_supplemental_interior_finish_requirements
+  - general.ebc_802_4_interior_finish
+  - general.ebc_802_5_1_minimum_requirement
+  - general.ebc_802_5_2_design
+  - general.ebc_804_10_1_work_areas
+  - general.ebc_804_10_2_supplemental_requirements_exit_signs
+  - general.ebc_804_13_1_minimum_requirement
+  - general.ebc_804_13_2_design
+  - general.ebc_804_14_1_minimum_requirement
+  - general.ebc_804_14_2_design
+  - general.ebc_804_3_group_i_2
+  - general.ebc_804_4_refuge_areas
+  - general.ebc_804_5_1_2_1_fire_escape_access_details
+  - general.ebc_804_5_1_2_2_construction
+  - general.ebc_804_5_1_2_3_dimensions
+  - general.ebc_804_5_1_2_fire_escapes_required
+  - general.ebc_804_5_1_minimum_number
+  - general.ebc_804_5_2_mezzanines
+  - general.ebc_804_5_3_main_entrance_group
+  - general.ebc_804_6_1_2_group_i_2
+  - general.ebc_804_6_2_1_supplemental_requirements_door_swing
+  - general.ebc_804_6_3_1_supplemental_requirements_door_closing
+  - general.ebc_804_6_3_door_closing
+  - general.ebc_804_6_4_1_supplemental_requirements_panic_hardware
+  - general.ebc_804_6_4_panic_fire_exit_hardware
+  - general.ebc_804_6_5_emergency_power_source_group
+  - general.ebc_804_7_1_corridor_doors
+  - general.ebc_804_7_2_transoms
+  - general.ebc_804_7_3_1_supplemental_requirements_other_corridor
+  - general.ebc_804_7_3_other_corridor_openings
+  - general.ebc_804_7_4_supplemental_requirements_corridor_openings
+  - general.ebc_804_7_openings_corridor_walls
+  - general.ebc_804_9_1_artificial_lighting_required
+  - general.ebc_804_9_2_supplemental_requirements_means_egress
+  - general.ebc_table_804_5_1_1_1
+  - general.ebc_table_804_5_1_1_2
+alteration_level_2_or_3:
+  meaning: 'The work is classified a Level 2 or Level 3 alteration (2025 EBCNYS 603, 604), as the architect states it (Gordium:
+    Alteration level), and the work area drawn doesn''t contradict it (design_checker/existing_work.py level_contradiction)'
+  unit: yes_no
+  needed_by:
+  - general.ebc_801_1_scope
+  - general.ebc_801_2_alteration_level_1_compliance
+  - general.ebc_801_3_system_installations
+  - general.ebc_801_4_compliance
+  - general.ebc_802_2_1_existing_vertical_openings
+  - general.ebc_802_2_2_supplemental_shaft_floor_opening
+  - general.ebc_802_2_3_supplemental_stairway_enclosure_requirements
+  - general.ebc_802_4_1_supplemental_interior_finish_requirements
+  - general.ebc_802_4_interior_finish
+  - general.ebc_802_5_1_minimum_requirement
+  - general.ebc_802_5_2_design
+  - general.ebc_804_10_1_work_areas
+  - general.ebc_804_10_2_supplemental_requirements_exit_signs
+  - general.ebc_804_13_1_minimum_requirement
+  - general.ebc_804_13_2_design
+  - general.ebc_804_14_1_minimum_requirement
+  - general.ebc_804_14_2_design
+  - general.ebc_804_3_group_i_2
+  - general.ebc_804_4_refuge_areas
+  - general.ebc_804_5_1_2_1_fire_escape_access_details
+  - general.ebc_804_5_1_2_2_construction
+  - general.ebc_804_5_1_2_3_dimensions
+  - general.ebc_804_5_1_2_fire_escapes_required
+  - general.ebc_804_5_1_minimum_number
+  - general.ebc_804_5_2_mezzanines
+  - general.ebc_804_5_3_main_entrance_group
+  - general.ebc_804_6_1_2_group_i_2
+  - general.ebc_804_6_2_1_supplemental_requirements_door_swing
+  - general.ebc_804_6_3_1_supplemental_requirements_door_closing
+  - general.ebc_804_6_3_door_closing
+  - general.ebc_804_6_4_1_supplemental_requirements_panic_hardware
+  - general.ebc_804_6_4_panic_fire_exit_hardware
+  - general.ebc_804_6_5_emergency_power_source_group
+  - general.ebc_804_7_1_corridor_doors
+  - general.ebc_804_7_2_transoms
+  - general.ebc_804_7_3_1_supplemental_requirements_other_corridor
+  - general.ebc_804_7_3_other_corridor_openings
+  - general.ebc_804_7_4_supplemental_requirements_corridor_openings
+  - general.ebc_804_7_openings_corridor_walls
+  - general.ebc_804_9_1_artificial_lighting_required
+  - general.ebc_804_9_2_supplemental_requirements_means_egress
+  - general.ebc_table_804_5_1_1_1
+  - general.ebc_table_804_5_1_1_2
+change_of_occupancy:
+  meaning: 'The work is or includes a change of occupancy (2025 EBCNYS 202, 605), as the architect states it (Gordium: Change
+    of occupancy)'
+  unit: yes_no
+  needed_by:
+  - general.ebc_801_1_scope
+  - general.ebc_801_2_alteration_level_1_compliance
+  - general.ebc_801_3_system_installations
+  - general.ebc_801_4_compliance
+  - general.ebc_802_2_1_existing_vertical_openings
+  - general.ebc_802_2_2_supplemental_shaft_floor_opening
+  - general.ebc_802_2_3_supplemental_stairway_enclosure_requirements
+  - general.ebc_802_4_1_supplemental_interior_finish_requirements
+  - general.ebc_802_4_interior_finish
+  - general.ebc_802_5_1_minimum_requirement
+  - general.ebc_802_5_2_design
+  - general.ebc_804_10_1_work_areas
+  - general.ebc_804_10_2_supplemental_requirements_exit_signs
+  - general.ebc_804_13_1_minimum_requirement
+  - general.ebc_804_13_2_design
+  - general.ebc_804_14_1_minimum_requirement
+  - general.ebc_804_14_2_design
+  - general.ebc_804_3_group_i_2
+  - general.ebc_804_4_refuge_areas
+  - general.ebc_804_5_1_2_1_fire_escape_access_details
+  - general.ebc_804_5_1_2_2_construction
+  - general.ebc_804_5_1_2_3_dimensions
+  - general.ebc_804_5_1_2_fire_escapes_required
+  - general.ebc_804_5_1_minimum_number
+  - general.ebc_804_5_2_mezzanines
+  - general.ebc_804_5_3_main_entrance_group
+  - general.ebc_804_6_1_2_group_i_2
+  - general.ebc_804_6_2_1_supplemental_requirements_door_swing
+  - general.ebc_804_6_3_1_supplemental_requirements_door_closing
+  - general.ebc_804_6_3_door_closing
+  - general.ebc_804_6_4_1_supplemental_requirements_panic_hardware
+  - general.ebc_804_6_4_panic_fire_exit_hardware
+  - general.ebc_804_6_5_emergency_power_source_group
+  - general.ebc_804_7_1_corridor_doors
+  - general.ebc_804_7_2_transoms
+  - general.ebc_804_7_3_1_supplemental_requirements_other_corridor
+  - general.ebc_804_7_3_other_corridor_openings
+  - general.ebc_804_7_4_supplemental_requirements_corridor_openings
+  - general.ebc_804_7_openings_corridor_walls
+  - general.ebc_804_9_1_artificial_lighting_required
+  - general.ebc_804_9_2_supplemental_requirements_means_egress
+  - general.ebc_table_804_5_1_1_1
+  - general.ebc_table_804_5_1_1_2
+alteration_level_3:
+  meaning: 'The work is classified a Level 3 alteration (2025 EBCNYS 604: the work area exceeds 50 percent of the building
+    area), as the architect states it (Gordium: Alteration level)'
+  unit: yes_no
+  needed_by:
+  - general.ebc_804_10_1_work_areas
+  - general.ebc_804_10_2_supplemental_requirements_exit_signs
+  - general.ebc_804_13_1_minimum_requirement
+  - general.ebc_804_13_2_design
+  - general.ebc_804_14_1_minimum_requirement
+  - general.ebc_804_14_2_design
+  - general.ebc_804_3_group_i_2
+  - general.ebc_804_4_refuge_areas
+  - general.ebc_804_5_1_2_1_fire_escape_access_details
+  - general.ebc_804_5_1_2_2_construction
+  - general.ebc_804_5_1_2_3_dimensions
+  - general.ebc_804_5_1_2_fire_escapes_required
+  - general.ebc_804_5_1_minimum_number
+  - general.ebc_804_5_2_mezzanines
+  - general.ebc_804_5_3_main_entrance_group
+  - general.ebc_804_6_1_2_group_i_2
+  - general.ebc_804_6_2_1_supplemental_requirements_door_swing
+  - general.ebc_804_6_3_1_supplemental_requirements_door_closing
+  - general.ebc_804_6_3_door_closing
+  - general.ebc_804_6_4_1_supplemental_requirements_panic_hardware
+  - general.ebc_804_6_4_panic_fire_exit_hardware
+  - general.ebc_804_6_5_emergency_power_source_group
+  - general.ebc_804_7_1_corridor_doors
+  - general.ebc_804_7_2_transoms
+  - general.ebc_804_7_3_1_supplemental_requirements_other_corridor
+  - general.ebc_804_7_3_other_corridor_openings
+  - general.ebc_804_7_4_supplemental_requirements_corridor_openings
+  - general.ebc_804_7_openings_corridor_walls
+  - general.ebc_804_9_1_artificial_lighting_required
+  - general.ebc_804_9_2_supplemental_requirements_means_egress
+  - general.ebc_table_804_5_1_1_1
+  - general.ebc_table_804_5_1_1_2
+shared_exits_or_corridors:
+  meaning: 'The work area includes exits or corridors shared by more than one tenant (2025 EBCNYS 804.1), as the architect
+    states it (Gordium: Shared exits or corridors)'
+  unit: yes_no
+  needed_by:
+  - general.ebc_804_10_1_work_areas
+  - general.ebc_804_10_2_supplemental_requirements_exit_signs
+  - general.ebc_804_13_1_minimum_requirement
+  - general.ebc_804_13_2_design
+  - general.ebc_804_14_1_minimum_requirement
+  - general.ebc_804_14_2_design
+  - general.ebc_804_3_group_i_2
+  - general.ebc_804_4_refuge_areas
+  - general.ebc_804_5_1_2_1_fire_escape_access_details
+  - general.ebc_804_5_1_2_2_construction
+  - general.ebc_804_5_1_2_3_dimensions
+  - general.ebc_804_5_1_2_fire_escapes_required
+  - general.ebc_804_5_1_minimum_number
+  - general.ebc_804_5_2_mezzanines
+  - general.ebc_804_5_3_main_entrance_group
+  - general.ebc_804_6_1_2_group_i_2
+  - general.ebc_804_6_2_1_supplemental_requirements_door_swing
+  - general.ebc_804_6_3_1_supplemental_requirements_door_closing
+  - general.ebc_804_6_3_door_closing
+  - general.ebc_804_6_4_1_supplemental_requirements_panic_hardware
+  - general.ebc_804_6_4_panic_fire_exit_hardware
+  - general.ebc_804_6_5_emergency_power_source_group
+  - general.ebc_804_7_1_corridor_doors
+  - general.ebc_804_7_2_transoms
+  - general.ebc_804_7_3_1_supplemental_requirements_other_corridor
+  - general.ebc_804_7_3_other_corridor_openings
+  - general.ebc_804_7_4_supplemental_requirements_corridor_openings
+  - general.ebc_804_7_openings_corridor_walls
+  - general.ebc_804_9_1_artificial_lighting_required
+  - general.ebc_804_9_2_supplemental_requirements_means_egress
+  - general.ebc_table_804_5_1_1_1
+  - general.ebc_table_804_5_1_1_2

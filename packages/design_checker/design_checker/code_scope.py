@@ -107,6 +107,12 @@ FACTS = {
     # (docs/decisions/2026-11-29_ny_existing_building_code.md, part b)
     "existing_building_work": "yes_no",
     "existing_building_method": "method",
+    # what the work is, for the Existing Building Code's chapters (part c2): the alteration level the work is
+    # classified (602 to 604: level_1, level_2, level_3), whether it is or holds a change of occupancy (605), and
+    # whether its work area includes exits or corridors more than one tenant shares (804.1)
+    "alteration_level": "level",
+    "change_of_occupancy": "yes_no",
+    "shared_exits_or_corridors": "yes_no",
     # the lot facts a host had but couldn't send (the Revit add-in's Check now anyway: a count under its least), so
     # the decision reads each as stated and unread, never as not stated (review round 5)
     "facts_not_sent": "names",
@@ -119,7 +125,9 @@ METHODS = ("prescriptive", "work_area", "performance")   # the Existing Building
 # facts that say what the work is (a new building or work on an existing one, design_checker/existing_work.py), never
 # which book governs: decide leaves them out, so one that can't be read is said by the guard's own line, never "can't
 # tell which code covers this building" on every project, a house's too (review round 1 of part b)
-NOT_FOR_DECIDING = ("existing_building_work", "existing_building_method")
+NOT_FOR_DECIDING = ("existing_building_work", "existing_building_method", "alteration_level", "change_of_occupancy",
+                    "shared_exits_or_corridors")
+LEVELS = ("level_1", "level_2", "level_3")              # the Existing Building Code's 602 to 604
 MIXED = "mixed"                     # occupancy_group's value for a building of two or more groups
 
 RCNYS = "2025 Residential Code of New York State"
@@ -217,7 +225,9 @@ MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stor
         # 903.3.1.2 items 2 and 3: an NFPA 13R system's heights (building_measures)
         "nfpa_13r_heights_within": "Gordium: 13R heights within limits",
         # work on an existing building (the Existing Building Code: design_checker/existing_work.py)
-        "existing_building_work": "Gordium: Project work", "existing_building_method": "Gordium: Existing building method"}
+        "existing_building_work": "Gordium: Project work", "existing_building_method": "Gordium: Existing building method",
+        "alteration_level": "Gordium: Alteration level", "change_of_occupancy": "Gordium: Change of occupancy",
+        "shared_exits_or_corridors": "Gordium: Shared exits or corridors"}
 # Gordium's reading for a house where these aren't stated (strong common practice, shown as a reading to confirm:
 # docs/decisions/2026-11-22_which_ny_code.md decision 2a): none, so the use's own dwelling decides. Each: the fact,
 # what is assumed, and how the architect says otherwise
@@ -350,7 +360,7 @@ def _given(building) -> tuple[dict, list[str]]:
         ok = (kind == "count" and type(v) is int and v >= 1) or (kind == "yes_no" and type(v) is bool) or \
              (kind == "groups" and isinstance(v, list) and v and all(g in GROUPS for g in v)) or \
              (kind == "sprinkler" and v in SPRINKLERS) or (kind == "standpipe" and v in STANDPIPES) or \
-             (kind == "method" and v in METHODS) or \
+             (kind == "method" and v in METHODS) or (kind == "level" and v in LEVELS) or \
              (kind == "names" and isinstance(v, list) and all(isinstance(x, str) for x in v))
         if kind is None:
             bad.append(f"the building block sends {value_words(k)}, which is no fact Gordium reads (it reads "
@@ -548,6 +558,13 @@ DERIVED = {
     "standpipe_class_i_connections": ("standpipe_system", lambda system: system in ("class_i", "class_iii")),
     "standpipe_class_iii": ("standpipe_system", lambda system: system == "class_iii"),
     "standpipe_class_i": ("standpipe_system", lambda system: system == "class_i"),
+    # the Existing Building Code's chapters (part c2): which apply to the work stated (its rulebook's applies_when;
+    # each unknown where its fact isn't stated, so a flag shows: never hidden for want of a fact)
+    "work_area_method": ("existing_building_method", lambda method: method == "work_area"),
+    "alteration_level_2_or_3": ("alteration_level", lambda level: level in ("level_2", "level_3")),
+    "alteration_level_3": ("alteration_level", lambda level: level == "level_3"),
+    "change_of_occupancy": ("change_of_occupancy", lambda v: v),
+    "shared_exits_or_corridors": ("shared_exits_or_corridors", lambda v: v),
 }
 
 
