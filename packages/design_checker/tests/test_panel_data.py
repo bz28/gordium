@@ -645,3 +645,19 @@ def test_a_rows_reason_past_its_readings_is_shown_beside_the_facts_the_walk_asks
     got = [c["key"] for c in panel_data.causes(rule, rows[0], {"gordium": "not_read", "kinds": ["story"]}, None, {},
                                                {}, {}, maine[1], ())]
     assert got == ["not_read:story"], (rows, got)
+    # round 6: a "no X" row is no cause of its own; a kind whose list the drawing didn't send is said once, by that
+    # card; and a reason a measure's card already says in full isn't said again
+    bare = {"id": "n", "kind": "rule", "for_each": "story", "check": "existing_change_of_use",
+            "when_none": "existing_change_of_use"}
+    none = {"outcome": "needs_review", "id": None, "values": {}, "reason": "no stories", "none": True}
+    got = [c["key"] for c in panel_data.causes(bare, none, {}, None, {}, {}, {}, maine[1], ())]
+    assert got == ["fact:existing_change_of_use"], got
+    unsent = {"outcome": "needs_review", "id": None, "values": {}, "reason": "the stories aren't read yet"}
+    sent = {"gordium": None, "inputs": [f"the stories {each_part.NOT_SENT}"]}
+    got = [c["key"] for c in panel_data.causes(rule, unsent, sent, None, {}, {}, {}, maine[1], ())]
+    assert not [k for k in got if k.startswith("reason:")] and f"drawing:the stories {each_part.NOT_SENT}" in got, got
+    said = "an enclosed space with no room drawn in it"
+    told = {"outcome": "needs_review", "id": "L1", "values": {}, "reason": said}
+    load = {"id": "s", "kind": "rule", "for_each": "story", "check": "story_occupant_load <= 500"}
+    got = panel_data.causes(load, told, {}, {"id": "L1"}, {}, {"story_occupant_load": said}, {}, maine[1], ())
+    assert [c["key"] for c in got] == [f"model:story:story_occupant_load:{said}"], got

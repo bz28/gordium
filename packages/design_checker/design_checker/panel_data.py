@@ -403,9 +403,13 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
         # a reason no card carries yet (readings that can't be combined, a part that may not be of its kind, one
         # not within any part read): it stands whatever the facts asked turn out to be, so it is shown beside them,
         # readings or none (review rounds 4 and 5 of #290); Gordium's gap (above) already carries its own
+        # (round 6: a "no X" row says what is there, not a cause; a kind not read yet whose list the drawing didn't
+        # send is said by that card; a reason a measure's card already says in full isn't said again)
         said = row.get("reason")
-        if (isinstance(said, str) and said.strip() and not row.get("has_none")
+        if (isinstance(said, str) and said.strip() and not row.get("has_none") and not row.get("none")
                 and o.get("gordium") not in ("not_read", "not_measured")
+                and not (said.endswith("aren't read yet") and any(c["key"].startswith("drawing:") for c in out))
+                and not any(norm(said) in norm(c.get("words")) for c in out)
                 and not parts.is_reading_words(said) and not all(already(p) for p in norm(said).split("; "))):
             add({"kind": DECIDE, "key": f"reason:{said}", "words": said, "elements": own_id})
     if not out:                                       # never a row in review without a cause to act on
