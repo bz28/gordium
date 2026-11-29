@@ -116,6 +116,8 @@ public static class InteriorReader
         if (roomsNotRead.Count == 0 && marks is not null && records is not null)
         {
             var marked = MarkReading.InDesign(model).ToDictionary(e => e.UniqueId, StringComparer.Ordinal);
+            var exitDoors = MarkReading.Doors(model).Where(d => d.ExitKind is ExitKinds.Enclosure or ExitKinds.Passageway)
+                .Select(d => d.Id).ToHashSet(StringComparer.Ordinal);       // read once (review round 1 of PR D)
             foreach (var r in marks)
             {
                 var room = new JsonObject { ["id"] = r.Id, ["name"] = RoomName(marked[r.Id]) };
@@ -129,6 +131,8 @@ public static class InteriorReader
                 else
                     ReadRoom(model, records, rec, room, notes, r.Sleeping, plans);
                 RouteReader.RoomMarks(r, room, routeNotes);
+                if (rec is not null)
+                    RouteReader.BoundaryRatings(exitDoors, records, rec, room, routeNotes);
                 rooms.Add(room);
             }
         }
@@ -967,6 +971,18 @@ public static class InteriorReader
                 : Marks.DoorHardware.Name + " is not set");
         Out("threshold_top", "a door's drawn stops, hinge, leaf, threshold and head stop aren't read from its family (door " +
                              "families don't model them consistently): its maker's clear opening is read instead");
+        var opening = records.Openings.FirstOrDefault(x => x.UniqueId == d.Id);
+        if (opening is { TypeFireRating: { } rating })
+            door["fire_rating"] = rating;          // as typed on its type: the checker reads it as a duration, or says not
+        else
+            Out("fire_rating", opening is null ? "the Revit layer gave nothing for this door" : "its type's Fire Rating is blank");
+        // the wall it is in (Table 716.1(2) reads the door's rating from that wall's): its type's Fire Rating as typed,
+        // never a curtain wall's, never one of a wall not in this model (review round 1 of PR D)
+        if (opening is { HostIsWall: true, Host: { } host } && records.WallRatings is { } walls
+            && walls.TryGetValue(host, out var w) && !w.Curtain && w.FireRating is { } wr)
+            door["wall_fire_rating"] = wr;
+        else
+            Out("wall_fire_rating", "the wall it is in gives no Fire Rating (blank, a curtain wall, not a wall of this model, or the walls weren't read)");
         if (records.Openings.FirstOrDefault(x => x.UniqueId == d.Id) is not { } rec)
             Out("stated_clear", "the Revit layer gave nothing for this door");
         else if (DoorClear(e, rec, evidence, out var why) is { } clear)

@@ -33,6 +33,8 @@ internal sealed class FakeFloor
     public List<LevelRecord>? Levels { get; set; }
     public List<string>? SeparationLines { get; set; } = ["sep-1"];
     public Dictionary<string, GrossArea>? GrossAreas { get; set; }
+    /// <summary>Each wall's type's Fire Rating and curtain kind (the building facts' marks, PR D); null: not read.</summary>
+    public Dictionary<string, WallRating>? WallRatings { get; set; }
 
     public RevitModel Model() => new()
     {
@@ -42,7 +44,7 @@ internal sealed class FakeFloor
         Marked = Marked,
         Interior = new InteriorRecords
         {
-            Rooms = Rooms, Openings = Openings, EnclosedAreas = Areas, Levels = Levels, SeparationLines = SeparationLines, GrossAreas = GrossAreas,
+            Rooms = Rooms, Openings = Openings, EnclosedAreas = Areas, Levels = Levels, SeparationLines = SeparationLines, GrossAreas = GrossAreas, WallRatings = WallRatings,
             Stairs = [], Railings = [], Ramps = [],
         },
     };
@@ -154,7 +156,7 @@ internal sealed class FakeFloor
         var slab = new NearbyElement("slab", "OST_Floors", "Floor", Faces: Prism([(-1, -1), (41, -1), (41, 27), (-1, 27)], -1, 0));
         Rooms.Add(new RoomRecord
         {
-            UniqueId = uid, Level = "Level 1", LevelId = Level, LevelElevation = Fake.Place(0, 0, 0).Z, BaseOffset = 0,
+            UniqueId = uid, Level = "Level 1", LevelId = Level, LevelElevation = Fake.Place(0, 0, 0).Z, BaseOffset = 0, UnboundedHeight = 9,
             Boundary = hole is null ? [loop] : [loop, hole], Inside = [], Under = [slab],
             Over = [Band(ceiling), Band(new NearbyElement("wall-c1", "OST_Walls", "Wall", Faces: Prism([(0, 9.5), (40, 9.5), (40, 10), (0, 10)], 0, 10)))],
         });
