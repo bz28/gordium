@@ -405,12 +405,15 @@ internal static class ModelBuild
                 {
                     // a type of its thickness, one layer (HouseDraw's: the slab's underside is where the data puts it)
                     var type = HouseDraw.FloorTypeOf(doc, basic, f.ThicknessIn / 12);
-                    var floor = Floor.Create(doc, [Loop(f.Outline, model.LevelOf(f.Level).ElevationFt)], type.Id, LevelOf(f.Level).Id);
+                    // the outline and each opening cut through it (a stairwell), as one floor
+                    var z = model.LevelOf(f.Level).ElevationFt;
+                    var floor = Floor.Create(doc, [Loop(f.Outline, z), .. f.Openings.Select(o => Loop(o, z))], type.Id, LevelOf(f.Level).Id);
                     if (Math.Abs(f.TopOffsetFt) > 1e-12)
                         Need(floor.get_Parameter(BuiltInParameter.FLOOR_HEIGHTABOVELEVEL_PARAM), f.TopOffsetFt, label, "Height Offset From Level", report);
                     floors.Add(floor);
                     made[floor.Id] = label;
-                    report.Notes.Add(I($"{label}: type \"{type.Name}\", {f.Outline.Count} corners, {BuildData.Area(f.Outline):0.#} sq ft"));
+                    report.Notes.Add(I($"{label}: type \"{type.Name}\", {f.Outline.Count} corners, {BuildData.Area(f.Outline):0.#} sq ft") +
+                                     (f.Openings.Count == 0 ? "" : I($", {f.Openings.Count} openings of {f.Openings.Sum(BuildData.Area):0.#} sq ft")));
                 }
                 catch (Exception x)
                 {
@@ -498,6 +501,29 @@ internal static class ModelBuild
             report.Counts["spot_grades"] = model.SpotGrades.Count;
         }
 
+        // ---- the component stairs, and the finished ground as a Toposolid ----
+        if (model.Stairs.Count > 0)
+            DrawStairs(doc, model, levels, report);
+        if (model.Toposolid.Count > 0)
+        {
+            made.Clear();
+            Step(doc, "Gordium: the finished ground", report, made, _ =>
+            {
+                try
+                {
+                    var topoType = new FilteredElementCollector(doc).OfClass(typeof(ToposolidType)).FirstElementId();
+                    var topo = Toposolid.Create(doc, model.Toposolid.Select(t => new XYZ(t.X, t.Y, t.Z)).ToList(), topoType, LevelOf(null).Id);
+                    made[topo.Id] = "the toposolid";
+                    report.Notes.Add(I($"the toposolid: type \"{doc.GetElement(topoType)?.Name}\", {model.Toposolid.Count} points, z {model.Toposolid.Min(t => t.Z):0.###} to {model.Toposolid.Max(t => t.Z):0.###} ft"));
+                }
+                catch (Exception x)
+                {
+                    report.Failed.Add($"the toposolid: not drawn: {x.Message}");
+                }
+            });
+            report.Counts["toposolid"] = made.Keys.Count(id => doc.GetElement(id) is not null);
+        }
+
         // ---- rooms ----
         var rooms = new List<(BuildRoom R, Room Room)>();
         made.Clear();
@@ -570,11 +596,111 @@ internal static class ModelBuild
                                        enclosed = rooms.Count(x => x.Room.IsValidObject && x.Room.Area > 0) };
     }
 
+    // ---- component stairs ------------------------------------------------------------------------------------------
+
+    /// <summary>Each stair of the data as an architect draws one: a type of the template's (a monolithic one when it has
+    /// one), duplicated with the data's riser and tread limits; the stair from its base level to its top level with the
+    /// data's riser count and tread depth; each straight run on its path, at the height the runs before it reach, its
+    /// width the data's; a landing Revit makes between each two runs; and the railings Revit puts on it, kept (Revit's
+    /// own type), each logged. What Revit gives back (its risers, riser height, tread, each run's risers) is logged, and
+    /// a stair unlike the data is a failure, never a stair drawn differently.</summary>
+    private static void DrawStairs(Document doc, BuildModel model, Dictionary<string, Level> levels, Report report)
+    {
+        var drawn = 0;
+        foreach (var s in model.Stairs)
+        {
+            var label = $"stair {s.Name}";
+            try
+            {
+                var (baseLv, topLv) = (levels[model.LevelOf(s.BaseLevel).Name], levels[model.LevelOf(s.TopLevel).Name]);
+                var riser = BuildData.RiserFt(model, s);
+                StairsType? type = null;
+                Step(doc, $"Gordium: the type of {s.Name}", report, [], _ => type = StairTypeFor(doc, model, s, riser, report));
+                ElementId stairsId;
+                var runIds = new List<ElementId>();
+                using (var scope = new StairsEditScope(doc, $"Gordium: {s.Name}"))
+                {
+                    stairsId = scope.Start(baseLv.Id, topLv.Id);
+                    using (var t = new Transaction(doc, $"Gordium: the runs and landings of {s.Name}"))
+                    {
+                        var failures = new Failures(report);
+                        var options = t.GetFailureHandlingOptions();
+                        options.SetFailuresPreprocessor(failures);
+                        t.SetFailureHandlingOptions(options);
+                        t.Start();
+                        var stair = (Stairs)doc.GetElement(stairsId);
+                        stair.ChangeTypeId(type!.Id);
+                        stair.DesiredRisersNumber = s.Risers;
+                        stair.ActualTreadDepth = s.TreadIn / 12;
+                        doc.Regenerate();
+                        var z = model.LevelOf(s.BaseLevel).ElevationFt;
+                        foreach (var r in s.Runs)
+                        {
+                            var run = StairsRun.CreateStraightRun(doc, stairsId, Line.CreateBound(new XYZ(r.Start.X, r.Start.Y, z), new XYZ(r.End.X, r.End.Y, z)),
+                                                                  StairsRunJustification.Center);
+                            run.ActualRunWidth = s.WidthIn / 12;
+                            runIds.Add(run.Id);
+                            z += r.Risers * riser;
+                        }
+                        for (var i = 0; i + 1 < runIds.Count; i++)
+                            StairsLanding.CreateAutomaticLanding(doc, runIds[i], runIds[i + 1]);
+                        if (t.Commit() != TransactionStatus.Committed)
+                            throw new InvalidOperationException("its runs weren't committed: " + string.Join(" | ", failures.Errors.Select(e => e.Words)));
+                    }
+                    scope.Commit(new Failures(report));
+                }
+                var drawnStair = (Stairs)doc.GetElement(stairsId);
+                var runs = runIds.Select(doc.GetElement).OfType<StairsRun>().ToList();
+                var railings = drawnStair.GetAssociatedRailings().Select(doc.GetElement).OfType<Railing>().ToList();
+                var words = I($"{label}: {s.BaseLevel} to {s.TopLevel}, type \"{doc.GetElement(drawnStair.GetTypeId())?.Name}\"; risers {drawnStair.ActualRisersNumber} (the data {s.Risers}), ") +
+                            I($"riser {drawnStair.ActualRiserHeight * 12:0.######} in (the data {riser * 12:0.######}), tread {drawnStair.ActualTreadDepth * 12:0.######} in (the data {s.TreadIn:0.###}); ") +
+                            "runs " + string.Join(", ", runs.Select(r => I($"{r.ActualRisersNumber} risers {r.ActualRunWidth * 12:0.###} in wide"))) +
+                            $"; landings {drawnStair.GetStairsLandings().Count}, supports {drawnStair.GetStairsSupports().Count}; railings {railings.Count}: " +
+                            string.Join(", ", railings.Select(x => $"\"{doc.GetElement(x.GetTypeId())?.Name}\""));
+                report.Notes.Add(words);
+                // the railings' ids, so a marks request can find them (a railing has no Mark of the data's)
+                report.Notes.Add($"{label}: railings " + string.Join(", ", railings.Select(x => $"{x.UniqueId} (type {doc.GetElement(x.GetTypeId())?.UniqueId})")));
+                if (drawnStair.ActualRisersNumber != s.Risers || Math.Abs(drawnStair.ActualRiserHeight - riser) > 1e-9
+                    || Math.Abs(drawnStair.ActualTreadDepth - s.TreadIn / 12) > 1e-9 || runs.Count != s.Runs.Count
+                    || runs.Zip(s.Runs).Any(x => x.First.ActualRisersNumber != x.Second.Risers))
+                    report.Failed.Add($"{label}: came out unlike the data: {words}");
+                else
+                    drawn++;
+            }
+            catch (Exception x)
+            {
+                report.Failed.Add($"{label}: not drawn: {x.GetType().Name}: {x.Message}");
+            }
+        }
+        report.Counts["stairs"] = new { data = model.Stairs.Count, drawn };
+    }
+
+    /// <summary>The stair's type: the template's monolithic stair type (its first, else any), duplicated for the
+    /// stair's riser and tread, its maximum riser and minimum tread and width allowing the data's (so Revit neither
+    /// refuses nor warns); its run type as the template has it (nosing, risers, thickness kept, and logged).</summary>
+    private static StairsType StairTypeFor(Document doc, BuildModel model, BuildStair s, double riser, Report report)
+    {
+        var name = $"Gordium stair {BuildData.G(Math.Round(riser * 12, 3))}\" x {BuildData.G(s.TreadIn)}\" ({model.TypeSuffix})";
+        var all = new FilteredElementCollector(doc).OfClass(typeof(StairsType)).Cast<StairsType>().ToList();
+        if (all.FirstOrDefault(t => t.Name == name) is { } made)
+            return made;
+        var basic = all.FirstOrDefault(t => doc.GetElement(t.RunType) is StairsRunType { IsMonolithic: true }) ?? all.FirstOrDefault()
+                    ?? throw new InvalidOperationException("no stair type in the template");
+        var type = (StairsType)basic.Duplicate(name);
+        type.MaxRiserHeight = Math.Max(type.MaxRiserHeight, riser + 1.0 / 96);
+        type.MinTreadDepth = Math.Min(type.MinTreadDepth, s.TreadIn / 12);
+        type.MinRunWidth = Math.Min(type.MinRunWidth, s.WidthIn / 12);
+        var run = (StairsRunType)doc.GetElement(type.RunType);
+        report.Notes.Add(I($"stair type {name} from \"{basic.Name}\": run type \"{run.Name}\" monolithic {run.IsMonolithic}, risers {run.HasRisers}, ") +
+                         I($"treads {run.HasTreads}, nosing {run.NosingLength * 12:0.###} in, structural depth {run.StructuralDepth * 12:0.###} in"));
+        return type;
+    }
+
     // ---- door and window types ------------------------------------------------------------------------------------
 
     private sealed record OpeningType(FamilySymbol Symbol, bool Made);
 
-    private static string DoorKey(BuildDoor d) => $"{d.Kind} {d.WidthIn} {d.HeightIn}";
+    private static string DoorKey(BuildDoor d) => $"{d.Kind} {d.WidthIn} {d.HeightIn} {d.FireRating}";
 
     private static string WindowKey(BuildWindow w) => $"window {w.WidthIn} {w.HeightIn}";
 
@@ -631,11 +757,13 @@ internal static class ModelBuild
         var toMake = new List<(string Key, string Kind, double W, double H)>();
         Step(doc, "Gordium: door and window types", report, [], _ =>
         {
-            OpeningType? Sized(FamilySymbol? stock, string key, string tag, double w, double h)
+            OpeningType? Sized(FamilySymbol? stock, string key, string tag, double w, double h, string? rating = null)
             {
                 if (stock is null)
                     return null;
-                var name = BuildData.OpeningTypeName(tag, w, h, model.TypeSuffix);
+                var name = tag == "Door" && rating is not null
+                    ? BuildData.DoorTypeName(model.Doors.First(d => DoorKey(d) == key), model.TypeSuffix)
+                    : BuildData.OpeningTypeName(tag, w, h, model.TypeSuffix);
                 var s = Symbols(stock.Category.BuiltInCategory).FirstOrDefault(x => x.Name == name && x.FamilyName == stock.FamilyName)
                         ?? (FamilySymbol)stock.Duplicate(name);
                 bool Set(BuiltInParameter[] ps, double v) =>
@@ -652,10 +780,13 @@ internal static class ModelBuild
                 }
                 if (!s.IsActive)
                     s.Activate();
+                // its Fire Rating as the data types it (a door's type), never dropped: a failure when Revit refuses it
+                if (rating is not null)
+                    Need(s.get_Parameter(BuiltInParameter.DOOR_FIRE_RATING), rating, $"door type {name}", "Fire Rating", report);
                 return new OpeningType(s, false);
             }
             foreach (var d in model.Doors.DistinctBy(DoorKey))
-                if (Sized(d.IsDouble ? @double : single, DoorKey(d), "Door", d.WidthIn, d.HeightIn) is { } t)
+                if (Sized(d.IsDouble ? @double : single, DoorKey(d), "Door", d.WidthIn, d.HeightIn, d.FireRating) is { } t)
                     types[DoorKey(d)] = t;
                 else
                     toMake.Add((DoorKey(d), d.Kind, d.WidthIn, d.HeightIn));
@@ -670,16 +801,20 @@ internal static class ModelBuild
         {
             try
             {
-                var family = $"Gordium {(kind == "window" ? "window" : kind + " door")} {BuildData.G(w)} x {BuildData.G(h)} in ({model.TypeSuffix})";
+                var door = kind == "window" ? null : model.Doors.First(d => DoorKey(d) == key);
+                var family = $"Gordium {(kind == "window" ? "window" : kind + " door")} {BuildData.G(w)} x {BuildData.G(h)} in" +
+                             (door?.FireRating is { } fr ? $" {fr}" : "") + $" ({model.TypeSuffix})";
                 var symbol = kind == "window"
                     ? HouseDraw.WindowFamily(app, doc, new JsonObject { ["id"] = key, ["width"] = w / 12, ["height"] = h / 12 }, family)
                     : DoorFamily(app, doc, kind == "double", w / 12, h / 12, family);
                 using (var t = new Transaction(doc, "Gordium: name a made type"))
                 {
                     t.Start();
-                    symbol.Name = BuildData.OpeningTypeName(kind == "window" ? "Window" : "Door", w, h, model.TypeSuffix);
+                    symbol.Name = door is null ? BuildData.OpeningTypeName("Window", w, h, model.TypeSuffix) : BuildData.DoorTypeName(door, model.TypeSuffix);
                     if (!symbol.IsActive)
                         symbol.Activate();
+                    if (door?.FireRating is { } rating)
+                        Need(symbol.get_Parameter(BuiltInParameter.DOOR_FIRE_RATING), rating, $"door type {symbol.Name}", "Fire Rating", report);
                     t.Commit();
                 }
                 types[key] = new OpeningType(symbol, kind != "window");

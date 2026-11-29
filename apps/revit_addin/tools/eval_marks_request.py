@@ -1,8 +1,10 @@
 """Turns an eval's marks (a YAML file such as test_data/answer_keys/portland_me_19_libby_st/eval_marks.yaml) into the
 Revit add-in's set_marks_request.json (apps/revit_addin/src/Gordium.Revit.Reading/MarksRequest.cs): every room's
-sleeping mark (and a commercial story's use, lockable and pass_through, and not_occupied where the file states it), each window's escape mark and its type's
-operation, each door's exit door and escape marks and its type's operation, every exit's Gordium: Exit, and each door
-type's clear opening (written on the type with its stamp, signed by the file's `by`); and, with --check-out, the
+sleeping mark (and a commercial story's use, lockable and pass_through, and not_occupied where the file states it, and
+any other mark it names under `marks`), each window's escape mark and its type's
+operation, each door's exit door and escape marks and its type's operation, every exit's Gordium: Exit, each door
+type's clear opening (written on the type with its stamp, signed by the file's `by`), and any other mark named on a door
+or window (`element_marks`); and, with --check-out, the
 check_project_request.json that checks the marked copy with the file's Project Information marks. Nothing is guessed
 here: a room, window, door or exit missing a value, or a value of the wrong kind, stops the tool with why, and nothing
 is written. The add-in refuses what it can't write.
@@ -45,6 +47,8 @@ def entries(marks: dict) -> list[dict]:
         # a space nobody occupies (route note decision 1b): written only where the file states it, never defaulted
         if "not_occupied" in room:
             out.append({"room": number, "mark": "Gordium: Not occupied", "value": _flag(room, "not_occupied", {}, where)})
+        # any other mark the file names on the room (Gordium: Function, Gordium: Unit...)
+        out.extend(_named(room.get("marks"), {"room": number}, where))
         # a commercial story's rooms carry the route marks (all three); a house's carry none (its egress reads no routes)
         if "use" not in room and not ({"lockable", "pass_through"} & set(room)):
             continue
@@ -79,6 +83,28 @@ def entries(marks: dict) -> list[dict]:
         if not isinstance(exit_.get("door"), str) or not isinstance(exit_.get("exit"), str):
             raise BadMarks(f"exit {exit_!r}: needs a `door` (its Mark) and an `exit` (Gordium: Exit's word)")
         out.append({"door": exit_["door"], "mark": "Gordium: Exit", "value": exit_["exit"]})
+    # any other mark, named, on a door or window found by its Mark (a type mark is written on its type)
+    for item in marks.get("element_marks") or []:
+        keys = [k for k in ("door", "window") if k in item]
+        if len(keys) != 1 or not isinstance(item[keys[0]], str) or not isinstance(item.get("why"), str):
+            raise BadMarks(f"element marks {item!r}: needs one `door` or `window` (its Mark), its `marks` and a `why`")
+        out.extend(_named(item.get("marks"), {keys[0]: item[keys[0]]}, f"{keys[0]} {item[keys[0]]!r}", required=True))
+    return out
+
+
+def _named(given, target: dict, where: str, required: bool = False) -> list[dict]:
+    """The entries for marks named in a file ({"Gordium: Function": "Residential", ...}) on one element: each a
+    Gordium mark's name and a value of true or false, a whole number or text (the add-in refuses one of the wrong
+    kind for its mark)."""
+    if given is None and not required:
+        return []
+    if not isinstance(given, dict) or not given:
+        raise BadMarks(f"{where}: `marks` must name one or more Gordium marks, each with its value")
+    out = []
+    for name, value in given.items():
+        if not isinstance(name, str) or not name.startswith("Gordium: ") or isinstance(value, float)                 or not isinstance(value, (bool, str, int)):
+            raise BadMarks(f"{where}: {name!r}: {value!r} isn't a Gordium mark's name with true, false, a whole number or text")
+        out.append({**target, "mark": name, "value": value})
     return out
 
 
