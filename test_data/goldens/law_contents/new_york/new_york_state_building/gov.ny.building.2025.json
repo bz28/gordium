@@ -4325,10 +4325,11 @@
   {
    "book_page": 139,
    "counts": {
-    "flag": 11,
-    "not_brought_in": 11
+    "flag": 10,
+    "not_brought_in": 11,
+    "rules": 1
    },
-   "coverage": "flag",
+   "coverage": "rules",
    "kind": "chapter",
    "number": "7",
    "sections": [
@@ -5479,10 +5480,11 @@
     {
      "book_page": 163,
      "counts": {
-      "flag": 63,
-      "not_for_checking": 14
+      "flag": 62,
+      "not_for_checking": 14,
+      "rules": 1
      },
-     "coverage": "flag",
+     "coverage": "rules",
      "number": "716",
      "pieces": [
       {
@@ -5494,11 +5496,13 @@
        "title": "General"
       },
       {
-       "coverage": "flag",
+       "coverage": "rules",
        "id": "Table 716.1(2)",
        "rules": [
         "general.bc_table_716_1_2__exit_enclosures",
+        "general.bc_table_716_1_2__exit_enclosure_doors_rating",
         "general.bc_table_716_1_2__corridors",
+        "general.bc_table_716_1_2__corridor_doors_rating",
         "general.bc_table_716_1_2__smoke_barriers",
         "general.bc_table_716_1_2__other_assemblies"
        ],
@@ -9581,7 +9585,8 @@
        "coverage": "flag",
        "id": "1023.2",
        "rules": [
-        "general.bc_1023_2_enclosure_construction"
+        "general.bc_1023_2_enclosure_construction",
+        "general.bc_1023_2_exit_enclosure_walls_rating"
        ],
        "title": "Construction"
       },
