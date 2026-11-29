@@ -340,7 +340,7 @@ public sealed class CheckSetsTests
         Assert.Contains("<div id=\"partial\" class=\"partial\"><p><b>Partial check: SD</b></p>", html, StringComparison.Ordinal);
         foreach (var off in new[] { "Stairs, ramps and doors", "Escape windows", "Interior finishes" })
             Assert.Contains($"<li>{off}</li>", html, StringComparison.Ordinal);
-        Assert.Contains("2 results in the sets turned off aren't listed", html, StringComparison.Ordinal);
+        Assert.Contains(System.Net.WebUtility.HtmlEncode("2 results in the sets turned off aren't listed"), html, StringComparison.Ordinal);
         Assert.DoesNotContain(ResultViews.AllComply, html, StringComparison.Ordinal);
         Assert.Contains("<p id=\"headline\">SD: " + System.Net.WebUtility.HtmlEncode(ResultViews.ShownSettled), html, StringComparison.Ordinal);
         Assert.Contains("in sets turned off", html, StringComparison.Ordinal);
