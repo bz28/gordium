@@ -400,6 +400,13 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             words = norm(w.get("reason") or REVIEW_WHEN_WORDS)
             if (holds or f"; {words}; " in reason) and not already(words):
                 add({"kind": DECIDE, "key": f"review_when:{words}", "words": words, "elements": own_id})
+        # a row with readings whose reason no card carries yet (they can't be combined, the part may not be of its
+        # kind): the walk past the readings may have asked a fact, so out isn't empty, yet the reason still stands
+        # (review round 4 of #290)
+        said = row.get("reason")
+        if (readings and isinstance(said, str) and said.strip() and not row.get("has_none")
+                and not parts.is_reading_words(said) and not all(already(p) for p in norm(said).split("; "))):
+            add({"kind": DECIDE, "key": f"reason:{said}", "words": said, "elements": own_id})
     if not out:                                       # never a row in review without a cause to act on
         add({"kind": DECIDE, "key": f"reason:{row.get('reason') or rule.get('id')}",
              "words": row.get("reason") or "needs review", "elements": own_id})

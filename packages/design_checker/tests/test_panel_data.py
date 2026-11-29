@@ -18,6 +18,7 @@ import pytest
 import yaml
 
 from design_checker import each_part, egress, grouping, panel_data, present
+from rule_format import parts
 from rule_format.rulebook import REPO, Context, load
 
 sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
@@ -617,3 +618,20 @@ def test_a_rows_own_review_reason_is_shown_once_beside_a_fact_past_its_readings(
     got = panel_data.causes(odd, {"outcome": "needs_review", "id": "L1", "values": {}, "reason": None}, {}, None, {},
                             {}, {}, maine[1], ())
     assert [c["key"] for c in got] == ["model:story:story_exit_count:"], got
+
+
+def test_a_rows_reason_past_its_readings_is_shown_beside_the_facts_the_walk_asks(maine):
+    """Review round 4 of #290: readings that can't be combined, or a part that may not be of its kind, keep the row in
+    review whatever the facts turn out to be: its reason is shown beside the fact the walk past the readings asks,
+    never dropped because that fact's card came first."""
+    rule = {"id": "r", "kind": "rule", "for_each": "story", "when_none": "not_applicable",
+            "check": "story_occupant_load <= 500 and existing_change_of_use"}
+    unnamed = {"id": "L1", "measures": {}, "readings": {"story_occupant_load": [{"value": 20.0}, {"value": 40.0}]}}
+    maybe = {"id": "L1", "maybe": "may not be a story at all", "measures": {},
+             "readings": {"story_occupant_load": [{"value": 20.0, "named": {"q": "a"}},
+                                                  {"value": 40.0, "named": {"q": "b"}}]}}
+    for part in (unnamed, maybe):
+        rows = parts.rows(rule, {"story": [part]}, {}, maine[1])
+        assert len(rows) == 1 and rows[0]["outcome"] == "needs_review", rows
+        got = [c["key"] for c in panel_data.causes(rule, rows[0], {}, part, {}, {}, {}, maine[1], ())]
+        assert got == ["fact:existing_change_of_use", f"reason:{rows[0]['reason']}"], got
