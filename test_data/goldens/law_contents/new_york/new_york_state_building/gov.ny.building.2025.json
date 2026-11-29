@@ -187,7 +187,7 @@
     {
      "book_page": 11,
      "counts": {
-      "not_for_checking": 372
+      "not_for_checking": 382
      },
      "coverage": "not_for_checking",
      "number": "202",
@@ -383,6 +383,12 @@
        "id": "202:automatic_sprinkler_system",
        "rules": [],
        "title": "AUTOMATIC SPRINKLER SYSTEM"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:backing",
+       "rules": [],
+       "title": "BACKING"
       },
       {
        "coverage": "not_for_checking",
@@ -644,6 +650,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:decorative_materials",
+       "rules": [],
+       "title": "DECORATIVE MATERIALS"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:defend_in_place",
        "rules": [],
        "title": "DEFEND-IN-PLACE"
@@ -872,6 +884,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:expanded_vinyl_wall_covering",
+       "rules": [],
+       "title": "EXPANDED VINYL WALL COVERING"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:explosion",
        "rules": [],
        "title": "EXPLOSION"
@@ -911,6 +929,12 @@
        "id": "202:f_rating",
        "rules": [],
        "title": "F RATING"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:fabric_partition",
+       "rules": [],
+       "title": "FABRIC PARTITION"
       },
       {
        "coverage": "not_for_checking",
@@ -1115,6 +1139,18 @@
        "id": "202:fixed_seating",
        "rules": [],
        "title": "FIXED SEATING"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:flame_spread",
+       "rules": [],
+       "title": "FLAME SPREAD"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:flame_spread_index",
+       "rules": [],
+       "title": "FLAME SPREAD INDEX"
       },
       {
        "coverage": "not_for_checking",
@@ -1409,6 +1445,12 @@
        "id": "202:interior_floor_finish",
        "rules": [],
        "title": "INTERIOR FLOOR FINISH"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:interior_floor_wall_base",
+       "rules": [],
+       "title": "INTERIOR FLOOR-WALL BASE"
       },
       {
        "coverage": "not_for_checking",
@@ -2078,6 +2120,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "202:site_fabricated_stretch_system",
+       "rules": [],
+       "title": "SITE-FABRICATED STRETCH SYSTEM"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "202:sleeping_unit",
        "rules": [],
        "title": "SLEEPING UNIT"
@@ -2117,6 +2165,12 @@
        "id": "202:smoke_partition",
        "rules": [],
        "title": "SMOKE PARTITION"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:smoke_developed_index",
+       "rules": [],
+       "title": "SMOKE-DEVELOPED INDEX"
       },
       {
        "coverage": "not_for_checking",
@@ -2363,6 +2417,12 @@
        "id": "202:vegetative_roof",
        "rules": [],
        "title": "VEGETATIVE ROOF"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:veneer",
+       "rules": [],
+       "title": "VENEER"
       },
       {
        "coverage": "not_for_checking",
@@ -6140,47 +6200,417 @@
   {
    "book_page": 241,
    "counts": {
-    "not_brought_in": 8
+    "flag": 4,
+    "not_brought_in": 3,
+    "not_for_checking": 1
    },
-   "coverage": "not_brought_in",
+   "coverage": "flag",
    "kind": "chapter",
    "number": "8",
    "sections": [
     {
      "book_page": 241,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_for_checking": 2
+     },
+     "coverage": "not_for_checking",
      "number": "801",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_for_checking",
+       "id": "801",
+       "rules": [],
+       "title": "SCOPE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "801.1",
+       "rules": [],
+       "title": "Scope"
+      }
+     ],
      "title": "Scope",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 241,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "flag": 1,
+      "not_for_checking": 4
+     },
+     "coverage": "flag",
      "number": "802",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "flag",
+       "id": "802.7",
+       "rules": [
+        "general.bc_802_7_foam_plastics"
+       ],
+       "title": "Foam plastics"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "802.1",
+       "rules": [],
+       "title": "Interior wall and ceiling finish"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "802.2",
+       "rules": [],
+       "title": "Interior floor finish"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "802.3",
+       "rules": [],
+       "title": "Decorative materials and trim"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "802.5",
+       "rules": [],
+       "title": "Application"
+      }
+     ],
      "title": "General",
      "whole": false
     },
     {
      "book_page": 241,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "flag": 26,
+      "not_for_checking": 4
+     },
+     "coverage": "flag",
      "number": "803",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "flag",
+       "id": "803.1",
+       "rules": [
+        "general.bc_803_1_finish_classification"
+       ],
+       "title": "General"
+      },
+      {
+       "coverage": "flag",
+       "id": "803.1.1",
+       "rules": [
+        "general.bc_803_1_1_nfpa_286"
+       ],
+       "title": "Interior wall and ceiling finish materials tested in accordance with NFPA 286"
+      },
+      {
+       "coverage": "flag",
+       "id": "803.1.1.1",
+       "rules": [
+        "general.bc_803_1_1_1_nfpa_286_criteria"
+       ],
+       "title": "Acceptance criteria for NFPA 286"
+      },
+      {
+       "coverage": "flag",
+       "id": "803.1.2",
+       "rules": [
+        "general.bc_803_1_2_astm_e84_classes"
+       ],
+       "title": "Interior wall and ceiling finish materials tested in accordance with ASTM E84 or UL 723"
+      },
+      {
+       "coverage": "flag",
+       "id": "803.3",
+       "rules": [
+        "general.bc_803_3_heavy_timber_in_exits"
+       ],
+       "title": "Heavy timber exemption"
+      },
+      {
+       "coverage": "flag",
+       "id": "803.4",
+       "rules": [
+        "general.bc_803_4_foam_plastic_finish"
+       ],
+       "title": "Foam plastics"
+      },
+      {
+       "coverage": "flag",
+       "id": "803.5",
+       "rules": [
+        "general.bc_803_5_textile_wall_coverings"
+       ],
+       "title": "Textile wall coverings"
+      },
+      {
+       "coverage": "flag",
+       "id": "803.5.1",
+       "rules": [
+        "general.bc_803_5_1_room_corner_test"
+       ],
+       "title": "Room corner test for textile wall coverings and expanded vinyl wall coverings"
+      },
+      {
+       "coverage": "flag",
+       "id": "803.5.1.1",
+       "rules": [
+        "general.bc_803_5_1_1_nfpa_265_criteria"
+       ],
+       "title": "Acceptance criteria for NFPA 265"
+      },
+      {
+       "coverage": "flag",
+       "id": "803.5.2",
+       "rules": [
+        "general.bc_803_5_2_textile_class_a_sprinklered"
+       ],
+       "title": "Acceptance criteria for textile and expanded vinyl wall or ceiling coverings tested to ASTM E84 or UL 723"
+      },
+      {
+       "coverage": "flag",
+       "id": "803.6",
+       "rules": [
+        "general.bc_803_6_textile_ceiling_coverings"
+       ],
+       "title": "Textile ceiling coverings"
+      },
+      {
+       "coverage": "flag",
+       "id": "803.7",
+       "rules": [
+        "general.bc_803_7_expanded_vinyl_wall_coverings"
+       ],
+       "title": "Expanded vinyl wall coverings"
+      },
+      {
+       "coverage": "flag",
+       "id": "803.8",
+       "rules": [
+        "general.bc_803_8_expanded_vinyl_ceiling_coverings"
+       ],
+       "title": "Expanded vinyl ceiling coverings"
+      },
+      {
+       "coverage": "flag",
+       "id": "803.9",
+       "rules": [
+        "general.bc_803_9_hdpe_and_polypropylene"
+       ],
+       "title": "High-density polyethylene (HDPE) and polypropylene (PP)"
+      },
+      {
+       "coverage": "flag",
+       "id": "803.10",
+       "rules": [
+        "general.bc_803_10_site_fabricated_stretch_systems"
+       ],
+       "title": "Site-fabricated stretch systems"
+      },
+      {
+       "coverage": "flag",
+       "id": "803.11",
+       "rules": [
+        "general.bc_803_11_laminated_products"
+       ],
+       "title": "Laminated products factory produced with a wood substrate"
+      },
+      {
+       "coverage": "flag",
+       "id": "803.12",
+       "rules": [
+        "general.bc_803_12_site_applied_facings_and_veneers"
+       ],
+       "title": "Facings or wood veneers intended to be applied on site over a wood substrate"
+      },
+      {
+       "coverage": "flag",
+       "id": "803.13",
+       "rules": [
+        "general.bc_803_13_finish_by_occupancy"
+       ],
+       "title": "Interior finish requirements based on occupancy"
+      },
+      {
+       "coverage": "flag",
+       "id": "Table 803.13",
+       "rules": [
+        "general.bc_table_803_13__a1_a2_sprinklered",
+        "general.bc_table_803_13__a1_a2_nonsprinklered",
+        "general.bc_table_803_13__a3_a4_a5_sprinklered",
+        "general.bc_table_803_13__a3_a4_a5_nonsprinklered",
+        "general.bc_table_803_13__b_e_m_r1_sprinklered",
+        "general.bc_table_803_13__b_e_m_r1_nonsprinklered",
+        "general.bc_table_803_13__r4_sprinklered",
+        "general.bc_table_803_13__r4_nonsprinklered",
+        "general.bc_table_803_13__f_sprinklered",
+        "general.bc_table_803_13__f_nonsprinklered",
+        "general.bc_table_803_13__h_sprinklered",
+        "general.bc_table_803_13__h_nonsprinklered",
+        "general.bc_table_803_13__i1_sprinklered",
+        "general.bc_table_803_13__i1_nonsprinklered",
+        "general.bc_table_803_13__i2_sprinklered",
+        "general.bc_table_803_13__i2_nonsprinklered",
+        "general.bc_table_803_13__i3_sprinklered",
+        "general.bc_table_803_13__i3_nonsprinklered",
+        "general.bc_table_803_13__i4_sprinklered",
+        "general.bc_table_803_13__i4_nonsprinklered",
+        "general.bc_table_803_13__r2_sprinklered",
+        "general.bc_table_803_13__r2_nonsprinklered",
+        "general.bc_table_803_13__r3_sprinklered",
+        "general.bc_table_803_13__r3_nonsprinklered",
+        "general.bc_table_803_13__s_sprinklered",
+        "general.bc_table_803_13__s_nonsprinklered",
+        "general.bc_table_803_13__u_no_restrictions"
+       ],
+       "title": "INTERIOR WALL AND CEILING FINISH REQUIREMENTS BY OCCUPANCY"
+      },
+      {
+       "coverage": "flag",
+       "id": "803.14",
+       "rules": [
+        "general.bc_803_14_stability"
+       ],
+       "title": "Stability"
+      },
+      {
+       "coverage": "flag",
+       "id": "803.15.1",
+       "rules": [
+        "general.bc_803_15_1_direct_attachment"
+       ],
+       "title": "Direct attachment and furred construction"
+      },
+      {
+       "coverage": "flag",
+       "id": "803.15.1.1",
+       "rules": [
+        "general.bc_803_15_1_1_furred_construction"
+       ],
+       "title": "Furred construction"
+      },
+      {
+       "coverage": "flag",
+       "id": "803.15.2",
+       "rules": [
+        "general.bc_803_15_2_set_out_construction"
+       ],
+       "title": "Set-out construction"
+      },
+      {
+       "coverage": "flag",
+       "id": "803.15.2.1",
+       "rules": [
+        "general.bc_803_15_2_1_hangers_and_assembly_members"
+       ],
+       "title": "Hangers and assembly members"
+      },
+      {
+       "coverage": "flag",
+       "id": "803.15.3",
+       "rules": [
+        "general.bc_803_15_3_heavy_timber_fireblocking"
+       ],
+       "title": "Heavy timber construction"
+      },
+      {
+       "coverage": "flag",
+       "id": "803.15.4",
+       "rules": [
+        "general.bc_803_15_4_thin_finish_materials"
+       ],
+       "title": "Materials"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "803",
+       "rules": [],
+       "title": "WALL AND CEILING FINISHES"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "803.1.3",
+       "rules": [],
+       "title": "Interior wall and ceiling finish materials with different requirements"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "803.2",
+       "rules": [],
+       "title": "Thickness exemption"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "803.15",
+       "rules": [],
+       "title": "Application of interior finish materials to fire-resistance-rated or noncombustible building elements"
+      }
+     ],
      "title": "Wall and Ceiling Finishes",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 244,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "flag": 4,
+      "not_for_checking": 3
+     },
+     "coverage": "flag",
      "number": "804",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "flag",
+       "id": "804.2",
+       "rules": [
+        "general.bc_804_2_floor_classification"
+       ],
+       "title": "Classification"
+      },
+      {
+       "coverage": "flag",
+       "id": "804.3",
+       "rules": [
+        "general.bc_804_3_floor_testing_and_identification"
+       ],
+       "title": "Testing and identification"
+      },
+      {
+       "coverage": "flag",
+       "id": "804.4.1",
+       "rules": [
+        "general.bc_804_4_1_pill_test"
+       ],
+       "title": "Test requirement"
+      },
+      {
+       "coverage": "flag",
+       "id": "804.4.2",
+       "rules": [
+        "general.bc_804_4_2_class_i_floors",
+        "general.bc_804_4_2_class_ii_floors"
+       ],
+       "title": "Minimum critical radiant flux"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "804",
+       "rules": [],
+       "title": "INTERIOR FLOOR FINISH"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "804.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "804.4",
+       "rules": [],
+       "title": "Interior floor finish requirements"
+      }
+     ],
      "title": "Interior Floor Finish",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 244,
@@ -6193,12 +6623,94 @@
     },
     {
      "book_page": 245,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "flag": 9,
+      "not_for_checking": 1
+     },
+     "coverage": "flag",
      "number": "806",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "flag",
+       "id": "806.1",
+       "rules": [
+        "general.bc_806_1_furnishings_and_decorations"
+       ],
+       "title": "General"
+      },
+      {
+       "coverage": "flag",
+       "id": "806.2",
+       "rules": [
+        "general.bc_806_2_combustible_decorative_materials"
+       ],
+       "title": "Combustible decorative materials"
+      },
+      {
+       "coverage": "flag",
+       "id": "806.3",
+       "rules": [
+        "general.bc_806_3_occupancy_based_decorative_limits"
+       ],
+       "title": "Occupancy-based requirements"
+      },
+      {
+       "coverage": "flag",
+       "id": "806.4",
+       "rules": [
+        "general.bc_806_4_decorative_material_tests"
+       ],
+       "title": "Acceptance criteria and reports"
+      },
+      {
+       "coverage": "flag",
+       "id": "806.5",
+       "rules": [
+        "general.bc_806_5_pyroxylin_plastic"
+       ],
+       "title": "Pyroxylin plastic"
+      },
+      {
+       "coverage": "flag",
+       "id": "806.6",
+       "rules": [
+        "general.bc_806_6_interior_trim"
+       ],
+       "title": "Interior trim"
+      },
+      {
+       "coverage": "flag",
+       "id": "806.6.1",
+       "rules": [
+        "general.bc_806_6_1_foam_plastic_trim"
+       ],
+       "title": "Foam plastic"
+      },
+      {
+       "coverage": "flag",
+       "id": "806.7",
+       "rules": [
+        "general.bc_806_7_floor_wall_base"
+       ],
+       "title": "Interior floor-wall base"
+      },
+      {
+       "coverage": "flag",
+       "id": "806.8",
+       "rules": [
+        "general.bc_806_8_combustible_lockers"
+       ],
+       "title": "Combustible lockers"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "806",
+       "rules": [],
+       "title": "DECORATIVE MATERIALS AND TRIM"
+      }
+     ],
      "title": "Decorative Materials and Trim",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 246,

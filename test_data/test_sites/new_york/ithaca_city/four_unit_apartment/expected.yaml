@@ -771,6 +771,79 @@ results:
   general.bc_714_5_2_floor_membrane_penetrations: needs_review
   general.bc_714_5_3_floor_dissimilar_materials: needs_review
   general.bc_714_5_4_smoke_barrier_penetrations: needs_review
+  # Chapter 8 (2026-11-29, docs/decisions/2026-11-29_ny_building_chapter_8.md, 67 flags): interior finishes. No wall,
+  # ceiling or floor finish, trim, locker or furnishing is in the model, so every flag shown is a person's check: the
+  # building is stated Group R-2 with no sprinkler system, so of Table 803.13 only the Group R-2 row's nonsprinklered
+  # columns show (p.264 line 23: B, B, C), and of 804.4.2 the Class II line (Group R-2 is named there, p.265 line 48);
+  # every other row, the sprinklered columns, Group U's row, the Class I line (Groups I-1 to I-3) and 806.5's
+  # pyroxylin (Group A) don't apply
+  general.bc_802_7_foam_plastics: needs_review
+  general.bc_803_1_finish_classification: needs_review
+  general.bc_803_1_1_nfpa_286: needs_review
+  general.bc_803_1_1_1_nfpa_286_criteria: needs_review
+  general.bc_803_1_2_astm_e84_classes: needs_review
+  general.bc_803_3_heavy_timber_in_exits: needs_review
+  general.bc_803_4_foam_plastic_finish: needs_review
+  general.bc_803_5_textile_wall_coverings: needs_review
+  general.bc_803_5_1_room_corner_test: needs_review
+  general.bc_803_5_1_1_nfpa_265_criteria: needs_review
+  general.bc_803_5_2_textile_class_a_sprinklered: needs_review
+  general.bc_803_6_textile_ceiling_coverings: needs_review
+  general.bc_803_7_expanded_vinyl_wall_coverings: needs_review
+  general.bc_803_8_expanded_vinyl_ceiling_coverings: needs_review
+  general.bc_803_9_hdpe_and_polypropylene: needs_review
+  general.bc_803_10_site_fabricated_stretch_systems: needs_review
+  general.bc_803_11_laminated_products: needs_review
+  general.bc_803_12_site_applied_facings_and_veneers: needs_review
+  general.bc_803_13_finish_by_occupancy: needs_review
+  general.bc_table_803_13__a1_a2_sprinklered: not_applicable
+  general.bc_table_803_13__a1_a2_nonsprinklered: not_applicable
+  general.bc_table_803_13__a3_a4_a5_sprinklered: not_applicable
+  general.bc_table_803_13__a3_a4_a5_nonsprinklered: not_applicable
+  general.bc_table_803_13__b_e_m_r1_sprinklered: not_applicable
+  general.bc_table_803_13__b_e_m_r1_nonsprinklered: not_applicable
+  general.bc_table_803_13__r4_sprinklered: not_applicable
+  general.bc_table_803_13__r4_nonsprinklered: not_applicable
+  general.bc_table_803_13__f_sprinklered: not_applicable
+  general.bc_table_803_13__f_nonsprinklered: not_applicable
+  general.bc_table_803_13__h_sprinklered: not_applicable
+  general.bc_table_803_13__h_nonsprinklered: not_applicable
+  general.bc_table_803_13__i1_sprinklered: not_applicable
+  general.bc_table_803_13__i1_nonsprinklered: not_applicable
+  general.bc_table_803_13__i2_sprinklered: not_applicable
+  general.bc_table_803_13__i2_nonsprinklered: not_applicable
+  general.bc_table_803_13__i3_sprinklered: not_applicable
+  general.bc_table_803_13__i3_nonsprinklered: not_applicable
+  general.bc_table_803_13__i4_sprinklered: not_applicable
+  general.bc_table_803_13__i4_nonsprinklered: not_applicable
+  general.bc_table_803_13__r2_sprinklered: not_applicable
+  general.bc_table_803_13__r2_nonsprinklered: needs_review
+  general.bc_table_803_13__r3_sprinklered: not_applicable
+  general.bc_table_803_13__r3_nonsprinklered: not_applicable
+  general.bc_table_803_13__s_sprinklered: not_applicable
+  general.bc_table_803_13__s_nonsprinklered: not_applicable
+  general.bc_table_803_13__u_no_restrictions: not_applicable
+  general.bc_803_14_stability: needs_review
+  general.bc_803_15_1_direct_attachment: needs_review
+  general.bc_803_15_1_1_furred_construction: needs_review
+  general.bc_803_15_2_set_out_construction: needs_review
+  general.bc_803_15_2_1_hangers_and_assembly_members: needs_review
+  general.bc_803_15_3_heavy_timber_fireblocking: needs_review
+  general.bc_803_15_4_thin_finish_materials: needs_review
+  general.bc_804_2_floor_classification: needs_review
+  general.bc_804_3_floor_testing_and_identification: needs_review
+  general.bc_804_4_1_pill_test: needs_review
+  general.bc_804_4_2_class_i_floors: not_applicable
+  general.bc_804_4_2_class_ii_floors: needs_review
+  general.bc_806_1_furnishings_and_decorations: needs_review
+  general.bc_806_2_combustible_decorative_materials: needs_review
+  general.bc_806_3_occupancy_based_decorative_limits: needs_review
+  general.bc_806_4_decorative_material_tests: needs_review
+  general.bc_806_5_pyroxylin_plastic: not_applicable
+  general.bc_806_6_interior_trim: needs_review
+  general.bc_806_6_1_foam_plastic_trim: needs_review
+  general.bc_806_7_floor_wall_base: needs_review
+  general.bc_806_8_combustible_lockers: needs_review
   # Chapter 9 part a (2026-11-27, docs/decisions/2026-11-27_ny_building_chapter_9.md): 903.2.8 (p.271 lines 35-36)
   # requires a sprinkler system "throughout all buildings with a Group R fire area"; the building is Group R-2 with
   # none, so it fails, whatever its size. Groups H and I and H-5's design are not this building's; 903.3.1.2's and
