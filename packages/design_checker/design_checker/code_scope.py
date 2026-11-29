@@ -493,10 +493,12 @@ CARE_USES = ("day_care",)
 # the groups whose occupants receive care (308.2 Group I-1 custodial care, 308.3 Group I-2 medical care, 310.5 Group
 # R-4 custodial care): stated, the building shows care whatever the care facility fact says (review round 3)
 CARE_GROUPS = ("I-1", "I-2", "R-4")
-# the place's building uses of day care (Ithaca's uses.yaml: a nursery school or child day care center, an adult day
-# care home or facility; 308.5 names child and adult day care): stated, the building shows care whatever the care
-# facility fact says (egress._law_values, review round 4)
-CARE_LOT_USES = ("nursery_school_or_child_day_care", "adult_day_care_home", "adult_day_care_facility")
+# the place's building uses of care (Ithaca's uses.yaml: a nursery school or child day care center, an adult day care
+# home or facility, 308.5's child and adult day care; a nursing home and a hospital, whose occupants receive care as
+# a stated Group I-2's do): stated, the building shows care whatever the care facility fact says (egress._law_values,
+# review round 4 and its check)
+CARE_LOT_USES = ("nursery_school_or_child_day_care", "adult_day_care_home", "adult_day_care_facility", "nursing_home",
+                 "hospital_or_sanitarium")
 
 
 def room_uses(interior) -> set:

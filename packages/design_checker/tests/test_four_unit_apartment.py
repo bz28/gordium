@@ -1134,7 +1134,7 @@ def test_stated_facts_set_aside_the_day_care_and_fire_command_center_flags(no_ma
     assert moved({"care_facility": False}) == {k: ("needs_review", "not_applicable") for k in care}
     assert {k: v for k, v in moved({"care_facility": True}).items() if k in care} == {}
     assert {k: v for k, v in moved({"care_facility": False}, ["I-4"]).items() if k in care} == {}
-    # review round 4: a building use of day care (Gordium: Use) outranks a stated No
+    # review round 4: a building use of care (Gordium: Use: day care, a nursing home, a hospital) outranks a stated No
     for use in code_scope.CARE_LOT_USES:
         interior = build.interior_of()
         interior["building"] = {**interior["building"], **NO_MALL, "care_facility": False, "occupancy_groups": ["E"]}
