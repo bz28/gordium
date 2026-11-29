@@ -358,7 +358,9 @@ public sealed class ResultViewsTests
                 }
                 Assert.Equal(asking.Order(StringComparer.Ordinal), card.Rows.Select(r => r.Id).Order(StringComparer.Ordinal));
             }
-            Assert.Equal(g.Cards.Select(c => c.Rows.Count).OrderDescending(), g.Cards.Select(c => c.Rows.Count));
+            // most results first; the code's words to check in the code's order (Confirm_cards_are_a_checklist_by_section)
+            if (g.Kind != FixKind.Confirm)
+                Assert.Equal(g.Cards.Select(c => c.Rows.Count).OrderDescending(), g.Cards.Select(c => c.Rows.Count));
         }
         // the groups by status alone, each exactly the answer's rows of that status
         foreach (var (kind, statuses) in new (FixKind, string[])[] { (FixKind.Fails, ["does_not_comply"]), (FixKind.NotChecked, ["not_checked"]),
