@@ -148,7 +148,7 @@ def test_a_guarded_row_names_its_cause_for_the_pane():
         [a] = _asks(i)
         assert a["kind"] == ui_data.MEASURE and not a.get("field"), i["id"]
     out, rows, _ = _run({"existing_building_work": False})
-    assert existing_work.ROW_KEY not in rows[0] and rows[0]["outcome"] == "pass"
+    assert rows[0]["outcome"] == "pass"
     assert not [i for i in out if i.get("causes")]
 
 
@@ -193,6 +193,12 @@ def test_a_word_gordium_cant_read_is_said_and_never_decides_the_book():
     out = existing_work.apply(LAW, [_item(TIGHT, present.COMPLIES)], [], {}, {"existing_building_work": "yes"}, own)
     assert out[0]["id"] == existing_work.QUESTION_ID and out[0]["reason"].startswith("Can't be read: Gordium: Project work")
     assert _status(out, TIGHT) == [present.REVIEW]
+    # review round 3: the rows and their asks never tell the architect who typed a word that it isn't stated
+    tight = next(i for i in out if i.get("rule") == TIGHT)
+    assert "isn't stated" not in tight["reason"] and "can't be read" in tight["reason"]
+    assert all("Not stated" not in c["words"] and "can't be read" in c["words"] for i in out for c in i["causes"])
+    out = existing_work.apply(LAW, [_item(TIGHT, present.COMPLIES)], [], {}, {}, own)
+    assert all("Not stated" in c["words"] for i in out for c in i["causes"])
     house = {"use": "one_family_detached", "dwelling_units": 1, "stories_above_grade_plane": 2}
     for bad in ({"existing_building_work": "yes"}, {"existing_building_method": "work area"}):
         assert code_scope.decide(house, bad)["code"] == code_scope.decide(house, {})["code"] is not None

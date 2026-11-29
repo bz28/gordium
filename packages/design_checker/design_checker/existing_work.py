@@ -63,19 +63,21 @@ LEVEL = ("for work on an existing building a repair keeps the level of protectio
          "(Existing Building Code 401.2, 404.1) and an alteration the building's existing safety (701.2, 704.1), "
          "which the model can't show")
 EXISTING_PASS = "The Building Code's limit is met, but {why}: a person checks"
-UNSTATED_PASS = ("The Building Code's limit is met, but whether this is a new building isn't stated (Gordium: Project "
-                 "work): {why}. Stated a new building, this pass stands")
+UNSTATED_PASS = ("The Building Code's limit is met, but whether this is a new building {said}: {why}. Stated a new "
+                 "building, this pass stands")
+# whether the work is stated, as a turned row and its ask say it: not stated, or stated in a word Gordium can't read
+# (or two ways at once), never "not stated" to an architect who typed something (review round 3)
+SAID = {False: "isn't stated (Gordium: Project work)",
+        True: "can't be read (Gordium: Project work: see the question line)"}
 PERFORMANCE_WHY = ("The Building Code's limit is met, but under the performance method (Existing Building Code Chapter "
                    "13) the building is scored, not held to these limits: a person checks")
 FAIL_WHY = ("The Building Code's limit isn't met, but for work on an existing building the existing building may keep "
             "what it has (101.4.2) or the Existing Building Code may set its own limit (its Chapters 5, 8 to 10 and "
             "12): a person checks")
-# what the guard records on a row it turns, for a reader of the rows (the items carry it as their cause, `cause`):
-# not stated, the Setup question settles it (a fact the architect states); stated existing, a person checks it
-ROW_KEY = "existing_work"
-UNSTATED_ROW, EXISTING_ROW = "unstated", "existing"
-ASK_WORDS = ("New building, or work on an existing building? Not stated (Gordium: Project work): stated a new "
-             "building, the Building Code's passes stand")
+ASK_WORDS = ("New building, or work on an existing building? {said}: stated a new building, the Building Code's "
+             "passes stand")
+ASK_SAID = {False: "Not stated (Gordium: Project work)",
+            True: "Gordium: Project work can't be read (see the question line)"}
 BY_HAND_WORDS = ("Check this against the Existing Building Code by hand: it governs work on an existing building, and "
                  "Gordium doesn't check its limits yet")
 # a pass's line ends in the Building Code's verdict (each_part._line): turned, that word goes (the lead says the limit
@@ -119,12 +121,13 @@ def facts(given: dict) -> tuple[bool | None, str | None]:
     return (existing if isinstance(existing, bool) else None), (method if method in METHODS else None)
 
 
-def cause(existing: bool | None, elements=()) -> dict:
+def cause(existing: bool | None, elements=(), unread: bool = False) -> dict:
     """The one cause of a row the guard turns (panel_data's shape, which ui_data makes the row's ask): not stated,
     the Setup question, a fact the architect states (a question on Project Information, never a person's check);
     stated work on an existing building, a person's check by hand against the Existing Building Code."""
     if existing is None:
-        return {"kind": "mark", "key": f"fact:{EXISTING}", "words": ASK_WORDS, "elements": [],
+        return {"kind": "mark", "key": f"fact:{EXISTING}", "words": ASK_WORDS.format(said=ASK_SAID[unread]),
+                "elements": [],
                 "measure": EXISTING, "field": f"building.{EXISTING}"}
     return {"kind": "measure_by_hand", "key": f"by_hand:{EXISTING}", "words": BY_HAND_WORDS, "elements": list(elements)}
 
@@ -143,7 +146,7 @@ def _how_far(words, passed: bool):
     return words if words.endswith("see why") else words + "; see why"
 
 
-def _review(i: dict, why: str, existing: bool | None) -> dict:
+def _review(i: dict, why: str, existing: bool | None, unread: bool = False) -> dict:
     """An item turned to needs review: its reason first, the Building Code's own words kept after it (less the word
     "complies"), its one cause the guard's and its how far off said for a row in review."""
     reason = _turned(i.get("reason"), why)
@@ -152,7 +155,7 @@ def _review(i: dict, why: str, existing: bool | None) -> dict:
     part = i.get("part") if isinstance(i.get("part"), dict) else {}
     own = [part["id"]] if isinstance(part.get("id"), str) else []
     out = {**i, "status": present.REVIEW, "mark": present.MARK[present.REVIEW], "reason": reason, "detail": detail,
-           "causes": [cause(existing, own)]}
+           "causes": [cause(existing, own, unread)]}
     out.pop("open", None)                # the measuring's why-in-review: not this row's (it passed or failed)
     if "how_far" in out:
         out["how_far"] = _how_far(out["how_far"], i.get("status") == present.COMPLIES)
@@ -168,6 +171,8 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
         return items
     given, bad = stated(building, values)
     existing, method = facts(given)
+    # the work given but not read (a word Gordium can't read, or stated two ways): said so, never "not stated"
+    unread = existing is None and any(isinstance(d, dict) and EXISTING in d for d in (building, values))
     if existing is False:
         return items
     stricter = tightened()
@@ -178,7 +183,9 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
             return PERFORMANCE_WHY
         why = (TIGHTENED.format(sections=", ".join(stricter[rule_id]) or "its Chapters 5, 8 to 10 and 12")
                if rule_id in stricter else LEVEL)
-        return (UNSTATED_PASS if existing is None else EXISTING_PASS).format(why=why)
+        if existing is None:
+            return UNSTATED_PASS.format(why=why, said=SAID[unread])
+        return EXISTING_PASS.format(why=why)
 
     def why(rule_id: str | None, outcome: str) -> str | None:
         if not rule_id or (names.get(rule_id) or {}).get("kind") != "rule":
@@ -193,12 +200,11 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
     for i in items:
         outcome = {present.COMPLIES: "pass", present.FAILS: "fail"}.get(i.get("status"))
         w = why(i.get("rule"), outcome) if outcome else None
-        out.append(_review(i, w, existing) if w else i)
+        out.append(_review(i, w, existing, unread) if w else i)
     for r in rows:
         w = why(r.get("rule"), r.get("outcome"))
         if w:
             r["outcome"] = "needs_review"
-            r[ROW_KEY] = EXISTING_ROW if existing else UNSTATED_ROW
             r["reason"] = _turned(r.get("reason"), w)
             r["line"] = _turned(r.get("line"), w)
     for key, outcome in list(results.items()):
@@ -207,11 +213,12 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
     if existing is None:
         changed = sorted({i["rule"] for i, before in zip(out, items) if i is not before and i.get("rule")})
         out.insert(0, own_item(QUESTION_ID, QUESTION_NAME, present.REVIEW, QUESTION_WHY.format(
-            said=CANT_READ.format(bad="; ".join(bad)) if bad else NOT_STATED,
+            said=(CANT_READ.format(bad="; ".join(bad)) if unread
+                  else NOT_STATED + (f" ({'; '.join(bad)})" if bad else "")),
             rows=(f"the passes of {len(changed)} rule{'s' if len(changed) != 1 else ''} turned to needs review ("
                   + ", ".join(names[c].get("title") or c for c in changed) + ")") if changed
             else "no row passed in this check")))
-        out[0]["causes"] = [cause(None)]
+        out[0]["causes"] = [cause(None, (), unread)]
     else:
         out.insert(0, own_item(GOVERNS_ID, GOVERNS_NAME, present.REVIEW,
                                GOVERNS_WHY.format(method=METHOD_WORDS[method] if method or not bad
