@@ -61,6 +61,16 @@ public sealed record InteriorRecords
     /// layer didn't read them: then no room's boundary ratings are sent (its rating is not stated).</summary>
     public IReadOnlyDictionary<string, WallRating>? WallRatings { get; init; }
 
+    /// <summary>Every Shaft Opening (an <c>Opening</c> with no host: it cuts floors, roofs and ceilings through its
+    /// height), by its box; null when they couldn't be listed. An enclosure under one is never shown capped, whatever
+    /// the floor's faces show (PR E: refused explicitly, never left to geometry).</summary>
+    public IReadOnlyList<RevitBox>? ShaftOpenings { get; init; }
+
+    /// <summary>Whether the model has design options at all (<c>DesignOption</c> elements), or null when it couldn't be
+    /// told: in a model with design options no enclosure is shown complete (an opening or a wall in another option is
+    /// read only as the primary option's geometry shows it; PR E: refused explicitly).</summary>
+    public bool? HasDesignOptions { get; init; }
+
     /// <summary>Each level's gross building area (<see cref="GrossArea"/>), by the level's <c>UniqueId</c>, for the story's
     /// outlines (section 10). Null when the Revit layer didn't read them: then no outline is sent.</summary>
     public IReadOnlyDictionary<string, GrossArea>? GrossAreas { get; init; }
@@ -123,7 +133,11 @@ public sealed record WallFootprint(string UniqueId, string? Mark, bool RoomBound
 /// its rating isn't the enclosure's (review round 2 of PR D).</param>
 /// <param name="Bottom">The wall's base (its box's lowest point, <c>get_BoundingBox(null).Min.Z</c>, internal), or null:
 /// a wall raised off the room's floor leaves the enclosure open below it (the second skeptics' check of PR D).</param>
-public sealed record WallRating(string? FireRating, bool Curtain, double? Top = null, double? Bottom = null);
+/// <param name="Cut">Something is cut through or set into the wall other than a door or a window: a Revit
+/// <c>Opening</c>, any other insert (a louver or grille family, an embedded curtain wall or storefront), a void
+/// instance or a solid cut (Cut Geometry), so it may leave a gap in the enclosure (PR E; the final skeptics' check); a
+/// door or window in it is its own, read as an opening, never a gap.</param>
+public sealed record WallRating(string? FireRating, bool Curtain, double? Top = null, double? Bottom = null, bool Cut = false);
 
 /// <summary>A level (<c>Level</c>): its <c>UniqueId</c>, <c>Name</c> and <c>ProjectElevation</c> (internal).</summary>
 public sealed record LevelRecord(string UniqueId, string Name, double Elevation);
@@ -197,6 +211,14 @@ public sealed record RoomRecord
     /// <summary><c>Room.BaseOffset</c>.</summary>
     public double? BaseOffset { get; init; }
 
+    /// <summary>The room's phase (<c>ROOM_PHASE_ID</c>'s element, by <c>UniqueId</c>), or null: a room above counts as
+    /// the floor over an enclosure only in the enclosure's own phase (PR E).</summary>
+    public string? Phase { get; init; }
+
+    /// <summary>The design option the room is in (<c>Room.DesignOption</c>, by <c>UniqueId</c>), or null for the main
+    /// model: a room above counts only in the main model or the enclosure's own option (PR E).</summary>
+    public string? Option { get; init; }
+
     /// <summary><c>Room.UnboundedHeight</c> (internal), or null: a room drawn taller than its story (a stair drawn as one
     /// room up the building) has its walls read on its own level only, so its boundary ratings aren't sent (the building
     /// facts' marks, PR D, review round 1).</summary>
@@ -241,6 +263,10 @@ public sealed record NearbyElement(string UniqueId, string BuiltInCategory, stri
                                    IReadOnlyList<SurfaceRecord>? Faces = null, bool GeometryFailed = false,
                                    RevitBox? Box = null, string? PhaseDemolished = null, string? DesignOption = null)
 {
+    /// <summary>The element is divided into parts (<c>PartUtils.HasAssociatedParts</c>): a part excluded leaves a hole
+    /// its own faces don't show, so a floor so divided never proves the floor above an enclosure (PR E).</summary>
+    public bool HasParts { get; init; }
+
     /// <summary>Over a room (<see cref="RoomRecord.Over"/>): the faces of what of the element lies in the room's band, from
     /// just above its floor to 80 in up (each of its solids intersected with that slab over the room's box,
     /// <c>BooleanOperationsUtils.ExecuteBooleanOperation</c>, Intersect; empty when none of it does). Null when not

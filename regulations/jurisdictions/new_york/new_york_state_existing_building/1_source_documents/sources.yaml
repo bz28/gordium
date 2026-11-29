@@ -58,13 +58,45 @@ documents:
       # heads "SCOPE AND ADMINISTRATION" (p.17) and "PROVISIONS FOR ALL COMPLIANCE METHODS" (p.31) show on two pages
       # read and are known as page furniture (icc_sections.split: a running head is the second line of two pages or
       # more); nothing on them is brought in.
-      pages: 16-18, 26-32, 50-52
-      sections: ['101.2', '101.3', '101.4', '301', '302.1', '302.2', '302.3', '302.5', '601', '602', '603', '604', '605', '606', '607']
+      # Part c1 (2026-11-29): the work area method's egress for Level 1 and Level 2 alterations: Chapter 7's Section 701
+      # (scope, "not less safe", flood areas), 703 (fire protection kept) and 704 (means of egress kept, casework, school
+      # locks), pp.52-53 with SECTION 705 after (p.54 read for its running head "ALTERATIONS-LEVEL 1" only); Chapter 8's
+      # Section 801 (scope, Level 1 included, system installations, new construction), 802.1 (scope), 802.2 (vertical
+      # openings, stairway enclosure among them), 802.4 with 802.4.1 (interior finish in exits and corridors), 802.5
+      # (guards at floor edges in every work area) and Section 804 (means of egress, with Tables 804.5.1.1(1) and (2)),
+      # pp.56-65 with SECTION 805 after (the plan's Level 2 egress, docs/decisions/2026-11-29_ny_existing_building_code.md).
+      # 702, 802.3, 802.6 and 803 are read (their pages hold pieces brought in) but not brought in: 702.5 and 702.6 are
+      # part f's; 702's other parts are finishes, trim, windows' fall prevention and 702.7's materials and methods, 802.3 Group I-2's smoke
+      # compartments, 802.6 fire-resistance ratings after sprinklers are added, 803 sprinklers and alarms (fire
+      # protection, not the means of egress).
+      pages: 16-18, 26-32, 50-54, 56-65
+      sections: ['101.2', '101.3', '101.4', '301', '302.1', '302.2', '302.3', '302.5', '601', '602', '603', '604', '605', '606', '607', '701', '703', '704', '801', '802.1', '802.2', '802.4', '802.5', '804', 'Table 804.5.1.1(1)', 'Table 804.5.1.1(2)']
       tables:      # each table's lines on the pages read, checked on the page image (the text doesn't say where a table
                    # ends); named here though not brought in (p.32 is read for its running head only)
         Table 304.3.1: p.32 lines 3-9
         Table 304.3.2: p.32 lines 25-44
+        Table 804.5.1.1(1): p.61 lines 3-65     # part c1: the whole page under its running head, notes a to d its end
+        Table 804.5.1.1(2): p.62 lines 3-67     # notes a to d its end, 804.5.1.2 after (checked on the page image)
+      misread:     # where the text runs a table's raised footnote letter into the number before it ("903.3c" for
+                   # 903.3 with note c): put right by line, as every check reads it (book_text.as_printed), each
+                   # checked by position (character sizes) and on the page image
+        p.61 line 55:
+        - {ocr: '903.3c', printed: '903.3[fnc]', why: 'Table 804.5.1.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.62 line 56:
+        - {ocr: '903.3c', printed: '903.3[fnc]', why: 'Table 804.5.1.1(2) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
       italic_not_defined:    # by piece: italic words Section 202 doesn't define, each with why (any other is a problem)
+        Table 804.5.1.1(1): &table_italics
+          code: 'The table prints "Building Code of New York State" in italics, broken across a cell''s lines ("Building /
+            Code of New York State", "Building Code of New / York State", pp.61-62, checked on the page images), so each
+            italic run is a part of the term BUILDING CODE OF NEW YORK STATE (Section 202, brought in).'
+          new york state: 'The same term''s italic run after a cell''s line break ("Building Code of New / York State"):
+            part of BUILDING CODE OF NEW YORK STATE (Section 202, brought in).'
+          of new york state: 'The same term''s italic run after a cell''s line break ("Building Code / of New York State"):
+            part of BUILDING CODE OF NEW YORK STATE (Section 202, brought in).'
+        Table 804.5.1.1(2): *table_italics
+        '804.7.1':
+          guidelines on fire ratings of archaic materials and assemblies: 'A document''s title, printed in italics as titles
+            are (p.64, 804.7.1 exception 2): Resource A of this code (101.2.1 adopts it), no defined term.'
         '603.1':
           ork area: 'The book prints "work area" with its "w" in roman and "ork area" in italics (p.50, 603.1, checked on the
             page image), so the italic run is the term less its first letter; the term is WORK AREA (Section 202, brought

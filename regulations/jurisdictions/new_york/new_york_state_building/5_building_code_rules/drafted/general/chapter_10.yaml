@@ -26460,8 +26460,8 @@ rules:
     - part: p1
       outcome: pass
     expect: pass
-    note: 'Walls rated 2 hours, every wall around it read: no enclosure asks more (a later step: whether the walls read
-      are every wall isn''t checked yet, so no model passes today).'
+    note: 'Walls rated 2 hours, every wall round it on its story: no enclosure asks more (the walls complete is
+      never measured yet, so no model passes today).'
   - given:
       occupancy_group: B
       building_has_atrium: false
@@ -26476,8 +26476,8 @@ rules:
     - part: p1
       outcome: needs_review
     expect: needs_review
-    note: 'Walls rated 2 hours, but whether they are every wall around it, on every story, isn''t checked yet: a person
-      checks.'
+    note: 'Walls rated 2 hours, but they aren''t shown to be every wall round it on its story (a top story, a room
+      taller than its story, a gap, a room separation line, a wall stopping short): a person checks.'
   - given:
       occupancy_group: B
       building_has_atrium: false
@@ -26628,12 +26628,12 @@ rules:
     note: 'No space in the model: no exit enclosure to read (the flag beside it still shows).'
   notes: '1023.2 and 1024.3 read on each exit space (an interior exit stairway''s or ramp''s enclosure, an exit
     passageway) from the Fire Ratings of the walls bounding it, as typed on their wall types in Revit (the least, only
-    where every piece of the boundary reads). It never passes yet: whether the walls Revit gives are every wall around
-    the enclosure, on every story, isn''t proved (whether the wall list is complete is never measured yet; a later step,
-    checked in Revit on real models), so it fails or needs review only. The horizontal assemblies, the construction
+    where every piece of the boundary reads). It never passes yet: whether the walls given are every wall round the
+    room on its story isn''t measured (PR E''s proof, worked out in Revit, is kept as the add-in''s evidence only:
+    five rounds of review each found shapes it missed), so it fails or needs review only. The horizontal assemblies, the construction
     (707, 711) and the stories connected stay a person''s check on the two sections'' own flags. 510.2''s exception
     (BCNYS p.151) never allows under 1 hour: 2 hours through the horizontal assembly, 1 hour above it with 1-hour
-    opening protectives. Hand-drafted in a Claude Code session (2026-11-29, the building facts'' marks, PR D).'
+    opening protectives. Hand-drafted in a Claude Code session (2026-11-29, the building facts'' marks, PRs D and E).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1023_3_termination
