@@ -56,7 +56,7 @@ SUFFIX = PUBLISHED_SUFFIX
 SOURCES = "1_source_documents/sources.yaml"
 PUBLISH = "python -m rule_format publish"
 LOCK = REPO / "regulations/jurisdictions/.publishing.lock"     # one publish at a time (pytest-xdist workers)
-LOCK_STALE_S = 600
+LOCK_STALE_S = 3600
 
 
 class PublishError(Exception):
@@ -270,25 +270,47 @@ def result_of(certificate: dict) -> dict:
 # Runs in a fresh interpreter: the audit hook is set before anything of the repo is imported, so every file the
 # import and the compile open is seen. Stdout is the certificate alone (anything the compile prints goes to stderr).
 _CHILD = """
-import sys, time
-begun = time.time_ns()          # before any file of the repo is read, its own code included (review round 6)
-on, seen = [True], []
+import hashlib, os, sys
+repo = os.path.normcase(os.path.abspath(sys.argv[2])) + os.sep
+on, seen, busy = [True], [], []
+read, code = {}, {}             # what the compile was worked out from, by its bytes as read: review round 6 of PR 4
 def _hook(event, args):
-    if on and event in ("open", "os.scandir", "os.listdir"):
-        walk = sys.modules.get("rule_format.rulebook")       # the repo walk's own listings: its names_asked instead
-        if not (event != "open" and walk is not None and getattr(walk, "WALKING", [False])[0]):
-            seen.append((event, args[0] if args else None))
+    if not on or busy:
+        return
+    if event == "compile" and isinstance(args[1], str) and isinstance(args[0], bytes):
+        code[os.path.normcase(os.path.abspath(args[1]))] = hashlib.sha256(args[0]).hexdigest()   # the source run
+    if event not in ("open", "os.scandir", "os.listdir"):
+        return
+    walk = sys.modules.get("rule_format.rulebook")       # the repo walk's own listings: its names_asked instead
+    if event != "open" and walk is not None and getattr(walk, "WALKING", [False])[0]:
+        return
+    seen.append((event, args[0] if args else None))
+    path = args[0]
+    if event == "open" and isinstance(path, (str, bytes)) and isinstance(args[1], str) and "r" in args[1]:
+        full = os.path.normcase(os.path.abspath(os.fsdecode(path)))
+        if full.startswith(repo):
+            busy.append(1)
+            try:
+                with open(full, "rb") as f:
+                    read.setdefault(full, set()).add(hashlib.sha256(f.read()).hexdigest())
+            except OSError:
+                read.setdefault(full, set()).add(None)
+            finally:
+                busy.pop()
 sys.addaudithook(_hook)
 out, sys.stdout = sys.stdout.buffer, sys.stderr
 from rule_format import published
-out.write(published._child(sys.argv[1], sys.argv[2], seen, on, begun))
+out.write(published._child(sys.argv[1], sys.argv[2], seen, on, read, code))
 out.flush()
 """
 
 
-def _child(folder: str, repo: str, seen: list, on: list, begun: int | None = None) -> bytes:
+def _child(folder: str, repo: str, seen: list, on: list, read: dict | None = None, code: dict | None = None) -> bytes:
     """In the fresh process: compile each of the folder's rulebooks, then build their certificates from what was
-    opened, listed and imported (by all of them: one compile process per folder): {rulebook: certificate}."""
+    opened, listed and imported (by all of them: one compile process per folder): {rulebook: certificate}. `read`
+    (each repo file opened: the sha256 of its bytes when opened) and `code` (each module: the sha256 of the source it
+    was compiled from) are what the certificate records, never the files as they are once the compile is done: a file
+    saved meanwhile is then a changed input, and the certificate is stale (review rounds 5 and 6 of PR 4)."""
     if Path(repo).resolve() != REPO:
         raise PublishError(f"the fresh process imported the code of {REPO}, not of {repo}")
     folder = Path(folder).resolve()
@@ -297,11 +319,6 @@ def _child(folder: str, repo: str, seen: list, on: list, begun: int | None = Non
         raise PublishError(f"no rulebook in {folder}")
     from . import rulebook
     results, asked = {}, {}
-    begun = time.time_ns() if begun is None else begun
-    # and the bytes of what is known before compiling (the rulebooks, the law folder's and the shared files, the code
-    # imported so far), compared after: an edit that keeps a file's time (a copy that keeps times) changes no time
-    # (review round 6 of PR 4)
-    before = {p: _sha(p) for p in [*books, *(REPO / r for r in _folder_inputs(folder, REPO)), *_repo_modules()]}
     for book in books:
         rulebook.names_asked = {}
         results[book] = compiled(folder, book)
@@ -310,45 +327,31 @@ def _child(folder: str, repo: str, seen: list, on: list, begun: int | None = Non
     opened = list(seen)
     modules = sorted({Path(f).resolve() for m in list(sys.modules.values())
                       if isinstance(f := getattr(m, "__file__", None), str)})
-    shared = _shared(folder, opened, modules)
-    certificates = {_rel(b, REPO): _certificate(shared, b, r, asked[b]) for b, r in results.items()}
-    for p, sha in before.items():
-        if _sha(p) != sha:
-            raise PublishError(f"{_rel(p, REPO)} changed while {_shown(folder)} was compiled: publish again")
-    # the fingerprints are taken after the compile: a file saved meanwhile would be frozen as checked though the
-    # compile read its older bytes (review round 5 of PR 4). Anything it was worked out from that changed since the
-    # compile began refuses the publish (try again once the edit is saved)
-    changed = _changed_since(begun - CLOCK_MARGIN_NS, [*books, *(REPO / p for p in shared["inputs"]), *(REPO / p for p in shared["validator"]),
-                                     *(REPO / d for d in shared["listed"])])
-    if changed:
-        raise PublishError(f"{_rel(changed, REPO)} changed while {_shown(folder)} was compiled: publish again")
+    when_read = _as_read(read or {}, code or {})
+    shared = _shared(folder, opened, modules, when_read)
+    certificates = {_rel(b, REPO): _certificate(shared, b, r, asked[b], when_read) for b, r in results.items()}
     return json.dumps(certificates, sort_keys=True).encode("utf-8")
 
 
-# A file's time comes from a coarser clock than time.time_ns() (about 16 ms on Windows): a write just after the compile
-# began may be stamped a little before it
-CLOCK_MARGIN_NS = 50_000_000             # no wider: files written just before a publish (a checkout) must not refuse it
+def _as_read(read: dict, code: dict) -> dict:
+    """{a file's normcased absolute path: the sha256 of its bytes as the compile read them}; a file read twice with
+    different bytes (saved in between) refuses the publish, as its answer came from neither copy alone."""
+    out = {}
+    for path, shas in read.items():
+        if len(shas) > 1:
+            raise PublishError(f"{_shown(path)} changed while it was being compiled: publish again")
+        out[path] = next(iter(shas))
+    for path, sha in code.items():
+        if out.get(path, sha) != sha:
+            raise PublishError(f"{_shown(path)} changed while it was being compiled: publish again")
+        out[path] = sha
+    return out
 
 
-def _repo_modules() -> list[Path]:
-    """The source files of the repo's modules imported so far (this process's validator, as far as it is known)."""
-    packages = REPO / "packages"
-    return sorted({p for m in list(sys.modules.values()) if isinstance(f := getattr(m, "__file__", None), str)
-                   and (p := Path(f).resolve()).is_relative_to(packages)})
-
-
-def _changed_since(begun_ns: int, paths) -> Path | None:
-    """The first of these files or folders modified from `begun_ns` until now (a folder's time changes when a name is
-    added to it or taken from it), or None. A time later than now (a clock that was ahead) is no edit made meanwhile,
-    and would refuse every publish until then."""
-    until = time.time_ns() + CLOCK_MARGIN_NS
-    for p in paths:
-        try:
-            if begun_ns <= Path(p).stat().st_mtime_ns <= until:
-                return Path(p)
-        except FileNotFoundError:
-            continue
-    return None
+def _hashed(p: Path, when_read: dict) -> str | None:
+    """A file's sha256 as the compile read it, or (a file it didn't read: the law folder's others) as it is now."""
+    key = os.path.normcase(os.path.abspath(str(p)))
+    return when_read[key] if key in when_read else _sha(p)
 
 
 def _python_roots() -> list[Path]:
@@ -366,7 +369,7 @@ def _python_roots() -> list[Path]:
     return roots
 
 
-def _shared(folder: Path, seen: list, modules: list[Path]) -> dict:
+def _shared(folder: Path, seen: list, modules: list[Path], when_read: dict | None = None) -> dict:
     """What every certificate of one compile process has the same: its inputs, listings, validator, outside reads and
     code version (worked out once per folder: a place has a certificate per district, review round 1 of PR 4)."""
     roots, packages = _python_roots(), REPO / "packages"
@@ -396,23 +399,24 @@ def _shared(folder: Path, seen: list, modules: list[Path]) -> dict:
             inputs.add(rel.as_posix())
     inputs |= _folder_inputs(folder, REPO)
     listed |= _always_listed(folder, REPO)
-    validator = {_rel(m, REPO): _sha(m) for m in modules if m.is_relative_to(packages)}
+    when_read = when_read or {}
+    validator = {_rel(m, REPO): _hashed(m, when_read) for m in modules if m.is_relative_to(packages)}
     sources = load(folder / SOURCES).get("documents") or []
     return {
         "format": FORMAT,
         "law": _rel(folder, REPO),
         "code_version": {d.get("file"): d.get("sha256") for d in sources if isinstance(d, dict)},
-        "inputs": {p: _sha(REPO / p) for p in sorted(inputs)},
+        "inputs": {p: _hashed(REPO / p, when_read) for p in sorted(inputs)},
         "listed": {d: _listing(REPO / d) for d in sorted(listed)},
         "validator": dict(sorted(validator.items())),
         "outside_repo_reads": sorted(outside),
     }
 
 
-def _certificate(shared: dict, book: Path, result: dict, asked: dict) -> dict:
+def _certificate(shared: dict, book: Path, result: dict, asked: dict, when_read: dict | None = None) -> dict:
     return {
         **shared,
-        "book": {"path": _rel(book, REPO), "sha256": _sha(book)},
+        "book": {"path": _rel(book, REPO), "sha256": _hashed(book, when_read or {})},
         "repo_names": dict(sorted(asked.items())),     # each name the compile asked is a repo file's, and the answer
         "result": _encode({"problems": result["problems"], "kinds": result["kinds"],
                            "documents": result["documents"]}),
@@ -643,7 +647,7 @@ def _left_stale(repo: Path) -> list[str]:
 class _lock:
     """A lock file made only where there is none (open mode "x"), holding its owner's process id: one publisher at a
     time. A lock whose owner is gone (a worker the host killed mid-publish: review round 4 of PR 4) is taken at once;
-    a lock with no owner written is taken once older than LOCK_STALE_S; only its owner frees a lock."""
+    any lock older than LOCK_STALE_S is taken; only its owner frees a lock."""
     def __enter__(self):
         while True:
             try:
@@ -654,9 +658,9 @@ class _lock:
                 try:
                     owner = LOCK.read_bytes().decode("ascii", "replace").strip()
                     old = time.time() - LOCK.stat().st_mtime > LOCK_STALE_S
-                    # an owner that is running keeps its lock however long it takes (a publish took 16 minutes on a
-                    # busy laptop); one that is gone, or a lock with no owner written that is old, is taken
-                    if (owner.isdigit() and not _alive(int(owner))) or (not owner.isdigit() and old):
+                    # an owner that is gone loses its lock at once; any lock older than LOCK_STALE_S (an hour: a
+                    # publish took 16 minutes on a busy laptop) is taken whoever owns it, as process ids are reused
+                    if old or (owner.isdigit() and not _alive(int(owner))):
                         LOCK.unlink(missing_ok=True)
                 except (FileNotFoundError, PermissionError):
                     pass

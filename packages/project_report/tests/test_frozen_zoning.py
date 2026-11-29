@@ -3,6 +3,7 @@ them again per check: the frozen answer equals a live compile_zoning for every d
 certificate gives no report (so no row of that district passes), and the rows come from the very bytes checked.
 """
 
+import json
 from pathlib import Path
 
 import pytest
@@ -130,31 +131,29 @@ def test_ensure_on_current_certificates_hashes_each_file_once(monkeypatch):
     assert seen and len(seen) == len(set(seen))
 
 
-def test_a_file_saved_while_its_law_is_compiled_refuses_the_publish(monkeypatch):
-    """Review round 5 of PR 4 (P1): the fingerprints were taken after the compile, so a rulebook saved meanwhile was
-    frozen as checked though the compile had read its older bytes. Anything the certificate is of that changed since
-    the compile began refuses the publish. (The clock is moved, never a repo file touched.)"""
-    import time
-    from rule_format.rulebook import building_code_rulebook
+def test_a_certificate_records_its_files_as_the_compile_read_them(monkeypatch):
+    """Review rounds 5 and 6 of PR 4 (P1, false pass): the fingerprints were taken after the compile, so a file saved
+    meanwhile (a rulebook, measures.yaml, rulebook.py; even with its time kept) was frozen as checked though the
+    compile had read its older bytes. The fresh process hashes each repo file as it opens it, and each module's source
+    as it compiles it; the certificate keeps those, so a file saved meanwhile is a changed input (stale: refused at
+    every check), and one read twice with different bytes refuses the publish."""
+    import os
     maine = REPO / "regulations/jurisdictions/maine/maine_state"
+    book = published.books_of(maine)[0]
+    key = os.path.normcase(os.path.abspath(str(book)))
     monkeypatch.setattr(published, "compiled", lambda f, b: {"problems": [], "kinds": {}, "documents": {}})
-    with pytest.raises(published.PublishError, match="changed while"):  # "began" before every file's time
-        published._child(str(maine), str(REPO), [], [True], 0)
-    assert published._child(str(maine), str(REPO), [], [True], time.time_ns())   # nothing changed meanwhile
-    # an edit that keeps the file's time (a copy that keeps times) is caught by its bytes (review round 6)
-    real, book = published.compiled, published.books_of(maine)[0]
-    calls = []
-
-    def edited_after(f, b):
-        calls.append(b)
-        monkeypatch.setattr(published, "_sha", lambda p, real_sha=published._sha: "0" * 64 if Path(p) == Path(book)
-                            else real_sha(p))
-        return {"problems": [], "kinds": {}, "documents": {}}
-    monkeypatch.setattr(published, "compiled", edited_after)
-    with pytest.raises(published.PublishError, match="changed while"):
-        published._child(str(maine), str(REPO), [], [True], time.time_ns())
-    assert published._changed_since(0, [building_code_rulebook(maine)]) == building_code_rulebook(maine)
-
+    rulebook_py = REPO / "packages/rule_format/rule_format/rulebook.py"
+    code_key = os.path.normcase(os.path.abspath(str(rulebook_py.resolve())))
+    out = json.loads(published._child(str(maine), str(REPO), [("open", str(book))], [True],
+                                      {key: {"1" * 64}}, {code_key: "2" * 64}))
+    (cert,) = out.values()
+    assert cert["book"]["sha256"] == "1" * 64 != published._sha(book)
+    assert cert["validator"]["packages/rule_format/rule_format/rulebook.py"] == "2" * 64
+    with pytest.raises(published.PublishError, match="changed while it was being compiled"):
+        published._child(str(maine), str(REPO), [], [True], {key: {"1" * 64, "3" * 64}}, {})
+    child = published._CHILD
+    assert child.index("sys.addaudithook(_hook)") < child.index("from rule_format")
+    assert '"compile"' in child and "hashlib.sha256(f.read())" in child
 
 def test_a_certificate_held_open_for_a_moment_is_still_replaced_and_the_lock_still_freed(monkeypatch, tmp_path):
     """Review round 5 of PR 4: on Windows os.replace and unlink fail while another process reads the file (a check
@@ -203,27 +202,11 @@ def test_a_running_publisher_is_alive_whoever_started_it():
     assert not published._alive(child.pid)
 
 
-def test_the_compile_window_starts_before_any_repo_file_is_read_and_ignores_future_times(monkeypatch, tmp_path):
-    """Review round 6 of PR 4: the window began after the fresh process had imported the checking code, so an edit to
-    rulebook.py or measures.yaml saved in that moment was frozen with the old code's answer. The time is taken first
-    thing, before any import; a file's coarser clock gets a margin; a time in the future (a clock that was ahead) is no
-    edit made meanwhile and refuses nothing."""
-    import os
-    import time
-    child = published._CHILD
-    assert child.index("begun = time.time_ns()") < child.index("from rule_format")
-    f = tmp_path / "x.yaml"
-    f.write_text("a: 1\n", encoding="utf-8")
-    now = time.time_ns()
-    os.utime(f, ns=(now, now - 20_000_000))                              # stamped 20 ms before the window began
-    assert published._changed_since(now - published.CLOCK_MARGIN_NS, [f]) == f
-    os.utime(f, ns=(now, now + 3600 * 10 ** 9))                          # an hour ahead
-    assert published._changed_since(now - published.CLOCK_MARGIN_NS, [f]) is None
-
-
 def test_only_its_owner_frees_a_lock_and_a_slow_live_owner_keeps_it(monkeypatch, tmp_path):
     """Review round 6 of PR 4: a lock older than ten minutes was taken even from a publisher still running (a publish
-    took 16 minutes on a busy laptop), and its owner then deleted the newcomer's lock: two publishers at once."""
+    took 16 minutes on a busy laptop), and its owner then deleted the newcomer's lock: two publishers at once. A live
+    owner keeps its lock up to LOCK_STALE_S (an hour; after that it is taken, as process ids are reused), and only
+    its owner frees it."""
     import os
     import subprocess
     import sys
@@ -237,7 +220,7 @@ def test_only_its_owner_frees_a_lock_and_a_slow_live_owner_keeps_it(monkeypatch,
     child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
     try:
         lock.write_bytes(str(child.pid).encode("ascii"))
-        old = time.time() - published.LOCK_STALE_S - 60
+        old = time.time() - 20 * 60                                       # 20 minutes: a slow publish
         os.utime(lock, (old, old))
         monkeypatch.setattr(published.time, "sleep", lambda s: (_ for _ in ()).throw(TimeoutError("waits, as it should")))
         try:
