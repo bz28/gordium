@@ -2459,6 +2459,13 @@ def law_causes(item: dict) -> list[dict]:
         # Gordium doesn't check it (an escape opening it skipped, rules it can't use, nothing that applied, a rule
         # not written for each part, the sections it has no rules for): check it by hand
         return [{"kind": panel_data.BY_HAND, "key": f"by_hand:{reason}", "words": reason, "elements": elements}]
+    waiting = item.get("waiting_facts")
+    if isinstance(waiting, list) and waiting and all(isinstance(m, str) for m in waiting):
+        # a building flag whose applies_when waits on blank Setup facts (egress._waiting_facts): each fact is the
+        # question that settles it, asked once for every row it settles; the person's check comes once it applies
+        from design_checker import code_scope, each_part
+        return [{"kind": panel_data.MARK, "key": f"fact:{m}", "words": f"{each_part._words({}, m)}: not stated for "
+                 "the project", "elements": [], "measure": m, "field": code_scope.field_of(m)} for m in waiting]
     return [{"kind": panel_data.DECIDE, "key": f"reason:{iid}", "words": reason or "needs review", "elements": elements}]
 
 

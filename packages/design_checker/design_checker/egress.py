@@ -594,7 +594,34 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
     else:
         status, why = present.REVIEW, FLAG_WHY.format(note=" ".join(str(note).split()))
     item = _own_item(law, f"{law['short'].lower()}.{key}", law["short"], status, why)
-    return {**_decorated({**item, "rule": key}, law, rule), "reason": why}
+    waiting = _waiting_facts(rule, values, allowed) if status == present.REVIEW else []
+    return {**_decorated({**item, "rule": key}, law, rule), "reason": why,
+            **({"waiting_facts": waiting} if waiting else {})}
+
+
+def _waiting_facts(rule: dict, values: dict, allowed: dict) -> list[str]:
+    """The building facts a flag's applies_when waits on: where it can't be worked out from what is stated (a fact it
+    reads is blank), each blank fact it reads that a Setup question answers (code_scope.field_of), in name order. []
+    where it is worked out (the flag applies: a person's check), or where a blank fact has no question to answer it
+    (the flag stays a person's check as it is). Words only: the row's status never reads it (the needs-review audit,
+    docs/audits/2026-11-29_needs_review_audit.md: 352 of the apartment's rows, sent with no facts, showed as the
+    code's words to confirm while they waited only on the occupancy group and a few yes/nos)."""
+    from rule_format.formula import EvaluationError, FormulaError, MissingMeasure, evaluate
+    from rule_format.rulebook import _kinds
+    when = rule.get("applies_when")
+    if not isinstance(when, str):
+        return []
+    try:
+        evaluate(when, values, _kinds(allowed))
+        return []
+    except MissingMeasure:
+        pass
+    except (EvaluationError, FormulaError, ArithmeticError):
+        return []
+    blank = [n for n in sorted(formula_names(when)) if values.get(n) is None]
+    if not blank or any(code_scope.field_of(n, values) is None for n in blank):
+        return []
+    return blank
 
 
 def _skipped(skip: dict, claims: dict) -> str:
