@@ -114,6 +114,8 @@ public sealed class MarksTests
             ("Gordium: Assembly spaces", "ed28622b-f010-4974-be91-5fabeaf65a6f", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
             // the building facts' marks, PR B (Chapter 9: 907.2's manual fire alarm system)
             ("Gordium: Manual fire alarm system", "3c5000c1-8c14-497b-bea7-94c8f5397204", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            // the building facts' marks, PR C (909.20, 1023.12: smokeproof enclosures)
+            ("Gordium: Smokeproof enclosures", "6a1d8f3e-2b47-4c59-9e0a-7d3c5b81f2a4", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Standpipe system", "0b8e1e05-9838-44f4-b859-b18e0455e851", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
             // 903.3.1.2 items 2 and 3 (the 13R limits PR): an NFPA 13R system's heights
             ("Gordium: 13R heights within limits", "fb542ab9-5869-4104-8996-2508dc05d9c6", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),

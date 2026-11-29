@@ -523,6 +523,7 @@ MEASURE_NAMES = {
     "aircraft_related_occupancy": "aircraft-related occupancy (whether the building is or holds one, per 412)",
     "service_corridors": "service corridors (whether the building has a passage for transporting HPM, per 415.11.3)",
     "manual_fire_alarm_system": "manual fire alarm system (whether the whole building has one per 907.2 and 907.5)",
+    "smokeproof_enclosures": "smokeproof enclosures (whether all of the interior exit stairways and ramps are, or none is, per 909.20)",
     "standpipe_any_class": "standpipe system (whether the building has one of any class)",
     "standpipe_class_i_connections": "standpipe system (whether it has Class I hose connections: Class I or III)",
     "standpipe_class_iii": "standpipe system (whether it is Class III)",
