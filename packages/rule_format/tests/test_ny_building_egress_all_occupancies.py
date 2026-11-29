@@ -994,11 +994,10 @@ def test_every_rule_on_a_spaces_own_exits_lets_an_exit_be():
     a space exit access serves (1006.2.1, 1007.1), so its check lets a space that is itself an exit be
     (space_is_exit), and each of its reviews leaves one out, or an exit stair fails or needs review on rules not
     its own (Group I-4's two-exit rule failed each stair of the four-unit apartment)."""
-    import yaml
+    from rule_format.rulebook import load
     path = (REPO / "regulations/jurisdictions/new_york/new_york_state_building/5_building_code_rules/drafted/"
             "general.yaml")
-    rules = yaml.safe_load(path.read_text(encoding="utf-8"))
-    rules = rules["rules"] if isinstance(rules, dict) else rules
+    rules = load(path)["rules"]                 # read whole: the rulebook is kept in one file per chapter
     space = ("space_exit_count", "space_occupant_load", "space_common_path")
     checked = []
     for r in rules:

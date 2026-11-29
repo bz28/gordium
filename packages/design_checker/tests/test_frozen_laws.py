@@ -169,7 +169,7 @@ def test_a_rulebook_kept_in_files_is_checked_from_the_very_bytes_of_each_file(mo
     whole = real_frozen(folder, book)["book"]
     last = list(whole)[-1]
     part = yaml.safe_load(whole[last])
-    fewer = dict(whole, **{last: yaml.safe_dump({"rules": part["rules"][1:]}).encode("utf-8")})
+    fewer = {**whole, last: yaml.safe_dump({"rules": part["rules"][1:]}).encode("utf-8")}
     monkeypatch.setattr(egress, "frozen", lambda f, b: {**real_frozen(f, b), "book": fewer} if Path(b) == Path(book)
                         else real_frozen(f, b))
     law = next(x for x in egress.laws(ITHACA)["laws"] if x["folder"] == folder)

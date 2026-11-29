@@ -67,6 +67,10 @@ def test_no_rule_file_is_ever_left_out_unseen(tmp_path):
     (["general/../general.yaml"], {}, "isn't \"general/<file>.yaml\""),
     (["other/chapter_03.yaml"], {}, "isn't \"general/<file>.yaml\""),
     (["general/chapter_03.yml"], {}, "isn't \"general/<file>.yaml\""),
+    (["general/D:x.yaml"], {}, "isn't \"general/<file>.yaml\""),             # a drive on Windows: out of the folder
+    (["general/c:chapter_03.yaml"], {}, "isn't \"general/<file>.yaml\""),
+    (["general/Chapter_03.yaml"], {}, "isn't \"general/<file>.yaml\""),      # lowercase names only
+    (["general/.chapter_03.yaml"], {}, "isn't \"general/<file>.yaml\""),
     ([], {}, "non-empty list"),
 ])
 def test_a_rule_file_listed_wrongly_is_refused_never_skipped(tmp_path, listed, files, said):

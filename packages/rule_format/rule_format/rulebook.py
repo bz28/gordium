@@ -203,11 +203,17 @@ def kept_in_files(book) -> bool:
 def _rule_file_path(book: Path, entry) -> Path:
     """Where one entry of a rulebook's `rule_files:` is: in the folder named as the rulebook, beside it. Only a plain
     "<its name>/<file>.yaml" is read (never a path out of that folder)."""
-    name = entry.split("/", 1)[1] if isinstance(entry, str) and "/" in entry else None
-    if (not isinstance(entry, str) or entry.split("/", 1)[0] != book.stem or not name or "/" in name
-            or "\\" in name or not name.endswith(".yaml") or name.startswith(".")):
+    name = entry.split("/", 1)[1] if isinstance(entry, str) and "/" in entry else ""
+    # a plain lowercase file name only (the repo's names): no folder, no drive ("D:x.yaml" on Windows), no dot file
+    if not isinstance(entry, str) or entry.split("/", 1)[0] != book.stem or not _RULE_FILE_NAME.fullmatch(name):
         raise RulebookError(f"{book.name}: rule_files entry {entry!r} isn't \"{book.stem}/<file>.yaml\"")
-    return book.parent / book.stem / name
+    path = book.parent / book.stem / name
+    if path.parent != book.parent / book.stem:
+        raise RulebookError(f"{book.name}: rule_files entry {entry!r} isn't \"{book.stem}/<file>.yaml\"")
+    return path
+
+
+_RULE_FILE_NAME = re.compile(r"[a-z0-9][a-z0-9_]*\.yaml")
 
 
 def read_rulebook(book) -> dict[Path, bytes]:

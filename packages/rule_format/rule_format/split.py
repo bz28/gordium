@@ -23,7 +23,7 @@ from pathlib import Path
 
 import yaml
 
-from .rulebook import RULE_FILES, _StrictLoader, joined_rulebook, kept_in_files, read_rulebook
+from .rulebook import RULE_FILES, _StrictLoader, joined_rulebook, kept_in_files, read_jsonl, read_rulebook, utf8_console
 
 SECTION = re.compile(r"\.bc_(?:table_)?(\d{3,4})(?:_|$)")      # general.bc_1004_7_outdoor_areas -> 1004
 DECISION = "docs/decisions/2026-11-28_rulebook_by_chapter.md"
@@ -67,13 +67,11 @@ def _chunks(lines: list[str]) -> tuple[list[str], list[tuple[list[str], list[str
 
 def _titles(book: Path) -> dict[int, str]:
     """{chapter: its title} from the law folder's contents lists (2_extracted_text/*.contents.jsonl), if any."""
-    import json
     for folder in book.parents:
         if (folder / "2_extracted_text").is_dir():
             out = {}
             for path in sorted((folder / "2_extracted_text").glob("*.contents.jsonl")):
-                for line in path.read_text(encoding="utf-8").splitlines():
-                    row = json.loads(line) if line.strip() else {}
+                for row in read_jsonl(path):
                     if row.get("kind") == "chapter" and str(row.get("number", "")).isdigit():
                         out.setdefault(int(row["number"]), str(row.get("title") or "").strip())
             return out
@@ -195,4 +193,5 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
+    utf8_console()
     sys.exit(main(sys.argv[1:]))
