@@ -987,8 +987,9 @@ def test_a_13r_system_in_a_stated_high_rise_counts_in_no_rule(book, ctx):
 def test_chapter_9s_lines_set_aside_on_chapter_4s_stated_facts(book, ctx):
     """The merge review of Chapter 4 (P2): a line whose trigger is a Chapter 4 fact the architect states no is set aside
     as Chapter 4's own lines are, and shows while it isn't stated: 905.3.3 (malls), 905.3.4 (underground buildings),
-    905.3.5 (helistops). 1023.12 and 909.20 stay shown for every building: 1023.3.1's and 909.6.3's pressurized
-    stairways send to 909.20.4 whatever the building is."""
+    905.3.5 (helistops). 909.20 stays shown for every building: 1023.3.1's and 909.6.3's pressurized stairways send
+    to 909.20.4 whatever the building is (1023.12 is set aside only by the stated smokeproof enclosures fact, the
+    building facts' marks, PR C)."""
     allowed = ctx.allowed()
     for rid, no in (("general.bc_905_3_3_mall_standpipes", {"special_egress_spaces": False}),
                     ("general.bc_905_3_4_underground_standpipes", {"underground_building": False}),

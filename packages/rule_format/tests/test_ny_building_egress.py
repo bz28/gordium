@@ -55,8 +55,12 @@ def test_ithaca_inherits_it_beside_the_house_code_and_a_check_picks_one():
     """Wired into Check project 2026-11-22 (docs/decisions/2026-11-22_which_ny_code.md): Ithaca inherits both of New
     York's books, each saying which buildings it covers, so a check runs the one that covers the building."""
     [ithaca] = [p for p in places() if NY in p.inherits]
-    assert [f.name for f in ithaca.inherits] == ["new_york_state", "new_york_state_building"]
-    assert [load(f / "state.yaml")["scope"] for f in ithaca.inherits] == ["residential_code", "building_code"]
+    assert [f.name for f in ithaca.inherits] == ["new_york_state", "new_york_state_building",
+                                                 "new_york_state_existing_building"]
+    # the third, the Existing Building Code, covers no building of its own: it runs beside the chosen one for stated
+    # work on an existing building (runs_for; part c2 of the Existing Building Code plan)
+    assert [load(f / "state.yaml").get("scope") for f in ithaca.inherits] == ["residential_code", "building_code", None]
+    assert load(ithaca.inherits[2] / "state.yaml")["runs_for"] == "existing_building_work"
 
 
 # What the sheet measured, the measure Gordium reads it as, and the rule that decides it here

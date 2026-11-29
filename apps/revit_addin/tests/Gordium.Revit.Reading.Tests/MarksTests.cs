@@ -114,12 +114,19 @@ public sealed class MarksTests
             ("Gordium: Assembly spaces", "ed28622b-f010-4974-be91-5fabeaf65a6f", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
             // the building facts' marks, PR B (Chapter 9: 907.2's manual fire alarm system)
             ("Gordium: Manual fire alarm system", "3c5000c1-8c14-497b-bea7-94c8f5397204", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            // the building facts' marks, PR C (909.20, 1023.12: smokeproof enclosures)
+            ("Gordium: Smokeproof enclosures", "6a1d8f3e-2b47-4c59-9e0a-7d3c5b81f2a4", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Standpipe system", "0b8e1e05-9838-44f4-b859-b18e0455e851", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
             // 903.3.1.2 items 2 and 3 (the 13R limits PR): an NFPA 13R system's heights
             ("Gordium: 13R heights within limits", "fb542ab9-5869-4104-8996-2508dc05d9c6", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
             // new building or work on an existing building, and its method (the Existing Building Code, part b)
             ("Gordium: Project work", "362098b3-738f-49c7-8003-cde694e8a6e5", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Existing building method", "0afd8b94-6350-4deb-9572-3d0c0e2790ab", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            // the Existing Building Code plan's part c2: what the work is (602 to 605, 804.1), and the rooms in its work area (202)
+            ("Gordium: Alteration level", "5933e452-249d-4df0-b45d-5c0b0dc6cc21", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Change of occupancy", "dadab7e3-2136-4a80-b9f7-6de81693476b", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Shared exits or corridors", "d42e928f-e35a-42af-bc4c-d113a87a7b56", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Work area", "60ce0c5a-e111-4ad4-b309-94a62f96161c", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_Rooms"]),
             // the dwelling's own facts the code decision reads (review round 1: an ask named marks Revit didn't have)
             ("Gordium: Dwelling units", "aa32131a-e757-47a3-abf8-9deb81d7a09a", MarkValueKind.Integer, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Units in the attached building", "bccb088a-c087-475f-9ff9-53fd10133d0e", MarkValueKind.Integer, MarkBinding.Instance, ["OST_ProjectInformation"]),
