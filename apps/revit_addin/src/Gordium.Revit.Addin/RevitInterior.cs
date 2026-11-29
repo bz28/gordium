@@ -1696,8 +1696,11 @@ internal static class RevitInterior
             foreach (var w in new FilteredElementCollector(doc).OfClass(typeof(Wall)).Cast<Wall>())
             {
                 var type = w.WallType;
+                // a wall whose profile is edited may be full height in one place and low where it bounds a room: its
+                // box's top isn't its top there, so none is given (the skeptics' check of PR D)
+                var edited = w.SketchId != ElementId.InvalidElementId;
                 out_[w.UniqueId] = new WallRating(Typed(type?.get_Parameter(BuiltInParameter.FIRE_RATING)),
-                                                  type?.Kind == WallKind.Curtain, w.get_BoundingBox(null)?.Max.Z);
+                                                  type?.Kind == WallKind.Curtain, edited ? null : w.get_BoundingBox(null)?.Max.Z);
             }
             return out_;
         }

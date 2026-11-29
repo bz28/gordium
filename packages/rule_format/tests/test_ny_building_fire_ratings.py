@@ -85,8 +85,9 @@ def _corridor_door_law(minutes, groups, corridor, wall):
     own wall rated over 1 hour or not read (a fire barrier's or a shaft's doors are rated 1 hour or more, Table
     716.1(2)): a person checks; Group I-2's corridor doors (407.3.1) and a Group A-1 multitheater's unprotected
     openings (716.2.2.1 exception 3)."""
-    if minutes is None or corridor > 1 or wall is None or wall > 1 or (wall > 0.5 and minutes < 60):
-        # a 1-hour wall may be a shaft's (its doors 1 hour) or a fire barrier's (3/4 hour, 509.4) too
+    if minutes is None or corridor > 1 or wall is None or wall > 0.5:
+        # a 1-hour wall may be a shaft's (its doors 1 hour, 1 1/2 in a 2-hour shaft) or a fire barrier's (3/4 hour,
+        # 509.4; a horizontal exit's 1 1/2) too (the skeptics' check of PR D)
         return {"needs_review"}
     if minutes >= 20:
         return {"pass"}
@@ -104,7 +105,13 @@ def test_the_enclosure_walls_rule_gives_the_laws_answer(book, ctx):
         got = _row(rule, "space", m, _building(groups, atrium), allowed)
         if got not in _walls_law(least, most, groups, atrium):
             wrong.append((least, most, groups, atrium, got))
-        assert _row(rule, "space", dict(m, space_is_exit=False), _building(groups, atrium), allowed) == "not_applicable"
+        assert _row(rule, "space", dict(m, space_is_exit=False, space_holds_stairs=False), _building(groups, atrium),
+                    allowed) == "not_applicable"
+        # a room holding a flight with no exit door into it on this story (its discharge story), or stairs not placed:
+        # its enclosure is 1023.2's all the same, never "not applicable" (the skeptics' check of PR D)
+        bare = {"space_is_exit": False}
+        for held in ({"space_holds_stairs": True}, {}):
+            assert _row(rule, "space", dict(bare, **held), _building(groups, atrium), allowed) == "needs_review", held
         unknown = {k: v for k, v in m.items() if k != "space_is_exit"}        # whether it is an exit not known
         assert _row(rule, "space", unknown, _building(groups, atrium), allowed) in \
             (_walls_law(least, most, groups, atrium) - {"pass"}) | {"needs_review"}

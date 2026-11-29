@@ -26396,7 +26396,7 @@ rules:
   kind: rule
   topic: means_of_egress
   title: An exit enclosure's walls rated (BCNYS 1023.2, 1024.3)
-  applies_when: space_is_exit
+  applies_when: space_is_exit or space_holds_stairs
   check: space_enclosure_rating_hours >= 2
   review_when:
   - when: space_enclosure_rating_hours < 2 and not space_enclosure_rating_most_hours < 1
@@ -26578,12 +26578,27 @@ rules:
         name: Office
         measures:
           space_is_exit: false
-          space_enclosure_rating_hours: 0
+          space_holds_stairs: false
     rows:
     - part: p1
       outcome: not_applicable
     expect: not_applicable
-    note: 'Not an exit: not this rule''s.'
+    note: 'Not an exit and no flight of stairs in it: not this rule''s.'
+  - given:
+      occupancy_group: B
+    parts:
+      space:
+      - id: p1
+        name: Stair 1, discharge story
+        measures:
+          space_is_exit: false
+          space_holds_stairs: true
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'A flight of stairs stands in it, but no door marked an exit enters it on this story: its walls aren''t read,
+      and its enclosure is 1023.2''s all the same: a person checks.'
   - given:
       occupancy_group: B
     parts:

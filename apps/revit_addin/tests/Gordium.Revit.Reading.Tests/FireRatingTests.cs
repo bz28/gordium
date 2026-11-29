@@ -25,11 +25,13 @@ public sealed class FireRatingTests
         ["wall-c1"] = new("1 hr", false, Top), ["wall-e"] = new(null, false, Top),
     };
 
-    // a floor with a roof level 10 ft up (holding no rooms): what a wall must reach on its one story
+    // a floor with a story 10 ft up holding a room (the office A drawn again there): what a wall must reach
     private static FakeFloor Floor(Dictionary<string, WallRating> walls)
     {
         var floor = new FakeFloor { WallRatings = walls };
-        floor.Levels!.Add(new LevelRecord("roof", "Roof", floor.Levels[0].Elevation + 10));
+        var at = floor.Levels![0].Elevation;
+        floor.Levels.Add(new LevelRecord("level-up", "Level 2", at + 10));
+        floor.Rooms.Add(floor.Rooms[floor.RoomIndex("A")] with { UniqueId = "room-up", LevelId = "level-up", LevelElevation = at + 10 });
         return floor;
     }
 
@@ -119,11 +121,16 @@ public sealed class FireRatingTests
     }
 
     [Fact]
-    public void No_level_above_the_room_sends_no_ratings_and_says_so()
+    public void No_story_above_the_room_sends_no_ratings_and_says_so()
     {
         var read = InteriorReader.Read(new FakeFloor { WallRatings = Rated() }.Model());     // Level 1 alone
         Assert.Null(Room(read, "S")["boundary_ratings"]);
-        Assert.Contains(read.RouteNotes, n => n.Field == "boundary_ratings" && n.Why.Contains("no level above"));
+        Assert.Contains(read.RouteNotes, n => n.Field == "boundary_ratings" && n.Why.Contains("no story above"));
+        // the skeptics' check of PR D: the top story under a level holding no rooms (a roof, or a ceiling's datum: which
+        // isn't told) sends nothing, never walls to the ceiling read as enclosing it
+        var floor = new FakeFloor { WallRatings = Rated() };
+        floor.Levels!.Add(new LevelRecord("datum", "T.O. Ceiling", floor.Levels[0].Elevation + 9.5));
+        Assert.Null(Room(InteriorReader.Read(floor.Model()), "S")["boundary_ratings"]);
     }
 
     [Fact]

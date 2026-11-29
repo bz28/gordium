@@ -200,3 +200,33 @@ def test_a_door_between_two_exits_isnt_known_in_an_enclosures_wall():
     assert "moe_door_in_exit_enclosure" not in doors["o"]["measures"]
     assert "1023.3.1" in doors["o"]["not_measured"]["moe_door_in_exit_enclosure"]
     assert doors["e"]["measures"]["moe_door_in_exit_enclosure"] is True        # the corridor's door: one exit side
+
+
+def test_a_stair_room_no_exit_door_enters_holds_stairs_and_reads_no_rating():
+    # the skeptics' check of PR D: a stair's discharge story, its only door marked outside; a flight stands in it
+    d = stair(["0 hr"] * 4, exit_door=False)
+    d["stairs"] = [{"id": "f1", "level": "L1", "nosings": [[[45, 17, 1], [45, 22, 1]]]}]
+    spaces, _ = _parts(d)
+    st = spaces["st"]["measures"]
+    assert st["space_is_exit"] is False and st["space_holds_stairs"] is True
+    assert "space_enclosure_rating_hours" not in st
+    assert "flight of stairs" in spaces["st"]["not_measured"]["space_enclosure_rating_hours"]
+    assert spaces["r"]["measures"]["space_holds_stairs"] is False
+    del d["stairs"]                           # where the flights stand not worked out: not known, never "no"
+    spaces, _ = _parts(d)
+    assert "space_holds_stairs" not in spaces["r"]["measures"] and spaces["r"]["not_measured"]["space_holds_stairs"]
+
+
+def test_fewer_ratings_than_the_rooms_sides_leave_the_enclosure_not_measured():
+    # the skeptics' check of PR D: one rating for a four-sided stair never reads as all four walls'
+    spaces, _ = _parts(stair(["2 hr"]))
+    assert "space_enclosure_rating_hours" not in spaces["st"]["measures"]
+    assert "fewer Fire Ratings" in spaces["st"]["not_measured"]["space_enclosure_rating_hours"]
+
+
+def test_a_horizontal_exit_door_takes_no_corridor_rating():
+    d = stair(["2 hr"] * 4, corridor_rating=0.5)
+    d["doors"][0].update(exit_kind="horizontal_exit", exit_id="r")
+    _, doors = _parts(d)
+    assert "moe_door_corridor_rating_hours" not in doors["d"]["measures"]
+    assert "horizontal exit" in doors["d"]["not_measured"]["moe_door_corridor_rating_hours"]

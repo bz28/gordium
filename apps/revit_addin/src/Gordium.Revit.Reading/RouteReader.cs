@@ -145,14 +145,13 @@ public static class RouteReader
         // a wall reaching the floor above encloses the story; one stopping below it (a knee wall, a wall to the ceiling
         // only), or of no top given, doesn't: null (review round 2 of PR D). The floor above is the next level holding
         // rooms (a story), never a datum between (a "T.O. Ceiling" level), and never the room's own top, drawn 8 ft tall
-        // by default (review round 4 of PR D); on the top story, the highest level above it (its roof). No level above
-        // at all: what the walls must reach isn't known, so nothing is sent
+        // by default (review round 4 of PR D). On the top story no level tells the roof from a ceiling's datum (both
+        // hold no rooms), so what its walls must reach isn't known, and nothing is sent (the skeptics' check of PR D)
         var stories = records.Rooms.Select(r => r.LevelId).Where(x => x is not null).ToHashSet(StringComparer.Ordinal);
         var above = (records.Levels ?? []).Where(l => l.Elevation > level + 1e-6).ToList();
-        var story = above.Where(l => stories.Contains(l.UniqueId)).Select(l => (double?)l.Elevation).Min();
-        if ((story ?? above.Select(l => (double?)l.Elevation).Max()) is not { } roomTop)
+        if (above.Where(l => stories.Contains(l.UniqueId)).Select(l => (double?)l.Elevation).Min() is not { } roomTop)
         {
-            notes.Add(new(rec.UniqueId, "boundary_ratings", "no level above it is in the model (its roof, the floor above): whether its walls reach it isn't known, so its enclosure's rating isn't stated"));
+            notes.Add(new(rec.UniqueId, "boundary_ratings", "no story above it holds rooms (the top story: its roof isn't told from a ceiling's level): whether its walls reach the roof isn't known, so its enclosure's rating isn't stated"));
             return;
         }
         var got = new JsonArray();

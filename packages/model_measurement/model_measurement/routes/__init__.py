@@ -128,8 +128,23 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
                   and d.get("exit_kind") in ENTERED_EXITS and isinstance(d.get("exit_id"), str)}
     not_occupied = {r.get("id") for r in _listed(description, "rooms") if isinstance(r, dict)
                     and r.get("not_occupied") is True}
+    holding = stair_rooms.rooms_holding_stairs(description)
     enclosure_sides(parts["means_of_egress_door"], parts["space"], parts["corridor"], exit_rooms,   # Table 716.1(2)
-                    stair_rooms.rooms_holding_stairs(description), not_occupied)
+                    holding, not_occupied)
+    # a room a flight stands in, though no door marked an exit enters it on this story (the stair's discharge story, a
+    # story it passes): its enclosure is 1023.2's all the same, so the walls rule asks it too, never "no exit" there
+    # (the skeptics' check of PR D)
+    for p in parts["space"]:
+        if "maybe" in p:
+            continue
+        if holding is None:
+            p["not_measured"]["space_holds_stairs"] = Stop("stairs_not_placed", name=p["name"]).reason
+        else:
+            p["measures"]["space_holds_stairs"] = p["id"] in holding
+            if p["id"] in holding and p["measures"].get("space_is_exit") is not True:
+                p["not_measured"]["space_enclosure_rating_hours"] = Stop("enclosure_unmarked_stair",
+                                                                         name=p["name"]).reason
+                p["not_measured"]["space_enclosure_rating_most_hours"] = p["not_measured"]["space_enclosure_rating_hours"]
     # an exit passageway marked corridor: read as a corridor, its walls never as an exit's enclosure (1024.3), so it is
     # a space that may be one too, each of its rows a person's check, never "no exit space" (review round 4 of PR D)
     seen = set()
@@ -1162,6 +1177,13 @@ def _enclosure_rating(p: dict, item: dict) -> None:
     got = item.get("boundary_ratings") if isinstance(item, dict) else None
     if not isinstance(got, list) or not got:
         p["not_measured"]["space_enclosure_rating_hours"] = Stop("enclosure_rating_not_given", name=name).reason
+        p["not_measured"]["space_enclosure_rating_most_hours"] = p["not_measured"]["space_enclosure_rating_hours"]
+        return
+    floor = item.get("floor")
+    if not isinstance(floor, list) or len(got) < len(floor):
+        # fewer ratings than the floor outline has sides: a piece of the boundary isn't given at all, never read as
+        # one of the walls given (the skeptics' check of PR D)
+        p["not_measured"]["space_enclosure_rating_hours"] = Stop("enclosure_rating_short", name=name).reason
         p["not_measured"]["space_enclosure_rating_most_hours"] = p["not_measured"]["space_enclosure_rating_hours"]
         return
     read = [fire_rating.minutes(x) for x in got]
