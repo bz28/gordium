@@ -123,9 +123,10 @@ public sealed record WallFootprint(string UniqueId, string? Mark, bool RoomBound
 /// its rating isn't the enclosure's (review round 2 of PR D).</param>
 /// <param name="Bottom">The wall's base (its box's lowest point, <c>get_BoundingBox(null).Min.Z</c>, internal), or null:
 /// a wall raised off the room's floor leaves the enclosure open below it (the second skeptics' check of PR D).</param>
-/// <param name="Cut">An opening is cut through the wall (a Revit <c>Opening</c> hosted on it: a wall opening, a
-/// rectangular or arched cut), so it leaves a gap in the enclosure (PR E); a door or window in it is its own, read as
-/// an opening, never a gap.</param>
+/// <param name="Cut">Something is cut through or set into the wall other than a door or a window: a Revit
+/// <c>Opening</c>, any other insert (a louver or grille family, an embedded curtain wall or storefront), a void
+/// instance or a solid cut (Cut Geometry), so it may leave a gap in the enclosure (PR E; the final skeptics' check); a
+/// door or window in it is its own, read as an opening, never a gap.</param>
 public sealed record WallRating(string? FireRating, bool Curtain, double? Top = null, double? Bottom = null, bool Cut = false);
 
 /// <summary>A level (<c>Level</c>): its <c>UniqueId</c>, <c>Name</c> and <c>ProjectElevation</c> (internal).</summary>
@@ -199,6 +200,14 @@ public sealed record RoomRecord
 
     /// <summary><c>Room.BaseOffset</c>.</summary>
     public double? BaseOffset { get; init; }
+
+    /// <summary>The room's phase (<c>ROOM_PHASE_ID</c>'s element, by <c>UniqueId</c>), or null: a room above counts as
+    /// the floor over an enclosure only in the enclosure's own phase (PR E).</summary>
+    public string? Phase { get; init; }
+
+    /// <summary>The design option the room is in (<c>Room.DesignOption</c>, by <c>UniqueId</c>), or null for the main
+    /// model: a room above counts only in the main model or the enclosure's own option (PR E).</summary>
+    public string? Option { get; init; }
 
     /// <summary><c>Room.UnboundedHeight</c> (internal), or null: a room drawn taller than its story (a stair drawn as one
     /// room up the building) has its walls read on its own level only, so its boundary ratings aren't sent (the building

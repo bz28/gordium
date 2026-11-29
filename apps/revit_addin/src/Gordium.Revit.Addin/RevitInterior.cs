@@ -1182,6 +1182,9 @@ internal static class RevitInterior
             BaseOffset = offset,
             Boundary = boundary,
             UnboundedHeight = room.UnboundedHeight,
+            Phase = room.get_Parameter(BuiltInParameter.ROOM_PHASE_ID)?.AsElementId() is { } ph && ph != ElementId.InvalidElementId
+                ? doc.GetElement(ph)?.UniqueId : null,
+            Option = room.DesignOption?.UniqueId,
         };
         if (boundary is not { Count: > 0 } || elevation is null || offset is null || loops is null)
             return record;
@@ -1687,6 +1690,28 @@ internal static class RevitInterior
     private static string? Typed(Parameter? p) =>
         p is { StorageType: StorageType.String } && p.AsString() is { } s && !string.IsNullOrWhiteSpace(s) ? s.Trim() : null;
 
+    /// <summary>Whether anything other than a door or a window is set into or cut through the wall: an insert (a
+    /// louver or grille family, an embedded curtain wall or storefront, an opening), a void instance cutting it, or a
+    /// solid cut (Cut Geometry). Where it can't be told, true: never shown floor to floor on a guess (PR E).</summary>
+    private static bool CutInto(Document doc, Wall w)
+    {
+        try
+        {
+            foreach (var id in w.FindInserts(true, true, true, true))
+            {
+                var cat = doc.GetElement(id)?.Category?.BuiltInCategory;
+                if (cat is not (BuiltInCategory.OST_Doors or BuiltInCategory.OST_Windows))
+                    return true;
+            }
+            return InstanceVoidCutUtils.GetCuttingVoidInstances(w).Count > 0 || SolidSolidCutUtils.GetCuttingSolids(w).Count > 0;
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException
+                                    or Autodesk.Revit.Exceptions.ArgumentException)
+        {
+            return true;
+        }
+    }
+
     /// <summary>Every wall's type's Fire Rating and whether it is a curtain wall; null when the walls couldn't be listed.</summary>
     private static Dictionary<string, WallRating>? WallRatingsOf(Document doc, List<string> diagnostics)
     {
@@ -1703,10 +1728,15 @@ internal static class RevitInterior
                 // a wall whose profile is edited may be full height in one place and low where it bounds a room: its
                 // box's top isn't its top there, so none is given (the skeptics' check of PR D)
                 var edited = w.SketchId != ElementId.InvalidElementId;
-                var box = edited ? null : w.get_BoundingBox(null);
+                // a top or base attached to a floor, roof or ceiling may step or slope along the wall, and a stacked
+                // wall's parent stands for parts of other types: the box's top and base aren't the wall's where it
+                // bounds a room, so none is given (the final skeptics' check of PR E)
+                var attached = w.get_Parameter(BuiltInParameter.WALL_TOP_IS_ATTACHED)?.AsInteger() == 1
+                               || w.get_Parameter(BuiltInParameter.WALL_BOTTOM_IS_ATTACHED)?.AsInteger() == 1;
+                var box = edited || attached || w.IsStackedWall ? null : w.get_BoundingBox(null);
                 out_[w.UniqueId] = new WallRating(Typed(type?.get_Parameter(BuiltInParameter.FIRE_RATING)),
                                                   type?.Kind == WallKind.Curtain, box?.Max.Z, box?.Min.Z,
-                                                  cut.Contains(w.UniqueId));
+                                                  cut.Contains(w.UniqueId) || CutInto(doc, w));
             }
             return out_;
         }

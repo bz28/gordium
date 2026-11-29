@@ -187,14 +187,27 @@ public static class RouteReader
         // the floor above: the next level whose rooms stand over this one (never a datum between, a mezzanine holding
         // rooms elsewhere, nor the room's own top, drawn 8 ft tall by default: review rounds of PR D); on the top story
         // no level tells the roof from a ceiling's datum, so nothing is read
-        var (x0, y0, x1, y1) = Box(loops[0]);
-        var stories = records.Rooms
-            .Where(r => r.LevelId is not null && r.UniqueId != rec.UniqueId && r.Boundary is { Count: > 0 } b && b[0].Count > 0
-                        && Box(b[0]) is var o && o.X0 < x1 - 1.0 / 48 && o.X1 > x0 + 1.0 / 48 && o.Y0 < y1 - 1.0 / 48 && o.Y1 > y0 + 1.0 / 48)
-            .Select(r => r.LevelId!).ToHashSet(StringComparer.Ordinal);
-        var above = (records.Levels ?? []).Where(l => l.Elevation > level + 1e-6).ToList();
-        if (above.Where(l => stories.Contains(l.UniqueId)).Select(l => (double?)l.Elevation).Min() is not { } roomTop)
-            return (null, "no story above it holds rooms (the top story: its roof isn't told from a ceiling's level): whether its walls reach the roof isn't known");
+        // the story above: the lowest level whose rooms, in this room's phase and in the main model or its own design
+        // option, cover this room's plan (points just inside each side, by the rooms' own outlines, never a rectangle
+        // round them: an L-shaped room wrapping the stair isn't over it; the final skeptics' check of PR E)
+        var points = InsidePoints(loops);
+        if (points.Count == 0)
+            return (null, "the room's plan couldn't be read for what stands over it");
+        var above = (records.Levels ?? []).Where(l => l.Elevation > level + 1e-6).OrderBy(l => l.Elevation).ToList();
+        double? found = null;
+        foreach (var l in above)
+        {
+            var over = records.Rooms.Where(r => r.LevelId == l.UniqueId && r.UniqueId != rec.UniqueId && r.Phase == rec.Phase
+                                                && (r.Option is null || r.Option == rec.Option)
+                                                && r.Boundary is { Count: > 0 }).ToList();
+            if (over.Count > 0 && points.All(p => over.Any(r => Inside(r.Boundary!, p))))
+            {
+                found = l.Elevation;
+                break;
+            }
+        }
+        if (found is not { } roomTop)
+            return (null, "no story above it holds rooms over it all (the top story: its roof isn't told from a ceiling's level): whether its walls reach the floor or roof above isn't known");
         var floor = level + (rec.BaseOffset ?? 0);
         var pieces = new List<EnclosingPiece>();
         foreach (var seg in loops.SelectMany(l => l))
@@ -229,9 +242,45 @@ public static class RouteReader
         return (pieces, null);
     }
 
-    private static (double X0, double Y0, double X1, double Y1) Box(IReadOnlyList<BoundarySegmentRecord> loop) =>
-        (loop.Min(s => Math.Min(s.Start.X, s.End.X)), loop.Min(s => Math.Min(s.Start.Y, s.End.Y)),
-         loop.Max(s => Math.Max(s.Start.X, s.End.X)), loop.Max(s => Math.Max(s.Start.Y, s.End.Y)));
+    /// <summary>A point just inside each side of the room (6 in in from its middle, on the side the room is), each one
+    /// inside the room by its own outline; empty where none can be found.</summary>
+    internal static List<(double X, double Y)> InsidePoints(IReadOnlyList<IReadOnlyList<BoundarySegmentRecord>> loops)
+    {
+        var out_ = new List<(double, double)>();
+        foreach (var seg in loops.SelectMany(l => l))
+        {
+            var (mx, my) = ((seg.Start.X + seg.End.X) / 2, (seg.Start.Y + seg.End.Y) / 2);
+            var (dx, dy) = (seg.End.X - seg.Start.X, seg.End.Y - seg.Start.Y);
+            var len = Math.Sqrt(dx * dx + dy * dy);
+            if (len < 1e-6)
+                continue;
+            foreach (var side in new[] { 1.0, -1.0 })
+            {
+                var p = (mx - side * dy / len * 0.5, my + side * dx / len * 0.5);
+                if (Inside(loops, p))
+                {
+                    out_.Add(p);
+                    break;
+                }
+            }
+        }
+        return out_;
+    }
+
+    /// <summary>Whether a plan point is inside a room's boundary: inside its loops by the even-odd rule (a hole in it,
+    /// a column or chase, is outside), each segment taken as the straight line between its ends.</summary>
+    internal static bool Inside(IReadOnlyList<IReadOnlyList<BoundarySegmentRecord>> loops, (double X, double Y) p)
+    {
+        var inside = false;
+        foreach (var seg in loops.SelectMany(l => l))
+        {
+            var (ax, ay, bx, by) = (seg.Start.X, seg.Start.Y, seg.End.X, seg.End.Y);
+            if ((ay > p.Y) != (by > p.Y) && p.X < ax + (p.Y - ay) * (bx - ax) / (by - ay))
+                inside = !inside;
+        }
+        return inside;
+    }
+
 
     // ---- everything else, once the rooms and doors are read ----------------------------------------------------
 

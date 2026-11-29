@@ -152,6 +152,33 @@ public sealed class FireRatingTests
     }
 
     [Fact]
+    public void A_room_above_counts_only_over_the_whole_room_and_in_its_own_phase_and_option()
+    {
+        // the final skeptics' check of PR E: the room above by its outline, never a rectangle round it; in the
+        // enclosure's phase, and in the main model or its own design option
+        var walls = Rated();
+        var floor = new FakeFloor { WallRatings = walls };
+        var at = floor.Levels![0].Elevation;
+        floor.Levels.Add(new LevelRecord("level-up", "Level 2", at + 10));
+        var s = floor.Rooms[floor.RoomIndex("S")];
+        floor.Rooms.Add(s with { UniqueId = "up-other-phase", LevelId = "level-up", LevelElevation = at + 10, Phase = "demolished" });
+        floor.Rooms.Add(s with { UniqueId = "up-other-option", LevelId = "level-up", LevelElevation = at + 10, Option = "option-b" });
+        Assert.Null(Room(InteriorReader.Read(floor.Model()), "S")["boundary_walls_complete"]);
+        // a ring round the stair, its hole the stair's own plan (a room wrapping the shaft one story up): not over it
+        var ring = s.Boundary![0].Select(g => g with { Start = g.Start with { X = g.Start.X + (g.Start.X > Center(s).X ? 5 : -5),
+                                                                                Y = g.Start.Y + (g.Start.Y > Center(s).Y ? 5 : -5) },
+                                                          End = g.End with { X = g.End.X + (g.End.X > Center(s).X ? 5 : -5),
+                                                                              Y = g.End.Y + (g.End.Y > Center(s).Y ? 5 : -5) } }).ToList();
+        floor.Rooms.Add(s with { UniqueId = "up-ring", LevelId = "level-up", LevelElevation = at + 10, Boundary = [ring, s.Boundary[0]] });
+        Assert.Null(Room(InteriorReader.Read(floor.Model()), "S")["boundary_walls_complete"]);
+        floor.Rooms.Add(s with { UniqueId = "up-same", LevelId = "level-up", LevelElevation = at + 10 });
+        Assert.True(Room(InteriorReader.Read(floor.Model()), "S")["boundary_walls_complete"]!.GetValue<bool>());
+    }
+
+    private static Xyz Center(RoomRecord r) =>
+        new(r.Boundary![0].Average(g => g.Start.X), r.Boundary[0].Average(g => g.Start.Y), 0);
+
+    [Fact]
     public void A_wall_raised_off_the_rooms_floor_is_no_enclosure_below_it()
     {
         // the second skeptics' check of PR D: a 2 hr wall whose base is 3 ft up leaves the stair open under it
