@@ -1197,8 +1197,6 @@ public static class SprinklerWords
         ("None", "none"), ("NFPA 13", "nfpa_13"), ("NFPA 13R", "nfpa_13r"), ("NFPA 13D", "nfpa_13d"));
 }
 
-/// <summary>The standpipe system's class (<c>Gordium: Standpipe system</c>) to <c>building.standpipe_system</c>
-/// (code_scope.STANDPIPES).</summary>
 /// <summary>Which interior exit stairways and ramps are smokeproof enclosures (<c>Gordium: Smokeproof enclosures</c>) →
 /// <c>building.smokeproof_enclosures</c>: All true, None false, Some sent as nothing (not stated).</summary>
 public static class SmokeproofWords
@@ -1208,6 +1206,8 @@ public static class SmokeproofWords
     public static WordTable Table { get; } = new(("All", "true"), ("None", "false"), ("Some", Some));
 }
 
+/// <summary>The standpipe system's class (<c>Gordium: Standpipe system</c>) to <c>building.standpipe_system</c>
+/// (code_scope.STANDPIPES).</summary>
 public static class StandpipeWords
 {
     public static WordTable Table { get; } = new(

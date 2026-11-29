@@ -10,7 +10,7 @@ against an oracle written from the sections' words: it only ever sets a flag asi
   exterior or exit access stairway isn't an interior exit stairway, so All doesn't speak for it (review round 1).
 - 1023.12.1 ("A smokeproof enclosure shall terminate at an exit discharge or a public way") and 1023.12.2 ("Access to
   the stairway or ramp within a smokeproof enclosure"): bind a smokeproof enclosure alone, so none applies where none
-  is (No).
+  is (None).
 - 909.20's flags never read it: 909.6.3 holds every pressurized stairway, smokeproof or not, to 909.20's requirements
   (the reading Chapter 9 part e's merge review recorded), and 1023.3.1 exception 3 reaches 909.20.4. 412.2.2.1 never
   reads it either: it also asks Section 1011."""

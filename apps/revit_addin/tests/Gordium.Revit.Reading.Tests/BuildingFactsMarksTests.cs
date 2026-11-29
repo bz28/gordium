@@ -109,8 +109,10 @@ public sealed class BuildingFactsMarksTests
         var m = Marks.SmokeproofEnclosures;
         Assert.Contains(m, Marks.All);
         Assert.Equal((MarkValueKind.Text, MarkBinding.Instance, "building.smokeproof_enclosures"), (m.Kind, m.Binding, m.Feeds));
-        Assert.Equal("{\"smokeproof_enclosures\":true}", BuildingFacts.Read(Model(new() { [m.Guid] = new(true, Text: "All") })).Building!.ToJsonString());
-        Assert.Equal("{\"smokeproof_enclosures\":false}", BuildingFacts.Read(Model(new() { [m.Guid] = new(true, Text: "None") })).Building!.ToJsonString());
+        foreach (var all in new[] { "All", "all", " ALL " })
+            Assert.Equal("{\"smokeproof_enclosures\":true}", BuildingFacts.Read(Model(new() { [m.Guid] = new(true, Text: all) })).Building!.ToJsonString());
+        foreach (var none in new[] { "None", " none " })
+            Assert.Equal("{\"smokeproof_enclosures\":false}", BuildingFacts.Read(Model(new() { [m.Guid] = new(true, Text: none) })).Building!.ToJsonString());
         foreach (var blank in new MarkValue?[] { null, new(false), new(true, Text: "Some") })
         {
             var marks = new Dictionary<Guid, MarkValue>();
@@ -120,9 +122,12 @@ public sealed class BuildingFactsMarksTests
             Assert.Null(read.Building);                                       // Some or blank: not stated
             Assert.Empty(read.NotRead);
         }
-        var held = BuildingFacts.Read(Model(new() { [m.Guid] = new(true, Text: "Yes") }));
-        Assert.Equal([m], held.NotRead);                                     // a word not listed: asked again
-        Assert.Equal("{\"smokeproof_enclosures\":\"Yes\"}", held.Building!.ToJsonString());
+        foreach (var other in new[] { "Yes", "true", "Al" })
+        {
+            var held = BuildingFacts.Read(Model(new() { [m.Guid] = new(true, Text: other) }));
+            Assert.Equal([m], held.NotRead);                                 // a word not listed: asked again
+            Assert.Equal("{\"smokeproof_enclosures\":\"" + other + "\"}", held.Building!.ToJsonString());
+        }
         Assert.Equal(SetupFacts.CodeGroup, SetupScreen.Build(Model([]), [], null, null).Fields.Single(f => f.Mark == m).Group);
         var card = new CauseCard("field:building.smokeproof_enclosures", CauseKind.Mark, "Set", [], ["r"], null, "review") { Fields = ["building.smokeproof_enclosures"] };
         Assert.Equal([m], CauseCards.MarksOf(card));
