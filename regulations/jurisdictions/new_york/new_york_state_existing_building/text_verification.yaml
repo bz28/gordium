@@ -1,0 +1,884 @@
+# A second, independent reading of every number in the brought-in pieces of the 2025 Existing Building Code of New
+# York State, from the page images (rule_format/state_law.py says what is checked), as for the Building Code (sibling
+# folder new_york_state_building/).
+# Status of every piece: verified against the Public.Resource.Org copy only; check against a copy bought from ICC.
+document: gov.ny.existing.2025.pdf
+copy_checked: 'The Public.Resource.Org copy on the Internet Archive (sha256 in 1_source_documents/sources.yaml):
+  ICC''s own PDF edition, real text in its fonts (no OCR). Verified against this copy only; check against a copy
+  bought from ICC.'
+second_reading:
+  by: claude_code/claude-opus-5-5 (a helper agent that never saw the extracted text, for part a's pieces, and a
+    helper for the comparison words, 2026-11-29)
+  'on': 2026-11-29
+  how: 'Each page with a brought-in piece was rendered from the PDF at 170 dpi with a red box around every brought-in
+    piece, labeled by its id (9 pages, 75 boxes, as step_a; the box of 101.2.1''s second part held only p.17''s
+    running head, and the cut was made again with it known as page furniture); a helper that never saw the extracted
+    text transcribed every line of every box from the images alone; the transcript went through document_extraction/numbers.py:
+    74 pieces, 133 numbers, every piece agrees. A second helper that saw only each piece''s transcribed text and
+    its numbers'' values marked each number''s comparison from the whole sentence (second_reading_comparisons);
+    where it differs from the recorded words, a flag says which is right. The transcript, the page images and the
+    comparison files are kept in the code cache (second_reading/step_a_*), outside the repo, since they hold the
+    book''s words.'
+pieces:
+  '101.2':
+    piece_sha256: 217c6fc04e4208faa21436aae71891db3292a696703bfd95b8eb04722e5e7ecc
+    numbers:
+    - '101.2'
+    - not more than three
+    - not more than three
+    - one
+    - two
+    - '508.5'
+    - five or fewer
+    - quarters inch
+    - '1392'
+    - '1394'
+    - '378'
+    - '10'
+    - '7'
+    second_reading: agrees
+    second_reading_numbers:
+    - '101.2'
+    - not more than three
+    - not more than three
+    - one
+    - two
+    - '508.5'
+    - five or fewer
+    - quarters inch
+    - '1392'
+    - '1394'
+    - '378'
+    - '10'
+    - '7'
+    second_reading_comparisons:
+    - none
+    - <=
+    - <=
+    - none
+    - none
+    - none
+    - <=
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    flags:
+    - '''quarters inch'' is no number: the words ''sleeping quarters'' in exception 5, which numbers.py reads as
+      a quarter of an inch in both readings; it sets no limit (none in both). Scope, used by no rule.'
+  101.2.1:
+    piece_sha256: e537272cc8a955c0f8c7203dcd7c94d62f65dd7114b6e1c3d76d521d5b683e51
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  101.2.2:
+    piece_sha256: c314c5c3fe246dc5f84badf2ed3e85998d33ace82bf2fa80a4ee0cabafd97c77
+    numbers:
+    - '11'
+    second_reading: agrees
+    second_reading_numbers:
+    - '11'
+    second_reading_comparisons:
+    - none
+  101.2.3:
+    piece_sha256: 2508145c1065c3d7d26b7ced5d3d0a8bf568de4e18914f13db0a07c4ce857e0d
+    numbers:
+    - one
+    - two
+    second_reading: agrees
+    second_reading_numbers:
+    - one
+    - two
+    second_reading_comparisons:
+    - none
+    - none
+  '101.3':
+    piece_sha256: 98708f63c5ae040edd4977a85e94b208480cf6c058b2d13aab43f0acb6e9d5ea
+    numbers:
+    - '101.3'
+    second_reading: agrees
+    second_reading_numbers:
+    - '101.3'
+    second_reading_comparisons:
+    - none
+  '101.4':
+    piece_sha256: 8b734f140e18fd113b865971a6995975e7aba3838c516d5922a5f10e6d228fb5
+    numbers:
+    - '101.4'
+    - '1227'
+    second_reading: agrees
+    second_reading_numbers:
+    - '101.4'
+    - '1227'
+    second_reading_comparisons:
+    - none
+    - none
+  101.4.1:
+    piece_sha256: 51bee7d2a6f59b95e35bb7d72479b97a288ee37dddf2a66073641977aec9257d
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  101.4.2:
+    piece_sha256: bd26cd32adf7989f7f535defa94bf5fbcb1427a4434066547e2283b8bf3e4802
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  '202':
+    piece_sha256: 82369a2de3f88235987248dae7dd0c3b70c29c3ead38f0694db70f83fc1e321d
+    numbers:
+    - '202'
+    second_reading: agrees
+    second_reading_numbers:
+    - '202'
+    second_reading_comparisons:
+    - none
+  202:addition:
+    piece_sha256: ec2fe42593d0d2a33788b11177720c2bae421d314e7e2c598b29ad64132475fc
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:agricultural_building:
+    piece_sha256: a44251477c96592efb2e5a677b8e1d1f11481154c9f0b27310f2a1de6bbd31af
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:alteration:
+    piece_sha256: 0a3477df74d4939f9b611f17a7483908e05542a2615b30b0aa2f2d189560f290
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:building:
+    piece_sha256: 3434cd9583f4d2275c10bde94f3465eb05a01ec7d67a7f7e9e5ae68ede74511d
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:building_code_of_new_york_state:
+    piece_sha256: 7e58a80d06a7c71e3a8daeb9c282cc7ee4e1017d1c60db4b3bc755edf6387e49
+    numbers:
+    - '2025'
+    - '2025'
+    second_reading: agrees
+    second_reading_numbers:
+    - '2025'
+    - '2025'
+    second_reading_comparisons:
+    - none
+    - none
+  202:change_of_occupancy:
+    piece_sha256: 64ed17f3e2e58d73812c61d8e591c5c4af86e80e6724099fffd9c6952ae3b2da
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:code_official:
+    piece_sha256: 4bc5440253172c391cca16f872df0626aeec51bd00755436357ae739db7f9a45
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:dangerous:
+    piece_sha256: cbf6f6d50e1ab89460f20a6005f6afb0be8871b1541f7f73af6e03fe0a37d8fc
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:energy_conservation_construction_code_of_new_york_state:
+    piece_sha256: 4530d9a612d82cc148c064f5965be287bfeb91fde57d9b6c1c054be1233bd8bc
+    numbers:
+    - '2025'
+    - '2025'
+    second_reading: agrees
+    second_reading_numbers:
+    - '2025'
+    - '2025'
+    second_reading_comparisons:
+    - none
+    - none
+  202:equipment_or_fixture:
+    piece_sha256: cf0b9c178b964f957e1917cc7a1ec4ed8d308545bd94e49ba77f91e63c7311e6
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:existing_building:
+    piece_sha256: 43a7e68c70e8f2ee85133a336b9a13fb8a7b5c625ac0214073c1cd7d779e42c9
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:existing_structure:
+    piece_sha256: 48e0c3e21248e3977b2fcdb7334dd1d7050230776ab4baa221151299332510eb
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:facility:
+    piece_sha256: 9d965bc8656961d4eb29e08402a93d6f8326c358090cf33e24158565f42f7042
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:fire_code_of_new_york_state:
+    piece_sha256: 15868a92c4c1e27a83d08aa452c9865c8a85ce97f6b52ac302f48e699c179c2e
+    numbers:
+    - '2025'
+    - '2025'
+    second_reading: agrees
+    second_reading_numbers:
+    - '2025'
+    - '2025'
+    second_reading_comparisons:
+    - none
+    - none
+  202:flood_hazard_area:
+    piece_sha256: 6421cf353aa8d67ee20bace976173b94cbe508e9c82ee520aac701ab2435ed9a
+    numbers:
+    - two
+    - 0.2 percent or greater
+    second_reading: agrees
+    second_reading_numbers:
+    - two
+    - 0.2 percent or greater
+    second_reading_comparisons:
+    - none
+    - '>='
+  202:fuel_gas_code_of_new_york_state:
+    piece_sha256: d2e72c19c94fe9de2ea02c8e9c4da3f68feceb5622c0fe24ca9f0fc28a9613a4
+    numbers:
+    - '2025'
+    - '2025'
+    second_reading: agrees
+    second_reading_numbers:
+    - '2025'
+    - '2025'
+    second_reading_comparisons:
+    - none
+    - none
+  202:historic_building:
+    piece_sha256: 547b38ac0ecc23c35c9ba11b07de390bc6401f4f93ab865625eb09066fc03566
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:listed:
+    piece_sha256: 64652b15e120711bcc7a9b13742ce5c21c49a047509509cda60767113b108984
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:mechanical_code_of_new_york_state:
+    piece_sha256: 5f2580ce25c55c6694158c4806db2c8194f2be901fb5776ef2d83bb0624dfd9e
+    numbers:
+    - '2025'
+    - '2025'
+    second_reading: agrees
+    second_reading_numbers:
+    - '2025'
+    - '2025'
+    second_reading_comparisons:
+    - none
+    - none
+  202:plumbing_code_of_new_york_state:
+    piece_sha256: d0712fc805a2ae2b1ae6232eb960f58cef284a8d86e6015fb8c632b403b23ee3
+    numbers:
+    - '2025'
+    - '2025'
+    second_reading: agrees
+    second_reading_numbers:
+    - '2025'
+    - '2025'
+    second_reading_comparisons:
+    - none
+    - none
+  202:property_maintenance_code_of_new_york_state:
+    piece_sha256: f3a2bbcbb89b89f634bc271a19d9f696f1ff34fb89c7562c788e98781ace6266
+    numbers:
+    - '2025'
+    - '2025'
+    second_reading: agrees
+    second_reading_numbers:
+    - '2025'
+    - '2025'
+    second_reading_comparisons:
+    - none
+    - none
+  202:repair:
+    piece_sha256: 110ced0e9dbe712ee47f4f93b50e92da8ec738dc63bf7360c18ac7c6c69b020d
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:residential_code_of_new_york_state:
+    piece_sha256: 1f7c66f4a320937b7e5e37b7a6b35329c568b87143237d0394f3779734be4208
+    numbers:
+    - '2025'
+    - '2025'
+    second_reading: agrees
+    second_reading_numbers:
+    - '2025'
+    - '2025'
+    second_reading_comparisons:
+    - none
+    - none
+  202:substantial_damage:
+    piece_sha256: f75e266db298b0edab3a2adac11cc7600d938e31c939d343756ce5c1a87c7ce0
+    numbers:
+    - exceed 50 percent
+    second_reading: agrees
+    second_reading_numbers:
+    - exceed 50 percent
+    second_reading_comparisons:
+    - '>='
+    flags:
+    - '''exceed 50 percent'' (>=): ''would equal or exceed 50 percent of the market value''; the recorded words
+      read only ''exceed'' (>). The second reading is right. A definition, used by no rule.'
+  202:substantial_improvement:
+    piece_sha256: 02730c3bfff732342ffeff2a03bff2a0c46bbec1d72ee60afa809b43e479c143
+    numbers:
+    - 50 percent
+    second_reading: agrees
+    second_reading_numbers:
+    - 50 percent
+    second_reading_comparisons:
+    - '>='
+    flags:
+    - '''50 percent'' (>=): ''the cost of which equals or exceeds 50 percent of the market value''; the recorded
+      words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second
+      reading is right. A definition, used by no rule.'
+  202:townhouse:
+    piece_sha256: 4dc54937091a95c951395ff7bff2e6b6e2e645268cf3b1cb3a165444708b2404
+    numbers:
+    - three or more
+    second_reading: agrees
+    second_reading_numbers:
+    - three or more
+    second_reading_comparisons:
+    - '>='
+  202:townhouse_unit:
+    piece_sha256: ded7f42c8a962ce9fb223ea9be66bd94422caddbe4243e2f5cbefd07332b6c90
+    numbers:
+    - not less than two
+    second_reading: agrees
+    second_reading_numbers:
+    - not less than two
+    second_reading_comparisons:
+    - '>='
+  202:unsafe:
+    piece_sha256: 9b7d2bbcd08942e0cce1ff89947e9a1dfc46fe3d6e2554d88b9357c068cbc6f8
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:work_area:
+    piece_sha256: 599650454aa773bf0940991f15ad4ef9855802cdd1ef3362e23cd3423c962118
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  '301':
+    piece_sha256: aaa0d23c7a265329a84abdfb63fe76ea1afe9628c3c640729bfaffd07c4ca37d
+    numbers:
+    - '301'
+    second_reading: agrees
+    second_reading_numbers:
+    - '301'
+    second_reading_comparisons:
+    - none
+  '301.1':
+    piece_sha256: 90240b22d2ab635c73e76385aee861119999e7b97a2bb485b012eb040189bf41
+    numbers:
+    - '301.1'
+    - '301.2'
+    - '301.3'
+    - '301.4'
+    - '302'
+    - '309'
+    second_reading: agrees
+    second_reading_numbers:
+    - '301.1'
+    - '301.2'
+    - '301.3'
+    - '301.4'
+    - '302'
+    - '309'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+  301.1.1:
+    piece_sha256: 311f1239a7488f2f4aa1c2a5d2ed22712a5044927c8a4af6bcf42f2feadd7300
+    numbers:
+    - '300'
+    second_reading: agrees
+    second_reading_numbers:
+    - '300'
+    second_reading_comparisons:
+    - none
+  '301.2':
+    piece_sha256: f8a8c2e56513bd8f3208d4d2d04ecab7efeb13c3413136e0c302ee64aad71c2e
+    numbers:
+    - '301.2'
+    - '4'
+    second_reading: agrees
+    second_reading_numbers:
+    - '301.2'
+    - '4'
+    second_reading_comparisons:
+    - none
+    - none
+  '301.3':
+    piece_sha256: c81a18d74f3bb8232fa03f5fa4c53e6375406ab3d086ae69b232890fa4c1ad96
+    numbers:
+    - '301.3'
+    - one
+    - '306'
+    - '503.2'
+    - '701.3'
+    - '304'
+    - '5'
+    - '706'
+    - '805'
+    - and 906
+    second_reading: agrees
+    second_reading_numbers:
+    - '301.3'
+    - one
+    - '306'
+    - '503.2'
+    - '701.3'
+    - '304'
+    - '5'
+    - '706'
+    - '805'
+    - and 906
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+  301.3.1:
+    piece_sha256: f6d06e6a14de6e7167782b7944e960f6ae01e8984edf544cc6fa31541b0ef008
+    numbers:
+    - '5'
+    second_reading: agrees
+    second_reading_numbers:
+    - '5'
+    second_reading_comparisons:
+    - none
+  301.3.2:
+    piece_sha256: be0ec3cf941491105347482f8c1e21a0be22c82f202b91ecdbb550972bac2e3a
+    numbers:
+    - '6'
+    - '12'
+    second_reading: agrees
+    second_reading_numbers:
+    - '6'
+    - '12'
+    second_reading_comparisons:
+    - none
+    - none
+  301.3.3:
+    piece_sha256: a87fffe92c1c31b9b83cbd3af973c8eb168bacd3acc25fe97f15fc492a9c0af1
+    numbers:
+    - '13'
+    second_reading: agrees
+    second_reading_numbers:
+    - '13'
+    second_reading_comparisons:
+    - none
+  '301.4':
+    piece_sha256: 0771b07348aaef56d44b49bfd7bd28838a8782244282e8e19df27bbf36bff132
+    numbers:
+    - '301.4'
+    - '14'
+    second_reading: agrees
+    second_reading_numbers:
+    - '301.4'
+    - '14'
+    second_reading_comparisons:
+    - none
+    - none
+  '302.1':
+    piece_sha256: 606efb9e686ed4b7b8386b2b15fa0a709feba43d359bee9806d9f892236c11cc
+    numbers:
+    - '302.1'
+    second_reading: agrees
+    second_reading_numbers:
+    - '302.1'
+    second_reading_comparisons:
+    - none
+  '302.2':
+    piece_sha256: f4bb27ee195c11a9aca10d9f19bee6e5caea8b0e0ffa2817766c052dc73e483d
+    numbers:
+    - '302.2'
+    - '70'
+    second_reading: agrees
+    second_reading_numbers:
+    - '302.2'
+    - '70'
+    second_reading_comparisons:
+    - none
+    - none
+  302.2.1:
+    piece_sha256: 8d285b32b480d42f0cc79c4a0ec9383dc0ae373443d9714454b044876876f8af
+    numbers:
+    - '99'
+    second_reading: agrees
+    second_reading_numbers:
+    - '99'
+    second_reading_comparisons:
+    - none
+  '302.3':
+    piece_sha256: 88dbc9b830dd6899616d1637370561c0a2d76419b0b8ed28d1676936ab024b30
+    numbers:
+    - '302.3'
+    second_reading: agrees
+    second_reading_numbers:
+    - '302.3'
+    second_reading_comparisons:
+    - none
+  '302.5':
+    piece_sha256: f26c99b0d62444fc7b3f2ab244bcfecfcdc665c41bc23c30959d568e08f96ca3
+    numbers:
+    - '302.5'
+    - '3'
+    second_reading: agrees
+    second_reading_numbers:
+    - '302.5'
+    - '3'
+    second_reading_comparisons:
+    - none
+    - none
+  '601':
+    piece_sha256: 8e667aac9006d20cf442e56109db7b403085f0ec90f33077d0883773fbe3d324
+    numbers:
+    - '601'
+    second_reading: agrees
+    second_reading_numbers:
+    - '601'
+    second_reading_comparisons:
+    - none
+  '601.1':
+    piece_sha256: eda85b318fbd89aa97e2a64a1d20e79894ab1ed89e3dd9cb5789c2ed9c1d6585
+    numbers:
+    - '601.1'
+    - '7'
+    - '12'
+    second_reading: agrees
+    second_reading_numbers:
+    - '601.1'
+    - '7'
+    - '12'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+  601.1.1:
+    piece_sha256: 63d1d53ab652402a509724104b6d0d61fc87add5c626f500a4346365bcd843c8
+    numbers:
+    - '7'
+    - '12'
+    - one
+    - '301.3'
+    second_reading: agrees
+    second_reading_numbers:
+    - '7'
+    - '12'
+    - one
+    - '301.3'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+  '601.2':
+    piece_sha256: 530bf59041ad07d830fe3485485343ca51732a652dbbbd2270d110eab3594160
+    numbers:
+    - '601.2'
+    - '2'
+    second_reading: agrees
+    second_reading_numbers:
+    - '601.2'
+    - '2'
+    second_reading_comparisons:
+    - none
+    - none
+  '602':
+    piece_sha256: a7d5f6edfe566ffc1c9e49fcb5ac97066b8b818891f96c724bb2ec88537d2de0
+    numbers:
+    - '602'
+    - '1'
+    second_reading: agrees
+    second_reading_numbers:
+    - '602'
+    - '1'
+    second_reading_comparisons:
+    - none
+    - none
+  '602.1':
+    piece_sha256: e11b191c8cd20349db9dea86e4590614a932b777785618314ee4535ed62b2e31
+    numbers:
+    - '602.1'
+    - '1'
+    second_reading: agrees
+    second_reading_numbers:
+    - '602.1'
+    - '1'
+    second_reading_comparisons:
+    - none
+    - none
+  '602.2':
+    piece_sha256: 11120be4437f2c7cb68f657af203177cad192e6e23f8e3ba3933331779ed2611
+    numbers:
+    - '602.2'
+    - '1'
+    - '7'
+    second_reading: agrees
+    second_reading_numbers:
+    - '602.2'
+    - '1'
+    - '7'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+  '603':
+    piece_sha256: 79d8bcd54fc7cfa91e53dcb37f4e623991ca64e4850ee679f40158b243e83c2e
+    numbers:
+    - '603'
+    - '2'
+    second_reading: agrees
+    second_reading_numbers:
+    - '603'
+    - '2'
+    second_reading_comparisons:
+    - none
+    - none
+  '603.1':
+    piece_sha256: 5cb59cabfffa0ae9371a64e413fc4bd57dd4bd0e72701584645b7e1441f72207
+    numbers:
+    - '603.1'
+    - '2'
+    - less than 50 percent
+    - 5 foot
+    - 9 inch
+    - 1753 mm
+    - '2'
+    second_reading: agrees
+    second_reading_numbers:
+    - '603.1'
+    - '2'
+    - less than 50 percent
+    - 5 foot
+    - 9 inch
+    - 1753 mm
+    - '2'
+    second_reading_comparisons:
+    - none
+    - none
+    - <=
+    - <=
+    - <=
+    - none
+    - none
+    flags:
+    - '''less than 50 percent'' (<=): ''equal to or less than 50 percent of the building area''; the recorded words
+      drop ''equal to or''. ''5 foot'' and ''9 inch'' (<=): ''not over 5 feet 9 inches'' in the exception; numbers.py
+      has no ''not over''. The second reading is right. ''1753 mm'', the same height in brackets, is a conversion
+      and sets no limit (none in both), as conversions are throughout. A classification, used by no rule yet.'
+  '603.2':
+    piece_sha256: b7a57945d444330581f321ee7eaa4816a052bde8d0147d5f3dc7f55cc0804e3f
+    numbers:
+    - '603.2'
+    - '2'
+    - '7'
+    - '1'
+    - '8'
+    second_reading: agrees
+    second_reading_numbers:
+    - '603.2'
+    - '2'
+    - '7'
+    - '1'
+    - '8'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+  '604':
+    piece_sha256: 7c1d4d9d8b27b8719cd2995178eb9ca7beb9744608217a2d20fc239bb9dd6375
+    numbers:
+    - '604'
+    - '3'
+    second_reading: agrees
+    second_reading_numbers:
+    - '604'
+    - '3'
+    second_reading_comparisons:
+    - none
+    - none
+  '604.1':
+    piece_sha256: c65dad5ded95a60c0e399d538e328c16b143eabe0d142d2498d36bfb874bbf7d
+    numbers:
+    - '604.1'
+    - '3'
+    - 50 percent
+    second_reading: agrees
+    second_reading_numbers:
+    - '604.1'
+    - '3'
+    - 50 percent
+    second_reading_comparisons:
+    - none
+    - none
+    - '>'
+    flags:
+    - '''50 percent'' (>): ''where the work area exceeds 50 percent of the building area''; the recorded words miss
+      it (numbers.py reads comparison words only directly before a number or after its unit). The second reading
+      is right. A classification, used by no rule yet.'
+  '604.2':
+    piece_sha256: 3f84c4df4228ef1d5894c20f40cd994b359506133f54f90615748489a7754a08
+    numbers:
+    - '604.2'
+    - '3'
+    - '7'
+    - and 8
+    - '1'
+    - and 2
+    - '9'
+    second_reading: agrees
+    second_reading_numbers:
+    - '604.2'
+    - '3'
+    - '7'
+    - and 8
+    - '1'
+    - and 2
+    - '9'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+  '605':
+    piece_sha256: 832146265431ad9a2ca72adbe185166278c14a552e88f6f03769be1811d84e3e
+    numbers:
+    - '605'
+    second_reading: agrees
+    second_reading_numbers:
+    - '605'
+    second_reading_comparisons:
+    - none
+  '605.1':
+    piece_sha256: 985257f1918db419cfb473313d9562866ee5db1263b7517ee89683a6573bd1f7
+    numbers:
+    - '605.1'
+    - '2'
+    second_reading: agrees
+    second_reading_numbers:
+    - '605.1'
+    - '2'
+    second_reading_comparisons:
+    - none
+    - none
+  '605.2':
+    piece_sha256: 1b5679f8955b10afb0a76cd8e8e0698bfeb010bac4339bd5210e34fd350e7a17
+    numbers:
+    - '605.2'
+    - '10'
+    second_reading: agrees
+    second_reading_numbers:
+    - '605.2'
+    - '10'
+    second_reading_comparisons:
+    - none
+    - none
+  '606':
+    piece_sha256: a10dffcbd887aaa74564e5965204273d6b438ac42932288a287ab5cb6e09b285
+    numbers:
+    - '606'
+    second_reading: agrees
+    second_reading_numbers:
+    - '606'
+    second_reading_comparisons:
+    - none
+  '606.1':
+    piece_sha256: 5ab47113ce81f36cd0dfef3b9cacd9ffa89c033ca5c3fe4cd979d8c37bd0596b
+    numbers:
+    - '606.1'
+    - '2'
+    second_reading: agrees
+    second_reading_numbers:
+    - '606.1'
+    - '2'
+    second_reading_comparisons:
+    - none
+    - none
+  '606.2':
+    piece_sha256: 7d7851e6fe3136cf3bf14c7328beccecbbffd261099a18348b8d1739ea478816
+    numbers:
+    - '606.2'
+    - '11'
+    second_reading: agrees
+    second_reading_numbers:
+    - '606.2'
+    - '11'
+    second_reading_comparisons:
+    - none
+    - none
+  '607':
+    piece_sha256: e86d86a6dba8c3f3be40716e91486cc97db39ba2e5136ee80c1ebcf017d613c3
+    numbers:
+    - '607'
+    second_reading: agrees
+    second_reading_numbers:
+    - '607'
+    second_reading_comparisons:
+    - none
+  '607.1':
+    piece_sha256: f97db549665a7265ad45adbc35084c827b365dbe2fb2447dfe29d258b8b3620b
+    numbers:
+    - '607.1'
+    - '2'
+    second_reading: agrees
+    second_reading_numbers:
+    - '607.1'
+    - '2'
+    second_reading_comparisons:
+    - none
+    - none
+  '607.2':
+    piece_sha256: c2b40965bb4ba8da460b30fc8111dfaf3c39eaaa94064b3ef0dedadddd46ab6f
+    numbers:
+    - '607.2'
+    - '12'
+    second_reading: agrees
+    second_reading_numbers:
+    - '607.2'
+    - '12'
+    second_reading_comparisons:
+    - none
+    - none

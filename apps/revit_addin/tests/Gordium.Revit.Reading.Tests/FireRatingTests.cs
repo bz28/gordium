@@ -1,0 +1,220 @@
+using System.Text.Json.Nodes;
+using Xunit;
+
+namespace Gordium.Revit.Reading.Tests;
+
+/// <summary>Fire ratings read from what Revit already holds (the building facts' marks, PR D,
+/// docs/decisions/2026-11-28_revit_marks_building_facts.md): a door type's Fire Rating sent as typed
+/// (<c>doors[].fire_rating</c>), and, for a room a door marked an exit enclosure or exit passageway touches, the Fire
+/// Rating of each piece of its boundary (<c>rooms[].boundary_ratings</c>): the wall type's as typed, or null where the
+/// piece isn't a wall of this model with one. Nothing is read as a duration here; the checker does that
+/// (model_measurement/fire_rating.py), and takes an enclosure's rating only where every piece reads.</summary>
+public sealed class FireRatingTests
+{
+    private static JsonObject Room(InteriorReadResult r, string id) => FakeFloor.Part(r, "rooms", id)!;
+
+    private static JsonObject Door(InteriorReadResult r, string id) => FakeFloor.Part(r, "doors", id)!;
+
+    // the stair S's boundary in FakeFloor: wall-c2, wall-sl, wall-n, wall-w
+    private const double Top = 20;                      // every fake wall reaches past the fake rooms' 9 ft
+    private const double Bottom = -100;                 // and stands on their floor
+
+    private static Dictionary<string, WallRating> Rated(string rating = "2 HR") => new(StringComparer.Ordinal)
+    {
+        ["wall-c2"] = new(rating, false, Top, Bottom), ["wall-sl"] = new(rating, false, Top, Bottom), ["wall-n"] = new(rating, false, Top, Bottom),
+        ["wall-w"] = new(rating, false, Top, Bottom), ["wall-s"] = new(null, false, Top, Bottom), ["wall-ab"] = new(null, false, Top, Bottom),
+        ["wall-c1"] = new("1 hr", false, Top, Bottom), ["wall-e"] = new(null, false, Top, Bottom),
+    };
+
+    // a floor with a story 10 ft up holding rooms over its own (each drawn again there): what a wall must reach
+    private static FakeFloor Floor(Dictionary<string, WallRating> walls)
+    {
+        var floor = new FakeFloor { WallRatings = walls };
+        var at = floor.Levels![0].Elevation;
+        floor.Levels.Add(new LevelRecord("level-up", "Level 2", at + 10));
+        foreach (var r in floor.Rooms.ToList())        // every room drawn again over itself, a story up
+            floor.Rooms.Add(r with { UniqueId = r.UniqueId + "-up", LevelId = "level-up", LevelElevation = at + 10 });
+        return floor;
+    }
+
+    private static string[] Ratings(JsonObject room) =>
+        [.. room["boundary_ratings"]!.AsArray().Select(x => x is null ? "(none)" : x.GetValue<string>())];
+
+    [Fact]
+    public void An_exit_enclosures_room_sends_each_boundary_pieces_rating_as_typed()
+    {
+        var floor = Floor(Rated());
+        var read = InteriorReader.Read(floor.Model());
+        Assert.Equal(["2 HR", "2 HR", "2 HR", "2 HR"], Ratings(Room(read, "S")));
+        // only rooms a door marked an exit enclosure or exit passageway touches: the corridor (dS's other side) too,
+        // never an office or the lobby (its exit door is an exterior door at discharge)
+        Assert.NotNull(Room(read, "C")["boundary_ratings"]);
+        foreach (var other in new[] { "A", "B", "L" })
+            Assert.Null(Room(read, other)["boundary_ratings"]);
+    }
+
+    [Fact]
+    public void A_piece_that_isnt_a_rated_wall_of_this_model_is_null_never_dropped()
+    {
+        var walls = Rated();
+        walls["wall-sl"] = new("2 HR", true, Top, Bottom);     // a curtain wall: its rating never read
+        walls["wall-n"] = new(null, false, Top, Bottom);       // a blank Fire Rating
+        walls.Remove("wall-w");                        // a wall in a linked model, or nothing Revit names
+        var read = InteriorReader.Read(Floor(walls).Model());
+        Assert.Equal(["2 HR", "(none)", "(none)", "(none)"], Ratings(Room(read, "S")));
+    }
+
+    [Fact]
+    public void A_room_taller_than_its_story_or_of_no_height_sends_no_ratings()
+    {
+        // review round 1 of PR D: a stair drawn as one room up the building has its walls read on its own level only
+        var floor = Floor(Rated());
+        floor.Levels!.Add(new LevelRecord("level-2", "Level 2", floor.Levels[0].Elevation + 10));
+        var i = floor.RoomIndex("S");
+        floor.Rooms[i] = floor.Rooms[i] with { UnboundedHeight = 20 };
+        var read = InteriorReader.Read(floor.Model());
+        Assert.Null(Room(read, "S")["boundary_ratings"]);
+        Assert.Contains(read.RouteNotes, n => n.Field == "boundary_ratings" && n.Part == FakeFloor.Uid("S"));
+        floor.Rooms[i] = floor.Rooms[i] with { UnboundedHeight = null };
+        Assert.Null(Room(InteriorReader.Read(floor.Model()), "S")["boundary_ratings"]);
+        floor.Rooms[i] = floor.Rooms[i] with { UnboundedHeight = 9 };
+        Assert.NotNull(Room(InteriorReader.Read(floor.Model()), "S")["boundary_ratings"]);
+    }
+
+    [Fact]
+    public void A_doors_wall_rating_is_its_host_walls_never_a_curtain_walls()
+    {
+        var floor = Floor(Rated());
+        var i = floor.OpeningIndex("dS");
+        floor.Openings[i] = floor.Openings[i] with { Host = "wall-c2" };
+        Assert.Equal("2 HR", Door(InteriorReader.Read(floor.Model()), "dS")["wall_fire_rating"]!.GetValue<string>());
+        floor.WallRatings!["wall-c2"] = new("2 HR", true, Top, Bottom);
+        Assert.Null(Door(InteriorReader.Read(floor.Model()), "dS")["wall_fire_rating"]);
+        floor.Openings[i] = floor.Openings[i] with { Host = "a-wall-not-listed" };
+        Assert.Null(Door(InteriorReader.Read(floor.Model()), "dS")["wall_fire_rating"]);
+    }
+
+    [Fact]
+    public void A_wall_stopping_below_the_rooms_top_is_no_enclosure_there()
+    {
+        // review round 2 of PR D: a knee wall, or a wall to the ceiling only, typed 2 hr encloses nothing above it
+        var walls = Rated();
+        walls["wall-n"] = walls["wall-n"] with { Top = 4 };
+        walls["wall-w"] = walls["wall-w"] with { Top = null };
+        var read = InteriorReader.Read(Floor(walls).Model());
+        Assert.Equal(["2 HR", "2 HR", "(none)", "(none)"], Ratings(Room(read, "S")));
+    }
+
+    [Fact]
+    public void A_wall_stopping_below_the_next_level_is_no_enclosure_though_it_passes_the_rooms_top()
+    {
+        // review round 4 of PR D: a room drawn 8 or 9 ft tall under a level 10 ft up; a wall to a 9.5 ft ceiling
+        // reaches the room's top but not the floor above, so it encloses nothing there
+        var walls = Rated();
+        var floor = Floor(walls);
+        var at = floor.Levels![0].Elevation;
+        walls["wall-n"] = walls["wall-n"] with { Top = at + 9.5 };
+        walls["wall-w"] = walls["wall-w"] with { Top = at + 10 };
+        Assert.Equal(["2 HR", "2 HR", "(none)", "2 HR"], Ratings(Room(InteriorReader.Read(floor.Model()), "S")));
+        // a datum between (a "T.O. Ceiling" level at 9 ft, no rooms on it): the wall to it still stops short of the roof
+        floor.Levels.Add(new LevelRecord("ceiling", "T.O. Ceiling", at + 9));
+        walls["wall-n"] = walls["wall-n"] with { Top = at + 9 };
+        Assert.Equal(["2 HR", "2 HR", "(none)", "2 HR"], Ratings(Room(InteriorReader.Read(floor.Model()), "S")));
+    }
+
+    [Fact]
+    public void No_story_above_the_room_sends_no_ratings_and_says_so()
+    {
+        var read = InteriorReader.Read(new FakeFloor { WallRatings = Rated() }.Model());     // Level 1 alone
+        Assert.Null(Room(read, "S")["boundary_ratings"]);
+        Assert.Contains(read.RouteNotes, n => n.Field == "boundary_ratings" && n.Why.Contains("no story above"));
+        // the skeptics' check of PR D: the top story under a level holding no rooms (a roof, or a ceiling's datum: which
+        // isn't told) sends nothing, never walls to the ceiling read as enclosing it
+        var floor = new FakeFloor { WallRatings = Rated() };
+        floor.Levels!.Add(new LevelRecord("datum", "T.O. Ceiling", floor.Levels[0].Elevation + 9.5));
+        Assert.Null(Room(InteriorReader.Read(floor.Model()), "S")["boundary_ratings"]);
+    }
+
+    [Fact]
+    public void A_mezzanine_holding_rooms_elsewhere_is_never_the_stairs_floor_above()
+    {
+        // the second skeptics' check of PR D: a mezzanine 10 ft up holds an office away from the stair; the story over
+        // the stair is 18 ft up, and the stair's walls stopping at the mezzanine stop short of it
+        var walls = Rated();
+        var floor = new FakeFloor { WallRatings = walls };
+        var at = floor.Levels![0].Elevation;
+        floor.Levels.Add(new LevelRecord("mezz", "Mezzanine", at + 10));
+        floor.Levels.Add(new LevelRecord("level-up", "Level 2", at + 18));
+        floor.Rooms.Add(floor.Rooms[floor.RoomIndex("A")] with { UniqueId = "room-mezz", LevelId = "mezz", LevelElevation = at + 10 });
+        floor.Rooms.Add(floor.Rooms[floor.RoomIndex("S")] with { UniqueId = "room-up", LevelId = "level-up", LevelElevation = at + 18 });
+        walls["wall-n"] = walls["wall-n"] with { Top = at + 10 };
+        Assert.Equal(["2 HR", "2 HR", "(none)", "2 HR"], Ratings(Room(InteriorReader.Read(floor.Model()), "S")));
+    }
+
+    [Fact]
+    public void A_wall_raised_off_the_rooms_floor_is_no_enclosure_below_it()
+    {
+        // the second skeptics' check of PR D: a 2 hr wall whose base is 3 ft up leaves the stair open under it
+        var walls = Rated();
+        var floor = Floor(walls);
+        walls["wall-n"] = walls["wall-n"] with { Bottom = floor.Levels![0].Elevation + 3 };
+        walls["wall-w"] = walls["wall-w"] with { Bottom = null };
+        Assert.Equal(["2 HR", "2 HR", "(none)", "(none)"], Ratings(Room(InteriorReader.Read(floor.Model()), "S")));
+    }
+
+    [Fact]
+    public void Walls_not_read_send_no_ratings_and_say_so()
+    {
+        var read = InteriorReader.Read(new FakeFloor().Model());        // WallRatings null
+        Assert.Null(Room(read, "S")["boundary_ratings"]);
+        Assert.Contains(read.RouteNotes, n => n.Field == "boundary_ratings");
+    }
+
+    [Fact]
+    public void A_door_types_fire_rating_is_sent_as_typed_and_blank_is_left_out()
+    {
+        var floor = Floor(Rated());
+        var i = floor.OpeningIndex("dS");
+        floor.Openings[i] = floor.Openings[i] with { TypeFireRating = "90 MIN" };
+        var read = InteriorReader.Read(floor.Model());
+        Assert.Equal("90 MIN", Door(read, "dS")["fire_rating"]!.GetValue<string>());
+        Assert.Null(Door(read, "dA")["fire_rating"]);
+    }
+
+    [Fact]
+    public void The_route_code_reads_the_enclosures_least_rating_and_the_doors_own()
+    {
+        var walls = Rated();
+        walls["wall-n"] = new("1 hr", false, Top, Bottom);
+        var floor = Floor(walls);
+        var i = floor.OpeningIndex("dS");
+        floor.Openings[i] = floor.Openings[i] with { TypeFireRating = "1 HR", Host = "wall-c2" };
+        var read = InteriorReader.Read(floor.Model());
+        const string code = """
+            import json, sys
+            from model_measurement.routes import measure
+            with open(sys.argv[1], encoding="utf-8") as f:
+                got = measure(json.load(f))["parts"]
+            space = {p["id"]: p for p in got["space"]}
+            door = {p["id"]: p for p in got["means_of_egress_door"]}
+            print(json.dumps({"enclosure": space[sys.argv[2]]["measures"].get("space_enclosure_rating_hours"),
+                              "door": door[sys.argv[3]]["measures"].get("moe_door_fire_rating_hours"),
+                              "in": door[sys.argv[3]]["measures"].get("moe_door_in_exit_enclosure"),
+                              "wall": door[sys.argv[3]]["measures"].get("moe_door_wall_rating_hours")}))
+            """;
+        var path = Path.Combine(Path.GetTempPath(), $"gordium_ratings_{Guid.NewGuid():N}.json");
+        File.WriteAllText(path, read.Interior.ToJsonString());
+        try
+        {
+            var got = JsonNode.Parse(Env.RunCode(code, path, FakeFloor.Uid("S"), FakeFloor.Uid("dS")))!.AsObject();
+            Assert.Equal(1.0, got["enclosure"]!.GetValue<double>());
+            Assert.Equal(1.0, got["door"]!.GetValue<double>());
+            Assert.True(got["in"]!.GetValue<bool>());
+            Assert.Equal(2.0, got["wall"]!.GetValue<double>());     // the wall it is in, not the enclosure's weakest
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+}

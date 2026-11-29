@@ -324,6 +324,7 @@ occupancy_group:
   - general.bc_1020_3_corridor_capacity
   - general.bc_1020_5_dead_end_other_groups
   - general.bc_1020_5_other_occupancies
+  - general.bc_1023_2_exit_enclosure_walls_rating
   - general.bc_1025_1_luminous_markings_where_required
   - general.bc_1025_2_1_steps
   - general.bc_1025_2_2_landings
@@ -634,6 +635,8 @@ occupancy_group:
   - general.bc_table_1020_3_other_occupancies
   - general.bc_table_1030_13_2_1_smoke_protected_row_lengths
   - general.bc_table_1030_6_2_smoke_protected_aisle_factors
+  - general.bc_table_716_1_2__corridor_doors_rating
+  - general.bc_table_716_1_2__exit_enclosure_doors_rating
   - general.bc_table_803_13__a1_a2_nonsprinklered
   - general.bc_table_803_13__a1_a2_sprinklered
   - general.bc_table_803_13__a3_a4_a5_nonsprinklered
@@ -865,6 +868,7 @@ building_has_atrium:
   unit: yes_no
   needed_by:
   - general.bc_1017_3_2_3_atrium
+  - general.bc_1023_2_exit_enclosure_walls_rating
   - general.bc_404_10_exit_stairways_in_an_atrium
   - general.bc_404_11_stairway_discharge_through_an_atrium
   - general.bc_404_1_atriums
@@ -873,6 +877,7 @@ building_has_atrium:
   - general.bc_table_1017_2_b
   - general.bc_table_1017_2_f2_s2_u
   - general.bc_table_1017_2_i1
+  - general.bc_table_716_1_2__exit_enclosure_doors_rating
 high_rise_building:
   meaning: 'The building is a high-rise building (2025 BCNYS 202: an occupied floor or occupiable roof more than 75 feet above
     the lowest level of fire department vehicle access) or more than 420 feet in building height, as the architect states
