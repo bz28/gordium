@@ -320,6 +320,31 @@ public sealed class FireRatingTests
     }
 
     [Fact]
+    public void A_shaft_opening_over_it_or_any_design_option_refuses_it_explicitly()
+    {
+        // the coordinator's last check of PR E: never left to how the floor's faces read
+        var shaft = Floor(Rated());
+        var at = shaft.Levels![0].Elevation;
+        shaft.ShaftOpenings = [new RevitBox(shaft.Fake.Place(2, 18, 0), shaft.Fake.Place(6, 22, 12))];
+        var got = InteriorReader.Read(shaft.Model());
+        Assert.Null(Room(got, "S")["boundary_walls_complete"]);
+        Assert.Contains(got.RouteNotes, n => n.Field == "boundary_walls_complete" && n.Why.Contains("shaft opening", StringComparison.Ordinal));
+        var away = Floor(Rated());                                       // a shaft elsewhere: no matter
+        away.ShaftOpenings = [new RevitBox(away.Fake.Place(30, 2, 0), away.Fake.Place(34, 6, 12))];
+        Assert.True(Room(InteriorReader.Read(away.Model()), "S")["boundary_walls_complete"]!.GetValue<bool>());
+        foreach (bool? options in new bool?[] { true, null })
+        {
+            var opt = Floor(Rated());
+            opt.HasDesignOptions = options;
+            Assert.Null(Room(InteriorReader.Read(opt.Model()), "S")["boundary_walls_complete"]);
+        }
+        var unlisted = Floor(Rated());
+        unlisted.ShaftOpenings = null;
+        Assert.Null(Room(InteriorReader.Read(unlisted.Model()), "S")["boundary_walls_complete"]);
+        _ = at;
+    }
+
+    [Fact]
     public void A_boundary_whose_pieces_dont_meet_all_round_is_never_complete()
     {
         var floor = Floor(Rated());

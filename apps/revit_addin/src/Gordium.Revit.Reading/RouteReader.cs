@@ -241,6 +241,18 @@ public static class RouteReader
                 why = null;
             pieces.Add(new(seg.Element, w?.FireRating, why));
         }
+        // refused explicitly, never left to geometry (the coordinator's last check of PR E): a model with design options
+        // (what another option opens or closes isn't in the geometry read), and a Shaft Opening whose box reaches over
+        // the room's plan at the floor above, however the floor's faces read
+        if (records.HasDesignOptions is not false)
+            return (pieces, "the model has design options (or they couldn't be told): what another option opens or closes over it isn't read");
+        if (records.ShaftOpenings is not { } shafts)
+            return (pieces, "the shaft openings couldn't be listed");
+        var (bx0, by0, bx1, by1) = (loops.SelectMany(l => l).Min(g => Math.Min(g.Start.X, g.End.X)), loops.SelectMany(l => l).Min(g => Math.Min(g.Start.Y, g.End.Y)),
+                                    loops.SelectMany(l => l).Max(g => Math.Max(g.Start.X, g.End.X)), loops.SelectMany(l => l).Max(g => Math.Max(g.Start.Y, g.End.Y)));
+        if (shafts.Any(sh => sh.Transform is not null
+                             || (sh.Min.X < bx1 && sh.Max.X > bx0 && sh.Min.Y < by1 && sh.Max.Y > by0 && sh.Min.Z <= roomTop + 1.0 / 48 && sh.Max.Z >= roomTop - 3)))
+            return (pieces, "a shaft opening reaches over it at the floor above");
         if (Math.Abs(rec.BaseOffset ?? 1) > 1.0 / 48)
             return (pieces, "the room starts off its level (a base offset), so the floor under its walls isn't known");
         if (!capped)

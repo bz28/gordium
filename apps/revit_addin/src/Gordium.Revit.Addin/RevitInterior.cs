@@ -101,6 +101,8 @@ internal static class RevitInterior
                 .Select(l => new LevelRecord(l.UniqueId, l.Name, l.ProjectElevation)).ToList(),
             SeparationLines = ReadSteps.Time("inside.separation_lines", () => SeparationLinesOf(doc, diagnostics)),
             WallRatings = ReadSteps.Time("inside.wall_ratings", () => WallRatingsOf(doc, diagnostics)),
+            ShaftOpenings = ReadSteps.Time("inside.shaft_openings", () => ShaftOpeningsOf(doc, diagnostics)),
+            HasDesignOptions = ReadSteps.Time("inside.design_options", () => DesignOptionsIn(doc, diagnostics)),
             GrossAreas = phase is null ? null : ReadSteps.Time("inside.gross_areas", () => GrossAreasOf(doc, phase, diagnostics)),
             Grounds = grounds,
             Diagnostics = diagnostics,
@@ -1692,6 +1694,37 @@ internal static class RevitInterior
     /// <summary>A text parameter as typed, or null when it is missing, not text, or blank.</summary>
     private static string? Typed(Parameter? p) =>
         p is { StorageType: StorageType.String } && p.AsString() is { } s && !string.IsNullOrWhiteSpace(s) ? s.Trim() : null;
+
+    /// <summary>Every Shaft Opening's box (an <c>Opening</c> with no host); null when they couldn't be listed.</summary>
+    private static List<RevitBox>? ShaftOpeningsOf(Document doc, List<string> diagnostics)
+    {
+        try
+        {
+            return new FilteredElementCollector(doc).OfClass(typeof(Opening)).Cast<Opening>()
+                .Where(o => o.Host is null).Select(BoxOf).Select(b => b ?? new RevitBox(new Xyz(double.MinValue, double.MinValue, double.MinValue),
+                                                                                       new Xyz(double.MaxValue, double.MaxValue, double.MaxValue)))
+                .ToList();
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)
+        {
+            diagnostics.Add("the shaft openings couldn't be listed: " + x.Message);
+            return null;
+        }
+    }
+
+    /// <summary>Whether the model has any design option; null when it couldn't be told.</summary>
+    private static bool? DesignOptionsIn(Document doc, List<string> diagnostics)
+    {
+        try
+        {
+            return new FilteredElementCollector(doc).OfClass(typeof(DesignOption)).Any();
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)
+        {
+            diagnostics.Add("the design options couldn't be listed: " + x.Message);
+            return null;
+        }
+    }
 
     /// <summary>Whether anything other than a door or a window is set into or cut through the wall: an insert (a
     /// louver or grille family, an embedded curtain wall or storefront, an opening), a void instance cutting it, or a

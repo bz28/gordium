@@ -61,6 +61,16 @@ public sealed record InteriorRecords
     /// layer didn't read them: then no room's boundary ratings are sent (its rating is not stated).</summary>
     public IReadOnlyDictionary<string, WallRating>? WallRatings { get; init; }
 
+    /// <summary>Every Shaft Opening (an <c>Opening</c> with no host: it cuts floors, roofs and ceilings through its
+    /// height), by its box; null when they couldn't be listed. An enclosure under one is never shown capped, whatever
+    /// the floor's faces show (PR E: refused explicitly, never left to geometry).</summary>
+    public IReadOnlyList<RevitBox>? ShaftOpenings { get; init; }
+
+    /// <summary>Whether the model has design options at all (<c>DesignOption</c> elements), or null when it couldn't be
+    /// told: in a model with design options no enclosure is shown complete (an opening or a wall in another option is
+    /// read only as the primary option's geometry shows it; PR E: refused explicitly).</summary>
+    public bool? HasDesignOptions { get; init; }
+
     /// <summary>Each level's gross building area (<see cref="GrossArea"/>), by the level's <c>UniqueId</c>, for the story's
     /// outlines (section 10). Null when the Revit layer didn't read them: then no outline is sent.</summary>
     public IReadOnlyDictionary<string, GrossArea>? GrossAreas { get; init; }
