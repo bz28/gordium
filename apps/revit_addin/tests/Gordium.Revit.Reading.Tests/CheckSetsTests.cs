@@ -405,7 +405,7 @@ public sealed class CheckSetsTests
         var none = ResultViews.Build(everyRowInASet, CheckSetChoice.Read("off=zoning,travel_distance,stairs_ramps_and_doors,escape_windows,interior_finishes"));
         Assert.Equal("Your own mix (0 of 5 sets): " + ResultViews.NoneShown + " 2 more results are in sets you haven't turned on.", none.Headline);
         Assert.DoesNotContain(ResultViews.NoResults, none.Headline, StringComparison.Ordinal);
-        Assert.Equal(ResultViews.NoResults, ResultViews.Build(Parse(Answer(Catalog()))).Headline);    // a check with none: as before
+        Assert.Equal(ResultViews.NoResults, ResultViews.Headline([]));                              // a check with none: as before
     }
 
     [Fact]
