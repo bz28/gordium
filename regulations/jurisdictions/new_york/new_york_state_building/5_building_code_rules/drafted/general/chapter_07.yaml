@@ -1645,7 +1645,9 @@ rules:
     reason: 'Rated at least 1 hour but under 2 by its type''s Fire Rating as typed in Revit: Table 716.1(2) asks 1 1/2
       hours in an enclosure whose fire barriers have a required rating of 2 hours (four stories or more, 1023.2), 1 hour
       in one rated 1 hour; the required rating isn''t read, and a door of 1 1/2 hours is a person''s check until it is
-      (the table''s stacked fractions aren''t in its extracted text, so no rule reads its 1 1/2).'
+      (the table''s stacked fractions aren''t in its extracted text, so no rule reads its 1 1/2). The enclosure is built
+      per Section 707 or Section 711, with 1023.2''s exceptions (408.3.8, 404.6, 510.2); the door''s glazing, sidelights
+      and markings (716.1.2.3, 716.1.2.2.1, Table 716.1(1), ASTM E119 glazing) stay the row''s flag.'
   - when: moe_door_fire_rating_hours < 1 and (occupancy_group in ["I-3", "mixed"] or building_has_atrium)
     reason: 'Under 1 hour by its type''s Fire Rating, in a building that may be Group I-3 (408.3.8 item 2: 3/4-hour exit
       doors where an exit stairway''s walls are glazed) or may have an atrium (an exit stairway within it, 1023.2
@@ -1746,7 +1748,9 @@ rules:
     note: 'Rated at least 1 hour but under 2 by its type''s Fire Rating as typed in Revit: Table 716.1(2) asks 1 1/2
       hours in an enclosure whose fire barriers have a required rating of 2 hours (four stories or more, 1023.2), 1 hour
       in one rated 1 hour; the required rating isn''t read, and a door of 1 1/2 hours is a person''s check until it is
-      (the table''s stacked fractions aren''t in its extracted text, so no rule reads its 1 1/2).'
+      (the table''s stacked fractions aren''t in its extracted text, so no rule reads its 1 1/2). The enclosure is built
+      per Section 707 or Section 711, with 1023.2''s exceptions (408.3.8, 404.6, 510.2); the door''s glazing, sidelights
+      and markings (716.1.2.3, 716.1.2.2.1, Table 716.1(1), ASTM E119 glazing) stay the row''s flag.'
   - given:
       occupancy_group: B
       building_has_atrium: false
@@ -1925,7 +1929,9 @@ rules:
   - when: moe_door_fire_rating_minutes < 20 and occupancy_group in ["I-2", "mixed"]
     reason: 'Under 20 minutes by its type''s Fire Rating, in a building that may be Group I-2 (407.3.1: its corridor
       doors have no required fire protection rating unless in a wall rated for 509.4, a vertical opening or an exit): a
-      person checks.'
+      person checks. (Group I-3''s smoke barrier doors, 408.6 and 408.8.4, and 716.2.2.1''s tests, NFPA 252 and UL 10C,
+      and Table 716.1(2)''s glazing and markings, 716.1.2.3, 716.1.2.2.1, Table 716.1(1) and ASTM E119, stay their
+      flags.)'
   for_each: means_of_egress_door
   when_none: not_applicable
   sources:
@@ -2007,7 +2013,8 @@ rules:
     expect: needs_review
     note: 'Under 20 minutes by its type''s Fire Rating, in a building that may be Group I-2 (407.3.1: its corridor doors
       have no required fire protection rating unless in a wall rated for 509.4, a vertical opening or an exit): a person
-      checks.'
+      checks. (Group I-3''s smoke barrier doors, 408.6 and 408.8.4, and 716.2.2.1''s tests, NFPA 252 and UL 10C, and
+      Table 716.1(2)''s glazing and markings, 716.1.2.3, 716.1.2.2.1, Table 716.1(1) and ASTM E119, stay their flags.)'
   - given:
       occupancy_group: R-2
     parts:

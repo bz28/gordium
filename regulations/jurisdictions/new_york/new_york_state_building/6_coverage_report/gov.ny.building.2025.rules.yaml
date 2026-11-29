@@ -3169,7 +3169,7 @@ pieces:
     rules:
     - general.bc_1023_1_interior_exit_stairways_general
   '1023.2':
-    label: rule
+    label: flag
     heading: Interior exit stairways and ramps › Construction
     rules:
     - general.bc_1023_2_enclosure_construction
