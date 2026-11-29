@@ -32,8 +32,9 @@ def test_without_the_book_the_report_is_rebuilt_from_line_counts_and_matches_the
     assert rows[0].get("no_text") is True and all(r["text"] == "" for r in rows[1:])
     header, pieces = load_pieces(CUT)
     assert len(rows) - 1 == sum(header["line_counts"].values())
-    report = coverage.report(rows, header, pieces, read_labels(NY, BOOK))
+    report = coverage.report(rows, header, pieces, read_labels(NY, BOOK), **coverage.law_counts(NY, BOOK))
     assert "problems cutting the book:** 0 ✓" in report and "unlabeled 0" in report
+    assert "- **Rules in the rulebook**" in report and "- **Read a second time**" in report     # its counts too
     assert report == (NY / "6_coverage_report/gov.ny.residential.2025.md").read_text(encoding="utf-8")
 
 

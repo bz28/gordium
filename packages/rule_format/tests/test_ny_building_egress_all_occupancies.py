@@ -856,19 +856,23 @@ def test_a_close_pair_on_a_story_follows_each_table_row_exactly_where_one_exit_c
                         ctx) == "fail", (g, where)                      # the row itself fails one exit there
 
 
-def test_the_readme_counts_the_pieces_and_numbers_the_second_reading_holds():
-    """Review round 2 (P3): the folder's README states how many pieces are brought in and how many numbers were
-    read twice; both must be the second reading's own counts, so a piece brought in can't leave them stale. Where a
-    piece's two readings differ (its flag says which is right: Chapter 7 part b's Table 716.1(2), whose extracted text
-    loses its stacked fractions), the README says how many, never "all agree"."""
+def test_the_counts_of_pieces_and_numbers_read_twice_are_the_second_readings():
+    """Review round 2 (P3): how many pieces are brought in and how many numbers were read twice must be the second
+    reading's own counts, so a piece brought in can't leave them stale; where a piece's two readings differ (its flag
+    says which is right: Chapter 7 part b's Table 716.1(2), whose extracted text loses its stacked fractions), it says
+    how many and which, never "all agree". Since 2026-11-28 they are generated, in the coverage report's header
+    (its `--check` keeps them current): the README points there and states no count (one it stated could go stale)."""
     pieces = load(NY / "text_verification.yaml")["pieces"]
     numbers = sum(len(e["numbers"]) for e in pieces.values())
     differ = [p for p, e in pieces.items() if e["second_reading"] == "differs"]
+    report = (NY / "6_coverage_report/gov.ny.building.2025.md").read_text(encoding="utf-8")
+    said = (f"{len(pieces)} pieces, {numbers} numbers; " + ("all agree" if not differ else
+            f"all agree but {len(differ)}, whose flag says which reading is right: {', '.join(differ)}"))
+    assert f"- **Read a second time** (`text_verification.yaml`): {said}\n" in report
+    assert f"- **Pieces:** {len(pieces)}," in report                # every piece brought in is read twice
     readme = (NY / "README.md").read_text(encoding="utf-8")
-    said = (f"(all {len(pieces)} pieces, {numbers} numbers, agree)" if not differ else
-            f"({len(pieces)} pieces, {numbers} numbers; all agree but {len(differ)}, whose flag says which reading is "
-            f"right: {', '.join(differ)})")
-    assert f"{len(pieces)} pieces." in readme and said in readme
+    assert "counted in `6_coverage_report/gov.ny.building.2025.md`" in readme and "which two readings differ" in readme
+    assert f"{len(pieces)} pieces" not in readme and f"{numbers} numbers" not in readme   # the totals, nowhere by hand
 
 
 def test_needed_by_is_checked_against_the_rules_that_read_each_fact(tmp_path):
