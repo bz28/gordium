@@ -217,7 +217,7 @@ def test_an_exception_of_another_book_is_not_found(tmp_path):
 def test_the_validator_refuses_an_unplaced_rule(monkeypatch, capsys):
     """`python -m rule_format` fails when check sets have a problem, and says it."""
     from rule_format import __main__ as cli
-    monkeypatch.setattr(check_sets, "problems", lambda: (["new_york/x: general.y: no check set"], []))
+    monkeypatch.setattr(check_sets, "problems", lambda repo: (["new_york/x: general.y: no check set"], []))
     assert cli.main() == 1
     out = capsys.readouterr().out.replace("\\", "/")
     assert "✗ packages/rule_format/rule_format/check_sets.yaml: 0 rules placed\n    new_york/x: general.y: no check set\n" in out

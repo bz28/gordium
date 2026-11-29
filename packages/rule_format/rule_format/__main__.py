@@ -117,8 +117,8 @@ def main() -> int:
             print(f"✗ {place}: {problem}")
         failed += bool(conflicts)
     checked += 1                                          # every rule in one check set (check_sets.py)
-    sets_problems, placed = check_sets.problems()
-    shown_sets = check_sets.SETS_FILE.relative_to(REPO)
+    sets_problems, placed = check_sets.problems(REPO)     # the law folders walked above
+    shown_sets = check_sets.SETS_FILE.relative_to(check_sets.SETS_FILE.parents[3])   # the code's own repository
     print(f"{'✗' if sets_problems else '✓'} {shown_sets}: {len(placed)} rules placed"
           + "".join(f"\n    {p}" for p in sets_problems))
     failed += bool(sets_problems)
