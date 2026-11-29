@@ -688,8 +688,7 @@ rules:
       flame barriers extending at least 30 inches beyond the exterior wall, rated at least 1 hour (ASTM E119''s or UL 263''s
       unexposed surface temperature limits don''t apply to flame barriers unless the code otherwise requires); but not in
       buildings of three stories or less above grade plane, buildings equipped throughout with an automatic sprinkler system
-      per 903.3.1.1 or 903.3.1.2 (a 13R system counts only in Group R, within 903.3.1.2''s four stories, and in Group I-1
-      Condition 1, 903.2.6 exception 1), or open parking garages: with no such sprinkler system stated, a person''s check
+      per 903.3.1.1 or 903.3.1.2 (a 13R system counts only where 903.3.1.2''s limits are known to hold: Group R alone, four or fewer stories and its heights stated within; in Group I-1, 903.2.6 exception 1''s Condition 1 is a person''s check), or open parking garages: with no such sprinkler system stated, a person''s check
       (the openings and the stories above grade plane aren''t read here).'
   - given:
       sprinklered_903_3_1_1: true
@@ -2233,8 +2232,7 @@ rules:
     expect: needs_review
     note: 'A fire door in an interior exit stairway or ramp or an exit passageway transmits a temperature rise of at most
       450 degrees F above ambient at the end of 30 minutes of the standard fire test, unless the building is equipped throughout
-      with an automatic sprinkler system per 903.3.1.1 or 903.3.1.2: with neither stated (a 13R system counts only in Group
-      R, within 903.3.1.2''s four stories, and in Group I-1 Condition 1, 903.2.6 exception 1), a person''s check (the doors''
+      with an automatic sprinkler system per 903.3.1.1 or 903.3.1.2: with neither stated (a 13R system counts only where 903.3.1.2''s limits are known to hold: Group R alone, four or fewer stories and its heights stated within; in Group I-1, 903.2.6 exception 1''s Condition 1 is a person''s check), a person''s check (the doors''
       test results aren''t in the model).'
   - given:
       sprinklered_903_3_1_1: true

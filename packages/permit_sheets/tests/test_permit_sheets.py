@@ -640,3 +640,23 @@ def test_a_not_applicable_row_is_never_printed_under_a_complies_heading(name):
 def test_orangetowns_g001_is_a_few_pages_not_a_rule_per_row():
     pages = [n for n, _, _ in sheets.sheets(got(ORANGETOWN), goldens.project_of(ORANGETOWN)) if n.startswith("G-")]
     assert len(pages) <= 4 < len(tables.code_rows(got(ORANGETOWN))) // 20     # was 17 pages, a rule per row
+
+
+def test_each_law_prints_its_own_rulebooks_sha256_and_the_goldens_print_the_recorded_one():
+    """The sheets say which rulebook decided them: each law's rulebook sha256 is its rulebook's, read now (pinned here,
+    since the goldens print the one they recorded, as they do the fingerprints, so a rule added to the house code
+    that changes no house's result changes no golden: permit_sheets/goldens.py)."""
+    import hashlib
+    from rule_format.rulebook import REPO, building_code_rulebook
+    g = got("1_ranch_compliant")
+    for law in g["laws"]:
+        book = building_code_rulebook(REPO / "regulations/jurisdictions" / law["key"])
+        assert law["rulebook_sha256"] == hashlib.sha256(book.read_bytes()).hexdigest() == \
+            hashlib.sha256((REPO / law["rulebook"]).read_bytes()).hexdigest()
+    recorded = json.loads((goldens.GOLDENS / "1_ranch_compliant" / "manifest.json").read_text(encoding="utf-8"))
+    # recorded for every law, as a sha256 (review round 1: never that it is today's, or every rule added would make
+    # this fail until the sheets were written again, the very churn the record removes)
+    assert set(recorded["rulebook_sha256"]) == {law["key"] for law in g["laws"]}
+    assert all(len(v) == 64 and set(v) <= set("0123456789abcdef") for v in recorded["rulebook_sha256"].values())
+    other = dict(recorded, rulebook_sha256={k: "0" * 64 for k in recorded["rulebook_sha256"]})
+    assert {law["rulebook_sha256"] for law in goldens.gathered("1_ranch_compliant", other)["laws"]} == {"0" * 64}

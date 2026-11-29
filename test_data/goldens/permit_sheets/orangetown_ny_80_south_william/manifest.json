@@ -10,6 +10,9 @@
   "escape_window_schedule.csv": "9200c61410f0e2e81458cd231eb9120448da812cfd3916e5064e9ec7f8cb404b",
   "permit_sheets.pdf": "8f0cdcf29248c80af4cfc0783b10a8886a7f8b4e991e20875c05fd12b7a136ad"
  },
+ "rulebook_sha256": {
+  "new_york/new_york_state": "70bb9d56327040adcb5cc98cc0d996f3aebcdd6b78e992ff520e9b9201a12d23"
+ },
  "rules_fingerprints": {
   "new_york/ithaca_city": "dec99f4abe818da1d5e24ed0fe50a5b417461d8d0fdeed7adc395c1c7f33a53f"
  },

@@ -210,8 +210,10 @@ def loosest(group, system, load_, dwelling):
     """The least rating any reading of the table, its notes and 1020.2's exceptions may ask, for a fail to hold
     (None: Not Permitted under every reading): 13R or 13D where a cell may allow it, exceptions 1, 3 and 4 (Groups E,
     S-2, B), exception 2 (a corridor within a dwelling or sleeping unit in Groups I-1 and R, while stated or not ruled
-    out) and note b (408.8, Group I-3) lift the rating to none."""
-    s13, s13r, s13d = system == "nfpa_13", system == "nfpa_13r", system == "nfpa_13d"
+    out) and note b (408.8, Group I-3) lift the rating to none. A 13R system may count only in Group R and Group I-1
+    (903.2.6 exception 1): elsewhere it is no 903.3.1.2 system (code_scope, the 13R limits PR #288)."""
+    s13, s13d = system == "nfpa_13", system == "nfpa_13d"
+    s13r = system == "nfpa_13r" and group in ("I-1", "R-1", "R-2", "R-3", "R-4")
     if group in ("B", "E", "S-2") or (group in ("I-1", "R-1", "R-2", "R-3", "R-4") and _may(dwelling)):
         return 0
     if group in ("H-1", "H-2", "H-3"):
@@ -241,9 +243,17 @@ def rating_rules(rules):
 
 
 def _rating_given(group, system, dwelling):
+    """The walk's values as the checker gives them (code_scope.building_measures, #288): a stated 13R system counts in
+    Group R (its limits taken as known here), isn't known in Group I-1, and is no system in any other group."""
     g = _given(group, UNSTATED, dwelling)
     if SYSTEMS[system] is not None:
         g.update(zip(("sprinklered_903_3_1_1", "sprinklered_903_3_1_2", "sprinklered_903_3_1_3"), SYSTEMS[system]))
+        g["nfpa_13r_stated"] = system == "nfpa_13r"
+        if system == "nfpa_13r" and group not in ("R-1", "R-2", "R-3", "R-4"):
+            if group == "I-1":
+                del g["sprinklered_903_3_1_2"]
+            else:
+                g["sprinklered_903_3_1_2"] = False
     return g
 
 
@@ -342,6 +352,11 @@ def test_the_corridor_capacity_passes_only_at_the_factor_and_fails_only_past_the
     bad = []
     ways = (True, False, UNSTATED)
     for s13, s13r, voice, seating in itertools.product(ways, ways, ways, ways):
+        # only what the checker gives (code_scope, #288): a stated system gives both facts; a 13R system counts only
+        # in Group R (or a building of two or more groups, all R), never in one other group
+        if group not in (UNSTATED, "mixed") and ((s13 is not UNSTATED) != (s13r is not UNSTATED) or
+                                                  (s13r is True and group not in ("R-1", "R-2", "R-3", "R-4"))):
+            continue
         given = _given(group, UNSTATED)
         for k, v in (("sprinklered_903_3_1_1", s13), ("sprinklered_903_3_1_2", s13r),
                      ("emergency_voice_alarm_system", voice), ("assembly_fixed_seating", seating)):

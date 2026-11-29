@@ -1,11 +1,12 @@
 """Compile, then freeze (CLAUDE.md principle 1; docs/decisions/2026-11-23_laws_validation_speed.md): a state law's
-validation (compile_law) is worked out once, in a fresh process, and frozen as a certificate beside it,
+validation (compile_law), and each of a place's zoning rulebooks' checks (compile_zoning), is worked out once, in a
+fresh process, and frozen as a certificate beside it,
 <state folder>/7_published_rulebooks/<book stem>.published.json, with the sha256 of everything it was worked out
 from. While rules are draft (approval is deferred, principle 2) certificates are generated files, never committed
 (.gitignore): built by `python -m rule_format publish` (CI before the tests, a session-wide pytest fixture, the
 Revit add-in's install script, the goldens and permit-sheet commands when one is missing).
 
-    python -m rule_format publish [folder]          # writes each state law's certificate (refused if it has problems)
+    python -m rule_format publish [folder ...]      # writes each rulebook's certificate (refused if it has problems)
     python -m rule_format publish --check [folder]  # a fresh compile must give the same bytes; names what changed
 
 A certificate (FORMAT) is sorted-key JSON with no timestamps, so the same inputs give the same bytes on every
@@ -17,15 +18,16 @@ machine:
   opened (recorded by an "open" audit hook in the fresh process, never a list kept by hand), with every file of the
   law folder (place_files, so a file that appears is caught) and the shared files every check reads (shared_files);
 - `listed`: {folder: sha256 of its entry names} of every repo folder the compile listed (the same audit hook's
-  os.scandir and os.listdir): the compile's answer can turn on which names exist, not only on what files say (a
-  rule's notes may name a repo file: rulebook._in_repo walks the repo's names), so a name that appears or goes in
-  any of them makes the certificate stale. Every folder of the law folder and of the shared files is listed too,
-  whatever the compile lists (it also asks whether a file exists, which no audit event shows). Names tools make as
-  they run, and what publish writes, are left out (rulebook.generated_name, the same rule the repo walk follows);
+  os.scandir and os.listdir), the walk of the repo's names left out (`repo_names` below), and every folder of the law
+  folder and of the shared files whatever the compile lists (it also asks whether a file exists, which no audit event
+  shows): a name that appears or goes in any of them makes the certificate stale. Names tools make as they run, and
+  what publish writes, are left out (rulebook.generated_name, the same rule the repo walk follows);
+- `repo_names`: {name: whether a repo file has it} for each file name the compile asked about (a rule's notes may
+  name a repo file: rulebook._in_repo), in place of listing every folder of the repo (its walk is left out of `listed`);
 - `validator`: {path: sha256} of the repo's modules the compile imported (packages/);
 - `outside_repo_reads`: files the compile opened outside the repo and outside Python's own installation (the code
   cache, say): must be empty, and publish refuses a certificate otherwise;
-- `result`: compile_law's {problems, kinds, documents}, typed (a date stays a date, a set a set: _encode), so a
+- `result`: compile_law's (a state law) or compile_zoning's (a place's district) {problems, kinds, documents}, typed (a date stays a date, a set a set: _encode), so a
   certificate read back equals a live compile by value. Publish refuses a certificate with problems.
 
 stale() is the cheap recheck (no compile): every input and validator file hashed again and the folder globbed again.
@@ -44,17 +46,18 @@ import tempfile
 import time
 from pathlib import Path
 
-from .rulebook import (PUBLISHED_SUFFIX, REPO, Context, building_code_rulebook, generated_name, load,
-                       read_rulebook, rulebook_file_problems, state_folders)
+from .rulebook import (PUBLISHED_SUFFIX, REPO, STATE_SETTINGS, Context, building_code_rulebook, generated_name,
+                       law_folders, load, read_rulebook, repo_file_names, rulebook_file_problems, rulebook_for, rulebook_paths,
+                       rules_folder, term_file_problems)
 from .state_law import state_settings_problems
 
-FORMAT = "gordium.published_law/1"
+FORMAT = "gordium.published_law/2"   # /2: repo_names (PR 4); a /1 certificate is refused, by its format
 PUBLISHED = "7_published_rulebooks"
 SUFFIX = PUBLISHED_SUFFIX
 SOURCES = "1_source_documents/sources.yaml"
 PUBLISH = "python -m rule_format publish"
 LOCK = REPO / "regulations/jurisdictions/.publishing.lock"     # one publish at a time (pytest-xdist workers)
-LOCK_STALE_S = 600
+LOCK_STALE_S = 3600
 
 
 class PublishError(Exception):
@@ -82,6 +85,28 @@ def compile_law(folder: Path, book: Path) -> dict:
 
 def unreadable(e: Exception) -> str:
     return f"its sources can't be read ({type(e).__name__}: {e})"
+
+
+def compile_zoning(folder: Path, book: Path) -> dict:
+    """The costly part of reading one of a place's zoning rulebooks (what project_report.tables checked at every
+    check before it was frozen): {"problems": everything wrong with the place's sources and definitions and with the
+    rulebook, "documents": its sources.yaml entries, "kinds": {"use": the uses its rules may name}}. Never raises.
+    Reads nothing from the code cache (use_cache=False)."""
+    out = {"problems": [], "documents": {}, "kinds": {}}
+    try:
+        ctx = Context.for_jurisdiction(folder, use_cache=False)
+        out["problems"] = ctx.problems + [f"{p.name}: {x}" for p, found in term_file_problems(folder, ctx).items()
+                                          for x in found] + rulebook_file_problems(book, ctx)
+        out["documents"] = ctx.sources
+        out["kinds"] = {"use": set(ctx.uses)}
+    except Exception as e:
+        out["problems"] = [unreadable(e)]
+    return out
+
+
+def compiled(folder: Path, book: Path) -> dict:
+    """compile_law for a state law's rulebook, compile_zoning for a place's: what its certificate freezes."""
+    return compile_law(folder, book) if (Path(folder) / STATE_SETTINGS).is_file() else compile_zoning(folder, book)
 
 
 # ---- which files ----------------------------------------------------------------------------------------------------
@@ -118,9 +143,19 @@ def certificate_path(folder: Path, book: Path) -> Path:
     return Path(folder) / PUBLISHED / f"{Path(book).stem}{SUFFIX}"
 
 
+def books_of(folder: Path) -> list[Path]:
+    """The rulebooks a law folder's certificates are of, one certificate each: a state law's one rulebook; a place's
+    rulebook for each zone (rulebook_for: the hand-drafted one where there is one, else the drafted)."""
+    folder = Path(folder)
+    if (folder / STATE_SETTINGS).is_file():
+        return [b] if (b := building_code_rulebook(folder)) is not None else []
+    zones = sorted({p.stem for p in rulebook_paths(rules_folder(folder))})
+    return [b for z in zones if (b := rulebook_for(folder, z)) is not None]
+
+
 def published_folders(repo: Path = REPO) -> list[tuple[Path, Path]]:
-    """(state law folder, its rulebook) for every state law folder that has a rulebook, in a stable order."""
-    return [(f, b) for f in state_folders(repo) if (b := building_code_rulebook(f)) is not None]
+    """(law folder, rulebook) for every rulebook of every state law and place, in a stable order."""
+    return [(f, b) for f in law_folders(repo) for b in books_of(f)]
 
 
 def _rel(path: Path, repo: Path) -> str:
@@ -255,34 +290,106 @@ def result_of(certificate: dict) -> dict:
 # Runs in a fresh interpreter: the audit hook is set before anything of the repo is imported, so every file the
 # import and the compile open is seen. Stdout is the certificate alone (anything the compile prints goes to stderr).
 _CHILD = """
-import sys
-on, seen = [True], []
+import hashlib, os, sys
+repo = os.path.normcase(os.path.abspath(sys.argv[2])) + os.sep
+on, seen, busy = [True], [], []
+read, code, names = {}, {}, {}  # what the compile was worked out from, as read: review round 6 of PR 4
 def _hook(event, args):
-    if on and event in ("open", "os.scandir", "os.listdir"):
-        seen.append((event, args[0] if args else None))
+    if not on or busy:
+        return
+    if event == "compile" and isinstance(args[1], str) and isinstance(args[0], bytes):
+        code[os.path.normcase(os.path.abspath(args[1]))] = hashlib.sha256(args[0]).hexdigest()   # the source run
+    if event not in ("open", "os.scandir", "os.listdir"):
+        return
+    walk = sys.modules.get("rule_format.rulebook")       # the repo walk's own listings: its names_asked instead
+    if event != "open" and walk is not None and getattr(walk, "WALKING", [False])[0]:
+        return
+    seen.append((event, args[0] if args else None))
+    path = args[0]
+    if event != "open" and (path is None or isinstance(path, (str, bytes))):
+        full = os.path.normcase(os.path.abspath(os.fsdecode(path if path is not None else ".")))
+        if full.startswith(repo) and full not in names:            # a folder's names as first listed
+            busy.append(1)
+            try:
+                with os.scandir(full) as entries:
+                    names[full] = sorted(("d " if e.is_dir() else "f ") + e.name for e in entries)
+            except OSError:
+                names[full] = None
+            finally:
+                busy.pop()
+    if event == "open" and isinstance(path, (str, bytes)) and isinstance(args[1], str) and "r" in args[1]:
+        full = os.path.normcase(os.path.abspath(os.fsdecode(path)))
+        if full.startswith(repo):
+            busy.append(1)
+            try:
+                with open(full, "rb") as f:
+                    read.setdefault(full, set()).add(hashlib.sha256(f.read()).hexdigest())
+            except OSError:
+                read.setdefault(full, set()).add(None)
+            finally:
+                busy.pop()
 sys.addaudithook(_hook)
 out, sys.stdout = sys.stdout.buffer, sys.stderr
 from rule_format import published
-out.write(published._child(sys.argv[1], sys.argv[2], seen, on))
+out.write(published._child(sys.argv[1], sys.argv[2], seen, on, read, code, names))
 out.flush()
 """
 
 
-def _child(folder: str, repo: str, seen: list, on: list) -> bytes:
-    """In the fresh process: compile the law, then build its certificate from what was opened, listed and
-    imported."""
+def _child(folder: str, repo: str, seen: list, on: list, read: dict | None = None, code: dict | None = None,
+           names: dict | None = None) -> bytes:
+    """In the fresh process: compile each of the folder's rulebooks, then build their certificates from what was
+    opened, listed and imported (by all of them: one compile process per folder): {rulebook: certificate}. `read`
+    (each repo file opened: the sha256 of its bytes when opened) and `code` (each module: the sha256 of the source it
+    was compiled from) are what the certificate records, never the files as they are once the compile is done: a file
+    saved meanwhile is then a changed input, and the certificate is stale (review rounds 5 and 6 of PR 4)."""
     if Path(repo).resolve() != REPO:
         raise PublishError(f"the fresh process imported the code of {REPO}, not of {repo}")
     folder = Path(folder).resolve()
-    book = building_code_rulebook(folder)
-    if book is None:
+    books = books_of(folder)
+    if not books:
         raise PublishError(f"no rulebook in {folder}")
-    result = compile_law(folder, book)
+    from . import rulebook
+    results, asked = {}, {}
+    # every folder of the law and of the shared files, and the law folder's files, taken before compiling: a name
+    # that appears after the compile asked whether it exists (a stat: no audit event) must leave the certificate
+    # stale, never current (review round 6 of PR 4). (The listing itself is recorded by the hook as it happens.)
+    before = len(seen)
+    folder_inputs, always = _folder_inputs(folder, REPO), _always_listed(folder, REPO)
+    del seen[before:]                                   # these walks' own listings are none of the compile's
+    for book in books:
+        rulebook.names_asked = {}
+        results[book] = compiled(folder, book)
+        asked[book], rulebook.names_asked = rulebook.names_asked, None
     on.clear()                                          # nothing opened after this point is the compile's
     opened = list(seen)
     modules = sorted({Path(f).resolve() for m in list(sys.modules.values())
                       if isinstance(f := getattr(m, "__file__", None), str)})
-    return dumps(_certificate(folder, book, result, opened, modules))
+    when_read = _as_read(read or {}, code or {})
+    shared = _shared(folder, opened, modules, when_read, folder_inputs, always, names or {})
+    certificates = {_rel(b, REPO): _certificate(shared, b, r, asked[b], when_read) for b, r in results.items()}
+    return json.dumps(certificates, sort_keys=True).encode("utf-8")
+
+
+def _as_read(read: dict, code: dict) -> dict:
+    """{a file's normcased absolute path: the sha256 of its bytes as the compile read them}; a file read twice with
+    different bytes (saved in between) refuses the publish, as its answer came from neither copy alone."""
+    out = {}
+    for path, shas in read.items():
+        if len(shas) > 1:
+            raise PublishError(f"{_shown(path)} changed while it was being compiled: publish again")
+        out[path] = next(iter(shas))
+    for path, sha in code.items():
+        if out.get(path, sha) != sha:
+            raise PublishError(f"{_shown(path)} changed while it was being compiled: publish again")
+        out[path] = sha
+    return out
+
+
+def _hashed(p: Path, when_read: dict) -> str | None:
+    """A file's sha256 as the compile read it, or (a file it didn't read: the law folder's others) as it is now."""
+    key = os.path.normcase(os.path.abspath(str(p)))
+    return when_read[key] if key in when_read else _sha(p)
 
 
 def _python_roots() -> list[Path]:
@@ -300,7 +407,10 @@ def _python_roots() -> list[Path]:
     return roots
 
 
-def _certificate(folder: Path, book: Path, result: dict, seen: list, modules: list[Path]) -> dict:
+def _shared(folder: Path, seen: list, modules: list[Path], when_read: dict | None = None,
+            folder_inputs: set | None = None, always: set | None = None, names: dict | None = None) -> dict:
+    """What every certificate of one compile process has the same: its inputs, listings, validator, outside reads and
+    code version (worked out once per folder: a place has a certificate per district, review round 1 of PR 4)."""
     roots, packages = _python_roots(), REPO / "packages"
     inputs, listed, outside = set(), set(), set()
     for event, raw in seen:
@@ -326,26 +436,60 @@ def _certificate(folder: Path, book: Path, result: dict, seen: list, modules: li
             continue                                   # what publish writes, never an input of its own
         else:
             inputs.add(rel.as_posix())
-    inputs |= _folder_inputs(folder, REPO)
-    listed |= _always_listed(folder, REPO)
-    validator = {_rel(m, REPO): _sha(m) for m in modules if m.is_relative_to(packages)}
+    inputs |= _folder_inputs(folder, REPO) if folder_inputs is None else folder_inputs
+    listed |= _always_listed(folder, REPO) if always is None else always
+    names = names or {}
+
+    def listing(d: str) -> str | None:                 # as first listed in the compile's process, else as it is now
+        key = os.path.normcase(os.path.abspath(str(REPO / d)))
+        if key not in names:
+            return _listing(REPO / d)
+        if names[key] is None:
+            return None
+        kept = [n for n in names[key] if not _left_out(n[2:])]
+        return hashlib.sha256("/".join(kept).encode("utf-8")).hexdigest()
+    when_read = when_read or {}
+    validator = {_rel(m, REPO): _hashed(m, when_read) for m in modules if m.is_relative_to(packages)}
     sources = load(folder / SOURCES).get("documents") or []
     return {
         "format": FORMAT,
         "law": _rel(folder, REPO),
-        "book": _book_now(book, REPO)[0],
         "code_version": {d.get("file"): d.get("sha256") for d in sources if isinstance(d, dict)},
-        "inputs": {p: _sha(REPO / p) for p in sorted(inputs)},
-        "listed": {d: _listing(REPO / d) for d in sorted(listed)},
+        "inputs": {p: _hashed(REPO / p, when_read) for p in sorted(inputs)},
+        "listed": {d: listing(d) for d in sorted(listed)},
         "validator": dict(sorted(validator.items())),
         "outside_repo_reads": sorted(outside),
+    }
+
+
+def _book_as_read(book: Path, when_read: dict) -> dict:
+    """The certificate's `book` entry: the rulebook's path and sha256 as the compile read it, and for a rulebook kept
+    in files (rulebook.RULE_FILES) each of its files' path and sha256 as read, in order (`rule_files`): what
+    _book_now gives for the files as they are when a check reads them, so any file changed since makes it stale."""
+    entry = {"path": _rel(book, REPO), "sha256": _hashed(book, when_read)}
+    try:
+        files = list(read_rulebook(book))
+    except Exception as e:          # its problems refuse the certificate; the entry says why, never a half list
+        entry["rule_files"] = f"unreadable ({type(e).__name__}: {e})"
+        return entry
+    if len(files) > 1:
+        entry["rule_files"] = [{"path": _rel(p, REPO), "sha256": _hashed(p, when_read)} for p in files if p != book]
+    return entry
+
+
+def _certificate(shared: dict, book: Path, result: dict, asked: dict, when_read: dict | None = None) -> dict:
+    return {
+        **shared,
+        "book": _book_as_read(book, when_read or {}),
+        "repo_names": dict(sorted(asked.items())),     # each name the compile asked is a repo file's, and the answer
         "result": _encode({"problems": result["problems"], "kinds": result["kinds"],
                            "documents": result["documents"]}),
     }
 
 
-def fresh(folder: Path) -> bytes:
-    """A law folder's certificate, compiled now in a fresh Python process running this repo's code."""
+def fresh(folder: Path) -> dict[Path, bytes]:
+    """A law folder's certificates ({rulebook: its certificate's bytes}), compiled now in a fresh Python process
+    running this repo's code."""
     # this repo's packages alone: another entry (an empty one is the folder it runs in) would change what the import
     # lists, so the certificate would differ by machine; everything else comes from Python's own installation
     ours = [str(p) for p in _import_path(REPO)]
@@ -360,7 +504,7 @@ def fresh(folder: Path) -> bytes:
     if done.returncode != 0:
         why = done.stderr.decode("utf-8", "replace").strip().splitlines()
         raise PublishError(f"the fresh compile of {_shown(folder)} failed: {why[-1] if why else done.returncode}")
-    return done.stdout
+    return {REPO / rel: dumps(cert) for rel, cert in json.loads(done.stdout).items()}
 
 
 def refusals(certificate: dict) -> list[str]:
@@ -373,33 +517,44 @@ def refusals(certificate: dict) -> list[str]:
 
 # ---- publish, check, stale ------------------------------------------------------------------------------------------
 
-def publish(folder: Path) -> list[str]:
-    """Write a law folder's certificate from a fresh compile: [] when written, else why it was refused (nothing is
-    written then; an older certificate is left as it is, and stale() refuses it)."""
+def publish(folder: Path) -> dict[Path, list[str]]:
+    """Write a law folder's certificates from one fresh compile: {rulebook: [] when written, else why it was refused}
+    (nothing is written for a refused one; an older certificate is left as it is, and stale() refuses it)."""
     folder = Path(folder).resolve()
-    book = building_code_rulebook(folder)
-    if book is None:
-        return []
-    data = fresh(folder)
-    if why := refusals(json.loads(data)):
-        return why
-    path = certificate_path(folder, book)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_name(f".{path.name}.{os.getpid()}.tmp")      # a dot file: never one of the folder's inputs
-    temp.write_bytes(data)
-    os.replace(temp, path)
-    return []
+    if not books_of(folder):
+        return {}
+    out = {}
+    for book, data in fresh(folder).items():
+        if why := refusals(_parsed(data)):
+            out[book] = why
+            continue
+        path = certificate_path(folder, book)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temp = path.with_name(f".{path.name}.{os.getpid()}.tmp")      # a dot file: never one of the folder's inputs
+        temp.write_bytes(data)
+        try:
+            _retried(lambda: os.replace(temp, path))    # Windows refuses it while a check reads the old one
+        finally:
+            temp.unlink(missing_ok=True)
+        out[book] = []
+    return out
 
 
-def check(folder: Path) -> list[str]:
-    """[] when the certificate on disk is exactly what a fresh compile gives now, else what differs, by name."""
+def check(folder: Path) -> dict[Path, list[str]]:
+    """{rulebook: [] when its certificate on disk is exactly what a fresh compile gives now, else what differs}."""
     folder = Path(folder).resolve()
-    book = building_code_rulebook(folder)
-    if book is None:
-        return []
-    path = certificate_path(folder, book)
-    data = fresh(folder)
-    new = json.loads(data)
+    if not books_of(folder):
+        return {}
+    return {book: _check_one(certificate_path(folder, book), data) for book, data in fresh(folder).items()}
+
+
+def _parsed(data: bytes) -> dict:
+    """A certificate's bytes read back (one JSON document, not JSON lines)."""
+    return json.loads(data)
+
+
+def _check_one(path: Path, data: bytes) -> list[str]:
+    new = _parsed(data)
     why = refusals(new)
     try:
         old_bytes = path.read_bytes()
@@ -426,7 +581,7 @@ def differences(old: dict, new: dict) -> list[str]:
         if old.get(key) != new.get(key):
             out.append(f"{what} changed: {new[key]['path']}")
     for key, what in (("code_version", "source"), ("inputs", "input"), ("validator", "validator file"),
-                      ("listed", "folder listing")):
+                      ("listed", "folder listing"), ("repo_names", "repo file name")):
         a, b = old.get(key) or {}, new.get(key) or {}
         for name in sorted(set(a) | set(b)):
             if name not in a:
@@ -442,7 +597,7 @@ def differences(old: dict, new: dict) -> list[str]:
     return out
 
 
-def stale(folder: Path, book: Path | None = None, repo: Path = REPO) -> list[str]:
+def stale(folder: Path, book: Path | None = None, repo: Path = REPO, memo: dict | None = None) -> list[str]:
     """[] when a law's certificate still matches its files, else why not, by name (no compile: every input and
     validator file hashed again, every folder listed again, and the law folder and shared files globbed again for a
     file that appeared)."""
@@ -450,11 +605,11 @@ def stale(folder: Path, book: Path | None = None, repo: Path = REPO) -> list[str
     book = book or building_code_rulebook(folder)
     if book is None:
         return []
-    return _read(folder, book, repo)[0]
+    return _read(folder, book, repo, memo)[0]
 
 
 def frozen(folder: Path, book: Path, repo: Path = REPO) -> dict:
-    """compile_law's answer for a state law, read from its certificate after checking it still matches every file it
+    """compiled()'s answer for a rulebook (a state law's or a zoning district's), read from its certificate after checking it still matches every file it
     was worked out from (stale's checks): {"problems", "documents", "kinds"} as compile_law gives them, and "book":
     {file: bytes} of the rulebook's files (one, or the rulebook file then each of its rule files), exactly the ones
     whose sha256 the certificate holds (read once, so a rulebook saved between the check and its reading is never
@@ -475,7 +630,17 @@ def frozen(folder: Path, book: Path, repo: Path = REPO) -> dict:
     return {"problems": [], "documents": result["documents"], "kinds": result["kinds"], "book": book_files}
 
 
-def _read(folder: Path, book: Path, repo: Path) -> tuple[list[str], dict | None, dict | None]:
+def _read(folder: Path, book: Path, repo: Path, memo: dict | None = None) -> tuple[list[str], dict | None, dict | None]:
+    """`memo`: within one ensure() call only, each file hashed and each folder listed once for all the certificates it
+    checks (a place's districts share their inputs; review round 3 of PR 4). Never kept between calls."""
+    memo = {} if memo is None else memo
+
+    def sha(p):
+        return memo[("sha", p)] if ("sha", p) in memo else memo.setdefault(("sha", p), _sha(p))
+
+    def listing(p):
+        return memo[("ls", p)] if ("ls", p) in memo else memo.setdefault(("ls", p), _listing(p))
+
     """(why the certificate doesn't match its files, or [], the certificate, {file: bytes} of the rulebook's files)."""
     path = certificate_path(folder, book)
     try:
@@ -492,15 +657,21 @@ def _read(folder: Path, book: Path, repo: Path) -> tuple[list[str], dict | None,
         if cert["law"] != _rel(folder, repo) or cert["book"] != now:
             out.append(f"the rulebook changed: {_rel(book, repo)}")
         for key, what in (("inputs", "input"), ("validator", "validator file")):
-            for name, sha in cert[key].items():
-                now = _sha(Path(repo) / name)
-                if now != sha:
-                    out.append(f"{what} " + ("appeared" if sha is None else "gone" if now is None else "changed")
+            for name, kept in cert[key].items():
+                now = sha(Path(repo) / name)
+                if now != kept:
+                    out.append(f"{what} " + ("appeared" if kept is None else "gone" if now is None else "changed")
                                + f": {name}")
-        for name, sha in cert["listed"].items():
-            if _listing(Path(repo) / name) != sha:
+        for name, kept in cert["listed"].items():
+            if listing(Path(repo) / name) != kept:
                 out.append(f"a name appeared in or went from the folder {name}")
-        for name in sorted(_folder_inputs(folder, Path(repo)) - set(cert["inputs"])):
+        if cert["repo_names"]:
+            names = memo[("names",)] if ("names",) in memo else memo.setdefault(("names",), repo_file_names(repo))
+            for name, found in cert["repo_names"].items():
+                if (name in names) != found:
+                    out.append(f"a file named {name} " + ("went from" if found else "appeared in") + " the repo")
+        found = memo[("in", folder)] if ("in", folder) in memo else memo.setdefault(("in", folder), _folder_inputs(folder, Path(repo)))
+        for name in sorted(found - set(cert["inputs"])):
             out.append(f"new file: {name}")
         out += refusals(cert)
     except (KeyError, TypeError, AttributeError, ValueError) as e:
@@ -514,10 +685,10 @@ def ensure(missing_only: bool = False, repo: Path = REPO) -> list[str]:
     across processes (pytest-xdist workers). Returns what couldn't be published, and with missing_only the
     certificates left stale; never raises for a law's problem."""
     def todo():
-        out = []
+        out, memo = [], {}              # one memo per look: files changed by a publish are hashed again next time
         for folder, book in published_folders(repo):
-            why = stale(folder, book, repo)
-            if why and (not missing_only or not certificate_path(folder, book).is_file()):
+            why = stale(folder, book, repo, memo)
+            if why and (not missing_only or not certificate_path(folder, book).is_file()) and folder not in out:
                 out.append(folder)
         return out
     if not todo():
@@ -526,34 +697,82 @@ def ensure(missing_only: bool = False, repo: Path = REPO) -> list[str]:
         notes = []
         for folder in todo():
             try:
-                notes += [f"{_shown(folder)}: {w}" for w in publish(folder)]
-            except PublishError as e:
-                notes.append(str(e))
+                notes += [f"{_shown(book)}: {w}" for book, why in publish(folder).items() for w in why]
+            except (PublishError, OSError) as e:         # one folder that can't be written never stops the others
+                notes.append(f"{_shown(folder)}: {e}")
     return notes + (_left_stale(repo) if missing_only else [])
 
 
 def _left_stale(repo: Path) -> list[str]:
-    return [w for folder, book in published_folders(repo) for w in stale(folder, book, repo)]
+    memo = {}
+    return [w for folder, book in published_folders(repo) for w in stale(folder, book, repo, memo)]
 
 
 class _lock:
-    """A lock file made only where there is none (open mode "x"): one publisher at a time; a lock left by a process
-    that died is taken after LOCK_STALE_S."""
+    """A lock file made only where there is none (open mode "x"), holding its owner's process id: one publisher at a
+    time. A lock whose owner is gone (a worker the host killed mid-publish: review round 4 of PR 4) is taken at once;
+    any lock older than LOCK_STALE_S is taken; only its owner frees a lock."""
     def __enter__(self):
         while True:
             try:
-                LOCK.open("xb").close()                # made only if there is none (exclusive)
+                with LOCK.open("xb") as f:             # made only if there is none (exclusive)
+                    f.write(str(os.getpid()).encode("ascii"))
                 return self
             except FileExistsError:
                 try:
-                    if time.time() - LOCK.stat().st_mtime > LOCK_STALE_S:
+                    owner = LOCK.read_bytes().decode("ascii", "replace").strip()
+                    old = time.time() - LOCK.stat().st_mtime > LOCK_STALE_S
+                    # an owner that is gone loses its lock at once; any lock older than LOCK_STALE_S (an hour: a
+                    # publish took 16 minutes on a busy laptop) is taken whoever owns it, as process ids are reused
+                    if old or (owner.isdigit() and not _alive(int(owner))):
                         LOCK.unlink(missing_ok=True)
-                except FileNotFoundError:
+                except (FileNotFoundError, PermissionError):
                     pass
                 time.sleep(0.2)
 
     def __exit__(self, *exc):
-        LOCK.unlink(missing_ok=True)
+        try:                                            # only our own lock; Windows refuses while a waiter reads it
+            if LOCK.read_bytes().decode("ascii", "replace").strip() == str(os.getpid()):
+                _retried(lambda: LOCK.unlink(missing_ok=True))
+        except OSError:                                 # still ours: once this process ends, it is taken at once
+            pass
+
+
+def _retried(act, seconds: float = 5.0):
+    """act(), again after a PermissionError (Windows: another process has the file open for a moment) until `seconds`
+    have passed; then the last error is raised."""
+    end = time.time() + seconds
+    while True:
+        try:
+            return act()
+        except PermissionError:
+            if time.time() > end:
+                raise
+            time.sleep(0.05)
+
+
+def _alive(pid: int) -> bool:
+    """Whether a process with this id is running (a lock's owner)."""
+    if pid == os.getpid():
+        return True
+    if os.name == "nt":
+        import ctypes
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        handle = kernel.OpenProcess(0x1000, False, pid)        # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return ctypes.get_last_error() == 5             # ERROR_ACCESS_DENIED: there, and not ours to open
+        try:
+            code = ctypes.c_ulong()
+            return bool(kernel.GetExitCodeProcess(handle, ctypes.byref(code))) and code.value == 259   # STILL_ACTIVE
+        finally:
+            kernel.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
 
 
 def _shown(path) -> str:
@@ -561,33 +780,37 @@ def _shown(path) -> str:
     return p.relative_to(REPO).as_posix() if p.is_absolute() and p.is_relative_to(REPO) else str(p)
 
 
-def folders_named(where: str | None) -> list[Path]:
-    """The state law folders a command names: none named, every one with a rulebook; a state law folder, itself; a
-    place, the state law folders it inherits."""
+def folders_named(where: list[str]) -> list[Path]:
+    """The law folders a command names: none named, every one with a rulebook; a state law folder, itself; a place,
+    itself and the state law folders it inherits."""
     if not where:
-        return [f for f, _ in published_folders()]
+        return list(dict.fromkeys(f for f, _ in published_folders()))
     from .place import folder_of, place
-    folder = folder_of(where).resolve()
-    if (folder / "state.yaml").is_file():
-        return [folder]
-    return list(place(folder).inherits)
+    out = []
+    for w in where:
+        folder = folder_of(w).resolve()
+        out += [folder] if (folder / STATE_SETTINGS).is_file() else [folder, *place(folder).inherits]
+    return list(dict.fromkeys(out))
 
 
 def main(argv: list[str]) -> int:
     import argparse
     parser = argparse.ArgumentParser(prog=PUBLISH)
-    parser.add_argument("folder", nargs="?", help="a state law folder or a place (default: every state law)")
+    parser.add_argument("folder", nargs="*", help="state law folders or places (default: every law with a rulebook)")
     parser.add_argument("--check", action="store_true", help="a fresh compile must give the same bytes")
     args = parser.parse_args(argv)
     failed = 0
+    verb = "matches a fresh compile" if args.check else "written"
     for folder in folders_named(args.folder):
         try:
-            why = check(folder) if args.check else publish(folder)
+            found = check(folder) if args.check else publish(folder)
         except PublishError as e:
-            why = [str(e)]
-        book = building_code_rulebook(folder)
-        shown = _shown(certificate_path(folder, book)) if book else f"{_shown(folder)} (no rulebook)"
-        verb = "matches a fresh compile" if args.check else "written"
-        print(f"{'✗' if why else '✓'} {shown}" + ("" if why else f": {verb}") + "".join(f"\n    {w}" for w in why))
-        failed += bool(why)
+            found = {None: [str(e)]}
+        if not found:
+            print(f"- {_shown(folder)}: no rulebook")
+        for book, why in found.items():
+            shown = _shown(certificate_path(folder, book)) if book else _shown(folder)
+            mark = "\u2717" if why else "\u2713"
+            print(f"{mark} {shown}" + ("" if why else f": {verb}") + "".join(f"\n    {w}" for w in why))
+            failed += bool(why)
     return 1 if failed else 0

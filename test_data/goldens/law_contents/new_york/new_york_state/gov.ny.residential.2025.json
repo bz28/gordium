@@ -1,0 +1,7259 @@
+{
+ "chapters": [
+  {
+   "book_page": 1,
+   "counts": {
+    "not_brought_in": 13,
+    "not_checked_yet": 1,
+    "not_for_checking": 1
+   },
+   "coverage": "not_checked_yet",
+   "kind": "chapter",
+   "number": "1",
+   "sections": [
+    {
+     "book_page": 1,
+     "counts": {
+      "not_for_checking": 1
+     },
+     "coverage": "not_for_checking",
+     "number": "R101",
+     "pieces": [
+      {
+       "coverage": "not_for_checking",
+       "id": "R101.2.1",
+       "rules": [],
+       "title": "Appendices"
+      }
+     ],
+     "title": "Scope and General Requirements",
+     "whole": false
+    },
+    {
+     "book_page": 2,
+     "counts": {
+      "not_checked_yet": 3
+     },
+     "coverage": "not_checked_yet",
+     "number": "R102",
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "R102.6",
+       "rules": [],
+       "title": "Existing structures"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R102.6.1",
+       "rules": [],
+       "title": "Additions, alterations, change of use or repairs"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R102.6.2",
+       "rules": [],
+       "title": "Change in use or occupancy"
+      }
+     ],
+     "title": "Applicability",
+     "whole": false
+    },
+    {
+     "book_page": 3,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R103",
+     "pieces": [],
+     "title": "Administration and Enforcement",
+     "whole": false
+    },
+    {
+     "book_page": 4,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R104",
+     "pieces": [],
+     "title": "Materials, Equipment, and Methods of Construction",
+     "whole": false
+    },
+    {
+     "book_page": 5,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R105",
+     "pieces": [],
+     "title": "Building Permits",
+     "whole": false
+    },
+    {
+     "book_page": 6,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R106",
+     "pieces": [],
+     "title": "Construction Documents",
+     "whole": false
+    },
+    {
+     "book_page": 7,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R107",
+     "pieces": [],
+     "title": "Temporary Structures",
+     "whole": false
+    },
+    {
+     "book_page": 7,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R108",
+     "pieces": [],
+     "title": "Reserved",
+     "whole": false
+    },
+    {
+     "book_page": 7,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R109",
+     "pieces": [],
+     "title": "Inspections",
+     "whole": false
+    },
+    {
+     "book_page": 7,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R110",
+     "pieces": [],
+     "title": "Certificate of Occupancy",
+     "whole": false
+    },
+    {
+     "book_page": 8,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R111",
+     "pieces": [],
+     "title": "Service Utilities",
+     "whole": false
+    },
+    {
+     "book_page": 8,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R112",
+     "pieces": [],
+     "title": "Variances and Appeals",
+     "whole": false
+    },
+    {
+     "book_page": 8,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R113",
+     "pieces": [],
+     "title": "Violations",
+     "whole": false
+    },
+    {
+     "book_page": 8,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R114",
+     "pieces": [],
+     "title": "Stop Work Order",
+     "whole": false
+    },
+    {
+     "book_page": 8,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R115",
+     "pieces": [],
+     "title": "Inspection of Solid-Fuel Burning Heating Appliances, Chimneys, and Flues",
+     "whole": false
+    }
+   ],
+   "title": "SCOPE AND ADMINISTRATION"
+  },
+  {
+   "book_page": 11,
+   "counts": {
+    "not_for_checking": 2
+   },
+   "coverage": "not_for_checking",
+   "kind": "chapter",
+   "number": "2",
+   "sections": [
+    {
+     "book_page": 11,
+     "counts": {
+      "not_for_checking": 5
+     },
+     "coverage": "not_for_checking",
+     "number": "R201",
+     "pieces": [
+      {
+       "coverage": "not_for_checking",
+       "id": "R201",
+       "rules": [],
+       "title": "GENERAL"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R201.1",
+       "rules": [],
+       "title": "Scope"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R201.2",
+       "rules": [],
+       "title": "Interchangeability"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R201.3",
+       "rules": [],
+       "title": "Words and terms defined in other codes"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R201.4",
+       "rules": [],
+       "title": "Words and terms not defined"
+      }
+     ],
+     "title": "General",
+     "whole": true
+    },
+    {
+     "book_page": 11,
+     "counts": {
+      "not_for_checking": 106
+     },
+     "coverage": "not_for_checking",
+     "number": "R202",
+     "pieces": [
+      {
+       "coverage": "not_for_checking",
+       "id": "R202",
+       "rules": [],
+       "title": "DEFINITIONS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:access_to",
+       "rules": [],
+       "title": "ACCESS (TO)"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:accessory_structure",
+       "rules": [],
+       "title": "ACCESSORY STRUCTURE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:addition",
+       "rules": [],
+       "title": "ADDITION"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:alteration",
+       "rules": [],
+       "title": "ALTERATION"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:alternating_tread_device",
+       "rules": [],
+       "title": "ALTERNATING TREAD DEVICE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:appliance",
+       "rules": [],
+       "title": "APPLIANCE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:approved",
+       "rules": [],
+       "title": "APPROVED"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:attic",
+       "rules": [],
+       "title": "ATTIC"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:attic_habitable",
+       "rules": [],
+       "title": "ATTIC, HABITABLE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:authority_having_jurisdiction",
+       "rules": [],
+       "title": "AUTHORITY HAVING JURISDICTION"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:basement",
+       "rules": [],
+       "title": "BASEMENT"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:bed_and_breakfast_dwelling",
+       "rules": [],
+       "title": "BED AND BREAKFAST DWELLING"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:building",
+       "rules": [],
+       "title": "BUILDING"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:building_code_of_new_york_state",
+       "rules": [],
+       "title": "BUILDING CODE OF NEW YORK STATE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:building_official",
+       "rules": [],
+       "title": "BUILDING OFFICIAL"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:carbon_monoxide_alarm",
+       "rules": [],
+       "title": "CARBON MONOXIDE ALARM"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:ceiling_height",
+       "rules": [],
+       "title": "CEILING HEIGHT"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:certificate_of_occupancy",
+       "rules": [],
+       "title": "CERTIFICATE OF OCCUPANCY"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:change_of_occupancy",
+       "rules": [],
+       "title": "CHANGE OF OCCUPANCY"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:clearance",
+       "rules": [],
+       "title": "CLEARANCE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:closet",
+       "rules": [],
+       "title": "CLOSET"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:code",
+       "rules": [],
+       "title": "CODE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:construction_documents",
+       "rules": [],
+       "title": "CONSTRUCTION DOCUMENTS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:control",
+       "rules": [],
+       "title": "CONTROL"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:court",
+       "rules": [],
+       "title": "COURT"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:crawl_space",
+       "rules": [],
+       "title": "CRAWL SPACE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:diameter",
+       "rules": [],
+       "title": "DIAMETER"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:draft",
+       "rules": [],
+       "title": "DRAFT"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:draft_hood",
+       "rules": [],
+       "title": "DRAFT HOOD"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:drain",
+       "rules": [],
+       "title": "DRAIN"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:dwelling",
+       "rules": [],
+       "title": "DWELLING"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:dwelling_unit",
+       "rules": [],
+       "title": "DWELLING UNIT"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:emergency_escape_and_rescue_opening",
+       "rules": [],
+       "title": "EMERGENCY ESCAPE AND RESCUE OPENING"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:energy_code",
+       "rules": [],
+       "title": "ENERGY CODE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:equipment",
+       "rules": [],
+       "title": "EQUIPMENT"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:existing_building",
+       "rules": [],
+       "title": "EXISTING BUILDING"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:existing_building_code_of_new_york_state",
+       "rules": [],
+       "title": "EXISTING BUILDING CODE OF NEW YORK STATE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:exterior_wall",
+       "rules": [],
+       "title": "EXTERIOR WALL"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:fire_code_of_new_york_state",
+       "rules": [],
+       "title": "FIRE CODE OF NEW YORK STATE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:fixture",
+       "rules": [],
+       "title": "FIXTURE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:flight",
+       "rules": [],
+       "title": "FLIGHT"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:flue_collar",
+       "rules": [],
+       "title": "FLUE COLLAR"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:flue_gases",
+       "rules": [],
+       "title": "FLUE GASES"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:fuel_gas",
+       "rules": [],
+       "title": "FUEL GAS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:fuel_gas_code_of_new_york_state",
+       "rules": [],
+       "title": "FUEL GAS CODE OF NEW YORK STATE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:gas_piping",
+       "rules": [],
+       "title": "GAS PIPING"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:grade",
+       "rules": [],
+       "title": "GRADE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:grade_floor_emergency_escape_and_rescue_opening",
+       "rules": [],
+       "title": "GRADE FLOOR EMERGENCY ESCAPE AND RESCUE OPENING"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:grade_plane",
+       "rules": [],
+       "title": "GRADE PLANE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:guard",
+       "rules": [],
+       "title": "GUARD"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:guestroom",
+       "rules": [],
+       "title": "GUESTROOM"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:habitable_space",
+       "rules": [],
+       "title": "HABITABLE SPACE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:handrail",
+       "rules": [],
+       "title": "HANDRAIL"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:historic_building",
+       "rules": [],
+       "title": "HISTORIC BUILDING"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:kitchen",
+       "rules": [],
+       "title": "KITCHEN"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:listed",
+       "rules": [],
+       "title": "LISTED"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:lodging_house",
+       "rules": [],
+       "title": "LODGING HOUSE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:lot",
+       "rules": [],
+       "title": "LOT"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:lot_line",
+       "rules": [],
+       "title": "LOT LINE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:main",
+       "rules": [],
+       "title": "MAIN"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:mechanical_code_of_new_york_state",
+       "rules": [],
+       "title": "MECHANICAL CODE OF NEW YORK STATE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:mezzanine",
+       "rules": [],
+       "title": "MEZZANINE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:nosing",
+       "rules": [],
+       "title": "NOSING"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:owner",
+       "rules": [],
+       "title": "OWNER"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:permit",
+       "rules": [],
+       "title": "PERMIT"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:person",
+       "rules": [],
+       "title": "PERSON"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:piping",
+       "rules": [],
+       "title": "PIPING"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:piping_system",
+       "rules": [],
+       "title": "PIPING SYSTEM"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:pitch",
+       "rules": [],
+       "title": "PITCH"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:plastic_composite",
+       "rules": [],
+       "title": "PLASTIC COMPOSITE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:plumbing",
+       "rules": [],
+       "title": "PLUMBING"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:plumbing_code_of_new_york_state",
+       "rules": [],
+       "title": "PLUMBING CODE OF NEW YORK STATE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:plumbing_fixture",
+       "rules": [],
+       "title": "PLUMBING FIXTURE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:property_maintenance_code_of_new_york_state",
+       "rules": [],
+       "title": "PROPERTY MAINTENANCE CODE OF NEW YORK STATE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:public_way",
+       "rules": [],
+       "title": "PUBLIC WAY"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:ramp",
+       "rules": [],
+       "title": "RAMP"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:ready_access_to",
+       "rules": [],
+       "title": "READY ACCESS (TO)"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:repair",
+       "rules": [],
+       "title": "REPAIR"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:riser_plumbing",
+       "rules": [],
+       "title": "RISER (PLUMBING)"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:riser_stair",
+       "rules": [],
+       "title": "RISER (STAIR)"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:roof_assembly",
+       "rules": [],
+       "title": "ROOF ASSEMBLY"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:roof_covering",
+       "rules": [],
+       "title": "ROOF COVERING"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:roof_deck",
+       "rules": [],
+       "title": "ROOF DECK"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:shall",
+       "rules": [],
+       "title": "SHALL"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:sleeping_loft",
+       "rules": [],
+       "title": "SLEEPING LOFT"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:sleeping_unit",
+       "rules": [],
+       "title": "SLEEPING UNIT"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:slope",
+       "rules": [],
+       "title": "SLOPE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:stair",
+       "rules": [],
+       "title": "STAIR"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:stairway",
+       "rules": [],
+       "title": "STAIRWAY"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:stairway_spiral",
+       "rules": [],
+       "title": "STAIRWAY, SPIRAL"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:storm_shelter",
+       "rules": [],
+       "title": "STORM SHELTER"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:story",
+       "rules": [],
+       "title": "STORY"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:story_above_grade_plane",
+       "rules": [],
+       "title": "STORY ABOVE GRADE PLANE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:structure",
+       "rules": [],
+       "title": "STRUCTURE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:townhouse",
+       "rules": [],
+       "title": "TOWNHOUSE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:townhouse_unit",
+       "rules": [],
+       "title": "TOWNHOUSE UNIT"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:underlayment",
+       "rules": [],
+       "title": "UNDERLAYMENT"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:uniform_code",
+       "rules": [],
+       "title": "UNIFORM CODE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:vent",
+       "rules": [],
+       "title": "VENT"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:ventilation",
+       "rules": [],
+       "title": "VENTILATION"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:venting",
+       "rules": [],
+       "title": "VENTING"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:venting_system",
+       "rules": [],
+       "title": "VENTING SYSTEM"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:walls",
+       "rules": [],
+       "title": "WALLS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:winder",
+       "rules": [],
+       "title": "WINDER"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:yard",
+       "rules": [],
+       "title": "YARD"
+      }
+     ],
+     "title": "Definitions",
+     "whole": false
+    }
+   ],
+   "title": "DEFINITIONS"
+  },
+  {
+   "book_page": 35,
+   "counts": {
+    "not_brought_in": 24,
+    "not_checked_yet": 3,
+    "rules": 5
+   },
+   "coverage": "rules",
+   "kind": "chapter",
+   "number": "3",
+   "sections": [
+    {
+     "book_page": 35,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R301",
+     "pieces": [],
+     "title": "Design Criteria",
+     "whole": false
+    },
+    {
+     "book_page": 54,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R302",
+     "pieces": [],
+     "title": "Fire-Resistant Construction",
+     "whole": false
+    },
+    {
+     "book_page": 62,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R303",
+     "pieces": [],
+     "title": "Foam Plastic",
+     "whole": false
+    },
+    {
+     "book_page": 64,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R304",
+     "pieces": [],
+     "title": "Protection of Wood and Wood-Based Products Against Decay",
+     "whole": false
+    },
+    {
+     "book_page": 66,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R305",
+     "pieces": [],
+     "title": "Protection Against Subterranean Termites",
+     "whole": false
+    },
+    {
+     "book_page": 67,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R306",
+     "pieces": [],
+     "title": "Flood-Resistant Construction",
+     "whole": false
+    },
+    {
+     "book_page": 71,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R307",
+     "pieces": [],
+     "title": "Storm Shelters",
+     "whole": false
+    },
+    {
+     "book_page": 71,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R308",
+     "pieces": [],
+     "title": "Site Address",
+     "whole": false
+    },
+    {
+     "book_page": 71,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R309",
+     "pieces": [],
+     "title": "Automatic Sprinkler Systems",
+     "whole": false
+    },
+    {
+     "book_page": 72,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R310",
+     "pieces": [],
+     "title": "Smoke Alarms",
+     "whole": false
+    },
+    {
+     "book_page": 73,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R311",
+     "pieces": [],
+     "title": "Carbon Monoxide Alarms",
+     "whole": false
+    },
+    {
+     "book_page": 73,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R312",
+     "pieces": [],
+     "title": "Minimum Room Areas",
+     "whole": false
+    },
+    {
+     "book_page": 74,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R313",
+     "pieces": [],
+     "title": "Ceiling Height",
+     "whole": false
+    },
+    {
+     "book_page": 74,
+     "counts": {
+      "not_checked_yet": 3,
+      "not_for_checking": 3
+     },
+     "coverage": "not_checked_yet",
+     "number": "R314",
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "R314.2",
+       "rules": [],
+       "title": "Mezzanines"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R314.3",
+       "rules": [],
+       "title": "Area limitation"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R314.5",
+       "rules": [],
+       "title": "Openness"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R314",
+       "rules": [],
+       "title": "MEZZANINES"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R314.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R314.4",
+       "rules": [],
+       "title": "Means of egress"
+      }
+     ],
+     "title": "Mezzanines",
+     "whole": true
+    },
+    {
+     "book_page": 75,
+     "counts": {
+      "not_checked_yet": 7,
+      "not_for_checking": 3,
+      "rules": 4
+     },
+     "coverage": "rules",
+     "number": "R315",
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "R315.1",
+       "rules": [],
+       "title": "Sleeping lofts"
+      },
+      {
+       "coverage": "rules",
+       "id": "R315.2",
+       "rules": [
+        "general.r315_2_sleeping_loft_floor_area_limit",
+        "general.r315_2_sleeping_loft_ceiling_height_limit"
+       ],
+       "title": "Sleeping loft limitations"
+      },
+      {
+       "coverage": "rules",
+       "id": "R315.3",
+       "rules": [
+        "general.r315_3_sleeping_loft_clear_height_below",
+        "general.r315_3_sleeping_loft_ceiling_height"
+       ],
+       "title": "Sleeping loft ceiling height"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R315.4",
+       "rules": [],
+       "title": "Sleeping loft area"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R315.5",
+       "rules": [],
+       "title": "Permanent egress for sleeping lofts"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R315.5.1",
+       "rules": [],
+       "title": "Ceiling height at sleeping loft means of egress"
+      },
+      {
+       "coverage": "rules",
+       "id": "R315.5.2.1",
+       "rules": [
+        "general.r315_5_2_1_sleeping_loft_stair_clear_width_at_or_above_handrail",
+        "general.r315_5_2_1_sleeping_loft_stair_clear_width_below_handrail"
+       ],
+       "title": "Width"
+      },
+      {
+       "coverage": "rules",
+       "id": "R315.5.2.2",
+       "rules": [
+        "general.r315_5_2_2_sleeping_loft_stair_riser_height",
+        "general.r315_5_2_2_sleeping_loft_stair_tread_riser_formula"
+       ],
+       "title": "Treads and risers"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R315.5.2.3",
+       "rules": [],
+       "title": "Landings"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R315.5.3.1",
+       "rules": [],
+       "title": "Size and capacity"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R315.5.3.2",
+       "rules": [],
+       "title": "Incline"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R315",
+       "rules": [],
+       "title": "SLEEPING LOFTS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R315.5.2",
+       "rules": [],
+       "title": "Stairways"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R315.5.3",
+       "rules": [],
+       "title": "Ladders"
+      }
+     ],
+     "title": "Sleeping Lofts",
+     "whole": true
+    },
+    {
+     "book_page": 75,
+     "counts": {
+      "not_checked_yet": 2,
+      "not_for_checking": 3
+     },
+     "coverage": "not_checked_yet",
+     "number": "R316",
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "R316.2",
+       "rules": [],
+       "title": "Minimum dimensions"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R316.3",
+       "rules": [],
+       "title": "Story above grade plane"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R316",
+       "rules": [],
+       "title": "HABITABLE ATTICS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R316.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R316.4",
+       "rules": [],
+       "title": "Means of egress"
+      }
+     ],
+     "title": "Habitable Attics",
+     "whole": true
+    },
+    {
+     "book_page": 76,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R317",
+     "pieces": [],
+     "title": "Garages and Carports",
+     "whole": false
+    },
+    {
+     "book_page": 76,
+     "counts": {
+      "not_checked_yet": 10,
+      "not_for_checking": 9,
+      "rules": 21
+     },
+     "coverage": "rules",
+     "number": "R318",
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "R318.1",
+       "rules": [],
+       "title": "Means of egress"
+      },
+      {
+       "coverage": "rules",
+       "id": "R318.2",
+       "rules": [
+        "general.r318_2_egress_door_per_dwelling_unit",
+        "general.r318_2_egress_door_side_hinged",
+        "general.r318_2_egress_door_clear_width",
+        "general.r318_2_egress_door_clear_height",
+        "general.r318_2_egress_door_readily_openable"
+       ],
+       "title": "Egress door"
+      },
+      {
+       "coverage": "rules",
+       "id": "R318.3",
+       "rules": [
+        "general.r318_3_exterior_door_landing_each_side",
+        "general.r318_3_exterior_door_landing_width",
+        "general.r318_3_exterior_door_landing_depth",
+        "general.r318_3_exterior_door_landing_slope"
+       ],
+       "title": "Floors and landings at exterior doors"
+      },
+      {
+       "coverage": "rules",
+       "id": "R318.3.1",
+       "rules": [
+        "general.r318_3_1_egress_door_inside_floor_drop",
+        "general.r318_3_1_egress_door_outside_floor_drop",
+        "general.r318_3_1_egress_door_exterior_landing_access_to_grade",
+        "general.r318_3_1_egress_door_given_as_exterior_door"
+       ],
+       "title": "Floor elevations at the required egress doors"
+      },
+      {
+       "coverage": "rules",
+       "id": "R318.3.2",
+       "rules": [
+        "general.r318_3_2_other_exterior_door_floor_elevation"
+       ],
+       "title": "Floor elevations at other exterior doors"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R318.4",
+       "rules": [],
+       "title": "Vertical egress"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R318.5",
+       "rules": [],
+       "title": "Landing, deck, balcony and stair construction and attachment"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R318.6",
+       "rules": [],
+       "title": "Hallways"
+      },
+      {
+       "coverage": "rules",
+       "id": "R318.7.1",
+       "rules": [
+        "general.r318_7_1_stair_clear_width_above_handrail",
+        "general.r318_7_1_stair_clear_width_at_handrail"
+       ],
+       "title": "Width"
+      },
+      {
+       "coverage": "rules",
+       "id": "R318.7.2",
+       "rules": [
+        "general.r318_7_2_stair_headroom",
+        "general.r318_7_2_stair_floor_opening_headroom"
+       ],
+       "title": "Headroom"
+      },
+      {
+       "coverage": "rules",
+       "id": "R318.7.3",
+       "rules": [
+        "general.r318_7_3_stair_vertical_rise_max"
+       ],
+       "title": "Vertical rise"
+      },
+      {
+       "coverage": "rules",
+       "id": "R318.7.5.1",
+       "rules": [
+        "general.r318_7_5_1_stair_riser_height_max",
+        "general.r318_7_5_1_stair_riser_variation_max",
+        "general.r318_7_5_1_stair_riser_slope",
+        "general.r318_7_5_1_stair_open_riser_sphere"
+       ],
+       "title": "Risers"
+      },
+      {
+       "coverage": "rules",
+       "id": "R318.7.5.2",
+       "rules": [
+        "general.r318_7_5_2_stair_tread_depth_min",
+        "general.r318_7_5_2_stair_tread_variation_max"
+       ],
+       "title": "Treads"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R318.7.5.2.1",
+       "rules": [],
+       "title": "Winder treads"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R318.7.5.3",
+       "rules": [],
+       "title": "Nosings"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R318.7.5.4",
+       "rules": [],
+       "title": "Exterior plastic composite stair treads"
+      },
+      {
+       "coverage": "rules",
+       "id": "R318.7.6",
+       "rules": [
+        "general.r318_7_6_stair_top_landing",
+        "general.r318_7_6_stair_bottom_landing",
+        "general.r318_7_6_garage_top_landing_drop",
+        "general.r318_7_6_top_landing_width",
+        "general.r318_7_6_bottom_landing_width",
+        "general.r318_7_6_deck_stair_bottom_landing_width",
+        "general.r318_7_6_straight_run_landing_depth",
+        "general.r318_7_6_nonrectangular_landing"
+       ],
+       "title": "Landings for stairways"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R318.7.7",
+       "rules": [],
+       "title": "Stairway walking surface"
+      },
+      {
+       "coverage": "rules",
+       "id": "R318.7.8",
+       "rules": [
+        "general.r318_7_8_stair_handrail_one_side"
+       ],
+       "title": "Handrails"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R318.7.9",
+       "rules": [],
+       "title": "Stairways in existing buildings"
+      },
+      {
+       "coverage": "rules",
+       "id": "R318.7.11.1",
+       "rules": [
+        "general.r318_7_11_1_spiral_stair_clear_width",
+        "general.r318_7_11_1_spiral_stair_walkline_radius",
+        "general.r318_7_11_1_spiral_stair_tread_depth",
+        "general.r318_7_11_1_spiral_stair_identical_treads",
+        "general.r318_7_11_1_spiral_stair_rise",
+        "general.r318_7_11_1_spiral_stair_headroom"
+       ],
+       "title": "Spiral stairways"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R318.7.11.2",
+       "rules": [],
+       "title": "Bulkhead enclosure stairways"
+      },
+      {
+       "coverage": "rules",
+       "id": "R318.7.12",
+       "rules": [
+        "general.r318_7_12_atd_clear_width",
+        "general.r318_7_12_atd_not_in_means_of_egress"
+       ],
+       "title": "Alternating tread devices"
+      },
+      {
+       "coverage": "rules",
+       "id": "R318.7.12.1",
+       "rules": [
+        "general.r318_7_12_1_atd_tread_depth",
+        "general.r318_7_12_1_atd_projected_tread_depth",
+        "general.r318_7_12_1_atd_tread_width",
+        "general.r318_7_12_1_atd_riser_height",
+        "general.r318_7_12_1_atd_angle",
+        "general.r318_7_12_1_atd_first_tread_at_floor"
+       ],
+       "title": "Treads of alternating tread devices"
+      },
+      {
+       "coverage": "rules",
+       "id": "R318.7.12.2",
+       "rules": [
+        "general.r318_7_12_2_atd_handrails_both_sides",
+        "general.r318_7_12_2_atd_handrails_comply_r320"
+       ],
+       "title": "Handrails of alternating tread devices"
+      },
+      {
+       "coverage": "rules",
+       "id": "R318.7.13",
+       "rules": [
+        "general.r318_7_13_ship_ladder_clear_width",
+        "general.r318_7_13_ship_ladder_egress_use"
+       ],
+       "title": "Ship\u2019s ladders"
+      },
+      {
+       "coverage": "rules",
+       "id": "R318.7.13.1",
+       "rules": [
+        "general.r318_7_13_1_ships_ladder_tread_depth",
+        "general.r318_7_13_1_ships_ladder_tread_plus_nosing",
+        "general.r318_7_13_1_ships_ladder_riser_height"
+       ],
+       "title": "Treads of ship\u2019s ladders"
+      },
+      {
+       "coverage": "rules",
+       "id": "R318.7.13.2",
+       "rules": [
+        "general.r318_7_13_2_ships_ladder_handrails_both_sides"
+       ],
+       "title": "Handrails of ship\u2019s ladders"
+      },
+      {
+       "coverage": "rules",
+       "id": "R318.8.1",
+       "rules": [
+        "general.r318_8_1_ramp_max_slope_egress_door",
+        "general.r318_8_1_ramp_max_slope_other",
+        "general.r318_8_1_ramp_max_slope_infeasible"
+       ],
+       "title": "Maximum slope"
+      },
+      {
+       "coverage": "rules",
+       "id": "R318.8.2",
+       "rules": [
+        "general.r318_8_2_ramp_landings_present",
+        "general.r318_8_2_ramp_landing_width",
+        "general.r318_8_2_ramp_landing_depth"
+       ],
+       "title": "Landings required"
+      },
+      {
+       "coverage": "rules",
+       "id": "R318.8.3",
+       "rules": [
+        "general.r318_8_3_ramp_handrail_one_side"
+       ],
+       "title": "Handrails required"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R318",
+       "rules": [],
+       "title": "MEANS OF EGRESS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R318.1.1",
+       "rules": [],
+       "title": "Lodging house evacuation notice"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R318.3.3",
+       "rules": [],
+       "title": "Storm and screen doors"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R318.7",
+       "rules": [],
+       "title": "Stairways"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R318.7.4",
+       "rules": [],
+       "title": "Walkline"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R318.7.5",
+       "rules": [],
+       "title": "Stair treads and risers"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R318.7.10",
+       "rules": [],
+       "title": "Illumination"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R318.7.11",
+       "rules": [],
+       "title": "Special stairways"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R318.8",
+       "rules": [],
+       "title": "Ramps"
+      }
+     ],
+     "title": "Means of Egress",
+     "whole": true
+    },
+    {
+     "book_page": 79,
+     "counts": {
+      "not_checked_yet": 6,
+      "not_for_checking": 2,
+      "rules": 12
+     },
+     "coverage": "rules",
+     "number": "R319",
+     "pieces": [
+      {
+       "coverage": "rules",
+       "id": "R319.1",
+       "rules": [
+        "general.r319_1_sleeping_room_escape_opening_operable",
+        "general.r319_1_basement_escape_opening_operable",
+        "general.r319_1_habitable_attic_escape_opening_operable",
+        "general.r319_1_loft_room_escape_opening_operable",
+        "general.r319_1_room_a_sleeping_loft_is_open_to",
+        "general.r319_1_escape_opening_opens_to_public_way_or_yard"
+       ],
+       "title": "Emergency escape and rescue opening required"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R319.1.1",
+       "rules": [],
+       "title": "Operational constraints and opening control devices"
+      },
+      {
+       "coverage": "rules",
+       "id": "R319.2.1",
+       "rules": [
+        "general.r319_2_1_escape_opening_min_net_clear_area"
+       ],
+       "title": "Minimum size"
+      },
+      {
+       "coverage": "rules",
+       "id": "R319.2.2",
+       "rules": [
+        "general.r319_2_2_escape_opening_min_net_clear_height",
+        "general.r319_2_2_escape_opening_min_net_clear_width"
+       ],
+       "title": "Minimum dimensions"
+      },
+      {
+       "coverage": "rules",
+       "id": "R319.2.3",
+       "rules": [
+        "general.r319_2_3_escape_opening_max_sill_height"
+       ],
+       "title": "Maximum height from floor"
+      },
+      {
+       "coverage": "rules",
+       "id": "R319.2.4",
+       "rules": [
+        "general.r319_2_4_under_projection_openable_path"
+       ],
+       "title": "Emergency escape and rescue openings under decks, porches and cantilevers"
+      },
+      {
+       "coverage": "rules",
+       "id": "R319.3",
+       "rules": [
+        "general.r319_3_escape_door_side_hinged_or_sliding"
+       ],
+       "title": "Emergency escape and rescue doors"
+      },
+      {
+       "coverage": "rules",
+       "id": "R319.4",
+       "rules": [
+        "general.r319_4_area_well_required"
+       ],
+       "title": "Area wells"
+      },
+      {
+       "coverage": "rules",
+       "id": "R319.4.1",
+       "rules": [
+        "general.r319_4_1_area_well_min_area",
+        "general.r319_4_1_area_well_min_projection",
+        "general.r319_4_1_area_well_min_width",
+        "general.r319_4_1_area_well_allows_full_opening"
+       ],
+       "title": "Minimum size"
+      },
+      {
+       "coverage": "rules",
+       "id": "R319.4.2",
+       "rules": [
+        "general.r319_4_2_area_well_ladder_over_44"
+       ],
+       "title": "Ladder and steps"
+      },
+      {
+       "coverage": "rules",
+       "id": "R319.4.2.1",
+       "rules": [
+        "general.r319_4_2_1_area_well_ladder_width",
+        "general.r319_4_2_1_area_well_ladder_projection",
+        "general.r319_4_2_1_area_well_ladder_rung_spacing",
+        "general.r319_4_2_1_area_well_ladder_full_height"
+       ],
+       "title": "Ladders"
+      },
+      {
+       "coverage": "rules",
+       "id": "R319.4.2.2",
+       "rules": [
+        "general.r319_4_2_2_area_well_steps_requirements"
+       ],
+       "title": "Steps"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R319.4.3",
+       "rules": [],
+       "title": "Drainage"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R319.4.4",
+       "rules": [],
+       "title": "Bars, grilles, covers and screens"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R319.5",
+       "rules": [],
+       "title": "Replacement windows for emergency escape and rescue openings"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R319.5.1",
+       "rules": [],
+       "title": "Window opening control device and fall protection device height"
+      },
+      {
+       "coverage": "rules",
+       "id": "R319.6",
+       "rules": [
+        "general.r319_6_addition_sleeping_room_escape_opening",
+        "general.r319_6_addition_basement_escape_opening"
+       ],
+       "title": "Dwelling additions"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R319.7",
+       "rules": [],
+       "title": "Alterations or repairs of existing basements"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R319",
+       "rules": [],
+       "title": "EMERGENCY ESCAPE AND RESCUE OPENINGS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R319.2",
+       "rules": [],
+       "title": "Emergency escape and rescue openings"
+      }
+     ],
+     "title": "Emergency Escape and Rescue Openings",
+     "whole": true
+    },
+    {
+     "book_page": 80,
+     "counts": {
+      "not_checked_yet": 1,
+      "not_for_checking": 2,
+      "rules": 5
+     },
+     "coverage": "rules",
+     "number": "R320",
+     "pieces": [
+      {
+       "coverage": "rules",
+       "id": "R320.2",
+       "rules": [
+        "general.r320_2_handrail_height_34_38"
+       ],
+       "title": "Height"
+      },
+      {
+       "coverage": "rules",
+       "id": "R320.3",
+       "rules": [
+        "general.r320_3_handrail_projection"
+       ],
+       "title": "Handrail projection"
+      },
+      {
+       "coverage": "rules",
+       "id": "R320.4",
+       "rules": [
+        "general.r320_4_handrail_wall_clearance"
+       ],
+       "title": "Handrail clearance"
+      },
+      {
+       "coverage": "rules",
+       "id": "R320.5",
+       "rules": [
+        "general.r320_5_handrail_continuity",
+        "general.r320_5_handrail_end_returned",
+        "general.r320_5_handrail_return_gap"
+       ],
+       "title": "Continuity"
+      },
+      {
+       "coverage": "rules",
+       "id": "R320.6",
+       "rules": [
+        "general.r320_6_handrail_edge_radius",
+        "general.r320_6_handrail_circular_diameter",
+        "general.r320_6_handrail_type_i_noncircular",
+        "general.r320_6_handrail_type_ii_recess"
+       ],
+       "title": "Grip size"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R320.7",
+       "rules": [],
+       "title": "Exterior plastic composite handrails"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R320",
+       "rules": [],
+       "title": "HANDRAILS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R320.1",
+       "rules": [],
+       "title": "General"
+      }
+     ],
+     "title": "Handrails",
+     "whole": true
+    },
+    {
+     "book_page": 81,
+     "counts": {
+      "not_checked_yet": 3,
+      "not_for_checking": 3,
+      "rules": 3
+     },
+     "coverage": "rules",
+     "number": "R321",
+     "pieces": [
+      {
+       "coverage": "rules",
+       "id": "R321.1.1",
+       "rules": [
+        "general.r321_1_1_guard_required_open_side"
+       ],
+       "title": "Where required"
+      },
+      {
+       "coverage": "rules",
+       "id": "R321.1.2",
+       "rules": [
+        "general.r321_1_2_guard_height_open_side_not_stair",
+        "general.r321_1_2_guard_height_stair_open_side",
+        "general.r321_1_2_guard_height_stair_guard_as_handrail"
+       ],
+       "title": "Height"
+      },
+      {
+       "coverage": "rules",
+       "id": "R321.1.3",
+       "rules": [
+        "general.r321_1_3_guard_opening_4_inch_sphere",
+        "general.r321_1_3_guard_stair_triangle_6_inch_sphere",
+        "general.r321_1_3_guard_stair_opening_4_3_8_sphere"
+       ],
+       "title": "Opening limitations"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R321.1.4",
+       "rules": [],
+       "title": "Exterior plastic composite guards"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R321.2.1",
+       "rules": [],
+       "title": "Window opening height"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R321.2.2",
+       "rules": [],
+       "title": "Emergency escape and rescue openings"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R321",
+       "rules": [],
+       "title": "GUARDS AND WINDOW FALL PROTECTION"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R321.1",
+       "rules": [],
+       "title": "Guards"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R321.2",
+       "rules": [],
+       "title": "Window fall protection"
+      }
+     ],
+     "title": "Guards and Window Fall Protection",
+     "whole": true
+    },
+    {
+     "book_page": 82,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R322",
+     "pieces": [],
+     "title": "Accessibility",
+     "whole": false
+    },
+    {
+     "book_page": 82,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R323",
+     "pieces": [],
+     "title": "Elevators and Platform Lifts",
+     "whole": false
+    },
+    {
+     "book_page": 82,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R324",
+     "pieces": [],
+     "title": "Glazing",
+     "whole": false
+    },
+    {
+     "book_page": 85,
+     "counts": {
+      "not_checked_yet": 2
+     },
+     "coverage": "not_checked_yet",
+     "number": "R325",
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "R325.6",
+       "rules": [],
+       "title": "Interior stairway illumination"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R325.7",
+       "rules": [],
+       "title": "Exterior stairway illumination"
+      }
+     ],
+     "title": "Light, Ventilation and Heating",
+     "whole": false
+    },
+    {
+     "book_page": 87,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R326",
+     "pieces": [],
+     "title": "Sanitation",
+     "whole": false
+    },
+    {
+     "book_page": 87,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R327",
+     "pieces": [],
+     "title": "Toilet, Bath and Shower Spaces",
+     "whole": false
+    },
+    {
+     "book_page": 88,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R328",
+     "pieces": [],
+     "title": "Swimming Pools, Spas and Hot Tubs",
+     "whole": false
+    },
+    {
+     "book_page": 91,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R329",
+     "pieces": [],
+     "title": "Solar Energy Systems",
+     "whole": false
+    },
+    {
+     "book_page": 92,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R330",
+     "pieces": [],
+     "title": "Energy Storage Systems",
+     "whole": false
+    },
+    {
+     "book_page": 95,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R331",
+     "pieces": [],
+     "title": "Stationary Engine Generators",
+     "whole": false
+    },
+    {
+     "book_page": 95,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R332",
+     "pieces": [],
+     "title": "Stationary Fuel Cell Power Systems",
+     "whole": false
+    }
+   ],
+   "title": "BUILDING PLANNING"
+  },
+  {
+   "book_page": 97,
+   "counts": {
+    "not_brought_in": 8
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "4",
+   "sections": [
+    {
+     "book_page": 97,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R401",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 98,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R402",
+     "pieces": [],
+     "title": "Materials",
+     "whole": false
+    },
+    {
+     "book_page": 99,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R403",
+     "pieces": [],
+     "title": "Footings",
+     "whole": false
+    },
+    {
+     "book_page": 118,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R404",
+     "pieces": [],
+     "title": "Foundation and Retaining Walls",
+     "whole": false
+    },
+    {
+     "book_page": 138,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R405",
+     "pieces": [],
+     "title": "Foundation Drainage",
+     "whole": false
+    },
+    {
+     "book_page": 138,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R406",
+     "pieces": [],
+     "title": "Foundation Waterproofing and Dampproofing",
+     "whole": false
+    },
+    {
+     "book_page": 139,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R407",
+     "pieces": [],
+     "title": "Columns",
+     "whole": false
+    },
+    {
+     "book_page": 139,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R408",
+     "pieces": [],
+     "title": "Under-Floor Space",
+     "whole": false
+    }
+   ],
+   "title": "FOUNDATIONS"
+  },
+  {
+   "book_page": 141,
+   "counts": {
+    "not_brought_in": 6,
+    "not_checked_yet": 1
+   },
+   "coverage": "not_checked_yet",
+   "kind": "chapter",
+   "number": "5",
+   "sections": [
+    {
+     "book_page": 141,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R501",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 141,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R502",
+     "pieces": [],
+     "title": "Wood Floor Framing",
+     "whole": false
+    },
+    {
+     "book_page": 150,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R503",
+     "pieces": [],
+     "title": "Floor Sheathing",
+     "whole": false
+    },
+    {
+     "book_page": 152,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R504",
+     "pieces": [],
+     "title": "Pressure Preservative-Treated Wood Floors (On Ground)",
+     "whole": false
+    },
+    {
+     "book_page": 152,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R505",
+     "pieces": [],
+     "title": "Cold-Formed Steel Floor Framing",
+     "whole": false
+    },
+    {
+     "book_page": 164,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R506",
+     "pieces": [],
+     "title": "Concrete Floors (On Ground)",
+     "whole": false
+    },
+    {
+     "book_page": 164,
+     "counts": {
+      "not_checked_yet": 7
+     },
+     "coverage": "not_checked_yet",
+     "number": "R507",
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "R507.10",
+       "rules": [],
+       "title": "Exterior guards"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R507.10.1",
+       "rules": [],
+       "title": "Support of guards"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R507.10.1.1",
+       "rules": [],
+       "title": "Guards supported by side of deck framing"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R507.10.1.2",
+       "rules": [],
+       "title": "Guards supported on top of deck framing"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R507.10.2",
+       "rules": [],
+       "title": "Wood posts at deck guards"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R507.10.3",
+       "rules": [],
+       "title": "Plastic composite guards"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R507.10.4",
+       "rules": [],
+       "title": "Other guards"
+      }
+     ],
+     "title": "Exterior Decks",
+     "whole": false
+    }
+   ],
+   "title": "FLOORS"
+  },
+  {
+   "book_page": 183,
+   "counts": {
+    "not_brought_in": 10
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "6",
+   "sections": [
+    {
+     "book_page": 183,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R601",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 183,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R602",
+     "pieces": [],
+     "title": "Wood Wall Framing",
+     "whole": false
+    },
+    {
+     "book_page": 234,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R603",
+     "pieces": [],
+     "title": "Cold-Formed Steel Wall Framing",
+     "whole": false
+    },
+    {
+     "book_page": 275,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R604",
+     "pieces": [],
+     "title": "Wood Structural Panels",
+     "whole": false
+    },
+    {
+     "book_page": 275,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R605",
+     "pieces": [],
+     "title": "Particleboard",
+     "whole": false
+    },
+    {
+     "book_page": 275,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R606",
+     "pieces": [],
+     "title": "General Masonry Construction",
+     "whole": false
+    },
+    {
+     "book_page": 289,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R607",
+     "pieces": [],
+     "title": "Glass Unit Masonry",
+     "whole": false
+    },
+    {
+     "book_page": 290,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R608",
+     "pieces": [],
+     "title": "Exterior Concrete Wall Construction",
+     "whole": false
+    },
+    {
+     "book_page": 356,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R609",
+     "pieces": [],
+     "title": "Exterior Windows And Doors",
+     "whole": false
+    },
+    {
+     "book_page": 359,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R610",
+     "pieces": [],
+     "title": "Structural Insulated Panel Wall Construction",
+     "whole": false
+    }
+   ],
+   "title": "WALL CONSTRUCTION"
+  },
+  {
+   "book_page": 369,
+   "counts": {
+    "not_brought_in": 5
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "7",
+   "sections": [
+    {
+     "book_page": 369,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R701",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 369,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R702",
+     "pieces": [],
+     "title": "Interior Covering",
+     "whole": false
+    },
+    {
+     "book_page": 376,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R703",
+     "pieces": [],
+     "title": "Exterior Wall Covering",
+     "whole": false
+    },
+    {
+     "book_page": 400,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R704",
+     "pieces": [],
+     "title": "Exterior Soffits and Fascias",
+     "whole": false
+    },
+    {
+     "book_page": 404,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R705",
+     "pieces": [],
+     "title": "BIPV Systems for Exterior Wall Coverings and Fenestration",
+     "whole": false
+    }
+   ],
+   "title": "WALL COVERING"
+  },
+  {
+   "book_page": 405,
+   "counts": {
+    "not_brought_in": 7
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "8",
+   "sections": [
+    {
+     "book_page": 405,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R801",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 405,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R802",
+     "pieces": [],
+     "title": "Wood Roof Framing",
+     "whole": false
+    },
+    {
+     "book_page": 432,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R803",
+     "pieces": [],
+     "title": "Roof Sheathing",
+     "whole": false
+    },
+    {
+     "book_page": 433,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R804",
+     "pieces": [],
+     "title": "Cold-formed Steel Roof Framing",
+     "whole": false
+    },
+    {
+     "book_page": 446,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R805",
+     "pieces": [],
+     "title": "Ceiling Finishes",
+     "whole": false
+    },
+    {
+     "book_page": 446,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R806",
+     "pieces": [],
+     "title": "Roof Ventilation",
+     "whole": false
+    },
+    {
+     "book_page": 447,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R807",
+     "pieces": [],
+     "title": "Attic Access",
+     "whole": false
+    }
+   ],
+   "title": "ROOF-CEILING CONSTRUCTION"
+  },
+  {
+   "book_page": 449,
+   "counts": {
+    "not_brought_in": 9
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "9",
+   "sections": [
+    {
+     "book_page": 449,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R901",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 449,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R902",
+     "pieces": [],
+     "title": "Fire Classification",
+     "whole": false
+    },
+    {
+     "book_page": 449,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R903",
+     "pieces": [],
+     "title": "Weather Protection",
+     "whole": false
+    },
+    {
+     "book_page": 450,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R904",
+     "pieces": [],
+     "title": "Materials",
+     "whole": false
+    },
+    {
+     "book_page": 450,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R905",
+     "pieces": [],
+     "title": "Requirements For Roof Coverings",
+     "whole": false
+    },
+    {
+     "book_page": 466,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R906",
+     "pieces": [],
+     "title": "Roof Insulation",
+     "whole": false
+    },
+    {
+     "book_page": 466,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R907",
+     "pieces": [],
+     "title": "Rooftop-Mounted Photovoltaic Panel Systems",
+     "whole": false
+    },
+    {
+     "book_page": 466,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R908",
+     "pieces": [],
+     "title": "Reroofing",
+     "whole": false
+    },
+    {
+     "book_page": 467,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R909",
+     "pieces": [],
+     "title": "Roof Coatings",
+     "whole": false
+    }
+   ],
+   "title": "ROOF ASSEMBLIES"
+  },
+  {
+   "book_page": 469,
+   "counts": {
+    "not_brought_in": 6
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "10",
+   "sections": [
+    {
+     "book_page": 469,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R1001",
+     "pieces": [],
+     "title": "Masonry Fireplaces",
+     "whole": false
+    },
+    {
+     "book_page": 472,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R1002",
+     "pieces": [],
+     "title": "Masonry Heaters",
+     "whole": false
+    },
+    {
+     "book_page": 473,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R1003",
+     "pieces": [],
+     "title": "Masonry Chimneys",
+     "whole": false
+    },
+    {
+     "book_page": 478,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R1004",
+     "pieces": [],
+     "title": "Factory-Built Fireplaces",
+     "whole": false
+    },
+    {
+     "book_page": 478,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R1005",
+     "pieces": [],
+     "title": "Factory-Built Chimneys",
+     "whole": false
+    },
+    {
+     "book_page": 478,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "R1006",
+     "pieces": [],
+     "title": "Exterior Air Supply",
+     "whole": false
+    }
+   ],
+   "title": "CHIMNEYS AND FIREPLACES"
+  },
+  {
+   "book_page": 481,
+   "counts": {},
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "11",
+   "sections": [],
+   "title": "RESERVED"
+  },
+  {
+   "book_page": 483,
+   "counts": {
+    "not_brought_in": 2
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "12",
+   "sections": [
+    {
+     "book_page": 483,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1201",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 483,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1202",
+     "pieces": [],
+     "title": "Existing Mechanical Systems",
+     "whole": false
+    }
+   ],
+   "title": "MECHANICAL ADMINISTRATION"
+  },
+  {
+   "book_page": 485,
+   "counts": {
+    "not_brought_in": 8
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "13",
+   "sections": [
+    {
+     "book_page": 485,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1301",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 485,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1302",
+     "pieces": [],
+     "title": "Approval",
+     "whole": false
+    },
+    {
+     "book_page": 485,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1303",
+     "pieces": [],
+     "title": "Labeling of Appliances",
+     "whole": false
+    },
+    {
+     "book_page": 485,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1304",
+     "pieces": [],
+     "title": "Type of Fuel",
+     "whole": false
+    },
+    {
+     "book_page": 485,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1305",
+     "pieces": [],
+     "title": "Appliance Access",
+     "whole": false
+    },
+    {
+     "book_page": 486,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1306",
+     "pieces": [],
+     "title": "Clearances from Combustible Construction",
+     "whole": false
+    },
+    {
+     "book_page": 489,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1307",
+     "pieces": [],
+     "title": "Appliance Installation",
+     "whole": false
+    },
+    {
+     "book_page": 490,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1308",
+     "pieces": [],
+     "title": "Mechanical Systems Installation",
+     "whole": false
+    }
+   ],
+   "title": "GENERAL MECHANICAL SYSTEM REQUIREMENTS"
+  },
+  {
+   "book_page": 491,
+   "counts": {
+    "not_brought_in": 16
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "14",
+   "sections": [
+    {
+     "book_page": 491,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1401",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 491,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1402",
+     "pieces": [],
+     "title": "Central Furnaces",
+     "whole": false
+    },
+    {
+     "book_page": 491,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1403",
+     "pieces": [],
+     "title": "Heat Pump Equipment",
+     "whole": false
+    },
+    {
+     "book_page": 491,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1404",
+     "pieces": [],
+     "title": "Refrigeration Cooling Equipment",
+     "whole": false
+    },
+    {
+     "book_page": 491,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1405",
+     "pieces": [],
+     "title": "Baseboard Convectors",
+     "whole": false
+    },
+    {
+     "book_page": 492,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1406",
+     "pieces": [],
+     "title": "Radiant Heating Systems",
+     "whole": false
+    },
+    {
+     "book_page": 492,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1407",
+     "pieces": [],
+     "title": "Duct Heaters",
+     "whole": false
+    },
+    {
+     "book_page": 492,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1408",
+     "pieces": [],
+     "title": "Vented Floor Furnaces",
+     "whole": false
+    },
+    {
+     "book_page": 493,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1409",
+     "pieces": [],
+     "title": "Vented Wall Furnaces",
+     "whole": false
+    },
+    {
+     "book_page": 493,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1410",
+     "pieces": [],
+     "title": "Vented Room Heaters",
+     "whole": false
+    },
+    {
+     "book_page": 493,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1411",
+     "pieces": [],
+     "title": "Heating and Cooling Equipment",
+     "whole": false
+    },
+    {
+     "book_page": 495,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1412",
+     "pieces": [],
+     "title": "Absorption Cooling Equipment",
+     "whole": false
+    },
+    {
+     "book_page": 495,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1413",
+     "pieces": [],
+     "title": "Evaporative Cooling Equipment",
+     "whole": false
+    },
+    {
+     "book_page": 495,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1414",
+     "pieces": [],
+     "title": "Fireplace Stoves",
+     "whole": false
+    },
+    {
+     "book_page": 495,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1415",
+     "pieces": [],
+     "title": "Masonry Heaters",
+     "whole": false
+    },
+    {
+     "book_page": 495,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1416",
+     "pieces": [],
+     "title": "Portable Kerosene Heaters",
+     "whole": false
+    }
+   ],
+   "title": "HEATING AND COOLING EQUIPMENT AND APPLIANCES"
+  },
+  {
+   "book_page": 497,
+   "counts": {
+    "not_brought_in": 5
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "15",
+   "sections": [
+    {
+     "book_page": 497,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1501",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 497,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1502",
+     "pieces": [],
+     "title": "Clothes Dryer Exhaust",
+     "whole": false
+    },
+    {
+     "book_page": 498,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1503",
+     "pieces": [],
+     "title": "Domestic Cooking Exhaust Equipment",
+     "whole": false
+    },
+    {
+     "book_page": 499,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1504",
+     "pieces": [],
+     "title": "Exhaust Ducts and Exhaust Openings",
+     "whole": false
+    },
+    {
+     "book_page": 500,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1505",
+     "pieces": [],
+     "title": "Mechanical Ventilation",
+     "whole": false
+    }
+   ],
+   "title": "EXHAUST SYSTEMS"
+  },
+  {
+   "book_page": 503,
+   "counts": {
+    "not_brought_in": 2
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "16",
+   "sections": [
+    {
+     "book_page": 503,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1601",
+     "pieces": [],
+     "title": "Duct Construction",
+     "whole": false
+    },
+    {
+     "book_page": 506,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1602",
+     "pieces": [],
+     "title": "Return Air",
+     "whole": false
+    }
+   ],
+   "title": "DUCT SYSTEMS"
+  },
+  {
+   "book_page": 507,
+   "counts": {
+    "not_brought_in": 1
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "17",
+   "sections": [
+    {
+     "book_page": 507,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1701",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    }
+   ],
+   "title": "COMBUSTION AIR"
+  },
+  {
+   "book_page": 509,
+   "counts": {
+    "not_brought_in": 5
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "18",
+   "sections": [
+    {
+     "book_page": 509,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1801",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 510,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1802",
+     "pieces": [],
+     "title": "Vent Components",
+     "whole": false
+    },
+    {
+     "book_page": 510,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1803",
+     "pieces": [],
+     "title": "Chimney and Vent Connectors",
+     "whole": false
+    },
+    {
+     "book_page": 511,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1804",
+     "pieces": [],
+     "title": "Vents",
+     "whole": false
+    },
+    {
+     "book_page": 512,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1805",
+     "pieces": [],
+     "title": "Masonry and Factory-Built Chimneys",
+     "whole": false
+    }
+   ],
+   "title": "CHIMNEYS AND VENTS"
+  },
+  {
+   "book_page": 513,
+   "counts": {
+    "not_brought_in": 4
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "19",
+   "sections": [
+    {
+     "book_page": 513,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1901",
+     "pieces": [],
+     "title": "Ranges and Ovens",
+     "whole": false
+    },
+    {
+     "book_page": 513,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1902",
+     "pieces": [],
+     "title": "Sauna Heaters",
+     "whole": false
+    },
+    {
+     "book_page": 513,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1903",
+     "pieces": [],
+     "title": "Stationary Fuel Cell Power Plants",
+     "whole": false
+    },
+    {
+     "book_page": 513,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M1904",
+     "pieces": [],
+     "title": "Gaseous Hydrogen Systems",
+     "whole": false
+    }
+   ],
+   "title": "SPECIAL APPLIANCES, EQUIPMENT AND SYSTEMS"
+  },
+  {
+   "book_page": 515,
+   "counts": {
+    "not_brought_in": 6
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "20",
+   "sections": [
+    {
+     "book_page": 515,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M2001",
+     "pieces": [],
+     "title": "Boilers",
+     "whole": false
+    },
+    {
+     "book_page": 515,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M2002",
+     "pieces": [],
+     "title": "Operating and Safety Controls",
+     "whole": false
+    },
+    {
+     "book_page": 516,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M2003",
+     "pieces": [],
+     "title": "Expansion Tanks",
+     "whole": false
+    },
+    {
+     "book_page": 516,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M2004",
+     "pieces": [],
+     "title": "Water Heaters used for Space Heating",
+     "whole": false
+    },
+    {
+     "book_page": 516,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M2005",
+     "pieces": [],
+     "title": "Water Heaters",
+     "whole": false
+    },
+    {
+     "book_page": 516,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M2006",
+     "pieces": [],
+     "title": "Pool Heaters",
+     "whole": false
+    }
+   ],
+   "title": "BOILERS AND WATER HEATERS"
+  },
+  {
+   "book_page": 519,
+   "counts": {
+    "not_brought_in": 5
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "21",
+   "sections": [
+    {
+     "book_page": 519,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M2101",
+     "pieces": [],
+     "title": "Hydronic Piping Systems Installation",
+     "whole": false
+    },
+    {
+     "book_page": 523,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M2102",
+     "pieces": [],
+     "title": "Baseboard Convectors",
+     "whole": false
+    },
+    {
+     "book_page": 523,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M2103",
+     "pieces": [],
+     "title": "Floor Heating Systems",
+     "whole": false
+    },
+    {
+     "book_page": 524,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M2104",
+     "pieces": [],
+     "title": "Low Temperature Piping",
+     "whole": false
+    },
+    {
+     "book_page": 524,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M2105",
+     "pieces": [],
+     "title": "Ground-Source Heat-Pump System Loop Piping",
+     "whole": false
+    }
+   ],
+   "title": "HYDRONIC PIPING"
+  },
+  {
+   "book_page": 529,
+   "counts": {
+    "not_brought_in": 4
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "22",
+   "sections": [
+    {
+     "book_page": 529,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M2201",
+     "pieces": [],
+     "title": "Oil Tanks",
+     "whole": false
+    },
+    {
+     "book_page": 529,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M2202",
+     "pieces": [],
+     "title": "Oil Piping, Fitting and Connections",
+     "whole": false
+    },
+    {
+     "book_page": 529,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M2203",
+     "pieces": [],
+     "title": "Installation",
+     "whole": false
+    },
+    {
+     "book_page": 530,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M2204",
+     "pieces": [],
+     "title": "Oil Pumps and Valves",
+     "whole": false
+    }
+   ],
+   "title": "SPECIAL PIPING AND STORAGE SYSTEMS"
+  },
+  {
+   "book_page": 531,
+   "counts": {
+    "not_brought_in": 1
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "23",
+   "sections": [
+    {
+     "book_page": 531,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "M2301",
+     "pieces": [],
+     "title": "Solar Thermal Energy Systems",
+     "whole": false
+    }
+   ],
+   "title": "SOLAR THERMAL ENERGY SYSTEMS"
+  },
+  {
+   "book_page": 533,
+   "counts": {
+    "not_brought_in": 53
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "24",
+   "sections": [
+    {
+     "book_page": 533,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2401",
+     "pieces": [],
+     "title": "(101)\u2014General",
+     "whole": false
+    },
+    {
+     "book_page": 533,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2402",
+     "pieces": [],
+     "title": "(201)\u2014General",
+     "whole": false
+    },
+    {
+     "book_page": 533,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2403",
+     "pieces": [],
+     "title": "(202)\u2014General Definitions",
+     "whole": false
+    },
+    {
+     "book_page": 540,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2404",
+     "pieces": [],
+     "title": "(301)\u2014General",
+     "whole": false
+    },
+    {
+     "book_page": 540,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2405",
+     "pieces": [],
+     "title": "(302)\u2014Structural Safety",
+     "whole": false
+    },
+    {
+     "book_page": 541,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2406",
+     "pieces": [],
+     "title": "(303)\u2014Appliance Location",
+     "whole": false
+    },
+    {
+     "book_page": 541,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2407",
+     "pieces": [],
+     "title": "(304)\u2014Combustion, Ventilation and Dilution Air",
+     "whole": false
+    },
+    {
+     "book_page": 545,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2408",
+     "pieces": [],
+     "title": "(305)\u2014Installation",
+     "whole": false
+    },
+    {
+     "book_page": 546,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2409",
+     "pieces": [],
+     "title": "(308)\u2014Clearance Reduction",
+     "whole": false
+    },
+    {
+     "book_page": 549,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2410",
+     "pieces": [],
+     "title": "(309)\u2014Electrical",
+     "whole": false
+    },
+    {
+     "book_page": 549,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2411",
+     "pieces": [],
+     "title": "(310)\u2014Electrical Bonding",
+     "whole": false
+    },
+    {
+     "book_page": 550,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2412",
+     "pieces": [],
+     "title": "(401)\u2014General",
+     "whole": false
+    },
+    {
+     "book_page": 551,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2413",
+     "pieces": [],
+     "title": "(402)\u2014Pipe Sizing",
+     "whole": false
+    },
+    {
+     "book_page": 580,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2414",
+     "pieces": [],
+     "title": "(403)\u2014Piping Materials",
+     "whole": false
+    },
+    {
+     "book_page": 582,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2415",
+     "pieces": [],
+     "title": "(404)\u2014Piping System Installation",
+     "whole": false
+    },
+    {
+     "book_page": 584,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2416",
+     "pieces": [],
+     "title": "(405)\u2014Piping Bends and Changes in Direction",
+     "whole": false
+    },
+    {
+     "book_page": 585,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2417",
+     "pieces": [],
+     "title": "(406)\u2014Inspection, Testing and Purging",
+     "whole": false
+    },
+    {
+     "book_page": 587,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2418",
+     "pieces": [],
+     "title": "(407)\u2014Piping Support",
+     "whole": false
+    },
+    {
+     "book_page": 587,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2419",
+     "pieces": [],
+     "title": "(408)\u2014Drips and Sloped Piping",
+     "whole": false
+    },
+    {
+     "book_page": 588,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2420",
+     "pieces": [],
+     "title": "(409)\u2014Shutoff Valves",
+     "whole": false
+    },
+    {
+     "book_page": 589,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2421",
+     "pieces": [],
+     "title": "(410)\u2014Flow Controls",
+     "whole": false
+    },
+    {
+     "book_page": 589,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2422",
+     "pieces": [],
+     "title": "(411)\u2014Appliance Connections",
+     "whole": false
+    },
+    {
+     "book_page": 590,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2423",
+     "pieces": [],
+     "title": "(413) \u2014Compressed Natural Gas Motor Vehicle Fuel-Dispensing Facilities",
+     "whole": false
+    },
+    {
+     "book_page": 590,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2424",
+     "pieces": [],
+     "title": "(415)\u2014Piping Support Intervals",
+     "whole": false
+    },
+    {
+     "book_page": 591,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2425",
+     "pieces": [],
+     "title": "(501)\u2014General",
+     "whole": false
+    },
+    {
+     "book_page": 592,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2426",
+     "pieces": [],
+     "title": "(502)\u2014Vents",
+     "whole": false
+    },
+    {
+     "book_page": 592,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2427",
+     "pieces": [],
+     "title": "(503)\u2014Venting of Appliances",
+     "whole": false
+    },
+    {
+     "book_page": 603,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2428",
+     "pieces": [],
+     "title": "(504)\u2014Sizing of Category I Appliance Venting Systems",
+     "whole": false
+    },
+    {
+     "book_page": 619,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2429",
+     "pieces": [],
+     "title": "(505)\u2014Direct-Vent, Integral Vent, Mechanical Vent and Ventilation/Exhaust Hood Venting",
+     "whole": false
+    },
+    {
+     "book_page": 620,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2430",
+     "pieces": [],
+     "title": "(506)\u2014Factory-Built Chimneys",
+     "whole": false
+    },
+    {
+     "book_page": 620,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2431",
+     "pieces": [],
+     "title": "(601)\u2014General",
+     "whole": false
+    },
+    {
+     "book_page": 620,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2432",
+     "pieces": [],
+     "title": "(602)\u2014Decorative Appliances for Installation in Fireplaces",
+     "whole": false
+    },
+    {
+     "book_page": 620,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2433",
+     "pieces": [],
+     "title": "(603)\u2014Log Lighters",
+     "whole": false
+    },
+    {
+     "book_page": 620,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2434",
+     "pieces": [],
+     "title": "(604)\u2014Vented Gas Fireplaces (Decorative Appliances)",
+     "whole": false
+    },
+    {
+     "book_page": 620,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2435",
+     "pieces": [],
+     "title": "(605)\u2014Vented Gas Fireplace Heaters",
+     "whole": false
+    },
+    {
+     "book_page": 620,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2436",
+     "pieces": [],
+     "title": "(608)\u2014Vented Wall Furnaces",
+     "whole": false
+    },
+    {
+     "book_page": 621,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2437",
+     "pieces": [],
+     "title": "(609)\u2014Floor Furnaces",
+     "whole": false
+    },
+    {
+     "book_page": 621,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2438",
+     "pieces": [],
+     "title": "(613)\u2014Clothes Dryers",
+     "whole": false
+    },
+    {
+     "book_page": 621,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2439",
+     "pieces": [],
+     "title": "(614)\u2014Clothes Dryer Exhaust",
+     "whole": false
+    },
+    {
+     "book_page": 622,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2440",
+     "pieces": [],
+     "title": "(615)\u2014Sauna Heaters",
+     "whole": false
+    },
+    {
+     "book_page": 623,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2441",
+     "pieces": [],
+     "title": "(617)\u2014Pool and Spa Heaters",
+     "whole": false
+    },
+    {
+     "book_page": 623,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2442",
+     "pieces": [],
+     "title": "(618)\u2014Forced-Air Warm-Air Furnaces",
+     "whole": false
+    },
+    {
+     "book_page": 624,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2443",
+     "pieces": [],
+     "title": "(619)\u2014Conversion Burners",
+     "whole": false
+    },
+    {
+     "book_page": 624,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2444",
+     "pieces": [],
+     "title": "(620)\u2014Unit Heaters",
+     "whole": false
+    },
+    {
+     "book_page": 624,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2445",
+     "pieces": [],
+     "title": "(621)\u2014Unvented Room Heaters",
+     "whole": false
+    },
+    {
+     "book_page": 625,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2446",
+     "pieces": [],
+     "title": "(622)\u2014Vented Room Heaters",
+     "whole": false
+    },
+    {
+     "book_page": 625,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2447",
+     "pieces": [],
+     "title": "(623)\u2014Cooking Appliances",
+     "whole": false
+    },
+    {
+     "book_page": 625,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2448",
+     "pieces": [],
+     "title": "(624)\u2014Water Heaters",
+     "whole": false
+    },
+    {
+     "book_page": 625,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2449",
+     "pieces": [],
+     "title": "(627)\u2014Air-Conditioning Appliances",
+     "whole": false
+    },
+    {
+     "book_page": 625,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2450",
+     "pieces": [],
+     "title": "(628)\u2014Illuminating Appliances",
+     "whole": false
+    },
+    {
+     "book_page": 626,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2451",
+     "pieces": [],
+     "title": "(630)\u2014Infrared Radiant Heaters",
+     "whole": false
+    },
+    {
+     "book_page": 626,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2452",
+     "pieces": [],
+     "title": "(631)\u2014Boilers",
+     "whole": false
+    },
+    {
+     "book_page": 626,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "G2453",
+     "pieces": [],
+     "title": "(635)\u2014Outdoor Decorative Appliances",
+     "whole": false
+    }
+   ],
+   "title": "FUEL GAS"
+  },
+  {
+   "book_page": 627,
+   "counts": {
+    "not_brought_in": 3
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "25",
+   "sections": [
+    {
+     "book_page": 627,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2501",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 627,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2502",
+     "pieces": [],
+     "title": "Existing Plumbing Systems",
+     "whole": false
+    },
+    {
+     "book_page": 627,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2503",
+     "pieces": [],
+     "title": "Inspection and Tests",
+     "whole": false
+    }
+   ],
+   "title": "PLUMBING ADMINISTRATION"
+  },
+  {
+   "book_page": 629,
+   "counts": {
+    "not_brought_in": 9
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "26",
+   "sections": [
+    {
+     "book_page": 629,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2601",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 629,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2602",
+     "pieces": [],
+     "title": "Individual Water Supply and Sewage Disposal",
+     "whole": false
+    },
+    {
+     "book_page": 629,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2603",
+     "pieces": [],
+     "title": "Structural and Piping Protection",
+     "whole": false
+    },
+    {
+     "book_page": 630,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2604",
+     "pieces": [],
+     "title": "Trenching and Backfilling",
+     "whole": false
+    },
+    {
+     "book_page": 630,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2605",
+     "pieces": [],
+     "title": "Support",
+     "whole": false
+    },
+    {
+     "book_page": 631,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2606",
+     "pieces": [],
+     "title": "Penetrations",
+     "whole": false
+    },
+    {
+     "book_page": 631,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2607",
+     "pieces": [],
+     "title": "Waterproofing of Openings",
+     "whole": false
+    },
+    {
+     "book_page": 632,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2608",
+     "pieces": [],
+     "title": "Workmanship",
+     "whole": false
+    },
+    {
+     "book_page": 632,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2609",
+     "pieces": [],
+     "title": "Materials Evaluation and Listing",
+     "whole": false
+    }
+   ],
+   "title": "GENERAL PLUMBING REQUIREMENTS"
+  },
+  {
+   "book_page": 633,
+   "counts": {
+    "not_brought_in": 25
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "27",
+   "sections": [
+    {
+     "book_page": 633,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2701",
+     "pieces": [],
+     "title": "Fixtures, Faucets and Fixture Fittings",
+     "whole": false
+    },
+    {
+     "book_page": 634,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2702",
+     "pieces": [],
+     "title": "Fixture Accessories",
+     "whole": false
+    },
+    {
+     "book_page": 634,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2703",
+     "pieces": [],
+     "title": "Tail Pieces",
+     "whole": false
+    },
+    {
+     "book_page": 634,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2704",
+     "pieces": [],
+     "title": "Slip-Joint Connections",
+     "whole": false
+    },
+    {
+     "book_page": 634,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2705",
+     "pieces": [],
+     "title": "Installation",
+     "whole": false
+    },
+    {
+     "book_page": 634,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2706",
+     "pieces": [],
+     "title": "Waste Receptors",
+     "whole": false
+    },
+    {
+     "book_page": 635,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2707",
+     "pieces": [],
+     "title": "Directional Fittings",
+     "whole": false
+    },
+    {
+     "book_page": 635,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2708",
+     "pieces": [],
+     "title": "Showers",
+     "whole": false
+    },
+    {
+     "book_page": 635,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2709",
+     "pieces": [],
+     "title": "Shower Receptors",
+     "whole": false
+    },
+    {
+     "book_page": 636,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2710",
+     "pieces": [],
+     "title": "Shower Walls",
+     "whole": false
+    },
+    {
+     "book_page": 636,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2711",
+     "pieces": [],
+     "title": "Lavatories",
+     "whole": false
+    },
+    {
+     "book_page": 636,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2712",
+     "pieces": [],
+     "title": "Water Closets",
+     "whole": false
+    },
+    {
+     "book_page": 637,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2713",
+     "pieces": [],
+     "title": "Bathtubs",
+     "whole": false
+    },
+    {
+     "book_page": 637,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2714",
+     "pieces": [],
+     "title": "Sinks",
+     "whole": false
+    },
+    {
+     "book_page": 637,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2715",
+     "pieces": [],
+     "title": "Laundry Tubs",
+     "whole": false
+    },
+    {
+     "book_page": 637,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2716",
+     "pieces": [],
+     "title": "Food-Waste Disposer",
+     "whole": false
+    },
+    {
+     "book_page": 637,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2717",
+     "pieces": [],
+     "title": "Dishwashing Machines",
+     "whole": false
+    },
+    {
+     "book_page": 637,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2718",
+     "pieces": [],
+     "title": "Clothes Washing Machine",
+     "whole": false
+    },
+    {
+     "book_page": 637,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2719",
+     "pieces": [],
+     "title": "Floor Drains",
+     "whole": false
+    },
+    {
+     "book_page": 638,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2720",
+     "pieces": [],
+     "title": "Whirlpool Bathtubs",
+     "whole": false
+    },
+    {
+     "book_page": 638,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2721",
+     "pieces": [],
+     "title": "Bidet Installations",
+     "whole": false
+    },
+    {
+     "book_page": 638,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2722",
+     "pieces": [],
+     "title": "Fixture Fitting",
+     "whole": false
+    },
+    {
+     "book_page": 638,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2723",
+     "pieces": [],
+     "title": "Macerating Toilet Systems",
+     "whole": false
+    },
+    {
+     "book_page": 638,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2724",
+     "pieces": [],
+     "title": "Specialty Temperature Control Devices and Valves",
+     "whole": false
+    },
+    {
+     "book_page": 638,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2725",
+     "pieces": [],
+     "title": "Nonliquid Saturated Treatment Systems",
+     "whole": false
+    }
+   ],
+   "title": "PLUMBING FIXTURES"
+  },
+  {
+   "book_page": 639,
+   "counts": {
+    "not_brought_in": 4
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "28",
+   "sections": [
+    {
+     "book_page": 639,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2801",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 639,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2802",
+     "pieces": [],
+     "title": "Solar Water Heating Systems",
+     "whole": false
+    },
+    {
+     "book_page": 640,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2803",
+     "pieces": [],
+     "title": "Water Heaters used for Space Heating",
+     "whole": false
+    },
+    {
+     "book_page": 640,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2804",
+     "pieces": [],
+     "title": "Relief Valves",
+     "whole": false
+    }
+   ],
+   "title": "WATER HEATERS"
+  },
+  {
+   "book_page": 641,
+   "counts": {
+    "not_brought_in": 13
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "29",
+   "sections": [
+    {
+     "book_page": 641,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2901",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 642,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2902",
+     "pieces": [],
+     "title": "Protection of Potable Water Supply",
+     "whole": false
+    },
+    {
+     "book_page": 645,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2903",
+     "pieces": [],
+     "title": "Water Supply System",
+     "whole": false
+    },
+    {
+     "book_page": 650,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2904",
+     "pieces": [],
+     "title": "Dwelling Unit Automatic Sprinkler Systems",
+     "whole": false
+    },
+    {
+     "book_page": 663,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2905",
+     "pieces": [],
+     "title": "Heated Water Distribution Systems",
+     "whole": false
+    },
+    {
+     "book_page": 663,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2906",
+     "pieces": [],
+     "title": "Materials, Joints and Connections",
+     "whole": false
+    },
+    {
+     "book_page": 667,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2907",
+     "pieces": [],
+     "title": "Changes in Direction",
+     "whole": false
+    },
+    {
+     "book_page": 667,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2908",
+     "pieces": [],
+     "title": "Support",
+     "whole": false
+    },
+    {
+     "book_page": 667,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2909",
+     "pieces": [],
+     "title": "Drinking Water Treatment Units",
+     "whole": false
+    },
+    {
+     "book_page": 667,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2910",
+     "pieces": [],
+     "title": "Nonpotable Water Systems",
+     "whole": false
+    },
+    {
+     "book_page": 670,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2911",
+     "pieces": [],
+     "title": "On-site Nonpotable Water Reuse Systems",
+     "whole": false
+    },
+    {
+     "book_page": 672,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2912",
+     "pieces": [],
+     "title": "Nonpotable Rainwater Collection and Distribution Systems",
+     "whole": false
+    },
+    {
+     "book_page": 674,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P2913",
+     "pieces": [],
+     "title": "Reclaimed Water Systems",
+     "whole": false
+    }
+   ],
+   "title": "WATER SUPPLY AND DISTRIBUTION"
+  },
+  {
+   "book_page": 675,
+   "counts": {
+    "not_brought_in": 11
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "30",
+   "sections": [
+    {
+     "book_page": 675,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3001",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 675,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3002",
+     "pieces": [],
+     "title": "Materials",
+     "whole": false
+    },
+    {
+     "book_page": 677,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3003",
+     "pieces": [],
+     "title": "Joints and Connections",
+     "whole": false
+    },
+    {
+     "book_page": 679,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3004",
+     "pieces": [],
+     "title": "Determining Drainage Fixture Units",
+     "whole": false
+    },
+    {
+     "book_page": 680,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3005",
+     "pieces": [],
+     "title": "Drainage System",
+     "whole": false
+    },
+    {
+     "book_page": 683,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3006",
+     "pieces": [],
+     "title": "Sizing of Drain Pipe Offsets",
+     "whole": false
+    },
+    {
+     "book_page": 684,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3007",
+     "pieces": [],
+     "title": "Sumps And Ejectors",
+     "whole": false
+    },
+    {
+     "book_page": 685,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3008",
+     "pieces": [],
+     "title": "Backwater Valves",
+     "whole": false
+    },
+    {
+     "book_page": 685,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3009",
+     "pieces": [],
+     "title": "Graywater Soil Absorption Systems",
+     "whole": false
+    },
+    {
+     "book_page": 687,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3010",
+     "pieces": [],
+     "title": "Replacement of Underground Building Sewers and Building Drains by Pipe Bursting Methods",
+     "whole": false
+    },
+    {
+     "book_page": 688,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3011",
+     "pieces": [],
+     "title": "Relining of Building Sewers and Building Drains",
+     "whole": false
+    }
+   ],
+   "title": "SANITARY DRAINAGE"
+  },
+  {
+   "book_page": 689,
+   "counts": {
+    "not_brought_in": 14
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "31",
+   "sections": [
+    {
+     "book_page": 689,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3101",
+     "pieces": [],
+     "title": "Vent Systems",
+     "whole": false
+    },
+    {
+     "book_page": 689,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3102",
+     "pieces": [],
+     "title": "Vent Stacks and Stack Vents",
+     "whole": false
+    },
+    {
+     "book_page": 689,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3103",
+     "pieces": [],
+     "title": "Vent Terminals",
+     "whole": false
+    },
+    {
+     "book_page": 690,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3104",
+     "pieces": [],
+     "title": "Vent Connections and Grades",
+     "whole": false
+    },
+    {
+     "book_page": 690,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3105",
+     "pieces": [],
+     "title": "Fixture Vents",
+     "whole": false
+    },
+    {
+     "book_page": 690,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3106",
+     "pieces": [],
+     "title": "Individual Vent",
+     "whole": false
+    },
+    {
+     "book_page": 690,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3107",
+     "pieces": [],
+     "title": "Common Vent",
+     "whole": false
+    },
+    {
+     "book_page": 691,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3108",
+     "pieces": [],
+     "title": "Wet Venting",
+     "whole": false
+    },
+    {
+     "book_page": 691,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3109",
+     "pieces": [],
+     "title": "Waste Stack Vent",
+     "whole": false
+    },
+    {
+     "book_page": 692,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3110",
+     "pieces": [],
+     "title": "Circuit Venting",
+     "whole": false
+    },
+    {
+     "book_page": 692,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3111",
+     "pieces": [],
+     "title": "Combination Waste and Vent System",
+     "whole": false
+    },
+    {
+     "book_page": 693,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3112",
+     "pieces": [],
+     "title": "Island Fixture Venting",
+     "whole": false
+    },
+    {
+     "book_page": 693,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3113",
+     "pieces": [],
+     "title": "Vent Pipe Sizing",
+     "whole": false
+    },
+    {
+     "book_page": 694,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3114",
+     "pieces": [],
+     "title": "Air Admittance Valves",
+     "whole": false
+    }
+   ],
+   "title": "VENTS"
+  },
+  {
+   "book_page": 695,
+   "counts": {
+    "not_brought_in": 2
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "32",
+   "sections": [
+    {
+     "book_page": 695,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3201",
+     "pieces": [],
+     "title": "Fixture Traps",
+     "whole": false
+    },
+    {
+     "book_page": 696,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3202",
+     "pieces": [],
+     "title": "Grease Interceptors (Traps)",
+     "whole": false
+    }
+   ],
+   "title": "TRAPS"
+  },
+  {
+   "book_page": 697,
+   "counts": {
+    "not_brought_in": 3
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "33",
+   "sections": [
+    {
+     "book_page": 697,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3301",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 697,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3302",
+     "pieces": [],
+     "title": "Subsoil Drains",
+     "whole": false
+    },
+    {
+     "book_page": 697,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "P3303",
+     "pieces": [],
+     "title": "Sumps and Pumping Systems",
+     "whole": false
+    }
+   ],
+   "title": "STORM DRAINAGE"
+  },
+  {
+   "book_page": 699,
+   "counts": {
+    "not_brought_in": 7
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "34",
+   "sections": [
+    {
+     "book_page": 699,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3401",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 700,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3402",
+     "pieces": [],
+     "title": "Building Structure Protection",
+     "whole": false
+    },
+    {
+     "book_page": 700,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3403",
+     "pieces": [],
+     "title": "Inspection and Approval",
+     "whole": false
+    },
+    {
+     "book_page": 700,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3404",
+     "pieces": [],
+     "title": "General Equipment Requirements",
+     "whole": false
+    },
+    {
+     "book_page": 702,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3405",
+     "pieces": [],
+     "title": "Equipment Location and Clearances",
+     "whole": false
+    },
+    {
+     "book_page": 704,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3406",
+     "pieces": [],
+     "title": "Electrical Conductors and Connections",
+     "whole": false
+    },
+    {
+     "book_page": 706,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3407",
+     "pieces": [],
+     "title": "Conductor and Terminal Identification",
+     "whole": false
+    }
+   ],
+   "title": "GENERAL REQUIREMENTS"
+  },
+  {
+   "book_page": 709,
+   "counts": {
+    "not_brought_in": 1
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "35",
+   "sections": [
+    {
+     "book_page": 709,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3501",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    }
+   ],
+   "title": "ELECTRICAL DEFINITIONS"
+  },
+  {
+   "book_page": 715,
+   "counts": {
+    "not_brought_in": 11
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "36",
+   "sections": [
+    {
+     "book_page": 715,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3601",
+     "pieces": [],
+     "title": "General Services",
+     "whole": false
+    },
+    {
+     "book_page": 716,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3602",
+     "pieces": [],
+     "title": "Service Size and Rating",
+     "whole": false
+    },
+    {
+     "book_page": 716,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3603",
+     "pieces": [],
+     "title": "Service, Feeder and Grounding Electrode Conductor Sizing",
+     "whole": false
+    },
+    {
+     "book_page": 718,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3604",
+     "pieces": [],
+     "title": "Overhead Service and Service-Entrance Conductor Installation",
+     "whole": false
+    },
+    {
+     "book_page": 720,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3605",
+     "pieces": [],
+     "title": "Service-Entrance Conductors",
+     "whole": false
+    },
+    {
+     "book_page": 721,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3606",
+     "pieces": [],
+     "title": "Service Equipment\u2014General",
+     "whole": false
+    },
+    {
+     "book_page": 721,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3607",
+     "pieces": [],
+     "title": "System Grounding",
+     "whole": false
+    },
+    {
+     "book_page": 722,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3608",
+     "pieces": [],
+     "title": "Grounding Electrode System",
+     "whole": false
+    },
+    {
+     "book_page": 723,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3609",
+     "pieces": [],
+     "title": "Bonding",
+     "whole": false
+    },
+    {
+     "book_page": 724,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3610",
+     "pieces": [],
+     "title": "Grounding Electrode Conductors",
+     "whole": false
+    },
+    {
+     "book_page": 725,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3611",
+     "pieces": [],
+     "title": "Grounding Electrode Conductor Connection to the Grounding Electrodes",
+     "whole": false
+    }
+   ],
+   "title": "SERVICES"
+  },
+  {
+   "book_page": 727,
+   "counts": {
+    "not_brought_in": 7
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "37",
+   "sections": [
+    {
+     "book_page": 727,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3701",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 727,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3702",
+     "pieces": [],
+     "title": "Branch Circuit Ratings",
+     "whole": false
+    },
+    {
+     "book_page": 729,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3703",
+     "pieces": [],
+     "title": "Required Branch Circuits",
+     "whole": false
+    },
+    {
+     "book_page": 730,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3704",
+     "pieces": [],
+     "title": "Feeder Requirements",
+     "whole": false
+    },
+    {
+     "book_page": 731,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3705",
+     "pieces": [],
+     "title": "Conductor Sizing and Overcurrent Protection",
+     "whole": false
+    },
+    {
+     "book_page": 736,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3706",
+     "pieces": [],
+     "title": "Panelboards",
+     "whole": false
+    },
+    {
+     "book_page": 736,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3707",
+     "pieces": [],
+     "title": "Electrification Ready",
+     "whole": false
+    }
+   ],
+   "title": "BRANCH CIRCUIT AND FEEDER REQUIREMENTS"
+  },
+  {
+   "book_page": 737,
+   "counts": {
+    "not_brought_in": 3
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "38",
+   "sections": [
+    {
+     "book_page": 737,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3801",
+     "pieces": [],
+     "title": "General Requirements",
+     "whole": false
+    },
+    {
+     "book_page": 738,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3802",
+     "pieces": [],
+     "title": "Above-Ground Installation Requirements",
+     "whole": false
+    },
+    {
+     "book_page": 740,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3803",
+     "pieces": [],
+     "title": "Underground Installation Requirements",
+     "whole": false
+    }
+   ],
+   "title": "WIRING METHODS"
+  },
+  {
+   "book_page": 743,
+   "counts": {
+    "not_brought_in": 9
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "39",
+   "sections": [
+    {
+     "book_page": 743,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3901",
+     "pieces": [],
+     "title": "Receptacle Outlets",
+     "whole": false
+    },
+    {
+     "book_page": 747,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3902",
+     "pieces": [],
+     "title": "Ground-Fault and Arc-Fault Circuit-Interrupter Protection",
+     "whole": false
+    },
+    {
+     "book_page": 749,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3903",
+     "pieces": [],
+     "title": "Lighting Outlets",
+     "whole": false
+    },
+    {
+     "book_page": 750,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3904",
+     "pieces": [],
+     "title": "General Installation Requirements",
+     "whole": false
+    },
+    {
+     "book_page": 766,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3905",
+     "pieces": [],
+     "title": "Boxes, Conduit Bodies and Fittings",
+     "whole": false
+    },
+    {
+     "book_page": 770,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3906",
+     "pieces": [],
+     "title": "Installation of Boxes, Conduit Bodies and Fittings",
+     "whole": false
+    },
+    {
+     "book_page": 772,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3907",
+     "pieces": [],
+     "title": "Cabinets and Panelboards",
+     "whole": false
+    },
+    {
+     "book_page": 775,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3908",
+     "pieces": [],
+     "title": "Grounding and Bonding",
+     "whole": false
+    },
+    {
+     "book_page": 779,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E3909",
+     "pieces": [],
+     "title": "Flexible Cords and Flexible Cables",
+     "whole": false
+    }
+   ],
+   "title": "POWER AND LIGHTING DISTRIBUTION"
+  },
+  {
+   "book_page": 781,
+   "counts": {
+    "not_brought_in": 5
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "40",
+   "sections": [
+    {
+     "book_page": 781,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E4001",
+     "pieces": [],
+     "title": "Switches",
+     "whole": false
+    },
+    {
+     "book_page": 783,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E4002",
+     "pieces": [],
+     "title": "Receptacles",
+     "whole": false
+    },
+    {
+     "book_page": 785,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E4003",
+     "pieces": [],
+     "title": "Luminaires",
+     "whole": false
+    },
+    {
+     "book_page": 787,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E4004",
+     "pieces": [],
+     "title": "Luminaire Installation",
+     "whole": false
+    },
+    {
+     "book_page": 787,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E4005",
+     "pieces": [],
+     "title": "Track Lighting",
+     "whole": false
+    }
+   ],
+   "title": "DEVICES AND LUMINAIRES"
+  },
+  {
+   "book_page": 789,
+   "counts": {
+    "not_brought_in": 1
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "41",
+   "sections": [
+    {
+     "book_page": 789,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E4101",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    }
+   ],
+   "title": "APPLIANCE INSTALLATION"
+  },
+  {
+   "book_page": 793,
+   "counts": {
+    "not_brought_in": 9
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "42",
+   "sections": [
+    {
+     "book_page": 793,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E4201",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 793,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E4202",
+     "pieces": [],
+     "title": "Wiring Methods for Pools, Spas, Hot Tubs and Hydromassage Bathtubs",
+     "whole": false
+    },
+    {
+     "book_page": 794,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E4203",
+     "pieces": [],
+     "title": "Equipment Location and Clearances",
+     "whole": false
+    },
+    {
+     "book_page": 796,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E4204",
+     "pieces": [],
+     "title": "Equipotential Bonding",
+     "whole": false
+    },
+    {
+     "book_page": 799,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E4205",
+     "pieces": [],
+     "title": "Bonding and Grounding",
+     "whole": false
+    },
+    {
+     "book_page": 800,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E4206",
+     "pieces": [],
+     "title": "Equipment Installation",
+     "whole": false
+    },
+    {
+     "book_page": 802,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E4207",
+     "pieces": [],
+     "title": "Storable Swimming Pools, Storable Spas and Storable Hot Tubs",
+     "whole": false
+    },
+    {
+     "book_page": 803,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E4208",
+     "pieces": [],
+     "title": "Spas and Hot Tubs",
+     "whole": false
+    },
+    {
+     "book_page": 804,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E4209",
+     "pieces": [],
+     "title": "Hydromassage Bathtubs",
+     "whole": false
+    }
+   ],
+   "title": "SWIMMING POOLS"
+  },
+  {
+   "book_page": 805,
+   "counts": {
+    "not_brought_in": 4
+   },
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "43",
+   "sections": [
+    {
+     "book_page": 805,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E4301",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 805,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E4302",
+     "pieces": [],
+     "title": "Power Sources",
+     "whole": false
+    },
+    {
+     "book_page": 805,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E4303",
+     "pieces": [],
+     "title": "Wiring Methods",
+     "whole": false
+    },
+    {
+     "book_page": 806,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "E4304",
+     "pieces": [],
+     "title": "Installation Requirements",
+     "whole": false
+    }
+   ],
+   "title": "CLASS 2 REMOTE-CONTROL, SIGNALING AND POWER-LIMITED CIRCUITS"
+  },
+  {
+   "book_page": 809,
+   "counts": {},
+   "coverage": "not_brought_in",
+   "kind": "chapter",
+   "number": "44",
+   "sections": [],
+   "title": "REFERENCED STANDARDS"
+  },
+  {
+   "book_page": 845,
+   "counts": {},
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "AA",
+   "sections": [],
+   "title": "RESERVED"
+  },
+  {
+   "book_page": 847,
+   "counts": {},
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "AB",
+   "sections": [],
+   "title": "RESERVED"
+  },
+  {
+   "book_page": 849,
+   "counts": {},
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "AC",
+   "sections": [],
+   "title": "RESERVED"
+  },
+  {
+   "book_page": 851,
+   "counts": {
+    "not_brought_in": 26
+   },
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "BA",
+   "sections": [
+    {
+     "book_page": 851,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BA101",
+     "pieces": [],
+     "title": "Scope",
+     "whole": false
+    },
+    {
+     "book_page": 851,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BA102",
+     "pieces": [],
+     "title": "Application to Existing Manufactured Homes and Building Service Equipment",
+     "whole": false
+    },
+    {
+     "book_page": 852,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BA103",
+     "pieces": [],
+     "title": "Definitions",
+     "whole": false
+    },
+    {
+     "book_page": 853,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BA104",
+     "pieces": [],
+     "title": "Permits",
+     "whole": false
+    },
+    {
+     "book_page": 853,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BA105",
+     "pieces": [],
+     "title": "Application for Permit",
+     "whole": false
+    },
+    {
+     "book_page": 853,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BA106",
+     "pieces": [],
+     "title": "Reserved",
+     "whole": false
+    },
+    {
+     "book_page": 853,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BA107",
+     "pieces": [],
+     "title": "Reserved",
+     "whole": false
+    },
+    {
+     "book_page": 853,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BA108",
+     "pieces": [],
+     "title": "Inspections",
+     "whole": false
+    },
+    {
+     "book_page": 853,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BA109",
+     "pieces": [],
+     "title": "Reserved",
+     "whole": false
+    },
+    {
+     "book_page": 853,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BA110",
+     "pieces": [],
+     "title": "Utility Service",
+     "whole": false
+    },
+    {
+     "book_page": 853,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BA111",
+     "pieces": [],
+     "title": "Occupancy Classification",
+     "whole": false
+    },
+    {
+     "book_page": 854,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BA112",
+     "pieces": [],
+     "title": "Location on Property",
+     "whole": false
+    },
+    {
+     "book_page": 854,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BA113",
+     "pieces": [],
+     "title": "Design",
+     "whole": false
+    },
+    {
+     "book_page": 854,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BA114",
+     "pieces": [],
+     "title": "Foundation Systems",
+     "whole": false
+    },
+    {
+     "book_page": 855,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BA115",
+     "pieces": [],
+     "title": "Skirting and Perimeter Enclosures",
+     "whole": false
+    },
+    {
+     "book_page": 855,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BA116",
+     "pieces": [],
+     "title": "Reserved",
+     "whole": false
+    },
+    {
+     "book_page": 855,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BA117",
+     "pieces": [],
+     "title": "Building Service Equipment",
+     "whole": false
+    },
+    {
+     "book_page": 855,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BA118",
+     "pieces": [],
+     "title": "Exits",
+     "whole": false
+    },
+    {
+     "book_page": 855,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BA119",
+     "pieces": [],
+     "title": "Occupancy, Fire Safety and Energy Conservation Standards",
+     "whole": false
+    },
+    {
+     "book_page": 855,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BA120",
+     "pieces": [],
+     "title": "Reserved",
+     "whole": false
+    },
+    {
+     "book_page": 855,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BA121",
+     "pieces": [],
+     "title": "Reserved",
+     "whole": false
+    },
+    {
+     "book_page": 855,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BA122",
+     "pieces": [],
+     "title": "Reserved",
+     "whole": false
+    },
+    {
+     "book_page": 855,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BA123",
+     "pieces": [],
+     "title": "Reserved",
+     "whole": false
+    },
+    {
+     "book_page": 855,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BA124",
+     "pieces": [],
+     "title": "Reserved",
+     "whole": false
+    },
+    {
+     "book_page": 855,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BA125",
+     "pieces": [],
+     "title": "Reserved",
+     "whole": false
+    },
+    {
+     "book_page": 855,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BA126",
+     "pieces": [],
+     "title": "Reserved",
+     "whole": false
+    }
+   ],
+   "title": "MANUFACTURED HOUSING USED AS DWELLINGS"
+  },
+  {
+   "book_page": 857,
+   "counts": {
+    "not_brought_in": 6
+   },
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "BB",
+   "sections": [
+    {
+     "book_page": 857,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BB101",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 857,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BB102",
+     "pieces": [],
+     "title": "Definitions",
+     "whole": false
+    },
+    {
+     "book_page": 857,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BB103",
+     "pieces": [],
+     "title": "Ceiling Height",
+     "whole": false
+    },
+    {
+     "book_page": 857,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BB104",
+     "pieces": [],
+     "title": "Lofts",
+     "whole": false
+    },
+    {
+     "book_page": 858,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BB105",
+     "pieces": [],
+     "title": "Emergency Escape and Rescue Openings",
+     "whole": false
+    },
+    {
+     "book_page": 858,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BB106",
+     "pieces": [],
+     "title": "Energy Conservation",
+     "whole": false
+    }
+   ],
+   "title": "TINY HOUSES"
+  },
+  {
+   "book_page": 861,
+   "counts": {},
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "BC",
+   "sections": [],
+   "title": "RESERVED"
+  },
+  {
+   "book_page": 863,
+   "counts": {},
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "BD",
+   "sections": [],
+   "title": "RESERVED"
+  },
+  {
+   "book_page": 865,
+   "counts": {
+    "not_brought_in": 4
+   },
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "BE",
+   "sections": [
+    {
+     "book_page": 865,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BE101",
+     "pieces": [],
+     "title": "Scope",
+     "whole": false
+    },
+    {
+     "book_page": 870,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BE102",
+     "pieces": [],
+     "title": "Definitions",
+     "whole": false
+    },
+    {
+     "book_page": 870,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BE103",
+     "pieces": [],
+     "title": "Requirements",
+     "whole": false
+    },
+    {
+     "book_page": 873,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BE104",
+     "pieces": [],
+     "title": "Testing",
+     "whole": false
+    }
+   ],
+   "title": "RADON CONTROL METHODS"
+  },
+  {
+   "book_page": 875,
+   "counts": {
+    "not_brought_in": 3,
+    "not_checked_yet": 1,
+    "not_for_checking": 1,
+    "rules": 1
+   },
+   "coverage": "rules",
+   "kind": "appendix",
+   "number": "BF",
+   "sections": [
+    {
+     "book_page": 875,
+     "counts": {
+      "not_checked_yet": 2,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
+     "number": "BF101",
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "BF101.1",
+       "rules": [],
+       "title": "Scope"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BF101.2",
+       "rules": [],
+       "title": "Permitted uses"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "BF101",
+       "rules": [],
+       "title": "GENERAL"
+      }
+     ],
+     "title": "General",
+     "whole": true
+    },
+    {
+     "book_page": 875,
+     "counts": {
+      "not_for_checking": 3
+     },
+     "coverage": "not_for_checking",
+     "number": "BF102",
+     "pieces": [
+      {
+       "coverage": "not_for_checking",
+       "id": "BF102",
+       "rules": [],
+       "title": "DEFINITION"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "BF102.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "BF102:patio_cover",
+       "rules": [],
+       "title": "PATIO COVER"
+      }
+     ],
+     "title": "Definition",
+     "whole": true
+    },
+    {
+     "book_page": 875,
+     "counts": {
+      "not_checked_yet": 1,
+      "not_for_checking": 1,
+      "rules": 1
+     },
+     "coverage": "rules",
+     "number": "BF103",
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "BF103.1",
+       "rules": [],
+       "title": "Enclosure walls"
+      },
+      {
+       "coverage": "rules",
+       "id": "BF103.2",
+       "rules": [
+        "general.bf103_2_escape_opening_into_patio_cover_unenclosed",
+        "general.bf103_2_exit_into_patio_cover_r318_exits"
+       ],
+       "title": "Light, ventilation and emergency egress"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "BF103",
+       "rules": [],
+       "title": "EXTERIOR WALLS AND OPENINGS"
+      }
+     ],
+     "title": "Exterior Walls and Openings",
+     "whole": true
+    },
+    {
+     "book_page": 875,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BF104",
+     "pieces": [],
+     "title": "Height",
+     "whole": false
+    },
+    {
+     "book_page": 875,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BF105",
+     "pieces": [],
+     "title": "Structural Provisions",
+     "whole": false
+    },
+    {
+     "book_page": 875,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BF106",
+     "pieces": [],
+     "title": "Special Provisions for Aluminum Screen Enclosures in Hurricane-Prone Regions",
+     "whole": false
+    }
+   ],
+   "title": "PATIO COVERS"
+  },
+  {
+   "book_page": 879,
+   "counts": {
+    "not_brought_in": 4
+   },
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "BG",
+   "sections": [
+    {
+     "book_page": 879,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BG101",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 879,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BG102",
+     "pieces": [],
+     "title": "Airborne Sound",
+     "whole": false
+    },
+    {
+     "book_page": 879,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BG103",
+     "pieces": [],
+     "title": "Structural-Borne Sound",
+     "whole": false
+    },
+    {
+     "book_page": 879,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BG104",
+     "pieces": [],
+     "title": "Referenced Standards",
+     "whole": false
+    }
+   ],
+   "title": "SOUND TRANSMISSION"
+  },
+  {
+   "book_page": 881,
+   "counts": {
+    "not_brought_in": 4
+   },
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "BH",
+   "sections": [
+    {
+     "book_page": 881,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BH101",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 881,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BH102",
+     "pieces": [],
+     "title": "Definition",
+     "whole": false
+    },
+    {
+     "book_page": 881,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BH103",
+     "pieces": [],
+     "title": "Automatic Vehicular Gates",
+     "whole": false
+    },
+    {
+     "book_page": 881,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BH104",
+     "pieces": [],
+     "title": "Referenced Standards",
+     "whole": false
+    }
+   ],
+   "title": "AUTOMATIC VEHICULAR GATES"
+  },
+  {
+   "book_page": 883,
+   "counts": {
+    "not_brought_in": 5
+   },
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "BI",
+   "sections": [
+    {
+     "book_page": 883,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BI101",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 883,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BI102",
+     "pieces": [],
+     "title": "Definitions",
+     "whole": false
+    },
+    {
+     "book_page": 883,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BI103",
+     "pieces": [],
+     "title": "Nonbearing Light Straw-Clay Construction",
+     "whole": false
+    },
+    {
+     "book_page": 886,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BI104",
+     "pieces": [],
+     "title": "Thermal Performance",
+     "whole": false
+    },
+    {
+     "book_page": 887,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BI105",
+     "pieces": [],
+     "title": "Referenced Standards",
+     "whole": false
+    }
+   ],
+   "title": "LIGHT STRAW-CLAY CONSTRUCTION"
+  },
+  {
+   "book_page": 889,
+   "counts": {
+    "not_brought_in": 9
+   },
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "BJ",
+   "sections": [
+    {
+     "book_page": 889,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BJ101",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 889,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BJ102",
+     "pieces": [],
+     "title": "Definitions",
+     "whole": false
+    },
+    {
+     "book_page": 891,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BJ103",
+     "pieces": [],
+     "title": "Bales",
+     "whole": false
+    },
+    {
+     "book_page": 892,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BJ104",
+     "pieces": [],
+     "title": "Finishes",
+     "whole": false
+    },
+    {
+     "book_page": 893,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BJ105",
+     "pieces": [],
+     "title": "Strawbale Walls\u2014General",
+     "whole": false
+    },
+    {
+     "book_page": 897,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BJ106",
+     "pieces": [],
+     "title": "Strawbale Walls\u2014Structural",
+     "whole": false
+    },
+    {
+     "book_page": 903,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BJ107",
+     "pieces": [],
+     "title": "Fire Resistance",
+     "whole": false
+    },
+    {
+     "book_page": 903,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BJ108",
+     "pieces": [],
+     "title": "Thermal Insulation",
+     "whole": false
+    },
+    {
+     "book_page": 903,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BJ109",
+     "pieces": [],
+     "title": "Referenced Standards",
+     "whole": false
+    }
+   ],
+   "title": "STRAWBALE CONSTRUCTION"
+  },
+  {
+   "book_page": 905,
+   "counts": {
+    "not_brought_in": 10
+   },
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "BK",
+   "sections": [
+    {
+     "book_page": 905,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BK101",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 906,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BK102",
+     "pieces": [],
+     "title": "Definitions",
+     "whole": false
+    },
+    {
+     "book_page": 906,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BK103",
+     "pieces": [],
+     "title": "Materials, Mixing and Installation",
+     "whole": false
+    },
+    {
+     "book_page": 907,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BK104",
+     "pieces": [],
+     "title": "Finishes",
+     "whole": false
+    },
+    {
+     "book_page": 908,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BK105",
+     "pieces": [],
+     "title": "Cob Walls\u2014General",
+     "whole": false
+    },
+    {
+     "book_page": 910,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BK106",
+     "pieces": [],
+     "title": "Cob Walls\u2014Structural",
+     "whole": false
+    },
+    {
+     "book_page": 922,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BK107",
+     "pieces": [],
+     "title": "Cob Floors",
+     "whole": false
+    },
+    {
+     "book_page": 922,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BK108",
+     "pieces": [],
+     "title": "Fire Resistance",
+     "whole": false
+    },
+    {
+     "book_page": 922,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BK109",
+     "pieces": [],
+     "title": "Thermal Performance",
+     "whole": false
+    },
+    {
+     "book_page": 922,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BK110",
+     "pieces": [],
+     "title": "Referenced Standards",
+     "whole": false
+    }
+   ],
+   "title": "COB CONSTRUCTION (MONOLITHIC ADOBE)"
+  },
+  {
+   "book_page": 925,
+   "counts": {
+    "not_brought_in": 8
+   },
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "BL",
+   "sections": [
+    {
+     "book_page": 925,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BL101",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 925,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BL102",
+     "pieces": [],
+     "title": "Definitions",
+     "whole": false
+    },
+    {
+     "book_page": 926,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BL103",
+     "pieces": [],
+     "title": "Hemp-Lime Construction",
+     "whole": false
+    },
+    {
+     "book_page": 931,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BL104",
+     "pieces": [],
+     "title": "Finishes",
+     "whole": false
+    },
+    {
+     "book_page": 932,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BL105",
+     "pieces": [],
+     "title": "Fire Resistance",
+     "whole": false
+    },
+    {
+     "book_page": 932,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BL106",
+     "pieces": [],
+     "title": "Thermal Performance",
+     "whole": false
+    },
+    {
+     "book_page": 933,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BL107",
+     "pieces": [],
+     "title": "Mechanical Performance",
+     "whole": false
+    },
+    {
+     "book_page": 933,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BL108",
+     "pieces": [],
+     "title": "Referenced Standards",
+     "whole": false
+    }
+   ],
+   "title": "HEMP-LIME (HEMPCRETE) CONSTRUCTION"
+  },
+  {
+   "book_page": 935,
+   "counts": {
+    "not_brought_in": 6
+   },
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "BM",
+   "sections": [
+    {
+     "book_page": 935,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BM101",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 935,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BM102",
+     "pieces": [],
+     "title": "Definitions",
+     "whole": false
+    },
+    {
+     "book_page": 935,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BM103",
+     "pieces": [],
+     "title": "Building Design",
+     "whole": false
+    },
+    {
+     "book_page": 935,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BM104",
+     "pieces": [],
+     "title": "Building Construction",
+     "whole": false
+    },
+    {
+     "book_page": 935,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BM105",
+     "pieces": [],
+     "title": "Special Inspections",
+     "whole": false
+    },
+    {
+     "book_page": 936,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BM106",
+     "pieces": [],
+     "title": "Referenced Standards",
+     "whole": false
+    }
+   ],
+   "title": "3D-PRINTED BUILDING CONSTRUCTION"
+  },
+  {
+   "book_page": 937,
+   "counts": {
+    "not_brought_in": 2
+   },
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "BN",
+   "sections": [
+    {
+     "book_page": 937,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BN101",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 937,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BN102",
+     "pieces": [],
+     "title": "Construction Requirements",
+     "whole": false
+    }
+   ],
+   "title": "EXTENDED PLATE WALL CONSTRUCTION"
+  },
+  {
+   "book_page": 941,
+   "counts": {
+    "not_brought_in": 3,
+    "not_checked_yet": 8,
+    "not_for_checking": 1
+   },
+   "coverage": "not_checked_yet",
+   "kind": "appendix",
+   "number": "BO",
+   "sections": [
+    {
+     "book_page": 941,
+     "counts": {
+      "not_checked_yet": 1,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
+     "number": "BO101",
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO101.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "BO101",
+       "rules": [],
+       "title": "PURPOSE AND INTENT"
+      }
+     ],
+     "title": "Purpose and Intent",
+     "whole": true
+    },
+    {
+     "book_page": 943,
+     "counts": {
+      "not_checked_yet": 4
+     },
+     "coverage": "not_checked_yet",
+     "number": "BO102",
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO102.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO102.1.2",
+       "rules": [],
+       "title": "Nonconforming features"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO102.6",
+       "rules": [],
+       "title": "Replacement windows"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO102.6.3",
+       "rules": [],
+       "title": "Window fall protection"
+      }
+     ],
+     "title": "Compliance",
+     "whole": false
+    },
+    {
+     "book_page": 943,
+     "counts": {
+      "not_for_checking": 7
+     },
+     "coverage": "not_for_checking",
+     "number": "BO103",
+     "pieces": [
+      {
+       "coverage": "not_for_checking",
+       "id": "BO103",
+       "rules": [],
+       "title": "DEFINITIONS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "BO103.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "BO103:dangerous",
+       "rules": [],
+       "title": "DANGEROUS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "BO103:reconfiguration_of_space",
+       "rules": [],
+       "title": "RECONFIGURATION OF SPACE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "BO103:relocation",
+       "rules": [],
+       "title": "RELOCATION"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "BO103:unsafe",
+       "rules": [],
+       "title": "UNSAFE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "BO103:work_area",
+       "rules": [],
+       "title": "WORK AREA"
+      }
+     ],
+     "title": "Definitions",
+     "whole": false
+    },
+    {
+     "book_page": 944,
+     "counts": {
+      "not_checked_yet": 2
+     },
+     "coverage": "not_checked_yet",
+     "number": "BO104",
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO104.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO104.1.1",
+       "rules": [],
+       "title": "Fire and life safety protection"
+      }
+     ],
+     "title": "Repairs",
+     "whole": false
+    },
+    {
+     "book_page": 945,
+     "counts": {
+      "not_checked_yet": 17,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
+     "number": "BO105",
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO105.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO105.1.1",
+       "rules": [],
+       "title": "Alterations\u2014Level 1"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO105.1.2",
+       "rules": [],
+       "title": "Alterations\u2014Level 2"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO105.1.3",
+       "rules": [],
+       "title": "Fire and life-safety protection"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO105.2.2",
+       "rules": [],
+       "title": "Replacement door and window dimensions"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO105.2.3",
+       "rules": [],
+       "title": "Replacement windows"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO105.3",
+       "rules": [],
+       "title": "Nonconformities"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO105.8",
+       "rules": [],
+       "title": "Means of egress"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO105.10.1",
+       "rules": [],
+       "title": "Stair width"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO105.10.2",
+       "rules": [],
+       "title": "Stair headroom"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO105.10.3",
+       "rules": [],
+       "title": "Stair landing"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO105.10.4",
+       "rules": [],
+       "title": "Stair treads and risers"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO105.10.5",
+       "rules": [],
+       "title": "Stairway illumination"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO105.10.6",
+       "rules": [],
+       "title": "Handrails and guards"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO105.10.7",
+       "rules": [],
+       "title": "Guards"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO105.11",
+       "rules": [],
+       "title": "Emergency escape and rescue openings"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO105.13",
+       "rules": [],
+       "title": "Habitable attics"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "BO105.10",
+       "rules": [],
+       "title": "Stairs, handrails and guards"
+      }
+     ],
+     "title": "Alterations",
+     "whole": false
+    },
+    {
+     "book_page": 948,
+     "counts": {
+      "not_checked_yet": 4
+     },
+     "coverage": "not_checked_yet",
+     "number": "BO106",
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO106.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO106.1.1",
+       "rules": [],
+       "title": "Creation or extension of nonconformity"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO106.1.2",
+       "rules": [],
+       "title": "Other work"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO106.7",
+       "rules": [],
+       "title": "Automatic sprinkler systems"
+      }
+     ],
+     "title": "Addition",
+     "whole": false
+    },
+    {
+     "book_page": 949,
+     "counts": {
+      "not_checked_yet": 4
+     },
+     "coverage": "not_checked_yet",
+     "number": "BO107",
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO107.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO107.2",
+       "rules": [],
+       "title": "Compliance"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO107.2.1",
+       "rules": [],
+       "title": "Existing emergency escape and rescue openings"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO107.2.2",
+       "rules": [],
+       "title": "Existing stairs"
+      }
+     ],
+     "title": "Change of Occupancy",
+     "whole": false
+    },
+    {
+     "book_page": 950,
+     "counts": {
+      "not_checked_yet": 3,
+      "not_for_checking": 2
+     },
+     "coverage": "not_checked_yet",
+     "number": "BO108",
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO108.2",
+       "rules": [],
+       "title": "Occupancy"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO108.3",
+       "rules": [],
+       "title": "Special conditions"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO108.4",
+       "rules": [],
+       "title": "Means of egress"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "BO108",
+       "rules": [],
+       "title": "BED AND BREAKFAST DWELLINGS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "BO108.1",
+       "rules": [],
+       "title": "General"
+      }
+     ],
+     "title": "Bed and Breakfast Dwellings",
+     "whole": true
+    },
+    {
+     "book_page": 950,
+     "counts": {
+      "not_checked_yet": 4,
+      "not_for_checking": 1
+     },
+     "coverage": "not_checked_yet",
+     "number": "BO109",
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO109.1",
+       "rules": [],
+       "title": "General"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO109.8.1",
+       "rules": [],
+       "title": "Means of egress"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO109.8.5",
+       "rules": [],
+       "title": "Stairway railings"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO109.8.6",
+       "rules": [],
+       "title": "Guard openings"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "BO109.8",
+       "rules": [],
+       "title": "Building elements and materials"
+      }
+     ],
+     "title": "Historic Buildings",
+     "whole": false
+    },
+    {
+     "book_page": 951,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BO110",
+     "pieces": [],
+     "title": "Relocated Buildings",
+     "whole": false
+    },
+    {
+     "book_page": 952,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BO111",
+     "pieces": [],
+     "title": "Replacement Buildings",
+     "whole": false
+    },
+    {
+     "book_page": 952,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "BO112",
+     "pieces": [],
+     "title": "Reserved",
+     "whole": false
+    }
+   ],
+   "title": "EXISTING BUILDINGS AND STRUCTURES"
+  },
+  {
+   "book_page": 953,
+   "counts": {
+    "not_brought_in": 6
+   },
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "CA",
+   "sections": [
+    {
+     "book_page": 953,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CA101",
+     "pieces": [],
+     "title": "General Piping Considerations",
+     "whole": false
+    },
+    {
+     "book_page": 953,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CA102",
+     "pieces": [],
+     "title": "Description of Tables",
+     "whole": false
+    },
+    {
+     "book_page": 956,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CA103",
+     "pieces": [],
+     "title": "Use of Capacity Tables",
+     "whole": false
+    },
+    {
+     "book_page": 958,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CA104",
+     "pieces": [],
+     "title": "Use of Sizing Equations",
+     "whole": false
+    },
+    {
+     "book_page": 959,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CA105",
+     "pieces": [],
+     "title": "Pipe and Tube Diameters",
+     "whole": false
+    },
+    {
+     "book_page": 960,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CA106",
+     "pieces": [],
+     "title": "Examples of Piping System Design and Sizing",
+     "whole": false
+    }
+   ],
+   "title": "SIZING AND CAPACITIES OF GAS PIPING"
+  },
+  {
+   "book_page": 967,
+   "counts": {
+    "not_brought_in": 2
+   },
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "CB",
+   "sections": [
+    {
+     "book_page": 967,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CB101",
+     "pieces": [],
+     "title": "Examples Using Single-Appliance Venting Tables",
+     "whole": false
+    },
+    {
+     "book_page": 971,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CB102",
+     "pieces": [],
+     "title": "Examples Using Common Venting Tables",
+     "whole": false
+    }
+   ],
+   "title": "SIZING OF VENTING SYSTEMS SERVING APPLIANCES EQUIPPED WITH DRAFT HOODS, CATEGORY I APPLIANCES AND APPLIANCES LISTED FOR USE WITH TYPE B VENTS"
+  },
+  {
+   "book_page": 981,
+   "counts": {
+    "not_brought_in": 6
+   },
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "CC",
+   "sections": [
+    {
+     "book_page": 981,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CC101",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 981,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CC102",
+     "pieces": [],
+     "title": "Occupant and Inspector Safety",
+     "whole": false
+    },
+    {
+     "book_page": 982,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CC103",
+     "pieces": [],
+     "title": "Gas Piping and Connections Inspections",
+     "whole": false
+    },
+    {
+     "book_page": 982,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CC104",
+     "pieces": [],
+     "title": "Inspections to be Performed with the Appliance Not Operating",
+     "whole": false
+    },
+    {
+     "book_page": 983,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CC105",
+     "pieces": [],
+     "title": "Inspections to be Performed with the Appliance Operating",
+     "whole": false
+    },
+    {
+     "book_page": 984,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CC106",
+     "pieces": [],
+     "title": "Appliance-Specific Inspections",
+     "whole": false
+    }
+   ],
+   "title": "RECOMMENDED PROCEDURE FOR SAFETY INSPECTION OF AN EXISTING APPLIANCE INSTALLATION"
+  },
+  {
+   "book_page": 987,
+   "counts": {
+    "not_brought_in": 2
+   },
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "CD",
+   "sections": [
+    {
+     "book_page": 987,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CD101",
+     "pieces": [],
+     "title": "Plastic Piping Standards",
+     "whole": false
+    },
+    {
+     "book_page": 990,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CD102",
+     "pieces": [],
+     "title": "Referenced Standards",
+     "whole": false
+    }
+   ],
+   "title": "PIPING STANDARDS FOR VARIOUS APPLICATIONS"
+  },
+  {
+   "book_page": 993,
+   "counts": {
+    "not_brought_in": 1
+   },
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "CE",
+   "sections": [
+    {
+     "book_page": 993,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CE101",
+     "pieces": [],
+     "title": "Venting Methods",
+     "whole": false
+    }
+   ],
+   "title": "VENTING METHODS"
+  },
+  {
+   "book_page": 999,
+   "counts": {
+    "not_brought_in": 4
+   },
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "CF",
+   "sections": [
+    {
+     "book_page": 999,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CF101",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 999,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CF102",
+     "pieces": [],
+     "title": "Information Required",
+     "whole": false
+    },
+    {
+     "book_page": 999,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CF103",
+     "pieces": [],
+     "title": "Selection of Pipe Size",
+     "whole": false
+    },
+    {
+     "book_page": 1014,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CF201",
+     "pieces": [],
+     "title": "Selection of Pipe Size",
+     "whole": false
+    }
+   ],
+   "title": "SIZING OF WATER PIPING SYSTEM"
+  },
+  {
+   "book_page": 1019,
+   "counts": {
+    "not_brought_in": 6
+   },
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "CG",
+   "sections": [
+    {
+     "book_page": 1019,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CG101",
+     "pieces": [],
+     "title": "General",
+     "whole": false
+    },
+    {
+     "book_page": 1019,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CG102",
+     "pieces": [],
+     "title": "Definitions",
+     "whole": false
+    },
+    {
+     "book_page": 1019,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CG103",
+     "pieces": [],
+     "title": "Installation",
+     "whole": false
+    },
+    {
+     "book_page": 1019,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CG104",
+     "pieces": [],
+     "title": "Manual Required",
+     "whole": false
+    },
+    {
+     "book_page": 1019,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CG105",
+     "pieces": [],
+     "title": "System Output",
+     "whole": false
+    },
+    {
+     "book_page": 1019,
+     "counts": {},
+     "coverage": "not_brought_in",
+     "number": "CG106",
+     "pieces": [],
+     "title": "Referenced Standards",
+     "whole": false
+    }
+   ],
+   "title": "NONSEWERED SANITATION SYSTEMS"
+  },
+  {
+   "book_page": 1021,
+   "counts": {},
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "CH",
+   "sections": [],
+   "title": "RESERVED"
+  },
+  {
+   "book_page": 1023,
+   "counts": {},
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "NA",
+   "sections": [],
+   "title": "RESERVED"
+  },
+  {
+   "book_page": 1025,
+   "counts": {},
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "NB",
+   "sections": [],
+   "title": "RESERVED"
+  },
+  {
+   "book_page": 1027,
+   "counts": {},
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "NC",
+   "sections": [],
+   "title": "RESERVED"
+  },
+  {
+   "book_page": 1029,
+   "counts": {},
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "ND",
+   "sections": [],
+   "title": "RESERVED"
+  },
+  {
+   "book_page": 1031,
+   "counts": {},
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "NE",
+   "sections": [],
+   "title": "RESERVED"
+  },
+  {
+   "book_page": 1033,
+   "counts": {},
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "NF",
+   "sections": [],
+   "title": "RESERVED"
+  },
+  {
+   "book_page": 1035,
+   "counts": {},
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "NG",
+   "sections": [],
+   "title": "RESERVED"
+  },
+  {
+   "book_page": 1037,
+   "counts": {},
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "NH",
+   "sections": [],
+   "title": "RESERVED"
+  },
+  {
+   "book_page": 1039,
+   "counts": {},
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "NI",
+   "sections": [],
+   "title": "RESERVED"
+  },
+  {
+   "book_page": 1041,
+   "counts": {},
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "NJ",
+   "sections": [],
+   "title": "RESERVED"
+  },
+  {
+   "book_page": 1043,
+   "counts": {},
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "NK",
+   "sections": [],
+   "title": "RESERVED"
+  },
+  {
+   "book_page": 1045,
+   "counts": {},
+   "coverage": "not_brought_in",
+   "kind": "appendix",
+   "number": "NL",
+   "sections": [],
+   "title": "RESERVED"
+  }
+ ],
+ "document": "2025 Residential Code of New York State (RCNYS)",
+ "file": "gov.ny.residential.2025.pdf",
+ "key": "new_york/new_york_state"
+}
