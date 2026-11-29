@@ -5,9 +5,11 @@
 
 Each house is checked with the same plain test lot (a 60 x 110 ft lot in Ithaca's R-1b, one box of a house: zoning
 isn't what these sheets are about) through source.checked, the command's own fingerprint-guarded way in. The
-fingerprints of the rules and of Gordium's code change with any change to either, so the goldens record the ones
-they were made with (manifest.json) and a fresh build prints those, once the guard has passed with today's: every
-other word, number and line must be the same.
+fingerprints of the rules and of Gordium's code, and each law's rulebook sha256, change with any change to either,
+so the goldens record the ones they were made with (manifest.json) and a fresh build prints those, once the guard
+has passed with today's: every other word, number and line must be the same. (A rule added to the house code that
+changes no house's result so changes no golden; that the sheets print the rulebook's own sha256 is
+test_permit_sheets.py's to pin.)
 """
 
 import hashlib
@@ -90,6 +92,7 @@ def gathered(name: str, recorded: dict | None = None) -> dict:
         got["worker_fingerprint"] = recorded["worker_fingerprint"]
         for law in got["laws"]:
             law["fingerprints"] = {k: recorded["rules_fingerprints"].get(k, v) for k, v in law["fingerprints"].items()}
+            law["rulebook_sha256"] = (recorded.get("rulebook_sha256") or {}).get(law["key"], law["rulebook_sha256"])
     return got
 
 
@@ -99,6 +102,7 @@ def build(name: str, recorded: dict | None = None) -> tuple[dict, object, dict]:
     out = files(got, project_of(name))
     manifest = {"worker_fingerprint": got["worker_fingerprint"],
                 "rules_fingerprints": {k: v for law in got["laws"] for k, v in law["fingerprints"].items()},
+                "rulebook_sha256": {law["key"]: law["rulebook_sha256"] for law in got["laws"]},
                 "files": {n: hashlib.sha256(b).hexdigest() for n, b in sorted(out.items())}}
     return out, workbook(got, project_of(name)), manifest
 
