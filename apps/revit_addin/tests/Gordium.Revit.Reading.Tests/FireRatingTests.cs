@@ -38,11 +38,12 @@ public sealed class FireRatingTests
         return floor;
     }
 
-    // the floor above drawn over every room on Level 1: a slab 1 ft deep under a level `up` ft over it (PR E)
+    // the floor above drawn over every room on Level 1: a slab 5 in deep under a level `up` ft over it, clear of the
+    // rooms' 9 ft ceilings (PR E)
     private static void Cap(FakeFloor floor, double up, List<(double X, double Y)>? plan = null)
     {
         var slab = new NearbyElement("slab-up", "OST_Floors", "Floor above",
-                                     Faces: floor.Prism(plan ?? [(-1, -1), (51, -1), (51, 27), (-1, 27)], up - 1, up));
+                                     Faces: floor.Prism(plan ?? [(-1, -1), (51, -1), (51, 27), (-1, 27)], up - 0.4, up));
         for (var i = 0; i < floor.Rooms.Count; i++)
             if (floor.Rooms[i].LevelId == FakeFloor.Level)
                 floor.Rooms[i] = floor.Rooms[i] with { Over = [.. floor.Rooms[i].Over ?? [], slab] };
