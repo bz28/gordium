@@ -46,7 +46,7 @@ REVISED_FIELDS = (RULE_FIELDS - {"id", "revised", "drafted_by", "status", "appro
                                  "approved_hash"}) | {"rule"}
 TEXT_FIELDS = ("id", "kind", "topic", "title", "drafted_by", "status", "approved_by")
 TITLE_MAX = 80                                    # a label, one line: long enough to name, too short to retell
-ITEM_FIELDS = {"review_when": {"when", "reason"}, "sources": {"file", "page", "lines", "quote", "cell", "not_limits"},
+ITEM_FIELDS = {"review_when": {"when", "reason"}, "sources": {"law", "file", "page", "lines", "quote", "cell", "not_limits"},
                "examples": {"given", "expect", "note", "drafted_check", *parts.EXAMPLE_FIELDS}}
 CELL_FIELDS = {"section", "row", "column"}   # a chart cell source: {file, page, cell: {section, row, column}}
 APPROVED_FIELDS = ("id", "kind", "topic", "title", "applies_when", "check", "review_when", "sources", "findings",
@@ -532,6 +532,12 @@ class Context:
     # id: its entry}, "lines": {piece id: [[page, first, last], ...]}}; a rule citing it uses only those numbers
     # (code_numbers.py)
     verification: dict[str, dict] = field(default_factory=dict)
+    # cross-law citation (docs/decisions/2026-11-29_cross_law_citation.md): the law folders this one may cite
+    # (state.yaml `cites`, each <state>/<name>), and each cited document's law and its sources.yaml entry. A cited
+    # book's text (pages), problems and second reading (verification) are loaded beside this law's own, by file name
+    cites: list[str] = field(default_factory=list)
+    cited: dict[str, str] = field(default_factory=dict)              # file -> the law folder it is cited from
+    cited_sources: dict[str, dict] = field(default_factory=dict)     # file -> its law's sources.yaml entry
 
     def kinds(self) -> dict:
         """Every usable measure's kind: "number", "text" or "boolean" (this context's measures, plus the
@@ -574,53 +580,81 @@ class Context:
         for name, entry in listed.items():
             for problem in _source_entry_problems(entry):
                 ctx._problem(name, problem)
+        ctx._load_documents(j, listed, use_cache)
+        ctx.verification = _verification(j)
+        ctx._load_cited(j, use_cache)
+        proposed = rules_folder(j) / PROPOSED_MEASURES
+        if proposed.exists():
+            listed_measures = load(proposed) or {}
+            ctx.proposed = {n: m for n, m in listed_measures.items() if isinstance(m, dict) and n not in ctx.measures}
+        return ctx
+
+    def _load_documents(self, j: Path, listed: dict, use_cache: bool, pieces: set | None = None) -> None:
+        """Each of a law folder's documents: checked against its sources.yaml entry, its text loaded where it can be
+        trusted, its pieces (into `pieces`, this law's own set by default) and its chart cells."""
+        pieces = self.pieces if pieces is None else pieces
         for name, entry in listed.items():
             outside = entry.get("kept_outside_repo") is True
             pdf = cached(entry) if outside else j / "1_source_documents" / name
             extracted = cached_text(entry) if outside else j / "2_extracted_text" / f"{Path(name).stem}.jsonl"
             sha = entry.get("sha256")
             if outside and (j / "1_source_documents" / name).exists():
-                ctx._problem(name, "is kept outside the repo (kept_outside_repo), but a copy is in 1_source_documents")
+                self._problem(name, "is kept outside the repo (kept_outside_repo), but a copy is in 1_source_documents")
             elif outside and (j / "2_extracted_text" / f"{Path(name).stem}.jsonl").exists():
-                ctx._problem(name, "is kept outside the repo (kept_outside_repo), but its text is in 2_extracted_text")
+                self._problem(name, "is kept outside the repo (kept_outside_repo), but its text is in 2_extracted_text")
             elif not sha:
-                ctx._problem(name, "no sha256 in sources.yaml")
+                self._problem(name, "no sha256 in sources.yaml")
             elif outside and not use_cache:         # a design's check: the same on every machine (skipped, as below)
-                ctx.uncached[name] = "kept outside the repo; its quotes are checked by python -m rule_format where " \
+                self.uncached[name] = "kept outside the repo; its quotes are checked by python -m rule_format where " \
                                      "the code cache exists, never at a design's check"
             elif outside and not pdf.exists():      # skipped, never passed: every quote of it is listed as not checked
-                ctx.uncached[name] = (f"kept outside the repo, and not in the code cache here ({_shown_cache(pdf)}); "
+                self.uncached[name] = (f"kept outside the repo, and not in the code cache here ({_shown_cache(pdf)}); "
                                       "checked where the cache exists")
             elif not pdf.exists():
-                ctx._problem(name, "listed in sources.yaml but missing")
+                self._problem(name, "listed in sources.yaml but missing")
             elif hashlib.sha256(pdf.read_bytes()).hexdigest() != sha:
-                ctx._problem(name, "fingerprint does not match sources.yaml")
+                self._problem(name, "fingerprint does not match sources.yaml")
             elif outside and not extracted.exists():
-                ctx._problem(name, f"its extracted text isn't in the code cache for this extractor version "
+                self._problem(name, f"its extracted text isn't in the code cache for this extractor version "
                                    f"({_shown_cache(extracted)}): run python -m document_extraction (it needs "
                                    "pdfplumber; the version is book_text.extractor_key)")
             # Text is only trusted for a document whose own checks all passed. With use_cache=False (a design's
             # check) a kept-outside book's text is never read from the code cache, even where the cache has it, so
             # the check gives the same answer on every machine (docs/decisions/2026-11-23_laws_validation_speed.md)
-            if extracted.exists() and name not in ctx.file_problems and not (outside and not use_cache):
-                ctx._load_extracted(name, sha, extracted, brought_in_pages(entry) if outside else None,
+            if extracted.exists() and name not in self.file_problems and not (outside and not use_cache):
+                self._load_extracted(name, sha, extracted, brought_in_pages(entry) if outside else None,
                                     _misreads(entry) if outside else None)
                 # (an outside book with no brought_in.pages has a problem, so is never loaded whole)
             cut = j / "2_extracted_text" / f"{Path(name).stem}.sections.jsonl"
             if cut.exists():
-                ctx.pieces |= {row["id"] for row in read_jsonl(cut)[1:]}
-            if outside and cut.exists() and name in ctx.pages:
+                pieces |= {row["id"] for row in read_jsonl(cut)[1:]}
+            if outside and cut.exists() and name in self.pages:
                 for problem in _stale_cache_problems(extracted, cut, _misreads(entry)):
-                    ctx._problem(name, problem)
+                    self._problem(name, problem)
             cells = j / "2_extracted_text" / f"{Path(name).stem}.cells.jsonl"
-            if entry.get("chart_pages") and cells.exists() and name not in ctx.file_problems:
-                ctx._load_cells(name, sha, cells, j)
-        ctx.verification = _verification(j)
-        proposed = rules_folder(j) / PROPOSED_MEASURES
-        if proposed.exists():
-            listed_measures = load(proposed) or {}
-            ctx.proposed = {n: m for n, m in listed_measures.items() if isinstance(m, dict) and n not in ctx.measures}
-        return ctx
+            if entry.get("chart_pages") and cells.exists() and name not in self.file_problems:
+                self._load_cells(name, sha, cells, j)
+
+    def _load_cited(self, j: Path, use_cache: bool) -> None:
+        """The laws this one cites (state.yaml `cites`): each cited folder's documents loaded as this law's are (their
+        text, under use_cache as this law's), their second reading added by file, each file's law recorded. A cites
+        list that can't be used is state_law.state_settings_problems' to say; here only folders that are state law
+        folders are read, and a file name two laws share is a problem (a quote must name one book)."""
+        for key, folder in cited_folders(j):
+            self.cites.append(key)
+            documents = (load(folder / "1_source_documents/sources.yaml") or {}).get("documents") or []
+            listed = {d["file"]: d for d in documents if isinstance(d, dict) and isinstance(d.get("file"), str)}
+            for name, entry in listed.items():
+                if name in self.sources or name in self.cited:
+                    self._problem(name, f"is a document of {self.cited.get(name, 'this law')} and of {key}: a "
+                                        "quote must name one book")
+                    continue
+                self.cited[name], self.cited_sources[name] = key, entry
+            self._load_documents(folder, {n: e for n, e in listed.items() if self.cited.get(n) == key}, use_cache,
+                                 pieces=set())
+            for name, book in _verification(folder).items():
+                if self.cited.get(name) == key:
+                    self.verification[name] = book
 
     def _load_cells(self, name, sha, path, j):
         """Chart cells read by the chart reader (document_extraction/charts.py). Only cells it read with
@@ -649,6 +683,26 @@ class Context:
             self._problem(name, f"{path.name} was extracted from a different version; re-extract")
             return
         self.pages[name] = found
+
+
+def cited_folders(j) -> list[tuple[str, Path]]:
+    """[(<state>/<name>, its folder)] of the state law folders a law's state.yaml `cites` names (cross-law
+    citation), each once, in its order; a name that is no other state law folder is left out (state_law.cites_problems
+    says why). Empty for a place, or a law that cites none."""
+    j = Path(j)
+    try:
+        cites = (load(j / STATE_SETTINGS) or {}).get("cites") if (j / STATE_SETTINGS).is_file() else None
+    except Exception:
+        return []
+    out, root = [], j.parents[1]
+    for key in cites if isinstance(cites, list) else []:
+        if not (isinstance(key, str) and key.count("/") == 1 and ".." not in key.split("/") and key.strip("/") == key
+                and key not in [k for k, _ in out]):
+            continue
+        folder = root / key
+        if (folder / STATE_SETTINGS).is_file() and folder.resolve() != j.resolve():
+            out.append((key, folder))
+    return out
 
 
 def _verification(j: Path) -> dict[str, dict]:
@@ -1033,7 +1087,7 @@ def approval_hash(entry: dict, ctx: "Context", fields: tuple[str, ...] = APPROVE
     cited = sorted({s["file"] for s in sources if isinstance(s, dict) and isinstance(s.get("file"), str)}
                    if isinstance(sources, list) else [])
     approved = {k: entry.get(k) for k in fields} | {
-        "source_fingerprints": {f: ctx.sources.get(f, {}).get("sha256") for f in cited}}
+        "source_fingerprints": {f: source_entry(f, ctx).get("sha256") for f in cited}}
     # a rule's per-part fields (parts.py) only when it has them: every fingerprint made before them is unchanged
     approved |= {k: entry[k] for k in parts.PART_FIELDS if k in entry}
     return hashlib.sha256(json.dumps(_canonical(approved)).encode()).hexdigest()
@@ -1536,14 +1590,20 @@ def _source_problems(sources: list[dict], ctx: Context, district: str | None = N
     p = []
     for s in sources:
         name, page, lines, quote = s.get("file"), s.get("page"), s.get("lines"), s.get("quote")
-        if not isinstance(name, str) or name not in ctx.sources:
-            p.append(f"source file {name!r} is not in sources.yaml")
-        elif reason := not_quotable(ctx.sources[name]):
+        if problem := _law_problem(s, ctx):
+            p.append(problem)
+        elif reason := not_quotable(source_entry(name, ctx)):
             p.append(f"source {name} {reason}")
+        elif name in ctx.cited and type(page) is int and _is_line_range(lines) and not _in_read_piece(s, ctx):
+            # read from the cited law's pieces and second reading (in the repo): checked with or without its text
+            p.append(f"source {name} p.{page} lines {lines[0]}-{lines[1]}: not in a piece {ctx.cited[name]} brought "
+                     "in and read a second time (its text_verification.yaml): a law may quote another's only there")
         elif name in ctx.uncached:          # skipped, never passed: listed so the run says what it didn't check
             ctx.skipped.append(f"{name} p.{page} lines {lines}: quote not checked here ({ctx.uncached[name]})")
         elif name in ctx.file_problems:
             p.append(f"source {name} has problems: {'; '.join(ctx.file_problems[name])}")
+        elif "cell" in s and name in ctx.cited:
+            p.append(f"source {name}: a chart cell of {ctx.cited[name]} can't be cited from another law; quote its lines")
         elif "cell" in s:
             p += _cell_source_problems(s, ctx, district)
         elif not (type(page) is int and isinstance(quote, str) and tokenize(quote) and _is_line_range(lines)):
@@ -1564,6 +1624,35 @@ def _source_problems(sources: list[dict], ctx: Context, district: str | None = N
                 p.append(f"source {name} p.{page}: quote isn't at lines {lines[0]}-{lines[1]}"
                          f"{f'; it is at lines {at}' if found else '; not on this page'}: {quote!r}")
     return p
+
+
+def source_entry(name, ctx: Context) -> dict:
+    """A cited file's sources.yaml entry: this law's own, or (cross-law citation) the cited law's."""
+    return ctx.sources.get(name) or ctx.cited_sources.get(name) or {}
+
+
+def _law_problem(s: dict, ctx: Context) -> str | None:
+    """Why a source's file and law don't fit, or None. A file of this law's sources.yaml names no law; a file of a law
+    this one cites (state.yaml `cites`) names that law in `law`, so a reader sees which book it quotes."""
+    name, law = s.get("file"), s.get("law")
+    if "law" in s and not (isinstance(law, str) and law in ctx.cites):
+        return (f"source law {law!r} isn't a law this one cites (state.yaml cites: "
+                f"{', '.join(ctx.cites) or 'none'})")
+    if not isinstance(name, str) or (name not in ctx.sources and name not in ctx.cited):
+        return (f"source file {name!r} is not in sources.yaml"
+                + (f" of {law}" if isinstance(law, str) and law in ctx.cites else ""))
+    if name in ctx.cited and law != ctx.cited[name]:
+        return f"source {name} is a document of {ctx.cited[name]}: say so, law: {ctx.cited[name]}"
+    if name in ctx.sources and "law" in s:
+        return f"source {name} is this law's own document: it names no law"
+    return None
+
+
+def _in_read_piece(s: dict, ctx: Context) -> bool:
+    """Whether a cited law's quote sits wholly in one piece its law brought in and read a second time."""
+    from .code_numbers import pieces_of
+    book = ctx.verification.get(s.get("file"))
+    return bool(book) and not book.get("not_verified") and any(pid in book["pieces"] for pid in pieces_of(s, book))
 
 
 # ---- one file's checks, shared by `python -m rule_format` and everything that uses a rulebook -----------

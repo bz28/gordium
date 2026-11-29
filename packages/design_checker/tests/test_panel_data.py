@@ -250,6 +250,25 @@ def test_each_law_quote_carries_its_file_page_and_lines():
     assert not any("file" in q for q in off["detail"]["quotes"])   # lists that don't match: never another's source
 
 
+def test_a_quote_of_a_cited_law_shows_its_own_book_and_section():
+    """Cross-law citation: the Existing Building Code's rule quoting the Building Code (state.yaml cites) shows the
+    Building Code's document and names its section with that book's short name, BCNYS 1020.5, never as an EBC section;
+    the EBC's own lines keep their bare section."""
+    ebc = REPO / "regulations/jurisdictions/new_york/new_york_state_existing_building"
+    section = egress._sections(ebc)
+    assert section("gov.ny.building.2025.pdf", 344, 38) == "BCNYS 1020.5"
+    own = egress.load_pieces(ebc / "2_extracted_text/gov.ny.existing.2025.sections.jsonl")[1]["804.8"]["lines"][0]
+    assert section("gov.ny.existing.2025.pdf", own[0], own[1]) == "804.8"
+    item = {"id": "x", "group": present.LAW_GROUP, "law_key": "new_york/new_york_state_existing_building",
+            "detail": {"quotes": [{"text": "a"}], "sources": [
+                {"law": "new_york/new_york_state_building", "file": "gov.ny.building.2025.pdf", "page": 344,
+                 "lines": [37, 38]}]}}
+    present.law_quote_sources([item])
+    (quote,) = item["detail"]["quotes"]
+    assert quote["document"] == "2025 Building Code of New York State (BCNYS)" and quote["in_repo"] is False
+    assert quote["url"] == "https://archive.org/details/gov.ny.building.2025"
+
+
 def test_a_part_row_carries_its_rules_sources_in_its_quotes_order(maine):
     rules, _ = maine
     items = _items(maine, day_care(branch=26))
