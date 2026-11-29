@@ -6224,9 +6224,9 @@
   {
    "book_page": 247,
    "counts": {
-    "flag": 3,
+    "flag": 2,
     "not_brought_in": 13,
-    "rules": 2
+    "rules": 3
    },
    "coverage": "rules",
    "kind": "chapter",
@@ -6730,9 +6730,10 @@
     {
      "book_page": 258,
      "counts": {
-      "flag": 11
+      "flag": 10,
+      "rules": 1
      },
-     "coverage": "flag",
+     "coverage": "rules",
      "number": "905",
      "pieces": [
       {
@@ -6744,7 +6745,7 @@
        "title": "Required installations"
       },
       {
-       "coverage": "flag",
+       "coverage": "rules",
        "id": "905.3.1",
        "rules": [
         "general.bc_905_3_1_class_iii_by_height"
