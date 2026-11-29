@@ -37,9 +37,9 @@ def test_the_frozen_validation_equals_a_live_compile_for_ithaca_and_for_maine_th
             # the index and each chapter file it lists (read from the index: Chapter 8, 2026-11-29), or the one file
             files = 1 + len((yaml.safe_load(book.read_text(encoding="utf-8")) or {}).get("rule_files") or [])
             assert list(got["book"])[0] == book and len(got["book"]) == files
-            assert files > 1 if "building" in folder.name else files == 1
+            assert files > 1 if folder.name == "new_york_state_building" else files == 1   # by chapter, or one file
             seen += 1
-    assert seen == 3                                       # New York's two books and Maine's
+    assert seen == 4                                       # New York's three books and Maine's
 
 
 def test_a_check_takes_the_frozen_answer_and_the_very_rulebook_it_is_of(monkeypatch):
@@ -50,7 +50,7 @@ def test_a_check_takes_the_frozen_answer_and_the_very_rulebook_it_is_of(monkeypa
     monkeypatch.setattr(egress, "place_of", lambda folder: stand)
     monkeypatch.setattr(egress, "refuse_state_alone", lambda j: None)
     found += egress.laws(MAINE)["laws"]
-    assert len(found) == 3
+    assert len(found) == 4                                 # New York's three books and Maine's
     for law in found:
         live = published.compile_law(law["folder"], law["rulebook"])
         assert law["problems"] == [] and not law["unpublished"], law["key"]

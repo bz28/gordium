@@ -41,7 +41,10 @@ def test_a_building_measure_is_answered_by_the_fact_it_is_worked_out_from():
                                           "assembly_spaces": False,                          # group 9h's
                                           "manual_fire_alarm_system": False,                 # the marks' PR B
                                           "standpipe_system": "class_iii",
-                                          "nfpa_13r_heights_within": True})                  # 903.3.1.2's heights
+                                          "nfpa_13r_heights_within": True,                   # 903.3.1.2's heights
+                                          # the Existing Building Code's part c2: the work's facts
+                                          "existing_building_method": "work_area", "alteration_level": "level_2",
+                                          "change_of_occupancy": False, "shared_exits_or_corridors": True})
     assert set(given) == set(code_scope.DERIVED)
     assert given["occupancy_group_i4"] is False and given["other_occupancy_present"] is True
     assert given["sprinklered_903_3_1_1"] is True and given["sprinklered_903_3_1_2"] is False

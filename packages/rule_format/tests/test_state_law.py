@@ -35,10 +35,12 @@ def test_a_state_law_folder_is_law_but_no_place():
 
 
 def test_ithaca_inherits_new_york_states_law():
-    # both of New York's books since 2026-11-22: the house code, and the Building Code for every other building
+    # both of New York's books since 2026-11-22: the house code, and the Building Code for every other building; and
+    # since part c2 of the Existing Building Code plan, that code for stated work on an existing building
     building = NY_STATE.parent / "new_york_state_building"
-    assert place("new_york/ithaca_city").inherits == (NY_STATE, building)
-    assert (NY_STATE / STATE_SETTINGS).is_file() and (building / STATE_SETTINGS).is_file()
+    existing = NY_STATE.parent / "new_york_state_existing_building"
+    assert place("new_york/ithaca_city").inherits == (NY_STATE, building, existing)
+    assert all((f / STATE_SETTINGS).is_file() for f in (NY_STATE, building, existing))
 
 
 def _place_with(tmp_path, inherits, state_folder="new_york/new_york_state"):
