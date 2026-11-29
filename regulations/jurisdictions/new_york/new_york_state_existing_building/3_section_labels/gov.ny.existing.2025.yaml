@@ -1383,10 +1383,11 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   '701.1':
-    label: reference
+    label: flag
     topic: existing_buildings
-    reason: 'Scope: Level 1 alterations (602) meet this chapter, historic buildings as Chapter 12 modifies it; no requirement
-      of its own.'
+    reason: 'Level 1 alterations (602) meet this chapter, historic buildings as Chapter 12 modifies it: the chapter''s 701,
+      703 and 704 are brought in and labeled one by one, its 702 (finishes, trim, windows, materials) and 705 to 709 aren''t
+      yet, so what they require is a person''s check once a check runs this law (as part a''s 602.2 flags the same).'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 52
@@ -1569,10 +1570,12 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   '801.1':
-    label: reference
+    label: flag
     topic: existing_buildings
-    reason: 'Scope: Level 2 alterations (603) meet this chapter, or Chapter 7 where the reconfiguration is only for 306.7.1''s
-      accessibility; it decides which chapter applies (the stated alteration level), no requirement of its own.'
+    reason: 'Level 2 alterations (603) meet this chapter, or Chapter 7 where the reconfiguration is only for 306.7.1''s accessibility:
+      the chapter''s 801, 802.1, 802.2, 802.4, 802.5 and 804 are brought in and labeled one by one, its 802.3, 802.6, 803 and
+      805 onward aren''t yet, so what they require is a person''s check once a check runs this law (as part a''s 603.2 flags
+      the same).'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 56
@@ -1587,9 +1590,10 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   '801.2':
-    label: reference
+    label: flag
     topic: existing_buildings
-    reason: 'Level 2 work also meets Chapter 7 (701 to 704 here): which chapters apply, no requirement of its own.'
+    reason: 'Level 2 work also meets Chapter 7: its 701, 703 and 704 are brought in and labeled one by one, its 702 and 705
+      to 709 aren''t yet, a person''s check once a check runs this law.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 56
@@ -1967,8 +1971,8 @@ labels:
     reason: 'The building features a single-exit Group B, S-2 or M building of up to five stories needs (804.5.1.1 items 2 and
       5): content limits, 3,500 square feet per story, 50 or 75 feet of travel, escape openings, ratings of shafts, corridors
       and their openings, venting, finishes, fire dampers, alarms, detection, sprinklers and standpipes, by stories and sprinklers:
-      most aren''t in the model, so a single exit by this table is a person''s check once a check runs this law (part c2''s
-      rule reads its measurable limits only to fail).'
+      most aren''t in the model, so a single exit by this table is a person''s check once a check runs this law (part c3''s
+      rule sends items 2 and 5 to a person''s check).'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 61
@@ -1987,8 +1991,8 @@ labels:
     reason: 'The building features a single-exit Group R-2 or R-3 building of up to five stories needs (804.5.1.1 item 6): content
       limits, 4 dwelling units and 3,500 square feet per story, 50 or 75 feet of travel, escape openings, ratings, venting,
       finishes, fire dampers, alarms, smoke alarms, detection, sprinklers and standpipes, by stories and sprinklers: most aren''t
-      in the model, so a single exit by this table is a person''s check once a check runs this law (part c3''s rule reads its
-      measurable limits only to fail).'
+      in the model, so a single exit by this table is a person''s check once a check runs this law (part c3''s rule sends item
+      6 to a person''s check).'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 62
@@ -2178,7 +2182,7 @@ labels:
     label: rule
     topic: existing_buildings
     reason: 'In the work area and on the egress path from it to the exit discharge, egress doors serving 50 or more occupants
-      swing in the direction of exit travel: measured from the model, its rule part c2''s.'
+      swing in the direction of exit travel: measured from the model, its rule part c3''s.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 63

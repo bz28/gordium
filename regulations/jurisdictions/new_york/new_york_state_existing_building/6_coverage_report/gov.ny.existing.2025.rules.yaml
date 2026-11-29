@@ -84,6 +84,10 @@ pieces:
     label: flag
     heading: Historic buildings › Application
     rules: []
+  '701.1':
+    label: flag
+    heading: General › Scope
+    rules: []
   '701.2':
     label: flag
     heading: General › Conformance
@@ -111,6 +115,14 @@ pieces:
   '704.3':
     label: flag
     heading: Means of egress › Locking arrangements in educational occupancies
+    rules: []
+  '801.1':
+    label: flag
+    heading: General › Scope
+    rules: []
+  '801.2':
+    label: flag
+    heading: General › Alteration Level 1 compliance
     rules: []
   '801.3':
     label: flag
@@ -313,6 +325,7 @@ not_checked_yet:
 - '605.2'
 - '606.2'
 - '607.2'
+- '701.1'
 - '701.2'
 - '701.3'
 - '703.1'
@@ -320,6 +333,8 @@ not_checked_yet:
 - 704.1.1
 - '704.2'
 - '704.3'
+- '801.1'
+- '801.2'
 - '801.3'
 - '801.4'
 - 802.2.1

@@ -66,7 +66,7 @@ documents:
       # (guards at floor edges in every work area) and Section 804 (means of egress, with Tables 804.5.1.1(1) and (2)),
       # pp.56-65 with SECTION 805 after (the plan's Level 2 egress, docs/decisions/2026-11-29_ny_existing_building_code.md).
       # 702, 802.3, 802.6 and 803 are read (their pages hold pieces brought in) but not brought in: 702.5 and 702.6 are
-      # part f's; 702's other parts are finishes, trim and windows' fall prevention, 802.3 Group I-2's smoke
+      # part f's; 702's other parts are finishes, trim, windows' fall prevention and 702.7's materials and methods, 802.3 Group I-2's smoke
       # compartments, 802.6 fire-resistance ratings after sprinklers are added, 803 sprinklers and alarms (fire
       # protection, not the means of egress).
       pages: 16-18, 26-32, 50-54, 56-65
