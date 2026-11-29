@@ -175,6 +175,7 @@ def mapping_problems(data, documents: set[str] | None = None) -> list[str]:
             continue
         if not (isinstance(s["key"], str) and KEY.fullmatch(s["key"])):
             p.append(f"sets[{i}]: key {s['key']!r} must be lowercase with underscores")
+            continue
         for k in ("name", "covers"):
             if not (isinstance(s[k], str) and s[k].strip()):
                 p.append(f"sets[{i}]: {k} must be words")
@@ -189,20 +190,23 @@ def mapping_problems(data, documents: set[str] | None = None) -> list[str]:
         if not isinstance(pr, dict) or set(pr) != PRESET_KEYS:
             p.append(f"presets[{i}]: must have exactly key, name and sets")
             continue
-        preset_keys.append(pr["key"])
+        if not (isinstance(pr["key"], str) and KEY.fullmatch(pr["key"])):
+            p.append(f"presets[{i}]: key {pr['key']!r} must be lowercase with underscores")
+        else:
+            preset_keys.append(pr["key"])
         if not (isinstance(pr["name"], str) and pr["name"].strip()):
             p.append(f"presets[{i}]: name must be words")
         if not isinstance(pr["sets"], list) or not pr["sets"]:
             p.append(f"presets[{i}]: sets must be a non-empty list")
             continue
-        p += [f"presets[{i}]: unknown set {k!r}" for k in pr["sets"] if k not in known]
-        in_presets += [k for k in pr["sets"] if k in known]
+        p += [f"presets[{i}]: unknown set {k!r}" for k in pr["sets"] if not _is(k, known)]
+        in_presets += [k for k in pr["sets"] if _is(k, known)]
     if not isinstance(data.get("presets"), list) or not preset_keys:
         p.append("presets: must be a non-empty list")
     p += [f"presets: {k!r} is listed more than once" for k in sorted(set(preset_keys)) if preset_keys.count(k) > 1]
     p += [f"set {k!r} is in {in_presets.count(k)} presets: each set is in exactly one" for k in keys
           if in_presets.count(k) != 1]
-    if data.get("places") not in known:
+    if not _is(data.get("places"), known):
         p.append(f"places: {data.get('places')!r} is not a set")
     books = data.get("books") if isinstance(data.get("books"), dict) else None
     if books is None:
@@ -214,7 +218,7 @@ def mapping_problems(data, documents: set[str] | None = None) -> list[str]:
         if not isinstance(book, dict) or not book or set(book) - BOOK_KEYS:
             p.append(f"books.{file}: must have only chapters, sections, rules and whole")
             continue
-        if "whole" in book and book["whole"] not in known:
+        if "whole" in book and not _is(book["whole"], known):
             p.append(f"books.{file}.whole: {book['whole']!r} is not a set")
         for part in ("chapters", "sections", "rules"):
             entries = book.get(part, {})
@@ -224,9 +228,15 @@ def mapping_problems(data, documents: set[str] | None = None) -> list[str]:
             for k, v in entries.items():
                 if not isinstance(k, str):
                     p.append(f"books.{file}.{part}: {k!r} must be quoted text")
-                if v not in known:
+                if not _is(v, known):
                     p.append(f"books.{file}.{part}.{k}: {v!r} is not a set")
     return p
+
+
+def _is(value, known: set) -> bool:
+    """Whether a value is one of the known set keys: text first (a list or a mapping where a key belongs is a
+    problem to report, never an error that stops the validator)."""
+    return isinstance(value, str) and value in known
 
 
 def _documents(repo: Path) -> set[str]:
@@ -282,7 +292,10 @@ def problems(repo: Path = REPO, path: Path = SETS_FILE) -> tuple[list[str], list
         data = mapping(path)
     except Exception as e:  # reported, never raised
         return [f"can't read {path.name} ({type(e).__name__}: {e})"], []
-    found = mapping_problems(data, _documents(repo))
+    try:
+        found = mapping_problems(data, _documents(repo))
+    except Exception as e:  # reported, never raised
+        found = [f"{path.name} not checked ({type(e).__name__}: {e})"]
     if found:
         return found, []
     rows, placed = placements(repo, data)
@@ -316,8 +329,12 @@ def counts(rows: list[dict], data: dict | None = None) -> list[tuple[str, str, d
 
 def main(argv: list[str]) -> int:
     """`python -m rule_format sets`: each set, its preset, and how many rules of each law folder are in it."""
-    found, rows = problems()
-    data = mapping()
+    found, rows = problems(REPO, SETS_FILE)
+    if not rows:                                  # the mapping itself can't be read: its problems, no table
+        for problem in found:
+            print(f"✗ {problem}")
+        return 1
+    data = mapping(SETS_FILE)
     preset_of = {k: p["name"] for p in presets(data) for k in p["sets"]}
     folders = sorted({r["folder"] for r in rows})
     print("| Set | Preset | " + " | ".join(folders) + " | All |")

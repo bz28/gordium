@@ -55,6 +55,11 @@ def test_every_law_folders_rules_are_placed(placed):
     ("new_york/new_york_state_building", "general.bc_1023_9_stairway_identification_signs", "signs_and_lighting",
      "section 1023.9"),
     ("new_york/new_york_state_building", "general.bc_1023_13_standpipes", "alarms_and_standpipes", "section 1023.13"),
+    # the same standpipe requirement in exit passageways and at horizontal exits: with the stairways' (review round 1)
+    ("new_york/new_york_state_building", "general.bc_1024_9_exit_passageway_standpipes", "alarms_and_standpipes",
+     "section 1024.9"),
+    ("new_york/new_york_state_building", "general.bc_1026_5_horizontal_exit_standpipes", "alarms_and_standpipes",
+     "section 1026.5"),
     ("new_york/new_york_state_building", "general.bc_1023_2_enclosure_construction", "stairs_ramps_and_doors",
      "section 1023"),
     ("new_york/new_york_state_building", "general.bc_1004_9_posting", "signs_and_lighting", "section 1004.9"),
@@ -86,6 +91,9 @@ def test_every_law_folders_rules_are_placed(placed):
     ("maine/maine_state", "general.ibc_1016_1_travel_distance", "travel_distance", "section 1016"),
     ("maine/maine_state", "general.ibc_1015_2_1_remoteness", "exit_separation_and_corridors", "section 1015.2"),
     ("maine/maine_state", "general.nfpa_16_2_2_2_2_panic_hardware", "door_hardware_and_labels", "section 16.2.2.2"),
+    # "Doors complying with 7.2.1" is the whole door (width, swing, force), as the Building Code's 1010 (round 1)
+    ("maine/maine_state", "general.nfpa_16_2_2_2_1_doors_complying_with", "stairs_ramps_and_doors", "section 16.2.2.2.1"),
+    ("maine/maine_state", "general.nfpa_17_2_2_2_1_doors_complying_with", "stairs_ramps_and_doors", "section 17.2.2.2.1"),
     ("maine/maine_state", "general.nfpa_table_7_3_1_2_other_uses", "occupant_load_and_exits", "section 7.3"),
     ("maine/maine_state", "general.ibc_508_2_4_separation", "occupancy_and_special_uses", "chapter 5"),
 ])
@@ -162,6 +170,35 @@ def test_a_broken_mapping_is_refused(change, expected):
     data = copy.deepcopy(check_sets.mapping())
     change(data)
     assert expected in check_sets.mapping_problems(data, _documents())
+
+
+@pytest.mark.parametrize("change, expected", [
+    (lambda d: d.__setitem__("places", ["zoning"]), "places: ['zoning'] is not a set"),
+    (lambda d: d["books"][BCNYS]["sections"].__setitem__("903", ["sprinklers"]),
+     f"books.{BCNYS}.sections.903: ['sprinklers'] is not a set"),
+    (lambda d: d["sets"][0].__setitem__("key", ["zoning"]), "sets[0]: key ['zoning'] must be lowercase with underscores"),
+    (lambda d: d["presets"][0]["sets"].append({"a": 1}), "presets[0]: unknown set {'a': 1}"),
+    (lambda d: d["books"]["gov.ny.existing.2025.pdf"].__setitem__("whole", ["x"]),
+     "books.gov.ny.existing.2025.pdf.whole: ['x'] is not a set"),
+    (lambda d: d["presets"][0].__setitem__("key", ["x"]), "presets[0]: key ['x'] must be lowercase with underscores"),
+])
+def test_a_value_of_the_wrong_kind_is_reported_never_raised(change, expected, tmp_path):
+    """A list or a mapping where a set's key belongs is a problem the validator reports, never an error that stops it
+    (review round 1: it raised TypeError, unhashable type)."""
+    data = copy.deepcopy(check_sets.mapping())
+    change(data)
+    assert expected in check_sets.mapping_problems(data, _documents())
+    assert expected in _problems_with(tmp_path, data)
+
+
+def test_the_sets_table_says_a_broken_mappings_problems(tmp_path, monkeypatch, capsys):
+    """`python -m rule_format sets` on a mapping with problems prints them, never a traceback (round 1: KeyError)."""
+    data = copy.deepcopy(check_sets.mapping())
+    del data["presets"][0]["sets"]
+    _problems_with(tmp_path, data)                       # writes it
+    monkeypatch.setattr(check_sets, "SETS_FILE", tmp_path / "check_sets.yaml")
+    assert check_sets.main([]) == 1
+    assert "✗ presets[0]: must have exactly key, name and sets" in capsys.readouterr().out
 
 
 def test_more_than_fifteen_sets_is_refused():

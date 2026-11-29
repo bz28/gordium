@@ -1,8 +1,9 @@
 # Check sets: every rule belongs to one, a topic an architect recognises, so the results pane can show what matters in
 # the phase a project is in (the design Ben approved to build, 2026-11-29: "Gordium design: choosing what to check,
 # and in what order", https://claude.ai/artifact/KCxiTDZywGPjpq2S2m5rAq; docs/decisions/2026-11-29_check_sets.md).
-# A set only sorts what the pane shows first. The checker runs every rule whatever is on, a fail is always shown,
-# and nothing says "complies" unless every set is on: a set never decides a result.
+# A set only sorts what the pane shows first, and never decides a result. The pane and the summaries that read it
+# keep the design's safety rules (the decision doc): the checker runs every rule whatever is on, a fail is always
+# shown, and nothing says "complies" unless every set is on.
 #
 # A rule's set is worked out, never typed on the rule (rule_format/check_sets.py):
 # 1. every rule of a place (its own law, 5_zoning_rules/) is in `places`;
@@ -127,7 +128,9 @@ books:
       "1023.10": signs_and_lighting            # "Elevator Lobby" signs
       "1023.11": signs_and_lighting            # tactile floor-level signs
       "1023.13": alarms_and_standpipes         # standpipes in exit stairways
+      "1024.9": alarms_and_standpipes          # standpipes in exit passageways
       "1025": signs_and_lighting               # luminous egress path markings
+      "1026.5": alarms_and_standpipes          # standpipes at horizontal exits
       "1027": stairs_ramps_and_doors           # exterior exit stairways and ramps
       "1031": escape_windows                   # emergency escape and rescue openings
 
@@ -167,12 +170,14 @@ books:
       "7.3": occupant_load_and_exits           # capacity of means of egress: occupant load factors
       "16.1.7": occupant_load_and_exits
       "16.2.2.2": door_hardware_and_labels     # doors: locks, latches, panic hardware, delayed egress
+      "16.2.2.2.1": stairs_ramps_and_doors     # doors complying with 7.2.1: the whole door, not only its hardware
       "16.2.5.2": exit_separation_and_corridors  # dead ends
       "16.2.5.3": travel_distance              # common path
       "16.2.6": travel_distance                # travel distance to exits
       "16.3.6": exit_separation_and_corridors  # corridors
       "17.1.7": occupant_load_and_exits
       "17.2.2.2": door_hardware_and_labels
+      "17.2.2.2.1": stairs_ramps_and_doors
       "17.2.5.2": exit_separation_and_corridors
       "17.2.5.3": travel_distance
       "17.2.6": travel_distance
