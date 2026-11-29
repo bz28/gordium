@@ -18,6 +18,7 @@ import pytest
 import yaml
 
 from design_checker import each_part, egress, grouping, panel_data, present
+from rule_format import parts
 from rule_format.rulebook import REPO, Context, load
 
 sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
@@ -534,3 +535,129 @@ def test_the_odyssey_answers_route_join_never_adds_the_building_codes_door_parts
         got = egress.measure_interior(desc)
     assert got["parts"].get("means_of_egress_door") is None
     assert got["parts"]["story"] and got["parts"]["corridor"]
+
+
+def test_a_building_fact_past_an_open_questions_readings_is_asked_beside_the_question():
+    """The 13R limits PR's to-do: a row whose measure is an open question's readings (a story's occupant load under
+    question 3) and that also waits on a building fact read past it stopped at the question, so the fact was asked
+    only once the question was answered. needed() now goes on past the readings at each value: both are asked."""
+    rule = {"check": "story_occupant_load <= 500 and sprinkled", "review_when": []}
+    kinds = {"story_occupant_load": "number", "sprinkled": "boolean"}
+    readings = {"story_occupant_load": [{"value": 20.0, "named": {"q": "a"}}, {"value": 40.0, "named": {"q": "b"}}]}
+    assert panel_data.needed(rule, {}, kinds) == ["story_occupant_load"]                    # as before, no readings
+    assert panel_data.needed(rule, {}, kinds, readings=readings) == ["story_occupant_load", "sprinkled"]
+    assert panel_data.needed(rule, {"sprinkled": True}, kinds, readings=readings) == ["story_occupant_load"]
+
+
+def test_a_review_condition_that_holds_is_shown_beside_the_facts_still_missing(maine):
+    """The 13R limits PR's to-do: a review condition true on what is known is a person's check whatever the missing
+    facts turn out to be, so its card shows beside their asks, never only once they are answered; one that reads a
+    missing fact isn't shown; nor any where the rule may not apply (its applies_when waits on a missing fact: review
+    round 1 of #290); and the same words never twice, a joined reason's parts included."""
+    rule = {"id": "r", "kind": "rule", "for_each": "story", "check": "egress_travel_distance_occupied <= 150 and "
+            "existing_change_of_use", "applies_when": "not day_care_existing",
+            "review_when": [{"when": "egress_travel_distance_occupied > 10", "reason": "A person checks the route."},
+                            {"when": "existing_change_of_use", "reason": "Not yet: reads the missing fact."}]}
+    row = {"outcome": "needs_review", "id": "L1", "values": {"egress_travel_distance_occupied": 20.0}, "reason": None}
+    got = panel_data.causes(rule, row, {}, None, {}, {}, {"day_care_existing": False}, maine[1], ())
+    assert [c["key"] for c in got] == ["fact:existing_change_of_use", "review_when:A person checks the route."], got
+    # the rule may not apply: its applies_when waits on the missing fact, so no person's check is shown for it
+    maybe = {**rule, "applies_when": "not day_care_existing or existing_change_of_use"}
+    got = panel_data.causes(maybe, row, {}, None, {}, {}, {"day_care_existing": True}, maine[1], ())
+    assert not any(c["key"].startswith("review_when:") for c in got), got
+    # a reason already said as a part of the row's joined reason (parts._own_reviews: two reviews holding under every
+    # reading): never a card of its own again
+    two = {"id": "s", "kind": "rule", "for_each": "story", "check": "story_occupant_load <= 500",
+           "review_when": [{"when": "story_exit_count < 2", "reason": "A person checks the exits."},
+                           {"when": "story_dwelling_units > 3", "reason": "A person checks the units."}]}
+    part = {"id": "L1", "readings": {"story_occupant_load": [{"value": 20.0, "named": {"story_area_face": "a"}},
+                                                             {"value": 40.0, "named": {"story_area_face": "b"}}]}}
+    joined = {"outcome": "needs_review", "id": "L1", "values": {"story_exit_count": 1, "story_dwelling_units": 4},
+              "reason": "A person checks the exits.; A person checks the units."}
+    got = panel_data.causes(two, joined, {}, part, {}, {}, {}, maine[1], ())
+    assert [c["key"] for c in got] == ["reason:A person checks the exits.; A person checks the units."], got
+
+
+def test_the_rows_causes_walk_past_its_readings_to_the_facts_it_needs(maine):
+    """causes() hands the part's readings to needed() (review round 1 of #290: unpinned): a story whose figure is an
+    open question's readings and whose rule also needs a building fact asks the fact beside the question."""
+    rule = {"id": "r", "kind": "rule", "for_each": "story", "check": "story_occupant_load <= 500 and "
+            "existing_change_of_use"}
+    part = {"id": "L1", "readings": {"story_occupant_load": [{"value": 20.0, "named": {"q": "a"}},
+                                                             {"value": 40.0, "named": {"q": "b"}}]}}
+    row = {"outcome": "needs_review", "id": "L1", "values": {}, "reason": None}
+    got = panel_data.causes(rule, row, {}, part, {}, {}, {}, maine[1], ())
+    assert "fact:existing_change_of_use" in [c["key"] for c in got], got
+
+
+def test_a_rows_own_review_reason_is_shown_once_beside_a_fact_past_its_readings(maine):
+    """Review round 2 of #290: a review holding under every reading (the row's own reason, parts._own_reviews) is
+    shown even where the walk past the readings now asks a fact (it reads the readings' measure, so it can't hold on
+    the known values alone); and a reason with "; " in it is never shown twice, as the row's reason and as itself."""
+    part = {"id": "L1", "readings": {"story_occupant_load": [{"value": 20.0, "named": {"story_area_face": "a"}},
+                                                             {"value": 40.0, "named": {"story_area_face": "b"}}]}}
+    rule = {"id": "r", "kind": "rule", "for_each": "story", "check": "story_occupant_load <= 500 and "
+            "existing_change_of_use", "review_when": [{"when": "story_occupant_load > 10",
+                                                       "reason": "A person checks the load."}]}
+    row = {"outcome": "needs_review", "id": "L1", "values": {}, "reason": "A person checks the load."}
+    got = panel_data.causes(rule, row, {}, part, {}, {}, {}, maine[1], ())
+    assert [c["key"] for c in got] == ["fact:existing_change_of_use", "review_when:A person checks the load."], got
+    semi = "Fewer than two exits (1015.1 decides whether they are); a person checks."
+    one = {"id": "s", "kind": "rule", "for_each": "story", "check": "story_occupant_load <= 500",
+           "review_when": [{"when": "story_exit_count < 2", "reason": semi}]}
+    row = {"outcome": "needs_review", "id": "L1", "values": {"story_exit_count": 1}, "reason": semi}
+    got = panel_data.causes(one, row, {}, part, {}, {}, {}, maine[1], ())
+    assert [c["words"] for c in got] == [semi], got
+    # round 3 of #290: an applies_when reading the readings' measure can't be read on the known values, yet the row's
+    # own reason holds under every reading: still shown; and an entry that isn't a condition is skipped, never a crash
+    read = {**rule, "applies_when": "story_occupant_load > 0"}
+    row = {"outcome": "needs_review", "id": "L1", "values": {}, "reason": "A person checks the load."}
+    got = panel_data.causes(read, row, {}, part, {}, {}, {}, maine[1], ())
+    assert "review_when:A person checks the load." in [c["key"] for c in got], got
+    odd = {"id": "o", "kind": "rule", "for_each": "story", "check": "story_exit_count >= 2", "review_when": ["oops"]}
+    got = panel_data.causes(odd, {"outcome": "needs_review", "id": "L1", "values": {}, "reason": None}, {}, None, {},
+                            {}, {}, maine[1], ())
+    assert [c["key"] for c in got] == ["model:story:story_exit_count:"], got
+
+
+def test_a_rows_reason_past_its_readings_is_shown_beside_the_facts_the_walk_asks(maine):
+    """Review round 4 of #290: readings that can't be combined, or a part that may not be of its kind, keep the row in
+    review whatever the facts turn out to be: its reason is shown beside the fact the walk past the readings asks,
+    never dropped because that fact's card came first."""
+    rule = {"id": "r", "kind": "rule", "for_each": "story", "when_none": "not_applicable",
+            "check": "story_occupant_load <= 500 and existing_change_of_use"}
+    unnamed = {"id": "L1", "measures": {}, "readings": {"story_occupant_load": [{"value": 20.0}, {"value": 40.0}]}}
+    maybe = {"id": "L1", "maybe": "may not be a story at all", "measures": {},
+             "readings": {"story_occupant_load": [{"value": 20.0, "named": {"q": "a"}},
+                                                  {"value": 40.0, "named": {"q": "b"}}]}}
+    for part in (unnamed, maybe):
+        rows = parts.rows(rule, {"story": [part]}, {}, maine[1])
+        assert len(rows) == 1 and rows[0]["outcome"] == "needs_review", rows
+        got = [c["key"] for c in panel_data.causes(rule, rows[0], {}, part, {}, {}, {}, maine[1], ())]
+        assert got == ["fact:existing_change_of_use", f"reason:{rows[0]['reason']}"], got
+    # round 5: readings or none, the reason stands beside the facts asked; but beside Gordium's own gap card (the
+    # kind isn't read yet) it isn't said twice
+    plain = {"id": "L1", "maybe": "may not be a story at all", "measures": {"story_occupant_load": 20.0}}
+    rows = parts.rows(rule, {"story": [plain]}, {}, maine[1])
+    got = [c["key"] for c in panel_data.causes(rule, rows[0], {}, plain, {}, {}, {}, maine[1], ())]
+    assert got == ["fact:existing_change_of_use", "reason:may not be a story at all"], got
+    rows = parts.rows(rule, {}, {}, maine[1])
+    got = [c["key"] for c in panel_data.causes(rule, rows[0], {"gordium": "not_read", "kinds": ["story"]}, None, {},
+                                               {}, {}, maine[1], ())]
+    assert got == ["not_read:story"], (rows, got)
+    # round 6: a "no X" row is no cause of its own; a kind whose list the drawing didn't send is said once, by that
+    # card; and a reason a measure's card already says in full isn't said again
+    bare = {"id": "n", "kind": "rule", "for_each": "story", "check": "existing_change_of_use",
+            "when_none": "existing_change_of_use"}
+    none = {"outcome": "needs_review", "id": None, "values": {}, "reason": "no stories", "none": True}
+    got = [c["key"] for c in panel_data.causes(bare, none, {}, None, {}, {}, {}, maine[1], ())]
+    assert got == ["fact:existing_change_of_use"], got
+    unsent = {"outcome": "needs_review", "id": None, "values": {}, "reason": "the stories aren't read yet"}
+    sent = {"gordium": None, "inputs": [f"the stories {each_part.NOT_SENT}"]}
+    got = [c["key"] for c in panel_data.causes(rule, unsent, sent, None, {}, {}, {}, maine[1], ())]
+    assert not [k for k in got if k.startswith("reason:")] and f"drawing:the stories {each_part.NOT_SENT}" in got, got
+    said = "an enclosed space with no room drawn in it"
+    told = {"outcome": "needs_review", "id": "L1", "values": {}, "reason": said}
+    load = {"id": "s", "kind": "rule", "for_each": "story", "check": "story_occupant_load <= 500"}
+    got = panel_data.causes(load, told, {}, {"id": "L1"}, {}, {"story_occupant_load": said}, {}, maine[1], ())
+    assert [c["key"] for c in got] == [f"model:story:story_occupant_load:{said}"], got
