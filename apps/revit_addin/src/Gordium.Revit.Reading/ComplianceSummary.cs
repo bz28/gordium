@@ -110,9 +110,12 @@ public static class ComplianceSummary
         // the pane's own top, counted as the pane counts (each result once, the same as By code below), never the
         // checker's line, which counts a part's results once ("Egress: 532 to review" for 583 results; Ben's
         // 2026-11-28 run, where the pane said 580 under the Building Code and 3 in Other results)
+        // the state on its own line, then the sentence, as the pane lays them out: joined into one ("Needs review: Nothing
+        // fails and nothing needs review, but …") they read as one claim that contradicts itself (review round 1)
         if (model.Views is { } top)
         {
-            h.Append("<p id=\"headline\"><b>").Append(E(ResultText.StateWords(model.State) + ": " + PrintedHeadline(top))).Append("</b></p>\n");
+            h.Append("<p id=\"state\"><b>").Append(E(ResultText.StateWords(model.State))).Append("</b></p>\n");
+            h.Append("<p id=\"headline\">").Append(E(PrintedHeadline(top))).Append("</p>\n");
             h.Append("<p id=\"counts\" class=\"muted\">").Append(E(top.Summary)).Append("</p>\n");
         }
         else

@@ -124,7 +124,9 @@ public sealed class ResultViewsTests
     /// model, for a survey, to measure by hand, an open question, to decide, and work of a kind the add-in doesn't know;
     /// one asks nothing, one has a status word the add-in doesn't know and one doesn't apply but says no reason, each of
     /// those last three review; three are the code's words to check, two in Section 1020 and one in 716); two not
-    /// checked yet; two comply; one doesn't apply. Eight need something from the architect (r1 to r4, r6 to r9).</summary>
+    /// checked yet; two comply; one doesn't apply. Twelve need something from the architect: r1 to r4 and r6 to r9 by their
+    /// asks, and, on the cautious side, r11 (a kind the add-in doesn't know), r5 (no asks), u1 and a2 (no asks either);
+    /// four are for the architect to confirm against the code (r10 a decision, r12 to r14 the code's words).</summary>
     private static CheckResult Small() => UxAnswers.Answer("does_not_comply",
         UxAnswers.Item("f1", "does_not_comply"),
         Asked("r1", Ask("building.sprinkler_system"), Ask("building.occupancy_groups")),
@@ -165,8 +167,17 @@ public sealed class ResultViewsTests
         Assert.Equal(["Chapter 7 · 716 Opening Protectives", "Chapter 10 · 1020 Corridors"], confirm.Cards.Select(c => c.Title));
         Assert.Equal(["r13", "r12 r14"], confirm.Cards.Select(c => string.Join(" ", c.Rows.Select(r => r.Id))));
         Assert.All(confirm.Cards, c => Assert.Equal("Check the design against the code's words", c.Headline));
-        // the top: 16 in review split 8 that need something from the architect and 8 to check, never fewer than 16
-        Assert.Equal(8, m.FromYou);
+        // the top: 16 in review split 12 that need something from the architect and 4 to confirm, never fewer than 16
+        Assert.Equal(12, m.FromYou);
+        // a row whose work isn't known (no asks, an unknown kind) is never said to be only a reading of the code's words
+        Assert.True(ResultViews.NeedsYou([]));
+        Assert.True(ResultViews.NeedsYou([new ResultViews.Ask("brand_new", "k", "Do it", null, null, [])]));
+        Assert.False(ResultViews.NeedsYou([new ResultViews.Ask("decide", "k", "Decide", null, null, []),
+                                           new ResultViews.Ask("confirm", "c", "Check", null, null, [])]));
+        Assert.True(ResultViews.NeedsYou([new ResultViews.Ask("confirm", "c", "Check", null, null, []),
+                                          new ResultViews.Ask("measure", "m", "Measure", null, null, [])]));
+        var noAsks = ResultViews.Build(UxAnswers.Answer("needs_review", UxAnswers.Item("x1", "needs_review"), UxAnswers.Item("x2", "needs_review")));
+        Assert.DoesNotContain("confirm against the code", noAsks.Headline, StringComparison.Ordinal);
         Assert.Equal("1 rule fails. Fix it first; 16 results also need review.", m.Headline);
         var answer = m.Fix.Single(g => g.Kind == FixKind.Answer);
         // the card most rows wait on first, though the sprinkler system was asked first; a row asking twice is listed once
@@ -321,6 +332,15 @@ public sealed class ResultViewsTests
         });
         Assert.Equal(confirm.Cards.Select(c => c.Title).Order(CodeOrder.Instance), confirm.Cards.Select(c => c.Title));
         Assert.True(confirm.Cards.Count * 4 < confirm.Rows.Count, $"{confirm.Cards.Count} cards, {confirm.Rows.Count} results");
+        // a section's card holds many rules, each its own why: its hover gives none rather than one rule's for all;
+        // a card of one why keeps it (review round 1: the 1030 card showed one ramped aisle's note for 57 rules)
+        var whys = Items(result).Where(i => i!["asks"] is JsonArray).SelectMany(i => i!["asks"]!.AsArray())
+                                .Where(a => (string?)a!["kind"] == "confirm")
+                                .GroupBy(a => (string)a!["key"]!, a => (string?)a!["why"]).ToDictionary(g => g.Key, g => g.Distinct().ToList());
+        Assert.Contains(confirm.Cards, c => whys[c.Key].Count > 1);
+        Assert.All(confirm.Cards, c => Assert.Equal(whys[c.Key].Count > 1 ? null : whys[c.Key][0], c.Why));
+        Assert.All(confirm.Cards.Where(c => whys[c.Key].Count > 1), c =>
+            Assert.DoesNotContain("Why:", ResultViewList.Tip(new FixCardEntry(c, c.Key, false, PanelStatus.Review)) ?? "", StringComparison.Ordinal));
         Assert.Equal(PaneIcon.Page, ResultViewList.IconOf(FixKind.Confirm));
         Assert.True(DetailPages.ByHand(FixKind.Confirm));                       // a person's: the tick, never "check again" alone
         // the code's order: numbers as numbers

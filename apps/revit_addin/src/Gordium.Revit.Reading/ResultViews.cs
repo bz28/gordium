@@ -196,8 +196,8 @@ public static class ResultViews
                                  .Where(r => r.Verdict == Verdict.NeedsReview).Select(r => r.Id).Distinct(StringComparer.Ordinal).Count();
         var said = rows.Select(r => (r.Row.Verdict, Str(r.Item.Raw, "rule") ?? r.Row.Id)).ToList();
         // the results in review that need something the architect can do: each counted once, whatever else it asks
-        var fromYou = fix.Where(g => FromYou(g.Kind)).SelectMany(g => g.Rows)
-                         .Where(r => r.Verdict == Verdict.NeedsReview).Select(r => r.Id).Distinct(StringComparer.Ordinal).Count();
+        var fromYou = rows.Where(r => r.Row.Verdict == Verdict.NeedsReview && NeedsYou(Asks(r.Item.Raw)))
+                          .Select(r => r.Row.Id).Distinct(StringComparer.Ordinal).Count();
         return new ResultViewsModel(Summary(rows.Select(r => r.Row.Verdict)),
                                     Headline(said, onQuestions, answers.Sum(g => ProjectQuestions.Of(g, null).Count), fromYou),
                                     fix, CodeTree(result, rows, scoped.Select(r => r.Row).ToHashSet()))
@@ -215,6 +215,21 @@ public static class ResultViews
     /// result). A decision the code leaves to judgment and the code's words to check are a person's own reading.</summary>
     public static bool FromYou(FixKind kind) =>
         kind is FixKind.Answer or FixKind.Mark or FixKind.FixModel or FixKind.Survey or FixKind.Measure or FixKind.OpenQuestion;
+
+    /// <summary>The kinds of ask the checker sends (docs/revit/checker_ui_data.md).</summary>
+    public static readonly IReadOnlySet<string> AskKinds =
+        new HashSet<string>(["mark", "fix_model", "survey", "measure", "decide", "open_question", "confirm"], StringComparer.Ordinal);
+
+    /// <summary>Whether a result in review needs something from the architect (the top's first part): an ask of a kind
+    /// <see cref="FromYou(FixKind)"/> names; or, the cautious side, no ask the pane can show (an older checker) or an
+    /// ask of a kind it doesn't know, since what those need isn't known to be only a reading of the code's words (review
+    /// round 1). Only a result whose every ask is a decision or the code's words to check is "for you to confirm
+    /// against the code".</summary>
+    public static bool NeedsYou(IReadOnlyList<Ask> asks)
+    {
+        ArgumentNullException.ThrowIfNull(asks);
+        return asks.Count == 0 || asks.Any(a => !AskKinds.Contains(a.Kind) || FromYou(KindOf(a.Kind, a.Field)));
+    }
 
     /// <summary>The headline as the questions card stands (<paramref name="fields"/>, <paramref name="draft"/>): "the
     /// question below" or "the questions below" counts the questions the card shows now (review round 1: a follow-up
@@ -371,6 +386,7 @@ public static class ResultViews
         var order = new List<(FixKind, string)>();
         var parents = new Dictionary<(FixKind, string), DependsOn>();
         var topics = new Dictionary<(FixKind, string), string>();
+        var mixed = new HashSet<(FixKind, string)>();             // cards whose asks give different whys
         void Add(FixKind kind, string key, string headline, string? why, string? field, IEnumerable<string> elements, ResultRow row,
                  DependsOn? dependsOn = null, string? topic = null)
         {
@@ -380,6 +396,8 @@ public static class ResultViews
                 cards[(kind, key)] = c;
                 order.Add((kind, key));
             }
+            else if (!string.Equals(c.Why, why, StringComparison.Ordinal))
+                mixed.Add((kind, key));
             if (dependsOn is not null)
                 parents.TryAdd((kind, key), dependsOn);              // the first ask with the key that names one
             if (topic is not null)
@@ -417,7 +435,11 @@ public static class ResultViews
         return order.GroupBy(k => k.Item1).OrderBy(g => g.Key).Select(g =>
         {
             var list = g.Select(k => (k, c: cards[k]))
-                        .Select(x => new FixCard(x.k.Item2, x.k.Item1, x.c.Headline, x.c.Why, x.c.Field, x.c.Elements, x.c.Rows)
+                        // a section of the code's words to check holds many rules, each its own why (on its page): the
+                        // card's hover gives none rather than one rule's for all (review round 1)
+                        .Select(x => new FixCard(x.k.Item2, x.k.Item1, x.c.Headline,
+                                                 x.k.Item1 == FixKind.Confirm && mixed.Contains(x.k) ? null : x.c.Why,
+                                                 x.c.Field, x.c.Elements, x.c.Rows)
                         {
                             DependsOn = parents.GetValueOrDefault(x.k),
                             Topic = topics.GetValueOrDefault(x.k),

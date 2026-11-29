@@ -173,11 +173,19 @@ PERSON_CHECKS = "A person checks this (Gordium doesn't decide it): "            
 # one card per section of the code (CONFIRM_KEY), a checklist. A few leave the answer to judgment, the architect's or
 # the building official's: their quoted words say so (JUDGMENT_TERMS, the first one found in the rule's quotes); those
 # stay `decide`, one per rule, worded as a decision (DECIDE_TERM). Wording and grouping only: no status or count moves.
-JUDGMENT_TERMS = ("where practical", "practicable", "approved", "acceptable to", "as determined by",
-                  "in the opinion of", "to the satisfaction of", "building official", "code official", "reasonable",
-                  "reasonably", "adequate", "adequately", "sufficient", "sufficiently")
-# "sufficient to ignite cotton waste" is a fire test's pass line (ASTM E119 / E814), not a judgment
-NOT_JUDGMENT = ("sufficient to ignite",)
+JUDGMENT_TERMS = ("where practical", "practicable", "approved", "acceptable to", "in the opinion of",
+                  "to the satisfaction of", "building official", "code official", "reasonable", "reasonably", "adequate",
+                  "adequately", "sufficient", "sufficiently")
+# The code's stock phrases that hold one of those words but leave nothing to judgment (review round 1), each taken out
+# of the quotes before the terms are looked for:
+NOT_JUDGMENT = (
+    "sufficient to ignite",                    # a fire test's pass line (ASTM E119 / E814)
+    "approved agency",                         # BCNYS 202: an established, recognized testing or inspection agency;
+                                               # its label is there or it isn't (716.2.9, 716.3.5, 806.4)
+    "approved automatic sprinkler system",     # a sprinkler system as 903.3.1 lists them, stated on Project Information
+    "to the building official on request",     # a paper to hand over (804.3), not the official's judgment
+    "sufficient for the occupant load",        # a door's capacity, sized by Section 1005's numbers (1010.1.1)
+)
 DECIDE_TERM = "Decide what the code's “{term}” asks here"
 CONFIRM_HEADLINE = "Check the design against the code's words"
 CONFIRM_KEY = "confirm:{document}:{chapter}:{section}"

@@ -40,8 +40,9 @@ public sealed class ComplianceSummaryTests
         var model = Apartment();
         var views = model.Views!;
         var html = ComplianceSummary.Html(model, "Four-unit apartment", At, Made);
-        var top = ResultText.StateWords(model.State) + ": " + ComplianceSummary.PrintedHeadline(views);
-        Assert.Contains("<p id=\"headline\"><b>" + WebUtility.HtmlEncode(top) + "</b></p>", html, StringComparison.Ordinal);
+        var top = ComplianceSummary.PrintedHeadline(views);
+        Assert.Contains("<p id=\"state\"><b>" + WebUtility.HtmlEncode(ResultText.StateWords(model.State)) + "</b></p>\n<p id=\"headline\">" +
+                        WebUtility.HtmlEncode(top) + "</p>", html, StringComparison.Ordinal);
         Assert.Contains("<p id=\"counts\" class=\"muted\">" + WebUtility.HtmlEncode(views.Summary) + "</p>", html, StringComparison.Ordinal);
         Assert.DoesNotContain(WebUtility.HtmlEncode(model.Headline), html, StringComparison.Ordinal);
         Assert.DoesNotContain("questions below", top, StringComparison.Ordinal);       // no questions card on paper
@@ -49,6 +50,21 @@ public sealed class ComplianceSummaryTests
         int Review(string line) => Regex.Match(line, "([0-9]+) needs? review") is { Success: true } m ? int.Parse(m.Groups[1].Value) : 0;
         Assert.Equal(Review(views.Summary), views.Code.Sum(d => Review(d.Line)));
         Assert.True(Review(views.Summary) > 0);
+    }
+
+    /// <summary>The state and the pane's sentence are two lines, as in the pane, never one claim: a check whose only open
+    /// results are not checked yet is "Needs review" (the checker's state), and the pane's sentence says nothing needs
+    /// review but some aren't checked; joined, "Needs review: Nothing fails and nothing needs review, but …" contradicted
+    /// itself (review round 1).</summary>
+    [Fact]
+    public void The_state_and_the_sentence_are_two_lines_never_one_claim()
+    {
+        var model = UxAnswers.Model(UxAnswers.Answer("needs_review", UxAnswers.Item("n1", "not_checked"), UxAnswers.Item("c1", "complies")));
+        var html = ComplianceSummary.Html(model, "House", At, Made);
+        var sentence = ComplianceSummary.PrintedHeadline(model.Views!);
+        Assert.StartsWith("Nothing fails and nothing needs review, but 1 result is not checked yet", sentence, StringComparison.Ordinal);
+        Assert.Contains("<p id=\"state\"><b>Needs review</b></p>\n<p id=\"headline\">" + WebUtility.HtmlEncode(sentence) + "</p>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Needs review: Nothing fails", html, StringComparison.Ordinal);
     }
 
     /// <summary>The four-unit apartment's real answer (answers/four_unit_apartment_check_answer.json): By code's tree

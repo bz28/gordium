@@ -204,6 +204,15 @@ WHERE_716 = {"document": "2025 Building Code of New York State (BCNYS)", "file":
     ("unapproved materials", None),                                            # whole words only
     ("where practical, the exits shall be approved", "where practical"),       # the table's order, not the text's
     ("the occupant load shall be assigned by the building official", "building official"),
+    # the code's stock phrases that leave nothing to judgment (review round 1)
+    ("Fire door assemblies shall be labeled by an approved agency.", None),
+    ("equipped throughout with an approved automatic sprinkler system", None),
+    ("Test reports shall be furnished to the building official on request.", None),
+    ("the required capacity of each door opening shall be sufficient for the occupant load thereof", None),
+    ("the occupant load factor as determined by Equation 4-1", None),
+    # a stock phrase beside a real judgment still leaves the judgment
+    ("labeled by an approved agency; frames shall be approved for the intended application", "approved"),
+    ("subject to acceptance of the building official", "building official"),
 ])
 def test_a_judgment_is_the_first_term_of_the_table_the_rules_quoted_words_say(quote, term):
     assert ui_data.judgment_term(_flag_row(quote)) == term
