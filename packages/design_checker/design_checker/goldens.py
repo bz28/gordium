@@ -43,6 +43,7 @@ and the file, both compared, are the entry exactly (a case whose entry differs k
 its golden), and a PR that adds a rule changes the one file, not every case's answer."""
 
 import argparse
+import copy
 import hashlib
 import importlib.util
 import json
@@ -317,6 +318,16 @@ def stored_listings(folder: Path = FOLDER) -> dict[str, str]:
             for p in sorted(top.rglob("*.json"))} if top.is_dir() else {}
 
 
+def read_listings(folder: Path = FOLDER) -> dict[str, dict]:
+    """{listing name: its listing} of the committed law contents listings, each file one JSON document (not JSON
+    lines: rulebook.read_jsonl is for those)."""
+    return {name: _one_document(text) for name, text in stored_listings(folder).items()}
+
+
+def _one_document(text: str) -> dict:
+    return json.loads(text)
+
+
 def stored(folder: Path = FOLDER, expand: bool = True) -> tuple[dict, dict]:
     """(the manifest's cases, {case name: its stored answer}) of the committed goldens: each answer whole, every law
     contents pointer replaced by its listing (`expanded`: what the checker answered, for a test reading the answers),
@@ -325,7 +336,7 @@ def stored(folder: Path = FOLDER, expand: bool = True) -> tuple[dict, dict]:
     rows = _jsonl_rows(lzma.decompress((folder / OUTPUTS).read_bytes()))     # (rulebook.read_jsonl's reader)
     answers = {row["case"]: row["answer"] for row in rows}
     if expand:
-        files = {n: json.loads(t) for n, t in stored_listings(folder).items()}
+        files = read_listings(folder)
         answers = {n: expanded(a, files) for n, a in answers.items()}
     return manifest, answers
 
@@ -339,7 +350,7 @@ def expanded(value, listings: dict):
         return value
     out = {k: expanded(v, listings) for k, v in value.items()}
     if _is_view(value):
-        out["contents"] = [json.loads(json.dumps(listings[e[SAME_AS]])) if isinstance(e, dict) and SAME_AS in e
+        out["contents"] = [copy.deepcopy(listings[e[SAME_AS]]) if isinstance(e, dict) and SAME_AS in e
                            else e for e in value["contents"]]
     return out
 
