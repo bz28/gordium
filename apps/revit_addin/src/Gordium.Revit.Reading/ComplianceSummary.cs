@@ -185,7 +185,7 @@ public static class ComplianceSummary
     {
         ArgumentNullException.ThrowIfNull(views);
         var said = ResultViews.Headline(views.HeadlineRows, onQuestions: 0, fromYou: views.FromYou);
-        return views.Sets is { IsAll: false } ? ResultViews.WithSets(said, views.Sets) : said;
+        return views.Sets is { IsAll: false } ? ResultViews.WithSets(said, views.Sets, views.Fix.Any(g => g.Kind == FixKind.Answer)) : said;
     }
 
     /// <summary>The stamp of a summary of part of the check: "Partial check: Schematic design".</summary>

@@ -353,7 +353,7 @@ public static class ResultViews
             Source = result,
             WholeFix = wholeFix,
         };
-        return model with { Headline = WithSets(model.Headline, sets) };
+        return model with { Headline = WithSets(model.Headline, sets, fix.Any(g => g.Kind == FixKind.Answer)) };
     }
 
     /// <summary>The same answer's views for another check-set choice (the picker's chips and toggles), or the model as
@@ -375,7 +375,7 @@ public static class ResultViews
 
     /// <summary>The headline with the phase it is said of first ("Schematic design: …") and what is off after (safety
     /// rule 2: always counted), unchanged when every set is on.</summary>
-    public static string WithSets(string headline, CheckSetsShown? sets)
+    public static string WithSets(string headline, CheckSetsShown? sets, bool questions = false)
     {
         if (sets is null || sets.IsAll)
             return headline;
@@ -383,7 +383,7 @@ public static class ResultViews
         if (headline.StartsWith(AllComply, StringComparison.Ordinal))
             headline = ShownSettled;
         else if (headline == NoResults)
-            headline = NoneShown;
+            headline = questions ? OnlyQuestions : NoneShown;
         var said = $"{sets.Choice.Title(sets.Catalog)}: {headline}";
         return sets.OffWords is { } offWords ? $"{said} {offWords}" : said;
     }
@@ -403,7 +403,7 @@ public static class ResultViews
         ArgumentNullException.ThrowIfNull(model);
         return WithSets(Headline(model.HeadlineRows, model.OnQuestions,
                                  model.Fix.Where(g => g.Kind == FixKind.Answer).Sum(g => ProjectQuestions.Of(g, fields, draft).Count), model.FromYou),
-                        model.Sets);
+                        model.Sets, model.Fix.Any(g => g.Kind == FixKind.Answer));
     }
 
     // ---- the scope note (change 24) ---------------------------------------------------------------------------
@@ -532,6 +532,9 @@ public static class ResultViews
     /// <summary>The headline's words, with check sets turned off, when nothing is listed: the sets are off, not the
     /// results missing.</summary>
     public const string NoneShown = "Nothing is listed: no check set holding a result is turned on. Choose a phase or turn on a set.";
+
+    /// <summary>The same, when the questions about the project are still listed (they are always asked).</summary>
+    public const string OnlyQuestions = "Only the questions about the project are listed: no check set holding a result is turned on. Choose a phase or turn on a set.";
 
     /// <summary>The headline's words when every result complies: said only with every check set on.</summary>
     public const string AllComply = "Every result Gordium checked complies.";

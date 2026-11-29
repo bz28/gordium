@@ -108,6 +108,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private ResultsViewKind _view = ResultsViewKind.WhatToFix;
     private static readonly ViewChoices Views = new(ViewChoices.DefaultFile);      // per project, across sessions
     private readonly HashSet<string> _openView = new(StringComparer.Ordinal);
+    private bool _openFiltered;                               // a new check whose first opened groups follow the check sets
     // the check sets chosen, per project (by the document's identity): what Project Information said at the last check,
     // or what was chosen here since
     private readonly Dictionary<string, CheckSetChoice> _chosen = new(StringComparer.Ordinal);
@@ -450,6 +451,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         NewCheck(content);
         content = WithSets(content);
+        if (_openFiltered && content.Model?.Views is { Sets: not null } filtered)
+        {
+            // a new check: what opens at first is what the check sets list (the first group of work, what fails)
+            _openView.Clear();
+            _openView.UnionWith(ResultViewList.OpenAtFirst(filtered));
+        }
+        _openFiltered = false;
         _content = content;
         _failed = false;
         _again.Visibility = W.Visibility.Visible;
@@ -516,6 +524,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _openView.Clear();
         if (content.Model?.Views is { } views)
             _openView.UnionWith(ResultViewList.OpenAtFirst(views));
+        _openFiltered = true;                                    // Show opens them again from the check sets' views
         _view = content.Key is { } k ? Views.Of(k) : ResultsViewKind.WhatToFix;
         _allCards = false;
         _groups = null;
@@ -1854,7 +1863,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (_content?.Model?.Views is not { } views)
             return;
         _chosen[_content.Key ?? _content.Project] = choice;
-        _content = _content with { Model = _content.Model with { Views = ResultViews.Filtered(views, choice) } };
+        // the choice is the content's own from here (a stale redraw or a restore shows it again, never the one read
+        // with the check)
+        _content = _content with { Sets = choice, Model = _content.Model with { Views = ResultViews.Filtered(views, choice) } };
         if (_headline is not null && _content.Model.Stale is null)
             _headline.Text = ResultViews.HeadlineOf(_content.Model.Views!, _content.Questions, _answers);
         var model = _content.Model;
