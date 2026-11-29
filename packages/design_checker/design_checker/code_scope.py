@@ -403,6 +403,8 @@ def building_measures(building: dict | None, interior=None) -> dict:
     hangars", and special_egress_spaces wherever one states its mall buildings (ROOM_SHOWS), whatever the block says."""
     facts, _ = _given(building)
     out = {m: worked(facts[fact]) for m, (fact, worked) in DERIVED.items() if fact in facts}
+    if out.get("work_area_method") is False and not method_rules_out_work_area(facts):
+        del out["work_area_method"]          # a stated method that may not stand: the work area method not ruled out
     if out.get("sprinklered_903_3_1_2"):
         counted = nfpa_13r_counts(facts)
         if counted is None:
@@ -566,6 +568,27 @@ DERIVED = {
     "change_of_occupancy": ("change_of_occupancy", lambda v: v),
     "shared_exits_or_corridors": ("shared_exits_or_corridors", lambda v: v),
 }
+
+
+# EBCNYS 1302.1 (p.86 lines 18-23): the performance method (Chapter 13) applies to Groups A, B, E, F, I-2, M, R and S,
+# and to Group U only in a change of occupancy; never to a building with Group H, I-1, I-3 or I-4
+PERFORMANCE_GROUPS = ("A-", "B", "E", "F-", "I-2", "M", "R-", "S-")
+
+
+def method_rules_out_work_area(facts: dict) -> bool:
+    """Whether the stated compliance method takes the work area method away (work_area_method no, so Chapters 7 and
+    8's flags don't show): prescriptive, always (the applicant's selection, 301.3); performance, only where Chapter 13
+    can apply, every stated group one 1302.1 lets it (Group U only with a change of occupancy stated). Groups not stated
+    or one it doesn't (H, I-1, I-3, I-4): the stated method may not stand, so not ruled out (review of part c2's
+    gating, a skeptic)."""
+    method = facts.get("existing_building_method")
+    if method == "prescriptive":
+        return True
+    if method != "performance":
+        return False
+    groups = facts.get("occupancy_groups") or []
+    return bool(groups) and all(g.startswith(PERFORMANCE_GROUPS) or g == "U" and facts.get("change_of_occupancy") is True
+                                for g in groups)
 
 
 def field_of(measure: str, values: dict | None = None) -> str | None:

@@ -245,7 +245,9 @@ def test_the_stated_level_is_checked_against_the_work_area_drawn():
     why = existing_work.level_contradiction({"alteration_level": "level_3"}, interior)
     assert why and "33 percent" in why and "measured on the floors drawn" in why and "not every floor is drawn" in why
     assert existing_work.level_contradiction({"alteration_level": "level_2"}, interior) is None
-    assert existing_work.level_contradiction({"alteration_level": "level_1"}, interior) is None
+    # any room marked in the work area with Level 1 stated: Level 1 has no reconfigured space (602, 202 WORK AREA;
+    # review of part c2's gating, a skeptic: over half the floor marked once left Level 1 read, hiding Chapter 8)
+    assert "Level 1 alteration has none of" in existing_work.level_contradiction({"alteration_level": "level_1"}, interior)
     assert existing_work.level_checked({"alteration_level": "level_3", "x": 1}, interior) == {"x": 1}
     over = {**interior, "rooms": [{**r, "in_work_area": True} for r in interior["rooms"]]}
     assert "over 50 percent" in existing_work.level_contradiction({"alteration_level": "level_2"}, over)
@@ -255,3 +257,17 @@ def test_the_stated_level_is_checked_against_the_work_area_drawn():
     own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
     [item] = existing_work.level_items({}, {"alteration_level": "level_3"}, interior, own)
     assert item["status"] == present.REVIEW and item["causes"][0]["field"] == "building.alteration_level"
+
+
+def test_a_stated_method_rules_chapters_7_and_8_out_only_where_it_can_stand():
+    """1302.1: the performance method applies to Groups A, B, E, F, I-2, M, R and S (Group U only in a change of
+    occupancy), never with Group H, I-1, I-3 or I-4. A stated performance method takes the work area method away
+    (Chapters 7 and 8's flags not shown) only where every stated group lets it; groups not stated, or one it doesn't:
+    not ruled out (review of part c2's gating, a skeptic). Prescriptive always rules it out; work area never."""
+    m = lambda **f: code_scope.building_measures(f).get("work_area_method")   # noqa: E731
+    assert m(existing_building_method="prescriptive") is False
+    assert m(existing_building_method="work_area") is True
+    assert m(existing_building_method="performance", occupancy_groups=["R-2", "B"]) is False
+    for groups in ([], ["R-2", "I-1"], ["H-3"], ["I-4"], ["U"]):
+        assert m(existing_building_method="performance", **({"occupancy_groups": groups} if groups else {})) is None
+    assert m(existing_building_method="performance", occupancy_groups=["U"], change_of_occupancy=True) is False

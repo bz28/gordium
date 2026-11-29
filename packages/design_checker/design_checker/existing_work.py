@@ -248,6 +248,8 @@ LEVEL_WHY = ("Stated {level}, but the rooms marked in the work area (Gordium: Wo
 LEVEL_WORDS = {"level_1": "Level 1", "level_2": "Level 2", "level_3": "Level 3"}
 OVER = "over 50 percent, which 604.1 classifies as Level 3"
 NOT_OVER = "50 percent or less, where 604.1's Level 3 needs more than 50 percent of the building area"
+LEVEL_1_MARKED = ("a work area (202: all reconfigured spaces), which a Level 1 alteration has none of (602: removing and "
+                  "replacing or covering, for the same purpose); over 50 percent it is Level 3 (604.1)")
 
 
 def runs(law: dict, building, values, scope: dict | None) -> bool:
@@ -287,26 +289,28 @@ def work_area_share(interior) -> dict | None:
     marked = sum(area(r) for r in rooms if r.get(WORK_AREA) is True)
     drawn = sorted({r.get("level") for r in rooms if isinstance(r.get("level"), str)})
     levels = [lv.get("id") for lv in interior.get("all_levels") or interior.get("levels") or [] if isinstance(lv, dict)]
-    return {"share": marked / total, "floors": drawn, "all_floors": bool(levels) and set(levels) <= set(drawn)}
+    return {"share": marked / total, "floors": drawn, "all_floors": set(levels) <= set(drawn) if levels else None}
 
 
 def level_contradiction(building, interior, values=None) -> str | None:
     """Why the stated alteration level can't be read, or None: the work area's measured share (work_area_share) over
     50 percent with Level 2 stated, or 50 percent or less with Level 3 stated (604.1: Level 3 where the work area
-    exceeds 50 percent of the building area). Gordium's reading: the building area as every story's floor area added
-    together (a reading to confirm; it only ever takes a stated level away, never adds a pass). Level 1 isn't
-    measured: it is no reconfiguration (602), which the rooms marked can't show."""
+    exceeds 50 percent of the building area), and any room marked in the work area with Level 1 stated (202 WORK AREA:
+    all reconfigured spaces, which Level 1, 602, has none of: review of part c2's gating, a skeptic). Gordium's
+    reading: the building area as every story's floor area added together (a reading to confirm; it only ever takes a
+    stated level away, never adds a pass)."""
     said = {k: v for d in (values, building) if isinstance(d, dict) for k, v in d.items() if k == LEVEL_FACT}
     level = code_scope._given(said)[0].get(LEVEL_FACT)          # the building block's over the check's values
     got = work_area_share(interior)
-    if level not in ("level_2", "level_3") or got is None:
+    if level not in code_scope.LEVELS or got is None:
         return None
     over = got["share"] > 0.5
-    if (level == "level_2") == (not over):
+    if level == "level_2" and not over or level == "level_3" and over:
         return None
     pct = f"{got['share'] * 100:.0f} percent"
-    floors = ", ".join(got["floors"]) + ("" if got["all_floors"] else "; not every floor is drawn")
-    return LEVEL_WHY.format(level=LEVEL_WORDS[level], share=pct, floors=floors, words=OVER if over else NOT_OVER)
+    floors = ", ".join(got["floors"]) + ("; not every floor is drawn" if got["all_floors"] is False else "")
+    words = LEVEL_1_MARKED if level == "level_1" else OVER if over else NOT_OVER
+    return LEVEL_WHY.format(level=LEVEL_WORDS[level], share=pct, floors=floors, words=words)
 
 
 def level_checked(building, interior, values=None):
