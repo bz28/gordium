@@ -300,6 +300,55 @@ STOPS = {
                               "(a door's hardware mark)",
     "door_electric_lock_not_asked": "the door {name} is latched by something other than panic hardware: whether it "
                                     "is electrically locked isn't asked",
+    # the building facts' marks, PR D: fire ratings as the architect types them into Revit's Fire Rating parameter
+    "door_fire_rating_not_given": "the door {name}'s type gives no Fire Rating (in Revit, the door type's Fire Rating "
+                                  "parameter)",
+    "door_fire_rating_not_read": "the door {name}'s type gives its Fire Rating as {got}, not a duration Gordium reads "
+                                 "(such as 20 min, 60 min, 1 hr, 1-1/2 hr)",
+    "enclosure_rating_not_given": "the walls bounding {name} aren't given with their Fire Ratings",
+    "enclosure_rating_gap": "a piece of the boundary of {name} isn't a wall of this model with a Fire Rating Gordium "
+                            "reads (a room separation line, a curtain wall, a wall in a linked model, a wall stopping "
+                            "below the floor above, or a wall type whose Fire Rating is blank or isn't a duration): "
+                            "{got}",
+    "enclosure_not_an_exit": "{name} isn't an exit stair enclosure or exit passageway: its walls' rating isn't asked",
+    "door_side_exit_unknown": "whether a side of the door {name}, {room}, is an exit enclosure isn't worked out",
+    "door_side_rating_unknown": "the rating of the {what} on a side of the door {name}, {room}, isn't known: {reason}",
+    "door_side_other_story": "a side of the door {name}, {room}, is read on another story than the door: whether the "
+                             "door is in its enclosure's wall there isn't known",
+    "exit_passageway_marked_corridor": "{name} is marked a corridor and is entered as an exit (through a door marked an "
+                                       "exit enclosure or exit passageway): whether it is a corridor or an exit's "
+                                       "enclosure (whose walls 1023.2 and 1024.3 rate) isn't settled, so a person checks "
+                                       "it as each",
+    "door_required_rating_unread": "the rating Table 716.1(2) asks of the door {name} isn't read yet (the wall it is "
+                                   "in may be an exit enclosure's, a corridor's, a shaft's, a fire barrier's or a fire "
+                                   "wall's, up to 3 hours): its own rating never passes it yet",
+    "enclosure_walls_unchecked": "whether the walls Revit gives for {name} are every wall around it, on every story "
+                                 "its stair or passageway passes, isn't checked yet (a later step, checked in Revit on "
+                                 "real models): its walls' ratings never pass it",
+    "enclosure_rating_short": "fewer Fire Ratings are given for the walls of {name} than its outline has sides: a piece "
+                              "of its boundary isn't given at all",
+    "stairs_not_placed": "where the flights of stairs stand isn't worked out, so whether {name} holds one isn't known",
+    "enclosure_unmarked_stair": "{name} holds a flight of stairs, but no door marked an exit enclosure or exit passageway "
+                                "enters it on this story (the stair's discharge story, or a story it passes): its "
+                                "walls' Fire Ratings aren't read there",
+    "stair_in_corridor": "{name} is marked a corridor, but a flight of stairs stands in it (a stair hall, or a stair "
+                         "open to it): whether it is a stair's enclosure (whose walls 1023.2 rates) isn't settled, so a "
+                         "person checks it as one",
+    "door_horizontal_exit": "the door {name} is marked a horizontal exit: its wall is a fire barrier (1026.2), not a "
+                            "corridor's",
+    "door_between_corridors": "both sides of the door {name} are corridors (a door across a corridor, or a horizontal "
+                              "exit): it isn't in a corridor's wall, so which rating it needs isn't known",
+    "door_between_exits": "both sides of the door {name} are exits (a stair and an exit passageway, say): 1023.3.1 may "
+                          "make them one enclosure with no separation between, so whether the door is in an "
+                          "enclosure's wall isn't known",
+    "door_side_may_be_shaft": "a side of the door {name}, {room}, may be a shaft or a stairway's enclosure (it holds a "
+                              "flight of stairs not marked an exit, or is stated not occupied, or where the stairs stand "
+                              "isn't worked out): whether the door is in such a wall isn't known",
+    "door_wall_rating_not_given": "the wall the door {name} is in gives no Fire Rating Gordium reads (in Revit, its wall "
+                                  "type's Fire Rating parameter: blank, a curtain wall, or a door not hosted in a wall of "
+                                  "this model)",
+    "door_wall_rating_not_read": "the wall the door {name} is in gives its Fire Rating as {got}, not a duration Gordium "
+                                 "reads (such as 1 hr, 2 hr, 120 min)",
 }
 
 

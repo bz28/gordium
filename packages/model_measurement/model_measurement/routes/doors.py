@@ -36,6 +36,7 @@ Each part says:
 Lengths in inches, as interior/ reads them. Plain code, no AI.
 """
 
+from model_measurement import fire_rating
 from model_measurement.interior.doors import DRAWN, clear_height, clear_width, stated_clear
 from model_measurement.interior.read import name_of, tidy
 from model_measurement.interior.stops import Stop as InteriorStop
@@ -89,8 +90,135 @@ def door_parts(description, floor, toward=None) -> list | None:
         _operation(part, item)
         _swing(part, item, (toward or {}).get(did) if isinstance(did, str) else None)
         _hardware(part, item)
+        _fire_rating(part, item)
+        _wall_rating(part, item)
         out.append(part)
     return out
+
+
+def _fire_rating(part, item) -> None:
+    """`moe_door_fire_rating_hours` (the building facts' marks, PR D): the door type's Fire Rating as the architect
+    typed it (the description's `fire_rating`), read as a duration (model_measurement.fire_rating). Not given, or not a
+    duration Gordium reads: not measured, so a rule asking it needs review, never a pass or a fail."""
+    got = item.get("fire_rating")
+    if got is None:
+        part["not_measured"]["moe_door_fire_rating_hours"] = Stop("door_fire_rating_not_given", name=part["name"]).reason
+        part["not_measured"]["moe_door_fire_rating_minutes"] = part["not_measured"]["moe_door_fire_rating_hours"]
+    elif (n := fire_rating.minutes(got)) is not None:
+        part["measures"]["moe_door_fire_rating_hours"] = n / 60          # hours, as Table 716.1(2) states them
+        part["measures"]["moe_door_fire_rating_minutes"] = n              # minutes, as 716.2.2.1 states its 20
+        part["more"]["fire_rating"] = got
+    else:
+        part["not_measured"]["moe_door_fire_rating_hours"] = Stop("door_fire_rating_not_read", name=part["name"],
+                                                                    got=_quoted(got)).reason
+        part["not_measured"]["moe_door_fire_rating_minutes"] = part["not_measured"]["moe_door_fire_rating_hours"]
+
+
+def _wall_rating(part, item) -> None:
+    """`moe_door_wall_rating_hours`: the Fire Rating of the wall the door is in, as the architect typed its wall type's
+    (the description's `wall_fire_rating`), read as a duration: Table 716.1(2) reads a door's required rating from the
+    wall it is in, never the weakest wall of its room (review round 1 of PR D). Not given or not read: not measured."""
+    got = item.get("wall_fire_rating")
+    if got is None:
+        part["not_measured"]["moe_door_wall_rating_hours"] = Stop("door_wall_rating_not_given", name=part["name"]).reason
+    elif (n := fire_rating.minutes(got)) is not None:
+        part["measures"]["moe_door_wall_rating_hours"] = n / 60
+        part["more"]["wall_fire_rating"] = got
+    else:
+        part["not_measured"]["moe_door_wall_rating_hours"] = Stop("door_wall_rating_not_read", name=part["name"],
+                                                                    got=_quoted(got)).reason
+
+
+def _quoted(v) -> str:
+    return f"\u201c{v}\u201d" if isinstance(v, str) else repr(v)
+
+
+def enclosure_sides(doors: list, spaces: list, corridors: list, exit_rooms=frozenset(), stair_rooms=None,
+                    not_occupied=frozenset()) -> None:
+    """Each door part's sides as Table 716.1(2) reads them (the building facts' marks, PR D), once the spaces and
+    corridors are measured: `moe_door_in_exit_enclosure` (a side is itself an exit: a space with `space_is_exit`, or a
+    room a door marked an exit enclosure or exit passageway enters, `exit_rooms`, a corridor-marked passageway too), and
+    `moe_door_corridor_rating_hours` (the larger of its corridor sides' stated `corridor_fire_rating_hours`). A side
+    whose exit status isn't known, or that is read on another story than the door (a room drawn taller than its story),
+    leaves the measure not measured, never a guess; outside is no enclosure. The wall the door is in has its own
+    measure (`moe_door_wall_rating_hours`, _wall_rating), never an enclosure's weakest wall (review round 1 of PR D).
+    `stair_rooms`: the rooms a flight stands in (stair_rooms.rooms_holding_stairs; None: not worked out), and
+    `not_occupied` the rooms stated not occupied: a side that isn't an exit but is one of those may be a shaft or a
+    stairway's enclosure (Table 716.1(2)'s rows for shafts), so it never makes the door "not in an enclosure" (review
+    round 2 of PR D)."""
+    space_by = {p["id"]: p for p in spaces or []}
+    corridor_by = {}
+    for c in corridors or []:
+        corridor_by.setdefault(c["id"], c)              # a corridor's first part holds its stated facts
+    for part in doors or []:
+        sides = (part.get("more") or {}).get("sides")
+        m, why, name = part["measures"], part["not_measured"], part["name"]
+        # the rating Table 716.1(2) asks of this door: never measured yet (which wall the door is in, and what that
+        # wall is, are read from the model's rooms, which no pass rests on; the coordinator's redesign of PR D)
+        part["not_measured"]["moe_door_required_rating_hours"] = Stop("door_required_rating_unread", name=name).reason
+        if not sides:
+            reason = Stop("door_sides_not_read", name=name).reason
+            for k in ("moe_door_in_exit_enclosure", "moe_door_corridor_rating_hours"):
+                why[k] = reason
+            continue
+        exits, open_exit = [], None
+        corridor_ratings, open_corridor = [], None
+        inside = [s for s in sides if s != OUTSIDE]
+        if (part.get("more") or {}).get("exit_kind") == "horizontal_exit":
+            # a horizontal exit's separation is a 2-hour fire barrier (1026.2), never a corridor's wall
+            open_corridor = Stop("door_horizontal_exit", name=name).reason
+        if open_corridor is None and len(inside) > 1 and all(s in corridor_by and s not in exit_rooms for s in inside):
+            # across a corridor or between two (a cross-corridor door, a horizontal exit): not in a corridor's wall, so
+            # never the corridor row's 20 minutes on its say, nor a fail (review round 4 of PR D)
+            open_corridor = Stop("door_between_corridors", name=name).reason
+        for side in sides:
+            if side == OUTSIDE:
+                continue
+            if side in corridor_by:
+                c = corridor_by[side]
+                if side in exit_rooms:                    # an exit passageway marked corridor: an exit all the same
+                    exits.append(side)
+                elif stair_rooms is None or side in stair_rooms:
+                    # a corridor a flight stands in (a stair hall), or may: it may be a stair's enclosure, so the door
+                    # is never read as in no enclosure's wall (the second skeptics' check of PR D)
+                    open_exit = open_exit or Stop("door_side_may_be_shaft", name=name, room=c["name"]).reason
+                if c.get("within") != part.get("within"):
+                    open_corridor = open_corridor or Stop("door_side_other_story", name=name, room=c["name"]).reason
+                elif "corridor_fire_rating_hours" in c["measures"]:
+                    corridor_ratings.append(c["measures"]["corridor_fire_rating_hours"])
+                else:
+                    open_corridor = open_corridor or Stop("door_side_rating_unknown", name=name, room=c["name"],
+                                                          what="corridor walls",
+                                                          reason=c["not_measured"].get("corridor_fire_rating_hours",
+                                                                                       "not stated")).reason
+                continue
+            p = space_by.get(side)
+            if p is not None and p.get("within") != part.get("within"):
+                open_exit = open_exit or Stop("door_side_other_story", name=name, room=p["name"]).reason
+            elif side in exit_rooms or (p is not None and p["measures"].get("space_is_exit") is True):
+                exits.append(side)
+            elif p is None or "space_is_exit" not in p["measures"]:
+                open_exit = open_exit or Stop("door_side_exit_unknown", name=name,
+                                              room=p["name"] if p else side).reason
+            elif stair_rooms is None or side in stair_rooms or side in not_occupied:
+                open_exit = open_exit or Stop("door_side_may_be_shaft", name=name, room=p["name"]).reason
+                # a shaft's wall asks its own rating (Table 716.1(2)'s shaft rows), never the corridor row's
+                open_corridor = open_corridor or open_exit
+        # a side known an exit settles it yes; else any side unknown leaves it not measured. Both sides exits (a stair
+        # into an exit passageway): 1023.3.1 may make them one enclosure with no separation between, so whether the
+        # door is in an enclosure's wall isn't known (review round 4 of PR D)
+        if len(set(exits)) > 1:
+            why["moe_door_in_exit_enclosure"] = Stop("door_between_exits", name=name).reason
+        elif exits:
+            m["moe_door_in_exit_enclosure"] = True
+        elif open_exit is None:
+            m["moe_door_in_exit_enclosure"] = False
+        else:
+            why["moe_door_in_exit_enclosure"] = open_exit
+        if corridor_ratings and open_corridor is None:
+            m["moe_door_corridor_rating_hours"] = max(corridor_ratings)
+        elif open_corridor:
+            why["moe_door_corridor_rating_hours"] = open_corridor
 
 
 def _sizes(part, item, reader) -> None:
