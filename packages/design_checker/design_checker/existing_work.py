@@ -78,8 +78,13 @@ ASK_WORDS = ("New building, or work on an existing building? {said}: stated a ne
              "passes stand")
 ASK_SAID = {False: "Not stated (Gordium: Project work)",
             True: "Gordium: Project work can't be read (see the question line)"}
-BY_HAND_WORDS = ("Check this against the Existing Building Code by hand: it governs work on an existing building, and "
-                 "Gordium doesn't check its limits yet")
+# stated work on an existing building: nothing is missing from the model; the Existing Building Code governs, which
+# the architect checks the design against (a person's check under "confirm against the code", one card for every
+# turned row, never "needs something from you": the coordinator, 2026-11-29)
+CONFIRM_WORDS = ("Check this against the Existing Building Code, which governs work on an existing building (301.3): "
+                 "Gordium checks the Building Code's limits, not that code's yet")
+CONFIRM_HEADLINE = "Check against the Existing Building Code"
+CONFIRM_TOPIC = "Existing Building Code of New York State (19 NYCRR Part 1227)"
 # a pass's line ends in the Building Code's verdict (each_part._line): turned, that word goes (the lead says the limit
 # is met), never "needs review ... complies" (review round 1, skeptic 1)
 COMPLIES_END = re.compile(r": complies(?= \(|$)")
@@ -124,12 +129,14 @@ def facts(given: dict) -> tuple[bool | None, str | None]:
 def cause(existing: bool | None, elements=(), unread: bool = False) -> dict:
     """The one cause of a row the guard turns (panel_data's shape, which ui_data makes the row's ask): not stated,
     the Setup question, a fact the architect states (a question on Project Information, never a person's check);
-    stated work on an existing building, a person's check by hand against the Existing Building Code."""
+    stated work on an existing building, a person's check of the design against the Existing Building Code, which
+    governs (confirm: nothing is missing from the model, so never "needs something from you")."""
     if existing is None:
         return {"kind": "mark", "key": f"fact:{EXISTING}", "words": ASK_WORDS.format(said=ASK_SAID[unread]),
                 "elements": [],
                 "measure": EXISTING, "field": f"building.{EXISTING}"}
-    return {"kind": "measure_by_hand", "key": f"by_hand:{EXISTING}", "words": BY_HAND_WORDS, "elements": list(elements)}
+    return {"kind": "confirm", "key": f"confirm:{EXISTING}", "words": CONFIRM_WORDS, "elements": list(elements),
+            "headline": CONFIRM_HEADLINE, "topic": CONFIRM_TOPIC}
 
 
 def _turned(words, why: str) -> str:

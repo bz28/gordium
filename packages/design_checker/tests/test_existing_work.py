@@ -141,12 +141,17 @@ def test_a_guarded_row_names_its_cause_for_the_pane():
         [a] = _asks(i)
         assert a["kind"] == ui_data.MARK and a["field"] == "building.existing_building_work", i["id"]
         assert a["key"] == "field:building.existing_building_work"
+    # stated work on an existing building: nothing is missing from the model, the Existing Building Code governs; a
+    # person's check against it, one card under "confirm against the code", never one that needs something from the
+    # architect (measure, mark: the coordinator, 2026-11-29), and #299's person_check leaves it as it is
     out, _, _ = _run({"existing_building_work": True})
     for i in [i for i in out if i["status"] == present.REVIEW and i.get("rule") != FLAG]:
         [c] = i["causes"]
-        assert c["kind"] == panel_data.BY_HAND, i["id"]
+        assert c["kind"] == panel_data.CONFIRM and c["key"] == "confirm:existing_building_work", i["id"]
         [a] = _asks(i)
-        assert a["kind"] == ui_data.MEASURE and not a.get("field"), i["id"]
+        assert a["kind"] == ui_data.CONFIRM and not a.get("field") and a["topic"] == existing_work.CONFIRM_TOPIC, i["id"]
+        assert a["why"].startswith("Check this against the Existing Building Code") and "301.3" in a["why"]
+        assert ui_data.person_check(a, i, None) == a
     out, rows, _ = _run({"existing_building_work": False})
     assert rows[0]["outcome"] == "pass"
     assert not [i for i in out if i.get("causes")]

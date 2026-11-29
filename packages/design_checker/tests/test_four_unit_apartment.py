@@ -1105,4 +1105,6 @@ def test_a_guarded_row_asks_the_setup_question_through_a_real_check(routes):
         assert not i["reason"].endswith("complies") and not (i.get("how_far") or "").endswith("to spare"), i["id"]
     old = _work(routes, existing_building_work=True)
     for i in [i for i in old["items"] if i.get("rule") in PASSES]:
-        assert [c["kind"] for c in i["causes"]] == [panel_data.BY_HAND], i["id"]
+        assert [c["kind"] for c in i["causes"]] == [panel_data.CONFIRM], i["id"]
+        [a] = ui_data.asks_of(i, {"rule_kinds": {}})
+        assert a["kind"] == ui_data.CONFIRM, i["id"]          # "confirm against the code", never "from you"

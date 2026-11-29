@@ -243,6 +243,9 @@ def _from_cause(c: dict, rule_kind: str | None) -> dict:
     for k in ("rooms", "questions", "measure"):
         if k in c:
             base[k] = c[k]
+    if c.get("kind") == CONFIRM:     # the design checked against another code's words (panel_data's confirm): one card
+        return {**base, "kind": CONFIRM, "headline": str(c.get("headline") or CONFIRM_HEADLINE),
+                **({"topic": c["topic"]} if isinstance(c.get("topic"), str) and c["topic"].strip() else {})}
     measure = c.get("measure")
     kind = c.get("kind")
     if kind == "mark":
