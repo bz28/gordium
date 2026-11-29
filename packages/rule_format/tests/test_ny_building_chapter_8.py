@@ -48,6 +48,11 @@ CHART = {
     "r3": (("R-3",), "CCC", "CCC", {}),
     "s": (("S-1", "S-2"), "CCC", "BBC", {}),
 }
+# each row's line on p.264 and the label it starts with, as printed (the page image; the A-3 row's raised f is
+# sources.yaml's misread put right)
+ROW_LINES = {"a1_a2": (13, "A-1 & A-2"), "a3_a4_a5": (14, "A-3[fnf], A-4, A-5"), "b_e_m_r1": (15, "B, E, M, R-1"),
+             "r4": (16, "R-4"), "f": (17, "F"), "h": (18, "H"), "i1": (19, "I-1"), "i2": (20, "I-2"), "i3": (21, "I-3"),
+             "i4": (22, "I-4"), "r2": (23, "R-2"), "r3": (24, "R-3"), "s": (25, "S")}
 # Table 803.13's notes, by the lines the page prints them on (p.264)
 NOTE_LINES = {"d": 36, "e": 37, "f": 38, "g": 39, "h": 40, "i": 41, "j": 42, "m": 45}
 # "not higher than" the class (803.13): a better class always does
@@ -259,10 +264,15 @@ def test_table_803_13s_flags_state_the_pages_classes_and_quote_their_rows_and_no
         for col, classes in (("sprinklered", spr), ("nonsprinklered", non)):
             r = rules[f"general.bc_table_803_13__{row}_{col}"]
             assert _row_note_classes(_shown(r)) == classes, r["id"]
+            # review round 1: the classes first, the sprinkler condition after them
+            assert re.match(r"Table 803\.13, [^:]+, (non)?sprinklered columns: interior wall and ceiling finish of Class",
+                            _shown(r)), r["id"]
             lines = {(s["page"], n) for s in r["sources"] for n in range(s["lines"][0], s["lines"][1] + 1)}
-            line = next(s for s in r["sources"] if s["lines"][0] == s["lines"][1] and s["lines"][0] <= 26)
-            assert line["quote"].split()[0].rstrip(",") in {"A-1", "A-3[fnf]", "B", "R-4", "F", "H", "I-1", "I-2",
-                                                             "I-3", "I-4", "R-2", "R-3", "S"}, r["id"]
+            at, label = ROW_LINES[row]
+            [line] = [s for s in r["sources"] if 13 <= s["lines"][0] <= 26]      # its own row's line, and no other row's
+            assert line["lines"] == [at, at] and line["quote"].startswith(label + " "), r["id"]
+            cells = re.sub(r"\[fn[^\]]*\]", "", line["quote"][len(label):]).split()
+            assert "".join(cells) == spr + non, r["id"]               # the quoted row prints the chart's six classes
             assert all((264, n) in lines for n in [*range(3, 13), *range(27, 36), 43, 44]), r["id"]
             own = notes.get("spr" if col == "sprinklered" else "non", "")
             for letter in own:
@@ -336,7 +346,9 @@ def test_chapter_8s_notes_keep_the_laws_numbers_and_conditions(rules):
         "general.bc_804_4_2_class_ii_floors": ["not less than Class II", "DOC FF-1"],
         "general.bc_806_1_furnishings_and_decorations": ["obstruct exits, access to them, egress from them or their "
                                                          "visibility"],
-        "general.bc_806_6_interior_trim": ["at least a Class C", "10 percent"],
+        "general.bc_806_6_interior_trim": ["at least a Class C", "(not counting handrails and guardrails) covers no "
+                                           "more than 10 percent"],                  # review round 1: never "but"
+        "general.bc_803_1_finish_classification": ["except as 803.1.3 to 803.15 provide"],
         "general.bc_806_7_floor_wall_base": ["6 inches or less", "not less than Class II", "it is Class I"],
         "general.bc_806_8_combustible_lockers": ["Section 803", "Class C per 803.1.2"],
     }
