@@ -47,6 +47,14 @@ def presets(data: dict | None = None) -> list[dict]:
     return [dict(p) for p in data.get("presets") or []]
 
 
+def catalog(data: dict | None = None) -> dict:
+    """What the pane needs to list them: {"sets": [{key, name, covers}], "presets": [{key, name, sets}]}, in order."""
+    data = mapping() if data is None else data
+    return {"sets": [{"key": s["key"], "name": s["name"], "covers": " ".join(str(s["covers"]).split())}
+                     for s in data.get("sets") or []],
+            "presets": presets(data)}
+
+
 # ---- where a rule is in its book --------------------------------------------------------------------------------
 
 def section_of(piece_id) -> str | None:
@@ -77,6 +85,9 @@ def chapter_of(section) -> str | None:
     return letters + (str(int(digits) // 100) if len(digits) >= 3 else str(int(digits)))
 
 
+_KEPT: dict = {}           # folder -> (its sections files' sizes and times, its Locator): Locator.kept
+
+
 def _in(section: str, prefix: str) -> bool:
     return section == prefix or section.startswith(prefix + ".")
 
@@ -101,6 +112,17 @@ class Locator:
             header, by_id = load_pieces(path)
             pieces[header.get("file")] = by_id
         return cls(pieces)
+
+    @classmethod
+    def kept(cls, folder) -> "Locator":
+        """for_folder, kept until one of the folder's sections files changes (a long-running worker checks on every
+        edit; the files change only when cut again). Never changed by a caller."""
+        paths = sorted((Path(folder) / "2_extracted_text").glob("*.sections.jsonl"))
+        mark = tuple((str(p), p.stat().st_size, p.stat().st_mtime_ns) for p in paths)
+        key = str(Path(folder).resolve())
+        if key not in _KEPT or _KEPT[key][0] != mark:
+            _KEPT[key] = (mark, cls.for_folder(folder))
+        return _KEPT[key][1]
 
     def piece(self, file, page, line) -> str | None:
         for first, last, pid in self.at.get((file, page), []):

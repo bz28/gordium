@@ -31,8 +31,36 @@ public sealed record MoreQuestionsEntry(string Key, int Hidden, bool Open) : Lis
 /// <summary>The questions' foot: the scope note (change 24), Save and check again, Open Project Information.</summary>
 public sealed record AnswerFootEntry(FixGroup Group, IReadOnlyList<ProjectQuestion> Questions, string? Scope) : ListEntry;
 
+/// <summary>The check sets' fold at the top of "What to fix": what is chosen ("Schematic design · 6 of 15 sets
+/// on"), opening to each set's toggle.</summary>
+/// <param name="Sets">The choice and each set's counts.</param>
+/// <param name="Key">Its open key (<see cref="ResultViewList.SetsKey"/>).</param>
+/// <param name="Open">Whether the sets are listed under it.</param>
+public sealed record CheckSetsEntry(CheckSetsShown Sets, string Key, bool Open) : ListEntry
+{
+    /// <summary>"Schematic design · 6 of 15 sets on".</summary>
+    public string Words => $"{Sets.Choice.Title(Sets.Catalog)} · {Sets.Counts.Count(c => c.On)} of {Sets.Counts.Count} sets on";
+
+    /// <summary>The next phase suggested ("Nothing here needs you: move on to Design development?"), or null.</summary>
+    public string? NextWords => Sets.Next is { } next
+        ? $"Nothing shown fails or needs something from you. Move on to {Sets.Choice.NameOf(next.Key, Sets.Catalog)}?" : null;
+}
+
+/// <summary>One set's toggle in the open fold: its name, what it covers, its counts, on or off.</summary>
+public sealed record SetToggleEntry(SetCount Count, string Key) : ListEntry;
+
+/// <summary>The line for the results that fail in sets turned off (safety rule 3: a fail is never hidden): its words
+/// and Show, opening to the rows.</summary>
+public sealed record OffFailsEntry(string Words, int Count, string Key, bool Open) : ListEntry;
+
 public static class ResultViewList
 {
+    /// <summary>The key of the check sets' fold.</summary>
+    public const string SetsKey = "sets:choose";
+
+    /// <summary>The key of the line of fails in sets turned off.</summary>
+    public const string OffFailsKey = "sets:off_fails";
+
     /// <summary>The key of the "Answer" group's "+ N more questions".</summary>
     public const string MoreQuestionsKey = "questions:more";
 
@@ -119,6 +147,23 @@ public static class ResultViewList
         }
         if (view == ResultsViewKind.WhatToFix)
         {
+            // the check sets first: what is chosen (open: each set's toggle), then any fail in a set turned off, as
+            // one line with Show (safety rule 3), before every group
+            if (model.Sets is { } sets)
+            {
+                var setsOpen = open.Contains(SetsKey);
+                entries.Add(new CheckSetsEntry(sets, SetsKey, setsOpen));
+                if (setsOpen)
+                    foreach (var c in sets.Counts)
+                        entries.Add(new SetToggleEntry(c, "set:" + c.Set.Key));
+                if (sets.OffFailsWords is { } offWords)
+                {
+                    var failsOpen = open.Contains(OffFailsKey);
+                    entries.Add(new OffFailsEntry(offWords, sets.OffFails.Count, OffFailsKey, failsOpen));
+                    if (failsOpen)
+                        Rows(sets.OffFails);
+                }
+            }
             foreach (var fixGroup in model.Fix)
             {
                 var g = fixGroup;
@@ -198,6 +243,8 @@ public static class ResultViewList
             CodeNodeEntry n => (n.Key, n.Open, n.CanOpen),
             QuestionEntry q => (q.Key, q.Open, true),
             MoreQuestionsEntry m => (m.Key, m.Open, true),
+            CheckSetsEntry s => (s.Key, s.Open, true),
+            OffFailsEntry f => (f.Key, f.Open, true),
             _ => ((string?)null, false, false),
         };
         if (k is null || !canOpen)
