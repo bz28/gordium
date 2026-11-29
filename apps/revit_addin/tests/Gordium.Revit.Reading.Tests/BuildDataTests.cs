@@ -322,7 +322,7 @@ public sealed class BuildDataTests
     {
         // a door of the script's data with no swing is refused, as before: only data with levels may leave it out
         Assert.Contains("door 1: no swing_dir", Refused(d => d["doors"]![0]!.AsObject().Remove("swing_dir")).Problems);
-        Assert.Contains("data: floors, ceilings, separations, a lot and spot grades are read only with levels",
+        Assert.Contains("data: floors, ceilings, separations, a lot, spot grades, stairs and a toposolid are read only with levels",
                         Refused(d => d["lot"] = new JsonObject { ["outline"] = new JsonArray(new JsonArray(0, 0), new JsonArray(1, 0), new JsonArray(1, 1), new JsonArray(0, 0)) }).Problems);
         Assert.Contains("wall 0: level is \"Second floor\", not one of the data's levels",
                         Refused(d => d["walls"]![0]!["level"] = "Second floor").Problems);
