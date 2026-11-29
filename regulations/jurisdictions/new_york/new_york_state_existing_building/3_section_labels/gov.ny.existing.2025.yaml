@@ -23,9 +23,11 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   101.2.1:
-    label: reference
+    label: flag
     topic: existing_buildings
-    reason: 'Which appendices are part of the code: no requirement of its own.'
+    reason: 'Makes Appendices A (seismic retrofit), E (temporary emergency uses) and F (diaper changing stations) and Resource
+      A (fire ratings of archaic materials) part of this code, Appendices B and C informational: law not brought in that can
+      bind a design, a person''s check once a check runs this law (part f).'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 16
@@ -693,10 +695,10 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   '301.1':
-    label: reference
+    label: flag
     topic: existing_buildings
-    reason: 'A pointer: work complies per 301.2, 301.3 or 301.4, and 302 to 309 apply whatever the method; no requirement
-      of its own.'
+    reason: 'Work complies per 301.2, 301.3 or 301.4, and Sections 302 to 309 apply whatever the method: law not brought in
+      yet (302.4, 303 to 309), a person''s check once a check runs this law (part f brings in what of them bears on egress).'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 30
@@ -728,9 +730,9 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   '301.2':
-    label: reference
+    label: flag
     topic: existing_buildings
-    reason: 'A pointer: repairs comply with Chapter 4 (a later part).'
+    reason: 'Repairs comply with Chapter 4, not brought in yet: a person''s check once a check runs this law (part f).'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 30
@@ -783,9 +785,10 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   301.3.2:
-    label: reference
+    label: flag
     topic: existing_buildings
-    reason: 'A pointer: the work area method is Chapters 6 to 12.'
+    reason: 'The work area method: work complying with Chapters 6 to 12, not brought in yet but Chapter 6, complies: a person''s
+      check once a check runs this law (parts c to f).'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 30
@@ -800,9 +803,10 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   301.3.3:
-    label: reference
+    label: flag
     topic: existing_buildings
-    reason: 'A pointer: the performance method is Chapter 13 (a later part).'
+    reason: 'The performance method: work complying with Chapter 13, not brought in, complies: a person''s check once a check
+      runs this law (part g).'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 30
@@ -816,9 +820,10 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   '301.4':
-    label: reference
+    label: flag
     topic: existing_buildings
-    reason: 'A pointer: relocated buildings comply with Chapter 14 (a later part).'
+    reason: 'Relocated buildings comply with Chapter 14, not brought in yet: a person''s check once a check runs this law
+      (part f).'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 30
@@ -956,9 +961,10 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   601.1.1:
-    label: reference
+    label: flag
     topic: existing_buildings
-    reason: 'A pointer: work complies with Chapters 7 to 12 or another method of 301.3.'
+    reason: 'Work complies with Chapters 7 to 12, or another method of 301.3: law not brought in yet, a person''s check once
+      a check runs this law (parts c to f).'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 50
@@ -1020,9 +1026,10 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   '602.2':
-    label: reference
+    label: flag
     topic: existing_buildings
-    reason: 'A pointer: Level 1 alterations comply with Chapter 7 (a later part).'
+    reason: 'Level 1 alterations comply with Chapter 7, not brought in yet: a person''s check once a check runs this law (part
+      c).'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 50
@@ -1071,9 +1078,10 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   '603.2':
-    label: reference
+    label: flag
     topic: existing_buildings
-    reason: 'A pointer: Level 2 alterations comply with Chapters 7 and 8 (later parts).'
+    reason: 'Level 2 alterations comply with Chapters 7 and 8, not brought in yet: a person''s check once a check runs this
+      law (part c).'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 50
@@ -1118,9 +1126,10 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   '604.2':
-    label: reference
+    label: flag
     topic: existing_buildings
-    reason: 'A pointer: Level 3 alterations comply with Chapters 7, 8 and 9 (later parts).'
+    reason: 'Level 3 alterations comply with Chapters 7, 8 and 9, not brought in yet: a person''s check once a check runs
+      this law (parts c and d).'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 50
@@ -1166,9 +1175,10 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   '605.2':
-    label: reference
+    label: flag
     topic: existing_buildings
-    reason: 'A pointer: changes of occupancy comply with Chapter 10 (a later part).'
+    reason: 'Changes of occupancy comply with Chapter 10, not brought in yet: a person''s check once a check runs this law
+      (part d).'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 50
@@ -1212,9 +1222,9 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   '606.2':
-    label: reference
+    label: flag
     topic: existing_buildings
-    reason: 'A pointer: additions comply with Chapter 11 (a later part).'
+    reason: 'Additions comply with Chapter 11, not brought in yet: a person''s check once a check runs this law (part e).'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 50
@@ -1258,9 +1268,10 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   '607.2':
-    label: reference
+    label: flag
     topic: existing_buildings
-    reason: 'A pointer: historic buildings comply with this code for the work done, but as Chapter 12 provides (a later part).'
+    reason: 'Historic buildings comply with this code for the work, but as Chapter 12 provides, not brought in yet: a person''s
+      check once a check runs this law (part f).'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 50

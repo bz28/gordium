@@ -4,6 +4,10 @@
 document: gov.ny.existing.2025.pdf
 rulebook: null
 pieces:
+  101.2.1:
+    label: flag
+    heading: Scope › Appendices
+    rules: []
   101.2.2:
     label: flag
     heading: Scope › Application of fire code
@@ -12,9 +16,17 @@ pieces:
     label: flag
     heading: Applicability › Buildings previously occupied
     rules: []
+  '301.1':
+    label: flag
+    heading: Administration › Applicability
+    rules: []
   301.1.1:
     label: flag
     heading: Applicability › Bleachers, folding and telescopic seating and grandstands
+    rules: []
+  '301.2':
+    label: flag
+    heading: Administration › Repairs
     rules: []
   '301.3':
     label: flag
@@ -24,6 +36,18 @@ pieces:
     label: flag
     heading: Alteration, addition or change of occupancy › Prescriptive compliance method
     rules: []
+  301.3.2:
+    label: flag
+    heading: Alteration, addition or change of occupancy › Work area compliance method
+    rules: []
+  301.3.3:
+    label: flag
+    heading: Alteration, addition or change of occupancy › Performance compliance method
+    rules: []
+  '301.4':
+    label: flag
+    heading: Administration › Relocated buildings
+    rules: []
   '302.2':
     label: flag
     heading: Additional codes
@@ -32,11 +56,52 @@ pieces:
     label: flag
     heading: Additional codes › Additional codes in health care
     rules: []
+  601.1.1:
+    label: flag
+    heading: Scope › Compliance with other alternatives
+    rules: []
+  '602.2':
+    label: flag
+    heading: Alteration—level 1 › Application
+    rules: []
+  '603.2':
+    label: flag
+    heading: Alteration—level 2 › Application
+    rules: []
+  '604.2':
+    label: flag
+    heading: Alteration—level 3 › Application
+    rules: []
+  '605.2':
+    label: flag
+    heading: Change of occupancy › Application
+    rules: []
+  '606.2':
+    label: flag
+    heading: Additions › Application
+    rules: []
+  '607.2':
+    label: flag
+    heading: Historic buildings › Application
+    rules: []
 not_checked_yet:
+- 101.2.1
 - 101.2.2
 - 101.4.2
+- '301.1'
 - 301.1.1
+- '301.2'
 - '301.3'
 - 301.3.1
+- 301.3.2
+- 301.3.3
+- '301.4'
 - '302.2'
 - 302.2.1
+- 601.1.1
+- '602.2'
+- '603.2'
+- '604.2'
+- '605.2'
+- '606.2'
+- '607.2'
