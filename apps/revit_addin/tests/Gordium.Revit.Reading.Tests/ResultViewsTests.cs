@@ -317,7 +317,7 @@ public sealed class ResultViewsTests
         Assert.Equal(confirm.Cards.Select(c => c.Title).Order(CodeOrder.Instance), confirm.Cards.Select(c => c.Title));
         Assert.True(confirm.Cards.Count * 4 < confirm.Rows.Count, $"{confirm.Cards.Count} cards, {confirm.Rows.Count} results");
         Assert.Equal(PaneIcon.Page, ResultViewList.IconOf(FixKind.Confirm));
-        Assert.True(DetailPage.ByHand(FixKind.Confirm));                       // a person's: the tick, never "check again" alone
+        Assert.True(DetailPages.ByHand(FixKind.Confirm));                       // a person's: the tick, never "check again" alone
         // the code's order: numbers as numbers
         Assert.Equal(["Chapter 3 · 308", "Chapter 7 · 716", "Chapter 10 · 1003", "Chapter 10 · 1010", "Chapter 10 · 1030", "Chapter 10 · 1030 Assembly"],
                      new[] { "Chapter 10 · 1030 Assembly", "Chapter 10 · 1010", "Chapter 7 · 716", "Chapter 10 · 1030", "Chapter 3 · 308", "Chapter 10 · 1003" }
