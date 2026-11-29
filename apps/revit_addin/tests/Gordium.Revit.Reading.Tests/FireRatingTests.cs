@@ -233,6 +233,8 @@ public sealed class FireRatingTests
         var loop = floor.Rooms[i].Boundary![0].ToList();
         loop[1] = loop[1] with { Start = loop[1].Start with { X = loop[1].Start.X + 1 } };   // a gap between two pieces
         floor.Rooms[i] = floor.Rooms[i] with { Boundary = [loop] };
+        var up = floor.Rooms.FindIndex(r => r.UniqueId == FakeFloor.Uid("S") + "-up");   // the room above, drawn the same
+        floor.Rooms[up] = floor.Rooms[up] with { Boundary = [loop] };
         var got = InteriorReader.Read(floor.Model());
         Assert.Null(Room(got, "S")["boundary_walls_complete"]);
         Assert.Contains(got.RouteNotes, n => n.Field == "boundary_walls_complete" && n.Why.Contains("meet all round", StringComparison.Ordinal));
