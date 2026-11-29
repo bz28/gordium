@@ -1149,6 +1149,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             var start = Math.Min(anchor.SelectionStart, box.Text.Length);
             box.Select(start, Math.Min(anchor.SelectionLength, box.Text.Length - start));
         }
+        // the keyboard given back brings a control partly out of view fully into it (WPF's BringIntoView on focus),
+        // which would undo the place just kept: the kept offset again, after it (review round 3)
+        scroll.ScrollToVerticalOffset(to);
+        scroll.UpdateLayout();
     }
 
     private static bool IsWithin(W.DependencyObject d, W.DependencyObject root)

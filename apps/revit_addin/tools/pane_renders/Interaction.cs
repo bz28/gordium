@@ -148,6 +148,23 @@ internal static class Interaction
             Program.Check(Math.Abs(scroll.VerticalOffset - at) < 1,
                           $"setup redraw with the keyboard on a control scrolled away: the view stays ({at:0} → {scroll.VerticalOffset:0})");
         }
+        // the keyboard on a control half cut off at the top (the wheel moved it): a redraw nobody clicked leaves it there,
+        // keyboard and all, rather than scrolling it into view (review round 3: giving the keyboard back did)
+        {
+            var form = (SetupView)scroll.Content;
+            var toggle = Program.FindAll<ToggleButton>(form).First(t => t.IsVisible && t.TranslatePoint(new Point(0, 0), scroll).Y is > 40 and < 300);
+            var name = System.Windows.Automation.AutomationProperties.GetName(toggle);
+            toggle.Focus();
+            scroll.ScrollToVerticalOffset(scroll.VerticalOffset + toggle.TranslatePoint(new Point(0, 0), scroll).Y + toggle.ActualHeight / 2);
+            Program.Settle(view);
+            var at = scroll.VerticalOffset;
+            h.Redraw();
+            Program.Settle(view);
+            var focused = Keyboard.FocusedElement as FrameworkElement;
+            Program.Check(Math.Abs(scroll.VerticalOffset - at) < 1 && focused is not null
+                          && System.Windows.Automation.AutomationProperties.GetName(focused) == name,
+                          $"setup redraw with the keyboard on “{name}”, half cut off at the top: the view stays ({at:0} → {scroll.VerticalOffset:0}) and it keeps the keyboard");
+        }
         window.Close();
     }
 }

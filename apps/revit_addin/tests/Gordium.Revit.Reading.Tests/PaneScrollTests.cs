@@ -67,5 +67,10 @@ public sealed class PaneScrollTests
                         view, StringComparison.Ordinal);
         Assert.Contains("box.Select(start, Math.Min(anchor.SelectionLength, box.Text.Length - start));", view, StringComparison.Ordinal);
         Assert.Contains("if (!PaneScroll.OnScreen(top, c.ActualHeight, scroll.ViewportHeight))", view, StringComparison.Ordinal);
+        // the kept offset again after the keyboard is given back (focus brings a control partly out of view into it)
+        var keep = view[view.IndexOf("internal static void KeepAnchor(", StringComparison.Ordinal)..];
+        keep = keep[..keep.IndexOf("\n    }\n", StringComparison.Ordinal)];
+        Assert.True(keep.LastIndexOf("scroll.ScrollToVerticalOffset(to);", StringComparison.Ordinal) > keep.IndexOf("same.Focus();", StringComparison.Ordinal),
+                    "the kept offset is put back after the focus");
     }
 }
