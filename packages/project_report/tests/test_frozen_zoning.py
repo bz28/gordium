@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from rule_format import published
-from rule_format.rulebook import REPO, load, rulebook_for
+from rule_format.rulebook import REPO, load, read_rulebook, rulebook_for
 
 from project_report import report
 
@@ -24,7 +24,7 @@ def test_the_frozen_zoning_checks_equal_a_live_compile_for_every_district():
         live = published.compile_zoning(ITHACA, book)
         got = published.frozen(ITHACA, book)
         assert live["problems"] == [] and {k: got[k] for k in live} == live, book.name
-        assert got["book"] == book.read_bytes() and got["kinds"]["use"], book.name
+        assert got["book"] == read_rulebook(book) and got["kinds"]["use"], book.name     # its one file
 
 
 def test_a_missing_or_stale_zoning_certificate_gives_no_report(monkeypatch, tmp_path):

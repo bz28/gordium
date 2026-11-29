@@ -10,7 +10,7 @@ import yaml
 
 from rule_format import published
 from rule_format.place import place, stand_in
-from rule_format.rulebook import REPO, load
+from rule_format.rulebook import REPO, load, read_rulebook
 
 from design_checker import egress, present
 from design_checker.check import check_site
@@ -33,7 +33,8 @@ def test_the_frozen_validation_equals_a_live_compile_for_ithaca_and_for_maine_th
             live = published.compile_law(folder, book)
             got = published.frozen(folder, book)
             assert live["problems"] == [] and {k: got[k] for k in live} == live, folder
-            assert got["book"] == book.read_bytes()
+            assert got["book"] == read_rulebook(book)           # every file of it: New York's Building Code's
+            assert list(got["book"])[0] == book and len(got["book"]) == (7 if "building" in folder.name else 1)
             seen += 1
     assert seen == 3                                       # New York's two books and Maine's
 
@@ -127,10 +128,53 @@ def test_a_checks_rules_are_parsed_from_the_very_bytes_the_certificate_was_check
     whole = book.read_bytes()
     fewer = yaml.safe_dump({**yaml.safe_load(whole), "rules": yaml.safe_load(whole)["rules"][1:]}).encode("utf-8")
     real_frozen = published.frozen
-    monkeypatch.setattr(egress, "frozen", lambda f, b: {**real_frozen(f, b), "book": fewer} if Path(b) == Path(book)
+    monkeypatch.setattr(egress, "frozen", lambda f, b: {**real_frozen(f, b), "book": {Path(book): fewer}} if Path(b) == Path(book)
                         else real_frozen(f, b))
     law = egress.laws(ITHACA)["laws"][0]
     assert law["rules"] == load_bytes(fewer)["rules"] != load(book)["rules"]
+
+
+def _building():
+    return next((f, b) for f, b in place(REPO / ITHACA).inherited_rulebooks() if f.name == "new_york_state_building")
+
+
+def test_a_rulebook_kept_in_files_is_stale_when_any_of_its_files_differs_from_the_certificate(monkeypatch, tmp_path):
+    """New York's Building Code keeps its rules in one file per chapter (rulebook.RULE_FILES): the certificate holds
+    each file's sha256 in order, so one changed, gone, added or moved file makes it stale, and that law gives no rules."""
+    folder, book = _building()
+    real = json.loads(_cert(folder, book))
+    listed = real["book"]["rule_files"]
+    assert [r["path"].rsplit("/", 1)[1] for r in listed] == [f"chapter_{n:02d}.yaml" for n in (3, 4, 5, 7, 9, 10)]
+    path = tmp_path / "general.published.json"
+    monkeypatch.setattr(published, "certificate_path", lambda f, b: path)
+    changed = [dict(r) for r in listed]
+    changed[3]["sha256"] = "0" * 64
+    for files in (changed, listed[:-1], listed[::-1], listed + [listed[0]], None):
+        book_entry = {k: v for k, v in real["book"].items() if k != "rule_files"}
+        if files is not None:
+            book_entry["rule_files"] = files
+        path.write_bytes(json.dumps(dict(real, book=book_entry)).encode())
+        got = published.frozen(folder, book)
+        assert got["book"] is None and any("the rulebook changed" in w for w in got["problems"]), files
+    path.write_bytes(json.dumps(real).encode())
+    assert published.frozen(folder, book)["problems"] == []
+
+
+def test_a_rulebook_kept_in_files_is_checked_from_the_very_bytes_of_each_file(monkeypatch):
+    """The rules of a rulebook kept in files come from the bytes frozen() hashed, file by file, in its order: a rule
+    file whose bytes lack a rule gives a law without that rule, whatever the disk says."""
+    from pathlib import Path
+    folder, book = _building()
+    real_frozen = published.frozen
+    whole = real_frozen(folder, book)["book"]
+    last = list(whole)[-1]
+    part = yaml.safe_load(whole[last])
+    fewer = {**whole, last: yaml.safe_dump({"rules": part["rules"][1:]}).encode("utf-8")}
+    monkeypatch.setattr(egress, "frozen", lambda f, b: {**real_frozen(f, b), "book": fewer} if Path(b) == Path(book)
+                        else real_frozen(f, b))
+    law = next(x for x in egress.laws(ITHACA)["laws"] if x["folder"] == folder)
+    every = load(book)["rules"]
+    assert [r["id"] for r in law["rules"]] == [r["id"] for r in every if r["id"] != part["rules"][0]["id"]]
 
 
 def test_writing_goldens_publishes_stale_certificates_first_and_checking_only_missing_ones(monkeypatch):

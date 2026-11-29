@@ -204,46 +204,21 @@ def test_before_and_after_the_functions_only_rules_reading_an_occupant_load_chan
         assert before["results"][k] == present.REVIEW, (k, before["results"][k])
 
 
-def test_each_flag_is_its_own_line_with_its_section(got):
-    """23 of the rulebook's 34 flags show (2026-11-23; 1006.2.2's five rooms by use since review round 1; the
-    mixed-occupancy single-exit flags not applicable since section group 2; 1030.8's on its fact alone since round
-    2): those narrowed to a building of two or more groups, or to another group (F-1 and S-1's increase, H-5's,
-    Group H's sprinkler system), are not applicable to a one-group R-2. Section group 4b adds 1020.2.1's elevator
-    hoistway doors (24); its per-corridor flag (a rated corridor's walls) is a corridor's row, not a building line.
-    Section group 4c adds 1020.4's and 1020.6's (26); 1020.7's is a corridor's row. Section group 5a adds 1005.3.1's
-    stairways and 1005.3.2's doors, ramps and passageways (28); section group 5b 1005.4, 1005.5 and 1005.6 (31); section group 5c 1005.7.1 to 1005.7.3 (34);
-    section group 6a 1010.1, 1010.1.1's capacity and 1010.1.1.1 (37); section group 6c 1010.1.3, 1010.1.4, 1010.1.5,
-    1010.1.6 and 1010.1.7 (42; 1010.1.3.2's is a door's row, not a building line); section group 6d 1010.2 to
-    1010.2.6 and Table 1010.2.4 (50; 1010.2.7's is for Groups E, B and I-4); section group 6e 1010.2.8.1 to
-    1010.2.12.1, 1010.2.14 and 1010.2.15 (61; 1010.2.13's is for Groups I-1 and I-2); section group 8a 1031.2's basements and public way and
-    1031.2.1 (64); section group 8c 1031.5.3's drainage and 1031.6's bars (66); section group 9a 1003.2 to 1003.7's nine and 1012's seventeen ramp flags (a building's ramps aren't a fact Gordium is given, so they show for every building) (92); section group 9b 1008's eight and 1013's nine lighting and exit-sign flags but 1008.2.2's (Group I-2) and 1013.2's (Group R-1) (107); section group 9c 1009's twenty-seven accessible-egress flags but 1009.3.3's (the building is Group R-2, exception 5) (133); section group 9d 1018.1's, 1018.5's and 1019.3's flags (1018.3's is for Groups B and M, 1019.4's for I-2 and I-3) (136); section group 9e 1021's four, 1022's three and 1023's nineteen flags, each shown for every building (162); section group 9f 1024's nine flags (1025's fifteen are for Groups A, B, E, I-1, M and R-1) (171); section group 9g 1026's seven, 1027's five, 1028's four and 1029's two flags (18), each shown for every building but 1029.3's not for Group R-3 alone (189); section group 9h Section 1030's twenty-four
-    assembly flags but 1030.4's (Group A-1 only): the rooms are residential, but a description may hold only some floors,
-    so a room used for assembly purposes isn't ruled out until the building states none (213); section group 9i its
-    thirty-seven more, 1030.10 to 1030.17 and Table 1030.13.2.1, the same way (250). Chapter 7 (2026-11-26) adds 104
-    more: part a's 28 fire-barrier and shaft-enclosure flags, each shown for every building; part b its 23 building-wide
-    opening-protective flags (Table 716.1(2)'s corridor doors are each corridor's row); part c 30 of its 31 fire
-    partition, smoke barrier and smoke partition flags (710.5.3 is Group I-2's, not the stated R-2's); part d its 23
-    floor, vertical opening and penetration flags (354). Chapter 4 part a, 402.1 and 402.8's seventeen (a mall isn't ruled out) and 404.1, 404.9 to 404.11's four
-    (nor an atrium) (+21); Chapter 4 part b, 403's sixteen (a high-rise isn't ruled out) and 405's eight (nor an
-    underground building) (+24); Chapter 4 part e, 420.1 to 420.3 (Group R-2's scope and separations) and 422's six (an
-    ambulatory care facility isn't ruled out) (+9); Chapter 4 part f, 410.5's nine (a stage, platform or technical
-    production area isn't ruled out), 411.4's two (nor a special amusement area) and 412's eleven (nor an
-    aircraft-related occupancy) (+22): 430. Chapter 9 part a (2026-11-27) adds 903.1.1's alternative systems and 903.2.5.3's
-    pyroxylin plastics (432); its other flags are Group H-5's or a 13R or 13D system's, not this building's. Part b
-    adds 903.2.1.6's occupiable roofs, 903.2.2.1's ambulatory care floors (neither fact stated), 903.2.9.2's bulk tire
-    storage and 903.2.10.1's and 903.2.10.2's vehicle storage, any group's (437); its other flags are other groups'.
-    Part c adds 903.2.11's nine specific areas and 903.2.12's construction (no NFPA 13 system stated), 907.1.3's listed
-    equipment, 907.2's fire alarm system and 907.2.2.1's ambulatory care detection (450). Part d adds Group R-2's three
-    fire alarm and smoke alarm sections, 907.2.11 and its six for Groups R and I-1, 907.2.11.8's portable alarms (a
-    nontransient hotel is Group R-2, 310.3), 907.2.10.2's battery storage and 907.5.2.2's five while the voice/alarm
-    system isn't stated (467). Part e adds the standpipe, smoke control, smokeproof enclosure and fire command center
-    flags but Group A's standpipes (494). The merge of main's section group 9h shows 903.2.1.5.1's
-    grandstands too, an assembly space not ruled out (495). Chapter 7 part e1 (2026-11-28) adds 705's twenty-six exterior
-    wall and projection flags, 705.9.5's vertical separation among them (no sprinkler system stated: its exception 2 isn't taken) (521). Part e2 adds the rest of Section 716's forty-two door, shutter, window and curtain flags (563). The building facts'
-    marks, PR B, make 905.3.1 a rule on the stated standpipe class, no longer a flag (562)."""
+def test_each_flag_is_its_own_line_with_its_section(got, expected):
+    """Each building-wide flag the hand-worked expected.yaml works out as needs review for this building shows as a
+    line of its own with its section, a person's check, and no other flag does: a flag narrowed to a building of two or
+    more groups, or to another group, is not applicable to a one-group R-2, and a per-part flag (`for_each`: a
+    corridor's, a stair's) is that part's row, not a building line. Which flags these are is counted from
+    expected.yaml and the rulebook, never a number a law PR edits by hand (it grew 23, 24, 26 ... 563 that way, each
+    part's own count in its plan's status line: the docs/decisions/ chapter plans)."""
+    rules = {r["id"]: r for r in load(REPO / "regulations/jurisdictions/new_york/new_york_state_building/"
+                                          "5_building_code_rules/drafted/general.yaml")["rules"]}      # read whole
+    want = {k for k, v in expected["results"].items() if v == "needs_review" and rules[k]["kind"] == "flag"
+            and not rules[k].get("for_each")}
     flags = [i for i in got["items"] if i["reason"].startswith("A person checks this")]
-    assert len(flags) == 562 and all(i["status"] == present.REVIEW and i["code"]["section"] for i in flags)
-    # review round 4 of section group 9g: the docstring's per-section counts for 9g, pinned
+    assert {i["rule"] for i in flags} == want and len(flags) == len(want) >= 563
+    assert all(i["status"] == present.REVIEW and i["code"]["section"] for i in flags)
+    # review round 4 of section group 9g: Section 1026's seven, 1027's five, 1028's four and 1029's two flags, pinned
     from collections import Counter
     assert Counter(i["code"]["section"].split(".")[0] for i in flags
                    if i["code"]["section"][:4] in ("1026", "1027", "1028", "1029")) == {
