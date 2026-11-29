@@ -188,7 +188,7 @@ labels:
   202:agricultural_building:
     label: reference
     topic: definitions
-    reason: 'Defines AGRICULTURAL BUILDING, a term 101.2 print in italics: a definition, no requirement.'
+    reason: 'Defines AGRICULTURAL BUILDING, a term 101.2 prints in italics: a definition, no requirement.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 26
@@ -312,7 +312,7 @@ labels:
   202:energy_conservation_construction_code_of_new_york_state:
     label: reference
     topic: definitions
-    reason: 'Defines ENERGY CONSERVATION CONSTRUCTION CODE OF NEW YORK STATE, a term 302.2 print in italics: a definition,
+    reason: 'Defines ENERGY CONSERVATION CONSTRUCTION CODE OF NEW YORK STATE, a term 302.2 prints in italics: a definition,
       no requirement.'
     sources:
     - file: gov.ny.existing.2025.pdf
@@ -330,7 +330,7 @@ labels:
   202:equipment_or_fixture:
     label: reference
     topic: definitions
-    reason: 'Defines EQUIPMENT OR FIXTURE, a term 602.1 print in italics: a definition, no requirement.'
+    reason: 'Defines EQUIPMENT OR FIXTURE, a term 602.1 prints in italics: a definition, no requirement.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 27
@@ -416,7 +416,7 @@ labels:
   202:flood_hazard_area:
     label: reference
     topic: definitions
-    reason: 'Defines FLOOD HAZARD AREA, a term 301.3 print in italics: a definition, no requirement.'
+    reason: 'Defines FLOOD HAZARD AREA, a term 301.3 prints in italics: a definition, no requirement.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 27
@@ -433,7 +433,7 @@ labels:
   202:fuel_gas_code_of_new_york_state:
     label: reference
     topic: definitions
-    reason: 'Defines FUEL GAS CODE OF NEW YORK STATE, a term 302.2 print in italics: a definition, no requirement.'
+    reason: 'Defines FUEL GAS CODE OF NEW YORK STATE, a term 302.2 prints in italics: a definition, no requirement.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 27
@@ -488,7 +488,7 @@ labels:
   202:mechanical_code_of_new_york_state:
     label: reference
     topic: definitions
-    reason: 'Defines MECHANICAL CODE OF NEW YORK STATE, a term 302.2 print in italics: a definition, no requirement.'
+    reason: 'Defines MECHANICAL CODE OF NEW YORK STATE, a term 302.2 prints in italics: a definition, no requirement.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 28
@@ -504,7 +504,7 @@ labels:
   202:plumbing_code_of_new_york_state:
     label: reference
     topic: definitions
-    reason: 'Defines PLUMBING CODE OF NEW YORK STATE, a term 302.2 print in italics: a definition, no requirement.'
+    reason: 'Defines PLUMBING CODE OF NEW YORK STATE, a term 302.2 prints in italics: a definition, no requirement.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 28
@@ -571,7 +571,7 @@ labels:
   202:substantial_damage:
     label: reference
     topic: definitions
-    reason: 'Defines SUBSTANTIAL DAMAGE, a term 202:substantial_improvement print in italics: a definition, no requirement.'
+    reason: 'Defines SUBSTANTIAL DAMAGE, a term 202:substantial_improvement prints in italics: a definition, no requirement.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 29
@@ -588,7 +588,7 @@ labels:
   202:substantial_improvement:
     label: reference
     topic: definitions
-    reason: 'Defines SUBSTANTIAL IMPROVEMENT, a term 301.3 print in italics: a definition, no requirement.'
+    reason: 'Defines SUBSTANTIAL IMPROVEMENT, a term 301.3 prints in italics: a definition, no requirement.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 29
@@ -625,7 +625,7 @@ labels:
   202:townhouse_unit:
     label: reference
     topic: definitions
-    reason: 'Defines TOWNHOUSE UNIT, a term 202:townhouse print in italics: a definition, no requirement.'
+    reason: 'Defines TOWNHOUSE UNIT, a term 202:townhouse prints in italics: a definition, no requirement.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 29
@@ -641,7 +641,7 @@ labels:
   202:unsafe:
     label: reference
     topic: definitions
-    reason: 'Defines UNSAFE, a term 302.3 print in italics: a definition, no requirement.'
+    reason: 'Defines UNSAFE, a term 302.3 prints in italics: a definition, no requirement.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 29
@@ -741,12 +741,13 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   '301.3':
-    label: reference
+    label: flag
     topic: existing_buildings
     reason: 'The three compliance methods for alterations, additions and changes of occupancy, one of them as the applicant
-      selects, never combined, and the exception for work meeting the laws when the building was built (the code official''s
-      approval): which rules apply, no requirement of a design. The method is a stated fact (part b). The exception''s sentence
-      that new structural members meet the Building Code is structural, no part of the means of egress.'
+      selects, never combined (the method a stated fact, part b), and the exception for work meeting the laws when the building
+      was built, with the code official''s approval. The exception sets requirements whose law isn''t brought in: new structural
+      members meet the Building Code, and a substantial improvement in a flood hazard area meets 503.2, 701.3 or 1303.1.3
+      (item 2): a person''s check once a check runs this law (part b).'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 30

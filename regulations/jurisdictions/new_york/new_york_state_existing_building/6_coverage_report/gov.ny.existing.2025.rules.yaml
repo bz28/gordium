@@ -12,6 +12,10 @@ pieces:
     label: flag
     heading: Applicability › Bleachers, folding and telescopic seating and grandstands
     rules: []
+  '301.3':
+    label: flag
+    heading: Administration › Alteration, addition or change of occupancy
+    rules: []
   '302.2':
     label: flag
     heading: Additional codes
@@ -23,5 +27,6 @@ pieces:
 not_checked_yet:
 - 101.2.2
 - 301.1.1
+- '301.3'
 - '302.2'
 - 302.2.1

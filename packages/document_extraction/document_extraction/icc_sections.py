@@ -27,7 +27,8 @@ Where a piece starts: a line that starts in bold, with
     optional tag in brackets ([NY] marks New York's own change to the model code)
   - an appendix's sections and parts the same way, with the appendix's letters: "SECTION BO105—ALTERATIONS",
     "[NY] BO105.10.4 Stair treads and risers."
-  - in a section of definitions (titled DEFINITIONS: R202, or an appendix's own, BO103; or DEFINITION, BF102), or
+  - in a section of definitions (titled DEFINITIONS: R202, or an appendix's own, BO103; or DEFINITION, BF102; or, in the
+    Existing Building Code, GENERAL DEFINITIONS, 202: a style's definitions_titles), or
     under a numbered part titled "Definition" or "Definitions" (BF106.2), "[RB] STAIRWAY.": a defined term in
     capitals (piece "R202:stairway", "BO103:work_area", "BF102:patio_cover"; under a part, by the part: "BF106.2:screen_enclosure", so
     the part that says where it applies comes in with it, and not the rest of its section). An appendix's own definitions apply in
@@ -259,7 +260,7 @@ def split(rows: list[dict], brought_in: dict, style: str | None = None) -> dict:
         elif bold and (m := st.section.match(r["text"])):
             section, last, last_letter = m[1], (), ""
             head = {"id": m[1], "title": m[2].strip(), "kind": "section_heading"}
-            if m[2].strip() in st.definitions_titles:   # Appendix BF prints the singular (BF102)
+            if m[2].strip() in st.definitions_titles:   # BF102 prints the singular; the EBCNYS's 202 GENERAL DEFINITIONS
                 definitions.add(m[1])
         elif bold and (m := st.numbered.match(bold)):
             code = m[1]
