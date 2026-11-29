@@ -174,12 +174,18 @@ def test_no_rule_passes_on_the_model_alone(book, ctx):
     door = dict(door, moe_door_in_exit_enclosure=False)
     assert _row(book["general.bc_table_716_1_2__corridor_doors_rating"], "means_of_egress_door", door,
                 _building(["R-2"], False), allowed) == "needs_review"
-    from model_measurement.routes import measure                   # nothing measures the two measures a pass needs
-    import inspect
-    import model_measurement.routes as routes, model_measurement.routes.doors as doors
+    # nothing measures, bounds or reads the two measures a pass needs: every line of code naming one only says why it
+    # isn't measured (the final skeptics' check: parts.py decides a measure from `bounds` or `readings` without
+    # looking at `not_measured`, so either one given would let a pass through)
     for name in ("space_enclosure_walls_complete", "moe_door_required_rating_hours"):
-        for mod in (routes, doors):
-            assert f'["measures"]["{name}"]' not in inspect.getsource(mod) and f'm["{name}"]' not in                 inspect.getsource(mod), name
+        hits = []
+        for path in list((REPO / "packages").rglob("*.py")) + list((REPO / "apps").rglob("*.cs")):
+            if "tests" in path.parts or "bin" in path.parts or "obj" in path.parts:
+                continue
+            for n, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                if name in line and '["not_measured"]' not in line:
+                    hits.append(f"{path.relative_to(REPO)}:{n}")
+        assert not hits, (name, hits)
 
 
 def test_the_oracles_catch_a_rule_loosened(book, ctx):
