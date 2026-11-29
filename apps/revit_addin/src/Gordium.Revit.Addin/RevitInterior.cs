@@ -1495,7 +1495,10 @@ internal static class RevitInterior
                 {
                     var (faces, failed) = ReadSteps.Time(step + ".faces", () => Faces(e, options));
                     return new NearbyElement(e.UniqueId, cat.ToString(), e.Name, (e as FamilyInstance)?.Host?.UniqueId,
-                                             faces, failed, BoxOf(e), Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id));
+                                             faces, failed, BoxOf(e), Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id))
+                    {
+                        HasParts = cat is BuiltInCategory.OST_Floors or BuiltInCategory.OST_Roofs && PartUtils.HasAssociatedParts(doc, e.Id),
+                    };
                 });
                 if (band is not null)
                 {

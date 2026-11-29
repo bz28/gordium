@@ -253,6 +253,10 @@ public sealed record NearbyElement(string UniqueId, string BuiltInCategory, stri
                                    IReadOnlyList<SurfaceRecord>? Faces = null, bool GeometryFailed = false,
                                    RevitBox? Box = null, string? PhaseDemolished = null, string? DesignOption = null)
 {
+    /// <summary>The element is divided into parts (<c>PartUtils.HasAssociatedParts</c>): a part excluded leaves a hole
+    /// its own faces don't show, so a floor so divided never proves the floor above an enclosure (PR E).</summary>
+    public bool HasParts { get; init; }
+
     /// <summary>Over a room (<see cref="RoomRecord.Over"/>): the faces of what of the element lies in the room's band, from
     /// just above its floor to 80 in up (each of its solids intersected with that slab over the room's box,
     /// <c>BooleanOperationsUtils.ExecuteBooleanOperation</c>, Intersect; empty when none of it does). Null when not

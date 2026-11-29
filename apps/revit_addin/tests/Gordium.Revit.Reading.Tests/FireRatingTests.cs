@@ -265,6 +265,61 @@ public sealed class FireRatingTests
     }
 
     [Fact]
+    public void The_floor_above_must_cover_the_whole_room_at_the_level_never_a_few_points()
+    {
+        // the floor-above check's skeptics (PR E): a hole of any size over the room (a stair well with a ledge left at
+        // its walls, a light well), a gap between two slabs, a landing drawn as a floor inside the band but under the
+        // level, a floor divided into parts, a room on a level between over part of it: never capped
+        static FakeFloor Uncapped()
+        {
+            var f = Floor(Rated());
+            for (var i = 0; i < f.Rooms.Count; i++)
+                f.Rooms[i] = f.Rooms[i] with { Over = f.Rooms[i].Over?.Where(e => e.UniqueId != "slab-up").ToList() };
+            return f;
+        }
+        void Over(FakeFloor f, NearbyElement slab)
+        {
+            for (var i = 0; i < f.Rooms.Count; i++)
+                if (f.Rooms[i].LevelId == FakeFloor.Level)
+                    f.Rooms[i] = f.Rooms[i] with { Over = [.. f.Rooms[i].Over ?? [], slab] };
+        }
+        bool? Complete(FakeFloor f) => Room(InteriorReader.Read(f.Model()), "S")["boundary_walls_complete"]?.GetValue<bool>();
+        // the stair S stands at x 0..10, y 16.5..26: a slab over all of it but a 4 ft hole in its middle
+        var holed = Uncapped();
+        var outer = holed.Face(new(0, 0, 1), new (double, double, double)[] { (-1, -1, 10), (51, -1, 10), (51, 27, 10), (-1, 27, 10) });
+        var hole = holed.Face(new(0, 0, 1), new (double, double, double)[] { (3, 19, 10), (7, 19, 10), (7, 23, 10), (3, 23, 10) });
+        Over(holed, new NearbyElement("slab-holed", "OST_Floors", "Floor above",
+                                      Faces: [new SurfaceRecord(true, outer.Normal, [outer.Loops[0], hole.Loops[0]], [.. outer.Points, .. hole.Points])]) { Banded = [] });
+        Assert.Null(Complete(holed));
+        // two slabs with a 1 ft gap across the stair
+        var gap = Uncapped();
+        Over(gap, new NearbyElement("slab-a", "OST_Floors", "A", Faces: gap.Prism([(-1, -1), (51, -1), (51, 20), (-1, 20)], 9.6, 10)) { Banded = [] });
+        Over(gap, new NearbyElement("slab-b", "OST_Floors", "B", Faces: gap.Prism([(-1, 21), (51, 21), (51, 27), (-1, 27)], 9.6, 10)) { Banded = [] });
+        Assert.Null(Complete(gap));
+        // a landing drawn as a floor 2.5 ft under the level: not the floor above
+        var landing = Uncapped();
+        Over(landing, new NearbyElement("landing", "OST_Floors", "Landing", Faces: landing.Prism([(-1, -1), (51, -1), (51, 27), (-1, 27)], 7, 7.5)) { Banded = [] });
+        Assert.Null(Complete(landing));
+        // a floor divided into parts
+        var parts = Uncapped();
+        Over(parts, new NearbyElement("slab-parts", "OST_Floors", "Parts", Faces: parts.Prism([(-1, -1), (51, -1), (51, 27), (-1, 27)], 9.6, 10)) { Banded = [], HasParts = true });
+        Assert.Null(Complete(parts));
+        // a room on a level between over part of the stair (a loft open to it)
+        var loft = Floor(Rated());
+        var at = loft.Levels![0].Elevation;
+        loft.Levels.Add(new LevelRecord("level-loft", "Loft", at + 5));
+        var s = loft.Rooms[loft.RoomIndex("S")];
+        Xyz P(double x, double y) => loft.Fake.Place(x, y, 5);
+        loft.Rooms.Add(s with { UniqueId = "loft", LevelId = "level-loft", LevelElevation = at + 5, UnboundedHeight = 4,
+                                Boundary = [[new(P(0, 16.5), P(10, 16.5), true, "x"), new(P(10, 16.5), P(10, 19), true, "x"),
+                                             new(P(10, 19), P(0, 19), true, "x"), new(P(0, 19), P(0, 16.5), true, "x")]] });
+        var got = InteriorReader.Read(loft.Model());
+        Assert.Null(Room(got, "S")["boundary_walls_complete"]);
+        // and the whole slab, as drawn, still covers it
+        Assert.True(Complete(Floor(Rated())));
+    }
+
+    [Fact]
     public void A_boundary_whose_pieces_dont_meet_all_round_is_never_complete()
     {
         var floor = Floor(Rated());

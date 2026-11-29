@@ -200,11 +200,16 @@ public static class RouteReader
             var over = records.Rooms.Where(r => r.LevelId == l.UniqueId && r.UniqueId != rec.UniqueId && r.Phase == rec.Phase
                                                 && (r.Option is null || r.Option == rec.Option)
                                                 && r.Boundary is { Count: > 0 }).ToList();
-            if (over.Count > 0 && points.All(p => over.Any(r => Inside(r.Boundary!, p))))
+            var covered = points.Count(p => over.Any(r => Inside(r.Boundary!, p)));
+            if (covered == points.Count)
             {
                 found = l.Elevation;
                 break;
             }
+            // a level between whose rooms stand over part of it (a loft inside the stair, open to it): never skipped
+            // to a level above (the floor-above check's skeptics, PR E)
+            if (covered > 0)
+                return (null, "a room on the level above stands over only part of it (a loft or landing room open to it): what encloses it there isn't known");
         }
         if (found is not { } roomTop)
             return (null, "no story above it holds rooms over it all (the top story: its roof isn't told from a ceiling's level): whether its walls reach the floor or roof above isn't known");
@@ -214,7 +219,7 @@ public static class RouteReader
         // floor above is shown only where a floor or roof drawn in the room's design option (or the main model), not
         // demolished, has a level face within a slab's depth of that level covering every point, by its own outline
         // with its openings cut out; a face with a curved edge (a round opening) isn't read exactly, so it shows nothing
-        var capped = Capped(rec, points, roomTop);
+        var capped = Capped(rec, loops, points, roomTop);
         var pieces = new List<EnclosingPiece>();
         foreach (var seg in loops.SelectMany(l => l))
         {
@@ -252,21 +257,49 @@ public static class RouteReader
         return (pieces, null);
     }
 
-    /// <summary>Whether a floor or roof over the room (<see cref="RoomRecord.Over"/>) has a level face within 3 ft
-    /// under the floor above (or 1/4 in over it) covering every one of the points, each inside the face's outline with
-    /// its openings cut out (even-odd over its loops), every edge of it straight; in the room's design option or the
-    /// main model, not demolished, its geometry read.</summary>
-    internal static bool Capped(RoomRecord rec, List<(double X, double Y)> points, double roomTop)
+    /// <summary>Whether a floor or roof over the room (<see cref="RoomRecord.Over"/>) covers the whole of it at the floor
+    /// above: its top faces level and at that level (1/4 in), every edge straight, openings cut out (even-odd over each
+    /// face's loops), in the room's design option or the main model, not demolished, not divided into parts, its
+    /// geometry read. The whole room, never a few points: every point just inside each of its sides is covered, and
+    /// along every edge of those faces that crosses the room, the room on both sides of the edge is covered too (an
+    /// uncovered part of the room is bounded inside it by such an edge, so a hole of any size, a gap between two slabs
+    /// or a slab stopping short shows; the floor-above check's skeptics, PR E).</summary>
+    internal static bool Capped(RoomRecord rec, IReadOnlyList<IReadOnlyList<BoundarySegmentRecord>> loops,
+                                List<(double X, double Y)> points, double roomTop)
     {
         if (rec.Over is not { } over || points.Count == 0)
             return false;
-        var faces = over.Where(e => e.BuiltInCategory is "OST_Floors" or "OST_Roofs" && !e.GeometryFailed && e.PhaseDemolished is null
-                                    && (e.DesignOption is null || e.DesignOption == rec.Option) && e.Faces is { Count: > 0 })
+        var faces = over.Where(e => e.BuiltInCategory is "OST_Floors" or "OST_Roofs" && !e.GeometryFailed && !e.HasParts
+                                    && e.PhaseDemolished is null && (e.DesignOption is null || e.DesignOption == rec.Option)
+                                    && e.Faces is { Count: > 0 })
             .SelectMany(e => e.Faces!)
-            .Where(f => f.Planar && Math.Abs(f.Normal.Z) > 0.999 && f.Loops.Count > 0 && f.Loops.All(l => l.Count >= 3 && l.All(c => c.IsLine))
-                        && f.Points.Count > 0 && f.Points.All(p => p.Z >= roomTop - 3 && p.Z <= roomTop + 1.0 / 48))
+            .Where(f => f.Planar && f.Normal.Z > 0.999 && f.Loops.Count > 0 && f.Loops.All(l => l.Count >= 3 && l.All(c => c.IsLine))
+                        && f.Points.Count > 0 && f.Points.All(p => Math.Abs(p.Z - roomTop) <= 1.0 / 48))
             .ToList();
-        return points.All(p => faces.Any(f => InFace(f, p)));
+        bool Covered((double X, double Y) p) => faces.Any(f => InFace(f, p));
+        if (!points.All(Covered))
+            return false;
+        const double step = 0.25, off = 1.0 / 96;
+        foreach (var loop in faces.SelectMany(f => f.Loops))
+            for (var n = 0; n < loop.Count; n++)
+            {
+                var (a, b) = (loop[n].Start, loop[(n + 1) % loop.Count].Start);
+                var (dx, dy) = (b.X - a.X, b.Y - a.Y);
+                var len = Math.Sqrt(dx * dx + dy * dy);
+                if (len < 1e-9)
+                    continue;
+                var (nx, ny) = (-dy / len * off, dx / len * off);
+                var count = Math.Max(2, (int)Math.Ceiling(len / step));
+                for (var k = 0; k <= count; k++)
+                {
+                    var t = (k + 0.5) / (count + 1);
+                    var q = (a.X + dx * t, a.Y + dy * t);
+                    foreach (var o in new[] { (q.Item1 + nx, q.Item2 + ny), (q.Item1 - nx, q.Item2 - ny) })
+                        if (Inside(loops, o) && !Covered(o))
+                            return false;
+                }
+            }
+        return true;
     }
 
     private static bool InFace(SurfaceRecord f, (double X, double Y) p)
