@@ -25,8 +25,8 @@ To build it again (Revit closed, `revit.lock` taken): the Building Code eval's s
 floors, 4 stairs, 60 rooms all enclosed, with nothing failed (rebuilt in Revit 2027.4 at review round 3 with the
 build's later checks: each floor's area with its stairwell openings exact, each stair's widths, landings and warnings,
 the Toposolid's top). The committed check request is from the first build; the rebuild's data differs only in three
-lot corners left out of the Toposolid (each within 1 ft of the line between its neighbours; Revit had dropped one,
-the rear jog), far from the building and outside every place Gordium reads the ground.
+lot corners left out of the Toposolid (each within 1 ft of the line between its neighbours; the build's check of the Toposolid's top caught Revit dropping one,
+the rear jog, the highest; it checks only the top), far from the building and outside every place Gordium reads the ground.
 
 ## The building
 
@@ -49,7 +49,7 @@ Gordium's reads guards under the Building Code yet, so it isn't checked. **And t
 entrances and Stair 1's outside door swing out over ground 6 in below the floor with no landing (1010.1.4: the same
 level on both sides, unless the door doesn't swing over the lower landing), which Gordium leaves to a person; and the
 22 windows on Levels 2 and 3 have 24 in sills with no fall-prevention device stated (1015.8), which Gordium doesn't
-check. A careful architect's drawing still had five mistakes we didn't plant: each is in `expected.yaml`.
+check. A careful architect's drawing still had four mistakes we didn't plant: each is in `expected.yaml`.
 
 **Marks set** (as a careful architect would): each room's Sleeping room, Use, Can be locked, Pass through, Function
 (Residential on bedrooms and living rooms) and Unit; each corridor's Corridor rating minutes (60); each door type's

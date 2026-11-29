@@ -33,7 +33,7 @@ the south and west exterior walls; placed on the lot by lot.yaml's `building_ori
     601), stair enclosures 1 hr (1023.2, fewer than four stories), corridor walls and the walls between units 1 hr
     (420.2, 708.3); stair doors 60 min (Table 716.1(2)), unit entry doors 20 min (Table 716.1(2), corridor walls).
   - Level 1: an exterior door at each end of the corridor (the building's entrances, each an exit), and Stair 1's own
-    door straight outside from its floor landing (its discharge). Stair 2 discharges into the Level 1 corridor (1028.1
+    door straight outside from its floor landing (its discharge). Stair 2 discharges into the Level 1 corridor (1028.2
     exception 1), so its Level 1 door swings into the corridor.
   - NFPA 13R sprinklers throughout (903.3.1.2), stated on Project Information.
 

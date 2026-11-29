@@ -527,7 +527,7 @@ internal static class ModelBuild
                     var topoType = new FilteredElementCollector(doc).OfClass(typeof(ToposolidType)).FirstElementId();
                     var topo = Toposolid.Create(doc, model.Toposolid.Select(t => new XYZ(t.X, t.Y, t.Z)).ToList(), topoType, LevelOf(null).Id);
                     made[topo.Id] = "the toposolid";
-                    // its top as Revit made it (its box), beside the data's points: a ground Revit moved is said
+                    // its top as Revit made it (its box) beside the data's highest point: only a top Revit lowered or raised is caught (a lower point it drops or moves is not)
                     doc.Regenerate();
                     var box = topo.get_BoundingBox(null);
                     report.Notes.Add(I($"the toposolid: type \"{doc.GetElement(topoType)?.Name}\", {model.Toposolid.Count} points, z {model.Toposolid.Min(t => t.Z):0.###} to {model.Toposolid.Max(t => t.Z):0.###} ft in the data; Revit's box z {box?.Min.Z:0.###} to {box?.Max.Z:0.###} ft"));
