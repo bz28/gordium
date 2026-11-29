@@ -260,7 +260,10 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
         measured = None if waiting else _measured(law, interior, readings, ground, values)
         law_values, law_allowed = _law_values(law, values, allowed, building, interior)
         # rules that can't be used are said whether or not rooms are drawn: never hidden behind "waiting"
-        mine = _law_items(law, measured, law_values, law_allowed, rows, results) if not waiting or law["problems"]             else [_waiting_item(law)]
+        stated = set(code_scope._given({**{k: values[k] for k in code_scope.FACTS if k in values},
+                                        **(building if isinstance(building, dict) else {})})[0])
+        mine = _law_items(law, measured, law_values, law_allowed, rows, results, stated) \
+            if not waiting or law["problems"]             else [_waiting_item(law)]
         if not waiting and not law["problems"]:   # rules refused: none was used (BAD_RULES says so); waiting stays
             mine += _not_yet_items(law)           # waiting, its row lists them (_waiting_item)
         if not waiting and not law["problems"]:   # work on an existing building: the Building Code's answers guarded
@@ -534,7 +537,7 @@ def _shown(path) -> str | None:
         return Path(path).as_posix()
 
 
-def _law_items(law, measured, values, allowed, rows, results) -> list[dict]:
+def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()) -> list[dict]:
     if law["problems"]:
         why = "; ".join(law["problems"][:3]) + (f" (and {len(law['problems']) - 3} more)" if len(law["problems"]) > 3
                                                  else "")
@@ -552,7 +555,7 @@ def _law_items(law, measured, values, allowed, rows, results) -> list[dict]:
     # a rule not written for each part is never dropped in silence: its own needs-review row and answer
     for n, rule in enumerate(law["rules"], 1):
         if isinstance(rule, dict) and not part_rules.is_part_rule(rule) and rule.get("kind") == "flag":
-            out.append(_flag_item(law, rule, each_part._key(rule, n), values, allowed, results))
+            out.append(_flag_item(law, rule, each_part._key(rule, n), values, allowed, results, stated))
         elif isinstance(rule, dict) and not part_rules.is_part_rule(rule):
             key = each_part._key(rule, n)
             results[key] = part_rules.rule_result([{"outcome": "needs_review"}] + ([{"outcome": results[key]}]
@@ -577,7 +580,8 @@ FLAG_WHY = "A person checks this (Gordium doesn't decide it): {note}"
 FLAG_NOT_APPLICABLE = "Not applicable: {when} is not so, as stated ({names})"
 
 
-def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, results: dict) -> dict:
+def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, results: dict,
+               stated=frozenset()) -> dict:
     """A flag written for the whole building (no for_each: the Building Code's classification and allowances): its
     own line, needs review with the rule's words for what to check, or not applicable where its applies_when is
     stated false (outcome() over the building's values, as a zoning flag). Never a pass."""
@@ -594,18 +598,21 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
     else:
         status, why = present.REVIEW, FLAG_WHY.format(note=" ".join(str(note).split()))
     item = _own_item(law, f"{law['short'].lower()}.{key}", law["short"], status, why)
-    waiting = _waiting_facts(rule, values, allowed) if status == present.REVIEW else []
+    waiting = _waiting_facts(rule, values, allowed, stated) if status == present.REVIEW else []
     return {**_decorated({**item, "rule": key}, law, rule), "reason": why,
             **({"waiting_facts": waiting} if waiting else {})}
 
 
-def _waiting_facts(rule: dict, values: dict, allowed: dict) -> list[str]:
+def _waiting_facts(rule: dict, values: dict, allowed: dict, stated=frozenset()) -> list[str]:
     """The building facts a flag's applies_when waits on: where it can't be worked out from what is stated (a fact it
     reads is blank), each blank fact it reads that a Setup question answers (code_scope.field_of), in name order. []
     where it is worked out (the flag applies: a person's check), or where a blank fact has no question to answer it
     (the flag stays a person's check as it is). Words only: the row's status never reads it (the needs-review audit,
     docs/audits/2026-11-29_needs_review_audit.md: 352 of the apartment's rows, sent with no facts, showed as the
-    code's words to confirm while they waited only on the occupancy group and a few yes/nos)."""
+    code's words to confirm while they waited only on the occupancy group and a few yes/nos). `stated`: the building
+    facts the architect stated (the block's, as code_scope reads them). A blank measure whose fact is stated (a 13R
+    system whose 903.3.1.2 limits aren't all known; assembly spaces stated no beside a room that may be an assembly
+    use) waits on no Setup answer: the row keeps its person's check (review round 1)."""
     from rule_format.formula import EvaluationError, FormulaError, MissingMeasure, evaluate
     from rule_format.rulebook import _kinds
     when = rule.get("applies_when")
@@ -619,7 +626,11 @@ def _waiting_facts(rule: dict, values: dict, allowed: dict) -> list[str]:
     except (EvaluationError, FormulaError, ArithmeticError):
         return []
     blank = [n for n in sorted(formula_names(when)) if values.get(n) is None]
-    if not blank or any(code_scope.field_of(n, values) is None for n in blank):
+    def asked(n):              # a Setup question answers it, and the fact it is worked out from isn't stated
+        field = code_scope.field_of(n, values)
+        return field is not None and field == code_scope.field_of(n) and \
+            not (n in code_scope.DERIVED and code_scope.DERIVED[n][0] in stated)
+    if not blank or not all(asked(n) for n in blank):
         return []
     return blank
 

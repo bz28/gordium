@@ -322,6 +322,32 @@ def test_a_flag_waits_only_on_blank_facts_a_question_answers():
     assert [c["kind"] for c in present.law_causes({**item, "waiting_facts": []})] == [panel_data.DECIDE]
 
 
+def test_a_blank_measure_whose_fact_is_stated_keeps_its_person_check():
+    """Review round 1 of the waiting-facts PR: a 13R system stated with 903.3.1.2's limits not all known, or assembly
+    spaces stated no beside a room that may be an assembly use, leave their measures blank though the fact is stated:
+    the row never asks the stated fact again ("not stated for the project"), it keeps its person's check."""
+    from design_checker import egress
+    from design_checker.__main__ import answer
+    req = json.loads(APARTMENT.read_text(encoding="utf-8"))
+    req["interior"]["building"] = {"occupancy_groups": ["R-2"], "sprinkler_system": "nfpa_13r",
+                                   "stories_above_grade_plane": 3, "assembly_spaces": False,
+                                   "assembly_fixed_seating": False}
+    req["interior"]["rooms"][0]["function"] = "exercise_room"
+    got = answer(req)
+    assert got["ok"], got.get("error")
+    items = {i["id"]: i for i in got["result"]["view"]["items"]}
+    flag_why = egress.FLAG_WHY.split("{")[0]
+    for rid in ("egress.general.bc_1009_3_2_stairway_width", "egress.general.bc_1030_1_1_bleachers"):
+        i = items[rid]
+        assert i["status"] == present.REVIEW and not i.get("waiting_facts"), rid
+        assert not any(a.get("field") in ("building.sprinkler_system", "building.assembly_spaces") for a in i["asks"]), rid
+        assert any(a["why"].startswith(flag_why) for a in i["asks"]), rid
+    allowed = {"sprinklered_903_3_1_2": "boolean", "nfpa_13r_stated": "boolean", "group_r_alone": "boolean"}
+    rule = {"applies_when": "not sprinklered_903_3_1_2"}
+    assert egress._waiting_facts(rule, {}, allowed) == ["sprinklered_903_3_1_2"]                 # nothing stated
+    assert egress._waiting_facts(rule, {}, allowed, {"sprinkler_system"}) == []                  # the system stated
+
+
 # ---- C4: plain names for measures ---------------------------------------------------------------------------
 
 def test_a_measure_is_said_by_its_plain_name():
