@@ -39,9 +39,9 @@ the south and west exterior walls; placed on the lot by lot.yaml's `building_ori
 
 Three known violations are planted, each a mistake a real design could make:
 
-  1. Stair 2 is set 28.5 ft in from the corridor's east end, so on Levels 2 and 3 the corridor runs on past its door to
-     a dead end of about 29 ft (1020.5: 20 ft; 50 ft only with an NFPA 13 system, 903.3.1.1, not this 13R one). Level 1
-     has its east entrance there, so no dead end.
+  1. Stair 2's door is 30.75 ft in from the corridor's east end (its middle at x 41.75, the end at x 72.5), so on
+     Levels 2 and 3 the corridor runs on past it to a dead end (1020.5: 20 ft; 50 ft only with an NFPA 13 system,
+     903.3.1.1, not this 13R one). Level 1 has its east entrance there, so no dead end.
   2. Stair 2's door on Level 3 is a 32 in leaf, 29 1/2 in clear (1010.1.1: 32 in clear).
   3. Stair 2 from Level 2 to Level 3 has 16 risers of 7 1/2 in (1011.5.2: at most 7 in).
 
