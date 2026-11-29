@@ -132,7 +132,7 @@ public static class InteriorReader
                     ReadRoom(model, records, rec, room, notes, r.Sleeping, plans);
                 RouteReader.RoomMarks(r, room, routeNotes);
                 if (rec is not null)
-                    RouteReader.BoundaryRatings(exitDoors, records, rec, room, routeNotes);
+                    RouteReader.BoundaryRatings(exitDoors, records, rec, room, routeNotes, evidence);
                 rooms.Add(room);
             }
         }

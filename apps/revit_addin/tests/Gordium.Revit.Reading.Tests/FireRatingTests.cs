@@ -34,7 +34,31 @@ public sealed class FireRatingTests
         floor.Levels.Add(new LevelRecord("level-up", "Level 2", at + 10));
         foreach (var r in floor.Rooms.ToList())        // every room drawn again over itself, a story up
             floor.Rooms.Add(r with { UniqueId = r.UniqueId + "-up", LevelId = "level-up", LevelElevation = at + 10 });
+        Cap(floor, 10);
         return floor;
+    }
+
+    // the floor above drawn over every room on Level 1: a slab 5 in deep under a level `up` ft over it, clear of the
+    // rooms' 9 ft ceilings (PR E)
+    private static void Cap(FakeFloor floor, double up, List<(double X, double Y)>? plan = null)
+    {
+        var slab = new NearbyElement("slab-up", "OST_Floors", "Floor above",
+                                     Faces: floor.Prism(plan ?? [(-1, -1), (51, -1), (51, 27), (-1, 27)], up - 0.4, up))
+        { Banded = [] };                                // none of it within 80 in of the room's floor
+        for (var i = 0; i < floor.Rooms.Count; i++)
+            if (floor.Rooms[i].LevelId == FakeFloor.Level)
+                floor.Rooms[i] = floor.Rooms[i] with { Over = [.. floor.Rooms[i].Over ?? [], slab] };
+    }
+
+    // the proof as kept (PR E): evidence only, never sent
+    private static bool Shown(InteriorReadResult r, string id) =>
+        r.Evidence["room_boundaries"]?[FakeFloor.Uid(id)]?["complete"]?.GetValue<bool>() == true;
+
+    private static string Why(InteriorReadResult r, string id)
+    {
+        var e = r.Evidence["room_boundaries"]![FakeFloor.Uid(id)]!;
+        return (e["why"]?.GetValue<string>() ?? "") + " " + string.Join("; ", e["pieces"]?.AsArray()
+            .Select(p => p?["why"]?.GetValue<string>()).Where(w => w is not null) ?? []);
     }
 
     private static string[] Ratings(JsonObject room) =>
@@ -152,6 +176,34 @@ public sealed class FireRatingTests
     }
 
     [Fact]
+    public void A_room_above_counts_only_over_the_whole_room_and_in_its_own_phase_and_option()
+    {
+        // the final skeptics' check of PR E: the room above by its outline, never a rectangle round it; in the
+        // enclosure's phase, and in the main model or its own design option
+        var walls = Rated();
+        var floor = new FakeFloor { WallRatings = walls };
+        var at = floor.Levels![0].Elevation;
+        floor.Levels.Add(new LevelRecord("level-up", "Level 2", at + 10));
+        var s = floor.Rooms[floor.RoomIndex("S")];
+        floor.Rooms.Add(s with { UniqueId = "up-other-phase", LevelId = "level-up", LevelElevation = at + 10, Phase = "demolished" });
+        floor.Rooms.Add(s with { UniqueId = "up-other-option", LevelId = "level-up", LevelElevation = at + 10, Option = "option-b" });
+        Assert.False(Shown(InteriorReader.Read(floor.Model()), "S"));
+        // a ring round the stair, its hole the stair's own plan (a room wrapping the shaft one story up): not over it
+        var ring = s.Boundary![0].Select(g => g with { Start = g.Start with { X = g.Start.X + (g.Start.X > Center(s).X ? 5 : -5),
+                                                                                Y = g.Start.Y + (g.Start.Y > Center(s).Y ? 5 : -5) },
+                                                          End = g.End with { X = g.End.X + (g.End.X > Center(s).X ? 5 : -5),
+                                                                              Y = g.End.Y + (g.End.Y > Center(s).Y ? 5 : -5) } }).ToList();
+        floor.Rooms.Add(s with { UniqueId = "up-ring", LevelId = "level-up", LevelElevation = at + 10, Boundary = [ring, s.Boundary[0]] });
+        Assert.False(Shown(InteriorReader.Read(floor.Model()), "S"));
+        floor.Rooms.Add(s with { UniqueId = "up-same", LevelId = "level-up", LevelElevation = at + 10 });
+        Cap(floor, 10);
+        Assert.True(Shown(InteriorReader.Read(floor.Model()), "S"));
+    }
+
+    private static Xyz Center(RoomRecord r) =>
+        new(r.Boundary![0].Average(g => g.Start.X), r.Boundary[0].Average(g => g.Start.Y), 0);
+
+    [Fact]
     public void A_wall_raised_off_the_rooms_floor_is_no_enclosure_below_it()
     {
         // the second skeptics' check of PR D: a 2 hr wall whose base is 3 ft up leaves the stair open under it
@@ -160,6 +212,172 @@ public sealed class FireRatingTests
         walls["wall-n"] = walls["wall-n"] with { Bottom = floor.Levels![0].Elevation + 3 };
         walls["wall-w"] = walls["wall-w"] with { Bottom = null };
         Assert.Equal(["2 HR", "2 HR", "(none)", "(none)"], Ratings(Room(InteriorReader.Read(floor.Model()), "S")));
+    }
+
+    [Fact]
+    public void The_walls_are_said_complete_only_where_every_piece_is_a_wall_from_floor_to_floor_above()
+    {
+        // PR E: the proof the walls rule's pass rests on (checked in Revit on the four-unit apartment, the Children's
+        // Odyssey and made cases: a gap, a wide opening, a room separation line, a wall stopping short)
+        var read = InteriorReader.Read(Floor(Rated()).Model());
+        Assert.True(Shown(read, "S"));
+        Assert.Null(Room(read, "S")["boundary_walls_complete"]);       // kept as evidence, never sent (PR E converted)
+        // its ratings aren't the proof: a blank rating still encloses (the rating rule asks it, not this one)
+        var blank = Rated();
+        blank["wall-n"] = new(null, false, Top, Bottom);
+        Assert.True(Shown(InteriorReader.Read(Floor(blank).Model()), "S"));
+        // each piece that doesn't enclose the story there leaves it unsaid, never false, with why in a note
+        foreach (var (what, change) in new (string, Func<WallRating, WallRating>)[]
+                 {
+                     ("a curtain wall", w => w with { Curtain = true }),
+                     ("a wall stops below the floor above", w => w with { Top = Top - 15 }),
+                     ("its profile is edited", w => w with { Top = null }),
+                     ("a wall is raised off the room's floor", w => w with { Bottom = 5 }),
+                     ("an opening is cut through a wall", w => w with { Cut = true }),
+                 })
+        {
+            var walls = Rated();
+            walls["wall-n"] = change(walls["wall-n"]);
+            var got = InteriorReader.Read(Floor(walls).Model());
+            Assert.False(Shown(got, "S"));
+            Assert.Contains(what.Split(' ')[^1], Why(got, "S"), StringComparison.Ordinal);
+        }
+        // a piece that is no wall of this model (a room separation line, a linked wall): unsaid
+        var missing = Rated();
+        missing.Remove("wall-n");
+        Assert.False(Shown(InteriorReader.Read(Floor(missing).Model()), "S"));
+        // the top story, or a room taller than its story: never said
+        Assert.False(Shown(InteriorReader.Read(new FakeFloor { WallRatings = Rated() }.Model()), "S"));
+    }
+
+    [Fact]
+    public void A_room_above_isnt_a_floor_above_without_a_floor_drawn_over_it_all()
+    {
+        // the repeat skeptics' check of PR E: Revit's rooms don't see a floor's openings (an open-to-below void, a
+        // ramp coming up through it), so the floor itself must be drawn over the whole room, its openings cut out
+        var floor = Floor(Rated());
+        for (var i = 0; i < floor.Rooms.Count; i++)                     // no floor over it: a room above only
+            floor.Rooms[i] = floor.Rooms[i] with { Over = floor.Rooms[i].Over?.Where(e => e.UniqueId != "slab-up").ToList() };
+        var got = InteriorReader.Read(floor.Model());
+        Assert.False(Shown(got, "S"));
+        Assert.NotNull(Room(got, "S")["boundary_ratings"]);              // its ratings are still sent
+        Assert.Contains("no floor or roof", Why(got, "S"), StringComparison.Ordinal);
+        // a slab over only part of it (an opening over the rest): not capped
+        var part = Floor(Rated());
+        for (var i = 0; i < part.Rooms.Count; i++)
+            part.Rooms[i] = part.Rooms[i] with { Over = part.Rooms[i].Over?.Where(e => e.UniqueId != "slab-up").ToList() };
+        Cap(part, 10, [(5, -1), (51, -1), (51, 27), (5, 27)]);         // the stair's west half uncapped
+        Assert.False(Shown(InteriorReader.Read(part.Model()), "S"));
+        // a room raised off its level: the floor under its walls isn't known
+        var raised = Floor(Rated());
+        var s = raised.RoomIndex("S");
+        raised.Rooms[s] = raised.Rooms[s] with { BaseOffset = 1 };
+        Assert.False(Shown(InteriorReader.Read(raised.Model()), "S"));
+    }
+
+    [Fact]
+    public void The_floor_above_must_cover_the_whole_room_at_the_level_never_a_few_points()
+    {
+        // the floor-above check's skeptics (PR E): a hole of any size over the room (a stair well with a ledge left at
+        // its walls, a light well), a gap between two slabs, a landing drawn as a floor inside the band but under the
+        // level, a floor divided into parts, a room on a level between over part of it: never capped
+        static FakeFloor Uncapped()
+        {
+            var f = Floor(Rated());
+            for (var i = 0; i < f.Rooms.Count; i++)
+                f.Rooms[i] = f.Rooms[i] with { Over = f.Rooms[i].Over?.Where(e => e.UniqueId != "slab-up").ToList() };
+            return f;
+        }
+        void Over(FakeFloor f, NearbyElement slab)
+        {
+            for (var i = 0; i < f.Rooms.Count; i++)
+                if (f.Rooms[i].LevelId == FakeFloor.Level)
+                    f.Rooms[i] = f.Rooms[i] with { Over = [.. f.Rooms[i].Over ?? [], slab] };
+        }
+        bool Complete(FakeFloor f) => Shown(InteriorReader.Read(f.Model()), "S");
+        // the stair S stands at x 0..10, y 16.5..26: a slab over all of it but a 4 ft hole in its middle
+        var holed = Uncapped();
+        var outer = holed.Face(new(0, 0, 1), new (double, double, double)[] { (-1, -1, 10), (51, -1, 10), (51, 27, 10), (-1, 27, 10) });
+        var hole = holed.Face(new(0, 0, 1), new (double, double, double)[] { (3, 19, 10), (7, 19, 10), (7, 23, 10), (3, 23, 10) });
+        Over(holed, new NearbyElement("slab-holed", "OST_Floors", "Floor above",
+                                      Faces: [new SurfaceRecord(true, outer.Normal, [outer.Loops[0], hole.Loops[0]], [.. outer.Points, .. hole.Points])]) { Banded = [] });
+        Assert.False(Complete(holed));
+        // two slabs with a 1 ft gap across the stair
+        var gap = Uncapped();
+        Over(gap, new NearbyElement("slab-a", "OST_Floors", "A", Faces: gap.Prism([(-1, -1), (51, -1), (51, 20), (-1, 20)], 9.6, 10)) { Banded = [] });
+        Over(gap, new NearbyElement("slab-b", "OST_Floors", "B", Faces: gap.Prism([(-1, 21), (51, 21), (51, 27), (-1, 27)], 9.6, 10)) { Banded = [] });
+        Assert.False(Complete(gap));
+        // a landing drawn as a floor 2.5 ft under the level: not the floor above
+        var landing = Uncapped();
+        Over(landing, new NearbyElement("landing", "OST_Floors", "Landing", Faces: landing.Prism([(-1, -1), (51, -1), (51, 27), (-1, 27)], 7, 7.5)) { Banded = [] });
+        Assert.False(Complete(landing));
+        // a floor divided into parts
+        var parts = Uncapped();
+        Over(parts, new NearbyElement("slab-parts", "OST_Floors", "Parts", Faces: parts.Prism([(-1, -1), (51, -1), (51, 27), (-1, 27)], 9.6, 10)) { Banded = [], HasParts = true });
+        Assert.False(Complete(parts));
+        // a room on a level between over part of the stair (a loft open to it)
+        var loft = Floor(Rated());
+        var at = loft.Levels![0].Elevation;
+        loft.Levels.Add(new LevelRecord("level-loft", "Loft", at + 5));
+        var s = loft.Rooms[loft.RoomIndex("S")];
+        Xyz P(double x, double y) => loft.Fake.Place(x, y, 5);
+        loft.Rooms.Add(s with { UniqueId = "loft", LevelId = "level-loft", LevelElevation = at + 5, UnboundedHeight = 4,
+                                Boundary = [[new(P(0, 16.5), P(10, 16.5), true, "x"), new(P(10, 16.5), P(10, 19), true, "x"),
+                                             new(P(10, 19), P(0, 19), true, "x"), new(P(0, 19), P(0, 16.5), true, "x")]] });
+        var got = InteriorReader.Read(loft.Model());
+        Assert.False(Shown(got, "S"));
+        // and the whole slab, as drawn, still covers it
+        Assert.True(Complete(Floor(Rated())));
+    }
+
+    [Fact]
+    public void A_shaft_opening_over_it_or_any_design_option_refuses_it_explicitly()
+    {
+        // the coordinator's last check of PR E: never left to how the floor's faces read
+        var shaft = Floor(Rated());
+        var at = shaft.Levels![0].Elevation;
+        shaft.ShaftOpenings = [new RevitBox(shaft.Fake.Place(2, 18, 0), shaft.Fake.Place(6, 22, 12))];
+        var got = InteriorReader.Read(shaft.Model());
+        Assert.False(Shown(got, "S"));
+        Assert.Contains("shaft opening", Why(got, "S"), StringComparison.Ordinal);
+        var away = Floor(Rated());                                       // a shaft elsewhere: no matter
+        away.ShaftOpenings = [new RevitBox(away.Fake.Place(30, 2, 0), away.Fake.Place(34, 6, 12))];
+        Assert.True(Shown(InteriorReader.Read(away.Model()), "S"));
+        foreach (bool? options in new bool?[] { true, null })
+        {
+            var opt = Floor(Rated());
+            opt.HasDesignOptions = options;
+            Assert.False(Shown(InteriorReader.Read(opt.Model()), "S"));
+        }
+        var unlisted = Floor(Rated());
+        unlisted.ShaftOpenings = null;
+        Assert.False(Shown(InteriorReader.Read(unlisted.Model()), "S"));
+        _ = at;
+    }
+
+    [Fact]
+    public void A_boundary_whose_pieces_dont_meet_all_round_is_never_complete()
+    {
+        var floor = Floor(Rated());
+        var i = floor.RoomIndex("S");
+        var loop = floor.Rooms[i].Boundary![0].ToList();
+        loop[1] = loop[1] with { Start = loop[1].Start with { X = loop[1].Start.X + 1 } };   // a gap between two pieces
+        floor.Rooms[i] = floor.Rooms[i] with { Boundary = [loop] };
+        var up = floor.Rooms.FindIndex(r => r.UniqueId == FakeFloor.Uid("S") + "-up");   // the room above, drawn the same
+        floor.Rooms[up] = floor.Rooms[up] with { Boundary = [loop] };
+        var got = InteriorReader.Read(floor.Model());
+        Assert.False(Shown(got, "S"));
+        Assert.Contains("meet all round", Why(got, "S"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Every_rooms_pieces_are_kept_as_evidence_sent_or_not()
+    {
+        var read = InteriorReader.Read(Floor(Rated()).Model());
+        var seen = read.Evidence["room_boundaries"]!.AsObject();
+        Assert.True(seen[FakeFloor.Uid("S")]!["complete"]!.GetValue<bool>());
+        Assert.NotNull(seen[FakeFloor.Uid("A")]);                        // an office: kept, though nothing is sent
+        Assert.Null(Room(read, "A")["boundary_walls_complete"]);
     }
 
     [Fact]
