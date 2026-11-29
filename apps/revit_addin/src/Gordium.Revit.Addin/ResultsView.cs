@@ -1099,7 +1099,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The form's control the architect is using: the one with the keyboard (a click gives it), else the one
     /// under the pointer; by its accessible name (each of the form's Yes, No, boxes and lists has its own, and the same
     /// in the form drawn again), with where it is in the scrolled view.</summary>
-    internal static (string Name, Type Kind, double Top, bool Focused)? SetupAnchor(SetupView? form, C.ScrollViewer scroll)
+    /// <summary>A control of the Setup form by its accessible name and kind, where it was in the scrolled view, whether
+    /// it had the keyboard, and a box's cursor and selection.</summary>
+    internal sealed record SetupAnchorAt(string Name, Type Kind, double Top, bool Focused, int SelectionStart, int SelectionLength);
+
+    internal static SetupAnchorAt? SetupAnchor(SetupView? form, C.ScrollViewer scroll)
     {
         if (form is null || !form.IsVisible)
             return null;
@@ -1107,27 +1111,42 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             for (var d = start; d is not null && !ReferenceEquals(d, form); d = d is W.Media.Visual ? M.VisualTreeHelper.GetParent(d) : W.LogicalTreeHelper.GetParent(d))
                 if (d is C.Control c && c.TemplatedParent is null && W.Automation.AutomationProperties.GetName(c) is { Length: > 0 } name && c.IsVisible
                     && IsWithin(c, form))
-                    return (name, c.GetType(), c.TranslatePoint(new W.Point(0, 0), scroll).Y, focused);
+                {
+                    var top = c.TranslatePoint(new W.Point(0, 0), scroll).Y;
+                    // only a control on screen: the keyboard stays on a control the wheel has scrolled away, and putting
+                    // it back would scroll the view back to it (review round 1); then the one under the pointer
+                    if (top < 0 || top >= scroll.ViewportHeight)
+                        break;
+                    var box = c as C.TextBox;
+                    return new SetupAnchorAt(name, c.GetType(), top, focused, box?.SelectionStart ?? 0, box?.SelectionLength ?? 0);
+                }
         return null;
     }
 
     /// <summary>The same control in the form drawn again put back where it was on screen (and given the keyboard, if
-    /// it had it); nothing moves when the form has no such control now.</summary>
-    internal static void KeepAnchor(SetupView form, C.ScrollViewer scroll, (string Name, Type Kind, double Top, bool Focused) anchor)
+    /// it had it, a box its cursor and selection too: a new box's cursor is at its start, and the next key typed went
+    /// in front of the value, review round 1); nothing moves when the form has no such control now.</summary>
+    internal static void KeepAnchor(SetupView form, C.ScrollViewer scroll, SetupAnchorAt anchor)
     {
         scroll.UpdateLayout();
         var same = Descendants(form).OfType<C.Control>().FirstOrDefault(c => c.GetType() == anchor.Kind && c.TemplatedParent is null && c.IsVisible
                                                                             && W.Automation.AutomationProperties.GetName(c) == anchor.Name);
         if (same is null)
             return;
-        var moved = same.TranslatePoint(new W.Point(0, 0), scroll).Y - anchor.Top;
-        if (Math.Abs(moved) > 0.5)
+        var to = PaneScroll.KeepAt(anchor.Top, same.TranslatePoint(new W.Point(0, 0), scroll).Y, scroll.VerticalOffset, scroll.ScrollableHeight);
+        if (Math.Abs(to - scroll.VerticalOffset) > 0.5)
         {
-            scroll.ScrollToVerticalOffset(Math.Clamp(scroll.VerticalOffset + moved, 0, scroll.ScrollableHeight));
+            scroll.ScrollToVerticalOffset(to);
             scroll.UpdateLayout();
         }
-        if (anchor.Focused)
-            same.Focus();
+        if (!anchor.Focused)
+            return;
+        same.Focus();
+        if (same is C.TextBox box)
+        {
+            var start = Math.Min(anchor.SelectionStart, box.Text.Length);
+            box.Select(start, Math.Min(anchor.SelectionLength, box.Text.Length - start));
+        }
     }
 
     private static bool IsWithin(W.DependencyObject d, W.DependencyObject root)

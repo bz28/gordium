@@ -116,6 +116,38 @@ internal static class Interaction
                           $"(under it now: {(under is null ? "nothing" : System.Windows.Automation.AutomationProperties.GetName(under))}; keyboard on " +
                           $"{(focused is null ? "nothing" : System.Windows.Automation.AutomationProperties.GetName(focused) is { Length: > 0 } f ? f : focused.GetType().Name)})");
         }
+        // a box with the keyboard, its cursor at the end: Enter draws the form again; the box keeps the keyboard and its
+        // cursor stays at the end, so the next key typed goes after the value (review round 1: it went to the start)
+        if (Program.FindAll<TextBox>((SetupView)scroll.Content).FirstOrDefault(t => t.IsVisible) is { } box)
+        {
+            scroll.ScrollToVerticalOffset(scroll.VerticalOffset + box.TranslatePoint(new Point(0, 0), scroll).Y - 120);
+            Program.Settle(view);
+            var label = System.Windows.Automation.AutomationProperties.GetName(box);
+            box.Focus();
+            box.Text = "2";
+            box.CaretIndex = box.Text.Length;
+            box.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(box)!, 0, Key.Enter) { RoutedEvent = Keyboard.KeyDownEvent });
+            Program.Settle(view);
+            var now = Keyboard.FocusedElement as TextBox;
+            Program.Check(now is not null && !ReferenceEquals(now, box) && System.Windows.Automation.AutomationProperties.GetName(now) == label
+                          && now.CaretIndex == now.Text.Length && now.Text.Length > 0,
+                          $"setup Enter in “{label}”: the box made again keeps the keyboard with its cursor after the value " +
+                          $"(cursor {now?.CaretIndex} of {now?.Text.Length})");
+        }
+        // the keyboard on a control the wheel has scrolled out of view: a redraw nobody clicked (the place's options
+        // arriving) keeps the view where it is (review round 1: putting the keyboard back scrolled the view to it)
+        {
+            var form = (SetupView)scroll.Content;
+            var toggle = Program.FindAll<ToggleButton>(form).First(t => t.IsVisible && t.TranslatePoint(new Point(0, 0), scroll).Y is > 40 and < 300);
+            toggle.Focus();
+            scroll.ScrollToVerticalOffset(scroll.VerticalOffset + scroll.ViewportHeight + 200);
+            Program.Settle(view);
+            var at = scroll.VerticalOffset;
+            h.Redraw();
+            Program.Settle(view);
+            Program.Check(Math.Abs(scroll.VerticalOffset - at) < 1,
+                          $"setup redraw with the keyboard on a control scrolled away: the view stays ({at:0} → {scroll.VerticalOffset:0})");
+        }
         window.Close();
     }
 }

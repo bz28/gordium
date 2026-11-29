@@ -24,6 +24,17 @@ public sealed class PaneScrollTests
     public void One_turn_of_the_wheel_moves_the_lines_Windows_says_at_a_rows_height(int delta, int lines, double viewport, double pixels) =>
         Assert.Equal(pixels, PaneScroll.WheelPixels(delta, lines, viewport), 6);
 
+    [Theory]
+    [InlineData(98, 46, 1159, 3000, 1107)]    // a 52 px banner above taken away: the view moves up 52 px with it
+    [InlineData(98, 150, 1000, 3000, 1052)]   // a row added above: down by as much
+    [InlineData(98, 98, 1000, 3000, 1000)]    // nothing moved: nothing moves
+    [InlineData(98, 40, 30, 3000, 0)]         // never above the content's top
+    [InlineData(98, 160, 2990, 3000, 3000)]   // never past its end
+    [InlineData(98, 160, 0, -5, 0)]           // content shorter than the view
+    public void A_control_made_again_is_put_back_where_it_was_on_screen(double wasTop, double nowTop, double offset, double scrollable,
+                                                                        double expected) =>
+        Assert.Equal(expected, PaneScroll.KeepAt(wasTop, nowTop, offset, scrollable), 6);
+
     [Fact]
     public void The_results_list_the_first_screen_and_Setup_scroll_by_it_and_Setup_keeps_the_row_clicked()
     {
@@ -41,5 +52,10 @@ public sealed class PaneScrollTests
         Assert.Contains("KeepAnchor(_setup, _setupScroll, a);", redraw, StringComparison.Ordinal);
         Assert.True(redraw.IndexOf("SetupAnchor(", StringComparison.Ordinal) < redraw.IndexOf("new SetupView(", StringComparison.Ordinal),
                     "the control is found in the form before it is made again");
+        // put back by KeepAt (its arithmetic pinned above); a box gets its cursor back; only a control on screen anchors
+        Assert.Contains("PaneScroll.KeepAt(anchor.Top, same.TranslatePoint(new W.Point(0, 0), scroll).Y, scroll.VerticalOffset, scroll.ScrollableHeight)",
+                        view, StringComparison.Ordinal);
+        Assert.Contains("box.Select(start, Math.Min(anchor.SelectionLength, box.Text.Length - start));", view, StringComparison.Ordinal);
+        Assert.Contains("if (top < 0 || top >= scroll.ViewportHeight)", view, StringComparison.Ordinal);
     }
 }

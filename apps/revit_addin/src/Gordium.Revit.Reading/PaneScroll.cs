@@ -26,4 +26,10 @@ public static class PaneScroll
             : Math.Max(1, linesPerNotch) * LinePixels;
         return -(double)delta / Notch * perNotch;
     }
+
+    /// <summary>The offset that puts a control back where it was in the view after the content under it was made again:
+    /// it was <paramref name="wasTop"/> from the view's top, is <paramref name="nowTop"/> now at <paramref name="offset"/>;
+    /// moved by the difference, never past the content's ends (0 to <paramref name="scrollable"/>).</summary>
+    public static double KeepAt(double wasTop, double nowTop, double offset, double scrollable) =>
+        Math.Clamp(offset + (nowTop - wasTop), 0, Math.Max(0, scrollable));
 }
