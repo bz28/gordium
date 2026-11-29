@@ -198,7 +198,9 @@ def _scope_settings(folder: Path) -> dict:
     s = s if isinstance(s, dict) else {}
     scope = s.get("scope") if s.get("scope") in code_scope.CODES else None
     why = s.get("waiting_why") if isinstance(s.get("waiting_why"), str) and s["waiting_why"].strip() else None
-    return {"scope": scope, "waiting_why": " ".join(why.split()) if why else None}
+    # `runs_for`: a law run only for stated work on an existing building (existing_work.runs: the EBCNYS's)
+    runs_for = s.get("runs_for") if s.get("runs_for") == existing_work.RUNS_FOR else None
+    return {"scope": scope, "waiting_why": " ".join(why.split()) if why else None, "runs_for": runs_for}
 
 
 def _title(folder: Path) -> str:
@@ -253,7 +255,8 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
     scope = code_scope.decide(values, building, (allowed or {}).get("use"), found.get("folder")) if any(
         law.get("scope") for law in found["laws"]) else None
     run = [law for law in found["laws"]
-           if scope is None or law.get("scope") is None or scope["code"] in (None, law["scope"])]
+           if (scope is None or law.get("scope") is None or scope["code"] in (None, law["scope"]))
+           and existing_work.runs(law, building, values, scope)]
     undecided = scope is not None and scope["code"] is None
     sections, items, rows, results, ids, readings = [], [], [], {}, set(), {}
     for law in run:
@@ -268,6 +271,9 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
                                        lambda i, n, s, r, law=law: _own_item(law, i, n, s, r), values)
         if scope is not None and law.get("scope"):
             mine += _scope_items(law, scope)
+        if law.get("runs_for") and not waiting:   # the stated alteration level against the work area drawn
+            mine += existing_work.level_items(law, building, interior,
+                                              lambda i, n, s, r, law=law: _own_item(law, i, n, s, r), values)
         mine.sort(key=lambda i: ORDER[i["status"]])          # what fails first, then needs review (stable)
         for i in mine:                                       # one id per item, across laws too (hosts refuse twins)
             if i["id"] in ids:
@@ -427,7 +433,7 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
     same shape. `values`: the check's own, whose building facts (code_scope.FACTS) the rules read beside the
     description's `building` block (_law_values), so the assembly seating reads the same occupancy groups (review
     round 2)."""
-    kind = ROUTES if law.get("scope") == code_scope.BUILDING else "interior"
+    kind = ROUTES if law.get("scope") == code_scope.BUILDING or law.get("runs_for") else "interior"
     stairs = kind == ROUTES and _reads_interior(law)
     escape = kind == ROUTES and _reads_escape(law)
     if stairs:
@@ -478,8 +484,16 @@ def _law_values(law: dict, values: dict, allowed: dict, building, interior=None)
     unknown is True"), never a whole formula unread: a travel distance within every limit isn't held for an
     unstated balcony increase it doesn't need (2026-11-23). `interior`, the description checked, gives the rooms'
     functions (code_scope.assembly_spaces_from_rooms: section group 9h)."""
-    is_bc = law.get("scope") == code_scope.BUILDING
+    is_bc = law.get("scope") == code_scope.BUILDING or bool(law.get("runs_for"))   # the EBCNYS reads the same facts
     if is_bc:
+        if law.get("runs_for") and existing_work.level_contradiction(building, interior, values):
+            # its stated level left out where the work area drawn contradicts it, from the building block and the
+            # check's values alike (review round 1 of part c2: a level sent in the values was still read)
+            building = existing_work.level_checked(building, interior, values)
+            values = {k: v for k, v in values.items() if k != existing_work.LEVEL_FACT}
+        if law.get("runs_for") and (split := existing_work.two_ways(building, values)):
+            building = {k: v for k, v in building.items() if k not in split}       # stated two ways: neither read
+            values = {k: v for k, v in values.items() if k not in split}
         given = {k: values[k] for k in code_scope.FACTS if k in values}
         values = {**values, **code_scope.building_measures({**given, **(building if isinstance(building, dict) else {})},
                                                            interior)}

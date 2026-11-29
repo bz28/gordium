@@ -69,12 +69,16 @@ def test_ithacas_check_includes_the_state_rules():
     and its check runs every one of that folder's rules. Since 2026-11-22 it inherits the Building Code's folder too,
     and a house the Residential Code covers is checked against the house code alone, its sections as before."""
     book = building_code_rulebook(STATE)
-    assert place(ITHACA).inherited_rulebooks() == ((STATE, book), (BUILDING, building_code_rulebook(BUILDING)))
+    existing = BUILDING.parent / "new_york_state_existing_building"      # part c2: run only for existing work
+    assert place(ITHACA).inherited_rulebooks() == ((STATE, book), (BUILDING, building_code_rulebook(BUILDING)),
+                                                   (existing, building_code_rulebook(existing)))
     rules = load(book)["rules"]
     assert len(rules) >= 53                                   # the 53 drafted house egress rules, at least
     found = egress.laws(ITHACA)
     assert [(law["key"], law["scope"]) for law in found["laws"]] == [
-        ("new_york/new_york_state", "residential_code"), ("new_york/new_york_state_building", "building_code")]
+        ("new_york/new_york_state", "residential_code"), ("new_york/new_york_state_building", "building_code"),
+        ("new_york/new_york_state_existing_building", None)]
+    assert found["laws"][2]["runs_for"] == "existing_building_work" and found["laws"][2]["problems"] == []
     assert found["laws"][0]["problems"] == [] and found["laws"][0]["rules"] == rules
     assert found["laws"][1]["problems"] == []
     result = check_site(SITE, dict(FACTS), interior=ranch())
@@ -310,7 +314,7 @@ def test_a_law_is_validated_the_same_with_or_without_the_code_cache_and_a_check_
     monkeypatch.setattr(Context, "for_jurisdiction",
                         classmethod(lambda cls, j, **kw: asked.append(kw) or real(cls, j, **kw)))
     _compiled()
-    assert asked == [{"use_cache": False}] * 2       # the validation never reads it (both of New York's books)
+    assert asked == [{"use_cache": False}] * 3       # the validation never reads it (New York's three books)
     asked.clear()
     assert all(law["rules"] for law in egress.laws(ITHACA)["laws"]) and asked == []    # a check validates nothing
 
@@ -452,9 +456,10 @@ def test_a_bad_state_settings_file_needs_review_never_takes_zoning_down(settings
     monkeypatch.setattr(egress, "frozen", lambda f, b: {**published.compile_law(f, b), "book": None})
     result = check_site(SITE, dict(FACTS), interior=sill_too_high())
     assert result["sections"][0]["key"] == "zoning"
-    # every state.yaml is the bad one here, so neither says which buildings it covers: both run, each refused
+    # every state.yaml is the bad one here, so none says which buildings it covers or that it runs only for work on
+    # an existing building (part c2's runs_for): all three run, each refused (needs review, never a pass)
     items = law_items(result)
-    assert [(i["status"], i["id"].split("#")[0].endswith(".rules")) for i in items] == [(present.REVIEW, True)] * 2
+    assert [(i["status"], i["id"].split("#")[0].endswith(".rules")) for i in items] == [(present.REVIEW, True)] * 3
     assert result["egress"]["results"] == {}
 
 
