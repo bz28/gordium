@@ -1,0 +1,2074 @@
+# The 2025 Existing Building Code of New York State's egress rules (README.md): for now one flag per piece labeled flag,
+# each a person's check, quoting the label's words (3_section_labels/gov.ny.existing.2025.yaml), gated by the chapter it
+# is in on the work's stated facts (applies_when: unknown shows it). A check runs this law only for stated work on an
+# existing building (state.yaml runs_for: design_checker/existing_work.py). Part c2 of
+# docs/decisions/2026-11-29_ny_existing_building_code.md; the four measured rules (804.5.1.1, 804.6.1.1, 804.6.2,
+# 804.8) are part c3's, not checked yet until then. Hand-drafted in a Claude Code session (claude-opus-5-5,
+# 2026-11-29), checked by code (python -m rule_format). Drafts: approval is deferred.
+district: general
+rules:
+- id: general.ebc_101_2_1_appendices
+  kind: flag
+  topic: existing_buildings
+  title: Appendices (EBCNYS 101.2.1)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 16
+    lines:
+    - 46
+    - 46
+    quote: '[NY] 101.2.1 Appendices. Provisions in the following appendices have been adopted and are part of this code:'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Makes Appendices A (seismic retrofit), E (temporary emergency uses) and F (diaper changing stations) and Resource
+      A (fire ratings of archaic materials) part of this code, Appendices B and C informational: law Gordium doesn''t check
+      that can bind a design, a person''s check.'
+  notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
+    Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_101_2_2_application_fire_code
+  kind: flag
+  topic: existing_buildings
+  title: Application of fire code (EBCNYS 101.2.2)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 17
+    lines:
+    - 3
+    - 4
+    quote: 101.2.2 Application of fire code. Where work regulated by this code is also regulated by the construction requirements
+      for exist- ing buildings in Chapter 11 of the Fire Code of New York State, such work shall comply with applicable requirements
+      in both codes.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Work this code regulates that Chapter 11 of the Fire Code of New York State (construction requirements for existing
+      buildings, egress among them) also regulates meets both codes: a requirement whose law Gordium doesn''t check, a person''s
+      check.'
+  notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
+    Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_101_4_2_buildings_previously_occupied
+  kind: flag
+  topic: existing_buildings
+  title: Buildings previously occupied (EBCNYS 101.4.2)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 17
+    lines:
+    - 21
+    - 24
+    quote: '[A] 101.4.2 Buildings previously occupied. The legal occupancy of any building existing on the date of adoption
+      of this code shall be permitted to continue without change, except as is specifically covered in this code, the Fire
+      Code of New York State, or the Property Maintenance Code of New York State, or as is deemed necessary by the code official
+      for the general safety and welfare of the occupants and the public.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'A building''s legal occupancy on the date of adoption may continue without change, except as this code, the Fire
+      Code of New York State or the Property Maintenance Code of New York State specifically covers, or as the code official
+      deems necessary: so an existing building, work or none, still meets those codes'' provisions for existing buildings
+      (egress among them), whose law Gordium doesn''t check: a person''s check.'
+  notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
+    Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_301_1_applicability
+  kind: flag
+  topic: existing_buildings
+  title: Applicability (EBCNYS 301.1)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 30
+    lines:
+    - 11
+    - 13
+    quote: 301.1 Applicability. The repair, alteration, change of occupancy, addition or relocation of all existing buildings
+      shall comply with Section 301.2, 301.3 or 301.4. The provisions of Sections 302 through 309 shall apply to all alterations,
+      repairs, additions, relocation of structures and changes of occupancy regardless of compliance method.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Work complies per 301.2, 301.3 or 301.4, and Sections 302 to 309 apply whatever the method: law Gordium doesn''t
+      check yet (302.4, 303 to 309), a person''s check.'
+  notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
+    Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_301_1_1_bleachers_folding_telescopic_seating
+  kind: flag
+  topic: existing_buildings
+  title: Bleachers, folding and telescopic seating and grandstands (EBCNYS 301.1.1)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 30
+    lines:
+    - 14
+    - 15
+    quote: 301.1.1 Bleachers, folding and telescopic seating and grandstands. Existing bleachers, folding and telescopic seating
+      and grandstands shall comply with ICC 300.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Existing bleachers, folding and telescopic seating and grandstands comply with ICC 300 (not checked by Gordium):
+      a requirement, a person''s check.'
+  notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
+    Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_301_2_repairs
+  kind: flag
+  topic: existing_buildings
+  title: Repairs (EBCNYS 301.2)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 30
+    lines:
+    - 16
+    - 16
+    quote: 301.2 Repairs. Repairs shall comply with the requirements of Chapter 4.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Repairs comply with Chapter 4, which Gordium doesn''t check yet: a person''s check.'
+  notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
+    Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_301_3_alteration_addition_change_occupancy
+  kind: flag
+  topic: existing_buildings
+  title: Alteration, addition or change of occupancy (EBCNYS 301.3)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 30
+    lines:
+    - 17
+    - 19
+    quote: 301.3 Alteration, addition or change of occupancy. The alteration, addition or change of occupancy of all existing
+      buildings shall comply with one of the methods listed in Section 301.3.1, 301.3.2 or 301.3.3 as selected by the applicant.
+      Sections 301.3.1 through 301.3.3 shall not be applied in combination with each other.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'The three compliance methods for alterations, additions and changes of occupancy, one of them as the applicant
+      selects, never combined (the method a stated fact), and the exception for work meeting the laws when the building was
+      built, with the code official''s approval. The exception sets requirements whose law Gordium doesn''t check: new structural
+      members meet the Building Code, and a substantial improvement in a flood hazard area meets 503.2, 701.3 or 1303.1.3
+      (item 2): a person''s check.'
+  notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
+    Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_301_3_1_prescriptive_compliance_method
+  kind: flag
+  topic: existing_buildings
+  title: Prescriptive compliance method (EBCNYS 301.3.1)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 30
+    lines:
+    - 28
+    - 29
+    quote: 301.3.1 Prescriptive compliance method. Alterations, additions and changes of occupancy complying with Chapter
+      5 of this code in buildings complying with the Fire Code of New York State shall be considered in compliance with the
+      provisions of this code.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'The prescriptive method (Chapter 5) counts as compliance only "in buildings complying with the Fire Code of New
+      York State": the whole building meets the Fire Code, which Gordium doesn''t check, a person''s check.'
+  notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
+    Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_301_3_2_work_area_compliance_method
+  kind: flag
+  topic: existing_buildings
+  title: Work area compliance method (EBCNYS 301.3.2)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 30
+    lines:
+    - 30
+    - 31
+    quote: 301.3.2 Work area compliance method. Alterations, additions and changes of occupancy complying with the applicable
+      require- ments of Chapters 6 through 12 of this code shall be considered in compliance with the provisions of this code.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'The work area method: work complying with Chapters 6 to 12 complies. Chapter 6 classifies the work; Chapters 7
+      and 8''s egress sections are checked here one by one (for the work they apply to); the rest of Chapters 7 to 12 is a
+      person''s check.'
+  notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
+    Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_301_3_3_performance_compliance_method
+  kind: flag
+  topic: existing_buildings
+  title: Performance compliance method (EBCNYS 301.3.3)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 30
+    lines:
+    - 32
+    - 33
+    quote: 301.3.3 Performance compliance method. Alterations, additions and changes of occupancy complying with Chapter 13
+      of this code shall be considered in compliance with the provisions of this code.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'The performance method: work complying with Chapter 13, not checked by Gordium, complies: a person''s check.'
+  notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
+    Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_301_4_relocated_buildings
+  kind: flag
+  topic: existing_buildings
+  title: Relocated buildings (EBCNYS 301.4)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 30
+    lines:
+    - 34
+    - 34
+    quote: 301.4 Relocated buildings. Relocated buildings shall comply with the requirements of Chapter 14.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Relocated buildings comply with Chapter 14, which Gordium doesn''t check yet: a person''s check.'
+  notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
+    Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_302_2_additional_codes
+  kind: flag
+  topic: existing_buildings
+  title: Additional codes (EBCNYS 302.2)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 30
+    lines:
+    - 37
+    - 42
+    quote: 302.2 Additional codes. Alterations, repairs, additions and changes of occupancy to, or relocation of, existing
+      buildings and structures shall comply with the provisions for alterations, repairs, additions and changes of occupancy
+      or relocation, respectively, in this code and the Energy Conservation Construction Code of New York State, Fire Code
+      of New York State, Fuel Gas Code of New York State, Mechanical Code of New York State, Plumbing Code of New York State,
+      Property Maintenance Code of New York State, Residential Code of New York State and NFPA 70. Where provisions of the
+      other codes conflict with provisions of this code, the provisions of this code shall take precedence.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'The work also meets the other New York codes'' provisions for it (the Fire Code and the Property Maintenance Code
+      hold egress requirements for existing buildings), this code prevailing where they conflict: a requirement whose law
+      Gordium doesn''t check, a person''s check.'
+  notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
+    Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_302_2_1_additional_codes_health_care
+  kind: flag
+  topic: existing_buildings
+  title: Additional codes in health care (EBCNYS 302.2.1)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 30
+    lines:
+    - 43
+    - 45
+    quote: 302.2.1 Additional codes in health care. In existing Group I-2 occupancies, ambulatory health care facilities,
+      outpatient clinics and hyperbaric facilities, alterations, repairs, additions and changes of occupancy to, or relocation
+      of, existing buildings and struc- tures shall also comply with NFPA 99.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Work in existing Group I-2 occupancies, ambulatory health care facilities, outpatient clinics and hyperbaric facilities
+      also meets NFPA 99 (not checked by Gordium): a requirement, a person''s check.'
+  notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
+    Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_601_1_1_compliance_with_other_alternatives
+  kind: flag
+  topic: existing_buildings
+  title: Compliance with other alternatives (EBCNYS 601.1.1)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 50
+    lines:
+    - 13
+    - 14
+    quote: 601.1.1 Compliance with other alternatives. Alterations, additions and changes of occupancy to existing structures
+      shall comply with the provisions of Chapters 7 through 12 or with one of the alternatives provided in Section 301.3.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Work complies with Chapters 7 to 12, or with another method of 301.3: Chapters 7 and 8''s egress sections are checked
+      here one by one; the rest is a person''s check.'
+  notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
+    Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_602_2_application
+  kind: flag
+  topic: existing_buildings
+  title: Application (EBCNYS 602.2)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 50
+    lines:
+    - 19
+    - 19
+    quote: 602.2 Application. Level 1 alterations shall comply with the provisions of Chapter 7.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Level 1 alterations comply with Chapter 7: its 701, 703 and 704 are checked here one by one; its other sections
+      (finishes, trim, windows, materials, reroofing, structural and the rest) are a person''s check.'
+  notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
+    Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_603_2_application
+  kind: flag
+  topic: existing_buildings
+  title: Application (EBCNYS 603.2)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 50
+    lines:
+    - 26
+    - 27
+    quote: 603.2 Application. Level 2 alterations shall comply with the provisions of Chapter 7 for Level 1 alterations as
+      well as the provisions of Chapter 8.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Level 2 alterations comply with Chapters 7 and 8: their egress sections (701, 703, 704, 801, 802 and 804) are checked
+      here one by one; the rest of both chapters is a person''s check.'
+  notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
+    Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_604_2_application
+  kind: flag
+  topic: existing_buildings
+  title: Application (EBCNYS 604.2)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 50
+    lines:
+    - 30
+    - 31
+    quote: 604.2 Application. Level 3 alterations shall comply with the provisions of Chapters 7 and 8 for Level 1 and 2 alterations,
+      respectively, as well as the provisions of Chapter 9.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Level 3 alterations comply with Chapters 7, 8 and 9: Chapters 7 and 8''s egress sections are checked here one by
+      one; Chapter 9 is a person''s check.'
+  notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
+    Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_605_2_application
+  kind: flag
+  topic: existing_buildings
+  title: Application (EBCNYS 605.2)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 50
+    lines:
+    - 34
+    - 34
+    quote: 605.2 Application. Changes of occupancy shall comply with the provisions of Chapter 10.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Changes of occupancy comply with Chapter 10, which Gordium doesn''t check yet: a person''s check.'
+  notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
+    Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_606_2_application
+  kind: flag
+  topic: existing_buildings
+  title: Application (EBCNYS 606.2)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 50
+    lines:
+    - 37
+    - 37
+    quote: 606.2 Application. Additions to existing buildings shall comply with the provisions of Chapter 11.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Additions comply with Chapter 11, which Gordium doesn''t check yet: a person''s check.'
+  notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
+    Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_607_2_application
+  kind: flag
+  topic: existing_buildings
+  title: Application (EBCNYS 607.2)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 50
+    lines:
+    - 40
+    - 41
+    quote: 607.2 Application. Except as specifically provided for in Chapter 12, historic buildings shall comply with applicable
+      provisions of this code for the type of work being performed.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Historic buildings comply with this code for the work, but as Chapter 12 provides, which Gordium doesn''t check
+      yet: a person''s check.'
+  notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
+    Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_701_1_scope
+  kind: flag
+  topic: existing_buildings
+  title: Scope (EBCNYS 701.1)
+  applies_when: work_area_method
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 52
+    lines:
+    - 16
+    - 17
+    quote: 701.1 Scope. Level 1 alterations as described in Section 602 shall comply with the requirements of this chapter.
+      Level 1 alterations to historic buildings shall comply with this chapter, except as modified in Chapter 12.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Level 1 alterations (602) meet this chapter, historic buildings as Chapter 12 modifies it: the chapter''s 701,
+      703 and 704 are checked here one by one, its 702 (finishes, trim, windows, materials) and 705 to 709 aren''t yet, so
+      what they require is a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): Chapter 7 isn''t the work''s.'
+  notes: 'Chapter 7 (Level 1, and every alteration under the work area method: 801.2, 901.2): shown unless the method is stated
+    another (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-11-29): the flag
+    of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_701_2_conformance
+  kind: flag
+  topic: existing_buildings
+  title: Conformance (EBCNYS 701.2)
+  applies_when: work_area_method
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 52
+    lines:
+    - 18
+    - 20
+    quote: '701.2 Conformance. An existing building or portion thereof shall not be altered such that the building becomes
+      less safe than its existing condition. Exception: Where the current level of safety or sanitation is proposed to be
+      reduced, the portion altered shall conform to the'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'An altered building or part may not become less safe than its existing condition, and where the level of safety
+      is reduced the altered part meets the Building Code: the existing condition isn''t in the model, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): Chapter 7 isn''t the work''s.'
+  notes: 'Chapter 7 (Level 1, and every alteration under the work area method: 801.2, 901.2): shown unless the method is stated
+    another (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-11-29): the flag
+    of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_701_3_flood_hazard_areas
+  kind: flag
+  topic: existing_buildings
+  title: Flood hazard areas (EBCNYS 701.3)
+  applies_when: work_area_method
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 52
+    lines:
+    - 22
+    - 24
+    quote: '[BS] 701.3 Flood hazard areas. In flood hazard areas, alterations that constitute substantial improvement shall
+      require that the building comply with Section 1612 of the Building Code of New York State, or Section R306 of the Residential
+      Code of New York State, as applicable.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'In flood hazard areas, an alteration that is a substantial improvement makes the building meet the Building Code''s
+      1612 or the Residential Code''s R306: law Gordium doesn''t check (outside egress), a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): Chapter 7 isn''t the work''s.'
+  notes: 'Chapter 7 (Level 1, and every alteration under the work area method: 801.2, 901.2): shown unless the method is stated
+    another (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-11-29): the flag
+    of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_703_1_general
+  kind: flag
+  topic: existing_buildings
+  title: General (EBCNYS 703.1)
+  applies_when: work_area_method
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 53
+    lines:
+    - 34
+    - 34
+    quote: 703.1 General. Alterations shall be done in a manner that maintains the level of fire protection provided.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Alterations keep the level of fire protection provided: the existing level isn''t in the model, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): Chapter 7 isn''t the work''s.'
+  notes: 'Chapter 7 (Level 1, and every alteration under the work area method: 801.2, 901.2): shown unless the method is stated
+    another (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-11-29): the flag
+    of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_704_1_general
+  kind: flag
+  topic: existing_buildings
+  title: General (EBCNYS 704.1)
+  applies_when: work_area_method
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 53
+    lines:
+    - 36
+    - 36
+    quote: 704.1 General. Alterations shall be done in a manner that maintains the level of protection provided for the means
+      of egress.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Alterations keep the level of protection provided for the means of egress: the existing level isn''t in the model,
+      a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): Chapter 7 isn''t the work''s.'
+  notes: 'Chapter 7 (Level 1, and every alteration under the work area method: 801.2, 901.2): shown unless the method is stated
+    another (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-11-29): the flag
+    of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_704_1_1_projections_nursing_home_corridors
+  kind: flag
+  topic: existing_buildings
+  title: Projections in nursing home corridors (EBCNYS 704.1.1)
+  applies_when: work_area_method
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 53
+    lines:
+    - 37
+    - 39
+    quote: 704.1.1 Projections in nursing home corridors. In Group I-2, Condition 1 occupancies, where the corridor is at
+      least 96 inches (2438 mm) wide, projections into the corridor width are permitted in accordance with Section 407.4.3
+      of the Building Code of New York State.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Group I-2 Condition 1 corridors at least 96 inches wide may take projections per the Building Code''s 407.4.3 (brought
+      in, a flag there): whether the building is Group I-2 Condition 1 and what projects into its corridors isn''t in the
+      model, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): Chapter 7 isn''t the work''s.'
+  notes: 'Chapter 7 (Level 1, and every alteration under the work area method: 801.2, 901.2): shown unless the method is stated
+    another (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-11-29): the flag
+    of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_704_2_casework
+  kind: flag
+  topic: existing_buildings
+  title: Casework (EBCNYS 704.2)
+  applies_when: work_area_method
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 53
+    lines:
+    - 40
+    - 41
+    quote: 704.2 Casework. Addition, alteration or reconfiguration of nonfixed and movable cases, counters and partitions
+      not over 5 feet 9 inches (1753 mm) in height shall maintain the required means of egress path.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Movable cases, counters and partitions up to 5 feet 9 inches high keep the required means of egress path: no such
+      furniture is in the model, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): Chapter 7 isn''t the work''s.'
+  notes: 'Chapter 7 (Level 1, and every alteration under the work area method: 801.2, 901.2): shown unless the method is stated
+    another (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-11-29): the flag
+    of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_704_3_locking_arrangements_educational_occupancies
+  kind: flag
+  topic: existing_buildings
+  title: Locking arrangements in educational occupancies (EBCNYS 704.3)
+  applies_when: work_area_method
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 53
+    lines:
+    - 42
+    - 44
+    quote: 704.3 Locking arrangements in educational occupancies. In Group E occupancies, Group B educational occupancies
+      and Group I- 4 occupancies, egress doors with locking arrangements designed to keep intruders from entering the room
+      shall comply with Section 1010.2.7 of the Building Code of New York State.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Group E, educational Group B and Group I-4 egress doors locked against intruders meet the Building Code''s 1010.2.7:
+      a door''s locking isn''t in the model, a person''s check.'
+  - given:
+      work_area_method: false
+    expect: not_applicable
+    note: 'Stated another method (prescriptive or performance): Chapter 7 isn''t the work''s.'
+  notes: 'Chapter 7 (Level 1, and every alteration under the work area method: 801.2, 901.2): shown unless the method is stated
+    another (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-11-29): the flag
+    of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_801_1_scope
+  kind: flag
+  topic: existing_buildings
+  title: Scope (EBCNYS 801.1)
+  applies_when: work_area_method and (alteration_level_2_or_3 or change_of_occupancy)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 56
+    lines:
+    - 15
+    - 17
+    quote: '801.1 Scope. Level 2 alterations as described in Section 603 shall comply with the requirements of this chapter.
+      Exception: Buildings in which the reconfiguration is exclusively the result of compliance with the accessibility requirements
+      of Section 306.7.1 shall be permitted to comply with Chapter 7.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Level 2 alterations (603) meet this chapter, or Chapter 7 where the reconfiguration is only for 306.7.1''s accessibility:
+      the chapter''s 801, 802.1, 802.2, 802.4, 802.5 and 804 are checked here one by one, its 802.3, 802.6, 803 and 805 onward
+      aren''t yet, so what they require is a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn''t the work''s.'
+  notes: 'Chapter 8 (Level 2, Level 3 by 901.2, and a change of occupancy that sends to it): shown unless the method is stated
+    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29): the
+    flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_801_2_alteration_level_1_compliance
+  kind: flag
+  topic: existing_buildings
+  title: Alteration Level 1 compliance (EBCNYS 801.2)
+  applies_when: work_area_method and (alteration_level_2_or_3 or change_of_occupancy)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 56
+    lines:
+    - 18
+    - 19
+    quote: 801.2 Alteration Level 1 compliance. In addition to the requirements of this chapter, all work shall comply with
+      the requirements of Chapter 7.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Level 2 work also meets Chapter 7: its 701, 703 and 704 are checked here one by one, its 702 and 705 to 709 aren''t
+      yet, a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn''t the work''s.'
+  notes: 'Chapter 8 (Level 2, Level 3 by 901.2, and a change of occupancy that sends to it): shown unless the method is stated
+    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29): the
+    flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_801_3_system_installations
+  kind: flag
+  topic: existing_buildings
+  title: System installations (EBCNYS 801.3)
+  applies_when: work_area_method and (alteration_level_2_or_3 or change_of_occupancy)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 56
+    lines:
+    - 20
+    - 22
+    quote: '801.3 System installations. Requirements related to work area are not applicable where the Level 2 alterations
+      are limited solely to one or more of the following: 1. Mechanical systems, electrical systems, fire protection systems
+      and abatement of hazardous materials.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'The work area''s requirements don''t apply where the Level 2 work is only systems, windows and hardware, or accessibility:
+      what the work is isn''t in the model, so whether the chapter''s work-area requirements apply is a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn''t the work''s.'
+  notes: 'Chapter 8 (Level 2, Level 3 by 901.2, and a change of occupancy that sends to it): shown unless the method is stated
+    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29): the
+    flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_801_4_compliance
+  kind: flag
+  topic: existing_buildings
+  title: Compliance (EBCNYS 801.4)
+  applies_when: work_area_method and (alteration_level_2_or_3 or change_of_occupancy)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 56
+    lines:
+    - 25
+    - 27
+    quote: '801.4 Compliance. New construction elements, components, systems and spaces shall comply with the requirements
+      of the Build- ing Code of New York State. Exceptions:'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'New construction elements, components, systems and spaces meet the Building Code (with six exceptions: added windows''
+      light and ventilation, new electrical equipment per 806, new spaces'' dead ends per 804.8 only, 7-foot ceilings, escalators,
+      alternative structural criteria): which elements are new isn''t in the model, a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn''t the work''s.'
+  notes: 'Chapter 8 (Level 2, Level 3 by 901.2, and a change of occupancy that sends to it): shown unless the method is stated
+    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29): the
+    flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_802_2_1_existing_vertical_openings
+  kind: flag
+  topic: existing_buildings
+  title: Existing vertical openings (EBCNYS 802.2.1)
+  applies_when: work_area_method and (alteration_level_2_or_3 or change_of_occupancy)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 56
+    lines:
+    - 43
+    - 45
+    quote: '802.2.1 Existing vertical openings. Existing interior vertical openings connecting two or more floors shall be
+      enclosed with approved assemblies having a fire-resistance rating of not less than 1 hour with approved opening protectives.
+      Exceptions:'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Existing interior vertical openings joining two or more floors are enclosed with one-hour rated assemblies and
+      opening protectives, with 14 exceptions by group, sprinklers, stories and units: a shaft''s or stairway''s rating isn''t
+      in the model, a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn''t the work''s.'
+  notes: 'Chapter 8 (Level 2, Level 3 by 901.2, and a change of occupancy that sends to it): shown unless the method is stated
+    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29): the
+    flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_802_2_2_supplemental_shaft_floor_opening
+  kind: flag
+  topic: existing_buildings
+  title: Supplemental shaft and floor opening enclosure requirements (EBCNYS 802.2.2)
+  applies_when: work_area_method and (alteration_level_2_or_3 or change_of_occupancy)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 58
+    lines:
+    - 3
+    - 5
+    quote: 802.2.2 Supplemental shaft and floor opening enclosure requirements. Where the work area on any floor exceeds 50
+      percent of that floor area, the enclosure requirements of Section 802.2 shall apply to vertical openings other than
+      stairways throughout the floor.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Where the work area on a floor exceeds 50 percent of it, 802.2''s enclosure holds for vertical openings other than
+      stairways throughout the floor: a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn''t the work''s.'
+  notes: 'Chapter 8 (Level 2, Level 3 by 901.2, and a change of occupancy that sends to it): shown unless the method is stated
+    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29): the
+    flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_802_2_3_supplemental_stairway_enclosure_requirements
+  kind: flag
+  topic: existing_buildings
+  title: Supplemental stairway enclosure requirements (EBCNYS 802.2.3)
+  applies_when: work_area_method and (alteration_level_2_or_3 or change_of_occupancy)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 58
+    lines:
+    - 7
+    - 9
+    quote: 802.2.3 Supplemental stairway enclosure requirements. Where the work area on any floor exceeds 50 percent of that
+      floor area, stairways that are part of the means of egress serving the work area shall, at a minimum, be enclosed with
+      smoketight construction on the highest work area floor and all floors below.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Where the work area on a floor exceeds 50 percent of it, the stairways serving the work area are enclosed with
+      smoketight construction on the highest work area floor and all floors below (not where the Building Code or the Fire
+      Code requires no enclosure): a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn''t the work''s.'
+  notes: 'Chapter 8 (Level 2, Level 3 by 901.2, and a change of occupancy that sends to it): shown unless the method is stated
+    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29): the
+    flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_802_4_interior_finish
+  kind: flag
+  topic: existing_buildings
+  title: Interior finish (EBCNYS 802.4)
+  applies_when: work_area_method and (alteration_level_2_or_3 or change_of_occupancy)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 58
+    lines:
+    - 14
+    - 16
+    quote: '802.4 Interior finish. The interior finish and trim of walls and ceilings in exits and corridors in any work area
+      shall comply with the requirements of the Building Code of New York State. Exception: Existing materials that do not
+      comply with the requirements of the Building Code of New York State shall be permitted'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Interior wall and ceiling finish and trim in exits and corridors in the work area meet the Building Code (its Chapter
+      8, interior finishes), or existing materials are treated with a tested fire-retardant coating: no finish is in the model,
+      a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn''t the work''s.'
+  notes: 'Chapter 8 (Level 2, Level 3 by 901.2, and a change of occupancy that sends to it): shown unless the method is stated
+    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29): the
+    flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_802_4_1_supplemental_interior_finish_requirements
+  kind: flag
+  topic: existing_buildings
+  title: Supplemental interior finish requirements (EBCNYS 802.4.1)
+  applies_when: work_area_method and (alteration_level_2_or_3 or change_of_occupancy)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 58
+    lines:
+    - 20
+    - 22
+    quote: '802.4.1 Supplemental interior finish requirements. Where the work area on any floor exceeds 50 percent of the
+      floor area, Section 802.4 shall apply to the interior finish and trim in exits and corridors serving the work area throughout
+      the floor. Exception: Interior finish within tenant spaces that are entirely outside the work area.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Where the work area exceeds 50 percent of a floor, 802.4 holds in the exits and corridors serving it throughout
+      the floor: no finish is in the model, a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn''t the work''s.'
+  notes: 'Chapter 8 (Level 2, Level 3 by 901.2, and a change of occupancy that sends to it): shown unless the method is stated
+    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29): the
+    flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_802_5_1_minimum_requirement
+  kind: flag
+  topic: existing_buildings
+  title: Minimum requirement (EBCNYS 802.5.1)
+  applies_when: work_area_method and (alteration_level_2_or_3 or change_of_occupancy)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 58
+    lines:
+    - 24
+    - 26
+    quote: 802.5.1 Minimum requirement. Every portion of a floor, such as a balcony or a loading dock, that is more than 30
+      inches (762 mm) above the floor or grade below and is not provided with guards, or those in which the existing guards
+      are judged to be in danger of collapsing, shall be provided with guards.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Every part of a floor more than 30 inches above the floor or grade below (a balcony, a loading dock) without guards,
+      or with guards in danger of collapse, gets guards: open floor edges aren''t read from the model for this law yet, a
+      person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn''t the work''s.'
+  notes: 'Chapter 8 (Level 2, Level 3 by 901.2, and a change of occupancy that sends to it): shown unless the method is stated
+    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29): the
+    flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_802_5_2_design
+  kind: flag
+  topic: existing_buildings
+  title: Design (EBCNYS 802.5.2)
+  applies_when: work_area_method and (alteration_level_2_or_3 or change_of_occupancy)
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 58
+    lines:
+    - 27
+    - 28
+    quote: 802.5.2 Design. Where there are no guards or where existing guards must be replaced, the guards shall be designed
+      and installed in accordance with the Building Code of New York State.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'New or replaced guards are designed and installed per the Building Code: a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn''t the work''s.'
+  notes: 'Chapter 8 (Level 2, Level 3 by 901.2, and a change of occupancy that sends to it): shown unless the method is stated
+    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29): the
+    flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_3_group_i_2
+  kind: flag
+  topic: existing_buildings
+  title: Group I-2 (EBCNYS 804.3)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 60
+    lines:
+    - 28
+    - 29
+    quote: 804.3 Group I-2. In Group I-2 occupancies, in areas where corridors are used for movement of care recipients in
+      beds, the clear width of ramps and corridors shall be not less than 48 inches (1219 mm).
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Group I-2 corridors and ramps used to move care recipients in beds are at least 48 inches clear: which corridors
+      move beds isn''t in the model, a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_4_refuge_areas
+  kind: flag
+  topic: existing_buildings
+  title: Refuge areas (EBCNYS 804.4)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 60
+    lines:
+    - 30
+    - 32
+    quote: 804.4 Refuge areas. Where alterations affect the configuration of an area utilized as a refuge area, the capacity
+      of the refuge area shall not be reduced below the required capacity of the refuge area for horizontal exits in accordance
+      with Section 1026.4 of the Building Code of New York State. Where the horizontal exit also forms a smoke compartment,
+      the capacity of the refuge area for
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'An altered refuge area keeps the capacity the Building Code''s 1026.4 (and 407.5.3, 408.6.2, 420.6.1, 422.3.2)
+      require: refuge areas aren''t in the model, a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_5_1_minimum_number
+  kind: flag
+  topic: existing_buildings
+  title: Minimum number (EBCNYS 804.5.1)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 60
+    lines:
+    - 36
+    - 38
+    quote: 804.5.1 Minimum number. Every story utilized for human occupancy on which there is a work area that includes exits
+      or corri- dors shared by more than one tenant within the work area shall be provided with the minimum number of exits
+      based on the occupancy and the occupant load in accordance with the Building Code of New York State. In addition, the
+      exits shall comply with
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Each story with a work area sharing exits or corridors between tenants has the Building Code''s minimum number
+      of exits for its occupancy and occupant load, and meets 804.5.1.1 and 804.5.1.2: the Building Code''s own exit-count
+      rules measure the number, but for work on an existing building their answer isn''t this section''s, so a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_table_804_5_1_1_1__single_exit_b_s2_m
+  kind: flag
+  topic: existing_buildings
+  title: Single-exit Group B, S-2 or M building features (EBCNYS Table 804.5.1.1(1))
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 61
+    lines:
+    - 3
+    - 5
+    quote: '[NY] TABLE 804.5.1.1(1)—GROUP B, S-2 OR M LOCATED ON THE LEVEL OF EXIT DISCHARGE SINGLE EXIT BUILDING MAXIMUM
+      NUMBER OF STORIES OR OCCUPIABLE ROOFS ABOVE GRADE PLANE[fna]'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'The building features a single-exit Group B, S-2 or M building of up to five stories needs (804.5.1.1 items 2 and
+      5): content limits, 3,500 square feet per story, 50 or 75 feet of travel, escape openings, ratings of shafts, corridors
+      and their openings, venting, finishes, fire dampers, alarms, detection, sprinklers and standpipes, by stories and sprinklers:
+      most aren''t in the model, so a single exit by this table is a person''s check (804.5.1.1''s single exit isn''t measured
+      yet).'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_table_804_5_1_1_2__single_exit_r2_r3
+  kind: flag
+  topic: existing_buildings
+  title: Single-exit Group R-2 or R-3 building features (EBCNYS Table 804.5.1.1(2))
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 62
+    lines:
+    - 3
+    - 5
+    quote: '[NY] TABLE 804.5.1.1(2)—GROUP R-2 OR R-3 SINGLE EXIT BUILDING MAXIMUM NUMBER OF STORIES OR OCCUPIABLE ROOFS ABOVE
+      GRADE PLANE[fna]'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'The building features a single-exit Group R-2 or R-3 building of up to five stories needs (804.5.1.1 item 6): content
+      limits, 4 dwelling units and 3,500 square feet per story, 50 or 75 feet of travel, escape openings, ratings, venting,
+      finishes, fire dampers, alarms, smoke alarms, detection, sprinklers and standpipes, by stories and sprinklers: most
+      aren''t in the model, so a single exit by this table is a person''s check (804.5.1.1''s single exit isn''t measured
+      yet).'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_5_1_2_fire_escapes_required
+  kind: flag
+  topic: existing_buildings
+  title: Fire escapes required (EBCNYS 804.5.1.2)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 62
+    lines:
+    - 68
+    - 69
+    quote: 804.5.1.2 Fire escapes required. For other than Group I-2, where more than one exit is required, an existing or
+      newly constructed fire escape complying with Section 804.5.1.2.1 shall be accepted as providing one of the required
+      means of egress.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Where more than one exit is required, a fire escape meeting 804.5.1.2.1 counts as one (not in Group I-2): no fire
+      escape is in the model, a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_5_1_2_1_fire_escape_access_details
+  kind: flag
+  topic: existing_buildings
+  title: Fire escape access and details (EBCNYS 804.5.1.2.1)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 62
+    lines:
+    - 70
+    - 70
+    quote: '804.5.1.2.1 Fire escape access and details. Fire escapes shall comply with all of the following requirements:'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'A fire escape''s access, its window''s opening and its nearby openings: a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_5_1_2_2_construction
+  kind: flag
+  topic: existing_buildings
+  title: Construction (EBCNYS 804.5.1.2.2)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 63
+    lines:
+    - 23
+    - 25
+    quote: 804.5.1.2.2 Construction. The fire escape shall be designed to support a live load of 100 pounds per square foot
+      (4788 Pa) and shall be constructed of steel or other approved noncombustible materials. Fire escapes constructed of
+      wood not less than nominal 2 inches (51 mm) thick are permitted on buildings of Type V construction. Walkways and railings
+      located over or
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'A fire escape''s live load and materials: a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_5_1_2_3_dimensions
+  kind: flag
+  topic: existing_buildings
+  title: Dimensions (EBCNYS 804.5.1.2.3)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 63
+    lines:
+    - 28
+    - 30
+    quote: 804.5.1.2.3 Dimensions. Stairways shall be not less than 22 inches (559 mm) wide with risers not more than, and
+      treads not less than, 8 inches (203 mm). Landings at the foot of stairways shall be not less than 40 inches (1016 mm)
+      wide by 36 inches (914 mm) long and located not more than 8 inches (203 mm) below the door.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'A fire escape''s stairway width, risers, treads and landings: a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_5_2_mezzanines
+  kind: flag
+  topic: existing_buildings
+  title: Mezzanines (EBCNYS 804.5.2)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 63
+    lines:
+    - 31
+    - 33
+    quote: '804.5.2 Mezzanines. Mezzanines in the work area and with an occupant load of more than 50 or in which the travel
+      distance to an exit exceeds 75 feet (22 860 mm) shall have access to not fewer than two independent means of egress.
+      Exception: Two independent means of egress are not required where the travel distance to an exit does not exceed 100
+      feet'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'A mezzanine in the work area with more than 50 occupants or over 75 feet of travel to an exit has two independent
+      means of egress (100 feet sprinklered): mezzanines aren''t drawn as such in the model, a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_5_3_main_entrance_group
+  kind: flag
+  topic: existing_buildings
+  title: Main entrance—Group A (EBCNYS 804.5.3)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 63
+    lines:
+    - 35
+    - 37
+    quote: 804.5.3 Main entrance—Group A. Buildings of Group A with an occupant load of 300 or more shall be provided with
+      a main entrance capable of serving as the main exit with an egress capacity of not less than one-half of the total occupant
+      load. The remaining exits shall be capable of providing one-half of the total required exit capacity.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'A Group A building of 300 or more occupants has a main entrance serving half the occupant load: which exit is the
+      main entrance isn''t in the model, a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_6_1_2_group_i_2
+  kind: flag
+  topic: existing_buildings
+  title: Group I-2 (EBCNYS 804.6.1.2)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 63
+    lines:
+    - 49
+    - 50
+    quote: 804.6.1.2 Group I-2. In Group I-2, Condition 2 work areas that include altered care suites shall comply with Sections
+      407.4.4 through 407.4.4.7.2 of the Building Code of New York State.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Group I-2 Condition 2 work areas with altered care suites meet the Building Code''s 407.4.4 to 407.4.4.7.2 (brought
+      in, flags there): care suites aren''t in the model, a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_6_2_1_supplemental_requirements_door_swing
+  kind: flag
+  topic: existing_buildings
+  title: Supplemental requirements for door swing (EBCNYS 804.6.2.1)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 63
+    lines:
+    - 53
+    - 55
+    quote: '804.6.2.1 Supplemental requirements for door swing. Where the work area exceeds 50 percent of the floor area,
+      door swing shall comply with Section 804.6.2 throughout the floor. Exception: Means of egress within or serving only
+      a tenant space that is entirely outside the work area.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Where the work area exceeds 50 percent of the floor area, 804.6.2 holds throughout the floor: whether it does isn''t
+      settled from the model yet, a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_6_3_door_closing
+  kind: flag
+  topic: existing_buildings
+  title: Door closing (EBCNYS 804.6.3)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 63
+    lines:
+    - 56
+    - 57
+    quote: 804.6.3 Door closing. In any work area, all doors opening onto an exit passageway at grade or an exit stairway
+      shall be self-clos- ing or automatic-closing by listed closing devices.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Doors in the work area onto an exit passageway at grade or an exit stairway are self-closing or automatic-closing:
+      a door''s closer isn''t in the model, a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_6_3_1_supplemental_requirements_door_closing
+  kind: flag
+  topic: existing_buildings
+  title: Supplemental requirements for door closing (EBCNYS 804.6.3.1)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 64
+    lines:
+    - 6
+    - 7
+    quote: 804.6.3.1 Supplemental requirements for door closing. Where the work area exceeds 50 percent of the floor area,
+      doors shall comply with Section 804.6.3 throughout the exit stairway from the work area to, and including, the level
+      of exit discharge.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Where the work area exceeds 50 percent of the floor area, 804.6.3 holds throughout the exit stairway to the level
+      of exit discharge: a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_6_4_panic_fire_exit_hardware
+  kind: flag
+  topic: existing_buildings
+  title: Panic and fire exit hardware (EBCNYS 804.6.4)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 64
+    lines:
+    - 8
+    - 10
+    quote: 804.6.4 Panic and fire exit hardware. In any work area, and in the egress path from any work area to the exit discharge,
+      in build- ings or portions thereof of Group A assembly occupancies with an occupant load greater than 100, all required
+      exit doors equipped with latching devices shall be equipped with approved panic or fire exit hardware in accordance
+      with Section 1010.2.98
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Group A with more than 100 occupants: required exit doors with latches in the work area and on its egress path
+      have panic or fire exit hardware per the Building Code''s 1010.2.8 (printed ''1010.2.98'', its 9 struck through): a
+      person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_6_4_1_supplemental_requirements_panic_hardware
+  kind: flag
+  topic: existing_buildings
+  title: Supplemental requirements for panic hardware (EBCNYS 804.6.4.1)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 64
+    lines:
+    - 12
+    - 14
+    quote: '804.6.4.1 Supplemental requirements for panic hardware. Where the work area exceeds 50 percent of the floor area,
+      panic hardware shall comply with Section 804.6.4 throughout the floor. Exception: Means of egress within a tenant space
+      that is entirely outside the work area.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Where the work area exceeds 50 percent of the floor area, 804.6.4 holds throughout the floor: a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_6_5_emergency_power_source_group
+  kind: flag
+  topic: existing_buildings
+  title: Emergency power source in Group I-3 (EBCNYS 804.6.5)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 64
+    lines:
+    - 15
+    - 17
+    quote: 804.6.5 Emergency power source in Group I-3. Power-operated sliding doors or power-operated locks for swinging
+      doors shall be operable by a manual release mechanism at the door. Emergency power shall be provided for the doors and
+      locks in accor- dance with Section 2702 of the Building Code of New York State.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Group I-3''s power-operated doors and locks: manual release and emergency power, a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_7_openings_corridor_walls
+  kind: flag
+  topic: existing_buildings
+  title: Openings in corridor walls (EBCNYS 804.7)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 64
+    lines:
+    - 22
+    - 24
+    quote: '804.7 Openings in corridor walls. Openings in corridor walls in any work area shall comply with Sections 804.7.1
+      through 804.7.4. Exception: Openings in corridors where such corridors are not required to be rated in accordance with
+      the Building Code of New York State.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Openings in rated corridor walls in the work area meet 804.7.1 to 804.7.4 (not where the Building Code doesn''t
+      require the corridor rated): a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_7_1_corridor_doors
+  kind: flag
+  topic: existing_buildings
+  title: Corridor doors (EBCNYS 804.7.1)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 64
+    lines:
+    - 25
+    - 27
+    quote: 804.7.1 Corridor doors. Corridor doors in the work area shall not be constructed of hollow core wood and shall
+      not contain louvers. Dwelling unit or sleeping unit corridor doors in work areas in buildings of Groups R-1, R-2 and
+      I-1 shall be not less than 1 3/8-inch (35 mm) solid core wood or approved equivalent and shall not have any glass panels,
+      other than approved wired glass or
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Corridor doors in the work area: no hollow core or louvers, Groups R-1, R-2 and I-1''s unit doors solid core with
+      closers, with five exceptions: a door''s construction isn''t in the model, a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_7_2_transoms
+  kind: flag
+  topic: existing_buildings
+  title: Transoms (EBCNYS 804.7.2)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 64
+    lines:
+    - 40
+    - 42
+    quote: 804.7.2 Transoms. In all buildings of Group I-1, I-2, R-1 and R-2 occupancies, all transoms in corridor walls in
+      work areas shall be either glazed with 1/4-inch (6.4 mm) wired glass set in metal frames or other glazing assemblies
+      having a fire protection rating as required for the door and permanently secured in the closed position or sealed with
+      materials consistent with the corridor
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Transoms in corridor walls in Groups I-1, I-2, R-1 and R-2: wired glass or rated and fixed shut, a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_7_3_other_corridor_openings
+  kind: flag
+  topic: existing_buildings
+  title: Other corridor openings (EBCNYS 804.7.3)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 64
+    lines:
+    - 44
+    - 46
+    quote: 804.7.3 Other corridor openings. In any work area, unless protected in accordance with Section 716 of the Building
+      Code of New York State, any other sash, grille or opening in a corridor, and any window in a corridor not opening to
+      the outside air, shall be sealed with materials consistent with the corridor construction.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Other sashes, grilles and openings in corridors sealed or protected per the Building Code''s 716: a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_7_3_1_supplemental_requirements_other_corridor
+  kind: flag
+  topic: existing_buildings
+  title: Supplemental requirements for other corridor opening (EBCNYS 804.7.3.1)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 64
+    lines:
+    - 47
+    - 49
+    quote: '804.7.3.1 Supplemental requirements for other corridor opening. Where the work area exceeds 50 percent of the
+      floor area, Section 804.7.3 shall be applicable to all corridor windows, grills, sashes and other openings on the floor.
+      Exception: Means of egress within or serving only a tenant space that is entirely outside the work area.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Where the work area exceeds 50 percent of the floor area, 804.7.3 holds throughout the floor: a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_7_4_supplemental_requirements_corridor_openings
+  kind: flag
+  topic: existing_buildings
+  title: Supplemental requirements for corridor openings (EBCNYS 804.7.4)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 64
+    lines:
+    - 50
+    - 51
+    quote: 804.7.4 Supplemental requirements for corridor openings. Where the work area on any floor exceeds 50 percent of
+      the floor area, the requirements of Sections 804.7.1 through 804.7.3shall apply throughout the floor.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Where the work area exceeds 50 percent of a floor, 804.7.1 to 804.7.3 hold throughout the floor: a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_9_1_artificial_lighting_required
+  kind: flag
+  topic: existing_buildings
+  title: Artificial lighting required (EBCNYS 804.9.1)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 65
+    lines:
+    - 10
+    - 11
+    quote: 804.9.1 Artificial lighting required. Means of egress in all work areas shall be provided with artificial lighting
+      in accordance with the requirements of the Building Code of New York State.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Means of egress in the work area have artificial lighting per the Building Code: lighting isn''t in the model,
+      a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_9_2_supplemental_requirements_means_egress
+  kind: flag
+  topic: existing_buildings
+  title: Supplemental requirements for means-of-egress lighting (EBCNYS 804.9.2)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 65
+    lines:
+    - 12
+    - 14
+    quote: '804.9.2 Supplemental requirements for means-of-egress lighting. Where the work area on any floor exceeds 50 percent
+      of that floor area, means of egress throughout the floor shall comply with Section 804.9.1. Exception: Means of egress
+      within or serving only a tenant space that is entirely outside the work area.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Where the work area exceeds 50 percent of a floor, 804.9.1 holds throughout the floor: a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_10_1_work_areas
+  kind: flag
+  topic: existing_buildings
+  title: Work areas (EBCNYS 804.10.1)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 65
+    lines:
+    - 16
+    - 17
+    quote: 804.10.1 Work areas. Means of egress in all work areas shall be provided with exit signs in accordance with the
+      requirements of the Building Code of New York State.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Means of egress in the work area have exit signs per the Building Code: signs aren''t in the model, a person''s
+      check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_10_2_supplemental_requirements_exit_signs
+  kind: flag
+  topic: existing_buildings
+  title: Supplemental requirements for exit signs (EBCNYS 804.10.2)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 65
+    lines:
+    - 18
+    - 20
+    quote: '804.10.2 Supplemental requirements for exit signs. Where the work area on any floor exceeds 50 percent of that
+      floor area, means of egress throughout the floor shall comply with Section 804.10.1. Exception: Means of egress within
+      a tenant space that is entirely outside the work area.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Where the work area exceeds 50 percent of a floor, 804.10.1 holds throughout the floor: a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_13_1_minimum_requirement
+  kind: flag
+  topic: existing_buildings
+  title: Minimum requirement (EBCNYS 804.13.1)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 65
+    lines:
+    - 27
+    - 29
+    quote: 804.13.1 Minimum requirement. Every required exit stairway that is part of the means of egress for any work area
+      and that has three or more risers and is not provided with not fewer than one handrail, or in which the existing handrails
+      are judged to be in danger of collapsing, shall be provided with handrails for the full length of the stairway on not
+      fewer than one side. Exit stairways
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Every required exit stairway of the work area''s means of egress with three or more risers has a handrail on at
+      least one side (both where its required width is over 66 inches), and handrails in danger of collapse are replaced:
+      the model''s handrails aren''t read for this law yet, a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_13_2_design
+  kind: flag
+  topic: existing_buildings
+  title: Design (EBCNYS 804.13.2)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 65
+    lines:
+    - 31
+    - 33
+    quote: '804.13.2 Design. Handrails required in accordance with Section 804.13.1 shall be designed and installed in accordance
+      with the provisions of the Building Code of New York State. Exception: Handrails otherwise required to comply with Section
+      1011.11 of the Building Code of New York State shall not be'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Required handrails are designed and installed per the Building Code (full extensions excepted where hazardous:
+      printed ''1014.6'', read as the Building Code''s 1014.7): a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_14_1_minimum_requirement
+  kind: flag
+  topic: existing_buildings
+  title: Minimum requirement (EBCNYS 804.14.1)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 65
+    lines:
+    - 38
+    - 40
+    quote: 804.14.1 Minimum requirement. Every open portion of a stairway, landing, or balcony that is more than 30 inches
+      (762 mm) above the floor or grade below and is not provided with guards, or those portions in which existing guards
+      are judged to be in danger of collapsing, shall be provided with guards.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Open sides of stairways, landings and balconies more than 30 inches above the floor or grade below have guards,
+      and guards in danger of collapse are replaced: a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.ebc_804_14_2_design
+  kind: flag
+  topic: existing_buildings
+  title: Design (EBCNYS 804.14.2)
+  applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  sources:
+  - file: gov.ny.existing.2025.pdf
+    page: 65
+    lines:
+    - 41
+    - 43
+    quote: '804.14.2 Design. Guards required in accordance with Section 804.14.1 shall be designed and installed in accordance
+      with the Building Code of New York State. Exception: In Group I-1 and I-2 facilities, required guards enclosing the
+      occupiable roof areas shall be permitted to be greater'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Required guards are designed and installed per the Building Code (I-1 and I-2''s roof guards excepted): a person''s
+      check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: false
+      shared_exits_or_corridors: false
+      change_of_occupancy: false
+    expect: not_applicable
+    note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
+      804 to work areas that do.'
+  notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
+    area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
+    1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft

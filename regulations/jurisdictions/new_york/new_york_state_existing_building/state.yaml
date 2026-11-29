@@ -1,13 +1,25 @@
 # Gordium's settings for New York State's code for work on existing buildings: the 2025 Existing Building Code of New
 # York State (EBCNYS), the law for the repair, alteration, change of occupancy, addition and relocation of existing
-# buildings (19 NYCRR Part 1227). Kept by hand. This folder is no place (no boundary, no lot lookup), and no place
-# inherits it yet: its rules come with the plan's later parts, and until a place's jurisdiction.yaml lists it, no check
-# runs it (docs/decisions/2026-11-29_ny_existing_building_code.md). The Building Code is the sibling folder
-# new_york_state_building/, the house code new_york_state/.
+# buildings (19 NYCRR Part 1227). Kept by hand. This folder is no place (no boundary, no lot lookup); a place that
+# inherits it (Ithaca, part c2) runs it only for stated work on an existing building (runs_for), beside the Building
+# Code's guarded answers (docs/decisions/2026-11-29_ny_existing_building_code.md). The Building Code is the sibling
+# folder new_york_state_building/, the house code new_york_state/.
 
 name: New York State (Existing Building Code)
 
 results_title: Egress (NY State Existing Building Code 2025)   # how a check's results of this law are headed
+
+plain_words: true                     # the words an architect reads carry no engineer's key (rulebook.py)
+
+waiting_why: >-                       # what the waiting row says while no rooms are drawn
+  The Existing Building Code's person's checks for work on an existing building show once the rooms are drawn,
+  each where the work's stated method, alteration level, change of occupancy and shared exits or corridors don't
+  rule its chapter out (Project Information); the work area's rooms (Gordium: Work area) are measured against the
+  stated level. Until then this is not a pass
+
+runs_for: existing_building_work      # a check runs it only where the building block states work on an existing
+                                      # building (Gordium: Project work), never for a house the Residential Code
+                                      # covers (a later plan): design_checker/existing_work.py runs
 
 law:                                  # the documents in 1_source_documents/sources.yaml, by what they are
   existing_building_code: gov.ny.existing.2025.pdf    # 2025 Existing Building Code of New York State (kept outside the repo)

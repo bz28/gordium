@@ -1761,6 +1761,11 @@ HIDDEN_WHERE = {
     "general.bc_1025_3_uniformity": LUMINOUS_HIDDEN,
     "general.bc_1025_4_self_luminous_photoluminescent": LUMINOUS_HIDDEN,
     "general.bc_1025_5_illumination": LUMINOUS_HIDDEN,
+    # the building facts' marks, PR C: set aside only by the smokeproof enclosures fact, never by a group or a
+    # sprinkler system (their own walk: test_ny_building_smokeproof.py)
+    "general.bc_1023_12_smokeproof_enclosures": lambda g, s: False,
+    "general.bc_1023_12_1_smokeproof_termination": lambda g, s: False,
+    "general.bc_1023_12_2_smokeproof_access": lambda g, s: False,
 }
 GROUPS_9 = ["A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "H-1", "H-2", "H-3", "H-4", "H-5", "I-1", "I-2",
             "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U", "mixed", None]
@@ -1790,13 +1795,14 @@ def test_each_section_group_9_flag_with_a_condition_hides_only_where_the_law_spa
 def test_each_section_group_9_flag_without_a_condition_shows_for_every_building(ctx, rules):
     """Section group 9e: the walk above tries only the flags with a condition; a flag given none must show (a person's
     check) for every group, two or more and none stated, and every sprinkler setting, so a condition added to one
-    later fails here unless HIDDEN_WHERE gives it an oracle from the law. Section group 9e's 26 flags have none: whether
-    a building has an egress balcony, an interior exit stairway, a smokeproof enclosure or standpipes isn't a fact
-    Gordium is given, and no exception of 1021 to 1023 spares a whole building."""
+    later fails here unless HIDDEN_WHERE gives it an oracle from the law. Section group 9e's 26 flags had none: whether
+    a building has an egress balcony, an interior exit stairway or standpipes isn't a fact Gordium is given, and no
+    exception of 1021 to 1023 spares a whole building; the building facts' marks, PR C, gave 1023.12's three the stated
+    smokeproof enclosures fact (23 left)."""
     from rule_format.rulebook import outcome
     plain = sorted(rid for rid, r in rules.items() if r.get("kind") == "flag" and not r.get("applies_when")
                    and rid.removeprefix("general.bc_").split("_")[0] in GROUP_9_SECTIONS)
-    assert sum(rid.startswith(("general.bc_1021_", "general.bc_1022_", "general.bc_1023_")) for rid in plain) == 26
+    assert sum(rid.startswith(("general.bc_1021_", "general.bc_1022_", "general.bc_1023_")) for rid in plain) == 23
     for rid in plain:
         for g in GROUPS_9:
             for s, facts in SPRINKLERS_9.items():
