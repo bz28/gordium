@@ -353,7 +353,13 @@ def test_a_blank_measure_whose_fact_is_stated_keeps_its_person_check():
         i = items[rid]
         assert i["status"] == present.REVIEW and not i.get("waiting_facts"), rid
         assert any(a["why"].startswith(flag_why) for a in i["asks"]), rid
-    assert "standpipe_system" in code_scope.BLANK_IS_AN_ANSWER
+    # each fact whose blank is an answer pinned alone (round 3): its measure blank waits on no question
+    for fact, measure in (("standpipe_system", "standpipe_any_class"),
+                          ("manual_fire_alarm_system", "manual_fire_alarm_system"),
+                          ("smokeproof_enclosures", "smokeproof_enclosures")):
+        assert fact in code_scope.BLANK_IS_AN_ANSWER
+        if measure in code_scope.DERIVED:          # smokeproof_enclosures: main's (#301)
+            assert egress._waiting_facts({"applies_when": f"not {measure}"}, {}, {measure: "boolean"}) == [], fact
     allowed = {"sprinklered_903_3_1_2": "boolean", "nfpa_13r_stated": "boolean", "group_r_alone": "boolean"}
     rule = {"applies_when": "not sprinklered_903_3_1_2"}
     assert egress._waiting_facts(rule, {}, allowed) == ["sprinklered_903_3_1_2"]                 # nothing stated
