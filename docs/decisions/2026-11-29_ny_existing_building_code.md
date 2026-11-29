@@ -155,3 +155,5 @@ Each is recorded as Gordium's reading with its evidence (CLAUDE.md, "Resolve bef
 ## Status
 
 Plan written 2026-11-29 and approved by the coordinator the same day: part a first, then part b.
+
+- **Part a, drafted 2026-11-29:** the folder `regulations/jurisdictions/new_york/new_york_state_existing_building/` (`state.yaml`, `sources.yaml` with the fingerprint, READMEs); 101.2 to 101.4, Section 301, 302.1, 302.2, 302.3 and 302.5, and Chapter 6 (601 to 607) brought in, with the 31 Section 202 definitions they use: 74 pieces, labeled (62 references, 12 not for checking: no rule or flag yet) and read a second time (133 numbers, all agree; five comparisons the recorded words miss or misread flagged). The splitter learned the book (`style: ebcnys_2025`: its footer, and its Section 202 titled GENERAL DEFINITIONS). No place inherits the folder, so no check runs it.
