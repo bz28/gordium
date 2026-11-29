@@ -60,6 +60,10 @@ def test_the_project_marks_are_the_add_ins_and_state_the_building_block():
     assert [g.strip() for g in given["Gordium: Occupancy groups"].split(",")] == \
         load("apartment.yaml")["building"]["occupancy_groups"]
     assert given["Gordium: Sprinkler system"].lower() == load("apartment.yaml")["building"]["sprinkler_system"]
+    # and Gordium: Project work (Marks.cs ProjectWorkWords: "New building" -> new, sent as false) is the new building
+    # interior_of states, which the Python eval checks (the Existing Building Code plan, part b; review round 3)
+    assert given["Gordium: Project work"] == "New building"
+    assert build.interior_of()["building"]["existing_building_work"] is False
     assert marks_tool.check_request(marks, "m.rvt")["marks"]["Gordium: Stories"] == 2
 
 

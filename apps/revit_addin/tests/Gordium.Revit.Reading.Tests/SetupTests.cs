@@ -66,6 +66,7 @@ public sealed class SetupTests
     {
         [Marks.Zone.Guid] = new(true, Text: "R-1b"), [Marks.Use.Guid] = new(true, Text: "one_family_detached"),
         [Marks.LotSurveyed.Guid] = new(true, 1), [Marks.StreetEdge.Guid] = new(true, Text: StreetEdges.Format([(new Xyz(0, 0, 0), new Xyz(60, 0, 0))])),
+        [Marks.ProjectWork.Guid] = new(true, Text: "New building"),
     };
 
     private static SetupScreen Screen(RevitModel model, SetupDraft? draft = null, PlaceOptions? options = null) =>
@@ -81,9 +82,11 @@ public sealed class SetupTests
         var fields = Screen(Model()).Fields;
         var want = Marks.All.Where(m => m.Categories.Contains(Marks.ProjectInformation)).Select(m => m.Guid).Order().ToList();
         Assert.Equal(want, fields.Select(f => f.Mark.Guid).Order().ToList());
-        Assert.Equal([Marks.Zone, Marks.Use, Marks.LotSurveyed, Marks.StreetEdge],
+        Assert.Equal([Marks.Zone, Marks.Use, Marks.LotSurveyed, Marks.StreetEdge, Marks.ProjectWork],
                      fields.Where(f => f.Group == SetupFacts.NeededGroup).Select(f => f.Mark));
-        Assert.All(fields, f => Assert.Equal(f.Required, SetupFacts.Required.Contains(f.Mark)));
+        // the lot's required facts, and the one question asked of every project (new building or existing: part b)
+        Assert.All(fields, f => Assert.Equal(f.Required, SetupFacts.Required.Contains(f.Mark)
+                                                         || SetupSteps.AskedOfEveryProject.Contains(f.Mark)));
         // a new mark's heading from its Feeds: building.* is which code, facts.* the lot, has_none what it has none of
         var code = new MarkDefinition("Gordium: Sprinkler system", Guid.NewGuid(), MarkValueKind.Text, MarkBinding.Instance,
                                       [Marks.ProjectInformation], "building.sprinkler_system", "x");
@@ -290,7 +293,7 @@ public sealed class SetupTests
     public void The_form_shows_while_a_needed_fact_is_missing_and_the_check_runs_once_none_is()
     {
         var s = Screen(Model());
-        Assert.Equal([Marks.Zone.Name, Marks.Use.Name, Marks.LotSurveyed.Name, Marks.StreetEdge.Name, "sleeping_room", "escape_opening", "exit_door"], s.Needed);
+        Assert.Equal([Marks.Zone.Name, Marks.Use.Name, Marks.LotSurveyed.Name, Marks.StreetEdge.Name, Marks.ProjectWork.Name, "sleeping_room", "escape_opening", "exit_door"], s.Needed);
         Assert.True(SetupGate.ShowSetup(s.Needed, null));
         Assert.False(SetupGate.RunsByItself(s, s));
         // everything needed set: the form doesn't show, the check runs

@@ -53,7 +53,7 @@ from rule_format.place import place as place_of
 from rule_format.published import frozen, unreadable as _unreadable   # the validation, frozen (published.py)
 from rule_format.rulebook import REPO, STATE_SETTINGS, joined_rulebook, load
 
-from design_checker import code_scope, each_part, escape_openings, occupant_load, present
+from design_checker import code_scope, each_part, escape_openings, existing_work, occupant_load, present
 
 WAITING = "waiting"                                 # a law's section state while no interior is read
 WAITING_REASON = "no rooms drawn yet"              # why a law waits: its waiting item's own `waiting` (the headline's words)
@@ -263,6 +263,9 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
         mine = _law_items(law, measured, law_values, law_allowed, rows, results) if not waiting or law["problems"]             else [_waiting_item(law)]
         if not waiting and not law["problems"]:   # rules refused: none was used (BAD_RULES says so); waiting stays
             mine += _not_yet_items(law)           # waiting, its row lists them (_waiting_item)
+        if not waiting and not law["problems"]:   # work on an existing building: the Building Code's answers guarded
+            mine = existing_work.apply(law, mine, rows, results, building,
+                                       lambda i, n, s, r, law=law: _own_item(law, i, n, s, r), values)
         if scope is not None and law.get("scope"):
             mine += _scope_items(law, scope)
         mine.sort(key=lambda i: ORDER[i["status"]])          # what fails first, then needs review (stable)
