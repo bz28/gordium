@@ -55,6 +55,12 @@ public sealed record InteriorRecords
     /// layer didn't read them: then no <c>passages</c> are sent, and no story's routes are measured.</summary>
     public IReadOnlyList<string>? SeparationLines { get; init; }
 
+    /// <summary>Every wall of the model (<c>OfClass(typeof(Wall))</c>), by <c>UniqueId</c>, with its type's Fire Rating as
+    /// the architect typed it and whether it is a curtain wall (the building facts' marks, PR D): an exit enclosure's
+    /// rating is read from the walls bounding its room (<see cref="RouteReader.BoundaryRatings"/>). Null when the Revit
+    /// layer didn't read them: then no room's boundary ratings are sent (its rating is not stated).</summary>
+    public IReadOnlyDictionary<string, WallRating>? WallRatings { get; init; }
+
     /// <summary>Each level's gross building area (<see cref="GrossArea"/>), by the level's <c>UniqueId</c>, for the story's
     /// outlines (section 10). Null when the Revit layer didn't read them: then no outline is sent.</summary>
     public IReadOnlyDictionary<string, GrossArea>? GrossAreas { get; init; }
@@ -106,6 +112,18 @@ public sealed record GrossArea(IReadOnlyList<IReadOnlyList<BoundarySegmentRecord
 /// stop at it (set Room Bounding, <c>WALL_ATTR_ROOM_BOUNDING</c>, and standing at the level's room computation height),
 /// and the corners of its plan footprint (its solid's edges, internal).</summary>
 public sealed record WallFootprint(string UniqueId, string? Mark, bool RoomBounding, IReadOnlyList<Xyz> Corners);
+
+/// <summary>A wall's type's Fire Rating (<c>WallType</c>'s <c>FIRE_RATING</c>, <c>AsString()</c>, as typed: null when
+/// blank) and whether the wall is a curtain wall (<c>WallType.Kind</c> is <c>WallKind.Curtain</c>: its rating is never
+/// read, a curtain wall's panels and mullions aren't one rated assembly).</summary>
+/// <param name="FireRating">The wall type's Fire Rating as typed, or null when blank.</param>
+/// <param name="Curtain">The wall is a curtain wall.</param>
+/// <param name="Top">The wall's top (its box's highest point, <c>get_BoundingBox(null).Max.Z</c>, internal), or null:
+/// a wall whose top is below the room's top doesn't enclose it there (a knee wall, a wall stopping at a ceiling), so
+/// its rating isn't the enclosure's (review round 2 of PR D).</param>
+/// <param name="Bottom">The wall's base (its box's lowest point, <c>get_BoundingBox(null).Min.Z</c>, internal), or null:
+/// a wall raised off the room's floor leaves the enclosure open below it (the second skeptics' check of PR D).</param>
+public sealed record WallRating(string? FireRating, bool Curtain, double? Top = null, double? Bottom = null);
 
 /// <summary>A level (<c>Level</c>): its <c>UniqueId</c>, <c>Name</c> and <c>ProjectElevation</c> (internal).</summary>
 public sealed record LevelRecord(string UniqueId, string Name, double Elevation);
@@ -178,6 +196,11 @@ public sealed record RoomRecord
 
     /// <summary><c>Room.BaseOffset</c>.</summary>
     public double? BaseOffset { get; init; }
+
+    /// <summary><c>Room.UnboundedHeight</c> (internal), or null: a room drawn taller than its story (a stair drawn as one
+    /// room up the building) has its walls read on its own level only, so its boundary ratings aren't sent (the building
+    /// facts' marks, PR D, review round 1).</summary>
+    public double? UnboundedHeight { get; init; }
 
     /// <summary>The room's boundary at the finished wall faces (<c>Room.GetBoundarySegments</c> with
     /// <c>SpatialElementBoundaryLocation.Finish</c>), each loop's segments in order; null when Revit gave none.</summary>
@@ -458,6 +481,11 @@ public sealed record OpeningRecord
 
     /// <inheritdoc cref="TypeWidth"/>
     public double? TypeHeight { get; init; }
+
+    /// <summary>The door type's Fire Rating as the architect typed it (<c>DOOR_FIRE_RATING</c> on the type,
+    /// <c>AsString()</c>), or null when blank or the type has none (the building facts' marks, PR D): sent as typed, and
+    /// read as a duration by the checker (model_measurement/fire_rating.py), never here.</summary>
+    public string? TypeFireRating { get; init; }
 
     /// <summary>Every length parameter on the type, by name (<c>Parameter.Definition.Name</c>, <c>AsDouble()</c>): a
     /// maker's clear-opening parameter the stamp names is checked against its value now.</summary>

@@ -90,7 +90,18 @@ public sealed class ResultViewsTests
         ("survey", _) => FixKind.Survey,
         ("measure", _) => FixKind.Measure,
         ("open_question", _) => FixKind.OpenQuestion,
+        ("confirm", _) => FixKind.Confirm,
         _ => FixKind.Decide,
+    };
+
+    /// <summary>Whether an ask's group is something the architect does (the design's split of the top: a question, a
+    /// mark, a fix in the model, a survey, a measure by hand, an open question about the law), written apart from
+    /// <see cref="ResultViews.FromYou(FixKind)"/>.</summary>
+    private static bool Doing(FixKind kind) => kind is not (FixKind.Decide or FixKind.Confirm);
+
+    private static JsonObject Confirm(string key, string topic) => new()
+    {
+        ["kind"] = "confirm", ["key"] = key, ["headline"] = "Check the design against the code's words", ["topic"] = topic,
     };
 
     private static JsonObject Work(string kind, string key) => new() { ["kind"] = kind, ["key"] = key, ["headline"] = "Do " + key };
@@ -108,11 +119,14 @@ public sealed class ResultViewsTests
         return item;
     }
 
-    /// <summary>A small answer made here, its counts known by hand: one fails; thirteen in review (three ask the
+    /// <summary>A small answer made here, its counts known by hand: one fails; sixteen in review (three ask the
     /// occupancy group, one of those first the sprinkler system; one asks for a room's function; one each asks to fix the
     /// model, for a survey, to measure by hand, an open question, to decide, and work of a kind the add-in doesn't know;
     /// one asks nothing, one has a status word the add-in doesn't know and one doesn't apply but says no reason, each of
-    /// those last three review); two not checked yet; two comply; one doesn't apply.</summary>
+    /// those last three review; three are the code's words to check, two in Section 1020 and one in 716); two not
+    /// checked yet; two comply; one doesn't apply. Eight need something from the architect (r1 to r4, r6 to r9); the eight
+    /// others are counted as the list groups them, under the decisions (r10, r11 of a kind the add-in doesn't know, r5,
+    /// u1 and a2 with no asks) or the code's words (r12 to r14).</summary>
     private static CheckResult Small() => UxAnswers.Answer("does_not_comply",
         UxAnswers.Item("f1", "does_not_comply"),
         Asked("r1", Ask("building.sprinkler_system"), Ask("building.occupancy_groups")),
@@ -122,6 +136,9 @@ public sealed class ResultViewsTests
         Asked("r6", Work("fix_model", "fix:walls")), Asked("r7", Work("survey", "survey")), Asked("r8", Work("measure", "measure:sill")),
         Asked("r9", Work("open_question", "open:yard")), Asked("r10", Work("decide", "decide:use")), Asked("r11", Work("brand_new", "new:x")),
         UxAnswers.Item("r5", "needs_review"),
+        Asked("r12", Confirm("confirm:bc:10:1020", "Chapter 10 · 1020 Corridors")),
+        Asked("r13", Confirm("confirm:bc:7:716", "Chapter 7 · 716 Opening Protectives")),
+        Asked("r14", Confirm("confirm:bc:10:1020", "Chapter 10 · 1020 Corridors")),
         UxAnswers.Item("u1", "something_new"),
         UxAnswers.Item("a2", "not_applicable", reason: null),
         UxAnswers.Item("n1", "not_checked"), UxAnswers.Item("n2", "not_checked"),
@@ -135,15 +152,31 @@ public sealed class ResultViewsTests
     public void The_counts_and_their_words_on_a_small_answer_counted_by_hand()
     {
         var m = ResultViews.Build(Small());
-        Assert.Equal("1 fails · 13 need review · 2 not checked yet · 2 comply · 1 doesn't apply", m.Summary);
+        Assert.Equal("1 fails · 16 need review · 2 not checked yet · 2 comply · 1 doesn't apply", m.Summary);
         // every group, in the design's order, each with its rows and its words
-        Assert.Equal([FixKind.Fails, FixKind.Answer, FixKind.Mark, FixKind.FixModel, FixKind.Survey, FixKind.Measure, FixKind.Decide,
-                      FixKind.OpenQuestion, FixKind.NotChecked, FixKind.Done], m.Fix.Select(g => g.Kind));
-        Assert.Equal(["f1", "r1 r2 r3", "r4", "r6", "r7", "r8", "r10 r11 r5 u1 a2", "r9", "n1 n2", "c1 c2 a1"],
+        Assert.Equal([FixKind.Fails, FixKind.Answer, FixKind.Mark, FixKind.FixModel, FixKind.Survey, FixKind.Measure, FixKind.OpenQuestion,
+                      FixKind.Decide, FixKind.Confirm, FixKind.NotChecked, FixKind.Done], m.Fix.Select(g => g.Kind));
+        Assert.Equal(["f1", "r1 r2 r3", "r4", "r6", "r7", "r8", "r9", "r10 r11 r5 u1 a2", "r12 r13 r14", "n1 n2", "c1 c2 a1"],
                      m.Fix.Select(g => string.Join(" ", g.Rows.Select(r => r.Id))));
         Assert.Equal(["Fails · 1", "Answer 2 questions about the project", "Mark 1 kind of element", "Fix 1 thing in the model",
-                      "Get a survey", "Measure 1 thing by hand", "5 code questions for you to decide", "1 open question about the law",
-                      "Not checked yet by Gordium", "Complies or doesn't apply · 3"], m.Fix.Select(g => g.Title));
+                      "Get a survey", "Measure 1 thing by hand", "1 open question about the law", "5 decisions the code leaves to you",
+                      "Check the design against 2 code sections", "Not checked yet by Gordium", "Complies or doesn't apply · 3"],
+                     m.Fix.Select(g => g.Title));
+        // the code's words to check: one card per section, named by it, in the code's order (Chapter 7 before 10)
+        var confirm = m.Fix.Single(g => g.Kind == FixKind.Confirm);
+        Assert.Equal(["Chapter 7 · 716 Opening Protectives", "Chapter 10 · 1020 Corridors"], confirm.Cards.Select(c => c.Title));
+        Assert.Equal(["r13", "r12 r14"], confirm.Cards.Select(c => string.Join(" ", c.Rows.Select(r => r.Id))));
+        Assert.All(confirm.Cards, c => Assert.Equal("Check the design against the code's words", c.Headline));
+        // the top: 16 in review split 8 that need something from the architect and 8 to confirm, never fewer than 16,
+        // counted as the list groups them (review round 2)
+        Assert.Equal(8, m.FromYou);
+        Assert.Equal(m.Fix.Where(g => ResultViews.FromYou(g.Kind)).SelectMany(g => g.Rows).Where(r => r.Verdict == Verdict.NeedsReview)
+                      .Select(r => r.Id).Distinct().Count(), m.FromYou);
+        // an answer with no asks at all (an older checker) isn't told apart: each result in review says what it needs
+        var noAsks = ResultViews.Build(UxAnswers.Answer("needs_review", UxAnswers.Item("x1", "needs_review"), UxAnswers.Item("x2", "needs_review")));
+        Assert.Null(noAsks.FromYou);
+        Assert.Equal("Nothing fails yet. 2 results need review: each says below what it needs.", noAsks.Headline);
+        Assert.Equal("1 rule fails. Fix it first; 16 results also need review.", m.Headline);
         var answer = m.Fix.Single(g => g.Kind == FixKind.Answer);
         // the card most rows wait on first, though the sprinkler system was asked first; a row asking twice is listed once
         Assert.Equal(["building.occupancy_groups", "building.sprinkler_system"], answer.Cards.Select(c => c.Field));
@@ -169,7 +202,37 @@ public sealed class ResultViewsTests
         Assert.InRange(asked, 1, review - 1);                                    // the apartment: some wait on marks and hand checks
         var cards = m.Fix.Single(g => g.Kind == FixKind.Answer).Cards.Count;
         Assert.True(cards > 1);
-        Assert.Equal($"Nothing fails yet. {review} results need review; {asked} of them wait on the questions below.", m.Headline);
+        // what needs something from the architect, counted from the checker's asks by the design's table (GroupOf),
+        // each result once whatever else it asks; the rest in review are the code's words to check or a decision
+        var you = Asking(result, a => Doing(GroupOf(a))).Count;
+        Assert.Equal(you, m.FromYou);
+        Assert.InRange(you, asked + 1, review - 1);                              // the apartment has all three
+        Assert.Equal($"Nothing fails yet. {review} results need review: {you} need something from you and {review - you} are for you to confirm " +
+                     $"against the code. {asked} of the {you} wait on the questions below.", m.Headline);
+        // pinned with numbers: the total split, never shrunk, each part said with its own count
+        var some = Enumerable.Range(0, 80).Select(i => (Verdict.NeedsReview, $"r{i}")).ToList();
+        Assert.Equal("Nothing fails yet. 80 results need review: 30 need something from you and 50 are for you to confirm against the code. 2 of the 30 wait on the question below.",
+                     ResultViews.Headline(some, onQuestions: 2, questions: 1, fromYou: 30));
+        Assert.Equal("Nothing fails yet. 80 results need review: 30 need something from you and 50 are for you to confirm against the code. 1 of the 30 waits on the question below.",
+                     ResultViews.Headline(some, onQuestions: 1, questions: 1, fromYou: 30));
+        Assert.Equal("Nothing fails yet. 80 results need review: 30 need something from you and 50 are for you to confirm against the code. All 30 wait on the questions below.",
+                     ResultViews.Headline(some, onQuestions: 30, questions: 4, fromYou: 30));
+        Assert.Equal("Nothing fails yet. 80 results need review: 1 needs something from you and 79 are for you to confirm against the code. It waits on the questions below.",
+                     ResultViews.Headline(some, onQuestions: 1, questions: 2, fromYou: 1));
+        Assert.Equal("Nothing fails yet. 80 results need review: 1 needs something from you and 79 are for you to confirm against the code.",
+                     ResultViews.Headline(some, onQuestions: 0, fromYou: 1));
+        Assert.Equal("Nothing fails yet. 80 results need review: 79 need something from you and 1 is for you to confirm against the code.",
+                     ResultViews.Headline(some, onQuestions: 0, fromYou: 79));
+        // more said to wait on the questions than need something from the architect: never more than those
+        Assert.Equal("Nothing fails yet. 80 results need review: 30 need something from you and 50 are for you to confirm against the code. All 30 wait on the questions below.",
+                     ResultViews.Headline(some, onQuestions: 60, questions: 4, fromYou: 30));
+        Assert.Equal("Nothing fails yet. 80 results need review: each is for you to confirm against the code.",
+                     ResultViews.Headline(some, onQuestions: 0, fromYou: 0));
+        Assert.Equal("Nothing fails yet. 1 result needs review: it is for you to confirm against the code.",
+                     ResultViews.Headline([(Verdict.NeedsReview, "a")], onQuestions: 0, fromYou: 0));
+        // every one of them needs something: the sentences as before
+        Assert.Equal("Nothing fails yet. 80 results need review; 2 of them wait on the question below.",
+                     ResultViews.Headline(some, onQuestions: 2, questions: 1, fromYou: 80));
         Assert.Equal("Nothing fails yet. 2 results can't be decided until the questions below are answered.",
                      ResultViews.Headline([(Verdict.NeedsReview, "a"), (Verdict.NeedsReview, "b")], onQuestions: 2));
         Assert.Equal("Nothing fails yet. 2 results need review: each says below what it needs.",
@@ -208,6 +271,9 @@ public sealed class ResultViewsTests
         foreach (var g in m.Fix)
         {
             // the renamed cards of a group are told apart: no two share a title
+            // a section of the code's words to check is named by its topic (Confirm_cards_are_a_checklist_by_section)
+            if (g.Kind == FixKind.Confirm)
+                continue;
             var renamed = g.Cards.Where(c => c.Title != c.Headline).ToList();
             Assert.Equal(renamed.Count, renamed.Select(c => c.Title).Distinct().Count());
             foreach (var c in g.Cards)
@@ -224,10 +290,12 @@ public sealed class ResultViewsTests
             }
         }
         var decide = m.Fix.Single(g => g.Kind == FixKind.Decide);
-        Assert.True(named >= decide.Cards.Count(c => c.Headline == "Check this by hand: a person decides it"), $"{named} named");
+        Assert.True(named >= decide.Cards.Count(c => c.Headline == "Decide what the code's “approved” asks here"), $"{named} named");
         Assert.True(decide.Cards.Select(c => c.Title).Distinct().Count() > decide.Cards.Select(c => c.Headline).Distinct().Count());
-        // the rule part of a real row's name, and none for rows about two rules
-        var corridorWidth = decide.Cards.Single(c => c.Rows.Count == 1 && c.Rows[0].Name.EndsWith("Corridor width kept clear (BCNYS 1020.4)", StringComparison.Ordinal));
+        // the rule part of a real row's name, and none for rows about two rules (a section's card holds several)
+        var corridors = m.Fix.Single(g => g.Kind == FixKind.Confirm).Cards.Single(c => c.Title == "Chapter 10 · 1020 Corridors");
+        Assert.Null(ResultViews.RuleOf(corridors.Rows));
+        var corridorWidth = corridors with { Rows = [corridors.Rows.First(r => r.Name.EndsWith("Corridor width kept clear (BCNYS 1020.4)", StringComparison.Ordinal))] };
         Assert.Equal("Corridor width kept clear (BCNYS 1020.4)", ResultViews.RuleOf(corridorWidth.Rows));
         Assert.Null(ResultViews.RuleOf([.. decide.Cards.Where(c => c.Rows.Count == 1).Take(2).Select(c => c.Rows[0])]));
         var list = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"));
@@ -241,6 +309,43 @@ public sealed class ResultViewsTests
         Assert.Equal([a.Name, b.Name], ResultViews.Named([Card("1", a), Card("2", b)]).Select(c => c.Title));
         Assert.Equal(["Look at it", "Look at it"], ResultViews.Named([Card("1", a), Card("2", a with { Id = "c" })]).Select(c => c.Title));
         Assert.Equal(["Look at it", "Other words"], ResultViews.Named([Card("1", a), Card("2", b) with { Headline = "Other words" }]).Select(c => c.Title));
+    }
+
+    /// <summary>The code's words to check (Ben, 2026-11-29: "510 code questions for you to decide" when most were fire
+    /// door labels, ratings and installation to check): a checklist, one card per section of the code, named by it,
+    /// in the code's order; every row asking one is in it, each once.</summary>
+    [Fact]
+    public void Confirm_cards_are_a_checklist_by_section()
+    {
+        var result = Answer();
+        var m = ResultViews.Build(Parse(result));
+        var confirm = m.Fix.Single(g => g.Kind == FixKind.Confirm);
+        Assert.Equal(Asking(result, a => (string?)a["kind"] == "confirm").Order(StringComparer.Ordinal),
+                     confirm.Rows.Select(r => r.Id).Order(StringComparer.Ordinal));
+        Assert.Equal(confirm.Cards.Count, confirm.Cards.Select(c => c.Key).Distinct().Count());
+        Assert.All(confirm.Cards, c =>
+        {
+            Assert.Equal(c.Topic, c.Title);
+            Assert.StartsWith("Chapter ", c.Title, StringComparison.Ordinal);
+        });
+        Assert.Equal(confirm.Cards.Select(c => c.Title).Order(CodeOrder.Instance), confirm.Cards.Select(c => c.Title));
+        Assert.True(confirm.Cards.Count * 4 < confirm.Rows.Count, $"{confirm.Cards.Count} cards, {confirm.Rows.Count} results");
+        // a section's card holds many rules, each its own why: its hover gives none rather than one rule's for all;
+        // a card of one why keeps it (review round 1: the 1030 card showed one ramped aisle's note for 57 rules)
+        var whys = Items(result).Where(i => i!["asks"] is JsonArray).SelectMany(i => i!["asks"]!.AsArray())
+                                .Where(a => (string?)a!["kind"] == "confirm")
+                                .GroupBy(a => (string)a!["key"]!, a => (string?)a!["why"]).ToDictionary(g => g.Key, g => g.Distinct().ToList());
+        Assert.Contains(confirm.Cards, c => whys[c.Key].Count > 1);
+        Assert.All(confirm.Cards, c => Assert.Equal(whys[c.Key].Count > 1 ? null : whys[c.Key][0], c.Why));
+        Assert.All(confirm.Cards.Where(c => whys[c.Key].Count > 1), c =>
+            Assert.DoesNotContain("Why:", ResultViewList.Tip(new FixCardEntry(c, c.Key, false, PanelStatus.Review)) ?? "", StringComparison.Ordinal));
+        Assert.Equal(PaneIcon.Page, ResultViewList.IconOf(FixKind.Confirm));
+        Assert.True(DetailPages.ByHand(FixKind.Confirm));                       // a person's: the tick, never "check again" alone
+        // the code's order: numbers as numbers
+        Assert.Equal(["Chapter 3 · 308", "Chapter 7 · 716", "Chapter 10 · 1003", "Chapter 10 · 1010", "Chapter 10 · 1030", "Chapter 10 · 1030 Assembly"],
+                     new[] { "Chapter 10 · 1030 Assembly", "Chapter 10 · 1010", "Chapter 7 · 716", "Chapter 10 · 1030", "Chapter 3 · 308", "Chapter 10 · 1003" }
+                         .Order(CodeOrder.Instance));
+        Assert.True(CodeOrder.Instance.Compare("a007", "a7") == 0 && CodeOrder.Instance.Compare(null, "a") < 0);
     }
 
     [Fact]
@@ -276,7 +381,9 @@ public sealed class ResultViewsTests
                 }
                 Assert.Equal(asking.Order(StringComparer.Ordinal), card.Rows.Select(r => r.Id).Order(StringComparer.Ordinal));
             }
-            Assert.Equal(g.Cards.Select(c => c.Rows.Count).OrderDescending(), g.Cards.Select(c => c.Rows.Count));
+            // most results first; the code's words to check in the code's order (Confirm_cards_are_a_checklist_by_section)
+            if (g.Kind != FixKind.Confirm)
+                Assert.Equal(g.Cards.Select(c => c.Rows.Count).OrderDescending(), g.Cards.Select(c => c.Rows.Count));
         }
         // the groups by status alone, each exactly the answer's rows of that status
         foreach (var (kind, statuses) in new (FixKind, string[])[] { (FixKind.Fails, ["does_not_comply"]), (FixKind.NotChecked, ["not_checked"]),
