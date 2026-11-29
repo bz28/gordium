@@ -77,6 +77,9 @@ class Style:
     openings_never_heads: bool = False  # a chapter's opening line ("CHAPTER") is never a running head
     bold_across_tag: bool = False       # a bold heading runs on past a tag's closing bracket printed in roman
     chapter_2: str = "Section R202"     # where the book's definitions are, as a problem names it
+    # the titles of a section of definitions (Appendix BF prints the singular, BF102; the Existing Building Code
+    # titles its Section 202 "GENERAL DEFINITIONS")
+    definitions_titles: tuple = ("DEFINITIONS", "DEFINITION")
 
 
 STYLES = {
@@ -92,6 +95,17 @@ STYLES = {
         term=re.compile(r"^(?:\[[A-Z]{1,2}\] )?([A-Z0-9](?:[^.(]|\([^)]*\))*?)\.(?: |$)"),
         table=re.compile(r"^(?:\[[A-Z]{1,2}\] )?TABLE \d{3,4}(?:\.\d+)+"),
         openings_never_heads=True, bold_across_tag=True, chapter_2="Section 202"),
+    # The 2025 Existing Building Code of New York State (docs/decisions/2026-11-29_ny_existing_building_code.md): the
+    # Building Code's print exactly (sections without letters, 101 to 1512; tags of one or two letters, [A], [BS],
+    # [NY]), its own footer
+    "ebcnys_2025": Style(
+        footer=re.compile(r"^(?:\d+ )?2025 EXISTING BUILDING CODE OF NEW YORK STATE(?: \d+)?$"),
+        section=re.compile(r"^(?:\[[A-Z]{1,2}\] )?SECTION (\d{3,4})\s*[—–-]\s*(\S.*)$"),
+        numbered=re.compile(r"^(?:\[[A-Z]{1,2}\] )?(\d{3,4}(?:\.\d+)+) (\S.*)$"),
+        term=re.compile(r"^(?:\[[A-Z]{1,2}\] )?([A-Z0-9](?:[^.(]|\([^)]*\))*?)\.(?: |$)"),
+        table=re.compile(r"^(?:\[[A-Z]{1,2}\] )?TABLE \d{3,4}(?:\.\d+)+"),
+        openings_never_heads=True, bold_across_tag=True, chapter_2="Section 202",
+        definitions_titles=("DEFINITIONS", "DEFINITION", "GENERAL DEFINITIONS")),
 }
 CHAPTER_OPENING = re.compile(r"^(?:Part [IVXLC]+\s*—.*|CHAPTER|APPENDIX)$")   # a chapter's or appendix's first page
 # Words that join defined terms inside one italic phrase ("dwelling(s) or townhouse(s)": the "s" of a bracketed
@@ -245,7 +259,7 @@ def split(rows: list[dict], brought_in: dict, style: str | None = None) -> dict:
         elif bold and (m := st.section.match(r["text"])):
             section, last, last_letter = m[1], (), ""
             head = {"id": m[1], "title": m[2].strip(), "kind": "section_heading"}
-            if m[2].strip() in ("DEFINITIONS", "DEFINITION"):   # Appendix BF prints the singular (BF102)
+            if m[2].strip() in st.definitions_titles:   # Appendix BF prints the singular (BF102)
                 definitions.add(m[1])
         elif bold and (m := st.numbered.match(bold)):
             code = m[1]

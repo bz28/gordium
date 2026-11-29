@@ -1,0 +1,1270 @@
+# What kind of text each brought-in piece of the 2025 Existing Building Code of New York State is (3_section_labels/README.md).
+# Drafted by hand in a Claude Code session (claude-opus-5-5, 2026-11-29), checked by code (python -m rule_format): each
+# quote is the extracted text's exact words where the code cache has the book (it is kept outside the repo). Drafts:
+# approval is deferred.
+document: gov.ny.existing.2025.pdf
+labels:
+  '101.2':
+    label: reference
+    topic: existing_buildings
+    reason: 'Scope: which work and buildings this code covers (repair, alteration, change of occupancy, addition, relocation),
+      houses three stories or fewer under this code or the Residential Code (exception 1), and what it doesn''t cover; no
+      requirement of a design. The decider of which book applies reads it (part b).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 16
+      lines:
+      - 20
+      - 21
+      quote: '[NY] 101.2 Scope. The provisions of this code shall apply to the repair, alteration, change of occupancy, addition
+        to and relocation of existing buildings.'
+    piece_sha256: 217c6fc04e4208faa21436aae71891db3292a696703bfd95b8eb04722e5e7ecc
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  101.2.1:
+    label: reference
+    topic: existing_buildings
+    reason: 'Which appendices are part of the code: no requirement of its own.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 16
+      lines:
+      - 46
+      - 55
+      quote: '[NY] 101.2.1 Appendices. Provisions in the following appendices have been adopted and are part of this code:
+        Appendix A Guidelines for the Seismic Retrofit of Existing Buildings Appendix E Temporary Emergency Uses Appendix
+        F Diaper Changing Stations Resource A Guidelines On Fire Ratings of Archaic Materials And Assemblies In addition,
+        the following appendices are included for informational purposes: Supplementary Accessibility Requirements for Existing
+        Build- Appendix B ings and Facilities Appendix C Guidelines for the Wind Retrofit of Existing Buildings'
+    piece_sha256: e537272cc8a955c0f8c7203dcd7c94d62f65dd7114b6e1c3d76d521d5b683e51
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  101.2.2:
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: work this code regulates that Chapter 11 of the Fire Code of New York State also regulates meets both
+      (not brought in).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 17
+      lines:
+      - 3
+      - 4
+      quote: 101.2.2 Application of fire code. Where work regulated by this code is also regulated by the construction requirements
+        for exist- ing buildings in Chapter 11 of the Fire Code of New York State, such work shall comply with applicable
+        requirements in both codes.
+    piece_sha256: c314c5c3fe246dc5f84badf2ed3e85998d33ace82bf2fa80a4ee0cabafd97c77
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  101.2.3:
+    label: reference
+    topic: existing_buildings
+    reason: 'Scope: state-regulated facilities regulated as one- or two-family dwellings or townhouses follow this code or
+      the Residential Code; no requirement of a design.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 17
+      lines:
+      - 5
+      - 9
+      quote: '[NY] 101.2.3 Facilities regulated by State departments and agencies. Where a building or premises under the
+        custody, licen- sure, supervision or jurisdiction of a department or agency of the State of New York is regulated
+        as a one- or two-family dwelling or multiple single-family dwelling (townhouse), in accordance with established laws
+        or regulations of that department or agency, said buildings or premises, such as a community residence or hospice
+        residence, and their accessory structures shall comply with the provisions of this code or the Residential Code of
+        New York State.'
+    piece_sha256: 2508145c1065c3d7d26b7ced5d3d0a8bf568de4e18914f13db0a07c4ce857e0d
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '101.3':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'A statement of purpose (flexibility for existing buildings): no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 17
+      lines:
+      - 10
+      - 12
+      quote: '[A] 101.3 Purpose. The intent of this code is to provide flexibility to permit the use of alternative approaches
+        to achieve compliance with minimum requirements to provide a reasonable level of safety, health, property protection
+        and general welfare insofar as they are affected by the repair, alteration, change of occupancy, addition and relocation
+        of existing buildings.'
+    piece_sha256: 98708f63c5ae040edd4977a85e94b208480cf6c058b2d13aab43f0acb6e9d5ea
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '101.4':
+    label: reference
+    topic: existing_buildings
+    reason: 'Applicability: the code applies to work on existing buildings whatever their occupancy, per 101.4.1 and 101.4.2;
+      no requirement of its own.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 17
+      lines:
+      - 13
+      - 16
+      quote: '[NY] 101.4 Applicability. This code shall apply to the repair, alteration, change of occupancy, addition and
+        relocation of existing buildings, regardless of occupancy, subject to the criteria of Sections 101.4.1 and 101.4.2.
+        For the purposes of this section, the “date of adoption of this code” shall be deemed to be 90th day after the date
+        on which the Notice of Adoption of the rule incorporating this code by reference in Part 1227 of the New York Codes,
+        Rules, and Regulations shall have been published in the State Register.'
+    piece_sha256: 8b734f140e18fd113b865971a6995975e7aba3838c516d5922a5f10e6d228fb5
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  101.4.1:
+    label: reference
+    topic: existing_buildings
+    reason: 'Scope: a building not previously occupied may follow the laws at its original permit; later permits follow the
+      code for new construction. Says which code applies, no requirement of a design.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 17
+      lines:
+      - 17
+      - 20
+      quote: '[A] 101.4.1 Buildings not previously occupied. A building or portion of a building that has not been previously
+        occupied or used for its intended purpose, in accordance with the laws in existence at the time of its completion,
+        shall be permitted to comply with the provisions of the laws in existence at the time of its original permit unless
+        such permit has expired. Subsequent permits shall comply with the Building Code of New York State or Residential Code
+        of New York State, as applicable, for new construction.'
+    piece_sha256: 51bee7d2a6f59b95e35bb7d72479b97a288ee37dddf2a66073641977aec9257d
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  101.4.2:
+    label: reference
+    topic: existing_buildings
+    reason: 'Scope: a building''s legal occupancy may continue without change but as this code, the Fire Code or the Property
+      Maintenance Code covers; says when work triggers the code, no requirement of a design.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 17
+      lines:
+      - 21
+      - 24
+      quote: '[A] 101.4.2 Buildings previously occupied. The legal occupancy of any building existing on the date of adoption
+        of this code shall be permitted to continue without change, except as is specifically covered in this code, the Fire
+        Code of New York State, or the Property Maintenance Code of New York State, or as is deemed necessary by the code
+        official for the general safety and welfare of the occupants and the public.'
+    piece_sha256: bd26cd32adf7989f7f535defa94bf5fbcb1427a4434066547e2283b8bf3e4802
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '202':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 26
+      lines:
+      - 22
+      - 22
+      quote: SECTION 202—GENERAL DEFINITIONS
+    piece_sha256: 82369a2de3f88235987248dae7dd0c3b70c29c3ead38f0694db70f83fc1e321d
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:addition:
+    label: reference
+    topic: definitions
+    reason: 'Defines ADDITION, a term 101.2, 101.3, 101.4, 202:alteration, 202:substantial_improvement, 301.1, 301.3, 301.3.1,
+      301.3.2, 301.3.3, 302.2, 302.2.1, 601.1, 601.1.1, 606.1, 606.2 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 26
+      lines:
+      - 23
+      - 23
+      quote: '[A] ADDITION. An extension or increase in floor area, number of stories, or height of a building or structure.'
+    piece_sha256: ec2fe42593d0d2a33788b11177720c2bae421d314e7e2c598b29ad64132475fc
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:agricultural_building:
+    label: reference
+    topic: definitions
+    reason: 'Defines AGRICULTURAL BUILDING, a term 101.2 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 26
+      lines:
+      - 24
+      - 26
+      quote: '[NY] AGRICULTURAL BUILDING. A structure designed and constructed to house farm equipment, farm implements, poultry,
+        live- stock, hay, grain, or other horticultural products. This structure shall not be a place of human habitation
+        or a place of employment where agricultural products are processed, treated or packaged, nor shall it be a place used
+        by the public.'
+    piece_sha256: a44251477c96592efb2e5a677b8e1d1f11481154c9f0b27310f2a1de6bbd31af
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:alteration:
+    label: reference
+    topic: definitions
+    reason: 'Defines ALTERATION, a term 101.2, 101.3, 101.4, 202:substantial_improvement, 301.1, 301.3, 301.3.1, 301.3.2,
+      301.3.3, 302.2, 302.2.1, 601.1, 601.1.1, 602.2, 603.1, 603.2, 604.1, 604.2 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 26
+      lines:
+      - 27
+      - 27
+      quote: '[A] ALTERATION. Any construction or renovation to an existing structure other than a repair or addition.'
+    piece_sha256: 0a3477df74d4939f9b611f17a7483908e05542a2615b30b0aa2f2d189560f290
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:building:
+    label: reference
+    topic: definitions
+    reason: 'Defines BUILDING, a term 101.2, 101.2.3, 202:existing_building, 202:townhouse, 604.1 print in italics: a definition,
+      no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 26
+      lines:
+      - 37
+      - 37
+      quote: '[A] BUILDING. Any structure utilized or intended for supporting or sheltering any occupancy.'
+    piece_sha256: 3434cd9583f4d2275c10bde94f3465eb05a01ec7d67a7f7e9e5ae68ede74511d
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:building_code_of_new_york_state:
+    label: reference
+    topic: definitions
+    reason: 'Defines BUILDING CODE OF NEW YORK STATE, a term 101.2, 101.4.1, 202:change_of_occupancy, 301.3, 302.5 print in
+      italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 26
+      lines:
+      - 38
+      - 39
+      quote: '[NY] BUILDING CODE OF NEW YORK STATE. The 2025 edition of the publication entitled “Building Code of New York
+        State,” published by the International Code Council, Inc. (publication date July 2025).'
+    piece_sha256: 7e58a80d06a7c71e3a8daeb9c282cc7ee4e1017d1c60db4b3bc755edf6387e49
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:change_of_occupancy:
+    label: reference
+    topic: definitions
+    reason: 'Defines CHANGE OF OCCUPANCY, a term 101.2, 101.3, 101.4, 301.1, 301.3, 301.3.1, 301.3.2, 301.3.3, 302.2, 302.2.1,
+      601.1, 601.1.1, 605.1, 605.2 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 26
+      lines:
+      - 41
+      - 46
+      quote: '[A] CHANGE OF OCCUPANCY. Any of the following shall be considered as a change of occupancy where the current
+        Building Code of New York State requires a greater degree of safety, accessibility, structural strength, fire protection,
+        means of egress, ventilation or sanitation than is existing in the current building or structure: 1. Any change in
+        the occupancy classification of a building or structure. 2. Any change in the purpose of, or a change in the level
+        of activity within, a building or structure. 3. A change of use.'
+    piece_sha256: 64ed17f3e2e58d73812c61d8e591c5c4af86e80e6724099fffd9c6952ae3b2da
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:code_official:
+    label: reference
+    topic: definitions
+    reason: 'Defines CODE OFFICIAL, a term 101.4.2, 202:listed, 202:substantial_improvement, 301.3, 302.1 print in italics:
+      a definition, no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 26
+      lines:
+      - 51
+      - 52
+      quote: '[NY] CODE OFFICIAL. The officer or other designated authority charged with the administration and enforcement
+        of this code, or a duly authorized representative.'
+    piece_sha256: 4bc5440253172c391cca16f872df0626aeec51bd00755436357ae739db7f9a45
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:dangerous:
+    label: reference
+    topic: definitions
+    reason: 'Defines DANGEROUS, a term 202:unsafe, 302.1 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 27
+      lines:
+      - 3
+      - 9
+      quote: '[BS] DANGEROUS. Any building, structure or portion thereof that meets any of the conditions described below
+        shall be deemed dangerous: 1. The building or structure has collapsed, has partially collapsed, has moved off its
+        foundation or lacks the necessary support of the ground. 2. There exists a significant risk of collapse, detachment
+        or dislodgement of any portion, member, appurtenance or ornamen- tation of the building or structure under permanent,
+        routine or frequent loads; under actual loads already in effect; or under snow, wind, rain, flood, earthquake aftershock
+        or other environmental loads when such loads are imminent.'
+    piece_sha256: cbf6f6d50e1ab89460f20a6005f6afb0be8871b1541f7f73af6e03fe0a37d8fc
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:energy_conservation_construction_code_of_new_york_state:
+    label: reference
+    topic: definitions
+    reason: 'Defines ENERGY CONSERVATION CONSTRUCTION CODE OF NEW YORK STATE, a term 302.2 print in italics: a definition,
+      no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 27
+      lines:
+      - 25
+      - 26
+      quote: '[NY] ENERGY CONSERVATION CONSTRUCTION CODE OF NEW YORK STATE. The 2025 edition of the publication entitled “Energy
+        Conservation Construction Code of New York State,” published by the International Code Council, Inc. (publication
+        date July 2025).'
+    piece_sha256: 4530d9a612d82cc148c064f5965be287bfeb91fde57d9b6c1c054be1233bd8bc
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:equipment_or_fixture:
+    label: reference
+    topic: definitions
+    reason: 'Defines EQUIPMENT OR FIXTURE, a term 602.1 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 27
+      lines:
+      - 29
+      - 32
+      quote: EQUIPMENT OR FIXTURE. Any plumbing, heating, electrical, ventilating, air conditioning, refrigerating and fire
+        protection equip- ment; and elevators, dumbwaiters, escalators, boilers, pressure vessels and other mechanical facilities;
+        or installations that are related to building services. Equipment or fixture shall not include manufacturing, production
+        or process equipment, but shall include connections from building service to process equipment.
+    piece_sha256: cf0b9c178b964f957e1917cc7a1ec4ed8d308545bd94e49ba77f91e63c7311e6
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:existing_building:
+    label: reference
+    topic: definitions
+    reason: 'Defines EXISTING BUILDING, a term 101.2, 101.2.2, 101.3, 101.4, 202:repair, 301.1, 301.3, 302.2, 302.2.1, 601.1,
+      606.2 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 27
+      lines:
+      - 33
+      - 35
+      quote: '[NY] EXISTING BUILDING. A building that is legally occupied and/or for which a certificate of occupancy authorizing
+        its use(s) has been issued, without regard to the date on which such legal occupancy began or the date on which such
+        certificate of occupancy was issued.'
+    piece_sha256: 43a7e68c70e8f2ee85133a336b9a13fb8a7b5c625ac0214073c1cd7d779e42c9
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:existing_structure:
+    label: reference
+    topic: definitions
+    reason: 'Defines EXISTING STRUCTURE, a term 202:alteration, 601.1, 601.1.1 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 27
+      lines:
+      - 36
+      - 38
+      quote: '[NY] EXISTING STRUCTURE. A structure that is legally occupied and/or for which a certificate of occupancy authorizing
+        its use(s) has been issued, without regard to the date on which such legal occupancy began or the date on which such
+        certificate of occu- pancy was issued.'
+    piece_sha256: 48e0c3e21248e3977b2fcdb7334dd1d7050230776ab4baa221151299332510eb
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:facility:
+    label: reference
+    topic: definitions
+    reason: 'Defines FACILITY, a term 202:unsafe, 302.2.1 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 27
+      lines:
+      - 45
+      - 46
+      quote: '[A] FACILITY. All or any portion of buildings, structures, site improvements, elements and pedestrian or vehicular
+        routes located on a site.'
+    piece_sha256: 9d965bc8656961d4eb29e08402a93d6f8326c358090cf33e24158565f42f7042
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:fire_code_of_new_york_state:
+    label: reference
+    topic: definitions
+    reason: 'Defines FIRE CODE OF NEW YORK STATE, a term 101.2.2, 101.4.2, 301.3.1, 302.2 print in italics: a definition,
+      no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 27
+      lines:
+      - 47
+      - 48
+      quote: '[NY] FIRE CODE OF NEW YORK STATE. The 2025 edition of the publication entitled “Fire Code of New York State,”
+        published by the International Code Council, Inc. (publication date July 2025).'
+    piece_sha256: 15868a92c4c1e27a83d08aa452c9865c8a85ce97f6b52ac302f48e699c179c2e
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:flood_hazard_area:
+    label: reference
+    topic: definitions
+    reason: 'Defines FLOOD HAZARD AREA, a term 301.3 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 27
+      lines:
+      - 49
+      - 51
+      quote: '[NY] FLOOD HAZARD AREA. The greater of the following two areas: 1. The area within a flood plain subject to
+        a 0.2-percent or greater chance of flooding in any year. 2. The area designated as a flood hazard area on a community’s
+        flood hazard map, or otherwise legally designated.'
+    piece_sha256: 6421cf353aa8d67ee20bace976173b94cbe508e9c82ee520aac701ab2435ed9a
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:fuel_gas_code_of_new_york_state:
+    label: reference
+    topic: definitions
+    reason: 'Defines FUEL GAS CODE OF NEW YORK STATE, a term 302.2 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 27
+      lines:
+      - 52
+      - 53
+      quote: '[NY] FUEL GAS CODE OF NEW YORK STATE. The 2025 edition of the publication entitled “Fuel Gas Code of New York
+        State,” published by the International Code Council, Inc. (publication date July 2025).'
+    piece_sha256: d2e72c19c94fe9de2ea02c8e9c4da3f68feceb5622c0fe24ca9f0fc28a9613a4
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:historic_building:
+    label: reference
+    topic: definitions
+    reason: 'Defines HISTORIC BUILDING, a term 607.1, 607.2 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 27
+      lines:
+      - 54
+      - 59
+      quote: '[NY] HISTORIC BUILDING. An existing building that is any of the following: 1. Listed, or certified as eligible
+        for listing, in the National Register of Historic Places or in the New York State Register of Historic Places. 2.
+        Designated as historic under an applicable state or local law. 3. Certified as a contributing resource within a National
+        Register-listed, State Register-listed, or locally designated historic district.'
+    piece_sha256: 547b38ac0ecc23c35c9ba11b07de390bc6401f4f93ab865625eb09066fc03566
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:listed:
+    label: reference
+    topic: definitions
+    reason: 'Defines LISTED, a term the brought-in sections print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 28
+      lines:
+      - 5
+      - 10
+      quote: '[A] LISTED. Equipment, materials, products or services included in a list published by an organization acceptable
+        to the code offi- cial and concerned with evaluation of products or services that maintains periodic inspection of
+        production of listed equipment or materials or periodic evaluation of services and whose listing states either that
+        the equipment, material, product or service meets identified standards or has been tested and found suitable for a
+        specified purpose. Terms that are used to identify listed equip- ment, products or materials include “listed,” “certified,”
+        “classified” or other terms as determined appropriate by the listing organization.'
+    piece_sha256: 64652b15e120711bcc7a9b13742ce5c21c49a047509509cda60767113b108984
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:mechanical_code_of_new_york_state:
+    label: reference
+    topic: definitions
+    reason: 'Defines MECHANICAL CODE OF NEW YORK STATE, a term 302.2 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 28
+      lines:
+      - 15
+      - 16
+      quote: '[NY] MECHANICAL CODE OF NEW YORK STATE. The 2025 edition of the publication entitled “Mechanical Code of New
+        York State,” published by the International Code Council, Inc. (publication date July 2025).'
+    piece_sha256: 5f2580ce25c55c6694158c4806db2c8194f2be901fb5776ef2d83bb0624dfd9e
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:plumbing_code_of_new_york_state:
+    label: reference
+    topic: definitions
+    reason: 'Defines PLUMBING CODE OF NEW YORK STATE, a term 302.2 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 28
+      lines:
+      - 34
+      - 35
+      quote: '[NY] PLUMBING CODE OF NEW YORK STATE. The 2025 edition of the publication entitled “Plumbing Code of New York
+        State,” published by the International Code Council, Inc. (publication date July 2025).'
+    piece_sha256: d0712fc805a2ae2b1ae6232eb960f58cef284a8d86e6015fb8c632b403b23ee3
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:property_maintenance_code_of_new_york_state:
+    label: reference
+    topic: definitions
+    reason: 'Defines PROPERTY MAINTENANCE CODE OF NEW YORK STATE, a term 101.4.2, 302.2 print in italics: a definition, no
+      requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 28
+      lines:
+      - 41
+      - 42
+      quote: '[NY] PROPERTY MAINTENANCE CODE OF NEW YORK STATE. The 2025 edition of the publication entitled “Property Maintenance
+        Code of New York State,” published by the International Code Council, Inc. (publication date July 2025).'
+    piece_sha256: f3a2bbcbb89b89f634bc271a19d9f696f1ff34fb89c7562c788e98781ace6266
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:repair:
+    label: reference
+    topic: definitions
+    reason: 'Defines REPAIR, a term 101.2, 101.3, 101.4, 202:alteration, 202:substantial_improvement, 301.1, 301.2, 302.2,
+      302.2.1 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 28
+      lines:
+      - 52
+      - 53
+      quote: '[A] REPAIR. The reconstruction, replacement or renewal of any part of an existing building for the purpose of
+        its maintenance or to correct damage.'
+    piece_sha256: 110ced0e9dbe712ee47f4f93b50e92da8ec738dc63bf7360c18ac7c6c69b020d
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:residential_code_of_new_york_state:
+    label: reference
+    topic: definitions
+    reason: 'Defines RESIDENTIAL CODE OF NEW YORK STATE, a term 101.2, 101.2.3, 101.4.1, 302.2 print in italics: a definition,
+      no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 28
+      lines:
+      - 55
+      - 56
+      quote: '[NY] RESIDENTIAL CODE OF NEW YORK STATE. The 2025 edition of the publication entitled “Residential Code of New
+        York State,” published by the International Code Council, Inc. (publication date July 2025).'
+    piece_sha256: 1f7c66f4a320937b7e5e37b7a6b35329c568b87143237d0394f3779734be4208
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:substantial_damage:
+    label: reference
+    topic: definitions
+    reason: 'Defines SUBSTANTIAL DAMAGE, a term 202:substantial_improvement print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 29
+      lines:
+      - 12
+      - 14
+      quote: '[BS] SUBSTANTIAL DAMAGE. For the purpose of determining compliance with the flood provisions of this code, damage
+        of any origin sustained by a structure whereby the cost of restoring the structure to its before-damaged condition
+        would equal or exceed 50 percent of the market value of the structure before the damage occurred.'
+    piece_sha256: f75e266db298b0edab3a2adac11cc7600d938e31c939d343756ce5c1a87c7ce0
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:substantial_improvement:
+    label: reference
+    topic: definitions
+    reason: 'Defines SUBSTANTIAL IMPROVEMENT, a term 301.3 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 29
+      lines:
+      - 15
+      - 23
+      quote: '[BS] SUBSTANTIAL IMPROVEMENT. For the purpose of determining compliance with the flood provisions of this code,
+        any repair, alteration, addition or improvement of a building or structure, the cost of which equals or exceeds 50
+        percent of the market value of the structure, before the improvement or repair is started. If the structure has sustained
+        substantial damage, any repairs are considered substantial improvement regardless of the actual repair work performed.
+        The term does not, however, include either of the following: 1. Any project for improvement of a building required
+        to correct existing health, sanitary or safety code violations identified by the code official and that is the minimum
+        necessary to ensure safe living conditions. 2. Any alteration of a historic structure, provided that the alteration
+        will not preclude the structure’s continued designation as a historic structure.'
+    piece_sha256: 02730c3bfff732342ffeff2a03bff2a0c46bbec1d72ee60afa809b43e479c143
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:townhouse:
+    label: reference
+    topic: definitions
+    reason: 'Defines TOWNHOUSE, a term 101.2, 101.2.3, 202:townhouse_unit print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 29
+      lines:
+      - 45
+      - 45
+      quote: '[NY] TOWNHOUSE. A building that contains three or more attached townhouse units.'
+    piece_sha256: 4dc54937091a95c951395ff7bff2e6b6e2e645268cf3b1cb3a165444708b2404
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:townhouse_unit:
+    label: reference
+    topic: definitions
+    reason: 'Defines TOWNHOUSE UNIT, a term 202:townhouse print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 29
+      lines:
+      - 46
+      - 47
+      quote: '[NY] TOWNHOUSE UNIT. A single-family dwelling unit in a townhouse that extends from foundation to roof, that
+        has a yard or public way on not less than two sides, and has a separate means of egress.'
+    piece_sha256: ded7f42c8a962ce9fb223ea9be66bd94422caddbe4243e2f5cbefd07332b6c90
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:unsafe:
+    label: reference
+    topic: definitions
+    reason: 'Defines UNSAFE, a term 302.3 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 29
+      lines:
+      - 50
+      - 54
+      quote: UNSAFE. Buildings, structures or equipment that are unsanitary, or that are deficient due to inadequate means
+        of egress facilities, inadequate light and ventilation, or that constitute a fire hazard, or in which the structure
+        or individual structural members meet the definition of “Dangerous,” or that are otherwise dangerous to human life
+        or the public welfare, or that involve illegal or improper occupancy or inadequate maintenance shall be deemed unsafe.
+        A vacant structure that is not secured against entry shall be deemed unsafe.
+    piece_sha256: 9b7d2bbcd08942e0cce1ff89947e9a1dfc46fe3d6e2554d88b9357c068cbc6f8
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:work_area:
+    label: reference
+    topic: definitions
+    reason: 'Defines WORK AREA, a term 601.2, 604.1 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 29
+      lines:
+      - 55
+      - 57
+      quote: WORK AREA. That portion or portions of a building consisting of all reconfigured spaces as indicated on the construction
+        docu- ments. Work area excludes other portions of the building where incidental work entailed by the intended work
+        must be performed and portions of the building where work not initially intended by the owner is specifically required
+        by this code.
+    piece_sha256: 599650454aa773bf0940991f15ad4ef9855802cdd1ef3362e23cd3423c962118
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '301':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 30
+      lines:
+      - 10
+      - 10
+      quote: SECTION 301—ADMINISTRATION
+    piece_sha256: aaa0d23c7a265329a84abdfb63fe76ea1afe9628c3c640729bfaffd07c4ca37d
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '301.1':
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: work complies per 301.2, 301.3 or 301.4, and 302 to 309 apply whatever the method; no requirement
+      of its own.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 30
+      lines:
+      - 11
+      - 13
+      quote: 301.1 Applicability. The repair, alteration, change of occupancy, addition or relocation of all existing buildings
+        shall comply with Section 301.2, 301.3 or 301.4. The provisions of Sections 302 through 309 shall apply to all alterations,
+        repairs, additions, relocation of structures and changes of occupancy regardless of compliance method.
+    piece_sha256: 90240b22d2ab635c73e76385aee861119999e7b97a2bb485b012eb040189bf41
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  301.1.1:
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: existing bleachers, folding and telescopic seating and grandstands comply with ICC 300 (not brought
+      in); assembly seating is a later part''s.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 30
+      lines:
+      - 14
+      - 15
+      quote: 301.1.1 Bleachers, folding and telescopic seating and grandstands. Existing bleachers, folding and telescopic
+        seating and grandstands shall comply with ICC 300.
+    piece_sha256: 311f1239a7488f2f4aa1c2a5d2ed22712a5044927c8a4af6bcf42f2feadd7300
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '301.2':
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: repairs comply with Chapter 4 (a later part).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 30
+      lines:
+      - 16
+      - 16
+      quote: 301.2 Repairs. Repairs shall comply with the requirements of Chapter 4.
+    piece_sha256: f8a8c2e56513bd8f3208d4d2d04ecab7efeb13c3413136e0c302ee64aad71c2e
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '301.3':
+    label: reference
+    topic: existing_buildings
+    reason: 'The three compliance methods for alterations, additions and changes of occupancy, one of them as the applicant
+      selects, never combined, and the exception for work meeting the laws when the building was built (the code official''s
+      approval): which rules apply, no requirement of a design. The method is a stated fact (part b).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 30
+      lines:
+      - 17
+      - 19
+      quote: 301.3 Alteration, addition or change of occupancy. The alteration, addition or change of occupancy of all existing
+        buildings shall comply with one of the methods listed in Section 301.3.1, 301.3.2 or 301.3.3 as selected by the applicant.
+        Sections 301.3.1 through 301.3.3 shall not be applied in combination with each other.
+    piece_sha256: c81a18d74f3bb8232fa03f5fa4c53e6375406ab3d086ae69b232890fa4c1ad96
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  301.3.1:
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: the prescriptive method is Chapter 5 (a later part).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 30
+      lines:
+      - 28
+      - 29
+      quote: 301.3.1 Prescriptive compliance method. Alterations, additions and changes of occupancy complying with Chapter
+        5 of this code in buildings complying with the Fire Code of New York State shall be considered in compliance with
+        the provisions of this code.
+    piece_sha256: f6d06e6a14de6e7167782b7944e960f6ae01e8984edf544cc6fa31541b0ef008
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  301.3.2:
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: the work area method is Chapters 6 to 12.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 30
+      lines:
+      - 30
+      - 31
+      quote: 301.3.2 Work area compliance method. Alterations, additions and changes of occupancy complying with the applicable
+        require- ments of Chapters 6 through 12 of this code shall be considered in compliance with the provisions of this
+        code.
+    piece_sha256: be0ec3cf941491105347482f8c1e21a0be22c82f202b91ecdbb550972bac2e3a
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  301.3.3:
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: the performance method is Chapter 13 (a later part).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 30
+      lines:
+      - 32
+      - 33
+      quote: 301.3.3 Performance compliance method. Alterations, additions and changes of occupancy complying with Chapter
+        13 of this code shall be considered in compliance with the provisions of this code.
+    piece_sha256: a87fffe92c1c31b9b83cbd3af973c8eb168bacd3acc25fe97f15fc492a9c0af1
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '301.4':
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: relocated buildings comply with Chapter 14 (a later part).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 30
+      lines:
+      - 34
+      - 34
+      quote: 301.4 Relocated buildings. Relocated buildings shall comply with the requirements of Chapter 14.
+    piece_sha256: 0771b07348aaef56d44b49bfd7bd28838a8782244282e8e19df27bbf36bff132
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '302.1':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'Administration: the code official may require dangerous conditions eliminated; no requirement of a design.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 30
+      lines:
+      - 36
+      - 36
+      quote: 302.1 Dangerous conditions. The code official shall have the authority to require the elimination of conditions
+        deemed dangerous.
+    piece_sha256: 606efb9e686ed4b7b8386b2b15fa0a709feba43d359bee9806d9f892236c11cc
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '302.2':
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: the work also meets the other New York codes'' provisions for it, this code prevailing where they
+      conflict; no requirement of its own (the egress parts the later parts bring in).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 30
+      lines:
+      - 37
+      - 42
+      quote: 302.2 Additional codes. Alterations, repairs, additions and changes of occupancy to, or relocation of, existing
+        buildings and structures shall comply with the provisions for alterations, repairs, additions and changes of occupancy
+        or relocation, respectively, in this code and the Energy Conservation Construction Code of New York State, Fire Code
+        of New York State, Fuel Gas Code of New York State, Mechanical Code of New York State, Plumbing Code of New York State,
+        Property Maintenance Code of New York State, Residential Code of New York State and NFPA 70. Where provisions of the
+        other codes conflict with provisions of this code, the provisions of this code shall take precedence.
+    piece_sha256: f4bb27ee195c11a9aca10d9f19bee6e5caea8b0e0ffa2817766c052dc73e483d
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  302.2.1:
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: work in existing Group I-2 occupancies, ambulatory health care facilities, outpatient clinics and
+      hyperbaric facilities also meets NFPA 99 (not brought in).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 30
+      lines:
+      - 43
+      - 45
+      quote: 302.2.1 Additional codes in health care. In existing Group I-2 occupancies, ambulatory health care facilities,
+        outpatient clinics and hyperbaric facilities, alterations, repairs, additions and changes of occupancy to, or relocation
+        of, existing buildings and struc- tures shall also comply with NFPA 99.
+    piece_sha256: 8d285b32b480d42f0cc79c4a0ec9383dc0ae373443d9714454b044876876f8af
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '302.3':
+    label: reference
+    topic: existing_buildings
+    reason: 'A permission: materials in use under the approvals of their time may remain unless the code official finds them
+      unsafe; no requirement of its own.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 30
+      lines:
+      - 46
+      - 47
+      quote: 302.3 Existing materials. Materials already in use in a building in compliance with requirements or approvals
+        in effect at the time of their erection or installation shall be permitted to remain in use unless determined by the
+        code official to be unsafe.
+    piece_sha256: 88dbc9b830dd6899616d1637370561c0a2d76419b0b8ed28d1676936ab024b30
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '302.5':
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: occupancy and use are classified per Chapter 3 of the Building Code of New York State (the stated
+      occupancy groups); no requirement of its own.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 31
+      lines:
+      - 3
+      - 4
+      quote: 302.5 Occupancy and use. Where determining the appropriate application of the referenced sections of this code,
+        the occupancy and use of a building shall be determined in accordance with Chapter 3 of the Building Code of New York
+        State.
+    piece_sha256: f26c99b0d62444fc7b3f2ab244bcfecfcdc665c41bc23c30959d568e08f96ca3
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '601':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 50
+      lines:
+      - 9
+      - 9
+      quote: SECTION 601—GENERAL
+    piece_sha256: 8e667aac9006d20cf442e56109db7b403085f0ec90f33077d0883773fbe3d324
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '601.1':
+    label: reference
+    topic: existing_buildings
+    reason: 'Scope: Chapter 6 classifies the work for Chapters 7 to 12; no requirement of its own.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 50
+      lines:
+      - 10
+      - 12
+      quote: 601.1 Scope. The provisions of this chapter shall be used in conjunction with Chapters 7 through 12 and shall
+        apply to the alteration, addition and change of occupancy of existing structures, including historic structures, as
+        referenced in Section 301.3.2. The work performed on an existing building shall be classified in accordance with this
+        chapter.
+    piece_sha256: eda85b318fbd89aa97e2a64a1d20e79894ab1ed89e3dd9cb5789c2ed9c1d6585
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  601.1.1:
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: work complies with Chapters 7 to 12 or another method of 301.3.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 50
+      lines:
+      - 13
+      - 14
+      quote: 601.1.1 Compliance with other alternatives. Alterations, additions and changes of occupancy to existing structures
+        shall comply with the provisions of Chapters 7 through 12 or with one of the alternatives provided in Section 301.3.
+    piece_sha256: 63d1d53ab652402a509724104b6d0d61fc87add5c626f500a4346365bcd843c8
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '601.2':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'A procedure: the work area is identified on the construction documents. Gordium takes it as the architect states
+      it (the plan''s facts).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 50
+      lines:
+      - 15
+      - 15
+      quote: 601.2 Work area. The work area, as defined in Chapter 2, shall be identified on the construction documents.
+    piece_sha256: 530bf59041ad07d830fe3485485343ca51732a652dbbbd2270d110eab3594160
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '602':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 50
+      lines:
+      - 16
+      - 16
+      quote: SECTION 602—ALTERATION—LEVEL 1
+    piece_sha256: a7d5f6edfe566ffc1c9e49fcb5ac97066b8b818891f96c724bb2ec88537d2de0
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '602.1':
+    label: reference
+    topic: existing_buildings
+    reason: 'Classification: what a Level 1 alteration is (replacing or covering materials, elements, equipment or fixtures
+      that serve the same purpose); no requirement of its own.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 50
+      lines:
+      - 17
+      - 18
+      quote: 602.1 Scope. Level 1 alterations include the removal and replacement or the covering of existing materials, elements,
+        equipment or fixtures using new materials, elements, equipment or fixtures that serve the same purpose.
+    piece_sha256: e11b191c8cd20349db9dea86e4590614a932b777785618314ee4535ed62b2e31
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '602.2':
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: Level 1 alterations comply with Chapter 7 (a later part).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 50
+      lines:
+      - 19
+      - 19
+      quote: 602.2 Application. Level 1 alterations shall comply with the provisions of Chapter 7.
+    piece_sha256: 11120be4437f2c7cb68f657af203177cad192e6e23f8e3ba3933331779ed2611
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '603':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 50
+      lines:
+      - 20
+      - 20
+      quote: SECTION 603—ALTERATION—LEVEL 2
+    piece_sha256: 79d8bcd54fc7cfa91e53dcb37f4e623991ca64e4850ee679f40158b243e83c2e
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '603.1':
+    label: reference
+    topic: existing_buildings
+    reason: 'Classification: what a Level 2 alteration is (doors or windows added or eliminated, systems reconfigured or extended,
+      equipment added) where the work area is 50 percent of the building area or less, movable fixtures not over 5 feet 9
+      inches excepted; no requirement of its own.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 50
+      lines:
+      - 21
+      - 25
+      quote: '603.1 Scope. Level 2 alterations include the addition or elimination of any door or window, the reconfiguration
+        or extension of any system, or the installation of any additional equipment, and shall apply where the work area is
+        equal to or less than 50 percent of the building area. Exception: The movement or addition of nonfixed and movable
+        fixtures, cases, racks, counters and partitions not over 5 feet 9 inches (1753 mm) in height shall not be considered
+        a Level 2 alteration.'
+    piece_sha256: 5cb59cabfffa0ae9371a64e413fc4bd57dd4bd0e72701584645b7e1441f72207
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '603.2':
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: Level 2 alterations comply with Chapters 7 and 8 (later parts).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 50
+      lines:
+      - 26
+      - 27
+      quote: 603.2 Application. Level 2 alterations shall comply with the provisions of Chapter 7 for Level 1 alterations
+        as well as the provisions of Chapter 8.
+    piece_sha256: b7a57945d444330581f321ee7eaa4816a052bde8d0147d5f3dc7f55cc0804e3f
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '604':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 50
+      lines:
+      - 28
+      - 28
+      quote: SECTION 604—ALTERATION—LEVEL 3
+    piece_sha256: 7c1d4d9d8b27b8719cd2995178eb9ca7beb9744608217a2d20fc239bb9dd6375
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '604.1':
+    label: reference
+    topic: existing_buildings
+    reason: 'Classification: Level 3 alterations are those whose work area exceeds 50 percent of the building area; no requirement
+      of its own.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 50
+      lines:
+      - 29
+      - 29
+      quote: 604.1 Scope. Level 3 alterations apply where the work area exceeds 50 percent of the building area.
+    piece_sha256: c65dad5ded95a60c0e399d538e328c16b143eabe0d142d2498d36bfb874bbf7d
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '604.2':
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: Level 3 alterations comply with Chapters 7, 8 and 9 (later parts).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 50
+      lines:
+      - 30
+      - 31
+      quote: 604.2 Application. Level 3 alterations shall comply with the provisions of Chapters 7 and 8 for Level 1 and 2
+        alterations, respectively, as well as the provisions of Chapter 9.
+    piece_sha256: 3f84c4df4228ef1d5894c20f40cd994b359506133f54f90615748489a7754a08
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '605':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 50
+      lines:
+      - 32
+      - 32
+      quote: SECTION 605—CHANGE OF OCCUPANCY
+    piece_sha256: 832146265431ad9a2ca72adbe185166278c14a552e88f6f03769be1811d84e3e
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '605.1':
+    label: reference
+    topic: existing_buildings
+    reason: 'Classification: change of occupancy provisions apply where the activity is a change of occupancy (Chapter 2);
+      no requirement of its own.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 50
+      lines:
+      - 33
+      - 33
+      quote: 605.1 Scope. Change of occupancy provisions apply where the activity is classified as a change of occupancy as
+        defined in Chapter 2.
+    piece_sha256: 985257f1918db419cfb473313d9562866ee5db1263b7517ee89683a6573bd1f7
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '605.2':
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: changes of occupancy comply with Chapter 10 (a later part).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 50
+      lines:
+      - 34
+      - 34
+      quote: 605.2 Application. Changes of occupancy shall comply with the provisions of Chapter 10.
+    piece_sha256: 1b5679f8955b10afb0a76cd8e8e0698bfeb010bac4339bd5210e34fd350e7a17
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '606':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 50
+      lines:
+      - 35
+      - 35
+      quote: SECTION 606—ADDITIONS
+    piece_sha256: a10dffcbd887aaa74564e5965204273d6b438ac42932288a287ab5cb6e09b285
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '606.1':
+    label: reference
+    topic: existing_buildings
+    reason: 'Classification: addition provisions apply where the work is an addition (Chapter 2).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 50
+      lines:
+      - 36
+      - 36
+      quote: 606.1 Scope. Provisions for additions shall apply where work is classified as an addition as defined in Chapter
+        2.
+    piece_sha256: 5ab47113ce81f36cd0dfef3b9cacd9ffa89c033ca5c3fe4cd979d8c37bd0596b
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '606.2':
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: additions comply with Chapter 11 (a later part).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 50
+      lines:
+      - 37
+      - 37
+      quote: 606.2 Application. Additions to existing buildings shall comply with the provisions of Chapter 11.
+    piece_sha256: 7d7851e6fe3136cf3bf14c7328beccecbbffd261099a18348b8d1739ea478816
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '607':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 50
+      lines:
+      - 38
+      - 38
+      quote: SECTION 607—HISTORIC BUILDINGS
+    piece_sha256: e86d86a6dba8c3f3be40716e91486cc97db39ba2e5136ee80c1ebcf017d613c3
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '607.1':
+    label: reference
+    topic: existing_buildings
+    reason: 'Classification: historic building provisions apply to buildings classified as historic (Chapter 2).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 50
+      lines:
+      - 39
+      - 39
+      quote: 607.1 Scope. Historic building provisions shall apply to buildings classified as historic as defined in Chapter
+        2.
+    piece_sha256: f97db549665a7265ad45adbc35084c827b365dbe2fb2447dfe29d258b8b3620b
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '607.2':
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: historic buildings comply with this code for the work done, but as Chapter 12 provides (a later part).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 50
+      lines:
+      - 40
+      - 41
+      quote: 607.2 Application. Except as specifically provided for in Chapter 12, historic buildings shall comply with applicable
+        provisions of this code for the type of work being performed.
+    piece_sha256: c2b40965bb4ba8da460b30fc8111dfaf3c39eaaa94064b3ef0dedadddd46ab6f
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft

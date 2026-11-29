@@ -1,0 +1,76 @@
+# Source documents for New York State's code for work on existing buildings (README.md): the 2025 Existing Building
+# Code of New York State, the law for the repair, alteration, change of occupancy, addition and relocation of existing
+# buildings. The code book is copyrighted (International Code Council), so it is NOT in this folder: kept_outside_repo:
+# true means the book and its extracted text are in the code cache on the machines that have it,
+# <cache>/<sha256>/<file> (rule_format/rulebook.py: code_cache), with the text of every page
+# (document_extraction/book_text.py), the same for every branch; brought_in.pages says which of its pages this branch
+# reads. The repo keeps only short exact quotes, each with its section, page and a link (decided 2026-11-12:
+# docs/decisions/2026-11-12_building_code_text.md; for this book: docs/decisions/2026-11-29_ny_existing_building_code.md).
+# sha256 is the book's fingerprint: if a single byte changes, it changes.
+# Pages are the PDF's own page numbers (1 = the first page of the file), never the book's printed page numbers
+# (the PDF's p.16 prints "1").
+# Everything here is verified against this copy only; check against a copy bought from ICC.
+
+documents:
+
+  - file: gov.ny.existing.2025.pdf
+    title: 2025 Existing Building Code of New York State (EBCNYS)
+    publisher: International Code Council, for the New York State Department of State (publication date July 2025)
+    edition: 2025   # ISBN 978-1-967590-95-7 (PDF download), as its page 3 prints
+    url: https://archive.org/details/gov.ny.existing.2025
+    downloaded_on: 2026-11-29   # https://archive.org/download/gov.ny.existing.2025/gov.ny.existing.2025.pdf
+    sha256: 92b60daa729e00d8247b46f117a7cff1a728c96c759daaa45752467e334593ad
+    pages: 309
+    kept_outside_repo: true
+    copy: >
+      Posted to the Internet Archive by Public.Resource.Org on 2026-02-02 (item gov.ny.existing.2025), as the Building
+      Code's copy was (sibling folder new_york_state_building/). It is not a scan: it is ICC's own digital PDF edition,
+      with real text in its fonts (no OCR), an ICC logo, and the per-copy number 102102166 stamped at the top of every
+      page (the same number the Building Code's and the house code's copies carry), so it is one specific licensed copy,
+      posted by Public.Resource.Org. The archive's SHA-1 for the file, b8b170f2c2bc1992385c3fba709f0450f972abfb, matches
+      the download. The stamp is page furniture, never in a quote. Gordium reads the PDF's own text; archive.org's OCR
+      files of it are not used. Its numbers are read a second time, independently (text_verification.yaml). A working
+      copy (Ben, 2026-11-21: Public.Resource.Org copies for now): to be checked against a copy bought from ICC.
+    terms: >
+      Copyright 2025 International Code Council and the New York State Department of State. The code is law in New York
+      (19 NYCRR Part 1227 incorporates it by reference). Gordium keeps only short exact quotes, with section, page and a
+      link, in the repo; the book and its full text stay outside it.
+    in_force: >
+      The code for existing buildings of the Uniform Code: 19 NYCRR Section 1227.2(a), "the repair, alteration, change of
+      occupancy, addition to, and relocation of existing buildings shall comply with the requirements of the 2025
+      EBCNYS", but the buildings Section 1220.2 sends to the 2025 Residential Code (1227.2(d)(1)); Section 1219.2(a)(2),
+      "The 2025 EBCNYS is incorporated by reference in Part 1227 of this Title" (DOS's rule text,
+      https://dos.ny.gov/rule-text-uniform-code, read 2026-11-29). In force since 2025-12-31, the same date and
+      transition as the Building Code (https://dos.ny.gov/notice-adoption, read 2026-11-29). Not in New York City, which
+      keeps its own construction codes (Executive Law Section 383(1)(c); the plan).
+    layout: icc          # ICC's own PDF, read line by line (document_extraction/icc.py)
+    style: ebcnys_2025   # cut at the book's own headings, as the Building Code's (document_extraction/icc_sections.py)
+    brought_in:
+      # Part a of docs/decisions/2026-11-29_ny_existing_building_code.md (2026-11-29): the frame every later part reads.
+      # 101.2 to 101.4 (scope: which work and buildings the book covers, houses' choice of book, buildings not previously
+      # and previously occupied, pp.16-17, with 101.5 after); Section 301 (the three compliance methods, chosen by the
+      # applicant and never combined, p.30) and of Section 302 its 302.1, 302.2, 302.3 and 302.5 (dangerous conditions, the
+      # other codes, existing materials, occupancy and use, pp.30-31, with SECTION 303 after; 302.4, new and replacement
+      # materials and structural members, is no part of the frame); Chapter 6, Sections 601 to 607
+      # (classification of work: the work area, alteration Levels 1 to 3, change of occupancy, additions, historic
+      # buildings, p.50, with p.51 blank and CHAPTER 7 after on p.52); and Chapter 2's definitions they use (by the
+      # book's italics, 201.1: pp.26-29, with CHAPTER 3 after on p.30). Pages 18 and 32 are read only so the running
+      # heads "SCOPE AND ADMINISTRATION" (p.17) and "PROVISIONS FOR ALL COMPLIANCE METHODS" (p.31) show on two pages
+      # read and are known as page furniture (icc_sections.split: a running head is the second line of two pages or
+      # more); nothing on them is brought in.
+      pages: 16-18, 26-32, 50-52
+      sections: ['101.2', '101.3', '101.4', '301', '302.1', '302.2', '302.3', '302.5', '601', '602', '603', '604', '605', '606', '607']
+      tables:      # each table's lines on the pages read, checked on the page image (the text doesn't say where a table
+                   # ends); named here though not brought in (p.32 is read for its running head only)
+        Table 304.3.1: p.32 lines 3-9
+        Table 304.3.2: p.32 lines 25-44
+      italic_not_defined:    # by piece: italic words Section 202 doesn't define, each with why (any other is a problem)
+        '603.1':
+          ork area: 'The book prints "work area" with its "w" in roman and "ork area" in italics (p.50, 603.1, checked on the
+            page image), so the italic run is the term less its first letter; the term is WORK AREA (Section 202, brought
+            in), named whole in 601.2 and 604.1.'
+        '604.1':
+          area: 'The book prints "building area" in italics (p.50, 604.1); Section 202 of this code defines BUILDING (brought
+            in) but not BUILDING AREA, which 201.3 gives the meaning another New York code gives it: the Building Code of
+            New York State''s AREA, BUILDING (its Section 202), not brought in here. Part a labels 604.1 a pointer; the
+            50 percent tests are later parts'' (docs/decisions/2026-11-29_ny_existing_building_code.md).'
