@@ -40,6 +40,12 @@ public static class SetupSteps
     /// 2026-11-23: occupancy group and sprinkler system are required when the Building Code governs).</summary>
     public static IReadOnlyList<MarkDefinition> BuildingCodeFacts { get; } = [Marks.OccupancyGroups, Marks.SprinklerSystem];
 
+    /// <summary>The one question asked of every project, whatever governs it: a new building, or work on an existing
+    /// building, which the 2025 Existing Building Code of New York State governs (docs/decisions/
+    /// 2026-11-29_ny_existing_building_code.md, part b). Left blank, the check still runs: every Building Code pass
+    /// needs review, never a pass, and fails stand.</summary>
+    public static IReadOnlyList<MarkDefinition> AskedOfEveryProject { get; } = [Marks.ProjectWork];
+
     /// <summary>Whether the 2025 Building Code of New York State governs the building as far as the form can tell
     /// from what it holds now: the use is one the Building Code covers whatever else is stated (the worker's
     /// <c>building_code_uses</c>, code_scope.by_use), or the architect applies the Building Code (Gordium: Follows
@@ -52,12 +58,14 @@ public static class SetupSteps
         || followsBuildingCode == true;
 
     /// <summary>The line under "The building": that the Building Code governs, only when the form knows it does and
-    /// both its facts are steps (never on a house whose one building fact holds a problem); null otherwise.</summary>
+    /// both its facts are steps (never on a house whose one building fact holds a problem); null otherwise. "These two
+    /// facts" are the Building Code's own (<see cref="BuildingCodeFacts"/>), not the new-or-existing step beside them
+    /// (review round 1 of the Existing Building Code's part b).</summary>
     public static string? BuildingNote(SetupScreen screen)
     {
         ArgumentNullException.ThrowIfNull(screen);
         return screen.BuildingCode && BuildingCodeFacts.All(m => screen.Steps.Any(s => s.Field?.Mark == m))
-            ? "The NY Building Code governs this building: these two facts decide most of its egress limits."
+            ? "The NY Building Code governs this building: its group and sprinkler system decide most of its egress limits."
             : null;
     }
 
@@ -81,6 +89,7 @@ public static class SetupSteps
         : m == Marks.StreetEdge ? "Street edge"
         : m == Marks.OccupancyGroups ? "Occupancy group"
         : m == Marks.SprinklerSystem ? "Sprinkler system"
+        : m == Marks.ProjectWork ? "New building or existing"
         : fallback;
 
     /// <summary>A checklist line's step title ("Escape openings").</summary>
@@ -114,6 +123,8 @@ public static class SetupSteps
             return "As the Building Code's Chapter 3 classifies the building.";
         if (f.Mark == Marks.SprinklerSystem)
             return "The system the whole building is equipped with.";
+        if (f.Mark == Marks.ProjectWork)
+            return "An addition, renovation or change of use is existing work.";
         return null;
     }
 

@@ -338,7 +338,7 @@ def _walk_case(rng, apartment):
     increase = rng.choice((None, True, False))
     others = rng.choice((None, True, False, False))        # section group 4: other levels reach a corridor
     amb = rng.choice((None, True, False))                   # Table 1020.3: an ambulatory care facility
-    desc["building"] = {"occupancy_groups": rng.choice(WALK_GROUPS),
+    desc["building"] = {"occupancy_groups": rng.choice(WALK_GROUPS), "existing_building_work": False,  # a new building
                         "sprinkler_system": rng.choice(("none", "nfpa_13")),
                         **({} if increase is None else {"occupant_load_increased": increase}),
                         **({} if others is None else {occupant_load.OTHER_LEVELS: others}),
@@ -457,7 +457,7 @@ def test_an_exits_reason_never_says_no_rule_asks_for_its_load(apartment, monkeyp
     routes = _routes(apartment)
     monkeypatch.setattr(egress, "measure_routes", lambda interior, **_: copy.deepcopy(routes))
     desc = copy.deepcopy(apartment)
-    desc["building"] = {"occupancy_groups": ["I-4"], "sprinkler_system": "none"}
+    desc["building"] = {"occupancy_groups": ["I-4"], "sprinkler_system": "none", "existing_building_work": False}
     got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc,
                        {"use": "multiple_family", "dwelling_units": 4}, ALLOWED)
     rows = [r for r in got["rows"] if r["rule"] == "general.bc_1006_2_1_two_exits"

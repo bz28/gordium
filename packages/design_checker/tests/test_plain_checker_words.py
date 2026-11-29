@@ -204,6 +204,10 @@ def test_the_code_choice_quotes_the_architects_value_as_typed_and_says_blank_yes
     assert why == "Gordium: Sprinkler system is “nfpa_13x”, which Gordium can't read"
     # every fact of the building block by its mark (review round 1: "the building's building has atrium is 2")
     for key in code_scope.FACTS:
+        if key in code_scope.NOT_FOR_DECIDING:   # what the work is never decides the book: its own line says it
+            assert code_scope.decide({"use": "one_family_detached"}, {key: "not a value"}) == \
+                code_scope.decide({"use": "one_family_detached"}, {}), key
+            continue
         if key in code_scope.MARK:
             got = code_scope.decide({"use": "one_family_detached"}, {key: "not a value"})["why"]
             assert got.startswith(code_scope.MARK[key] + " is “not a value”"), (key, got)

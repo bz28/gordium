@@ -660,6 +660,24 @@ public static class Marks
         "None: 1023.12.1's termination and 1023.12.2's access, a smokeproof enclosure's own, are set aside where no section can require one: the building stated not an underground building, not a high-rise and not an aircraft-related occupancy (405.7.2, 403.5.4 and 412.2.2.1 hold their stairways to 1023.12's requirements), while 909.20's checks all stay (909.6.3 holds every pressurized stairway to them, smokeproof or not) and so do the requirements to provide them (1023.12, 403.5.4, 405.7.2, 412.2.2.1). " +
         "Some: every check shows. Blank: every check shows.");
 
+    /// <summary>Whether the project is a new building or work on an existing building (<c>building.existing_building_work</c>,
+    /// the 2025 Existing Building Code of New York State, 19 NYCRR Part 1227): one of <see cref="ProjectWorkWords"/>.</summary>
+    public static readonly MarkDefinition ProjectWork = new(
+        "Gordium: Project work", new("362098b3-738f-49c7-8003-cde694e8a6e5"), MarkValueKind.Text,
+        MarkBinding.Instance, [ProjectInformation], "building.existing_building_work",
+        "One of: " + ProjectWorkWords.Table.Listed + ". Work on an existing building (an alteration, a change of use, an addition, a repair or a relocation) is governed by the 2025 Existing Building Code of New York State (19 NYCRR Part 1227: their repair, alteration, change of occupancy, addition and relocation comply with it), whose egress limits can be stricter than the Building Code's on some subjects. " +
+        "An addition, a renovation or a change of use is existing building work, even where the new part is new construction. " +
+        "New building: the Building Code's answers stand. Existing building work: every Building Code pass and fail needs review (a person checks it against the Existing Building Code). Blank: every pass needs review; fails stand. " +
+        "A house checked under the Residential Code: its answers don't change yet (a later plan).");
+
+    /// <summary>The Existing Building Code's compliance method the applicant selects (<c>building.existing_building_method</c>,
+    /// EBCNYS 301.3): one of <see cref="ExistingMethodWords"/>.</summary>
+    public static readonly MarkDefinition ExistingBuildingMethod = new(
+        "Gordium: Existing building method", new("0afd8b94-6350-4deb-9572-3d0c0e2790ab"), MarkValueKind.Text,
+        MarkBinding.Instance, [ProjectInformation], "building.existing_building_method",
+        "For work on an existing building: the compliance method the applicant selects, one of: " + ExistingMethodWords.Table.Listed + ". EBCNYS 301.3: an alteration, addition or change of occupancy complies with one of its three methods, as the applicant selects. " +
+        "Prescriptive (Chapter 5): the Building Code for new construction. Work area (Chapters 6 to 12): limits by the work's level. Performance (Chapter 13): a scored evaluation. Whatever the method, no Building Code pass or fail stands for work on an existing building yet; the method is named on its line. Blank: the method not stated.");
+
     /// <summary>Whether the building has an atrium (<c>building.building_has_atrium</c>, BCNYS 1017.3.2.3).</summary>
     public static readonly MarkDefinition Atrium = new(
         "Gordium: Atrium", new("8c3211a5-546b-463e-8d8c-b70fd753c1b6"), MarkValueKind.YesNo,
@@ -973,7 +991,7 @@ public static class Marks
         EscapeOpenings1031, Atrium, OccupiedOutdoorAreas, OccupantLoadIncreased, OtherLevelsReachCorridors,
         AmbulatoryCareFacility, CorridorsWithinDwellingUnits, EmergencyVoiceAlarm, Mezzanines, LoadsNotByArea, HighRiseBuilding, UndergroundBuilding,
         StagesOrPlatforms, AircraftRelatedOccupancy, ServiceCorridors, AssemblySpaces, ManualFireAlarmSystem, SmokeproofEnclosures, StandpipeSystem,
-        NfpaThirteenRHeights,
+        NfpaThirteenRHeights, ProjectWork, ExistingBuildingMethod,
         DwellingUnits, UnitsInAttachedBuilding, HomeOccupation, RoomsLetForProfit, AccessoryDwellingUnit,
         AduDetached, AdusOnParcel,
         StreamNearLot, StreamDistance, UnrelatedPersons, OwnerOccupied, FunctionalFamilyUnit, GarageCars, PrivateGarages,
@@ -1188,6 +1206,20 @@ public static class WellLadderWords
         ("Steps blocked when open", "steps_blocked"), ("None", "none"));
 
     public static string Listed => Table.Listed;
+}
+
+/// <summary>New building or work on an existing building (<c>Gordium: Project work</c>) → <c>building.existing_building_work</c>.</summary>
+public static class ProjectWorkWords
+{
+    public static WordTable Table { get; } = new(("New building", "new"), ("Existing building work", "existing"));
+}
+
+/// <summary>The Existing Building Code's compliance methods (EBCNYS 301.3.1 to 301.3.3) → <c>building.existing_building_method</c>
+/// (code_scope.METHODS).</summary>
+public static class ExistingMethodWords
+{
+    public static WordTable Table { get; } = new(
+        ("Prescriptive", "prescriptive"), ("Work area", "work_area"), ("Performance", "performance"));
 }
 
 /// <summary>The sprinkler systems <c>Gordium: Sprinkler system</c> takes → <c>building.sprinkler_system</c>.</summary>

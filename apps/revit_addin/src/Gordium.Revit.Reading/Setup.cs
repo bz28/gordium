@@ -223,6 +223,8 @@ public static class SetupFacts
         [Marks.R2SleepingUnits.Guid] = () => R2UnitWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
         [Marks.StandpipeSystem.Guid] = () => StandpipeWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
         [Marks.SmokeproofEnclosures.Guid] = () => SmokeproofWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
+        [Marks.ProjectWork.Guid] = () => ProjectWorkWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
+        [Marks.ExistingBuildingMethod.Guid] = () => ExistingMethodWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
     };
 
     /// <summary>What a project mark holds, or null.</summary>
@@ -305,7 +307,8 @@ public static class SetupFacts
         foreach (var m in Marks.All.Where(m => m.Categories.Contains(Marks.ProjectInformation)))
         {
             var v = Get(model, m);
-            var required = Required.Contains(m) || buildingCode && SetupSteps.BuildingCodeFacts.Contains(m);
+            var required = Required.Contains(m) || SetupSteps.AskedOfEveryProject.Contains(m)
+                           || buildingCode && SetupSteps.BuildingCodeFacts.Contains(m);
             var group = required ? NeededGroup : Group(m, noun);
             var label = SetupWords.Label(m, noun);
             var law = SetupWords.InBuildingWords(m.Description, noun);

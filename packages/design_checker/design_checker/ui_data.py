@@ -75,6 +75,7 @@ FIELD_HEADLINES = {
     "building.aircraft_related_occupancy": "Say whether the building is or holds an airport traffic control tower, an aircraft hangar, an aircraft paint hangar, an aircraft manufacturing facility, a heliport or a helistop (412)",
     "building.service_corridors": "Say whether the building has a service corridor, a fully enclosed passage used for transporting HPM (202, 415.11.3)",
     "building.assembly_spaces": "Say whether any room or space is used for assembly purposes, whatever the building's group (1030.1)",
+    "building.existing_building_work": "Say whether this is a new building or work on an existing one (an addition, a renovation…)",
     "building.standpipe_system": "Set the standpipe: None if none anywhere, else its class throughout; blank if partial or mixed (905)",
     "building.smokeproof_enclosures": "Say whether all of the interior exit stairways and ramps are smokeproof enclosures, none is, or some are (909.20, 1023.12)",
     "building.manual_fire_alarm_system": "Say whether the whole building has a manual fire alarm system that activates occupant notification (907.2, 907.5)",
@@ -243,6 +244,9 @@ def _from_cause(c: dict, rule_kind: str | None) -> dict:
     for k in ("rooms", "questions", "measure"):
         if k in c:
             base[k] = c[k]
+    if c.get("kind") == CONFIRM:     # the design checked against another code's words (panel_data's confirm): one card
+        return {**base, "kind": CONFIRM, "headline": str(c.get("headline") or CONFIRM_HEADLINE),
+                **({"topic": c["topic"]} if isinstance(c.get("topic"), str) and c["topic"].strip() else {})}
     measure = c.get("measure")
     kind = c.get("kind")
     if kind == "mark":

@@ -104,6 +104,12 @@ FACTS = {
     # the building's standpipe system by its NFPA 14 class (905.3.1: Class III, Class I where its exceptions allow;
     # 905.4's Class I hose connections; 905.3.7 and 905.4.2 bind any system provided)
     "standpipe_system": "standpipe",
+    # work on an existing building (an alteration, a change of use, an addition), which the 2025 Existing Building Code
+    # of New York State governs (19 NYCRR Part 1227), and the compliance method the applicant selects (its 301.3):
+    # design_checker/existing_work.py says what the Building Code's answers mean then
+    # (docs/decisions/2026-11-29_ny_existing_building_code.md, part b)
+    "existing_building_work": "yes_no",
+    "existing_building_method": "method",
     # the lot facts a host had but couldn't send (the Revit add-in's Check now anyway: a count under its least), so
     # the decision reads each as stated and unread, never as not stated (review round 5)
     "facts_not_sent": "names",
@@ -112,6 +118,11 @@ GROUPS = ("A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "H-1", "H-2
           "I-2", "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U")
 SPRINKLERS = ("none", "nfpa_13", "nfpa_13r", "nfpa_13d")
 STANDPIPES = ("none", "class_i", "class_ii", "class_iii")
+METHODS = ("prescriptive", "work_area", "performance")   # the Existing Building Code's 301.3.1 to 301.3.3
+# facts that say what the work is (a new building or work on an existing one, design_checker/existing_work.py), never
+# which book governs: decide leaves them out, so one that can't be read is said by the guard's own line, never "can't
+# tell which code covers this building" on every project, a house's too (review round 1 of part b)
+NOT_FOR_DECIDING = ("existing_building_work", "existing_building_method")
 MIXED = "mixed"                     # occupancy_group's value for a building of two or more groups
 
 RCNYS = "2025 Residential Code of New York State"
@@ -209,7 +220,9 @@ MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stor
         "smokeproof_enclosures": "Gordium: Smokeproof enclosures",
         "standpipe_system": "Gordium: Standpipe system",
         # 903.3.1.2 items 2 and 3: an NFPA 13R system's heights (building_measures)
-        "nfpa_13r_heights_within": "Gordium: 13R heights within limits"}
+        "nfpa_13r_heights_within": "Gordium: 13R heights within limits",
+        # work on an existing building (the Existing Building Code: design_checker/existing_work.py)
+        "existing_building_work": "Gordium: Project work", "existing_building_method": "Gordium: Existing building method"}
 # Gordium's reading for a house where these aren't stated (strong common practice, shown as a reading to confirm:
 # docs/decisions/2026-11-22_which_ny_code.md decision 2a): none, so the use's own dwelling decides. Each: the fact,
 # what is assumed, and how the architect says otherwise
@@ -342,6 +355,7 @@ def _given(building) -> tuple[dict, list[str]]:
         ok = (kind == "count" and type(v) is int and v >= 1) or (kind == "yes_no" and type(v) is bool) or \
              (kind == "groups" and isinstance(v, list) and v and all(g in GROUPS for g in v)) or \
              (kind == "sprinkler" and v in SPRINKLERS) or (kind == "standpipe" and v in STANDPIPES) or \
+             (kind == "method" and v in METHODS) or \
              (kind == "names" and isinstance(v, list) and all(isinstance(x, str) for x in v))
         if kind is None:
             bad.append(f"the building block sends {value_words(k)}, which is no fact Gordium reads (it reads "
@@ -651,8 +665,10 @@ def decide(values: dict, building: dict | None, uses=None, place=None) -> dict:
     values = values or {}
     # the building block's facts, and any the check's values carry (a host with no interior description may state
     # them as facts); the building block's own stand where both give one
-    given = {k: values[k] for k in FACTS if k in values}
+    given = {k: values[k] for k in FACTS if k not in NOT_FOR_DECIDING and k in values}
     block = {**given, **building} if isinstance(building, dict) else given if building is None else building
+    if isinstance(block, dict):          # what the work is never decides the book: existing_work.py reads and says it
+        block = {k: v for k, v in block.items() if k not in NOT_FOR_DECIDING}
     facts, bad = _given(block)
     used = dict(facts)
     by_hand = BY_HAND
