@@ -208,6 +208,10 @@ building:
   separate_means_of_egress: true       # each dwelling unit has its own (R101.2 item 2)
   townhouse_units: true                # every unit is an R202 TOWNHOUSE UNIT
   care_facility: false                 # people outside the household receive care here (BCNYS 308.2.4, 310.4.1)
+                                       # false, the building not Group I-4, sets aside 308.5 to 308.5.4's
+                                       # classification flags; true whatever is stated where a room states a
+                                       # function or use of care (day_care, inpatient_treatment, outpatient,
+                                       # institutional_sleeping)
   occupancy_groups: [R-2]              # BCNYS Chapter 3 groups (A-1 ... U)
   sprinkler_system: none               # none, nfpa_13 (903.3.1.1), nfpa_13r (903.3.1.2), nfpa_13d (903.3.1.3)
   egress_balcony_increase_taken: false # BCNYS 1017.2.1 (a fact the Building Code's flags read)

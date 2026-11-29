@@ -390,7 +390,10 @@ def building_measures(building: dict | None, interior=None) -> dict:
     may be an assembly use (assembly_spaces_from_rooms); and assembly_fixed_seating is true wherever a room states Table
     1004.5's "Assembly with fixed seats" (review round 1 of section group 9h); stages_or_platforms and
     aircraft_related_occupancy are true wherever a room states Table 1004.5's "Stages and platforms" or "Aircraft
-    hangars", and special_egress_spaces wherever one states its mall buildings (ROOM_SHOWS), whatever the block says."""
+    hangars", and special_egress_spaces wherever one states its mall buildings (ROOM_SHOWS), whatever the block says;
+    and care_facility is true wherever a room states a function of care (CARE_FUNCTIONS: Table 1004.5's day care,
+    inpatient treatment, outpatient and institutional sleeping areas) or the day care use (CARE_USES), whatever the
+    block says."""
     facts, _ = _given(building)
     out = {m: worked(facts[fact]) for m, (fact, worked) in DERIVED.items() if fact in facts}
     if out.get("sprinklered_903_3_1_2"):
@@ -406,6 +409,8 @@ def building_measures(building: dict | None, interior=None) -> dict:
     for function, fact in ROOM_SHOWS.items():       # a stage or a hangar the rooms show: never a stated no over it
         if function in functions:
             out[fact] = True
+    if functions & set(CARE_FUNCTIONS) or room_uses(interior) & set(CARE_USES):
+        out["care_facility"] = True                 # care the rooms show: never a stated no over it (round 2 of the audit's PR)
     if seen == ASSEMBLY_YES:
         out["assembly_spaces"] = True
     elif seen == ASSEMBLY_MAYBE and out.get("assembly_spaces") is False:
@@ -478,6 +483,20 @@ FIXED_SEATS = "assembly_fixed_seats"
 # flags aside)
 ROOM_SHOWS = {"stage_platform": "stages_or_platforms", "aircraft_hangar": "aircraft_related_occupancy",
               "mall": "special_egress_spaces"}
+# the room functions (Table 1004.5's day care, inpatient treatment, outpatient and institutional sleeping areas) and
+# the room use (rooms[].use day_care) at which people outside the household receive care: a room stating one shows
+# care, so a stated No care facility never sets 308.5's flags aside beside it (review round 2 of the needs-review
+# audit's stated-facts PR: a day care room beside a stated No set all five aside)
+CARE_FUNCTIONS = ("day_care", "inpatient_treatment", "outpatient", "institutional_sleeping")
+CARE_USES = ("day_care",)
+
+
+def room_uses(interior) -> set:
+    """The route uses the description's rooms state (rooms[].use)."""
+    rooms = interior.get("rooms") if isinstance(interior, dict) else None
+    if not isinstance(rooms, list):
+        return set()
+    return {r["use"] for r in rooms if isinstance(r, dict) and isinstance(r.get("use"), str)}
 
 
 def assembly_spaces_from_rooms(interior) -> str | None:

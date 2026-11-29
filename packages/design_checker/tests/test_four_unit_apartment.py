@@ -1133,6 +1133,17 @@ def test_stated_facts_set_aside_the_day_care_and_fire_command_center_flags(no_ma
     assert moved({"care_facility": False}) == {k: ("needs_review", "not_applicable") for k in care}
     assert {k: v for k, v in moved({"care_facility": True}).items() if k in care} == {}
     assert {k: v for k, v in moved({"care_facility": False}, ["I-4"]).items() if k in care} == {}
+    # review round 2: a room of care (Gordium: Function or Use) outranks a stated No: the flags stay
+    from design_checker import code_scope
+    for room in ({"function": "day_care"}, {"use": "day_care"}, {"function": "inpatient_treatment"},
+                 {"function": "outpatient"}, {"function": "institutional_sleeping"}):
+        assert code_scope.building_measures({"occupancy_groups": ["R-2"], "care_facility": False},
+                                            {"rooms": [room]})["care_facility"] is True, room
+    interior = build.interior_of()
+    interior["building"] = {**interior["building"], **NO_MALL, "care_facility": False}
+    interior["rooms"][0]["function"] = "day_care"
+    now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+    assert {k: now[k] for k in care} == {k: "needs_review" for k in care}
     three = {"high_rise_building": False, "aircraft_related_occupancy": False, "assembly_spaces": False}
     all3 = moved(three)
     assert all3.pop(fcc) == ("needs_review", "not_applicable")
