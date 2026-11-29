@@ -273,7 +273,7 @@ _CHILD = """
 import hashlib, os, sys
 repo = os.path.normcase(os.path.abspath(sys.argv[2])) + os.sep
 on, seen, busy = [True], [], []
-read, code = {}, {}             # what the compile was worked out from, by its bytes as read: review round 6 of PR 4
+read, code, names = {}, {}, {}  # what the compile was worked out from, as read: review round 6 of PR 4
 def _hook(event, args):
     if not on or busy:
         return
@@ -286,6 +286,17 @@ def _hook(event, args):
         return
     seen.append((event, args[0] if args else None))
     path = args[0]
+    if event != "open" and (path is None or isinstance(path, (str, bytes))):
+        full = os.path.normcase(os.path.abspath(os.fsdecode(path if path is not None else ".")))
+        if full.startswith(repo) and full not in names:            # a folder's names as first listed
+            busy.append(1)
+            try:
+                with os.scandir(full) as entries:
+                    names[full] = sorted(("d " if e.is_dir() else "f ") + e.name for e in entries)
+            except OSError:
+                names[full] = None
+            finally:
+                busy.pop()
     if event == "open" and isinstance(path, (str, bytes)) and isinstance(args[1], str) and "r" in args[1]:
         full = os.path.normcase(os.path.abspath(os.fsdecode(path)))
         if full.startswith(repo):
@@ -300,12 +311,13 @@ def _hook(event, args):
 sys.addaudithook(_hook)
 out, sys.stdout = sys.stdout.buffer, sys.stderr
 from rule_format import published
-out.write(published._child(sys.argv[1], sys.argv[2], seen, on, read, code))
+out.write(published._child(sys.argv[1], sys.argv[2], seen, on, read, code, names))
 out.flush()
 """
 
 
-def _child(folder: str, repo: str, seen: list, on: list, read: dict | None = None, code: dict | None = None) -> bytes:
+def _child(folder: str, repo: str, seen: list, on: list, read: dict | None = None, code: dict | None = None,
+           names: dict | None = None) -> bytes:
     """In the fresh process: compile each of the folder's rulebooks, then build their certificates from what was
     opened, listed and imported (by all of them: one compile process per folder): {rulebook: certificate}. `read`
     (each repo file opened: the sha256 of its bytes when opened) and `code` (each module: the sha256 of the source it
@@ -319,6 +331,12 @@ def _child(folder: str, repo: str, seen: list, on: list, read: dict | None = Non
         raise PublishError(f"no rulebook in {folder}")
     from . import rulebook
     results, asked = {}, {}
+    # every folder of the law and of the shared files, and the law folder's files, taken before compiling: a name
+    # that appears after the compile asked whether it exists (a stat: no audit event) must leave the certificate
+    # stale, never current (review round 6 of PR 4). (The listing itself is recorded by the hook as it happens.)
+    before = len(seen)
+    folder_inputs, always = _folder_inputs(folder, REPO), _always_listed(folder, REPO)
+    del seen[before:]                                   # these walks' own listings are none of the compile's
     for book in books:
         rulebook.names_asked = {}
         results[book] = compiled(folder, book)
@@ -328,7 +346,7 @@ def _child(folder: str, repo: str, seen: list, on: list, read: dict | None = Non
     modules = sorted({Path(f).resolve() for m in list(sys.modules.values())
                       if isinstance(f := getattr(m, "__file__", None), str)})
     when_read = _as_read(read or {}, code or {})
-    shared = _shared(folder, opened, modules, when_read)
+    shared = _shared(folder, opened, modules, when_read, folder_inputs, always, names or {})
     certificates = {_rel(b, REPO): _certificate(shared, b, r, asked[b], when_read) for b, r in results.items()}
     return json.dumps(certificates, sort_keys=True).encode("utf-8")
 
@@ -369,7 +387,8 @@ def _python_roots() -> list[Path]:
     return roots
 
 
-def _shared(folder: Path, seen: list, modules: list[Path], when_read: dict | None = None) -> dict:
+def _shared(folder: Path, seen: list, modules: list[Path], when_read: dict | None = None,
+            folder_inputs: set | None = None, always: set | None = None, names: dict | None = None) -> dict:
     """What every certificate of one compile process has the same: its inputs, listings, validator, outside reads and
     code version (worked out once per folder: a place has a certificate per district, review round 1 of PR 4)."""
     roots, packages = _python_roots(), REPO / "packages"
@@ -397,8 +416,18 @@ def _shared(folder: Path, seen: list, modules: list[Path], when_read: dict | Non
             continue                                   # what publish writes, never an input of its own
         else:
             inputs.add(rel.as_posix())
-    inputs |= _folder_inputs(folder, REPO)
-    listed |= _always_listed(folder, REPO)
+    inputs |= _folder_inputs(folder, REPO) if folder_inputs is None else folder_inputs
+    listed |= _always_listed(folder, REPO) if always is None else always
+    names = names or {}
+
+    def listing(d: str) -> str | None:                 # as first listed in the compile's process, else as it is now
+        key = os.path.normcase(os.path.abspath(str(REPO / d)))
+        if key not in names:
+            return _listing(REPO / d)
+        if names[key] is None:
+            return None
+        kept = [n for n in names[key] if not _left_out(n[2:])]
+        return hashlib.sha256("/".join(kept).encode("utf-8")).hexdigest()
     when_read = when_read or {}
     validator = {_rel(m, REPO): _hashed(m, when_read) for m in modules if m.is_relative_to(packages)}
     sources = load(folder / SOURCES).get("documents") or []
@@ -407,7 +436,7 @@ def _shared(folder: Path, seen: list, modules: list[Path], when_read: dict | Non
         "law": _rel(folder, REPO),
         "code_version": {d.get("file"): d.get("sha256") for d in sources if isinstance(d, dict)},
         "inputs": {p: _hashed(REPO / p, when_read) for p in sorted(inputs)},
-        "listed": {d: _listing(REPO / d) for d in sorted(listed)},
+        "listed": {d: listing(d) for d in sorted(listed)},
         "validator": dict(sorted(validator.items())),
         "outside_repo_reads": sorted(outside),
     }

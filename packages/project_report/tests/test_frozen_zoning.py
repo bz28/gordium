@@ -232,3 +232,21 @@ def test_only_its_owner_frees_a_lock_and_a_slow_live_owner_keeps_it(monkeypatch,
     finally:
         child.kill()
         child.wait()
+
+
+def test_a_certificate_records_each_folder_as_the_compile_first_listed_it(monkeypatch):
+    """Review round 6 of PR 4 (confirming sceptic): a file that appeared in the law folder after the compile had asked
+    whether it exists (Maine's 4_term_definitions/uses.yaml: a stat, no audit event) got a current certificate, as the
+    folders were listed only after the compile. Each folder is recorded as first listed in the compile's process (the
+    law folder's and the shared folders before compiling), so such a file leaves the certificate stale."""
+    import os
+    maine = REPO / "regulations/jurisdictions/maine/maine_state"
+    terms = maine / "4_term_definitions"
+    key = os.path.normcase(os.path.abspath(str(terms)))
+    then = sorted(("d " if e.is_dir() else "f ") + e.name for e in os.scandir(terms))
+    then = sorted(set(then) ^ {"f uses.yaml"})          # as if uses.yaml came or went after the compile looked
+    monkeypatch.setattr(published, "compiled", lambda f, b: {"problems": [], "kinds": {}, "documents": {}})
+    out = json.loads(published._child(str(maine), str(REPO), [], [True], {}, {}, {key: then}))
+    (cert,) = out.values()
+    rel = terms.relative_to(REPO).as_posix()
+    assert rel in cert["listed"] and cert["listed"][rel] != published._listing(terms)
