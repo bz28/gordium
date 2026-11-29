@@ -1,0 +1,182 @@
+# Check sets: every rule belongs to one, a topic an architect recognises, so the results pane can show what matters in
+# the phase a project is in (the design Ben approved to build, 2026-11-29: "Gordium design: choosing what to check,
+# and in what order", https://claude.ai/artifact/KCxiTDZywGPjpq2S2m5rAq; docs/decisions/2026-11-29_check_sets.md).
+# A set only sorts what the pane shows first. The checker runs every rule whatever is on, a fail is always shown,
+# and nothing says "complies" unless every set is on: a set never decides a result.
+#
+# A rule's set is worked out, never typed on the rule (rule_format/check_sets.py):
+# 1. every rule of a place (its own law, 5_zoning_rules/) is in `places`;
+# 2. a state law's rule is placed by where its first quote is in its book: the book is the quote's document, the
+#    section the piece of that document the quote's first line is in (the "By code" view's own reading,
+#    design_checker/contents.py), "Table 716.1(2)" read as 716.1, a definition "202:term" as 202. Then, in its
+#    book's entry: the rule's own exception (`rules`), else the longest `sections` entry the section is in
+#    ("1010.2" holds 1010.2.8.1), else its chapter's (`chapters`: 1010.2 is in "10", 407.4 in "4", R318.7 in "R3",
+#    an appendix's BF103.2 in "BF", NFPA 16.2.5 in "16"), else `whole`, the book's one set.
+# So a new rule in a mapped chapter gets its set with no edit here. A rule nothing places is refused by
+# `python -m rule_format`, naming its book, section and chapter, so a new chapter is placed here on purpose, once.
+# Exceptions are few and each says why; one that names no rule, or gives the set the rule would get anyway, is refused.
+
+# The sets, in the order the pane lists them. `name`: what the architect reads, in plain words.
+# `covers`: what is in it, in a sentence.
+sets:
+- key: zoning
+  name: Zoning
+  covers: What the lot allows (uses, lot size, yards, height, lot coverage, density and parking).
+- key: occupancy_and_special_uses
+  name: Occupancy and special uses
+  covers: Occupancy groups, accessory and mixed uses, and the special rules for malls, high-rises, atriums, garages, care
+    facilities, stages, dwellings and other uses (Building Code Chapters 3 to 5), and a house's sleeping lofts.
+- key: occupant_load_and_exits
+  name: Occupant load and exits
+  covers: How many people each space holds, how many exits each space and story needs, and how wide the exits must be.
+- key: travel_distance
+  name: Travel distance
+  covers: How far anyone walks to reach an exit, and the common path before there are two ways out.
+- key: sprinklers
+  name: Sprinklers
+  covers: Where a sprinkler system is required, and which kind of system may be used (Section 903).
+- key: exit_separation_and_corridors
+  name: Exit separation and corridors
+  covers: How far apart exits are, egress through other rooms, corridors and dead ends, aisles and assembly seating,
+    exit passageways, horizontal exits, exit discharge, and the general rules for the way out (headroom, protruding
+    objects, level changes).
+- key: accessible_exits
+  name: Accessible exits and refuge areas
+  covers: The accessible means of egress, areas of refuge, exterior areas for assisted rescue, and their two-way
+    communication and signs (Section 1009).
+- key: stairs_ramps_and_doors
+  name: Stairs, ramps and doors
+  covers: Doors' size, swing, landings and thresholds; stairs, ramps, handrails and guards; exit stair enclosures.
+- key: rated_walls_and_shafts
+  name: Rated walls and shafts
+  covers: Fire-resistance ratings of exterior walls, fire barriers and partitions, smoke barriers, floors and shafts, and
+    of the doors, windows and penetrations in them (Building Code Chapter 7).
+- key: escape_windows
+  name: Escape windows
+  covers: Emergency escape and rescue openings (windows and doors) and their area wells.
+- key: door_hardware_and_labels
+  name: Door hardware and labels
+  covers: Locks, latches, panic hardware and closers, and the labels on fire doors, frames, fire-rated glazing and
+    curtains.
+- key: interior_finishes
+  name: Interior finishes
+  covers: The flame-spread class of wall, ceiling and floor finishes, trim and decorations (Building Code Chapter 8).
+- key: alarms_and_standpipes
+  name: Alarms, standpipes and smoke control
+  covers: Fire alarm and voice systems, standpipes, smoke control and fire command centers (Building Code Chapter 9,
+    sprinklers aside).
+- key: signs_and_lighting
+  name: Exit signs and lighting
+  covers: Exit signs, stair identification signs, posted occupant loads, egress lighting and emergency lighting, and
+    luminous egress path markings.
+- key: existing_building
+  name: Existing building
+  covers: The 2025 Existing Building Code of New York State's own requirements, for work on an existing building.
+
+# The phase presets: each set in exactly one, in the usual order a project settles them (common practice, not law:
+# a preset is a starting point the architect changes freely). "All" is every set, and is the permit view.
+presets:
+- key: schematic_design
+  name: Schematic design
+  sets: [zoning, occupancy_and_special_uses, occupant_load_and_exits, travel_distance, sprinklers, existing_building]
+- key: design_development
+  name: Design development
+  sets: [exit_separation_and_corridors, accessible_exits, stairs_ramps_and_doors, rated_walls_and_shafts, escape_windows]
+- key: construction_documents
+  name: Construction documents
+  sets: [door_hardware_and_labels, interior_finishes, alarms_and_standpipes, signs_and_lighting]
+
+# Every place's own rules (its 5_zoning_rules/): a place's own law is its zoning.
+places: zoning
+
+# Each state law book, by its document's file name (as sources.yaml lists it).
+books:
+  gov.ny.building.2025.pdf:                    # the 2025 Building Code of New York State (new_york_state_building/)
+    chapters:
+      "3": occupancy_and_special_uses          # use and occupancy classification
+      "4": occupancy_and_special_uses          # special detailed requirements based on occupancy and use
+      "5": occupancy_and_special_uses          # general building heights and areas (accessory occupancies)
+      "7": rated_walls_and_shafts              # fire and smoke protection features
+      "8": interior_finishes
+      "9": alarms_and_standpipes               # fire protection and life safety systems (903 aside)
+      "10": exit_separation_and_corridors      # means of egress: the sections below place the rest
+    sections:
+      "716.1.2.2": door_hardware_and_labels    # marking and identifying fire-rated glazing
+      "716.2.6": door_hardware_and_labels      # fire door hardware and closures: latching, closing, hold-opens
+      "716.2.9": door_hardware_and_labels      # labeled fire door assemblies
+      "716.3.5": door_hardware_and_labels      # labeled fire window assemblies
+      "716.4.1": door_hardware_and_labels      # fire protective curtain labels
+      "903": sprinklers                        # automatic sprinkler systems: where required, which standard
+      "1004": occupant_load_and_exits          # occupant load
+      "1004.9": signs_and_lighting             # posting of occupant load: a sign
+      "1005": occupant_load_and_exits          # means of egress sizing: capacity and width
+      "1006": occupant_load_and_exits          # number of exits and exit access doorways
+      "1008": signs_and_lighting               # means of egress illumination
+      "1009": accessible_exits                 # accessible means of egress
+      "1010": stairs_ramps_and_doors           # doors, gates and turnstiles
+      "1010.2": door_hardware_and_labels       # door operations: locks, latches, panic hardware, electric locks
+      "1011": stairs_ramps_and_doors           # stairways
+      "1012": stairs_ramps_and_doors           # ramps
+      "1013": signs_and_lighting               # exit signs
+      "1014": stairs_ramps_and_doors           # handrails
+      "1015": stairs_ramps_and_doors           # guards
+      "1017": travel_distance                  # exit access travel distance
+      "1019": stairs_ramps_and_doors           # exit access stairways and ramps
+      "1023": stairs_ramps_and_doors           # interior exit stairways and ramps
+      "1023.9": signs_and_lighting             # stairway identification signs
+      "1023.10": signs_and_lighting            # "Elevator Lobby" signs
+      "1023.11": signs_and_lighting            # tactile floor-level signs
+      "1023.13": alarms_and_standpipes         # standpipes in exit stairways
+      "1025": signs_and_lighting               # luminous egress path markings
+      "1027": stairs_ramps_and_doors           # exterior exit stairways and ramps
+      "1031": escape_windows                   # emergency escape and rescue openings
+
+  gov.ny.residential.2025.pdf:                 # the 2025 Residential Code of New York State (new_york_state/)
+    chapters:
+      "BF": stairs_ramps_and_doors             # Appendix BF, patio covers: an exit through one (one exception below)
+    sections:                                  # Chapter 3 (building planning) holds every topic: placed by section
+      "R315": occupancy_and_special_uses       # sleeping lofts: their size and ceiling height
+      "R315.5": stairs_ramps_and_doors         # a sleeping loft's stairway
+      "R318": stairs_ramps_and_doors           # means of egress: the egress door, landings, stairways, ramps
+      "R319": escape_windows                   # emergency escape and rescue openings
+      "R320": stairs_ramps_and_doors           # handrails
+      "R321": stairs_ramps_and_doors           # guards
+    rules:
+      # an escape opening that opens under a patio cover is an escape window's question, not an exit's (BF103.2)
+      general.bf103_2_escape_opening_into_patio_cover_unenclosed: escape_windows
+      # "readily openable from inside without a key or special knowledge": the door's hardware (R318.2)
+      general.r318_2_egress_door_readily_openable: door_hardware_and_labels
+
+  icc.ibc.2009.pdf:                            # the 2009 International Building Code, as Maine adopted it (maine_state/)
+    chapters:
+      "3": occupancy_and_special_uses
+      "5": occupancy_and_special_uses
+    sections:                                  # the 2009 book numbers its Chapter 10 differently: placed by section
+      "1004": occupant_load_and_exits          # occupant load
+      "1008": stairs_ramps_and_doors           # doors, gates and turnstiles (1008.1.2: door swing)
+      "1014.3": travel_distance                # common path of egress travel
+      "1015.1": occupant_load_and_exits        # exits or exit access doorways required
+      "1015.2": exit_separation_and_corridors  # exit arrangement: remoteness
+      "1016": travel_distance                  # exit access travel distance
+      "1018": exit_separation_and_corridors    # corridors
+
+  gov.law.nfpa.101.2012.pdf:                   # NFPA 101 Life Safety Code, 2012, as Maine adopted it (maine_state/)
+    chapters:
+      "6": occupancy_and_special_uses          # classification of occupancy and hazard of contents (6.1.14 separation)
+    sections:                                  # Chapters 7 (means of egress), 16 and 17 (new and existing day care)
+      "7.3": occupant_load_and_exits           # capacity of means of egress: occupant load factors
+      "16.1.7": occupant_load_and_exits
+      "16.2.2.2": door_hardware_and_labels     # doors: locks, latches, panic hardware, delayed egress
+      "16.2.5.2": exit_separation_and_corridors  # dead ends
+      "16.2.5.3": travel_distance              # common path
+      "16.2.6": travel_distance                # travel distance to exits
+      "16.3.6": exit_separation_and_corridors  # corridors
+      "17.1.7": occupant_load_and_exits
+      "17.2.2.2": door_hardware_and_labels
+      "17.2.5.2": exit_separation_and_corridors
+      "17.2.5.3": travel_distance
+      "17.2.6": travel_distance
+      "17.3.6": exit_separation_and_corridors
+
+  gov.ny.existing.2025.pdf:                    # the 2025 Existing Building Code of New York State
+    whole: existing_building
