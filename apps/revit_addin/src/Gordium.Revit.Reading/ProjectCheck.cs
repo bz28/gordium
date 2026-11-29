@@ -253,6 +253,23 @@ public static class BuildingFacts
                             $"leave it blank{Where}.");
             }
         }
+        // the building facts' marks, PR C: which interior exit stairways and ramps are smokeproof enclosures: All true,
+        // None false, Some nothing (not stated: every check shows); another word asked again, sent as typed
+        if (Marks.Text(Get(Marks.SmokeproofEnclosures)) is { } smokeproof)
+        {
+            if (SmokeproofWords.Table.Of(smokeproof) is { } word)
+            {
+                if (word != SmokeproofWords.Some)
+                    b["smokeproof_enclosures"] = word == "true";
+            }
+            else
+            {
+                b["smokeproof_enclosures"] = smokeproof;
+                notRead.Add(Marks.SmokeproofEnclosures);
+                missing.Add($"{Marks.SmokeproofEnclosures.Name} is \"{smokeproof}\": type one of {SmokeproofWords.Table.Listed}, or " +
+                            $"leave it blank{Where}.");
+            }
+        }
         if (Marks.Text(Get(Marks.StandpipeSystem)) is { } standpipes)
         {
             if (StandpipeWords.Table.Of(standpipes) is { } word)

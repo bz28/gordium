@@ -22,7 +22,8 @@ PR_A = {"stages_or_platforms": "Gordium: Stages or platforms",
 
 
 # PR B's: a new fact, read by 907.2's manual fire alarm flags
-PR_B = {"manual_fire_alarm_system": "Gordium: Manual fire alarm system", "standpipe_system": "Gordium: Standpipe system"}
+PR_B = {"manual_fire_alarm_system": "Gordium: Manual fire alarm system", "standpipe_system": "Gordium: Standpipe system",
+        "smokeproof_enclosures": "Gordium: Smokeproof enclosures"}           # and PR C's (909.20, 1023.12)
 
 
 @pytest.mark.parametrize("key", sorted(PR_B))
