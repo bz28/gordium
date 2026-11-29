@@ -28,10 +28,10 @@ The coordinator's figure (652 = 87 + 565, the #299 renders: R-2, 13R, 2 stories,
 
 | Class | Rows | Share |
 |---|---|---|
-| 1. Wrongly not narrowed (stated facts already settle it) | 31 | 6% |
+| 1. Wrongly not narrowed (stated facts already settle it) | 15 | 3% |
 | 2. Derivable from the geometry already sent | 47 | 9% |
 | 3. Revit stores it, Gordium doesn't read it | 34 | 6% |
-| 4. One fact asked many times (one question settles N rows) | 164 | 30% |
+| 4. One fact asked many times (one question settles N rows) | 180 | 33% |
 | 5. A true person's check | 228 | 42% |
 | 6. Something else (the demo model's own gaps) | 39 | 7% |
 
@@ -41,25 +41,23 @@ The coordinator's figure (652 = 87 + 565, the #299 renders: R-2, 13R, 2 stories,
 
 | | Today | After the fixes for classes 1 to 4 |
 |---|---|---|
-| (a) as sent | 117 distinct "from you" asks + 60 code sections to confirm + 75 "decide" items | about 30 Setup questions (those that settle any row here) + 22 design questions |
-| (b) Setup stated | 76 distinct "from you" asks (60 of them model fixes, mostly one per door or room) + 44 code sections + 47 "decide" items | 22 design questions (or about 8, with the where-provided features asked as one checklist) |
+| (a) as sent | 117 distinct "from you" asks + 60 code sections to confirm + 75 "decide" items | about 30 Setup questions (those that settle any row here) + 23 design questions |
+| (b) Setup stated | 76 distinct "from you" asks (60 of them model fixes, mostly one per door or room) + 44 code sections + 47 "decide" items | 23 design questions (or about 8, with the where-provided features asked as one checklist) |
 
 Classes 1 to 3 need no question at all: the answer is already stated, drawn or stored. The 30 Setup questions that matter for this building, by rows each settles when it is the last one left (rows still in review if only that fact were blank): occupancy groups 498, fixed assembly seating 63, assembly spaces 61, existing-building work 55, special egress spaces 27, high-rise 16, aircraft-related 12, sprinkler system 10, underground 9, stories above grade plane 9, stages 9, 13R heights 9, ambulatory care 9, outdoor areas 6, ADU 6, voice alarm 5, atrium 5, standpipe 4, mezzanines 4, loads not by area 4, primary buildings 2, home business 2, R-2 sleeping units 2, and 1 each for the stream, rooms let for profit, dwelling units, corner lot, conversion, egress balcony increase and R-1 land. Ten more Setup yes/nos settle nothing for this building (care facility, townhouse units, service corridors, separate means of egress, other levels into corridors, occupant load increased, merchandise pads, manual fire alarm, corridors inside units, primary buildings same use): for a four-unit R-2 they need not be asked.
 
-## Class 1: wrongly not narrowed (31 rows)
+## Class 1: wrongly not narrowed (15 rows)
 
 The answer is already stated; the rule just doesn't read it.
 
 | Rows | What | Why it's already settled | Source checked |
 |---|---|---|---|
-| 15 | Smokeproof enclosures, 909.20 to 909.20.6.2 | 909.20 applies "Where required by Section 1023.12"; 1023.12 requires smokeproof enclosures only "Where required by Section 403.5.4, 405.7.2 or 412.2.2.1" (high-rise, underground, airport traffic control tower), all three stated No. The pressurization alternative (909.20.4, the ventilation for it, 909.20.6 to 909.20.6.2) is also reached by 1023.3.1 exception 3, but 909.20.4 needs a 903.3.1.1 (NFPA 13) system; this building states 13R | BCNYS p.301, p.347, p.346 |
-| 3 | Smokeproof enclosures, 1023.12 to 1023.12.2 | as above | BCNYS p.347-348 |
+| 3 | Smokeproof enclosures, 1023.12 to 1023.12.2 | 1023.12 requires them only "Where required by Section 403.5.4, 405.7.2 or 412.2.2.1" (high-rise, underground, airport traffic control tower), all three stated No. Open PR C (the smokeproof enclosures mark) sets 1023.12.1 and 1023.12.2 aside on these facts, but keeps 1023.12 itself shown unless every stair is stated a smokeproof enclosure | BCNYS p.347-348 |
 | 1 | Fire command center, 911.1 | required "where required by other sections" (403.4.6 high-rise, 412.2.3.2 airport traffic control towers: the only two the whole book has), in high-rise buildings, and F-1/S-1 over 500,000 sq ft: stated No / R-2 alone | BCNYS p.305, p.89, p.108 (a search of all 813 pages for "fire command center") |
-| 1 | Smoke control systems, 909.1 | applies where another section requires smoke control: 402.7.2 (malls), 404.5 (atriums), 405.5 (underground), 408.9 (Group I-3), 410.2.7.2 and 410.2.5 (stages), 412.2.2.1 (towers, via 909.20): each stated No | BCNYS (a search for "Section 909" and "smoke control system") |
 | 6 | Areas of refuge, 1009.6 to 1009.6.5 | "Every required area of refuge": 1009.3.3 exception 5 sets them aside "at stairways in Group R-2 occupancies", and 1009.4.2 exception 2 at elevators in a building sprinklered per 903.3.1.1 or 903.3.1.2 (13R counted here) | BCNYS p.320-321 |
 | 5 | Group I-4 day care classification, 308.5 to 308.5.4 | the care facility is stated No; the rules don't read it (care_facility isn't a building measure yet) | BCNYS p.79 |
 
-**Not class 1 though they look it:** 1010.2.15 (correctional facilities), 903.2.10.1 and 903.2.10.2 (parking garages), 1010.2.8.2 (electrical and battery rooms): earlier review rounds kept them on every building on purpose (staff housing inside a prison; a garage accessory to any group; battery rooms aren't among the special egress spaces). Each is one where-provided question (class 4).
+**Not class 1 though they look it:** the smokeproof enclosure details (909.20 to 909.20.6.2, 15 rows) and smoke control's scope (909.1): 909.6.3 says "Where stairways or elevator hoistways are pressurized, such pressurization systems shall comply with Section 909 as smoke control systems, in addition to the requirements of Sections 909.20" (p.275), so a stair pressurized by choice is held to them in any building; one question ("are any stairways or hoistways pressurized?") settles all 16 (class 4). also 1010.2.15 (correctional facilities), 903.2.10.1 and 903.2.10.2 (parking garages), 1010.2.8.2 (electrical and battery rooms): earlier review rounds kept them on every building on purpose (staff housing inside a prison; a garage accessory to any group; battery rooms aren't among the special egress spaces). Each is one where-provided question (class 4).
 
 ## Class 2: derivable from the geometry already sent (47 rows)
 
@@ -86,10 +84,11 @@ The answer is already stated; the rule just doesn't read it.
 
 Room function (12 rows, below in class 4) could also be suggested from Revit's room name or its Occupancy parameter.
 
-## Class 4: one fact asked many times (164 rows, 22 questions)
+## Class 4: one fact asked many times (180 rows, 23 questions)
 
 | Rows | Question that settles them | Today |
 |---|---|---|
+| 16 | Are any stairways or elevator hoistways pressurized? (909.20 to 909.20.6.2, 909.1: 909.6.3) | 16 rows to confirm |
 | 16 | Does the design have fire windows (rated glazing in rated walls)? (716.3, Table 716.1(3)) | 16 rows to confirm |
 | 13 | Does it have shafts or floor openings other than the exit stairs? (713, 712.1.9) | 13 rows to confirm |
 | 12 | Room function: the apartments are residential (Table 1004.5) | "Set the room's function" on 12 rows (10 rooms) |
@@ -152,11 +151,11 @@ Rows are (b)'s unless said. "Risk" is whether the fix could ever turn a review i
 
 | # | Fix | Class | Rows settled | Work | Risk |
 |---|---|---|---|---|---|
-| 1 | Smokeproof enclosures, smoke control and the fire command center read the stated high-rise, underground, tower and group facts (applies_when) | 1 | 19 | small: rule data only | low: each reads facts already stated; any fact blank keeps the row in review (Kleene logic); 2 skeptics |
+| 1 | The fire command center (911.1) reads the stated high-rise, tower and group facts; Group I-4's classification flags (308.5) read the stated care facility | 1 | 6 | small: rule data and one building measure | low: each reads facts already stated; a blank fact keeps the row in review (Kleene logic); 2 skeptics |
 | 2 | A building flag waiting on a fact not stated asks for that fact (the Chapter 4 and 1030 flags in (a)) | 4 | 352 in (a) move from "confirm" to waiting on about 10 questions; 0 in (b) | small: one place in egress.py | none: no status changes, only which card the row is on |
-| 3 | The care facility settles Group I-4's classification flags (308.5) | 1 | 5 | small: one building measure, rule data | low: a blank fact keeps them |
+| 3 | 1023.12 set aside where high-rise, underground and tower are all stated No (on top of open PR C) | 1 | 1 to 3 | small | low |
 | 4 | Areas of refuge set aside in Group R-2 sprinklered per 903.3.1.1 or 903.3.1.2 | 1 | 6 | small | medium: rests on "required" governing 1009.6's subsections |
-| 5 | The where-provided features asked once (exit passageways, horizontal exits, smoke barriers, fire windows, elevators...) as building facts, each setting its flags aside on a No | 4 | about 140 | large: about 15 facts, each with a Revit mark (C#) and Setup | medium: a No sets rules aside, so each fact's words must match the sections exactly |
+| 5 | The where-provided features asked once (pressurized stairs, exit passageways, horizontal exits, smoke barriers, fire windows, elevators...) as building facts, each setting its flags aside on a No | 4 | about 155 | large: about 15 facts, each with a Revit mark (C#) and Setup | medium: a No sets rules aside, so each fact's words must match the sections exactly |
 | 6 | Room function suggested from the room name or Occupancy, accepted in one click | 3/4 | 12 (82 in (a)) | medium (C#) | low: a suggestion is never used until accepted |
 | 7 | Egress through intervening rooms read from the measured routes (1016.2, 1016.2.1) | 2 | 9 | medium: measuring code | medium: a wrong route reading is a false pass; needs real-model tests |
 | 8 | Ramps read from Revit's Ramps category, with a tick | 3 | 17 | medium (C#, Revit) | low: a tick, like the stairs' |
