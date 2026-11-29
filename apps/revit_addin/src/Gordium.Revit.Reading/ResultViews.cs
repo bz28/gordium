@@ -15,10 +15,12 @@ namespace Gordium.Revit.Reading;
 public enum ResultsViewKind { WhatToFix, ByCode }
 
 /// <summary>What the architect can do about a group of results, in the order the groups are shown (change 21): what
-/// fails first; then what needs review, by the kind of work (what the architect can do in Revit, then the decisions,
-/// the open questions about the law and the code's words to check the design against); then what Gordium hasn't
-/// checked; then what complies or doesn't apply (folded, so no row is ever out of the view).</summary>
-public enum FixKind { Fails, Answer, Mark, FixModel, Survey, Measure, Decide, OpenQuestion, Confirm, NotChecked, Done }
+/// fails first; then what needs review, by the kind of work: what needs something from the architect (in Revit, by
+/// hand, or an open question about the law: <see cref="ResultViews.FromYou(FixKind)"/>), then what is for the architect
+/// to confirm against the code (the decisions it leaves to judgment, the code's words to check the design against), so
+/// the list reads in the headline's two parts; then what Gordium hasn't checked; then what complies or doesn't apply
+/// (folded, so no row is ever out of the view).</summary>
+public enum FixKind { Fails, Answer, Mark, FixModel, Survey, Measure, OpenQuestion, Decide, Confirm, NotChecked, Done }
 
 /// <summary>One thing to do, the checker's ask (<c>asks[]</c>, one key for every row asking the same), and the rows
 /// waiting on it.</summary>
@@ -297,8 +299,8 @@ public static class ResultViews
     /// waiting on the one question left, the rest on marks and checks by hand). <paramref name="fromYou"/>: how many of
     /// them need something the architect can do (<see cref="FromYou(FixKind)"/>; null: all of them). The rest are said
     /// apart, so the total is split, never shrunk (Ben, 2026-11-29: "664 need review" read as 664 things to do, when 510
-    /// were the code's words to check): "608 results need review: 98 need something from you, 37 of them waiting on the
-    /// questions below; 510 are the code's words for you to check."</summary>
+    /// were the code's words to check or a decision it leaves to judgment): "609 results need review: 99 need something
+    /// from you and 510 are for you to confirm against the code. 45 of the 99 wait on the questions below."</summary>
     public static string Headline(IEnumerable<(Verdict Verdict, string Rule)> rows, int? onQuestions = null, int? questions = null,
                                   int? fromYou = null)
     {
@@ -318,15 +320,19 @@ public static class ResultViews
             var you = Math.Min(fromYou ?? review, review);
             if (you < review)
             {
-                // the total split in two: what the architect can do, and the code's words to check (each result once)
+                // the total split in two, each result once: what needs something from the architect, and what is for the
+                // architect to confirm against the code (the code's words to check, the decisions it leaves to judgment)
                 var check = review - you;
-                var toCheck = $"{check} {(check == 1 ? "is" : "are")} the code's words for you to check";
                 if (you == 0)
                     return $"Nothing fails yet. {Results(review)} need{(review == 1 ? "s" : "")} review: " +
-                           (review == 1 ? "it is the code's words for you to check." : "each is the code's words for you to check.");
+                           (review == 1 ? "it is for you to confirm against the code." : "each is for you to confirm against the code.");
                 asked = Math.Min(asked, you);
-                var waiting = asked == 0 ? "" : asked == you ? $", {(you == 1 ? "it" : "all")} waiting on {below}" : $", {asked} of them waiting on {below}";
-                return $"Nothing fails yet. {Results(review)} need review: {you} need{(you == 1 ? "s" : "")} something from you{waiting}; {toCheck}.";
+                var waiting = asked == 0 ? ""
+                    : you == 1 ? $" It waits on {below}."
+                    : asked == you ? $" All {you} wait on {below}."
+                    : $" {asked} of the {you} wait{(asked == 1 ? "s" : "")} on {below}.";
+                return $"Nothing fails yet. {Results(review)} need review: {you} need{(you == 1 ? "s" : "")} something from you and " +
+                       $"{check} {(check == 1 ? "is" : "are")} for you to confirm against the code.{waiting}";
             }
             return asked == review ? $"Nothing fails yet. {Results(review)} can't be decided until {below} {(questions == 1 ? "is" : "are")} answered."
                 : asked == 0 ? $"Nothing fails yet. {Results(review)} need{(review == 1 ? "s" : "")} review: {(review == 1 ? "it" : "each")} says below what it needs."

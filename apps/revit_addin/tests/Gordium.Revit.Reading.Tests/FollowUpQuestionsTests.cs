@@ -192,8 +192,8 @@ public sealed class FollowUpQuestionsTests
         // question), the rest the code's words to check: the questions' results are among the first
         var you = m.Views.Fix.Where(g => g.Kind is not (FixKind.Decide or FixKind.Confirm or FixKind.Fails or FixKind.NotChecked or FixKind.Done))
                              .SelectMany(g => g.Rows).Where(r => r.Verdict == Verdict.NeedsReview).Select(r => r.Id).Distinct().Count();
-        Assert.Equal($"Nothing fails yet. {review} results need review: {you} need something from you, {asked} of them waiting on the questions below; " +
-                     $"{review - you} are the code's words for you to check.", m.Views.Headline);
+        Assert.Equal($"Nothing fails yet. {review} results need review: {you} need something from you and {review - you} are for you to confirm " +
+                     $"against the code. {asked} of the {you} wait on the questions below.", m.Views.Headline);
         // one question shown, its follow-ups held: "the question below", and every result counted
         var row = Row("r1");
         var parent = Card(Adu, row);

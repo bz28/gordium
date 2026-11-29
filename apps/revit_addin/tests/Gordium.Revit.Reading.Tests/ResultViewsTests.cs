@@ -152,12 +152,12 @@ public sealed class ResultViewsTests
         var m = ResultViews.Build(Small());
         Assert.Equal("1 fails · 16 need review · 2 not checked yet · 2 comply · 1 doesn't apply", m.Summary);
         // every group, in the design's order, each with its rows and its words
-        Assert.Equal([FixKind.Fails, FixKind.Answer, FixKind.Mark, FixKind.FixModel, FixKind.Survey, FixKind.Measure, FixKind.Decide,
-                      FixKind.OpenQuestion, FixKind.Confirm, FixKind.NotChecked, FixKind.Done], m.Fix.Select(g => g.Kind));
-        Assert.Equal(["f1", "r1 r2 r3", "r4", "r6", "r7", "r8", "r10 r11 r5 u1 a2", "r9", "r12 r13 r14", "n1 n2", "c1 c2 a1"],
+        Assert.Equal([FixKind.Fails, FixKind.Answer, FixKind.Mark, FixKind.FixModel, FixKind.Survey, FixKind.Measure, FixKind.OpenQuestion,
+                      FixKind.Decide, FixKind.Confirm, FixKind.NotChecked, FixKind.Done], m.Fix.Select(g => g.Kind));
+        Assert.Equal(["f1", "r1 r2 r3", "r4", "r6", "r7", "r8", "r9", "r10 r11 r5 u1 a2", "r12 r13 r14", "n1 n2", "c1 c2 a1"],
                      m.Fix.Select(g => string.Join(" ", g.Rows.Select(r => r.Id))));
         Assert.Equal(["Fails · 1", "Answer 2 questions about the project", "Mark 1 kind of element", "Fix 1 thing in the model",
-                      "Get a survey", "Measure 1 thing by hand", "5 decisions the code leaves to you", "1 open question about the law",
+                      "Get a survey", "Measure 1 thing by hand", "1 open question about the law", "5 decisions the code leaves to you",
                       "Check the design against 2 code sections", "Not checked yet by Gordium", "Complies or doesn't apply · 3"],
                      m.Fix.Select(g => g.Title));
         // the code's words to check: one card per section, named by it, in the code's order (Chapter 7 before 10)
@@ -198,23 +198,28 @@ public sealed class ResultViewsTests
         var you = Asking(result, a => Doing(GroupOf(a))).Count;
         Assert.Equal(you, m.FromYou);
         Assert.InRange(you, asked + 1, review - 1);                              // the apartment has all three
-        Assert.Equal($"Nothing fails yet. {review} results need review: {you} need something from you, {asked} of them waiting on the questions below; " +
-                     $"{review - you} are the code's words for you to check.", m.Headline);
+        Assert.Equal($"Nothing fails yet. {review} results need review: {you} need something from you and {review - you} are for you to confirm " +
+                     $"against the code. {asked} of the {you} wait on the questions below.", m.Headline);
         // pinned with numbers: the total split, never shrunk, each part said with its own count
         var some = Enumerable.Range(0, 80).Select(i => (Verdict.NeedsReview, $"r{i}")).ToList();
-        Assert.Equal("Nothing fails yet. 80 results need review: 30 need something from you, 2 of them waiting on the question below; 50 are the code's words for you to check.",
+        Assert.Equal("Nothing fails yet. 80 results need review: 30 need something from you and 50 are for you to confirm against the code. 2 of the 30 wait on the question below.",
                      ResultViews.Headline(some, onQuestions: 2, questions: 1, fromYou: 30));
-        Assert.Equal("Nothing fails yet. 80 results need review: 30 need something from you, all waiting on the questions below; 50 are the code's words for you to check.",
+        Assert.Equal("Nothing fails yet. 80 results need review: 30 need something from you and 50 are for you to confirm against the code. 1 of the 30 waits on the question below.",
+                     ResultViews.Headline(some, onQuestions: 1, questions: 1, fromYou: 30));
+        Assert.Equal("Nothing fails yet. 80 results need review: 30 need something from you and 50 are for you to confirm against the code. All 30 wait on the questions below.",
                      ResultViews.Headline(some, onQuestions: 30, questions: 4, fromYou: 30));
-        Assert.Equal("Nothing fails yet. 80 results need review: 1 needs something from you, it waiting on the questions below; 79 are the code's words for you to check.",
+        Assert.Equal("Nothing fails yet. 80 results need review: 1 needs something from you and 79 are for you to confirm against the code. It waits on the questions below.",
                      ResultViews.Headline(some, onQuestions: 1, questions: 2, fromYou: 1));
-        Assert.Equal("Nothing fails yet. 80 results need review: 1 needs something from you; 79 are the code's words for you to check.",
+        Assert.Equal("Nothing fails yet. 80 results need review: 1 needs something from you and 79 are for you to confirm against the code.",
                      ResultViews.Headline(some, onQuestions: 0, fromYou: 1));
-        Assert.Equal("Nothing fails yet. 80 results need review: 79 need something from you; 1 is the code's words for you to check.",
+        Assert.Equal("Nothing fails yet. 80 results need review: 79 need something from you and 1 is for you to confirm against the code.",
                      ResultViews.Headline(some, onQuestions: 0, fromYou: 79));
-        Assert.Equal("Nothing fails yet. 80 results need review: each is the code's words for you to check.",
+        // more said to wait on the questions than need something from the architect: never more than those
+        Assert.Equal("Nothing fails yet. 80 results need review: 30 need something from you and 50 are for you to confirm against the code. All 30 wait on the questions below.",
+                     ResultViews.Headline(some, onQuestions: 60, questions: 4, fromYou: 30));
+        Assert.Equal("Nothing fails yet. 80 results need review: each is for you to confirm against the code.",
                      ResultViews.Headline(some, onQuestions: 0, fromYou: 0));
-        Assert.Equal("Nothing fails yet. 1 result needs review: it is the code's words for you to check.",
+        Assert.Equal("Nothing fails yet. 1 result needs review: it is for you to confirm against the code.",
                      ResultViews.Headline([(Verdict.NeedsReview, "a")], onQuestions: 0, fromYou: 0));
         // every one of them needs something: the sentences as before
         Assert.Equal("Nothing fails yet. 80 results need review; 2 of them wait on the question below.",
