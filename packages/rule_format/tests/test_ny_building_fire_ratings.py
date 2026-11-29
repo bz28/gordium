@@ -85,7 +85,8 @@ def _corridor_door_law(minutes, groups, corridor, wall):
     own wall rated over 1 hour or not read (a fire barrier's or a shaft's doors are rated 1 hour or more, Table
     716.1(2)): a person checks; Group I-2's corridor doors (407.3.1) and a Group A-1 multitheater's unprotected
     openings (716.2.2.1 exception 3)."""
-    if minutes is None or corridor > 1 or wall is None or wall > 1:
+    if minutes is None or corridor > 1 or wall is None or wall > 1 or (wall > 0.5 and minutes < 60):
+        # a 1-hour wall may be a shaft's (its doors 1 hour) or a fire barrier's (3/4 hour, 509.4) too
         return {"needs_review"}
     if minutes >= 20:
         return {"pass"}
@@ -135,7 +136,8 @@ def test_the_corridor_door_rule_gives_the_laws_answer(book, ctx):
                                                              (None, 0, 0.5, 1, 2)):
         m = {"moe_door_to_corridor": True, "moe_door_corridor_rating_hours": corridor,
              "moe_door_in_exit_enclosure": False, "moe_door_exterior": False,
-             **({} if minutes is None else {"moe_door_fire_rating_minutes": minutes}),
+             **({} if minutes is None else {"moe_door_fire_rating_minutes": minutes,
+                                             "moe_door_fire_rating_hours": minutes / 60}),
              **({} if wall is None else {"moe_door_wall_rating_hours": wall})}
         got = _row(rule, "means_of_egress_door", m, _building(groups, None), allowed)
         if got not in _corridor_door_law(minutes, groups, corridor, wall):

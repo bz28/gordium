@@ -161,7 +161,7 @@ def enclosure_sides(doors: list, spaces: list, corridors: list, exit_rooms=froze
         exits, open_exit = [], None
         corridor_ratings, open_corridor = [], None
         inside = [s for s in sides if s != OUTSIDE]
-        if len(inside) > 1 and all(s in corridor_by for s in inside):
+        if len(inside) > 1 and all(s in corridor_by and s not in exit_rooms for s in inside):
             # across a corridor or between two (a cross-corridor door, a horizontal exit): not in a corridor's wall, so
             # never the corridor row's 20 minutes on its say, nor a fail (review round 4 of PR D)
             open_corridor = Stop("door_between_corridors", name=name).reason

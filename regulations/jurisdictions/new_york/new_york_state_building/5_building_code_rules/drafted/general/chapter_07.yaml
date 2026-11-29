@@ -1941,6 +1941,10 @@ rules:
     reason: 'The wall the door is in is rated over 1 hour by its wall type''s Fire Rating: it may be a fire barrier or a
       shaft''s wall too, whose doors Table 716.1(2) rates 1 hour or more, not the corridor row''s 20 minutes: a person
       checks.'
+  - when: moe_door_wall_rating_hours > 0.5 and moe_door_fire_rating_hours < 1
+    reason: 'Under 1 hour by its type''s Fire Rating, in a wall rated more than 0.5 hour by its wall type''s: a 1-hour
+      wall may be a shaft''s (Table 716.1(2) rates its doors 1 hour) or a fire barrier''s (3/4 hour, 509.4) as well as a
+      corridor''s: a person checks.'
   for_each: means_of_egress_door
   when_none: not_applicable
   sources:
@@ -1987,7 +1991,7 @@ rules:
           moe_door_corridor_rating_hours: 1
           moe_door_in_exit_enclosure: false
           moe_door_exterior: false
-          moe_door_wall_rating_hours: 1
+          moe_door_wall_rating_hours: 0.5
           moe_door_fire_rating_minutes: 20
     rows:
     - part: p1
@@ -2005,7 +2009,7 @@ rules:
           moe_door_corridor_rating_hours: 1
           moe_door_in_exit_enclosure: false
           moe_door_exterior: false
-          moe_door_wall_rating_hours: 1
+          moe_door_wall_rating_hours: 0.5
           moe_door_fire_rating_minutes: 0
     rows:
     - part: p1
@@ -2023,7 +2027,7 @@ rules:
           moe_door_corridor_rating_hours: 1
           moe_door_in_exit_enclosure: false
           moe_door_exterior: false
-          moe_door_wall_rating_hours: 1
+          moe_door_wall_rating_hours: 0.5
           moe_door_fire_rating_minutes: 0
     rows:
     - part: p1
@@ -2045,7 +2049,7 @@ rules:
           moe_door_corridor_rating_hours: 1
           moe_door_in_exit_enclosure: false
           moe_door_exterior: false
-          moe_door_wall_rating_hours: 1
+          moe_door_wall_rating_hours: 0.5
     rows:
     - part: p1
       outcome: needs_review
@@ -2062,7 +2066,7 @@ rules:
           moe_door_corridor_rating_hours: 1
           moe_door_in_exit_enclosure: false
           moe_door_exterior: true
-          moe_door_wall_rating_hours: 1
+          moe_door_wall_rating_hours: 0.5
           moe_door_fire_rating_minutes: 0
     rows:
     - part: p1
@@ -2080,7 +2084,7 @@ rules:
           moe_door_corridor_rating_hours: 1
           moe_door_in_exit_enclosure: false
           moe_door_exterior: false
-          moe_door_wall_rating_hours: 1
+          moe_door_wall_rating_hours: 0.5
           moe_door_fire_rating_minutes: 0
     rows:
     - part: p1
@@ -2098,7 +2102,7 @@ rules:
           moe_door_corridor_rating_hours: 2
           moe_door_in_exit_enclosure: false
           moe_door_exterior: false
-          moe_door_wall_rating_hours: 1
+          moe_door_wall_rating_hours: 0.5
           moe_door_fire_rating_minutes: 20
     rows:
     - part: p1
@@ -2127,6 +2131,47 @@ rules:
     note: 'The wall the door is in is rated over 1 hour by its wall type''s Fire Rating: it may be a fire barrier or a
       shaft''s wall too, whose doors Table 716.1(2) rates 1 hour or more, not the corridor row''s 20 minutes: a person
       checks.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Unit door
+        measures:
+          moe_door_to_corridor: true
+          moe_door_corridor_rating_hours: 1
+          moe_door_in_exit_enclosure: false
+          moe_door_exterior: false
+          moe_door_wall_rating_hours: 1
+          moe_door_fire_rating_minutes: 20
+          moe_door_fire_rating_hours: 0.3333
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Under 1 hour by its type''s Fire Rating, in a wall rated more than 0.5 hour by its wall type''s: a 1-hour
+      wall may be a shaft''s (Table 716.1(2) rates its doors 1 hour) or a fire barrier''s (3/4 hour, 509.4) as well as a
+      corridor''s: a person checks.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Unit door
+        measures:
+          moe_door_to_corridor: true
+          moe_door_corridor_rating_hours: 1
+          moe_door_in_exit_enclosure: false
+          moe_door_exterior: false
+          moe_door_wall_rating_hours: 1
+          moe_door_fire_rating_minutes: 60
+          moe_door_fire_rating_hours: 1
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: '1 hour in a 1-hour wall: whatever the wall also is (a corridor''s, a shaft''s, a fire barrier''s), what the
+      table asks of its door.'
   - given:
       occupancy_group: R-2
     parts:

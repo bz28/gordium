@@ -315,9 +315,10 @@ STOPS = {
     "door_side_rating_unknown": "the rating of the {what} on a side of the door {name}, {room}, isn't known: {reason}",
     "door_side_other_story": "a side of the door {name}, {room}, is read on another story than the door: whether the "
                              "door is in its enclosure's wall there isn't known",
-    "exit_passageway_marked_corridor": "{name} is marked a corridor and is entered as an exit passageway: whether it is "
-                                       "a corridor or an exit passageway's enclosure (whose walls 1024.3 rates) isn't "
-                                       "settled, so a person checks it as each",
+    "exit_passageway_marked_corridor": "{name} is marked a corridor and is entered as an exit (through a door marked an "
+                                       "exit enclosure or exit passageway): whether it is a corridor or an exit's "
+                                       "enclosure (whose walls 1023.2 and 1024.3 rate) isn't settled, so a person checks "
+                                       "it as each",
     "door_between_corridors": "both sides of the door {name} are corridors (a door across a corridor, or a horizontal "
                               "exit): it isn't in a corridor's wall, so which rating it needs isn't known",
     "door_between_exits": "both sides of the door {name} are exits (a stair and an exit passageway, say): 1023.3.1 may "

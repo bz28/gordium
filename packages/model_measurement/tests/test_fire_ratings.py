@@ -168,7 +168,7 @@ def test_an_exit_passageway_marked_corridor_is_also_a_space_that_may_be_one():
     d["doors"][2]["exit_kind"] = "exit_passageway"
     spaces, _ = _parts(d)
     p = spaces["st (as an exit passageway)"]
-    assert p["measures"]["space_is_exit"] is True and "entered as an exit passageway" in p["maybe"]
+    assert p["measures"]["space_is_exit"] is True and "entered as an exit" in p["maybe"]
     assert "space_enclosure_rating_hours" not in p["measures"]
 
 

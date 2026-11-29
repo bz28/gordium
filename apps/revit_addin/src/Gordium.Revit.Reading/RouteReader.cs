@@ -142,11 +142,19 @@ public static class RouteReader
             notes.Add(new(rec.UniqueId, "boundary_ratings", "the room's height isn't given, or reaches past the next level: its walls on the stories above aren't read, so its enclosure's rating isn't stated"));
             return;
         }
-        // a wall reaching the next level encloses the story; one stopping below it (a knee wall, a wall to the ceiling
-        // only), or of no top given, doesn't: null (review round 2 of PR D). The next level, not the room's own top:
-        // a room is drawn 8 ft tall by default, so a wall to a 9 ft ceiling would reach it (review round 4 of PR D); a
-        // top story with no level above it is held to the room's top
-        var roomTop = double.IsPositiveInfinity(top) ? level + (rec.BaseOffset ?? 0) + height : top;
+        // a wall reaching the floor above encloses the story; one stopping below it (a knee wall, a wall to the ceiling
+        // only), or of no top given, doesn't: null (review round 2 of PR D). The floor above is the next level holding
+        // rooms (a story), never a datum between (a "T.O. Ceiling" level), and never the room's own top, drawn 8 ft tall
+        // by default (review round 4 of PR D); on the top story, the highest level above it (its roof). No level above
+        // at all: what the walls must reach isn't known, so nothing is sent
+        var stories = records.Rooms.Select(r => r.LevelId).Where(x => x is not null).ToHashSet(StringComparer.Ordinal);
+        var above = (records.Levels ?? []).Where(l => l.Elevation > level + 1e-6).ToList();
+        var story = above.Where(l => stories.Contains(l.UniqueId)).Select(l => (double?)l.Elevation).Min();
+        if ((story ?? above.Select(l => (double?)l.Elevation).Max()) is not { } roomTop)
+        {
+            notes.Add(new(rec.UniqueId, "boundary_ratings", "no level above it is in the model (its roof, the floor above): whether its walls reach it isn't known, so its enclosure's rating isn't stated"));
+            return;
+        }
         var got = new JsonArray();
         foreach (var seg in loops.SelectMany(l => l))
             got.Add(seg.Element is { } id && walls.TryGetValue(id, out var w) && !w.Curtain && w.FireRating is { } r
