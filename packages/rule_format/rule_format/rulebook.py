@@ -589,10 +589,13 @@ class Context:
             ctx.proposed = {n: m for n, m in listed_measures.items() if isinstance(m, dict) and n not in ctx.measures}
         return ctx
 
-    def _load_documents(self, j: Path, listed: dict, use_cache: bool, pieces: set | None = None) -> None:
+    def _load_documents(self, j: Path, listed: dict, use_cache: bool, pieces: set | None = None,
+                        cells: bool = True) -> None:
         """Each of a law folder's documents: checked against its sources.yaml entry, its text loaded where it can be
-        trusted, its pieces (into `pieces`, this law's own set by default) and its chart cells."""
+        trusted, its pieces (into `pieces`, this law's own set by default) and, unless `cells` is false (a cited
+        law's books: their cells can't be quoted, their districts are their law's), its chart cells."""
         pieces = self.pieces if pieces is None else pieces
+        load_cells = cells
         for name, entry in listed.items():
             outside = entry.get("kept_outside_repo") is True
             pdf = cached(entry) if outside else j / "1_source_documents" / name
@@ -631,9 +634,9 @@ class Context:
             if outside and cut.exists() and name in self.pages:
                 for problem in _stale_cache_problems(extracted, cut, _misreads(entry)):
                     self._problem(name, problem)
-            cells = j / "2_extracted_text" / f"{Path(name).stem}.cells.jsonl"
-            if entry.get("chart_pages") and cells.exists() and name not in self.file_problems:
-                self._load_cells(name, sha, cells, j)
+            cell_file = j / "2_extracted_text" / f"{Path(name).stem}.cells.jsonl"
+            if load_cells and entry.get("chart_pages") and cell_file.exists() and name not in self.file_problems:
+                self._load_cells(name, sha, cell_file, j)
 
     def _load_cited(self, j: Path, use_cache: bool) -> None:
         """The laws this one cites (state.yaml `cites`): each cited folder's documents loaded as this law's are (their
@@ -660,7 +663,7 @@ class Context:
                 # only the cited law's own second reading counts for its book, never one this law keeps for it
                 self.verification.pop(name, None)
             self._load_documents(folder, {n: e for n, e in listed.items() if self.cited.get(n) == key}, use_cache,
-                                 pieces=set())
+                                 pieces=set(), cells=False)
             for name, book in _verification(folder).items():
                 if self.cited.get(name) == key:
                     self.verification[name] = book

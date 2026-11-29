@@ -269,6 +269,20 @@ def test_a_quote_of_a_cited_law_shows_its_own_book_and_section():
     assert quote["url"] == "https://archive.org/details/gov.ny.building.2025"
 
 
+def test_a_hidden_sections_file_never_names_a_section(tmp_path):
+    """Review round 2 (two freezing attackers): a sections file named with a dot, which the certificate leaves out,
+    sorted first and named every section its pieces covered; the checker reads only the names the certificate keeps."""
+    import shutil
+    law = tmp_path / "regulations/jurisdictions/new_york/some_law"
+    (law / "2_extracted_text").mkdir(parents=True)
+    real = REPO / "regulations/jurisdictions/new_york/new_york_state_building/2_extracted_text/gov.ny.building.2025.sections.jsonl"
+    shutil.copyfile(real, law / "2_extracted_text/gov.ny.building.2025.sections.jsonl")
+    header = real.read_text(encoding="utf-8").splitlines()[0]
+    (law / "2_extracted_text/.a.sections.jsonl").write_text(
+        header + "\n" + json.dumps({"id": "9999.9:x", "lines": [[344, 1, 999]]}) + "\n", encoding="utf-8")
+    assert egress._sections(law)("gov.ny.building.2025.pdf", 344, 38) == "1020.5"
+
+
 def test_a_cited_book_with_no_short_name_is_named_by_its_file_and_never_shown_in_the_citing_book(tmp_path):
     """Review round 1 (F5): a cited book whose title ends in no bracketed short name is named by its file, never by
     its law's results heading ("Egress ..."). (F4): a rule whose first quote is a cited law's is in none of the citing

@@ -87,6 +87,12 @@ def test_a_law_that_cites_another_loads_its_book_beside_its_own(laws):
     (citing / STATE_SETTINGS).write_text(yaml.safe_dump(settings | {"cites": ["C:/x", "/" + CITED, CITED, CITED]}),
                                          encoding="utf-8")
     assert cited_folders(citing) == [(CITED, cited)]           # a drive or absolute path never; each law once
+    odd = citing.parents[1] / "Test_State/Odd_Law"
+    odd.mkdir(parents=True)
+    (odd / STATE_SETTINGS).write_text("name: odd\n", encoding="utf-8")
+    (citing / STATE_SETTINGS).write_text(yaml.safe_dump(settings | {"cites": ["Test_State/Odd_Law"]}),
+                                         encoding="utf-8")
+    assert cited_folders(citing) == []                         # a name in capitals, though the folder is there
 
 
 def test_a_cited_quote_is_checked_word_for_word_against_the_cited_text(laws):
@@ -175,7 +181,24 @@ def test_a_cited_book_whose_name_this_law_also_uses_is_a_problem(tmp_path, monke
     ctx = Context.for_jurisdiction(citing)
     assert any("is a document of this law and of test_state/cited_law" in p for p in ctx.problems)
     assert ctx.cited == {} and "code.pdf" in ctx.file_problems          # never quoted as either book
-    assert _source_problems([QUOTE | {"law": None}], ctx) and _source_problems([QUOTE], ctx)
+    without_law = {k: v for k, v in QUOTE.items() if k != "law"}
+    assert any("has problems: is a document of this law and of" in p for p in _source_problems([without_law], ctx))
+    assert _source_problems([QUOTE], ctx)
+
+
+def test_a_cited_books_chart_cells_are_never_loaded(laws, monkeypatch):
+    """Review round 2: a cited book's cells can't be quoted, and its districts are its own law's: never loaded."""
+    from rule_format.rulebook import Context as C
+    loaded = []
+    monkeypatch.setattr(C, "_load_cells", lambda self, name, *a: loaded.append(name))
+    citing, cited = laws
+    for folder, name in ((cited, "code"), (citing, "own")):
+        path = folder / "1_source_documents/sources.yaml"
+        (entry,) = yaml.safe_load(path.read_text(encoding="utf-8"))["documents"]
+        path.write_text(yaml.safe_dump({"documents": [entry | {"chart_pages": [1]}]}), encoding="utf-8")
+        (folder / "2_extracted_text" / f"{name}.cells.jsonl").write_text("{}\n", encoding="utf-8")
+    C.for_jurisdiction(citing)
+    assert loaded == ["own.pdf"]
 
 
 def test_a_cited_documents_fingerprint_is_in_what_an_approval_covers(laws):
@@ -196,11 +219,30 @@ def test_a_cited_documents_fingerprint_is_in_what_an_approval_covers(laws):
     (["test_state"], "is no state law folder"),
     (["C:/x"], "is no state law folder"),                 # review round 1 (F6): a drive, never joined on
     (["/test_state/cited_law"], "is no state law folder"),
-    (["Test_State/Cited_Law"], "is no state law folder"),
+    (["Test_State/Odd_Law"], "is no state law folder"),
+    (["test_state/cited.law"], "is no state law folder"),
 ])
 def test_a_cites_list_that_cant_be_used_is_a_problem(laws, cites, said):
+    root = laws[0].parents[1]
+    for odd in ("Test_State/Odd_Law", "test_state/cited.law"):  # folders with a state.yaml, refused by name alone
+        (root / odd).mkdir(parents=True, exist_ok=True)
+        (root / odd / STATE_SETTINGS).write_text("name: odd\n", encoding="utf-8")
     found = state_law.cites_problems(laws[0], cites)
     assert any(said in p for p in found), found
+
+
+def test_the_loop_walk_follows_only_good_names_and_lists(laws):
+    """Review round 2: a refused name is never followed, and a cites that is words, not a list, is never searched as
+    words (a name that merely contains this law's is no loop)."""
+    citing, cited = laws
+    settings = yaml.safe_load((cited / STATE_SETTINGS).read_text(encoding="utf-8")) | {"cites": CITING + "_v2"}
+    (cited / STATE_SETTINGS).write_text(yaml.safe_dump(settings), encoding="utf-8")
+    assert not any("cites this law back" in p for p in state_law.cites_problems(citing, [CITED]))
+    odd = citing.parents[1] / "Test_State/Odd_Law"
+    odd.mkdir(parents=True)
+    (odd / STATE_SETTINGS).write_text(yaml.safe_dump({"name": "odd", "cites": [CITING]}), encoding="utf-8")
+    found = state_law.cites_problems(citing, ["Test_State/Odd_Law"])
+    assert any("is no state law folder" in p for p in found) and not any("back" in p for p in found)
 
 
 def test_cites_that_come_back_to_the_law_are_a_problem(laws):

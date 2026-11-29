@@ -94,7 +94,7 @@ def cites_problems(folder: Path, cites) -> list[str]:
         elif not LAW_KEY.fullmatch(c) or not (root / c / STATE_SETTINGS).is_file():
             out.append(f"cites {c!r} is no state law folder (regulations/jurisdictions/<state>/<name> with a "
                        f"{STATE_SETTINGS})")
-    seen, todo = set(), [c for c in cites if c != here]
+    seen, todo = set(), [c for c in cites if c != here and LAW_KEY.fullmatch(c)]
     while todo:                          # every law reached through cites, to find one that comes back here
         c = todo.pop()
         if c in seen:
@@ -104,6 +104,7 @@ def cites_problems(folder: Path, cites) -> list[str]:
             more = (load(root / c / STATE_SETTINGS) or {}).get("cites") or []
         except Exception:
             continue                     # its own check says why
+        more = more if isinstance(more, list) else []
         if here in more:
             out.append(f"cites {c}, which cites this law back: a law can't be checked against a law that waits on it")
         todo += [m for m in more if isinstance(m, str) and LAW_KEY.fullmatch(m)]

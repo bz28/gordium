@@ -52,7 +52,7 @@ from rule_format.formula import names as formula_names
 from rule_format.labels import load_pieces
 from rule_format.place import place as place_of
 from rule_format.published import frozen, unreadable as _unreadable   # the validation, frozen (published.py)
-from rule_format.rulebook import REPO, STATE_SETTINGS, cited_folders, joined_rulebook, load
+from rule_format.rulebook import REPO, STATE_SETTINGS, cited_folders, generated_name, joined_rulebook, load
 
 from design_checker import code_scope, each_part, escape_openings, existing_work, occupant_load, present
 
@@ -223,6 +223,8 @@ def _sections(folder: Path):
     spans = {}
     for top, short in [(folder, "")] + [(c, None) for _, c in cited_folders(folder)]:
         for path in sorted((top / "2_extracted_text").glob("*.sections.jsonl")):
+            if generated_name(path.name):        # a name the certificate leaves out (".a.sections.jsonl"): never read
+                continue
             header, pieces = load_pieces(path)
             if header["file"] in spans:          # a file name two laws share: never cited (rulebook._load_cited)
                 continue
