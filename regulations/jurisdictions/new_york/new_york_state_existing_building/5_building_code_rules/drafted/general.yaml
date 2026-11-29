@@ -1411,9 +1411,9 @@ rules:
       space_common_path <= 75
     reason: 'One egress doorway and 50 or fewer occupants, on a story whose longest travel to an exit is over 75 ft: this
       room''s own travel isn''t measured (it is at most the story''s), so whether it exceeds 75 ft is a person''s check.'
-  - when: not space_is_exit and space_exit_count < 2 and space_occupant_load <= 10
+  - when: not space_is_exit and space_exit_count < 2 and space_occupant_load <= 10 and space_story_travel_distance > 75
     reason: 'One egress doorway and 10 or fewer occupants: if it is a storage room, exception 1 permits one; a person checks.'
-  - when: not space_is_exit and space_exit_count < 2 and space_story_exit_count < 2
+  - when: not space_is_exit and space_exit_count < 2 and space_story_exit_count < 2 and (space_occupant_load > 50 or space_story_travel_distance > 75)
     reason: 'One egress doorway on a story with one exit: exception 2 permits it where the work area is served by a single
       exit per 804.5.1.1, a person''s check.'
   for_each: space

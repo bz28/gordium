@@ -53,3 +53,20 @@ def test_a_door_to_outside_reads_its_one_room():
     desc = {"rooms": [{"id": "a", "in_work_area": False}], "doors": [{"id": "d", "sides": ["a", None]}]}
     work_area.annotate(parts, desc)
     assert parts["means_of_egress_door"][0]["measures"]["moe_door_in_work_area"] is False
+
+
+def test_a_story_figures_standing_comes_with_it_and_odd_sides_never_crash():
+    """Review round 1 of part c3: a story figure resting on Gordium's reading (a closet served through its room) was
+    copied as a plain number, so 804.6.1.1 passed on it; its `confirm` (and any architect_stated, rests_on) now
+    comes along under the space's name. A door whose `sides` isn't a list of room ids crashed the measuring."""
+    story = {"id": "L1", "name": "Level 1", "measures": {"egress_travel_distance": 21.3, "story_exit_count": 2},
+             "not_measured": {}, "confirm": {"egress_travel_distance": "Gordium's reading: the closet leaves through"}}
+    space = {"id": "k", "name": "Kitchen", "within": "L1", "measures": {}, "not_measured": {}}
+    doors = [{"id": d, "name": d, "measures": {}, "not_measured": {}} for d in ("n", "l")]
+    parts = {"story": [story], "space": [space], "corridor": [], "means_of_egress_door": doors}
+    desc = {"rooms": [{"id": "k", "level": "L1", "in_work_area": True}],
+            "doors": [{"id": "n", "sides": 5}, {"id": "l", "sides": [["k"], None]}]}
+    work_area.annotate(parts, desc)
+    assert space["confirm"] == {"space_story_travel_distance": "Gordium's reading: the closet leaves through"}
+    assert "space_story_exit_count" not in space["confirm"]
+    assert all("moe_door_in_work_area" in d["not_measured"] for d in doors)

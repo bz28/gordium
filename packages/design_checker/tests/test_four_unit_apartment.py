@@ -1205,6 +1205,8 @@ def test_the_existing_building_codes_measured_rules_run_on_the_work_area(routes)
             "general.ebc_804_6_1_1_two_egress_doorways", "general.ebc_804_6_2_door_swing")}
     marked = rows(True)
     assert marked[("general.ebc_804_6_1_1_two_egress_doorways", "L1SE")] == "pass"
+    for room in ("L1N", "L1S"):                       # their occupant loads not worked out: never a pass
+        assert marked[("general.ebc_804_6_1_1_two_egress_doorways", room)] == "needs_review", room
     assert {o for (rule, _), o in marked.items() if rule == "general.ebc_804_6_2_door_swing"} == {"needs_review"}
     unmarked = rows(False)
     assert unmarked and "pass" not in set(unmarked.values())

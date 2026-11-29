@@ -41,6 +41,12 @@ def annotate(parts: dict, description: dict) -> None:
         for mine, (theirs, what) in FROM_STORY.items():
             if story is not None and theirs in story["measures"]:
                 p["measures"][mine] = story["measures"][theirs]
+                # the story figure's standing comes with it: a reading to confirm, the architect's statement, what it
+                # rests on (review round 1 of part c3: a pass on a story figure resting on Gordium's reading of a
+                # closet served through its room was a plain pass here)
+                for key in ("confirm", "architect_stated", "rests_on"):
+                    if isinstance(story.get(key), dict) and theirs in story[key]:
+                        p.setdefault(key, {})[mine] = story[key][theirs]
             else:
                 why = (story or {}).get("not_measured", {}).get(theirs) or "its story isn't read"
                 p["not_measured"][mine] = NO_STORY_FIGURE.format(name=p.get("name") or rid, what=what, why=why)
@@ -49,7 +55,8 @@ def annotate(parts: dict, description: dict) -> None:
         _put(c, "corridor_in_work_area", marked.get(rid), NOT_MARKED.format(name=c.get("name") or rid))
     doors = {d["id"]: d for d in description.get("doors") or [] if isinstance(d, dict) and isinstance(d.get("id"), str)}
     for d in parts.get("means_of_egress_door") or []:
-        sides = [s for s in (doors.get(d["id"]) or {}).get("sides") or [] if s in rooms]
+        given = (doors.get(d["id"]) or {}).get("sides")
+        sides = [s for s in given if isinstance(s, str) and s in rooms] if isinstance(given, list) else []
         said = [marked.get(s) for s in sides]
         value = True if True in said else False if sides and all(v is False for v in said) else None
         _put(d, "moe_door_in_work_area", value, NOT_MARKED.format(name=d.get("name") or d["id"]) if sides else
