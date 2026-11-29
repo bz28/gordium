@@ -175,6 +175,104 @@ def test_each_cause_has_its_kind_and_a_short_headline_and_keeps_its_words(cause,
     assert got["why"] == cause["words"] and got["elements"] == ["e"]
 
 
+# ---- C10: a person's check is a decision or the code's words to check, by section --------------------------
+
+def _flag_row(*quotes, why=None):
+    return {"status": present.REVIEW, "group": present.LAW_GROUP,
+            "detail": {"quotes": [{"text": q, "where": "BCNYS"} for q in quotes]},
+            "reason": why or ui_data.PERSON_CHECKS + "the doors are labelled"}
+
+
+def _person_ask(key="reason:r1"):
+    return {"kind": ui_data.DECIDE, "key": key, "headline": "Check this by hand: a person decides it",
+            "why": ui_data.PERSON_CHECKS + "the doors are labelled", "elements": ["e"]}
+
+
+WHERE_716 = {"document": "2025 Building Code of New York State (BCNYS)", "file": "gov.ny.building.2025.pdf",
+             "chapter": "7", "chapter_title": "FIRE AND SMOKE PROTECTION FEATURES", "section": "716",
+             "section_title": "Opening Protectives", "piece": "716.1", "piece_title": "General"}
+
+
+@pytest.mark.parametrize("quote,term", [
+    ("Fire doors shall be labelled and installed in accordance with NFPA 80.", None),
+    ("Projections shall be of any approved material.", "approved"),
+    ("APPROVED by the fire code official", "approved"),                       # case and its first term
+    ("The rail shall be adequate in strength.", "adequate"),
+    ("arranged a reasonable distance apart", "reasonable"),
+    ("shall be sufficiently open to the exterior", "sufficiently"),
+    ("prevent the passage of flame and hot gases sufficient to ignite cotton waste", None),   # a fire test's line
+    ("unapproved materials", None),                                            # whole words only
+    ("where practical, the exits shall be approved", "where practical"),       # the table's order, not the text's
+    ("the occupant load shall be assigned by the building official", "building official"),
+    # the code's stock phrases that leave nothing to judgment (review round 1)
+    ("Fire door assemblies shall be labeled by an approved agency.", None),
+    ("equipped throughout with an approved automatic sprinkler system", None),
+    ("Test reports shall be furnished to the building official on request.", None),
+    ("the required capacity of each door opening shall be sufficient for the occupant load thereof", None),
+    ("the occupant load factor as determined by Equation 4-1", None),
+    # as printed: a word split at a line's end, and the agency said with what it does (review round 2)
+    ("not protected by an approved auto- matic sprinkler system", None),
+    ("a certificate of inspection furnished by an approved testing agency", None),
+    ("materials sprin- klers approved for that use", "approved"),
+    # a stock phrase beside a real judgment still leaves the judgment
+    ("labeled by an approved agency; frames shall be approved for the intended application", "approved"),
+    ("subject to acceptance of the building official", "building official"),
+])
+def test_a_judgment_is_the_first_term_of_the_table_the_rules_quoted_words_say(quote, term):
+    assert ui_data.judgment_term(_flag_row(quote)) == term
+
+
+def test_a_person_check_is_the_codes_words_by_section_or_a_decision_by_its_words():
+    plain = ui_data.person_check(_person_ask(), _flag_row("Fire doors shall be labelled."), WHERE_716)
+    assert plain == {**_person_ask(), "kind": ui_data.CONFIRM, "headline": ui_data.CONFIRM_HEADLINE,
+                     "key": "confirm:gov.ny.building.2025.pdf:7:716", "topic": "Chapter 7 · 716 Opening Protectives"}
+    # another rule of the same section asks the same: one card
+    other = ui_data.person_check(_person_ask("reason:r2"), _flag_row("Fire windows shall be labelled."), WHERE_716)
+    assert other["key"] == plain["key"] and other["topic"] == plain["topic"]
+    # a judgment stays a decision, one per rule, worded as one
+    judged = ui_data.person_check(_person_ask(), _flag_row("of any approved material"), WHERE_716)
+    assert judged == {**_person_ask(), "headline": "Decide what the code's “approved” asks here"}
+    # a section not known: still the code's words to check, on its own card
+    alone = ui_data.person_check(_person_ask(), _flag_row("Fire doors shall be labelled."), None)
+    assert alone == {**_person_ask(), "kind": ui_data.CONFIRM, "headline": ui_data.CONFIRM_HEADLINE}
+    # anything else is as it was: a flag of the zoning's, a review condition, another kind
+    for ask in ({**_person_ask(), "why": panel_data.FLAG_WORDS},
+                {**_person_ask(), "key": "review_when:x", "why": "the heights aren't in the model: a person checks."},
+                {**_person_ask(), "kind": ui_data.MEASURE}):
+        assert ui_data.person_check(ask, _flag_row("approved"), WHERE_716) == ask
+
+
+def test_the_apartments_person_checks_are_a_checklist_by_section_and_a_few_decisions(apartment):
+    from design_checker import egress
+    flag_why = egress.FLAG_WHY.split("{")[0]
+    assert flag_why == ui_data.PERSON_CHECKS
+    checks = [i for i in apartment["view"]["items"] if i["status"] == present.REVIEW
+              and str(i.get("reason") or "").startswith(flag_why)]
+    assert len(checks) > 100
+    sections, decided = {}, 0
+    for i in checks:
+        mine = [a for a in i["asks"] if a["why"].startswith(flag_why)]
+        assert len(mine) == 1, i["id"]
+        a = mine[0]
+        if a["kind"] == ui_data.DECIDE:
+            decided += 1
+            assert a["headline"] == ui_data.DECIDE_TERM.format(term=ui_data.judgment_term(i)), i["id"]
+            continue
+        assert a["kind"] == ui_data.CONFIRM and ui_data.judgment_term(i) is None, i["id"]
+        where = i["in_code"]
+        assert a["key"] == f"confirm:{where['file']}:{where['chapter']}:{where['section']}", i["id"]
+        assert a["topic"] == f"Chapter {where['chapter']} · {where['section']} {where['section_title']}", i["id"]
+        sections.setdefault(a["key"], set()).add(a["topic"])
+    # a checklist: far fewer cards than results, each section one name; the decisions a small part
+    assert all(len(t) == 1 for t in sections.values())
+    assert len(sections) < (len(checks) - decided) / 4 and 0 < decided < len(checks) / 4
+    # the code's stock phrases as printed (a word split at a line's end, the agency said with what it does) leave
+    # these to check, not to decide (review round 2)
+    kinds = {i["rule"].split(".")[-1]: a["kind"] for i in checks for a in i["asks"] if a["why"].startswith(flag_why)}
+    for rule in ("bc_716_2_9_2_oversized_doors", "bc_1006_2_2_3_refrigerated_rooms", "bc_716_2_9_labeled_assemblies"):
+        assert kinds.get(rule) == ui_data.CONFIRM, (rule, kinds.get(rule))
+
+
 # ---- C4: plain names for measures ---------------------------------------------------------------------------
 
 def test_a_measure_is_said_by_its_plain_name():

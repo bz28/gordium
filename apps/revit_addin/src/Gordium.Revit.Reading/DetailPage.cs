@@ -91,10 +91,11 @@ public static class DetailPages
     /// Check again is said with when it helps, never as the way forward by itself (review round 1).</summary>
     public const string CheckAfterChangeStep = "Check again after a change to the design or its facts: a check decides it once Gordium can.";
 
-    /// <summary>Whether an ask is for a person to look at (to measure, to decide, an open question about the law): a
+    /// <summary>Whether an ask is for a person to look at (to measure, to decide, the code's words to check, an open
+    /// question about the law): a
     /// check again with nothing changed doesn't decide it (some a later check can, once the design or a fact Gordium
     /// reads changes).</summary>
-    public static bool ByHand(FixKind kind) => kind is FixKind.Measure or FixKind.Decide or FixKind.OpenQuestion;
+    public static bool ByHand(FixKind kind) => kind is FixKind.Measure or FixKind.Decide or FixKind.Confirm or FixKind.OpenQuestion;
 
     /// <summary>The section "Why?" opens on.</summary>
     public const string WhyHeading = "In the checker's words";

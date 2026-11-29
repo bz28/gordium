@@ -15,8 +15,11 @@ New fields on an item:
               host names its own mark; a field starting "facts." or "building." is a project question), "fix_model"
               (the model, as `why` says: `elements` the element ids to show), "survey" (the lot needs a survey),
               "measure" (Gordium doesn't read or measure this yet: a person works it out by hand), "decide" (a person
-              decides: a flag rule, a reading to confirm, the law's own review condition), "open_question" (the law
-              reads more than one way and the readings disagree). headline: what to do, in a few words; why: the
+              decides: a flag rule, a reading to confirm, the law's own review condition, a person's check whose quoted
+              words leave it to judgment), "confirm" (a person's check of the design against the code's words, for
+              what Gordium doesn't decide: one key per section of the code, `topic` its name: person_check()),
+              "open_question" (the law reads more than one way and the readings disagree). headline: what to do, in
+              a few words; why: the
               checker's words for it, whole (today's cause words, or one part of the row's reason: a zoning
               row's reason is read as data, its `stops` (present.reason_parts), never from its words). key: rows sharing a key ask
               the same thing.
@@ -46,9 +49,9 @@ from rule_format import formula
 
 from design_checker import code_scope, occupant_load, panel_data, present
 
-MARK, FIX_MODEL, SURVEY, DECIDE, MEASURE, OPEN_QUESTION = ("mark", "fix_model", "survey", "decide", "measure",
-                                                         "open_question")
-KINDS = (MARK, FIX_MODEL, SURVEY, DECIDE, MEASURE, OPEN_QUESTION)
+MARK, FIX_MODEL, SURVEY, DECIDE, MEASURE, OPEN_QUESTION, CONFIRM = ("mark", "fix_model", "survey", "decide",
+                                                                  "measure", "open_question", "confirm")
+KINDS = (MARK, FIX_MODEL, SURVEY, DECIDE, MEASURE, OPEN_QUESTION, CONFIRM)
 
 # the headline of a project question, by the field that answers it
 HIGH_RISE_FIELD = "building.high_rise_building"      # the fact the model's figure hints at (high_rise_hint.py)
@@ -165,6 +168,29 @@ BY_HAND_QUESTIONS = {
 JUDGMENT = "The code leaves this to judgment: read the words and decide"
 JUDGMENT_WORDS = "A judgment call: a person decides (this rule is a flag)."   # project_report.report's words
 PERSON_CHECKS = "A person checks this (Gordium doesn't decide it): "            # egress.FLAG_WHY's start
+# A person's check (an egress flag: PERSON_CHECKS) is one of two things. Most are the code's words to check the design
+# against, for what the model doesn't show (a fire door's label, a rating, how something is installed): `confirm`,
+# one card per section of the code (CONFIRM_KEY), a checklist. A few leave the answer to judgment, the architect's or
+# the building official's: their quoted words say so (JUDGMENT_TERMS, the first one found in the rule's quotes); those
+# stay `decide`, one per rule, worded as a decision (DECIDE_TERM). Wording and grouping only: no status or count moves.
+JUDGMENT_TERMS = ("where practical", "practicable", "approved", "acceptable to", "in the opinion of",
+                  "to the satisfaction of", "building official", "code official", "reasonable", "reasonably", "adequate",
+                  "adequately", "sufficient", "sufficiently")
+# The code's stock phrases that hold one of those words but leave nothing to judgment (review round 1), each taken out
+# of the quotes before the terms are looked for:
+NOT_JUDGMENT = (
+    "sufficient to ignite",                    # a fire test's pass line (ASTM E119 / E814)
+    "approved agency",                         # BCNYS 202: an established, recognized testing or inspection agency;
+    "approved testing agency",                 # its label is there or it isn't (716.2.9, 716.3.5, 806.4); also
+    "approved inspection agency",              # said with what it does (716.2.9.2's certificate)
+    "approved automatic sprinkler system",     # a sprinkler system as 903.3.1 lists them, stated on Project Information
+    "to the building official on request",     # a paper to hand over (804.3), not the official's judgment
+    "sufficient for the occupant load",        # a door's capacity, sized by Section 1005's numbers (1010.1.1)
+)
+DECIDE_TERM = "Decide what the code's “{term}” asks here"
+CONFIRM_HEADLINE = "Check the design against the code's words"
+CONFIRM_KEY = "confirm:{document}:{chapter}:{section}"
+CONFIRM_TOPIC = "Chapter {chapter} · {section} {title}"     # the card's name in the checklist
 
 
 def _cap(text: str) -> str:
@@ -474,6 +500,38 @@ def asks_of(item: dict, ctx: dict) -> list[dict] | None:
     return _zoning_asks(item, ctx)
 
 
+def judgment_term(item: dict) -> str | None:
+    """The first of JUDGMENT_TERMS (in their order) that the row's quoted law says as whole words (its detail's
+    quotes, case and line breaks ignored, NOT_JUDGMENT's phrases left out), else None."""
+    quotes = (item.get("detail") or {}).get("quotes") if isinstance(item.get("detail"), dict) else None
+    text = " ".join(" ".join(str(q.get("text") or "") for q in quotes or [] if isinstance(q, dict)).lower().split())
+    # a word split at the end of a printed line ("auto- matic") read whole, so a stock phrase is found as printed
+    text = re.sub(r"(\w)- (\w)", r"\1\2", text)
+    for phrase in NOT_JUDGMENT:
+        text = text.replace(phrase, " ")
+    return next((t for t in JUDGMENT_TERMS if re.search(rf"\b{re.escape(t)}\b", text)), None)
+
+
+def person_check(ask: dict, item: dict, where: dict | None) -> dict:
+    """A person's check (an egress flag's ask: why starts PERSON_CHECKS) as what it is (JUDGMENT_TERMS' note): a
+    decision, worded as one, when the rule's quoted words leave it to judgment; else the code's words to check the
+    design against, `confirm`, keyed by the section the rule is in (`where`: its in_code) so a section's checks are one
+    card, named by `topic`. Any other ask is returned as it is. Only kind, key, headline and topic change."""
+    if ask.get("kind") != DECIDE or not str(ask.get("why") or "").startswith(PERSON_CHECKS):
+        return ask
+    term = judgment_term(item)
+    if term:
+        return {**ask, "headline": DECIDE_TERM.format(term=term)}
+    out = {**ask, "kind": CONFIRM, "headline": CONFIRM_HEADLINE}
+    w = where if isinstance(where, dict) else {}
+    if w.get("chapter") and w.get("section"):
+        out["key"] = CONFIRM_KEY.format(document=w.get("file") or w.get("document") or "", chapter=w["chapter"],
+                                        section=w["section"])
+        out["topic"] = " ".join(CONFIRM_TOPIC.format(chapter=w["chapter"], section=w["section"],
+                                                     title=w.get("section_title") or "").split())
+    return out
+
+
 # ---- the rule's name and its limit ------------------------------------------------------------------------------
 
 def rule_name(item: dict, rule: dict | None) -> str | None:
@@ -546,7 +604,13 @@ def add(view: dict, *, rules_by_id: dict, laws: list[dict], site: dict | None, v
         law = item.get("group") == present.LAW_GROUP
         rule = law_rules.get((item.get("law_key"), item.get("rule"))) if law else rules_by_id.get(item.get("rule"))
         try:
+            where = contents_mod.in_code(item, rule, books)
+        except Exception:
+            where = None
+        try:
             got = asks_of(item, ctx)
+            if got is not None:              # a person's check: a decision, or the code's words by section
+                got = _deduped([person_check(a, item, where) for a in got])
         except Exception:            # never a row in review without its asks: each cause as a person's to decide
             got = [{"kind": DECIDE, "key": str(c.get("key")), "headline": "A person decides this: see why",
                     "why": str(c.get("words") or ""), "elements": list(c.get("elements") or [])}
@@ -575,12 +639,8 @@ def add(view: dict, *, rules_by_id: dict, laws: list[dict], site: dict | None, v
                 item["limit_words"] = words
         except Exception:
             pass
-        try:
-            where = contents_mod.in_code(item, rule, books)
-            if where:
-                item["in_code"] = where
-        except Exception:
-            pass
+        if where:
+            item["in_code"] = where
     by_law = {law["key"]: law.get("rules") or [] for law in laws}
     try:
         view["contents"] = contents_mod.listing(

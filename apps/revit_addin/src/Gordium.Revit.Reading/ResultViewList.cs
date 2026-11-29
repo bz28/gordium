@@ -43,7 +43,7 @@ public static class ResultViewList
 
     /// <summary>The kind of work a group is, as its icon (change 46: scan by kind of work): a form for questions, a pin
     /// for marks, a pencil for the model, a map for a survey, a ruler for a hand measure, scales for a judgment, a
-    /// question for the law; null for what fails, isn't checked or is settled (their status glyph says it). Drawn in the
+    /// question for the law, a page for the code's words to check; null for what fails, isn't checked or is settled (their status glyph says it). Drawn in the
     /// text's colour, never a status colour.</summary>
     public static PaneIcon? IconOf(FixKind kind) => kind switch
     {
@@ -54,6 +54,7 @@ public static class ResultViewList
         FixKind.Measure => PaneIcon.Ruler,
         FixKind.Decide => PaneIcon.Scales,
         FixKind.OpenQuestion => PaneIcon.Question,
+        FixKind.Confirm => PaneIcon.Page,
         _ => null,
     };
 
