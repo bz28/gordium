@@ -31,21 +31,18 @@ labels:
       page: 16
       lines:
       - 46
-      - 55
-      quote: '[NY] 101.2.1 Appendices. Provisions in the following appendices have been adopted and are part of this code:
-        Appendix A Guidelines for the Seismic Retrofit of Existing Buildings Appendix E Temporary Emergency Uses Appendix
-        F Diaper Changing Stations Resource A Guidelines On Fire Ratings of Archaic Materials And Assemblies In addition,
-        the following appendices are included for informational purposes: Supplementary Accessibility Requirements for Existing
-        Build- Appendix B ings and Facilities Appendix C Guidelines for the Wind Retrofit of Existing Buildings'
+      - 46
+      quote: '[NY] 101.2.1 Appendices. Provisions in the following appendices have been adopted and are part of this code:'
     piece_sha256: e537272cc8a955c0f8c7203dcd7c94d62f65dd7114b6e1c3d76d521d5b683e51
     notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   101.2.2:
-    label: reference
+    label: flag
     topic: existing_buildings
-    reason: 'A pointer: work this code regulates that Chapter 11 of the Fire Code of New York State also regulates meets both
-      (not brought in).'
+    reason: 'Work this code regulates that Chapter 11 of the Fire Code of New York State (construction requirements for existing
+      buildings, egress among them) also regulates meets both codes: a requirement whose law isn''t brought in, a person''s
+      check once a check runs this law (part b).'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 17
@@ -470,7 +467,8 @@ labels:
   202:listed:
     label: reference
     topic: definitions
-    reason: 'Defines LISTED, a term the brought-in sections print in italics: a definition, no requirement.'
+    reason: 'Defines LISTED; brought in because 301.3 and HISTORIC BUILDING print the word in roman, in other senses (methods
+      listed in a section, a building listed in a register), so its definition is shown beside them: a definition, no requirement.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 28
@@ -711,10 +709,10 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   301.1.1:
-    label: reference
+    label: flag
     topic: existing_buildings
-    reason: 'A pointer: existing bleachers, folding and telescopic seating and grandstands comply with ICC 300 (not brought
-      in); assembly seating is a later part''s.'
+    reason: 'Existing bleachers, folding and telescopic seating and grandstands comply with ICC 300 (not brought in): a requirement,
+      a person''s check once a check runs this law (part b).'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 30
@@ -747,7 +745,8 @@ labels:
     topic: existing_buildings
     reason: 'The three compliance methods for alterations, additions and changes of occupancy, one of them as the applicant
       selects, never combined, and the exception for work meeting the laws when the building was built (the code official''s
-      approval): which rules apply, no requirement of a design. The method is a stated fact (part b).'
+      approval): which rules apply, no requirement of a design. The method is a stated fact (part b). The exception''s sentence
+      that new structural members meet the Building Code is structural, no part of the means of egress.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 30
@@ -843,10 +842,11 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   '302.2':
-    label: reference
+    label: flag
     topic: existing_buildings
-    reason: 'A pointer: the work also meets the other New York codes'' provisions for it, this code prevailing where they
-      conflict; no requirement of its own (the egress parts the later parts bring in).'
+    reason: 'The work also meets the other New York codes'' provisions for it (the Fire Code and the Property Maintenance
+      Code hold egress requirements for existing buildings), this code prevailing where they conflict: a requirement whose
+      law isn''t brought in, a person''s check once a check runs this law (part b).'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 30
@@ -864,10 +864,10 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   302.2.1:
-    label: reference
+    label: flag
     topic: existing_buildings
-    reason: 'A pointer: work in existing Group I-2 occupancies, ambulatory health care facilities, outpatient clinics and
-      hyperbaric facilities also meets NFPA 99 (not brought in).'
+    reason: 'Work in existing Group I-2 occupancies, ambulatory health care facilities, outpatient clinics and hyperbaric
+      facilities also meets NFPA 99 (not brought in): a requirement, a person''s check once a check runs this law (part b).'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 30

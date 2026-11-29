@@ -702,7 +702,8 @@ pieces:
     flags:
     - '''less than 50 percent'' (<=): ''equal to or less than 50 percent of the building area''; the recorded words
       drop ''equal to or''. ''5 foot'' and ''9 inch'' (<=): ''not over 5 feet 9 inches'' in the exception; numbers.py
-      has no ''not over''. The second reading is right. A classification, used by no rule yet.'
+      has no ''not over''. The second reading is right. ''1753 mm'', the same height in brackets, is a conversion
+      and sets no limit (none in both), as conversions are throughout. A classification, used by no rule yet.'
   '603.2':
     piece_sha256: b7a57945d444330581f321ee7eaa4816a052bde8d0147d5f3dc7f55cc0804e3f
     numbers:
