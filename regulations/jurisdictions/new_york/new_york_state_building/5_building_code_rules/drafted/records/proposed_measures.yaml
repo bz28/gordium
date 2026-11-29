@@ -68,6 +68,7 @@ sprinklered_903_3_1_1:
   - general.bc_903_2_7_group_m_sprinklers
   - general.bc_903_2_8_group_r_sprinklers
   - general.bc_903_2_9_group_s1_sprinklers
+  - general.bc_905_3_1_class_iii_by_height
   - general.bc_table_1006_2_1_a_e_m
   - general.bc_table_1006_2_1_b
   - general.bc_table_1006_2_1_f
@@ -101,6 +102,32 @@ sprinklered_903_3_1_1:
   - general.bc_table_1020_2_i2
   - general.bc_table_1020_2_i4
   - general.bc_table_1020_2_r
+  - general.bc_table_803_13__a1_a2_nonsprinklered
+  - general.bc_table_803_13__a1_a2_sprinklered
+  - general.bc_table_803_13__a3_a4_a5_nonsprinklered
+  - general.bc_table_803_13__a3_a4_a5_sprinklered
+  - general.bc_table_803_13__b_e_m_r1_nonsprinklered
+  - general.bc_table_803_13__b_e_m_r1_sprinklered
+  - general.bc_table_803_13__f_nonsprinklered
+  - general.bc_table_803_13__f_sprinklered
+  - general.bc_table_803_13__h_nonsprinklered
+  - general.bc_table_803_13__h_sprinklered
+  - general.bc_table_803_13__i1_nonsprinklered
+  - general.bc_table_803_13__i1_sprinklered
+  - general.bc_table_803_13__i2_nonsprinklered
+  - general.bc_table_803_13__i2_sprinklered
+  - general.bc_table_803_13__i3_nonsprinklered
+  - general.bc_table_803_13__i3_sprinklered
+  - general.bc_table_803_13__i4_nonsprinklered
+  - general.bc_table_803_13__i4_sprinklered
+  - general.bc_table_803_13__r2_nonsprinklered
+  - general.bc_table_803_13__r2_sprinklered
+  - general.bc_table_803_13__r3_nonsprinklered
+  - general.bc_table_803_13__r3_sprinklered
+  - general.bc_table_803_13__r4_nonsprinklered
+  - general.bc_table_803_13__r4_sprinklered
+  - general.bc_table_803_13__s_nonsprinklered
+  - general.bc_table_803_13__s_sprinklered
 sprinklered_903_3_1_2:
   meaning: 'The building is equipped throughout with an automatic sprinkler system in accordance with 2025 BCNYS Section 903.3.1.2
     (NFPA 13R): yes only where the architect states an NFPA 13R system and every one of 903.3.1.2''s limits is known to
@@ -138,6 +165,7 @@ sprinklered_903_3_1_2:
   - general.bc_705_9_5_vertical_separation
   - general.bc_716_2_2_3_exit_enclosure_door_temperature_rise
   - general.bc_903_2_8_group_r_sprinklers
+  - general.bc_905_3_1_class_iii_by_height
   - general.bc_table_1006_2_1_a_e_m
   - general.bc_table_1006_2_1_b
   - general.bc_table_1006_2_1_f
@@ -159,6 +187,32 @@ sprinklered_903_3_1_2:
   - general.bc_table_1020_2_i2
   - general.bc_table_1020_2_i4
   - general.bc_table_1020_2_r
+  - general.bc_table_803_13__a1_a2_nonsprinklered
+  - general.bc_table_803_13__a1_a2_sprinklered
+  - general.bc_table_803_13__a3_a4_a5_nonsprinklered
+  - general.bc_table_803_13__a3_a4_a5_sprinklered
+  - general.bc_table_803_13__b_e_m_r1_nonsprinklered
+  - general.bc_table_803_13__b_e_m_r1_sprinklered
+  - general.bc_table_803_13__f_nonsprinklered
+  - general.bc_table_803_13__f_sprinklered
+  - general.bc_table_803_13__h_nonsprinklered
+  - general.bc_table_803_13__h_sprinklered
+  - general.bc_table_803_13__i1_nonsprinklered
+  - general.bc_table_803_13__i1_sprinklered
+  - general.bc_table_803_13__i2_nonsprinklered
+  - general.bc_table_803_13__i2_sprinklered
+  - general.bc_table_803_13__i3_nonsprinklered
+  - general.bc_table_803_13__i3_sprinklered
+  - general.bc_table_803_13__i4_nonsprinklered
+  - general.bc_table_803_13__i4_sprinklered
+  - general.bc_table_803_13__r2_nonsprinklered
+  - general.bc_table_803_13__r2_sprinklered
+  - general.bc_table_803_13__r3_nonsprinklered
+  - general.bc_table_803_13__r3_sprinklered
+  - general.bc_table_803_13__r4_nonsprinklered
+  - general.bc_table_803_13__r4_sprinklered
+  - general.bc_table_803_13__s_nonsprinklered
+  - general.bc_table_803_13__s_sprinklered
 sprinklered_903_3_1_3:
   meaning: 'The building is equipped throughout with an automatic sprinkler system in accordance with 2025 BCNYS Section 903.3.1.3
     (NFPA 13D, permitted in some Group R-3 and R-4 occupancies by 903.2.8), as the architect states it: Table 1017.2 note
@@ -445,6 +499,9 @@ occupancy_group:
   - general.bc_709_5_1_i2_smoke_barrier_doors
   - general.bc_710_5_3_i2_pass_through_openings
   - general.bc_716_2_2_3_exit_enclosure_door_temperature_rise
+  - general.bc_804_4_2_class_i_floors
+  - general.bc_804_4_2_class_ii_floors
+  - general.bc_806_5_pyroxylin_plastic
   - general.bc_903_2_10_parking_garages
   - general.bc_903_2_11_1_1_opening_dimensions
   - general.bc_903_2_11_1_2_openings_on_one_side
@@ -577,6 +634,33 @@ occupancy_group:
   - general.bc_table_1020_3_other_occupancies
   - general.bc_table_1030_13_2_1_smoke_protected_row_lengths
   - general.bc_table_1030_6_2_smoke_protected_aisle_factors
+  - general.bc_table_803_13__a1_a2_nonsprinklered
+  - general.bc_table_803_13__a1_a2_sprinklered
+  - general.bc_table_803_13__a3_a4_a5_nonsprinklered
+  - general.bc_table_803_13__a3_a4_a5_sprinklered
+  - general.bc_table_803_13__b_e_m_r1_nonsprinklered
+  - general.bc_table_803_13__b_e_m_r1_sprinklered
+  - general.bc_table_803_13__f_nonsprinklered
+  - general.bc_table_803_13__f_sprinklered
+  - general.bc_table_803_13__h_nonsprinklered
+  - general.bc_table_803_13__h_sprinklered
+  - general.bc_table_803_13__i1_nonsprinklered
+  - general.bc_table_803_13__i1_sprinklered
+  - general.bc_table_803_13__i2_nonsprinklered
+  - general.bc_table_803_13__i2_sprinklered
+  - general.bc_table_803_13__i3_nonsprinklered
+  - general.bc_table_803_13__i3_sprinklered
+  - general.bc_table_803_13__i4_nonsprinklered
+  - general.bc_table_803_13__i4_sprinklered
+  - general.bc_table_803_13__r2_nonsprinklered
+  - general.bc_table_803_13__r2_sprinklered
+  - general.bc_table_803_13__r3_nonsprinklered
+  - general.bc_table_803_13__r3_sprinklered
+  - general.bc_table_803_13__r4_nonsprinklered
+  - general.bc_table_803_13__r4_sprinklered
+  - general.bc_table_803_13__s_nonsprinklered
+  - general.bc_table_803_13__s_sprinklered
+  - general.bc_table_803_13__u_no_restrictions
 assembly_fixed_seating:
   meaning: The building has rooms or spaces used for assembly purposes with fixed seating (2025 BCNYS Table 1006.2.1 note
     c, 1030.8; Table 1017.2 note a, 1030.7), as the architect states it, and true whatever is stated where a room states
@@ -903,12 +987,53 @@ emergency_voice_alarm_system:
   - general.bc_907_5_2_2_4_voice_alarm_captions
   - general.bc_907_5_2_2_5_voice_alarm_standby_power
   - general.bc_907_5_2_2_voice_alarm_design
+manual_fire_alarm_system:
+  meaning: 'The building is equipped throughout with a manual fire alarm system that activates the occupant notification
+    system in accordance with 2025 BCNYS Section 907.5, as the architect states it (907.2.1, 907.2.2, 907.2.4,
+    907.2.7.1, 907.2.8.1, 907.2.9.1 and 907.2.10.1''s flags are set aside where it is stated)'
+  unit: yes_no
+  needed_by:
+  - general.bc_907_2_10_1_storage_fire_alarm
+  - general.bc_907_2_1_group_a_fire_alarm
+  - general.bc_907_2_2_group_b_fire_alarm
+  - general.bc_907_2_4_group_f_fire_alarm
+  - general.bc_907_2_7_1_group_m_fire_alarm
+  - general.bc_907_2_8_1_group_r1_fire_alarm
+  - general.bc_907_2_9_1_group_r2_fire_alarm
+standpipe_any_class:
+  meaning: 'The building has a standpipe system of any class somewhere in it (2025 BCNYS 905), as the architect states
+    it (Revit''s Gordium: Standpipe system: anything but None, which states no standpipe anywhere)'
+  unit: yes_no
+  needed_by:
+  - general.bc_905_3_7_roof_garden_standpipes
+  - general.bc_905_4_2_standpipe_interconnection
+standpipe_class_i_connections:
+  meaning: 'The building''s standpipe system has Class I hose connections: a Class I or Class III system (NFPA 14), as
+    the architect states it'
+  unit: yes_no
+  needed_by:
+  - general.bc_905_3_1_class_iii_by_height
+  - general.bc_905_4_1_standpipe_protection
+  - general.bc_905_4_class_i_hose_connections
+standpipe_class_iii:
+  meaning: 'The building is equipped throughout with a Class III standpipe system (2025 BCNYS 905.3.1, NFPA 14), as the
+    architect states it'
+  unit: yes_no
+  needed_by:
+  - general.bc_905_3_1_class_iii_by_height
+standpipe_class_i:
+  meaning: 'The building''s standpipe system is Class I (2025 BCNYS 905.3.1''s exceptions, NFPA 14), as the architect
+    states it'
+  unit: yes_no
+  needed_by:
+  - general.bc_905_3_1_class_iii_by_height
 group_r_present:
   meaning: 'The building has a Group R occupancy (R-1 to R-4) among the groups the architect states, alone or with others
     (2025 BCNYS 903.2.8: a sprinkler system "throughout all buildings with a Group R fire area")'
   unit: yes_no
   needed_by:
   - general.bc_903_2_8_group_r_sprinklers
+  - general.bc_905_3_1_class_iii_by_height
 group_h_present:
   meaning: 'The building has a Group H occupancy (H-1 to H-5) among the groups the architect states, alone or with others
     (2025 BCNYS 903.2.5.1: "An automatic sprinkler system shall be installed in Group H occupancies")'
@@ -927,7 +1052,8 @@ stories_above_grade_plane:
   meaning: 'The building''s stories above grade plane (2025 BCNYS 202 STORY ABOVE GRADE PLANE), as the architect counts
     them: 903.3.1.2 permits an NFPA 13R system only in a Group R occupancy of four stories or fewer above grade plane'
   unit: count
-  needed_by: []
+  needed_by:
+  - general.bc_905_3_1_class_iii_by_height
 townhouse_units:
   meaning: 'Every dwelling unit of the building is a townhouse unit (2025 BCNYS 202 TOWNHOUSE UNIT: a single-family dwelling
     unit in a townhouse that extends from the foundation to the roof, that has a yard or public way on not fewer than two sides and a separate means of egress),

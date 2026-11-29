@@ -1662,6 +1662,239 @@ pieces:
     heading: Fire protective curtain assembly › Installation
     rules:
     - general.bc_716_4_3_curtain_installation
+  '802.7':
+    label: flag
+    heading: Foam plastics
+    rules:
+    - general.bc_802_7_foam_plastics
+  '803.1':
+    label: flag
+    heading: Wall and ceiling finishes › General
+    rules:
+    - general.bc_803_1_finish_classification
+  803.1.1:
+    label: flag
+    heading: General › Interior wall and ceiling finish materials tested in accordance with NFPA 286
+    rules:
+    - general.bc_803_1_1_nfpa_286
+  803.1.1.1:
+    label: flag
+    heading: Interior wall and ceiling finish materials tested in accordance with NFPA 286 › Acceptance criteria for NFPA
+      286
+    rules:
+    - general.bc_803_1_1_1_nfpa_286_criteria
+  803.1.2:
+    label: flag
+    heading: General › Interior wall and ceiling finish materials tested in accordance with ASTM E84 or UL 723
+    rules:
+    - general.bc_803_1_2_astm_e84_classes
+  '803.3':
+    label: flag
+    heading: Wall and ceiling finishes › Heavy timber exemption
+    rules:
+    - general.bc_803_3_heavy_timber_in_exits
+  '803.4':
+    label: flag
+    heading: Wall and ceiling finishes › Foam plastics
+    rules:
+    - general.bc_803_4_foam_plastic_finish
+  '803.5':
+    label: flag
+    heading: Wall and ceiling finishes › Textile wall coverings
+    rules:
+    - general.bc_803_5_textile_wall_coverings
+  803.5.1:
+    label: flag
+    heading: Textile wall coverings › Room corner test for textile wall coverings and expanded vinyl wall coverings
+    rules:
+    - general.bc_803_5_1_room_corner_test
+  803.5.1.1:
+    label: flag
+    heading: Room corner test for textile wall coverings and expanded vinyl wall coverings › Acceptance criteria for NFPA
+      265
+    rules:
+    - general.bc_803_5_1_1_nfpa_265_criteria
+  803.5.2:
+    label: flag
+    heading: Textile wall coverings › Acceptance criteria for textile and expanded vinyl wall or ceiling coverings tested
+      to ASTM E84 or UL 723
+    rules:
+    - general.bc_803_5_2_textile_class_a_sprinklered
+  '803.6':
+    label: flag
+    heading: Wall and ceiling finishes › Textile ceiling coverings
+    rules:
+    - general.bc_803_6_textile_ceiling_coverings
+  '803.7':
+    label: flag
+    heading: Wall and ceiling finishes › Expanded vinyl wall coverings
+    rules:
+    - general.bc_803_7_expanded_vinyl_wall_coverings
+  '803.8':
+    label: flag
+    heading: Wall and ceiling finishes › Expanded vinyl ceiling coverings
+    rules:
+    - general.bc_803_8_expanded_vinyl_ceiling_coverings
+  '803.9':
+    label: flag
+    heading: Wall and ceiling finishes › High-density polyethylene (HDPE) and polypropylene (PP)
+    rules:
+    - general.bc_803_9_hdpe_and_polypropylene
+  '803.10':
+    label: flag
+    heading: Wall and ceiling finishes › Site-fabricated stretch systems
+    rules:
+    - general.bc_803_10_site_fabricated_stretch_systems
+  '803.11':
+    label: flag
+    heading: Wall and ceiling finishes › Laminated products factory produced with a wood substrate
+    rules:
+    - general.bc_803_11_laminated_products
+  '803.12':
+    label: flag
+    heading: Wall and ceiling finishes › Facings or wood veneers intended to be applied on site over a wood substrate
+    rules:
+    - general.bc_803_12_site_applied_facings_and_veneers
+  '803.13':
+    label: flag
+    heading: Wall and ceiling finishes › Interior finish requirements based on occupancy
+    rules:
+    - general.bc_803_13_finish_by_occupancy
+  Table 803.13:
+    label: flag
+    heading: Interior wall and ceiling finish requirements by occupancy
+    rules:
+    - general.bc_table_803_13__a1_a2_sprinklered
+    - general.bc_table_803_13__a1_a2_nonsprinklered
+    - general.bc_table_803_13__a3_a4_a5_sprinklered
+    - general.bc_table_803_13__a3_a4_a5_nonsprinklered
+    - general.bc_table_803_13__b_e_m_r1_sprinklered
+    - general.bc_table_803_13__b_e_m_r1_nonsprinklered
+    - general.bc_table_803_13__r4_sprinklered
+    - general.bc_table_803_13__r4_nonsprinklered
+    - general.bc_table_803_13__f_sprinklered
+    - general.bc_table_803_13__f_nonsprinklered
+    - general.bc_table_803_13__h_sprinklered
+    - general.bc_table_803_13__h_nonsprinklered
+    - general.bc_table_803_13__i1_sprinklered
+    - general.bc_table_803_13__i1_nonsprinklered
+    - general.bc_table_803_13__i2_sprinklered
+    - general.bc_table_803_13__i2_nonsprinklered
+    - general.bc_table_803_13__i3_sprinklered
+    - general.bc_table_803_13__i3_nonsprinklered
+    - general.bc_table_803_13__i4_sprinklered
+    - general.bc_table_803_13__i4_nonsprinklered
+    - general.bc_table_803_13__r2_sprinklered
+    - general.bc_table_803_13__r2_nonsprinklered
+    - general.bc_table_803_13__r3_sprinklered
+    - general.bc_table_803_13__r3_nonsprinklered
+    - general.bc_table_803_13__s_sprinklered
+    - general.bc_table_803_13__s_nonsprinklered
+    - general.bc_table_803_13__u_no_restrictions
+  '803.14':
+    label: flag
+    heading: Wall and ceiling finishes › Stability
+    rules:
+    - general.bc_803_14_stability
+  803.15.1:
+    label: flag
+    heading: Application of interior finish materials to fire-resistance-rated or noncombustible building elements › Direct
+      attachment and furred construction
+    rules:
+    - general.bc_803_15_1_direct_attachment
+  803.15.1.1:
+    label: flag
+    heading: Direct attachment and furred construction › Furred construction
+    rules:
+    - general.bc_803_15_1_1_furred_construction
+  803.15.2:
+    label: flag
+    heading: Application of interior finish materials to fire-resistance-rated or noncombustible building elements › Set-out
+      construction
+    rules:
+    - general.bc_803_15_2_set_out_construction
+  803.15.2.1:
+    label: flag
+    heading: Set-out construction › Hangers and assembly members
+    rules:
+    - general.bc_803_15_2_1_hangers_and_assembly_members
+  803.15.3:
+    label: flag
+    heading: Application of interior finish materials to fire-resistance-rated or noncombustible building elements › Heavy
+      timber construction
+    rules:
+    - general.bc_803_15_3_heavy_timber_fireblocking
+  803.15.4:
+    label: flag
+    heading: Application of interior finish materials to fire-resistance-rated or noncombustible building elements › Materials
+    rules:
+    - general.bc_803_15_4_thin_finish_materials
+  '804.2':
+    label: flag
+    heading: Interior floor finish › Classification
+    rules:
+    - general.bc_804_2_floor_classification
+  '804.3':
+    label: flag
+    heading: Interior floor finish › Testing and identification
+    rules:
+    - general.bc_804_3_floor_testing_and_identification
+  804.4.1:
+    label: flag
+    heading: Interior floor finish requirements › Test requirement
+    rules:
+    - general.bc_804_4_1_pill_test
+  804.4.2:
+    label: flag
+    heading: Interior floor finish requirements › Minimum critical radiant flux
+    rules:
+    - general.bc_804_4_2_class_i_floors
+    - general.bc_804_4_2_class_ii_floors
+  '806.1':
+    label: flag
+    heading: Decorative materials and trim › General
+    rules:
+    - general.bc_806_1_furnishings_and_decorations
+  '806.2':
+    label: flag
+    heading: Decorative materials and trim › Combustible decorative materials
+    rules:
+    - general.bc_806_2_combustible_decorative_materials
+  '806.3':
+    label: flag
+    heading: Decorative materials and trim › Occupancy-based requirements
+    rules:
+    - general.bc_806_3_occupancy_based_decorative_limits
+  '806.4':
+    label: flag
+    heading: Decorative materials and trim › Acceptance criteria and reports
+    rules:
+    - general.bc_806_4_decorative_material_tests
+  '806.5':
+    label: flag
+    heading: Decorative materials and trim › Pyroxylin plastic
+    rules:
+    - general.bc_806_5_pyroxylin_plastic
+  '806.6':
+    label: flag
+    heading: Decorative materials and trim › Interior trim
+    rules:
+    - general.bc_806_6_interior_trim
+  806.6.1:
+    label: flag
+    heading: Interior trim › Foam plastic
+    rules:
+    - general.bc_806_6_1_foam_plastic_trim
+  '806.7':
+    label: flag
+    heading: Decorative materials and trim › Interior floor-wall base
+    rules:
+    - general.bc_806_7_floor_wall_base
+  '806.8':
+    label: flag
+    heading: Decorative materials and trim › Combustible lockers
+    rules:
+    - general.bc_806_8_combustible_lockers
   903.1.1:
     label: flag
     heading: General › Alternative protection
@@ -1903,7 +2136,7 @@ pieces:
     rules:
     - general.bc_905_3_standpipes_required
   905.3.1:
-    label: flag
+    label: rule
     heading: Required installations › Height
     rules:
     - general.bc_905_3_1_class_iii_by_height
