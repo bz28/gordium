@@ -51,6 +51,36 @@ public sealed class FireRatingTests
     }
 
     [Fact]
+    public void A_room_taller_than_its_story_or_of_no_height_sends_no_ratings()
+    {
+        // review round 1 of PR D: a stair drawn as one room up the building has its walls read on its own level only
+        var floor = new FakeFloor { WallRatings = Rated() };
+        floor.Levels!.Add(new LevelRecord("level-2", "Level 2", floor.Levels[0].Elevation + 10));
+        var i = floor.RoomIndex("S");
+        floor.Rooms[i] = floor.Rooms[i] with { UnboundedHeight = 20 };
+        var read = InteriorReader.Read(floor.Model());
+        Assert.Null(Room(read, "S")["boundary_ratings"]);
+        Assert.Contains(read.RouteNotes, n => n.Field == "boundary_ratings" && n.Part == FakeFloor.Uid("S"));
+        floor.Rooms[i] = floor.Rooms[i] with { UnboundedHeight = null };
+        Assert.Null(Room(InteriorReader.Read(floor.Model()), "S")["boundary_ratings"]);
+        floor.Rooms[i] = floor.Rooms[i] with { UnboundedHeight = 9 };
+        Assert.NotNull(Room(InteriorReader.Read(floor.Model()), "S")["boundary_ratings"]);
+    }
+
+    [Fact]
+    public void A_doors_wall_rating_is_its_host_walls_never_a_curtain_walls()
+    {
+        var floor = new FakeFloor { WallRatings = Rated() };
+        var i = floor.OpeningIndex("dS");
+        floor.Openings[i] = floor.Openings[i] with { Host = "wall-c2" };
+        Assert.Equal("2 HR", Door(InteriorReader.Read(floor.Model()), "dS")["wall_fire_rating"]!.GetValue<string>());
+        floor.WallRatings!["wall-c2"] = new("2 HR", true);
+        Assert.Null(Door(InteriorReader.Read(floor.Model()), "dS")["wall_fire_rating"]);
+        floor.Openings[i] = floor.Openings[i] with { Host = "a-wall-not-listed" };
+        Assert.Null(Door(InteriorReader.Read(floor.Model()), "dS")["wall_fire_rating"]);
+    }
+
+    [Fact]
     public void Walls_not_read_send_no_ratings_and_say_so()
     {
         var read = InteriorReader.Read(new FakeFloor().Model());        // WallRatings null

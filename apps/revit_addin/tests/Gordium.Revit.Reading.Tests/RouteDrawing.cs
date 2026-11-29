@@ -156,7 +156,7 @@ internal sealed class FakeFloor
         var slab = new NearbyElement("slab", "OST_Floors", "Floor", Faces: Prism([(-1, -1), (41, -1), (41, 27), (-1, 27)], -1, 0));
         Rooms.Add(new RoomRecord
         {
-            UniqueId = uid, Level = "Level 1", LevelId = Level, LevelElevation = Fake.Place(0, 0, 0).Z, BaseOffset = 0,
+            UniqueId = uid, Level = "Level 1", LevelId = Level, LevelElevation = Fake.Place(0, 0, 0).Z, BaseOffset = 0, UnboundedHeight = 9,
             Boundary = hole is null ? [loop] : [loop, hole], Inside = [], Under = [slab],
             Over = [Band(ceiling), Band(new NearbyElement("wall-c1", "OST_Walls", "Wall", Faces: Prism([(0, 9.5), (40, 9.5), (40, 10), (0, 10)], 0, 10)))],
         });
