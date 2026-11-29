@@ -64,7 +64,9 @@ def _walls_law(least, most, groups, atrium):
     if least is None:
         return {"needs_review"}
     if least >= 2:
-        return {"pass"}                       # no enclosure asks more (need not exceed 2 hours)
+        # no enclosure asks more (need not exceed 2 hours), but whether the walls read are every wall isn't proved:
+        # never a pass yet (the coordinator's redesign of PR D)
+        return {"needs_review"}
     if most >= 1:
         return {"needs_review"}               # 2 hours at four stories or more, the floor's rating, an exterior wall
     return {"needs_review"} if _exception_may_apply(groups, atrium) else {"fail"}
@@ -74,7 +76,9 @@ def _enclosure_door_law(rating, groups, atrium):
     if rating is None:
         return {"needs_review"}
     if rating >= 1.5:
-        return {"pass", "needs_review"}       # meets either row; a rule may pass only from 2 hours (its numbers)
+        # meets either enclosure row, but the wall may also be a fire wall's or a 3- or 4-hour fire barrier's (3
+        # hours), and which wall the door is in is the model's rooms' say: never a pass yet
+        return {"needs_review"}
     if rating >= 1:
         return {"needs_review"}               # a 2-hour barrier asks 1 1/2: the required rating isn't read
     return {"needs_review"} if _exception_may_apply(groups, atrium) else {"fail"}
@@ -85,12 +89,10 @@ def _corridor_door_law(minutes, groups, corridor, wall):
     own wall rated over 1 hour or not read (a fire barrier's or a shaft's doors are rated 1 hour or more, Table
     716.1(2)): a person checks; Group I-2's corridor doors (407.3.1) and a Group A-1 multitheater's unprotected
     openings (716.2.2.1 exception 3)."""
-    if minutes is None or corridor > 1 or wall is None or wall > 0.5:
-        # a 1-hour wall may be a shaft's (its doors 1 hour, 1 1/2 in a 2-hour shaft) or a fire barrier's (3/4 hour,
-        # 509.4; a horizontal exit's 1 1/2) too (the skeptics' check of PR D)
+    if minutes is None:
         return {"needs_review"}
     if minutes >= 20:
-        return {"pass"}
+        return {"needs_review"}               # the wall may ask more (a shaft's, a fire barrier's): never a pass yet
     may = groups is None or len(groups) > 1 or groups[0] in ("I-2", "A-1")
     return {"needs_review"} if may else {"fail"}
 
@@ -154,6 +156,30 @@ def test_the_corridor_door_rule_gives_the_laws_answer(book, ctx):
             assert _row(rule, "means_of_egress_door", dict(m, **aside), _building(groups, None), allowed) == \
                 "not_applicable", aside
     assert not wrong, wrong[:5]
+
+
+def test_no_rule_passes_on_the_model_alone(book, ctx):
+    """The coordinator's redesign of PR D: which room is an exit enclosure, a corridor or a shaft, and whether a wall
+    list is complete, are read from the model's geometry, and every round found a false pass resting on them. So no
+    rule passes on what is measured today: each pass waits on a measure never measured yet."""
+    allowed = ctx.allowed()
+    walls = book["general.bc_1023_2_exit_enclosure_walls_rating"]
+    m = {"space_is_exit": True, "space_enclosure_rating_hours": 4, "space_enclosure_rating_most_hours": 4}
+    assert _row(walls, "space", m, _building(["B"], False), allowed) == "needs_review"
+    door = {"moe_door_in_exit_enclosure": True, "moe_door_exterior": False, "moe_door_fire_rating_hours": 4,
+            "moe_door_to_corridor": True, "moe_door_corridor_rating_hours": 0.5, "moe_door_fire_rating_minutes": 240,
+            "moe_door_wall_rating_hours": 0.5}
+    assert _row(book["general.bc_table_716_1_2__exit_enclosure_doors_rating"], "means_of_egress_door", door,
+                _building(["B"], False), allowed) == "needs_review"
+    door = dict(door, moe_door_in_exit_enclosure=False)
+    assert _row(book["general.bc_table_716_1_2__corridor_doors_rating"], "means_of_egress_door", door,
+                _building(["R-2"], False), allowed) == "needs_review"
+    from model_measurement.routes import measure                   # nothing measures the two measures a pass needs
+    import inspect
+    import model_measurement.routes as routes, model_measurement.routes.doors as doors
+    for name in ("space_enclosure_walls_complete", "moe_door_required_rating_hours"):
+        for mod in (routes, doors):
+            assert f'["measures"]["{name}"]' not in inspect.getsource(mod) and f'm["{name}"]' not in                 inspect.getsource(mod), name
 
 
 def test_the_oracles_catch_a_rule_loosened(book, ctx):

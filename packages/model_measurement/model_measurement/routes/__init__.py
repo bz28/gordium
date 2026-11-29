@@ -1179,6 +1179,10 @@ def _enclosure_rating(p: dict, item: dict) -> None:
     line, a curtain wall, a wall in a linked model, a blank or unreadable rating leaves it not measured, never the
     least of the walls that could be read (review round 4 of PR A, on the plan). A space that isn't an exit: not asked."""
     name = p["name"]
+    # whether the walls given are every wall around the enclosure, on every story, isn't proved yet: never measured,
+    # so the walls rule never passes on them (a later step, checked in Revit on real models; the coordinator's
+    # redesign of PR D)
+    p["not_measured"]["space_enclosure_walls_complete"] = Stop("enclosure_walls_unchecked", name=name).reason
     if p["measures"].get("space_is_exit") is not True:
         if "space_is_exit" in p["measures"]:
             p["not_measured"]["space_enclosure_rating_hours"] = Stop("enclosure_not_an_exit", name=name).reason

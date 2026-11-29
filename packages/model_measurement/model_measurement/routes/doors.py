@@ -153,6 +153,9 @@ def enclosure_sides(doors: list, spaces: list, corridors: list, exit_rooms=froze
     for part in doors or []:
         sides = (part.get("more") or {}).get("sides")
         m, why, name = part["measures"], part["not_measured"], part["name"]
+        # the rating Table 716.1(2) asks of this door: never measured yet (which wall the door is in, and what that
+        # wall is, are read from the model's rooms, which no pass rests on; the coordinator's redesign of PR D)
+        why["moe_door_required_rating_hours"] = Stop("door_required_rating_unread", name=name).reason
         if not sides:
             reason = Stop("door_sides_not_read", name=name).reason
             for k in ("moe_door_in_exit_enclosure", "moe_door_corridor_rating_hours"):

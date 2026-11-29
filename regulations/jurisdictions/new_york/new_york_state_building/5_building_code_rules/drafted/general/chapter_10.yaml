@@ -26397,7 +26397,7 @@ rules:
   topic: means_of_egress
   title: An exit enclosure's walls rated (BCNYS 1023.2, 1024.3)
   applies_when: space_is_exit or space_holds_stairs
-  check: space_enclosure_rating_hours >= 2
+  check: space_enclosure_rating_hours >= 2 and space_enclosure_walls_complete
   review_when:
   - when: space_enclosure_rating_hours < 2 and not space_enclosure_rating_most_hours < 1
     reason: 'A wall rated under 2 hours by the walls'' Fire Ratings as typed in Revit, not every wall under 1: an
@@ -26454,11 +26454,29 @@ rules:
         measures:
           space_is_exit: true
           space_enclosure_rating_hours: 2
+          space_enclosure_walls_complete: true
     rows:
     - part: p1
       outcome: pass
     expect: pass
-    note: 'Walls rated 2 hours: no enclosure asks more.'
+    note: 'Walls rated 2 hours, every wall around it read: no enclosure asks more (a later step: whether the walls read
+      are every wall isn''t checked yet, so no model passes today).'
+  - given:
+      occupancy_group: B
+      building_has_atrium: false
+    parts:
+      space:
+      - id: p1
+        name: Stair 1
+        measures:
+          space_is_exit: true
+          space_enclosure_rating_hours: 2
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Walls rated 2 hours, but whether they are every wall around it, on every story, isn''t checked yet: a person
+      checks.'
   - given:
       occupancy_group: B
       building_has_atrium: false
@@ -26609,10 +26627,12 @@ rules:
     note: 'No space in the model: no exit enclosure to read (the flag beside it still shows).'
   notes: '1023.2 and 1024.3 read on each exit space (an interior exit stairway''s or ramp''s enclosure, an exit
     passageway) from the Fire Ratings of the walls bounding it, as typed on their wall types in Revit (the least, only
-    where every piece of the boundary reads). The horizontal assemblies, the construction (707, 711) and the stories
-    connected stay a person''s check on the two sections'' own flags. 510.2''s exception (BCNYS p.151) never allows
-    under 1 hour: 2 hours through the horizontal assembly, 1 hour above it with 1-hour opening protectives. Hand-drafted
-    in a Claude Code session (2026-11-29, the building facts'' marks, PR D).'
+    where every piece of the boundary reads). It never passes yet: whether the walls Revit gives are every wall around
+    the enclosure, on every story, isn''t proved (whether the wall list is complete is never measured yet; a later step,
+    checked in Revit on real models), so it fails or needs review only. The horizontal assemblies, the construction
+    (707, 711) and the stories connected stay a person''s check on the two sections'' own flags. 510.2''s exception
+    (BCNYS p.151) never allows under 1 hour: 2 hours through the horizontal assembly, 1 hour above it with 1-hour
+    opening protectives. Hand-drafted in a Claude Code session (2026-11-29, the building facts'' marks, PR D).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1023_3_termination
