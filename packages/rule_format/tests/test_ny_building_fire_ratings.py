@@ -64,8 +64,8 @@ def _walls_law(least, most, groups, atrium, complete=None):
     if least is None:
         return {"needs_review"}
     if least >= 2:
-        # no enclosure asks more (need not exceed 2 hours): met where the walls read are shown to be every wall round
-        # it (PR E), a person's check where they may not be (the coordinator's redesign of PR D)
+        # no enclosure asks more (need not exceed 2 hours): met where the walls read are every wall round it, which the
+        # rule passes on only with the walls measured complete (never measured yet: PR E converted)
         return {"pass"} if complete is True else {"needs_review"}
     if most >= 1:
         return {"needs_review"}               # 2 hours at four stories or more, the floor's rating, an exterior wall
@@ -162,8 +162,8 @@ def test_the_corridor_door_rule_gives_the_laws_answer(book, ctx):
 def test_no_rule_passes_on_the_model_alone(book, ctx):
     """The coordinator's redesign of PR D: which room is an exit enclosure, a corridor or a shaft, and whether a wall
     list is complete, are read from the model's geometry, and every round found a false pass resting on them. So no
-    rule passes on what is measured but a proof: the walls rule only on the walls shown complete (PR E), the door
-    rules on a measure never measured yet."""
+    rule passes on what is measured today: each pass waits on a measure never measured yet (PR E's proof of the walls
+    is the add-in's evidence only, after five rounds of review each found shapes it missed)."""
     allowed = ctx.allowed()
     walls = book["general.bc_1023_2_exit_enclosure_walls_rating"]
     m = {"space_is_exit": True, "space_enclosure_rating_hours": 4, "space_enclosure_rating_most_hours": 4}
@@ -180,7 +180,7 @@ def test_no_rule_passes_on_the_model_alone(book, ctx):
     # nothing measures, bounds or reads the two measures a pass needs: every line of code naming one only says why it
     # isn't measured (the final skeptics' check: parts.py decides a measure from `bounds` or `readings` without
     # looking at `not_measured`, so either one given would let a pass through)
-    for name, allowed_lines in (("space_enclosure_walls_complete", 1), ("moe_door_required_rating_hours", 0)):
+    for name, allowed_lines in (("space_enclosure_walls_complete", 0), ("moe_door_required_rating_hours", 0)):
         hits = []
         for path in list((REPO / "packages").rglob("*.py")) + list((REPO / "apps").rglob("*.cs")):
             if "tests" in path.parts or "bin" in path.parts or "obj" in path.parts:
@@ -188,8 +188,7 @@ def test_no_rule_passes_on_the_model_alone(book, ctx):
             for n, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
                 if name in line and '["not_measured"]' not in line:
                     hits.append((f"{path.relative_to(REPO)}:{n}", line.strip()))
-        # the one line measuring the walls complete (PR E) is the host's proof, taken as true only, never read from
-        # bounds or readings
+        # nothing measures either (PR E converted: the walls' proof is the add-in's evidence only)
         assert len(hits) == allowed_lines, (name, hits)
         for _, line in hits:
             assert line == 'p["measures"]["space_enclosure_walls_complete"] = True', line

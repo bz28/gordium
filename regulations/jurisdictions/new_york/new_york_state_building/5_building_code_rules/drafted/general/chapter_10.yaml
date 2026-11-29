@@ -26459,8 +26459,8 @@ rules:
     - part: p1
       outcome: pass
     expect: pass
-    note: 'Walls rated 2 hours, every wall round it on its story shown in the model (each piece of the room''s boundary
-      a wall from its floor to the floor above, none cut, meeting all round): no enclosure asks more.'
+    note: 'Walls rated 2 hours, every wall round it on its story: no enclosure asks more (the walls complete is
+      never measured yet, so no model passes today).'
   - given:
       occupancy_group: B
       building_has_atrium: false
@@ -26627,13 +26627,9 @@ rules:
     note: 'No space in the model: no exit enclosure to read (the flag beside it still shows).'
   notes: '1023.2 and 1024.3 read on each exit space (an interior exit stairway''s or ramp''s enclosure, an exit
     passageway) from the Fire Ratings of the walls bounding it, as typed on their wall types in Revit (the least, only
-    where every piece of the boundary reads). It passes only where the walls given are shown to be every wall round the
-    room on its story (the host''s proof, PR E: in Revit each piece of the room''s boundary a wall of the model from its
-    floor to the floor above, not a curtain wall, nothing but doors and windows set into or cut through it, the pieces
-    meeting all round, and a floor or roof drawn over the whole room there with no opening; checked on the four-unit
-    apartment, the Children''s Odyssey and made cases with a gap, a wide opening, a room separation line, a wall
-    stopping short and the floor above left open), never on a list that may be short: a top story, a room taller than its story and a
-    model holding one story only are never shown, so there it needs review. The horizontal assemblies, the construction
+    where every piece of the boundary reads). It never passes yet: whether the walls given are every wall round the
+    room on its story isn''t measured (PR E''s proof, worked out in Revit, is kept as the add-in''s evidence only:
+    five rounds of review each found shapes it missed), so it fails or needs review only. The horizontal assemblies, the construction
     (707, 711) and the stories connected stay a person''s check on the two sections'' own flags. 510.2''s exception
     (BCNYS p.151) never allows under 1 hour: 2 hours through the horizontal assembly, 1 hour above it with 1-hour
     opening protectives. Hand-drafted in a Claude Code session (2026-11-29, the building facts'' marks, PRs D and E).'

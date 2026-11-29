@@ -329,10 +329,10 @@ def test_each_fire_rating_reason_is_given_where_its_layout_reads(key):
     assert re.fullmatch(re.sub(r"\\{\w+\\}", ".+", re.escape(STOPS[key])), said), (key, said)
 
 
-@pytest.mark.parametrize("given, measured", [(True, True), (False, None), ("true", None), (1, None), (None, None)])
-def test_the_walls_are_complete_only_where_the_host_proves_it(given, measured):
-    # PR E: only a host's true is taken (in Revit, RouteReader.Enclosing's proof), never false, and only with the
-    # enclosure's rating measured from a rating for every side
+@pytest.mark.parametrize("given, measured", [(True, None), (False, None), ("true", None), (1, None), (None, None)])
+def test_the_walls_are_never_complete_whatever_a_host_says(given, measured):
+    # PR E converted: the proof is the add-in's evidence only; whatever a description says, the walls are never
+    # measured complete, so the walls rule never passes
     d = stair(["2 hr"] * 4)
     if given is not None:
         d["rooms"][2]["boundary_walls_complete"] = given

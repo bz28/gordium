@@ -1179,8 +1179,9 @@ def _enclosure_rating(p: dict, item: dict) -> None:
     line, a curtain wall, a wall in a linked model, a blank or unreadable rating leaves it not measured, never the
     least of the walls that could be read (review round 4 of PR A, on the plan). A space that isn't an exit: not asked."""
     name = p["name"]
-    # whether the walls given are every wall around the enclosure on its story: measured below only where the host
-    # proves it (PR E), never assumed, so the walls rule never passes on a list that may be short
+    # whether the walls given are every wall around the enclosure on its story: never measured (PR E's proof, read in
+    # Revit, is kept as the host's evidence only: five rounds of review each found shapes it missed), so the walls rule
+    # never passes on a list that may be short
     p["not_measured"]["space_enclosure_walls_complete"] = Stop("enclosure_walls_unchecked", name=name).reason
     if p["measures"].get("space_is_exit") is not True:
         if "space_is_exit" in p["measures"]:
@@ -1216,13 +1217,6 @@ def _enclosure_rating(p: dict, item: dict) -> None:
     # is under 1 hour are the enclosure's own walls known under it (review round 3 of PR D)
     p["measures"]["space_enclosure_rating_most_hours"] = max(read) / 60
     p["more"]["boundary_ratings"] = list(got)
-    # the walls proved every wall round the room on its story (PR E): the host says so only where every piece of the
-    # room's boundary is a wall of the model from its floor to the floor above, no opening cut through it, the pieces
-    # meeting all round (Revit: RouteReader.Enclosing, checked on real models); only true is ever taken, and only
-    # with a rating given for every side of its outline, so a short or unproved list never passes the walls rule
-    if item.get("boundary_walls_complete") is True:
-        p["measures"]["space_enclosure_walls_complete"] = True
-        del p["not_measured"]["space_enclosure_walls_complete"]
 
 
 def _corridor_stated(p: dict, item: dict) -> None:

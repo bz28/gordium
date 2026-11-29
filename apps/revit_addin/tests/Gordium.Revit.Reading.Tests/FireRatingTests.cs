@@ -50,6 +50,17 @@ public sealed class FireRatingTests
                 floor.Rooms[i] = floor.Rooms[i] with { Over = [.. floor.Rooms[i].Over ?? [], slab] };
     }
 
+    // the proof as kept (PR E): evidence only, never sent
+    private static bool Shown(InteriorReadResult r, string id) =>
+        r.Evidence["room_boundaries"]?[FakeFloor.Uid(id)]?["complete"]?.GetValue<bool>() == true;
+
+    private static string Why(InteriorReadResult r, string id)
+    {
+        var e = r.Evidence["room_boundaries"]![FakeFloor.Uid(id)]!;
+        return (e["why"]?.GetValue<string>() ?? "") + " " + string.Join("; ", e["pieces"]?.AsArray()
+            .Select(p => p?["why"]?.GetValue<string>()).Where(w => w is not null) ?? []);
+    }
+
     private static string[] Ratings(JsonObject room) =>
         [.. room["boundary_ratings"]!.AsArray().Select(x => x is null ? "(none)" : x.GetValue<string>())];
 
@@ -176,17 +187,17 @@ public sealed class FireRatingTests
         var s = floor.Rooms[floor.RoomIndex("S")];
         floor.Rooms.Add(s with { UniqueId = "up-other-phase", LevelId = "level-up", LevelElevation = at + 10, Phase = "demolished" });
         floor.Rooms.Add(s with { UniqueId = "up-other-option", LevelId = "level-up", LevelElevation = at + 10, Option = "option-b" });
-        Assert.Null(Room(InteriorReader.Read(floor.Model()), "S")["boundary_walls_complete"]);
+        Assert.False(Shown(InteriorReader.Read(floor.Model()), "S"));
         // a ring round the stair, its hole the stair's own plan (a room wrapping the shaft one story up): not over it
         var ring = s.Boundary![0].Select(g => g with { Start = g.Start with { X = g.Start.X + (g.Start.X > Center(s).X ? 5 : -5),
                                                                                 Y = g.Start.Y + (g.Start.Y > Center(s).Y ? 5 : -5) },
                                                           End = g.End with { X = g.End.X + (g.End.X > Center(s).X ? 5 : -5),
                                                                               Y = g.End.Y + (g.End.Y > Center(s).Y ? 5 : -5) } }).ToList();
         floor.Rooms.Add(s with { UniqueId = "up-ring", LevelId = "level-up", LevelElevation = at + 10, Boundary = [ring, s.Boundary[0]] });
-        Assert.Null(Room(InteriorReader.Read(floor.Model()), "S")["boundary_walls_complete"]);
+        Assert.False(Shown(InteriorReader.Read(floor.Model()), "S"));
         floor.Rooms.Add(s with { UniqueId = "up-same", LevelId = "level-up", LevelElevation = at + 10 });
         Cap(floor, 10);
-        Assert.True(Room(InteriorReader.Read(floor.Model()), "S")["boundary_walls_complete"]!.GetValue<bool>());
+        Assert.True(Shown(InteriorReader.Read(floor.Model()), "S"));
     }
 
     private static Xyz Center(RoomRecord r) =>
@@ -209,11 +220,12 @@ public sealed class FireRatingTests
         // PR E: the proof the walls rule's pass rests on (checked in Revit on the four-unit apartment, the Children's
         // Odyssey and made cases: a gap, a wide opening, a room separation line, a wall stopping short)
         var read = InteriorReader.Read(Floor(Rated()).Model());
-        Assert.True(Room(read, "S")["boundary_walls_complete"]!.GetValue<bool>());
+        Assert.True(Shown(read, "S"));
+        Assert.Null(Room(read, "S")["boundary_walls_complete"]);       // kept as evidence, never sent (PR E converted)
         // its ratings aren't the proof: a blank rating still encloses (the rating rule asks it, not this one)
         var blank = Rated();
         blank["wall-n"] = new(null, false, Top, Bottom);
-        Assert.True(Room(InteriorReader.Read(Floor(blank).Model()), "S")["boundary_walls_complete"]!.GetValue<bool>());
+        Assert.True(Shown(InteriorReader.Read(Floor(blank).Model()), "S"));
         // each piece that doesn't enclose the story there leaves it unsaid, never false, with why in a note
         foreach (var (what, change) in new (string, Func<WallRating, WallRating>)[]
                  {
@@ -227,16 +239,15 @@ public sealed class FireRatingTests
             var walls = Rated();
             walls["wall-n"] = change(walls["wall-n"]);
             var got = InteriorReader.Read(Floor(walls).Model());
-            Assert.Null(Room(got, "S")["boundary_walls_complete"]);
-            Assert.Contains(got.RouteNotes, n => n.Field == "boundary_walls_complete" && n.Part == FakeFloor.Uid("S")
-                                                 && n.Why.Contains(what.Split(' ')[^1], StringComparison.Ordinal));
+            Assert.False(Shown(got, "S"));
+            Assert.Contains(what.Split(' ')[^1], Why(got, "S"), StringComparison.Ordinal);
         }
         // a piece that is no wall of this model (a room separation line, a linked wall): unsaid
         var missing = Rated();
         missing.Remove("wall-n");
-        Assert.Null(Room(InteriorReader.Read(Floor(missing).Model()), "S")["boundary_walls_complete"]);
+        Assert.False(Shown(InteriorReader.Read(Floor(missing).Model()), "S"));
         // the top story, or a room taller than its story: never said
-        Assert.Null(Room(InteriorReader.Read(new FakeFloor { WallRatings = Rated() }.Model()), "S")["boundary_walls_complete"]);
+        Assert.False(Shown(InteriorReader.Read(new FakeFloor { WallRatings = Rated() }.Model()), "S"));
     }
 
     [Fact]
@@ -248,20 +259,20 @@ public sealed class FireRatingTests
         for (var i = 0; i < floor.Rooms.Count; i++)                     // no floor over it: a room above only
             floor.Rooms[i] = floor.Rooms[i] with { Over = floor.Rooms[i].Over?.Where(e => e.UniqueId != "slab-up").ToList() };
         var got = InteriorReader.Read(floor.Model());
-        Assert.Null(Room(got, "S")["boundary_walls_complete"]);
+        Assert.False(Shown(got, "S"));
         Assert.NotNull(Room(got, "S")["boundary_ratings"]);              // its ratings are still sent
-        Assert.Contains(got.RouteNotes, n => n.Field == "boundary_walls_complete" && n.Why.Contains("no floor or roof", StringComparison.Ordinal));
+        Assert.Contains("no floor or roof", Why(got, "S"), StringComparison.Ordinal);
         // a slab over only part of it (an opening over the rest): not capped
         var part = Floor(Rated());
         for (var i = 0; i < part.Rooms.Count; i++)
             part.Rooms[i] = part.Rooms[i] with { Over = part.Rooms[i].Over?.Where(e => e.UniqueId != "slab-up").ToList() };
         Cap(part, 10, [(5, -1), (51, -1), (51, 27), (5, 27)]);         // the stair's west half uncapped
-        Assert.Null(Room(InteriorReader.Read(part.Model()), "S")["boundary_walls_complete"]);
+        Assert.False(Shown(InteriorReader.Read(part.Model()), "S"));
         // a room raised off its level: the floor under its walls isn't known
         var raised = Floor(Rated());
         var s = raised.RoomIndex("S");
         raised.Rooms[s] = raised.Rooms[s] with { BaseOffset = 1 };
-        Assert.Null(Room(InteriorReader.Read(raised.Model()), "S")["boundary_walls_complete"]);
+        Assert.False(Shown(InteriorReader.Read(raised.Model()), "S"));
     }
 
     [Fact]
@@ -283,27 +294,27 @@ public sealed class FireRatingTests
                 if (f.Rooms[i].LevelId == FakeFloor.Level)
                     f.Rooms[i] = f.Rooms[i] with { Over = [.. f.Rooms[i].Over ?? [], slab] };
         }
-        bool? Complete(FakeFloor f) => Room(InteriorReader.Read(f.Model()), "S")["boundary_walls_complete"]?.GetValue<bool>();
+        bool Complete(FakeFloor f) => Shown(InteriorReader.Read(f.Model()), "S");
         // the stair S stands at x 0..10, y 16.5..26: a slab over all of it but a 4 ft hole in its middle
         var holed = Uncapped();
         var outer = holed.Face(new(0, 0, 1), new (double, double, double)[] { (-1, -1, 10), (51, -1, 10), (51, 27, 10), (-1, 27, 10) });
         var hole = holed.Face(new(0, 0, 1), new (double, double, double)[] { (3, 19, 10), (7, 19, 10), (7, 23, 10), (3, 23, 10) });
         Over(holed, new NearbyElement("slab-holed", "OST_Floors", "Floor above",
                                       Faces: [new SurfaceRecord(true, outer.Normal, [outer.Loops[0], hole.Loops[0]], [.. outer.Points, .. hole.Points])]) { Banded = [] });
-        Assert.Null(Complete(holed));
+        Assert.False(Complete(holed));
         // two slabs with a 1 ft gap across the stair
         var gap = Uncapped();
         Over(gap, new NearbyElement("slab-a", "OST_Floors", "A", Faces: gap.Prism([(-1, -1), (51, -1), (51, 20), (-1, 20)], 9.6, 10)) { Banded = [] });
         Over(gap, new NearbyElement("slab-b", "OST_Floors", "B", Faces: gap.Prism([(-1, 21), (51, 21), (51, 27), (-1, 27)], 9.6, 10)) { Banded = [] });
-        Assert.Null(Complete(gap));
+        Assert.False(Complete(gap));
         // a landing drawn as a floor 2.5 ft under the level: not the floor above
         var landing = Uncapped();
         Over(landing, new NearbyElement("landing", "OST_Floors", "Landing", Faces: landing.Prism([(-1, -1), (51, -1), (51, 27), (-1, 27)], 7, 7.5)) { Banded = [] });
-        Assert.Null(Complete(landing));
+        Assert.False(Complete(landing));
         // a floor divided into parts
         var parts = Uncapped();
         Over(parts, new NearbyElement("slab-parts", "OST_Floors", "Parts", Faces: parts.Prism([(-1, -1), (51, -1), (51, 27), (-1, 27)], 9.6, 10)) { Banded = [], HasParts = true });
-        Assert.Null(Complete(parts));
+        Assert.False(Complete(parts));
         // a room on a level between over part of the stair (a loft open to it)
         var loft = Floor(Rated());
         var at = loft.Levels![0].Elevation;
@@ -314,7 +325,7 @@ public sealed class FireRatingTests
                                 Boundary = [[new(P(0, 16.5), P(10, 16.5), true, "x"), new(P(10, 16.5), P(10, 19), true, "x"),
                                              new(P(10, 19), P(0, 19), true, "x"), new(P(0, 19), P(0, 16.5), true, "x")]] });
         var got = InteriorReader.Read(loft.Model());
-        Assert.Null(Room(got, "S")["boundary_walls_complete"]);
+        Assert.False(Shown(got, "S"));
         // and the whole slab, as drawn, still covers it
         Assert.True(Complete(Floor(Rated())));
     }
@@ -327,20 +338,20 @@ public sealed class FireRatingTests
         var at = shaft.Levels![0].Elevation;
         shaft.ShaftOpenings = [new RevitBox(shaft.Fake.Place(2, 18, 0), shaft.Fake.Place(6, 22, 12))];
         var got = InteriorReader.Read(shaft.Model());
-        Assert.Null(Room(got, "S")["boundary_walls_complete"]);
-        Assert.Contains(got.RouteNotes, n => n.Field == "boundary_walls_complete" && n.Why.Contains("shaft opening", StringComparison.Ordinal));
+        Assert.False(Shown(got, "S"));
+        Assert.Contains("shaft opening", Why(got, "S"), StringComparison.Ordinal);
         var away = Floor(Rated());                                       // a shaft elsewhere: no matter
         away.ShaftOpenings = [new RevitBox(away.Fake.Place(30, 2, 0), away.Fake.Place(34, 6, 12))];
-        Assert.True(Room(InteriorReader.Read(away.Model()), "S")["boundary_walls_complete"]!.GetValue<bool>());
+        Assert.True(Shown(InteriorReader.Read(away.Model()), "S"));
         foreach (bool? options in new bool?[] { true, null })
         {
             var opt = Floor(Rated());
             opt.HasDesignOptions = options;
-            Assert.Null(Room(InteriorReader.Read(opt.Model()), "S")["boundary_walls_complete"]);
+            Assert.False(Shown(InteriorReader.Read(opt.Model()), "S"));
         }
         var unlisted = Floor(Rated());
         unlisted.ShaftOpenings = null;
-        Assert.Null(Room(InteriorReader.Read(unlisted.Model()), "S")["boundary_walls_complete"]);
+        Assert.False(Shown(InteriorReader.Read(unlisted.Model()), "S"));
         _ = at;
     }
 
@@ -355,8 +366,8 @@ public sealed class FireRatingTests
         var up = floor.Rooms.FindIndex(r => r.UniqueId == FakeFloor.Uid("S") + "-up");   // the room above, drawn the same
         floor.Rooms[up] = floor.Rooms[up] with { Boundary = [loop] };
         var got = InteriorReader.Read(floor.Model());
-        Assert.Null(Room(got, "S")["boundary_walls_complete"]);
-        Assert.Contains(got.RouteNotes, n => n.Field == "boundary_walls_complete" && n.Why.Contains("meet all round", StringComparison.Ordinal));
+        Assert.False(Shown(got, "S"));
+        Assert.Contains("meet all round", Why(got, "S"), StringComparison.Ordinal);
     }
 
     [Fact]

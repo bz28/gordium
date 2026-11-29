@@ -119,8 +119,9 @@ public static class RouteReader
     /// wall type's Fire Rating as typed, or null where the piece isn't a wall of this model enclosing the story there
     /// (a room separation line, a curtain wall, a wall in a linked model, a column, a wall stopping below the floor
     /// above or raised off the floor, one with an edited profile, one an opening is cut through, a blank rating)
-    /// (<c>boundary_ratings</c>); and <c>boundary_walls_complete</c> true only where every piece is such a wall, their
-    /// ends meeting all round (PR E: the proof the walls rule's pass rests on; never false: a gap is said in a note).
+    /// (<c>boundary_ratings</c>). Whether every piece is such a wall and the floor above is drawn over it all
+    /// (<c>Enclosing</c>, PR E) is kept as evidence only, never sent: the walls rule's pass waits on a proof that
+    /// survives review.
     /// The checker takes the least only where every piece reads (model_measurement/routes _enclosure_rating); here
     /// nothing is decided. Every room's pieces, as read, are kept as evidence (<c>room_boundaries</c>), so a real
     /// model shows which walls were refused and why. Not sent where the walls or the room's boundary weren't read.</summary>
@@ -153,12 +154,10 @@ public static class RouteReader
         }
         room["boundary_ratings"] = new JsonArray(pieces.Select(x => x.Why is null && x.Rating is { } r ? JsonValue.Create(r) : null)
                                                        .Select(v => (JsonNode?)v).ToArray());
-        var refused = pieces.Where(x => x.Why is not null).Select(x => x.Why!).Distinct().ToList();
-        if (why is null && refused.Count == 0)
-            room["boundary_walls_complete"] = true;
-        else
-            notes.Add(new(rec.UniqueId, "boundary_walls_complete",
-                          "its walls aren't shown enclosing it all round: " + string.Join("; ", why is null ? refused : refused.Prepend(why))));
+        // the proof itself (Enclosing) is kept as evidence only (room_boundaries, above): never sent as
+        // boundary_walls_complete, so the walls rule never passes on it. Five rounds of review each found shapes it
+        // missed (the last: a stair rising through a floor drawn with no opening, a corner hole under 2 in, a slanted
+        // wall); it ships as groundwork, with every shape it missed listed in docs (the coordinator's rule, PR E)
     }
 
     /// <summary>A piece of a room's boundary as the enclosure check reads it: the element bounding it there, its wall
