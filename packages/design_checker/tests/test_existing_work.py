@@ -1,0 +1,210 @@
+"""Work on an existing building (design_checker/existing_work.py; docs/decisions/2026-11-29_ny_existing_building_code.md,
+part b): a new building's answers are untouched; work on an existing building lets no Building Code pass or fail stand
+(the Existing Building Code governs: stricter limits on some subjects, the existing level of protection kept on every
+other, 401.2, 404.1, 701.2, 704.1); a project that doesn't say keeps its fails, its passes need review, and one line
+asks. Never a false pass."""
+
+import pytest
+
+from design_checker import code_scope, existing_work, present
+from rule_format.rulebook import REPO, load
+
+BC = REPO / "regulations/jurisdictions/new_york/new_york_state_building/5_building_code_rules/drafted/general.yaml"
+TIGHT, LOOSE, FLAG = "general.bc_tight", "general.bc_loose", "general.bc_flag"
+LAW = {"scope": "building_code", "rules": [{"id": TIGHT, "kind": "rule", "title": "Tight"},
+                                           {"id": LOOSE, "kind": "rule", "title": "Loose"},
+                                           {"id": FLAG, "kind": "flag", "title": "Flag"}]}
+
+
+@pytest.fixture(autouse=True)
+def tightened(monkeypatch):
+    monkeypatch.setattr(existing_work, "tightened", lambda: {TIGHT: ["804.6.1.1"]})
+
+
+def _item(rule, status):
+    return {"id": f"{rule}@x", "rule": rule, "status": status, "mark": present.MARK[status], "reason": "BCNYS words",
+            "detail": {"line": "BCNYS words"}}
+
+
+def _run(given, law=LAW):
+    items = [_item(TIGHT, present.COMPLIES), _item(LOOSE, present.COMPLIES), _item(LOOSE, present.FAILS),
+             _item(FLAG, present.REVIEW)]
+    rows = [{"rule": TIGHT, "outcome": "pass", "reason": "r", "line": "l"},
+            {"rule": LOOSE, "outcome": "fail", "reason": "r", "line": "l"}]
+    results = {TIGHT: "pass", LOOSE: "fail", FLAG: "needs_review"}
+    own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
+    out = existing_work.apply(law, items, rows, results, given, own)
+    return out, rows, results
+
+
+def _status(out, rule):
+    return [i["status"] for i in out if i.get("rule") == rule]
+
+
+def test_a_new_building_keeps_every_answer():
+    out, rows, results = _run({"existing_building_work": False})
+    assert _status(out, TIGHT) == [present.COMPLIES] and _status(out, LOOSE) == [present.COMPLIES, present.FAILS]
+    assert results == {TIGHT: "pass", LOOSE: "fail", FLAG: "needs_review"} and rows[0]["outcome"] == "pass"
+    assert not [i for i in out if i["id"].startswith("existing_building.")]
+
+
+def test_not_stated_asks_once_keeps_fails_and_reviews_every_pass():
+    """Missing data (principle 4): the project may be a renovation, where no Building Code pass alone is the answer:
+    a pass on a rule the Existing Building Code can tighten names its sections, any other the level of protection
+    kept (review round 1, skeptic 2: a repair rebuilt to the Building Code's minimum below what the building had)."""
+    out, rows, results = _run({})
+    assert out[0]["id"] == existing_work.QUESTION_ID and out[0]["status"] == present.REVIEW
+    assert "Tight" in out[0]["reason"] and "Loose" in out[0]["reason"]   # the rows it turned, by their titles
+    assert _status(out, TIGHT) == [present.REVIEW] and results[TIGHT] == "needs_review"
+    assert rows[0]["outcome"] == "needs_review" and "804.6.1.1" in rows[0]["reason"]
+    assert _status(out, LOOSE) == [present.REVIEW, present.FAILS] and results[LOOSE] == "fail"   # fails stand
+    assert "404.1" in [i for i in out if i.get("rule") == LOOSE][0]["reason"]
+    assert rows[1]["outcome"] == "fail"
+
+
+@pytest.mark.parametrize("method", [None, "prescriptive", "work_area"])
+def test_existing_work_lets_no_building_code_answer_stand(method):
+    """Whatever the method: repairs keep the existing level of protection under every one (301.2, 404.1), so no
+    pass stands; a fail may be what the existing building keeps (101.4.2) or the Existing Building Code relaxes."""
+    given = {"existing_building_work": True, **({"existing_building_method": method} if method else {})}
+    out, rows, results = _run(given)
+    assert out[0]["id"] == existing_work.GOVERNS_ID and "101.2.2" in out[0]["reason"]
+    assert _status(out, TIGHT) == [present.REVIEW]
+    assert _status(out, LOOSE) == [present.REVIEW, present.REVIEW]
+    assert results == {TIGHT: "needs_review", LOOSE: "needs_review", FLAG: "needs_review"}
+    assert [r["outcome"] for r in rows] == ["needs_review", "needs_review"]
+
+
+def test_the_performance_method_lets_no_building_code_pass_stand():
+    out, _, results = _run({"existing_building_work": True, "existing_building_method": "performance"})
+    assert _status(out, TIGHT) == [present.REVIEW] and _status(out, LOOSE) == [present.REVIEW, present.REVIEW]
+    assert not [i for i in out if i["status"] == present.COMPLIES]
+
+
+def test_no_guarded_answer_is_ever_kinder():
+    """Over every statement, an answer is the same or needs review: never a review turned into a pass, never a fail
+    into a pass, and a flag untouched."""
+    base, _, _ = _run({"existing_building_work": False})
+    for given in ({}, {"existing_building_work": True}, {"existing_building_work": True,
+                                                         "existing_building_method": "performance"}):
+        out, _, _ = _run(given)
+        mine = [i for i in out if i.get("rule")]
+        assert len(mine) == len(base)
+        for a, b in zip(base, mine):
+            assert b["status"] in (a["status"], present.REVIEW)
+        assert _status(out, FLAG) == [present.REVIEW]
+
+
+def test_another_law_is_never_guarded():
+    house = {**LAW, "scope": "residential_code"}
+    out, _, results = _run({"existing_building_work": True}, law=house)
+    assert results[LOOSE] == "fail" and not [i for i in out if i["id"].startswith("existing_building.")]
+
+
+def test_the_facts_read_as_stated_and_a_wrong_word_is_said():
+    got, bad = code_scope._given({"existing_building_work": True, "existing_building_method": "work_area"})
+    assert got == {"existing_building_work": True, "existing_building_method": "work_area"} and not bad
+    got, bad = code_scope._given({"existing_building_work": "yes", "existing_building_method": "work area"})
+    assert got == {} and len(bad) == 2 and "Gordium: Project work" in bad[0]
+    assert existing_work.facts({"existing_building_method": "bogus"}) == (None, None)
+
+
+def test_the_walk_covers_every_building_code_rule_once():
+    """The records' walk names every rule of the Building Code that can pass (kind rule) exactly once, each with a
+    verdict, and a stricter one with the Existing Building Code's sections and words."""
+    records = load(existing_work.RECORDS)
+    walked = [r["id"] for r in records["rules"]]
+    rules = [r["id"] for r in load(BC)["rules"] if r["kind"] == "rule"]
+    assert sorted(walked) == sorted(rules) and len(set(walked)) == len(walked)
+    for r in records["rules"]:
+        assert r["verdict"] in ("stricter", "not_stricter"), r["id"]
+        assert r["why"].strip() and r["quote"].strip(), r["id"]
+        if r["verdict"] == "stricter":
+            assert r["ebcnys"], r["id"]
+
+
+def _asks(item):
+    from design_checker import ui_data
+    return ui_data.asks_of({**item, "group": present.LAW_GROUP}, {"rule_kinds": {}})
+
+
+def test_a_guarded_row_names_its_cause_for_the_pane():
+    """The pane sorts what a row needs by its causes, which the guard sets on the items it turns (review round 1,
+    skeptic 1: set on the rows, after the panel had read them, it was never seen): not stated, the Setup question,
+    a fact the architect states on Project Information, never a person's check; stated work on an existing building,
+    a person's check by hand. The question line itself asks the same question (one card)."""
+    from design_checker import panel_data, ui_data
+    out, _, _ = _run({})
+    for i in [out[0]] + [i for i in out if i.get("rule") in (TIGHT, LOOSE) and i["status"] == present.REVIEW]:
+        [c] = i["causes"]
+        assert c["kind"] == panel_data.MARK and c["field"] == "building.existing_building_work", i["id"]
+        [a] = _asks(i)
+        assert a["kind"] == ui_data.MARK and a["field"] == "building.existing_building_work", i["id"]
+        assert a["key"] == "field:building.existing_building_work"
+    # stated work on an existing building: nothing is missing from the model, the Existing Building Code governs; a
+    # person's check against it, one card under "confirm against the code", never one that needs something from the
+    # architect (measure, mark: the coordinator, 2026-11-29), and #299's person_check leaves it as it is
+    out, _, _ = _run({"existing_building_work": True})
+    for i in [i for i in out if i["status"] == present.REVIEW and i.get("rule") != FLAG]:
+        [c] = i["causes"]
+        assert c["kind"] == panel_data.CONFIRM and c["key"] == "confirm:existing_building_work", i["id"]
+        [a] = _asks(i)
+        assert a["kind"] == ui_data.CONFIRM and not a.get("field") and a["topic"] == existing_work.CONFIRM_TOPIC, i["id"]
+        assert a["why"].startswith("Check this against the Existing Building Code") and "301.3" in a["why"]
+        assert ui_data.person_check(a, i, None) == a
+    out, rows, _ = _run({"existing_building_work": False})
+    assert rows[0]["outcome"] == "pass"
+    assert not [i for i in out if i.get("causes")]
+
+
+def test_a_turned_row_never_says_complies_and_its_how_far_is_a_review_rows():
+    """Review round 1, skeptic 1: a turned pass kept "...: complies" at the end of its reason and "2 ft to spare" as
+    its how far off, words of a pass on a row in review."""
+    items = [{**_item(TIGHT, present.COMPLIES), "reason": "Level 1: Two exits (BCNYS 1007.1.1): complies",
+              "how_far": "2 ft to spare", "open": {"gordium": "x"}},
+             {**_item(LOOSE, present.FAILS), "reason": "Level 1: Door 30 in", "how_far": "2 in short"}]
+    own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
+    for given in ({}, {"existing_building_work": True}):
+        out = existing_work.apply(LAW, [dict(i) for i in items], [], {}, given, own)
+        tight = next(i for i in out if i.get("rule") == TIGHT)
+        assert not tight["reason"].endswith("complies") and tight["reason"].endswith("(BCNYS 1007.1.1)")
+        assert tight["how_far"] == "2 ft to spare if confirmed" and "open" not in tight
+    out = existing_work.apply(LAW, [dict(i) for i in items], [], {}, {"existing_building_work": True}, own)
+    assert next(i for i in out if i.get("rule") == LOOSE)["how_far"] == "2 in short; see why"
+    assert existing_work.COMPLIES_END.sub("", "A: complies (stated: x)") == "A (stated: x)"
+
+
+def test_the_facts_are_read_from_the_values_too_and_two_ways_is_neither():
+    """Review round 1 (cold reviewer): code_scope.decide reads the building facts from the check's values as well,
+    the building block's standing; the guard reads them the same way, and the two stating the work two ways is
+    neither (never the block's "new" over the values' "existing")."""
+    own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
+    items = [_item(TIGHT, present.COMPLIES)]
+    out = existing_work.apply(LAW, list(items), [], {}, {}, own, {"existing_building_work": False})
+    assert _status(out, TIGHT) == [present.COMPLIES] and len(out) == 1
+    out = existing_work.apply(LAW, list(items), [], {}, None, own, {"existing_building_work": True})
+    assert out[0]["id"] == existing_work.GOVERNS_ID
+    out = existing_work.apply(LAW, list(items), [], {}, {"existing_building_work": False}, own,
+                              {"existing_building_work": True})
+    assert out[0]["id"] == existing_work.QUESTION_ID and existing_work.DISAGREE in out[0]["reason"]
+    assert _status(out, TIGHT) == [present.REVIEW]
+
+
+def test_a_word_gordium_cant_read_is_said_and_never_decides_the_book():
+    """Review round 1 (cold reviewer): a mistyped Project work once made code_scope.decide say it couldn't tell
+    which code covers the building, a house's too. What the work is never decides the book: the guard's line says
+    the word can't be read, and the passes need review as if not stated."""
+    own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
+    out = existing_work.apply(LAW, [_item(TIGHT, present.COMPLIES)], [], {}, {"existing_building_work": "yes"}, own)
+    assert out[0]["id"] == existing_work.QUESTION_ID and out[0]["reason"].startswith("Can't be read: Gordium: Project work")
+    assert "until it is stated in a word Gordium reads" in out[0]["reason"]   # review round 4
+    assert _status(out, TIGHT) == [present.REVIEW]
+    # review round 3: the rows and their asks never tell the architect who typed a word that it isn't stated
+    tight = next(i for i in out if i.get("rule") == TIGHT)
+    assert "isn't stated" not in tight["reason"] and "can't be read" in tight["reason"]
+    assert all("Not stated" not in c["words"] and "can't be read" in c["words"] for i in out for c in i["causes"])
+    out = existing_work.apply(LAW, [_item(TIGHT, present.COMPLIES)], [], {}, {}, own)
+    assert all("Not stated" in c["words"] for i in out for c in i["causes"])
+    house = {"use": "one_family_detached", "dwelling_units": 1, "stories_above_grade_plane": 2}
+    for bad in ({"existing_building_work": "yes"}, {"existing_building_method": "work area"}):
+        assert code_scope.decide(house, bad)["code"] == code_scope.decide(house, {})["code"] is not None

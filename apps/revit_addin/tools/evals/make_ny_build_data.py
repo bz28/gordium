@@ -440,7 +440,10 @@ def interior_of() -> dict:
             "rooms": rooms, "doors": doors, "passages": [],
             "story_outlines": [{"level": lv["id"], "outer": [list(p) for p in _rect([x0 - t, y0 - t, x1 + t, y1 + t])],
                                 "inner": [list(p) for p in _rect(a["inside"])]} for lv in a["levels"]],
-            "building": dict(a["building"])}
+            # and eval_marks.yaml's Gordium: Project work, New building (the Existing Building Code plan, part b): said
+            # here, not in apartment.yaml, whose fingerprint the door swing check's Revit recording is made from
+            # (make_swing_build_data.py), so a fact no geometry reads never makes that recording stale
+            "building": {**a["building"], "existing_building_work": False}}
 
 
 def made() -> dict:
