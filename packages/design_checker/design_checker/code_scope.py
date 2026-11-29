@@ -426,7 +426,7 @@ def building_measures(building: dict | None, interior=None) -> dict:
     for function, fact in ROOM_SHOWS.items():       # a stage or a hangar the rooms show: never a stated no over it
         if function in functions:
             out[fact] = True
-    if functions & set(CARE_FUNCTIONS) or room_uses(interior) & set(CARE_USES) or \
+    if rooms_show_care(interior) or \
             set(facts.get("occupancy_groups") or []) & set(CARE_GROUPS):
         out["care_facility"] = True                 # care the rooms show: never a stated no over it (round 2 of the audit's PR)
     if seen == ASSEMBLY_YES:
@@ -516,6 +516,13 @@ CARE_GROUPS = ("I-1", "I-2", "R-4")
 # review round 4 and its check)
 CARE_LOT_USES = ("nursery_school_or_child_day_care", "adult_day_care_home", "adult_day_care_facility", "nursing_home",
                  "hospital_or_sanitarium")
+
+
+def rooms_show_care(interior) -> bool:
+    """Whether a room of the description states a function or use of care (CARE_FUNCTIONS, CARE_USES): people
+    outside the household receive care there, whatever the care facility fact says (the code choice and 308.5's flags
+    read it alike)."""
+    return bool(room_functions(interior) & set(CARE_FUNCTIONS) or room_uses(interior) & set(CARE_USES))
 
 
 def room_uses(interior) -> set:
@@ -727,12 +734,14 @@ def stories_bound(values: dict, facts: dict) -> tuple[int | None, str]:
     return None, "not known"
 
 
-def decide(values: dict, building: dict | None, uses=None, place=None) -> dict:
+def decide(values: dict, building: dict | None, uses=None, place=None, interior=None) -> dict:
     """Which book governs the building's egress (module docstring), with why and the sections behind it. `uses`: the
     place's listed uses (its allowed values), as they are: an empty one is a place that lists none, where every use
     needs review; None (a direct caller giving no list) is every place's (use_names). A use not among them is one
     Gordium can't place (a typo, a use it doesn't know): needs review, never a code (principle 4). `place`: the
-    checked place's folder, whose own names (uses.yaml) say each use."""
+    checked place's folder, whose own names (uses.yaml) say each use. `interior`, the description checked: a room
+    stating a function or use of care (rooms_show_care) is care here, whatever the care facility fact says, so never
+    the Residential Code on an assumed or stated "no one receives care" beside it."""
     names = use_names(place)
     values = values or {}
     # the building block's facts, and any the check's values carry (a host with no interior description may state
@@ -796,7 +805,7 @@ def decide(values: dict, building: dict | None, uses=None, place=None) -> dict:
         return _answer(BUILDING, f"its use ({use_words(use, names)}) is none of the dwellings R101.2 lists (101.2: every "
                        "other building)", ["R101.2", "101.2"], used)
     # a dwelling R101.2 can cover: each condition it sets, and how many dwelling units the building holds
-    if values.get("care_facility") is True or facts.get("care_facility") is True:
+    if values.get("care_facility") is True or facts.get("care_facility") is True or rooms_show_care(interior):
         used["care_facility"] = True
         return _answer(None, "people outside the household receive care here: five or fewer may stay under the "
                        "Residential Code only as 308.2.4 or 310.4.1 allow (with a sprinkler system), more are a "

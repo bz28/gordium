@@ -104,6 +104,23 @@ def test_a_house_with_a_use_r101_2_sets_conditions_on_needs_a_persons_check(more
     assert c is None and cite in cites and "Gordium: Follows the Building Code" in got["ask"]
 
 
+@pytest.mark.parametrize("room", [{"function": "day_care"}, {"use": "day_care"}, {"function": "inpatient_treatment"},
+                                  {"function": "outpatient"}, {"function": "institutional_sleeping"}])
+@pytest.mark.parametrize("stated", [None, {"care_facility": False}])
+def test_a_room_of_care_is_care_whatever_the_fact_says(room, stated):
+    """Review of the stated-facts PR (#307): a room stating a function or use of care means people outside the household
+    receive care here (308.2.4, 310.4.1), so the Residential Code is never chosen beside it on a stated, or an assumed,
+    "no one receives care": needs review, the architect's to decide, as a stated care facility is."""
+    house = {"use": "one_family_detached", "stories": 2}
+    assert code(house, stated)[0] == code_scope.RESIDENTIAL                     # no room of care: as before
+    got = code_scope.decide({**DRAWN, **house}, stated, interior={"rooms": [room, {"function": "residential"}]})
+    assert got["code"] is None and "BCNYS 308.2.4" in [c["section"] for c in got["cites"]]
+    assert "no one outside the household receives care here" not in got["assumes"]
+    # a room with no function of care leaves the choice as it was
+    assert code_scope.decide({**DRAWN, **house}, stated, interior={"rooms": [{"function": "residential"}]})["code"] == \
+        code_scope.RESIDENTIAL
+
+
 def test_the_exception_lets_the_architect_apply_the_building_code_to_a_house():
     c, cites, got = code({"use": "one_family_detached", "stories": 2}, {"follows_building_code": True})
     assert c == code_scope.BUILDING and cites == ["RCNYS R101.2 exception"]
