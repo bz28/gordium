@@ -53,7 +53,8 @@ from model_measurement.interior.read import Reader, name_of
 from model_measurement.interior.stops import Stop as InteriorStop
 from model_measurement.routes import areas, dead_ends, dwelling_units, spaces, story_place, straight
 from model_measurement.routes.common_path import _TravelOnly, at_point, story_figure
-from model_measurement.routes.doors import door_parts
+from model_measurement import fire_rating
+from model_measurement.routes.doors import door_parts, enclosure_sides
 from model_measurement.routes.floor import CLEARANCE, OUTSIDE, READING, read, region
 from model_measurement.routes.paths import FOOT, StoryRoutes, _Leg
 from model_measurement.routes.remote import farthest
@@ -122,6 +123,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         sp["not_measured"].update(got["not_measured"])
         sp["more"].update(got["more"])
     parts["means_of_egress_door"] = door_parts(description, floor, toward)   # every door given (section group 6a)
+    enclosure_sides(parts["means_of_egress_door"], parts["space"], parts["corridor"])   # Table 716.1(2)'s sides
     if floor.stops:                                      # a part that can't be placed on a story: none is "none"
         for u in unknown:
             if not isinstance(u.get("level"), str) or u.get("level") not in floor.stories:
@@ -314,6 +316,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             continue
         parts["space"].append(_space_part(rid, name, story, routes, room, access.get(rid), figures,
                                           sp["not_measured"].get("common_path_of_travel")))
+        _enclosure_rating(parts["space"][-1], item)
         if routes is not None and rid in story.served_by:
             words = READING.format(rooms=f"{name} through {story.rooms[story.served_by[rid]].name}")
             parts["space"][-1]["confirm"] = {m: words for m in ("space_exit_count", "space_common_path")}
@@ -1120,6 +1123,37 @@ def _space_part(rid, name, story, routes, room, access, figures, why_not) -> dic
         p["measures"]["space_common_path"] = _feet(common.figure)
         p["more"]["space_common_path"] = _figure(common)
     return p
+
+
+def _enclosure_rating(p: dict, item: dict) -> None:
+    """`space_enclosure_rating_minutes` (the building facts' marks, PR D): for a space that is itself an exit (an exit
+    stair's enclosure, an exit passageway: `space_is_exit`), the least Fire Rating of the walls bounding it on its
+    story, as the architect typed each wall type's (the description's `boundary_ratings`: one per piece of the room's
+    boundary, the wall type's Fire Rating, or null where the piece isn't a wall of this model with one). Measured only
+    where every piece is a wall whose rating reads as a duration (model_measurement.fire_rating): a room separation
+    line, a curtain wall, a wall in a linked model, a blank or unreadable rating leaves it not measured, never the
+    least of the walls that could be read (review round 4 of PR A, on the plan). A space that isn't an exit: not asked."""
+    name = p["name"]
+    if p["measures"].get("space_is_exit") is not True:
+        if "space_is_exit" in p["measures"]:
+            p["not_measured"]["space_enclosure_rating_minutes"] = Stop("enclosure_not_an_exit", name=name).reason
+        else:
+            p["not_measured"]["space_enclosure_rating_minutes"] = p["not_measured"].get(
+                "space_is_exit", Stop("enclosure_rating_not_given", name=name).reason)
+        return
+    got = item.get("boundary_ratings") if isinstance(item, dict) else None
+    if not isinstance(got, list) or not got:
+        p["not_measured"]["space_enclosure_rating_minutes"] = Stop("enclosure_rating_not_given", name=name).reason
+        return
+    read = [fire_rating.minutes(x) for x in got]
+    if any(n is None for n in read):
+        bad = sorted({("no wall with a Fire Rating" if x is None else f"\u201c{x}\u201d") for x, n in zip(got, read)
+                      if n is None})
+        p["not_measured"]["space_enclosure_rating_minutes"] = Stop("enclosure_rating_gap", name=name,
+                                                                   got=", ".join(bad)).reason
+        return
+    p["measures"]["space_enclosure_rating_minutes"] = min(read)
+    p["more"]["boundary_ratings"] = list(got)
 
 
 def _corridor_stated(p: dict, item: dict) -> None:

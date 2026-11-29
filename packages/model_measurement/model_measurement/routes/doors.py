@@ -36,6 +36,7 @@ Each part says:
 Lengths in inches, as interior/ reads them. Plain code, no AI.
 """
 
+from model_measurement import fire_rating
 from model_measurement.interior.doors import DRAWN, clear_height, clear_width, stated_clear
 from model_measurement.interior.read import name_of, tidy
 from model_measurement.interior.stops import Stop as InteriorStop
@@ -89,8 +90,95 @@ def door_parts(description, floor, toward=None) -> list | None:
         _operation(part, item)
         _swing(part, item, (toward or {}).get(did) if isinstance(did, str) else None)
         _hardware(part, item)
+        _fire_rating(part, item)
         out.append(part)
     return out
+
+
+def _fire_rating(part, item) -> None:
+    """`moe_door_fire_rating_minutes` (the building facts' marks, PR D): the door type's Fire Rating as the architect
+    typed it (the description's `fire_rating`), read as a duration (model_measurement.fire_rating). Not given, or not a
+    duration Gordium reads: not measured, so a rule asking it needs review, never a pass or a fail."""
+    got = item.get("fire_rating")
+    if got is None:
+        part["not_measured"]["moe_door_fire_rating_minutes"] = Stop("door_fire_rating_not_given", name=part["name"]).reason
+    elif (n := fire_rating.minutes(got)) is not None:
+        part["measures"]["moe_door_fire_rating_minutes"] = n
+        part["more"]["fire_rating"] = got
+    else:
+        part["not_measured"]["moe_door_fire_rating_minutes"] = Stop("door_fire_rating_not_read", name=part["name"],
+                                                                    got=_quoted(got)).reason
+
+
+def _quoted(v) -> str:
+    return f"\u201c{v}\u201d" if isinstance(v, str) else repr(v)
+
+
+def enclosure_sides(doors: list, spaces: list, corridors: list) -> None:
+    """Each door part's sides as Table 716.1(2) reads them (the building facts' marks, PR D), once the spaces and
+    corridors are measured: `moe_door_in_exit_enclosure` (a side is a space that is itself an exit: an exit stair
+    enclosure or an exit passageway, `space_is_exit`), with `moe_door_exit_enclosure_rating_minutes` (the larger of
+    those sides' `space_enclosure_rating_minutes`: the wall the door is in asks the stricter door), and
+    `moe_door_corridor_rating_hours` (the larger of its corridor sides' stated `corridor_fire_rating_hours`). A side
+    whose exit status or rating isn't known leaves the measure not measured, never a guess; outside is no enclosure."""
+    space_by = {p["id"]: p for p in spaces or []}
+    corridor_by = {}
+    for c in corridors or []:
+        corridor_by.setdefault(c["id"], c)              # a corridor's first part holds its stated facts
+    for part in doors or []:
+        sides = (part.get("more") or {}).get("sides")
+        m, why, name = part["measures"], part["not_measured"], part["name"]
+        if not sides:
+            reason = Stop("door_sides_not_read", name=name).reason
+            for k in ("moe_door_in_exit_enclosure", "moe_door_exit_enclosure_rating_minutes",
+                      "moe_door_corridor_rating_hours"):
+                why[k] = reason
+            continue
+        exits, ratings, open_exit, open_rating = [], [], None, None
+        corridor_ratings, open_corridor = [], None
+        for side in sides:
+            if side == OUTSIDE:
+                continue
+            if side in corridor_by:
+                c = corridor_by[side]
+                if "corridor_fire_rating_hours" in c["measures"]:
+                    corridor_ratings.append(c["measures"]["corridor_fire_rating_hours"])
+                else:
+                    open_corridor = open_corridor or Stop("door_side_rating_unknown", name=name, room=c["name"],
+                                                          what="corridor walls",
+                                                          reason=c["not_measured"].get("corridor_fire_rating_hours",
+                                                                                       "not stated")).reason
+                continue
+            p = space_by.get(side)
+            if p is None or "space_is_exit" not in p["measures"]:
+                open_exit = open_exit or Stop("door_side_exit_unknown", name=name,
+                                              room=p["name"] if p else side).reason
+                continue
+            if p["measures"]["space_is_exit"]:
+                exits.append(p)
+                if "space_enclosure_rating_minutes" in p["measures"]:
+                    ratings.append(p["measures"]["space_enclosure_rating_minutes"])
+                else:
+                    open_rating = open_rating or Stop("door_side_rating_unknown", name=name, room=p["name"],
+                                                      what="exit enclosure's walls",
+                                                      reason=p["not_measured"].get("space_enclosure_rating_minutes",
+                                                                                   "not given")).reason
+        # a side known an exit settles it yes; else any side unknown leaves it not measured
+        if exits or open_exit is None:
+            m["moe_door_in_exit_enclosure"] = bool(exits)
+        else:
+            why["moe_door_in_exit_enclosure"] = open_exit
+        if exits and open_rating is None:
+            m["moe_door_exit_enclosure_rating_minutes"] = max(ratings)
+        elif exits:
+            why["moe_door_exit_enclosure_rating_minutes"] = open_rating
+        else:
+            why["moe_door_exit_enclosure_rating_minutes"] = open_exit or Stop(
+                "enclosure_not_an_exit", name=f"no side of the door {name}").reason
+        if corridor_ratings and open_corridor is None:
+            m["moe_door_corridor_rating_hours"] = max(corridor_ratings)
+        elif open_corridor:
+            why["moe_door_corridor_rating_hours"] = open_corridor
 
 
 def _sizes(part, item, reader) -> None:

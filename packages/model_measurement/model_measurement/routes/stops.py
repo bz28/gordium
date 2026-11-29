@@ -300,6 +300,18 @@ STOPS = {
                               "(a door's hardware mark)",
     "door_electric_lock_not_asked": "the door {name} is latched by something other than panic hardware: whether it "
                                     "is electrically locked isn't asked",
+    # the building facts' marks, PR D: fire ratings as the architect types them into Revit's Fire Rating parameter
+    "door_fire_rating_not_given": "the door {name}'s type gives no Fire Rating (in Revit, the door type's Fire Rating "
+                                  "parameter)",
+    "door_fire_rating_not_read": "the door {name}'s type gives its Fire Rating as {got}, not a duration Gordium reads "
+                                 "(such as 20 min, 60 min, 1 hr, 1-1/2 hr)",
+    "enclosure_rating_not_given": "the walls bounding {name} aren't given with their Fire Ratings",
+    "enclosure_rating_gap": "a piece of the boundary of {name} isn't a wall of this model with a Fire Rating Gordium "
+                            "reads (a room separation line, a curtain wall, a wall in a linked model, or a wall type "
+                            "whose Fire Rating is blank or isn't a duration): {got}",
+    "enclosure_not_an_exit": "{name} isn't an exit stair enclosure or exit passageway: its walls' rating isn't asked",
+    "door_side_exit_unknown": "whether a side of the door {name}, {room}, is an exit enclosure isn't worked out",
+    "door_side_rating_unknown": "the rating of the {what} on a side of the door {name}, {room}, isn't known: {reason}",
 }
 
 

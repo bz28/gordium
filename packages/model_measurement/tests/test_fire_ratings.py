@@ -1,0 +1,109 @@
+"""Fire ratings as the architect types them into Revit's Fire Rating parameter (the building facts' marks, PR D,
+docs/decisions/2026-11-28_revit_marks_building_facts.md): read as a duration only where the text plainly says one
+(model_measurement/fire_rating.py); an exit enclosure's rating the least of its bounding walls', measured only where
+every piece of its boundary is a wall with a readable rating; a door's own rating; and Table 716.1(2)'s sides of each
+door (in an exit enclosure's wall, or a rated corridor's). Anything not read is not measured, never a guess."""
+
+import sys
+from pathlib import Path
+
+import pytest
+
+from model_measurement import fire_rating
+from model_measurement.routes import measure
+from model_measurement.routes.stops import STOPS
+
+sys.path.insert(0, str(Path(__file__).parent))           # the layouts beside this file (pytest's importlib mode)
+from routes_layouts import description, door, rect, room  # noqa: E402
+
+
+@pytest.mark.parametrize("text, want", [
+    ("60 min", 60), ("1 HR", 60), ("1 hr.", 60), ("1-1/2 hr", 90), ("1 1/2 HR", 90), ("1 ½ hr", 90),
+    ("1½ hr", 90), ("1.5 hours", 90), ("3/4 hr", 45), ("1/3 hr", 20), ("20 MIN S", 20), ("90min", 90),
+    ("45 Min.", 45), ("2 Hour Fire Rated", 120), ("2 hr rating", 120), ("0 hr", 0), ("3 h", 180),
+    # not a plain duration: never read, never guessed
+    ("60", None), ("B", None), ("B-label", None), ("None", None), ("NR", None), ("Non-rated", None),
+    ("2 HR / 90 MIN", None), ("1 3/2 hr", None), ("", None), ("   ", None), (None, None), (60, None),
+    ("abc min", None), ("1 hr B-label", None), ("0.33 hr", None), ("1/0 hr", None)])
+def test_a_rating_reads_only_as_a_plain_duration(text, want):
+    assert fire_rating.minutes(text) == want
+
+
+def stair(ratings, door_rating="90 min", corridor_rating=None, exit_door=True):
+    """A room 0 to 20 by 0 to 15 with one door onto a corridor 15.5 to 23.5 running 0 to 40; a stair enclosure 40.5 to
+    50 by 15.5 to 23.5 entered by an exit door (exit_enclosure) from the corridor, its own door outside; an exterior
+    exit at the corridor's west end. `ratings`: the stair room's boundary_ratings."""
+    rooms = [room("r", rect(0, 0, 20, 15), use="workroom"), room("c", rect(0, 15.5, 40, 23.5)),
+             room("st", rect(40.5, 15.5, 50, 23.5), use="other")]
+    if ratings is not ...:
+        rooms[2]["boundary_ratings"] = ratings
+    if corridor_rating is not None:
+        rooms[1]["fire_rating_hours"] = corridor_rating
+    doors = [door("d", (10, 15.25), (1, 0), ("r", "c")),
+             door("w", (-0.25, 19.5), (0, 1), ("c", "outside"), exit_id="W"),
+             door("e", (40.25, 19.5), (0, 1), ("c", "st"), **({"exit_id": "st", "kind": "exit_enclosure"}
+                                                              if exit_door else {})),
+             door("o", (50.25, 19.5), (0, 1), ("st", "outside"))]
+    if door_rating is not None:
+        doors[2]["fire_rating"] = door_rating
+    return description(rooms, doors)
+
+
+def _parts(d):
+    got = measure(d)["parts"]
+    return ({p["id"]: p for p in got["space"]}, {p["id"]: p for p in got["means_of_egress_door"]})
+
+
+def test_an_exit_enclosure_takes_the_least_rating_of_its_walls():
+    spaces, doors = _parts(stair(["2 hr", "120 min", "1 hr", "2 HR"]))
+    assert spaces["st"]["measures"]["space_enclosure_rating_minutes"] == 60
+    assert doors["e"]["measures"]["moe_door_in_exit_enclosure"] is True
+    assert doors["e"]["measures"]["moe_door_exit_enclosure_rating_minutes"] == 60
+    assert doors["e"]["measures"]["moe_door_fire_rating_minutes"] == 90
+    assert doors["d"]["measures"]["moe_door_in_exit_enclosure"] is False      # a room and a corridor
+    assert "moe_door_exit_enclosure_rating_minutes" not in doors["d"]["measures"]
+
+
+@pytest.mark.parametrize("ratings", [["2 hr", None, "2 hr"], ["2 hr", "B-label"], ["2 hr", ""], [], ..., "2 hr"])
+def test_any_piece_of_the_boundary_not_read_leaves_the_enclosure_not_measured(ratings):
+    # a room separation line, a curtain wall, a linked wall, a blank or unreadable rating (null or text), or the
+    # boundary not given: never the least of the walls that could be read
+    spaces, doors = _parts(stair(ratings))
+    assert "space_enclosure_rating_minutes" not in spaces["st"]["measures"]
+    assert spaces["st"]["not_measured"]["space_enclosure_rating_minutes"]
+    assert "moe_door_exit_enclosure_rating_minutes" not in doors["e"]["measures"]
+    assert doors["e"]["measures"]["moe_door_in_exit_enclosure"] is True       # still known an exit's door
+
+
+def test_a_room_that_isnt_an_exit_has_no_enclosure_rating_asked():
+    spaces, _ = _parts(stair(["2 hr"] * 4, exit_door=False))
+    assert spaces["st"]["measures"]["space_is_exit"] is False
+    assert "space_enclosure_rating_minutes" not in spaces["st"]["measures"]
+    assert spaces["st"]["not_measured"]["space_enclosure_rating_minutes"].startswith("Stair") or \
+        "isn't an exit stair enclosure" in spaces["st"]["not_measured"]["space_enclosure_rating_minutes"]
+
+
+@pytest.mark.parametrize("rating, measured", [(None, False), ("B", False), ("60", False), ("1 hr", True)])
+def test_a_doors_own_rating_reads_only_as_stated(rating, measured):
+    _, doors = _parts(stair(["2 hr"] * 4, door_rating=rating))
+    m, why = doors["e"]["measures"], doors["e"]["not_measured"]
+    if measured:
+        assert m["moe_door_fire_rating_minutes"] == 60
+    else:
+        assert "moe_door_fire_rating_minutes" not in m and "Fire Rating" in why["moe_door_fire_rating_minutes"]
+
+
+def test_a_rated_corridors_door_takes_the_corridors_stated_rating():
+    _, doors = _parts(stair(["2 hr"] * 4, corridor_rating=1.0))
+    assert doors["d"]["measures"]["moe_door_corridor_rating_hours"] == 1.0
+    assert doors["e"]["measures"]["moe_door_corridor_rating_hours"] == 1.0
+    assert "moe_door_corridor_rating_hours" not in doors["o"]["measures"]     # the stair's door outside: no corridor
+    _, doors = _parts(stair(["2 hr"] * 4))                                    # the corridor's rating not stated
+    assert "moe_door_corridor_rating_hours" not in doors["d"]["measures"]
+    assert doors["d"]["not_measured"]["moe_door_corridor_rating_hours"]
+
+
+def test_every_new_reason_is_in_plain_words():
+    for key in ("door_fire_rating_not_given", "door_fire_rating_not_read", "enclosure_rating_not_given",
+                "enclosure_rating_gap", "enclosure_not_an_exit", "door_side_exit_unknown", "door_side_rating_unknown"):
+        assert not any(w in STOPS[key] for w in ("boundary_ratings", "fire_rating_minutes", "space_is_exit")), key
