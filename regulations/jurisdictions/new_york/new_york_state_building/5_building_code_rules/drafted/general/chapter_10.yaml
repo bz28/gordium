@@ -25438,8 +25438,11 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Every required area of refuge is reached from the space it serves by an accessible means of egress: areas of refuge
-      aren''t in the model, so a person''s check.'
+    note: 'Every required area of refuge is reached from the space it serves by an accessible means of egress: areas of
+      refuge aren''t in the model, so a person''s check.'' Not required (so set aside) in a building sprinklered
+      throughout per 903.3.1.1 or 903.3.1.2 (a 13R system counts only where 903.3.1.2''s limits are known to hold: Group
+      R alone, four or fewer stories and its heights stated within; in Group I-1, 903.2.6 exception 1''s Condition 1 is
+      a person''s check), where neither 1009.3.3 nor 1009.4.2 requires an area of refuge.'
   - given:
       occupancy_group: R-2
       sprinklered_903_3_1_1: false
@@ -25492,9 +25495,12 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'The travel distance from any accessible space to an area of refuge is no more than the exit access travel distance
-      the occupancy is allowed (1017.1): areas of refuge aren''t marked in the model, so the routes don''t measure travel
-      to one, a person''s check.'
+    note: 'The travel distance from any accessible space to an area of refuge is no more than the exit access travel
+      distance the occupancy is allowed (1017.1): areas of refuge aren''t marked in the model, so the routes don''t
+      measure travel to one, a person''s check.'' Not required (so set aside) in a building sprinklered throughout per
+      903.3.1.1 or 903.3.1.2 (a 13R system counts only where 903.3.1.2''s limits are known to hold: Group R alone, four
+      or fewer stories and its heights stated within; in Group I-1, 903.2.6 exception 1''s Condition 1 is a person''s
+      check), where neither 1009.3.3 nor 1009.4.2 requires an area of refuge.'
   - given:
       occupancy_group: R-2
       sprinklered_903_3_1_1: false
@@ -25548,9 +25554,12 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Every required area of refuge has direct access to a stairway complying with 1009.3 and 1023 or an elevator complying
-      with 1009.4 (or, at the level of exit discharge, an interior area of refuge to an exterior exit door): areas of refuge
-      aren''t in the model, so a person''s check.'
+    note: 'Every required area of refuge has direct access to a stairway complying with 1009.3 and 1023 or an elevator
+      complying with 1009.4 (or, at the level of exit discharge, an interior area of refuge to an exterior exit door):
+      areas of refuge aren''t in the model, so a person''s check.'' Not required (so set aside) in a building
+      sprinklered throughout per 903.3.1.1 or 903.3.1.2 (a 13R system counts only where 903.3.1.2''s limits are known to
+      hold: Group R alone, four or fewer stories and its heights stated within; in Group I-1, 903.2.6 exception 1''s
+      Condition 1 is a person''s check), where neither 1009.3.3 nor 1009.4.2 requires an area of refuge.'
   - given:
       occupancy_group: R-2
       sprinklered_903_3_1_1: false
@@ -25607,9 +25616,13 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Each area of refuge holds one 30 by 52 inch wheelchair space for each 200 occupants or part of 200 it and the areas
-      it serves hold, the spaces not reducing the means of egress minimum width or required capacity, and none blocked by
-      more than one adjoining space: areas of refuge aren''t in the model, so a person''s check.'
+    note: 'Each area of refuge holds one 30 by 52 inch wheelchair space for each 200 occupants or part of 200 it and the
+      areas it serves hold, the spaces not reducing the means of egress minimum width or required capacity, and none
+      blocked by more than one adjoining space: areas of refuge aren''t in the model, so a person''s check.'' Not
+      required (so set aside) in a building sprinklered throughout per 903.3.1.1 or 903.3.1.2 (a 13R system counts only
+      where 903.3.1.2''s limits are known to hold: Group R alone, four or fewer stories and its heights stated within;
+      in Group I-1, 903.2.6 exception 1''s Condition 1 is a person''s check), where neither 1009.3.3 nor 1009.4.2
+      requires an area of refuge.'
   - given:
       occupancy_group: R-2
       sprinklered_903_3_1_1: false
@@ -25664,9 +25677,13 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Each area of refuge is separated from the rest of the story by a smoke barrier (709) or a horizontal exit (1026)
-      and designed to keep smoke out; not required within an interior exit stairway enclosure (1023), or in outdoor facilities
-      whose exit access is essentially open to the outside: areas of refuge aren''t in the model, so a person''s check.'
+    note: 'Each area of refuge is separated from the rest of the story by a smoke barrier (709) or a horizontal exit
+      (1026) and designed to keep smoke out; not required within an interior exit stairway enclosure (1023), or in
+      outdoor facilities whose exit access is essentially open to the outside: areas of refuge aren''t in the model, so
+      a person''s check.'' Not required (so set aside) in a building sprinklered throughout per 903.3.1.1 or 903.3.1.2
+      (a 13R system counts only where 903.3.1.2''s limits are known to hold: Group R alone, four or fewer stories and
+      its heights stated within; in Group I-1, 903.2.6 exception 1''s Condition 1 is a person''s check), where neither
+      1009.3.3 nor 1009.4.2 requires an area of refuge.'
   - given:
       occupancy_group: R-2
       sprinklered_903_3_1_1: false
@@ -25721,8 +25738,11 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Areas of refuge have a two-way communication system complying with 1009.8.1 and 1009.8.2: areas of refuge aren''t
-      in the model, so a person''s check.'
+    note: 'Areas of refuge have a two-way communication system complying with 1009.8.1 and 1009.8.2: areas of refuge
+      aren''t in the model, so a person''s check.'' Not required (so set aside) in a building sprinklered throughout per
+      903.3.1.1 or 903.3.1.2 (a 13R system counts only where 903.3.1.2''s limits are known to hold: Group R alone, four
+      or fewer stories and its heights stated within; in Group I-1, 903.2.6 exception 1''s Condition 1 is a person''s
+      check), where neither 1009.3.3 nor 1009.4.2 requires an area of refuge.'
   - given:
       occupancy_group: R-2
       sprinklered_903_3_1_1: false
