@@ -10,7 +10,7 @@ parcel:
   property_class: "484"            # NYS RPS class 484: one-story small structure (commercial); used as: Light mfg
   assessor_front_ft: 240
   assessor_depth_ft: 104
-zone:
+zoning:                           # (not `zone`: a test site file with a top-level zone is a project_report project)
   district: R-3a
   source: "City of Ithaca zoning map (online, informational), last edited 2024-09-26: a suggestion to confirm"
   one_zone_only: true             # site_lookup's grid found only R-3a; no other district within 30 ft of the lot

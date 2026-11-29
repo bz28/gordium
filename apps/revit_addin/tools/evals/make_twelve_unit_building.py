@@ -416,7 +416,7 @@ def marks() -> dict:
                                       "why": f"room {lid[1]}{room}'s window (a type mark)"})
     stories = len(LEVELS)
     pi = [
-        ("Gordium: Zone", lot["zone"]["district"], f"the City zoning map ({lot['zone']['source']})"),
+        ("Gordium: Zone", lot["zoning"]["district"], f"the City zoning map ({lot['zoning']['source']})"),
         ("Gordium: Use", "multiple_family", "twelve dwelling units in one building"),
         ("Gordium: Lot surveyed", False, "the lot is the tax map's outline (lot.yaml), not a survey"),
         ("Gordium: Corner lot", False, "one street"),
