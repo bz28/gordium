@@ -1,0 +1,106 @@
+# Chapter 3 (occupancy classification and use): its rules, in the rulebook's order. One of general.yaml's rule_files
+# (the rulebook is them, read in that order: docs/decisions/2026-11-28_rulebook_by_chapter.md).
+rules:
+- id: general.bc_308_5_classification
+  kind: flag
+  topic: uses
+  title: Group I-4, day care facilities (BCNYS 308.5)
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 79
+    lines:
+    - 29
+    - 31
+    quote: 308.5 Institutional Group I-4, day care facilities. Institutional Group I-4 occupancy shall include buildings and
+      structures occupied by more than five persons of any age who receive custodial care for fewer than 24 hours per day
+      by persons other than parents or guardians; relatives by blood, marriage or adoption; and in a place other than the
+      home of the person cared for. This group shall
+  examples:
+  - given: {}
+    expect: needs_review
+    note: Which group the building is in decides every limit below; the architect states it, a person confirms.
+  notes: Which group the building is in is the architect's statement (Project Information's occupancy groups); every limit
+    reads it, so this flag shows for a person to confirm a Group I-4 classification. Hand-drafted in a Claude Code session
+    (2026-11-21; reworded 2026-11-23).
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_308_5_1_group_e
+  kind: flag
+  topic: uses
+  title: Child day care classified Group E (BCNYS 308.5.1)
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 79
+    lines:
+    - 35
+    - 37
+    quote: 308.5.1 Classification as Group E. A child day care facility that provides care for more than five but not more
+      than 100 children 2 1/2 years or less of age, where the rooms in which the children are cared for are located on a level
+      of exit discharge serving such rooms and each of these child care rooms has an exit door directly to the exterior, shall
+      be classified as Group E.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'More than five but not more than 100 children 2 1/2 or younger, in rooms on a level of exit discharge each with
+      an exit door directly outside: Group E, not I-4; the architect states it.'
+  notes: Hand-drafted in a Claude Code session (2026-11-21).
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_308_5_2_religious_worship
+  kind: flag
+  topic: uses
+  title: Care during religious functions (BCNYS 308.5.2)
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 79
+    lines:
+    - 38
+    - 39
+    quote: 308.5.2 Within a place of religious worship. Rooms and spaces within places of religious worship providing such
+      care during reli- gious functions shall be classified as part of the primary occupancy.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Part of the primary occupancy: the architect states it.'
+  notes: Hand-drafted in a Claude Code session (2026-11-21).
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_308_5_3_five_or_fewer
+  kind: flag
+  topic: uses
+  title: Five or fewer persons receiving care (BCNYS 308.5.3)
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 79
+    lines:
+    - 40
+    - 41
+    quote: 308.5.3 Five or fewer persons receiving care. A facility having five or fewer persons receiving custodial care
+      shall be classified as part of the primary occupancy.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Part of the primary occupancy, not I-4: the architect states it.'
+  notes: Hand-drafted in a Claude Code session (2026-11-21).
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_308_5_4_dwelling_unit
+  kind: flag
+  topic: uses
+  title: Five or fewer persons in a dwelling unit (BCNYS 308.5.4)
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 79
+    lines:
+    - 42
+    - 44
+    quote: 308.5.4 Five or fewer persons receiving care in a dwelling unit. A facility such as the above within a dwelling
+      unit and having five or fewer persons receiving custodial care shall be classified as a Group R-3 occupancy or shall
+      comply with the Residential Code of New York State.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Group R-3 or the Residential Code of New York State: the architect states it.'
+  notes: Hand-drafted in a Claude Code session (2026-11-21).
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
