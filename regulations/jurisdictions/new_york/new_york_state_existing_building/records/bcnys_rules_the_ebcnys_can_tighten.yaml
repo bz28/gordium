@@ -13,8 +13,8 @@
 # single-exit tables' notes c and d; skeptic 2 found that a repair keeps the existing level of protection, 401.2 and
 # 404.1, and an alteration the existing safety, 701.2 and 704.1, under every method, so for work on an existing
 # building no Building Code pass stands at all: existing_work.py). Drafts: approval is deferred.
-# Walk of the 87 measured BCNYS rules (905.3.1's since the marks line) against the 2025 EBCNYS (all compliance
-# methods, all work types): 41 stricter.
+# Walk of the 90 measured BCNYS rules (905.3.1 since the marks line, #298's three fire ratings since) against the
+# 2025 EBCNYS (all compliance methods, all work types): 42 stricter.
 # stricter = a design that passes the BCNYS rule could still fail an EBCNYS provision on the same subject.
 # Quotes are the book's own words (its text in the code cache); a quote spanning a printed line break is joined with one space (a word
 # hyphenated across a line, e.g. "self-clos-/ing", is joined back into the word). Most come from chapters not yet
@@ -45,6 +45,29 @@ rules:
   why: The EBCNYS sends height and area (where it raises them at all) back to BCNYS Chapter 5, and a change to an
     equal or lower hazard deems the existing area acceptable (1011.6.2). Nothing limits accessory areas more tightly
     than 10 percent.
+- id: general.bc_table_716_1_2__exit_enclosure_doors_rating
+  verdict: not_stricter
+  ebcnys: []
+  quote: The minimum fire-resistance rating of the exit enclosure and of the opening protection shall be one hour. (804.5.1.1
+    item 3) / In any work area, all doors opening onto an exit passageway at grade or an exit stairway shall be self-closing
+    or automatic-closing by listed closing devices. (804.6.3)
+  why: 'The rule passes only a door rated 2 hours or more. The most the EBCNYS asks of an exit enclosure''s opening protection
+    is 1 hour: 804.5.1.1 item 3, 802.2.1''s approved opening protectives and 1011.8.4''s openings into vertical shaft
+    enclosures; its 3/4-hour fire-escape openings are exterior openings, which the rule doesn''t check, and 804.6.3''s
+    closers are no rating (716.2.6.1 already makes a fire door self-closing).'
+- id: general.bc_table_716_1_2__corridor_doors_rating
+  verdict: stricter
+  ebcnys:
+  - 804.5.1.1
+  - Table 804.5.1.1(1)
+  - Table 804.5.1.1(2)
+  quote: 'Fire protection rating of corridor openings (hours) 0.33 0.75 0.33 0.75 (Tables 804.5.1.1(1) and (2): the second
+    column''s cell, printed above and below the line, says Self- Closing)'
+  why: 'A single-exit building''s corridor openings are rated 0.75 hour at three stories unsprinklered and at four and
+    five stories (Tables 804.5.1.1(1) and (2)), where Table 716.1(2) asks 20 minutes of a door in a rated corridor wall.
+    Example: a sprinklered four-story single-exit R-2 with 20-minute corridor doors passes the rule and fails the Table.
+    (804.7.1''s solid cores and closers are no stricter: its exception 5 takes any door assembly rated 20 minutes or
+    more, every door the rule passes.)'
 - id: general.bc_903_2_1_1_group_a1_sprinklers
   verdict: not_stricter
   ebcnys: []
@@ -803,6 +826,15 @@ rules:
   why: 'Review round 1 (skeptic 1) refuted the walk''s not_stricter: Same building: the deep well of the basement
     escape opening the Table requires has steps with 4-in treads. The rule passes it by exemption; 1031.5.2.2 asks
     for treads deeper than 5 in.'
+- id: general.bc_1023_2_exit_enclosure_walls_rating
+  verdict: not_stricter
+  ebcnys: []
+  quote: Fire resistance rating of shafts and vertical exit enclosures (hours) 1 0.5 1 0.5 2 (Tables 804.5.1.1(1) and
+    (2)) / Existing interior vertical openings connecting two or more floors shall be enclosed with approved assemblies
+    having a fire-resistance rating of not less than 1 hour (802.2.1)
+  why: The most the EBCNYS asks of an exit enclosure is 2 hours, in the single-exit Tables' four- and five-story column,
+    the same as 1023.2 at four or more stories; the Tables' other columns, 804.5.1.1 item 3 and 802.2.1's existing vertical
+    openings ask 1 hour or less, where 1023.2 asks 1 hour below four stories. It only relaxes.
 - id: general.bc_905_3_1_class_iii_by_height
   verdict: stricter
   ebcnys:
