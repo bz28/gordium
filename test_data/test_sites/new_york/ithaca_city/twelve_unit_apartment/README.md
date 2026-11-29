@@ -22,7 +22,11 @@ rooms are read.
 To build it again (Revit closed, `revit.lock` taken): the Building Code eval's steps in
 [the runbook, section 8](../../../../../docs/revit/windows_trial_runbook.md#8-the-new-york-eval), with
 `$n = "twelve_unit_apartment"`. The build draws 93 walls, 60 doors (each swinging as the data says), 33 windows, 4
-floors, 4 stairs, 60 rooms all enclosed, with nothing failed.
+floors, 4 stairs, 60 rooms all enclosed, with nothing failed (rebuilt in Revit 2027.4 at review round 3 with the
+build's later checks: each floor's area with its stairwell openings exact, each stair's widths, landings and warnings,
+the Toposolid's top). The committed check request is from the first build; the rebuild's data differs only in three
+lot corners left out of the Toposolid (each within 1 ft of the line between its neighbours; Revit had dropped one,
+the rear jog), far from the building and outside every place Gordium reads the ground.
 
 ## The building
 
@@ -41,7 +45,11 @@ degrees, takes about 12 in of the corridor's required 36 in (1005.7.1 allows 7).
 (it doesn't measure a door's encroachment yet), so it says needs review: `expected.yaml`, `whole_building`. **And a
 second:** Level 3's floor landing of each stair is open at its edge over the flight below (about 9.4 ft down), with no
 guard drawn, and the 6 in well between each stair's flights is open at the landings (1015.2, 1015.4). No rule of
-Gordium's reads guards under the Building Code yet, so it isn't checked.
+Gordium's reads guards under the Building Code yet, so it isn't checked. **And two more** (review round 3): Level 1's
+entrances and Stair 1's outside door swing out over ground 6 in below the floor with no landing (1010.1.4: the same
+level on both sides, unless the door doesn't swing over the lower landing), which Gordium leaves to a person; and the
+22 windows on Levels 2 and 3 have 24 in sills with no fall-prevention device stated (1015.8), which Gordium doesn't
+check. A careful architect's drawing still had five mistakes we didn't plant: each is in `expected.yaml`.
 
 **Marks set** (as a careful architect would): each room's Sleeping room, Use, Can be locked, Pass through, Function
 (Residential on bedrooms and living rooms) and Unit; each corridor's Corridor rating minutes (60); each door type's
@@ -105,16 +113,20 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
    any flight's nosings are unread it reviews every room of the building (57 rows) as possibly holding a stair. The
    top story's stair rooms and corridor (and Level 1's Stair 2) carry no wall ratings at all: the reader can't tell
    the roof from a ceiling's level, so 1023.2 can't be settled on Level 3 even once the stair rooms are read.
-9. **The common path stops short inside a dead end** (a measuring bug in merged code, for its own PR): unit x02's
+9. **The building's outline isn't read for zoning:** every zoning row that measures the building (stories, height,
+   coverage, front, side and rear yards, eaves into yards, accessory buildings: 8 rows) needs review because "a
+   building isn't a closed solid" for the two wall types: the walls, read one by one with their door and window
+   openings and joins to the floors, don't close into a solid. The coverage and yards in this README are our hand
+   work, not Gordium's.
+10. **The common path stops short inside a dead end** (a measuring bug in merged code, for its own PR): unit x02's
    entry is in the dead end east of Stair 2 on the corridor's south wall, so its routes to the two stairs part a few
    degrees apart just inside the corridor, and Gordium ends the common path there (decision 5 of
    `docs/decisions/2026-11-20_route_measurement.md`): 34.7 ft for its bedroom 1, where the law (202, "separate and
    distinct access to two exits") runs it to Stair 2's door, about 45 ft. x03, whose entry is in the north wall,
    gets the right 44. No false pass here (125 ft), but a unit across a long dead end near the limit could pass.
-10. **Wording:** the four Stair rows read "Gordium stair 6.667" x 11" (run 1 of 2)" (the stair type's name): which
+11. **Wording:** the four Stair rows read "Gordium stair 6.667" x 11" (run 1 of 2)" (the stair type's name): which
    stair isn't said; the cause card "Mark the exit count in the model (102 results)" asks for a mark that doesn't
-   exist (the cause is finding 1); zoning's height and stories rows say the building "isn't a closed solid" for the
-   walls' types.
+   exist (the cause is finding 1).
 
 Among the rules worked by hand, no answer was wrong in the sense of a false pass or a false failure; every difference
 from the truth is Gordium being more cautious, for the reasons above.

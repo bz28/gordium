@@ -161,7 +161,7 @@ def test_once_the_stair_rooms_are_read_the_planted_mistakes_fail_with_the_hand_w
         assert m["story_exit_count"] == 2
     # each space's common path: never over the hand-worked most, and each named room's as recorded beside its
     # hand-worked figure (x03's run on to Stair 2's door as the law asks; x02's stop just inside the corridor, Gordium's
-    # known under-measure, README finding 9: the recorded figure is pinned so a change is seen, never the truth
+    # known under-measure, README finding 10: the recorded figure is pinned so a change is seen, never the truth
     # adjusted)
     paths = {r["name"]: r["values"]["space_common_path"] for r in rows if r["rule"] == "general.bc_table_1006_2_1_r2"
              and r["values"].get("space_common_path") is not None}

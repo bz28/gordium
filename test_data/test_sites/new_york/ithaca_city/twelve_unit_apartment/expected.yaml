@@ -11,7 +11,7 @@
 # The building: Group R-2 (BCNYS 310.3: more than two dwelling units), twelve units on three stories, NFPA 13R
 # throughout (903.3.1.2; stated to count, `Gordium: 13R heights within limits` Yes), Type V-A. Outside 73.5 x 59 ft.
 #
-# Units of the figures: feet unless said; doors' clear widths in inches.
+# Units of the figures: feet unless said; doors' clear widths, risers, treads, stair width and headroom in inches.
 
 which_code:
   code: building_code
@@ -44,8 +44,8 @@ hand_work:
   dead_end_east: {Level 2: 30.75, Level 3: 30.75, limit: 20}
   dead_end_west: 2.25
   # Table 1017.2, Group R with a 903.3.1.2 system: 250 ft (200 ft unsprinklered). The farthest point is a bedroom's
-  # far corner in unit x04 (0.5, 57.5): to its door (6, 45.75) about 12.75, round Stair 1's enclosure corner
-  # (17, 41) about 11.9, to the entry door (22, 31.75) about 10.5, then along the corridor to Stair 1's door
+  # far corner in unit x04 (0.5, 57.5): to its door (6, 45.75) about 13.0, round Stair 1's enclosure corner
+  # (17, 41) about 12.0, to the entry door (22, 31.75) about 10.5, then along the corridor to Stair 1's door
   # (2.25, 31.75) about 20: about 55 ft
   travel_at_most: 60
   # Table 1006.2.1, R-2 with a sprinkler system: one exit access doorway from a space of 20 or fewer occupants whose
@@ -162,10 +162,21 @@ results:
 # about 9.4 ft down (20 - 10.56; Stair 2: 20 - 10.625), with no guard drawn (ModelBuild draws only the railings Revit
 # puts on a stair, never one on a floor's edge); and the 6 in well between each U stair's flights is open at each
 # landing edge on Levels 2 and 3 (over the 4 in sphere of 1015.4). Truth: does not comply. Gordium: not checked (1015
-# isn't brought in for the Building Code; bc_1012_9_guards needs review). The marks' "These are all the guards and
-# handrails: Yes" says truly what is drawn.
+# isn't brought in for the Building Code; its one guard row, bc_1012_9_guards, is for ramps). The marks' "These are
+# all the guards and handrails: Yes" says truly what is drawn.
+# Found in review round 3, each confirmed against the 2025 text:
+# - 1010.1.4 (p. 323): "a floor or landing on each side of a door ... at the same elevation". Level 1's two entrances
+#   and Stair 1's outside door swing out over finished ground 6 in below the floor, no landing drawn. Exception 2 (R-2
+#   exterior doors, up to 7 in lower) holds only where the door "does not swing over the landing"; exception 3 is for
+#   a unit's own doors. So 1003.5 (a step under 12 in) and 1010.1.5 (a 44 in landing) aren't met either. Gordium's
+#   bc_1010_1_4_floor_elevation is a person's check (needs review).
+# - 1015.8 (p. 340): R-2 operable windows whose opening's bottom is under 36 in above the floor and over 72 in above
+#   the ground need a 4 in sphere limit or ASTM F2090 devices; every window has a 24 in sill, so the 22 on Levels 2
+#   and 3 (12.5 and 22.5 ft above the ground) need them, and none is stated. Not checked by Gordium (1015 isn't in).
 not_planted_not_read:
   - {section: "1015.2", where: "Level 3 floor landing edges of Stair 1 and Stair 2; the 6 in wells at Levels 2 and 3", truth: does_not_comply}
+  - {section: "1010.1.4", where: "Level 1's west and east entrances and Stair 1's outside door: swing out over ground 6 in below, no landing", truth: does_not_comply}
+  - {section: "1015.8", where: "the 22 windows on Levels 2 and 3: 24 in sills, no fall prevention or opening control device stated", truth: does_not_comply}
 
 # ---- whole-building flags (one answer for the building, no rows) -----------------------------------------------
 whole_building:
@@ -194,7 +205,7 @@ if_stair_rooms_read:
   # degrees apart just inside the corridor, and Gordium ends the common path there ("the last point the two routes
   # share", docs/decisions/2026-11-20_route_measurement.md, decision 5), about 10 ft short of the law's "point where
   # the occupants have separate and distinct access to two exits" (202), which in a dead end is its open end. No false
-  # pass here (125 ft), but one near the limit could pass: README finding 9.
+  # pass here (125 ft), but one near the limit could pass: README finding 10.
   common_path:
     "203-1": {hand_worked: 44.6, gordium: 44.00}
     "303-1": {hand_worked: 44.6, gordium: 44.17}

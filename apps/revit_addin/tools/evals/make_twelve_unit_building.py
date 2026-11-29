@@ -48,7 +48,9 @@ Three known violations are planted, each a mistake a real design could make:
 One mistake was not planted, found in review: Stair 2's Level 1 door swings into the 5 ft corridor, taking about 12 in
 of its required 36 in width when open 90 degrees (1005.7.1 allows 7): expected.yaml, whole_building. And another:
 Level 3's floor landings are open at their edge over the flight below (about 9.4 ft down) with no guard, and each U
-stair's 6 in well is open at the landings (1015.2, 1015.4): expected.yaml, not_planted_not_read.
+stair's 6 in well is open at the landings (1015.2, 1015.4); Level 1's outward-swinging exterior doors open over
+ground 6 in below with no landing (1010.1.4); and the 22 upper windows' 24 in sills have no fall-prevention device
+(1015.8): expected.yaml, not_planted_not_read.
 
 Plain code, no AI. Gordium's own test building: the expected results are worked by hand in expected.yaml, never
 from this file's output.
@@ -304,7 +306,13 @@ def build_data() -> dict:
     # the finished ground: today's ground at the lot's corners (and its middle), the pad graded flat at GRADE within
     # lot.yaml's pad_ft of the building
     datum, pad = lot["datum_navd88_ft"], lot["pad_ft"]
-    topo = [[_r(g["x"]), _r(g["y"]), _r(g["ft"] - datum)] for g in lot["ground_navd88_ft"]["points"]]
+    # (a lot corner within 1 ft of the line between its neighbours left out: on the hull's edge, Revit's Toposolid drops
+    # it, so the ground drawn would not be the data's; the Revit build of review round 3 dropped the rear jog, 18.02 ft)
+    ring = [tuple(p) for p in lot["ring_local_ft"][:-1]]
+    kept = {ring[i] for i in range(len(ring)) if _off_line(ring[i - 1], ring[i], ring[(i + 1) % len(ring)]) > 1}
+    topo = [[_r(g["x"]), _r(g["y"]), _r(g["ft"] - datum)] for g in lot["ground_navd88_ft"]["points"]
+            if not any(abs(g["x"] - x) < 0.02 and abs(g["y"] - y) < 0.02 for x, y in ring) or any(
+                abs(g["x"] - x) < 0.02 and abs(g["y"] - y) < 0.02 for x, y in kept)]
     # the pad: its edge every 5 ft or less and a 10 ft grid inside it, so the ground Revit triangulates is flat over it
     px0, py0, px1, py1 = -T - pad, -T - pad, X1 + T + pad, Y1 + T + pad
     nx, ny = math.ceil((px1 - px0) / 5), math.ceil((py1 - py0) / 5)
@@ -328,6 +336,12 @@ def build_data() -> dict:
                                                  "sha256": hashlib.sha256(LOT.read_bytes()).hexdigest()}]},
         "stats": {"walls": len(walls), "doors": len(doors), "windows": len(windows), "rooms": len(rooms)},
     }
+
+
+def _off_line(a, p, b) -> float:
+    """How far p is from the line through a and b (ft)."""
+    (ax, ay), (px, py), (bx, by) = a, p, b
+    return abs((bx - ax) * (ay - py) - (ax - px) * (by - ay)) / math.hypot(bx - ax, by - ay)
 
 
 def _rect(x0, y0, x1, y1):
