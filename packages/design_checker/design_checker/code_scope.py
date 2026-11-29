@@ -95,6 +95,12 @@ FACTS = {
     # flags show where it is true or not stated. True also from a room's Table 1004.5 Assembly function
     # (assembly_spaces_from_rooms); false only as stated (a model may hold only some floors)
     "assembly_spaces": "yes_no",
+    # the building facts' marks, PR B (docs/decisions/2026-11-28_revit_marks_building_facts.md): a manual fire alarm
+    # system activating occupant notification per 907.5, throughout the building (907.2.1 to 907.2.10.1's systems)
+    "manual_fire_alarm_system": "yes_no",
+    # the building's standpipe system by its NFPA 14 class (905.3.1: Class III, Class I where its exceptions allow;
+    # 905.4's Class I hose connections; 905.3.7 and 905.4.2 bind any system provided)
+    "standpipe_system": "standpipe",
     # work on an existing building (an alteration, a change of use, an addition), which the 2025 Existing Building Code
     # of New York State governs (19 NYCRR Part 1227), and the compliance method the applicant selects (its 301.3):
     # design_checker/existing_work.py says what the Building Code's answers mean then
@@ -108,6 +114,7 @@ FACTS = {
 GROUPS = ("A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "H-1", "H-2", "H-3", "H-4", "H-5", "I-1",
           "I-2", "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U")
 SPRINKLERS = ("none", "nfpa_13", "nfpa_13r", "nfpa_13d")
+STANDPIPES = ("none", "class_i", "class_ii", "class_iii")
 METHODS = ("prescriptive", "work_area", "performance")   # the Existing Building Code's 301.3.1 to 301.3.3
 MIXED = "mixed"                     # occupancy_group's value for a building of two or more groups
 
@@ -196,6 +203,13 @@ MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stor
         "mezzanines": "Gordium: Mezzanines", "loads_not_by_area": "Gordium: Loads not by area",
         # Chapter 4 part b's: a high-rise (202, or over 420 ft in building height) and an underground building (405.1)
         "high_rise_building": "Gordium: High-rise building", "underground_building": "Gordium: Underground building",
+        # Chapter 4 part f's (410.5 stages, Section 412, 415.11.3 service corridors) and section group 9h's (1030.1)
+        "stages_or_platforms": "Gordium: Stages or platforms",
+        "aircraft_related_occupancy": "Gordium: Aircraft-related occupancy",
+        "service_corridors": "Gordium: Service corridors", "assembly_spaces": "Gordium: Assembly spaces",
+        # the building facts' marks, PR B: Chapter 9's fire alarm system (907.2)
+        "manual_fire_alarm_system": "Gordium: Manual fire alarm system",
+        "standpipe_system": "Gordium: Standpipe system",
         # 903.3.1.2 items 2 and 3: an NFPA 13R system's heights (building_measures)
         "nfpa_13r_heights_within": "Gordium: 13R heights within limits",
         # work on an existing building (the Existing Building Code: design_checker/existing_work.py)
@@ -331,7 +345,8 @@ def _given(building) -> tuple[dict, list[str]]:
         kind = FACTS.get(k)
         ok = (kind == "count" and type(v) is int and v >= 1) or (kind == "yes_no" and type(v) is bool) or \
              (kind == "groups" and isinstance(v, list) and v and all(g in GROUPS for g in v)) or \
-             (kind == "sprinkler" and v in SPRINKLERS) or (kind == "method" and v in METHODS) or \
+             (kind == "sprinkler" and v in SPRINKLERS) or (kind == "standpipe" and v in STANDPIPES) or \
+             (kind == "method" and v in METHODS) or \
              (kind == "names" and isinstance(v, list) and all(isinstance(x, str) for x in v))
         if kind is None:
             bad.append(f"the building block sends {value_words(k)}, which is no fact Gordium reads (it reads "
@@ -369,7 +384,9 @@ def building_measures(building: dict | None, interior=None) -> dict:
     interior description, settles one more: assembly_spaces is true wherever a room states a Table 1004.5 Assembly
     function, whatever the block says, and a stated false is left out (not stated) where a room states a function that
     may be an assembly use (assembly_spaces_from_rooms); and assembly_fixed_seating is true wherever a room states Table
-    1004.5's "Assembly with fixed seats" (review round 1 of section group 9h)."""
+    1004.5's "Assembly with fixed seats" (review round 1 of section group 9h); stages_or_platforms and
+    aircraft_related_occupancy are true wherever a room states Table 1004.5's "Stages and platforms" or "Aircraft
+    hangars", and special_egress_spaces wherever one states its mall buildings (ROOM_SHOWS), whatever the block says."""
     facts, _ = _given(building)
     out = {m: worked(facts[fact]) for m, (fact, worked) in DERIVED.items() if fact in facts}
     if out.get("sprinklered_903_3_1_2"):
@@ -379,8 +396,12 @@ def building_measures(building: dict | None, interior=None) -> dict:
         else:
             out["sprinklered_903_3_1_2"] = counted
     seen = assembly_spaces_from_rooms(interior)
-    if FIXED_SEATS in room_functions(interior):     # the rooms show fixed seating: never a stated no over them
+    functions = room_functions(interior)
+    if FIXED_SEATS in functions:                    # the rooms show fixed seating: never a stated no over them
         out["assembly_fixed_seating"] = True
+    for function, fact in ROOM_SHOWS.items():       # a stage or a hangar the rooms show: never a stated no over it
+        if function in functions:
+            out[fact] = True
     if seen == ASSEMBLY_YES:
         out["assembly_spaces"] = True
     elif seen == ASSEMBLY_MAYBE and out.get("assembly_spaces") is False:
@@ -446,6 +467,13 @@ def room_functions(interior) -> set:
 # Table 1004.5's "Assembly with fixed seats" (p.312, line 22): a room stating it has fixed seating (Table 1006.2.1 note
 # c, 1030.7, 1030.8), whatever the building block says (review round 1 of section group 9h)
 FIXED_SEATS = "assembly_fixed_seats"
+# Table 1004.5's "Stages and platforms" (p.313, line 11), "Aircraft hangars" (p.312, line 13) and "Mall buildings—covered
+# and open" (p.312, line 49): a room stating one is a stage or platform (202, 410), an aircraft hangar (Section 412) or a
+# covered or open mall (402.8, one of special_egress_spaces' spaces), so the building has one whatever the block says
+# (review rounds 1 and 2 of the building facts' marks, PR A: a stated No beside such a room set 410.5's, 412's or 402's
+# flags aside)
+ROOM_SHOWS = {"stage_platform": "stages_or_platforms", "aircraft_hangar": "aircraft_related_occupancy",
+              "mall": "special_egress_spaces"}
 
 
 def assembly_spaces_from_rooms(interior) -> str | None:
@@ -510,6 +538,12 @@ DERIVED = {
     "aircraft_related_occupancy": ("aircraft_related_occupancy", lambda v: v),
     "service_corridors": ("service_corridors", lambda v: v),
     "assembly_spaces": ("assembly_spaces", lambda v: v),
+    "manual_fire_alarm_system": ("manual_fire_alarm_system", lambda v: v),
+    # the building facts' marks, PR B: the standpipe system's class (905.3.1, 905.4), each measure from the one fact
+    "standpipe_any_class": ("standpipe_system", lambda system: system != "none"),
+    "standpipe_class_i_connections": ("standpipe_system", lambda system: system in ("class_i", "class_iii")),
+    "standpipe_class_iii": ("standpipe_system", lambda system: system == "class_iii"),
+    "standpipe_class_i": ("standpipe_system", lambda system: system == "class_i"),
 }
 
 

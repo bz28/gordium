@@ -157,6 +157,13 @@ public static class BuildingFacts
                      (Marks.Mezzanines, "mezzanines"), (Marks.LoadsNotByArea, "loads_not_by_area"),
                      // Chapter 4 part b's: a high-rise (202, 403) and an underground building (405.1)
                      (Marks.HighRiseBuilding, "high_rise_building"), (Marks.UndergroundBuilding, "underground_building"),
+                     // Chapter 4 part f's (410.5 stages, Section 412, 415.11.3 service corridors) and section group
+                     // 9h's (1030.1: assembly in any group)
+                     (Marks.StagesOrPlatforms, "stages_or_platforms"),
+                     (Marks.AircraftRelatedOccupancy, "aircraft_related_occupancy"),
+                     (Marks.ServiceCorridors, "service_corridors"), (Marks.AssemblySpaces, "assembly_spaces"),
+                     // the building facts' marks, PR B: Chapter 9's manual fire alarm system (907.2, 907.5)
+                     (Marks.ManualFireAlarmSystem, "manual_fire_alarm_system"),
                      // 903.3.1.2 items 2 and 3: an NFPA 13R system's heights against fire department access
                      (Marks.NfpaThirteenRHeights, "nfpa_13r_heights_within") })
         {
@@ -243,6 +250,18 @@ public static class BuildingFacts
                 b["sprinkler_system"] = system;
                 notRead.Add(Marks.SprinklerSystem);
                 missing.Add($"{Marks.SprinklerSystem.Name} is \"{system}\": type one of {SprinklerWords.Table.Listed}, or " +
+                            $"leave it blank{Where}.");
+            }
+        }
+        if (Marks.Text(Get(Marks.StandpipeSystem)) is { } standpipes)
+        {
+            if (StandpipeWords.Table.Of(standpipes) is { } word)
+                b["standpipe_system"] = word;
+            else
+            {
+                b["standpipe_system"] = standpipes;
+                notRead.Add(Marks.StandpipeSystem);
+                missing.Add($"{Marks.StandpipeSystem.Name} is \"{standpipes}\": type one of {StandpipeWords.Table.Listed}, or " +
                             $"leave it blank{Where}.");
             }
         }

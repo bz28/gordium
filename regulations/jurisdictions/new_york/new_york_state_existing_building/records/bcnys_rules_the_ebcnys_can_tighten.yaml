@@ -797,6 +797,17 @@ rules:
   why: 'Review round 1 (skeptic 1) refuted the walk''s not_stricter: Same building: the deep well of the basement
     escape opening the Table requires has steps with 4-in treads. The rule passes it by exemption; 1031.5.2.2 asks
     for treads deeper than 5 in.'
+- id: general.bc_905_3_1_class_iii_by_height
+  verdict: stricter
+  ebcnys:
+  - 804.5.1.1
+  - Table 804.5.1.1(1)
+  quote: Class I Manual — Wet Fire Standpipe System per Section 905 of the Building Code of New York State
+  why: 'Added after main''s marks line made 905.3.1 a rule (2026-11-29): a single-exit Group B, S-2 or M building
+    of four or five stories (804.5.1.1 items 2 and 5) needs a Class I manual wet standpipe system (Table 804.5.1.1(1)''s
+    last row), where 905.3.1''s exceptions let a sprinklered building have any Class I system: a manual dry Class
+    I system passes the Building Code''s rule and fails the Existing Building Code. (803.3''s standpipes, required
+    above 50 ft, are looser.)'
 ebcnys_only:
 - section: 804.7.1
   quote: Corridor doors in the work area shall not be constructed of hollow core wood and shall not contain louvers.

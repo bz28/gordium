@@ -67,6 +67,14 @@ PERFORMANCE_WHY = ("The Building Code's limit is met, but under the performance 
 FAIL_WHY = ("The Building Code's limit isn't met, but for work on an existing building the existing building may keep "
             "what it has (101.4.2) or the Existing Building Code may set its own limit (its Chapters 5, 8 to 10 and "
             "12): a person checks")
+# what the guard records on a row it turns (panel_data.causes reads it): not stated, the Setup question settles it (a
+# fact the architect states); stated existing, a person checks it against the Existing Building Code
+ROW_KEY = "existing_work"
+UNSTATED_ROW, EXISTING_ROW = "unstated", "existing"
+ASK_WORDS = ("New building, or work on an existing building? Not stated (Gordium: Project work): stated a new "
+             "building, this row's Building Code answer stands")
+DECIDE_WORDS = ("Work on an existing building: the Existing Building Code governs this row, which Gordium doesn't "
+                "check yet: a person checks it")
 METHOD_WORDS = {"prescriptive": "prescriptive, Chapter 5", "work_area": "work area, Chapters 6 to 12",
                 "performance": "performance, Chapter 13", None: "the method not stated"}
 
@@ -131,6 +139,7 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, given: 
         w = why(r.get("rule"), r.get("outcome"))
         if w:
             r["outcome"] = "needs_review"
+            r[ROW_KEY] = EXISTING_ROW if existing else UNSTATED_ROW
             r["reason"] = f"{w}. {r.get('reason') or ''}".strip()
             r["line"] = f"{w}. {r.get('line') or ''}".strip()
     for key, outcome in list(results.items()):

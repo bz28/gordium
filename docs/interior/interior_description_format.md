@@ -219,6 +219,7 @@ building:
                                        # furnace room (1006.2.2.1), a refrigeration machinery room (1006.2.2.2), a
                                        # refrigerated room (1006.2.2.3), an electrical room (1006.2.2.4), a vehicular
                                        # ramp (1006.2.2.5), a temporary structure (3103.4), a pedestrian walkway (3104.9)
+                                       # Also true where any room states mall, whatever is stated
   merchandise_pads: false              # Group M merchandise pads (BCNYS 1018.4: their own common path)
   occupant_load_increased: false       # the design takes BCNYS 1004.5.1's increased occupant load (up to one per
                                        # 7 sq ft); not stated, the occupant loads' upper reading is at least that
@@ -264,17 +265,30 @@ building:
                                        # 301.3): prescriptive, work_area or performance (no Building Code pass stands)
   stages_or_platforms: false           # a stage, a platform or a technical production area (BCNYS 202): Section
                                        # 410.5's flags, and Table 1006.2.1's 125 ft rows (Groups R-2, R-3 and R-4)
-                                       # held to 410.5.3.3's 100 ft common path
+                                       # held to 410.5.3.3's 100 ft common path. Also true where any room
+                                       # states stage_platform, whatever is stated
   aircraft_related_occupancy: false    # an airport traffic control tower, an aircraft hangar (a residential one
                                        # too), an aircraft paint hangar, an aircraft manufacturing facility, a
                                        # heliport or a helistop (BCNYS Section 412): its flags, and Table
-                                       # 1006.2.1's Group U row held to 412.4.2's two means of egress
+                                       # 1006.2.1's Group U row held to 412.4.2's two means of egress. Also
+                                       # true where any room states aircraft_hangar, whatever is stated
   service_corridors: false             # a service corridor (BCNYS 202: a fully enclosed passage used for
                                        # transporting HPM and purposes other than required means of egress): in
                                        # Group H-5 or two or more groups, 415.11.3's flags and 1020.3's capacity
                                        # held to 415.11.3.4; in Group H-5, Table 1017.2's H-5 row, Table
                                        # 1006.3.4(2)'s one-exit stories, 1020.5's dead ends and Table 1020.3's width
                                        # held to 415.11.3.3 and 415.11.3.4
+  standpipe_system: class_iii          # the standpipe system by its NFPA 14 class (none: no standpipe anywhere;
+                                       # class_i, class_ii, class_iii: that class throughout; part of the building or
+                                       # two classes: left out): BCNYS 905.3.1's rule (Class III; Class I where
+                                       # exception 1 or 2 allows it; none or Class II fails at four or more stories
+                                       # above grade plane, but in two or more groups with a Group R one);
+                                       # none sets aside 905.3.7's and 905.4.2's flags, none or class_ii 905.4's and
+                                       # 905.4.1's (Class I hose connections)
+  manual_fire_alarm_system: false      # a manual fire alarm system activating occupant notification per BCNYS
+                                       # 907.5, throughout the building: true sets aside 907.2.1, 907.2.2, 907.2.4,
+                                       # 907.2.7.1, 907.2.8.1, 907.2.9.1 and 907.2.10.1's flags (907.2.1's only
+                                       # in a building stated as one group)
   assembly_spaces: false               # a room or space used for assembly purposes, whatever the building's group
                                        # (BCNYS 1030.1; 303.1.1 and 303.1.2 put small ones in Group B or the main
                                        # occupancy): Section 1030's checks show where true or not stated. Also true

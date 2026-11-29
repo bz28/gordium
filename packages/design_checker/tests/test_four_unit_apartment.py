@@ -216,13 +216,16 @@ def test_each_flag_is_its_own_line_with_its_section(got, expected):
     want = {k for k, v in expected["results"].items() if v == "needs_review" and rules[k]["kind"] == "flag"
             and not rules[k].get("for_each")}
     flags = [i for i in got["items"] if i["reason"].startswith("A person checks this")]
-    assert {i["rule"] for i in flags} == want and len(flags) == len(want) >= 563
+    # 905.3.1 a rule on the stated standpipe class since the building facts' marks, PR B: one flag fewer than 563
+    assert {i["rule"] for i in flags} == want and len(flags) == len(want) >= 562
     assert all(i["status"] == present.REVIEW and i["code"]["section"] for i in flags)
     # review round 4 of section group 9g: Section 1026's seven, 1027's five, 1028's four and 1029's two flags, pinned
     from collections import Counter
     assert Counter(i["code"]["section"].split(".")[0] for i in flags
                    if i["code"]["section"][:4] in ("1026", "1027", "1028", "1029")) == {
         "1026": 7, "1027": 5, "1028": 4, "1029": 2}
+    # the building facts' marks, PR B: 905.3.1 is a rule, the other standpipe flags stay flags here (nothing stated)
+    assert "905.3.1" not in {i["code"]["section"] for i in flags} and "905.4" in {i["code"]["section"] for i in flags}
     # section groups 9h and 9i: Section 1030's (Tables 1030.6.2's and 1030.13.2.1's among them), 1030.8's of
     # 2026-11-23 counted with them
     assert sum(i["code"]["section"].removeprefix("Table ").startswith("1030") for i in flags) == 24 + 1 + 37
@@ -438,9 +441,58 @@ def test_chapter_4_part_fs_facts_stated_on_the_apartment(no_mall, laws):
     assert len([k for k in no_mall["results"] if k.startswith("general.bc_410_5")]) == 9
     assert len([k for k in no_mall["results"] if k.startswith(("general.bc_412_", "general.bc_table_412_"))]) == 11
     assert all(m == {} for m in moved.values()), moved
+    # a room stated a stage or an aircraft hangar (Gordium: Function) outranks a stated No: the flags stay a person's
+    # check (review round 1 of the building facts' marks, PR A: the No set them aside beside the room)
+    # review round 2: a room stated a mall building outranks Gordium: Special egress spaces No (402's flags)
+    for fact, function, prefixes in (("stages_or_platforms", "stage_platform", ("general.bc_410_5",)),
+                                     ("aircraft_related_occupancy", "aircraft_hangar",
+                                      ("general.bc_412_", "general.bc_table_412_")),
+                                     ("special_egress_spaces", "mall", ("general.bc_402_",))):
+        interior = build.interior_of()
+        interior["building"] = {**interior["building"], **NO_MALL, fact: False}
+        interior["rooms"][0]["function"] = function
+        now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+        shown = {k: v for k, v in now.items() if k.startswith(prefixes)}
+        assert shown and set(shown.values()) == {"needs_review"}, (fact, shown)
     # with special egress spaces stated no (the fixture), 411.4's two are set aside already
     assert {k: v for k, v in no_mall["results"].items() if k.startswith("general.bc_411_4")} == {
         "general.bc_411_4_exit_marking": "not_applicable", "general.bc_411_4_1_photoluminescent_exit_signs": "not_applicable"}
+
+
+def test_the_manual_fire_alarm_mark_stated_on_the_apartment(no_mall, laws):
+    """The building facts' marks, PR B: Gordium: Manual fire alarm system Yes on the apartment (Group R-2) sets aside
+    907.2.9.1's flag, the one manual fire alarm section for Group R-2; No moves nothing (where 907.2.9.1 requires a
+    system turns on units and floors the model may not hold, and its exceptions). Nothing else moves: Group R-2's
+    smoke alarms and 907.2's general flag ask more than the manual system."""
+    moved = {}
+    for value in (True, False):
+        interior = build.interior_of()
+        interior["building"] = {**interior["building"], "manual_fire_alarm_system": value, **NO_MALL}
+        now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+        moved[value] = {k: (no_mall["results"][k], now[k]) for k in no_mall["results"] if no_mall["results"][k] != now[k]}
+    assert moved[True] == {"general.bc_907_2_9_1_group_r2_fire_alarm": ("needs_review", "not_applicable")}
+    assert moved[False] == {}
+
+
+def test_the_standpipe_mark_stated_on_the_apartment(no_mall, laws):
+    """The building facts' marks, PR B: Gordium: Standpipe system on the apartment (Group R-2, stories above grade plane
+    not stated). None sets aside the four flags that bind a system provided (905.3.7, 905.4, 905.4.1, 905.4.2), Class
+    II the two for Class I hose connections; 905.3.1 stays needs review while the units aren't stated townhouse units
+    or not (905.3's exception 1), and with them stated not townhouse units, Class III passes it."""
+    def moved(**facts):
+        interior = build.interior_of()
+        interior["building"] = {**interior["building"], **NO_MALL, **facts}
+        now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+        return {k: (no_mall["results"][k], now[k]) for k in no_mall["results"] if no_mall["results"][k] != now[k]}
+    aside = ("general.bc_905_3_7_roof_garden_standpipes", "general.bc_905_4_class_i_hose_connections",
+             "general.bc_905_4_1_standpipe_protection", "general.bc_905_4_2_standpipe_interconnection")
+    assert moved(standpipe_system="none") == {k: ("needs_review", "not_applicable") for k in aside}
+    assert moved(standpipe_system="class_ii") == {k: ("needs_review", "not_applicable") for k in aside[1:3]}
+    assert moved(standpipe_system="class_i") == moved(standpipe_system="class_iii") == {}
+    stated = moved(standpipe_system="class_iii", townhouse_units=False)
+    assert stated.get("general.bc_905_3_1_class_iii_by_height") == ("needs_review", "pass")
+
+
 # ---- the corridor's facts and asks (2026-11-26: the egress UI audit's finding 5) ----------------------------------------
 
 RATING_R = "general.bc_table_1020_2_r"

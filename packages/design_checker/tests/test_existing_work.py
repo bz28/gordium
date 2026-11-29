@@ -121,3 +121,18 @@ def test_the_walk_covers_every_building_code_rule_once():
         assert r["why"].strip() and r["quote"].strip(), r["id"]
         if r["verdict"] == "stricter":
             assert r["ebcnys"], r["id"]
+
+
+def test_a_guarded_row_names_its_cause_for_the_pane():
+    """The pane sorts what a row needs (panel_data.causes): not stated, the Setup question is a fact the architect
+    states (its field), never a person's check; stated work on an existing building, a person checks it."""
+    from design_checker import panel_data
+    rule = {"id": TIGHT, "kind": "rule", "for_each": "story", "check": "story_exit_count >= 2"}
+    _, rows, _ = _run({})
+    [c] = panel_data.causes(rule, rows[0], None, None, None, None, {}, {}, ())
+    assert c["kind"] == panel_data.MARK and c["field"] == "building.existing_building_work"
+    _, rows, _ = _run({"existing_building_work": True})
+    [c] = panel_data.causes(rule, rows[0], None, None, None, None, {}, {}, ())
+    assert c["kind"] == panel_data.DECIDE
+    _, rows, _ = _run({"existing_building_work": False})
+    assert existing_work.ROW_KEY not in rows[0] and rows[0]["outcome"] == "pass"
