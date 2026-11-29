@@ -38,7 +38,10 @@ sill. Lot: 25,152 sq ft in R-3a (12 units need 12,750), coverage 17%, every yard
 way for the code: every door here serves fewer than 50 people, so 1010.1.2.1 doesn't ask any to swing with egress.
 **One mistake we didn't plant**, found in review: Stair 2's Level 1 door swings into the 5 ft corridor and, open 90
 degrees, takes about 12 in of the corridor's required 36 in (1005.7.1 allows 7). Gordium leaves 1005.7.1 to a person
-(it doesn't measure a door's encroachment yet), so it says needs review: `expected.yaml`, `whole_building`.
+(it doesn't measure a door's encroachment yet), so it says needs review: `expected.yaml`, `whole_building`. **And a
+second:** Level 3's floor landing of each stair is open at its edge over the flight below (about 9.4 ft down), with no
+guard drawn, and the 6 in well between each stair's flights is open at the landings (1015.2, 1015.4). No rule of
+Gordium's reads guards under the Building Code yet, so it isn't checked.
 
 **Marks set** (as a careful architect would): each room's Sleeping room, Use, Can be locked, Pass through, Function
 (Residential on bedrooms and living rooms) and Unit; each corridor's Corridor rating minutes (60); each door type's
@@ -64,9 +67,11 @@ for profit (zoning facts an architect knows), it asked 9.
 
 ## What Gordium settled itself
 
-The Building Code governs (Group R-2); 903.2.8 (sprinklers) complies; corridor ratings (Table 1020.2) comply from the
-typed 1 hr; 59 door widths and all 60 door heights comply from the stamped clear openings; each stair's second flight
-reads its risers (6 2/3 in) and treads (11 in) and complies. **No false pass** among the 18 measured egress rules and
+The Building Code governs (Group R-2); 903.2.8 (sprinklers) complies; corridor ratings (Table 1020.2) comply from each corridor's
+Corridor rating minutes mark (60; the walls are typed 1 hr too, but the rule reads the mark); 59 door widths and all 60
+door heights comply from the stamped clear openings; three of the four stairs' second flights read their 6 2/3 in
+risers and comply (the planted one reads 7.5 in and needs review until its room is read), and all four read their
+11 in treads and comply. **No false pass** among the 18 measured egress rules and
 the 1005.7.1 flag worked by hand in `expected.yaml` (the answer's other rows weren't worked by hand; the reviewers'
 spot checks of its other passes, panic hardware and the zoning rows, found them right).
 
@@ -81,7 +86,7 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
    a component stair inside the room, which could be read as an obstruction (as a wall standing in a room already
    is). With the stair rooms' floors given (`expected.yaml`, `if_stair_rooms_read`), Gordium fails all three planted
    mistakes on Levels 2 and 3 with the hand-worked figures (dead end 30.75 ft, 29.5 in, 7.5 in; separation 0.389 and
-   0.391 of the diagonal, travel 57.6 ft). Level 1 stays unmeasured: Stair 1's outside door's sides weren't sent.
+   0.391 of the diagonal; travel 57.6 ft by Gordium, about 55 by hand). Level 1 stays unmeasured: Stair 1's outside door's sides weren't sent.
 2. **A stair with a landing has its sides and headroom left out** ("its runs, landings and supports together can't be
    told apart"): every U stair, so stair width, headroom and handrails need review on all 8 flights. Revit gives each
    run and landing as its own element (`GetStairsRuns`, `GetStairsLandings`).
@@ -97,8 +102,16 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
    all three set (the committed request) it asks nothing more.
 7. **A door's occupant load isn't measured**, so 1010.1.2.1 needs review on all 60 doors although none serves 50.
 8. **1023.2** reads 2 hr and leaves a 1 hr enclosure (all a building under four stories needs) to a person; and while
-   any flight's nosings are unread it reviews every room of the building (57 rows) as possibly holding a stair.
-9. **Wording:** the four Stair rows read "Gordium stair 6.667" x 11" (run 1 of 2)" (the stair type's name): which
+   any flight's nosings are unread it reviews every room of the building (57 rows) as possibly holding a stair. The
+   top story's stair rooms and corridor (and Level 1's Stair 2) carry no wall ratings at all: the reader can't tell
+   the roof from a ceiling's level, so 1023.2 can't be settled on Level 3 even once the stair rooms are read.
+9. **The common path stops short inside a dead end** (a measuring bug in merged code, for its own PR): unit x02's
+   entry is in the dead end east of Stair 2 on the corridor's south wall, so its routes to the two stairs part a few
+   degrees apart just inside the corridor, and Gordium ends the common path there (decision 5 of
+   `docs/decisions/2026-11-20_route_measurement.md`): 34.7 ft for its bedroom 1, where the law (202, "separate and
+   distinct access to two exits") runs it to Stair 2's door, about 45 ft. x03, whose entry is in the north wall,
+   gets the right 44. No false pass here (125 ft), but a unit across a long dead end near the limit could pass.
+10. **Wording:** the four Stair rows read "Gordium stair 6.667" x 11" (run 1 of 2)" (the stair type's name): which
    stair isn't said; the cause card "Mark the exit count in the model (102 results)" asks for a mark that doesn't
    exist (the cause is finding 1); zoning's height and stories rows say the building "isn't a closed solid" for the
    walls' types.

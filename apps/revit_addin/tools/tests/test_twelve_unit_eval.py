@@ -132,11 +132,13 @@ def test_each_rules_rows_come_out_as_recorded(result, rule):
     assert dict(collections.Counter(r["outcome"] for r in rows)) == EXPECTED["results"][rule]["gordium"]
 
 
-def test_every_except_names_a_row(result):
-    for rule, e in EXPECTED["results"].items():
-        rows = [r for r in result["egress"]["rows"] if r["rule"] == rule]
-        for key in e.get("except") or {}:
-            assert any(key == r["id"] or key in r["name"] for r in rows), (rule, key)
+def test_every_except_names_a_row(result, stair_rooms_read):
+    # by the same naming _truth applies (review round 2: a substring here let a key no row is named by pass)
+    for answer in (result, stair_rooms_read):
+        for rule, e in EXPECTED["results"].items():
+            rows = [r for r in answer["egress"]["rows"] if r["rule"] == rule]
+            for key in e.get("except") or {}:
+                assert any(_named(key, r) for r in rows), (rule, key)
 
 
 def test_once_the_stair_rooms_are_read_the_planted_mistakes_fail_with_the_hand_worked_figures(stair_rooms_read):
@@ -157,11 +159,18 @@ def test_once_the_stair_rooms_are_read_the_planted_mistakes_fail_with_the_hand_w
         assert m["exit_remoteness_ratio"] == pytest.approx(want["exit_remoteness_ratio"], abs=5e-5)
         assert m["egress_travel_distance"] <= want["egress_travel_distance_at_most"]
         assert m["story_exit_count"] == 2
-    # each space's common path, as hand-worked: at most 50 ft (x02's and x03's run on to Stair 2's door, about 44)
-    paths = [r["values"]["space_common_path"] for r in rows if r["rule"] == "general.bc_table_1006_2_1_r2"
-             and r["values"].get("space_common_path") is not None]
-    assert paths and max(paths) <= EXPECTED["hand_work"]["common_path_at_most"]
-    assert max(paths) == pytest.approx(44, abs=1.5)
+    # each space's common path: never over the hand-worked most, and each named room's as recorded beside its
+    # hand-worked figure (x03's run on to Stair 2's door as the law asks; x02's stop just inside the corridor, Gordium's
+    # known under-measure, README finding 9: the recorded figure is pinned so a change is seen, never the truth
+    # adjusted)
+    paths = {r["name"]: r["values"]["space_common_path"] for r in rows if r["rule"] == "general.bc_table_1006_2_1_r2"
+             and r["values"].get("space_common_path") is not None}
+    assert paths and max(paths.values()) <= EXPECTED["hand_work"]["common_path_at_most"]
+    for room, c in EXPECTED["if_stair_rooms_read"]["common_path"].items():
+        got = [v for name, v in paths.items() if name.endswith(f"({room})")]
+        assert len(got) == 1, room
+        assert got[0] == pytest.approx(c["gordium"], abs=0.05), room
+        assert got[0] <= c["hand_worked"] + 1, room
 
 
 def test_the_hand_work_is_its_own_arithmetic():

@@ -46,7 +46,9 @@ Three known violations are planted, each a mistake a real design could make:
   3. Stair 2 from Level 2 to Level 3 has 16 risers of 7 1/2 in (1011.5.2: at most 7 in).
 
 One mistake was not planted, found in review: Stair 2's Level 1 door swings into the 5 ft corridor, taking about 12 in
-of its required 36 in width when open 90 degrees (1005.7.1 allows 7): expected.yaml, whole_building.
+of its required 36 in width when open 90 degrees (1005.7.1 allows 7): expected.yaml, whole_building. And another:
+Level 3's floor landings are open at their edge over the flight below (about 9.4 ft down) with no guard, and each U
+stair's 6 in well is open at the landings (1015.2, 1015.4): expected.yaml, not_planted_not_read.
 
 Plain code, no AI. Gordium's own test building: the expected results are worked by hand in expected.yaml, never
 from this file's output.

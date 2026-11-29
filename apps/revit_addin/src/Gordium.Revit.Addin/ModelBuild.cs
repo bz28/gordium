@@ -367,6 +367,7 @@ internal static class ModelBuild
         // ---- the floor (the script's: under the footprint), or the data's floor slabs ----
         made.Clear();
         var floors = new List<Floor>();
+        var slabs = new List<(BuildFloor Data, Floor Floor)>();     // each data slab with the floor drawn for it
         CurveLoop Loop(IReadOnlyList<PlanPoint> outline, double z)
         {
             var loop = new CurveLoop();
@@ -411,6 +412,7 @@ internal static class ModelBuild
                     if (Math.Abs(f.TopOffsetFt) > 1e-12)
                         Need(floor.get_Parameter(BuiltInParameter.FLOOR_HEIGHTABOVELEVEL_PARAM), f.TopOffsetFt, label, "Height Offset From Level", report);
                     floors.Add(floor);
+                    slabs.Add((f, floor));
                     made[floor.Id] = label;
                     report.Notes.Add(I($"{label}: type \"{type.Name}\", {f.Outline.Count} corners, {BuildData.Area(f.Outline):0.#} sq ft") +
                                      (f.Openings.Count == 0 ? "" : I($", {f.Openings.Count} openings of {f.Openings.Sum(BuildData.Area):0.#} sq ft")));
@@ -422,6 +424,17 @@ internal static class ModelBuild
             }
         });
         report.Counts["floors"] = new { data = Math.Max(1, model.Floors.Count), drawn = floors.Count(f => f.IsValidObject) };
+        // a floor with openings: Revit's own area beside the data's (its outline less its openings), so an opening Revit
+        // didn't cut is a failure, never a floor drawn whole in silence (review round 2)
+        foreach (var (f, floor) in slabs.Where(x => x.Data.Openings.Count > 0 && x.Floor.IsValidObject))
+        {
+            var want = BuildData.Area(f.Outline) - f.Openings.Sum(BuildData.Area);
+            var got = floor.get_Parameter(BuiltInParameter.HOST_AREA_COMPUTED)?.AsDouble();
+            var words = I($"floor slab on {f.Level}: Revit's area {got:0.##} sq ft, the data's {want:0.##} (its outline less {f.Openings.Count} openings)");
+            report.Notes.Add(words);
+            if (got is not { } a || Math.Abs(a - want) > 0.5)
+                report.Failed.Add($"{words}: its openings aren't as the data's");
+        }
 
         // ---- the rooms' ceilings (thin solids in Ceilings, as HouseDraw draws them), the room separation lines ----
         if (model.Ceilings.Count > 0 || model.Separations.Count > 0)
@@ -514,7 +527,12 @@ internal static class ModelBuild
                     var topoType = new FilteredElementCollector(doc).OfClass(typeof(ToposolidType)).FirstElementId();
                     var topo = Toposolid.Create(doc, model.Toposolid.Select(t => new XYZ(t.X, t.Y, t.Z)).ToList(), topoType, LevelOf(null).Id);
                     made[topo.Id] = "the toposolid";
-                    report.Notes.Add(I($"the toposolid: type \"{doc.GetElement(topoType)?.Name}\", {model.Toposolid.Count} points, z {model.Toposolid.Min(t => t.Z):0.###} to {model.Toposolid.Max(t => t.Z):0.###} ft"));
+                    // its top as Revit made it (its box), beside the data's points: a ground Revit moved is said
+                    doc.Regenerate();
+                    var box = topo.get_BoundingBox(null);
+                    report.Notes.Add(I($"the toposolid: type \"{doc.GetElement(topoType)?.Name}\", {model.Toposolid.Count} points, z {model.Toposolid.Min(t => t.Z):0.###} to {model.Toposolid.Max(t => t.Z):0.###} ft in the data; Revit's box z {box?.Min.Z:0.###} to {box?.Max.Z:0.###} ft"));
+                    if (box is null || Math.Abs(box.Max.Z - model.Toposolid.Max(t => t.Z)) > 1e-3)
+                        report.Failed.Add(I($"the toposolid: its top in Revit ({box?.Max.Z:0.###} ft) isn't the data's highest point ({model.Toposolid.Max(t => t.Z):0.###} ft)"));
                 }
                 catch (Exception x)
                 {
@@ -616,6 +634,7 @@ internal static class ModelBuild
             {
                 var (baseLv, topLv) = (levels[model.LevelOf(s.BaseLevel).Name], levels[model.LevelOf(s.TopLevel).Name]);
                 var riser = BuildData.RiserFt(model, s);
+                var warnedBefore = report.Warnings.ToDictionary(w => w.Key, w => w.Value);
                 StairsType? type = null;
                 Step(doc, $"Gordium: the type of {s.Name}", report, [], _ => type = StairTypeFor(doc, model, s, riser, report));
                 ElementId stairsId;
@@ -656,6 +675,9 @@ internal static class ModelBuild
                 }
                 foreach (var e in runFailures.Errors.Concat(scopeFailures.Errors))
                     report.Notes.Add($"{label}: Revit error resolved: {e.Words}");
+                // the warnings Revit gave while drawing this stair (dismissed, and counted for the whole build too)
+                foreach (var (w, n) in report.Warnings.Where(w => w.Value > warnedBefore.GetValueOrDefault(w.Key)))
+                    report.Notes.Add($"{label}: Revit warned {n - warnedBefore.GetValueOrDefault(w)} time(s): {w}");
                 var drawnStair = (Stairs)doc.GetElement(stairsId);
                 var runs = runIds.Select(doc.GetElement).OfType<StairsRun>().ToList();
                 var railings = drawnStair.GetAssociatedRailings().Select(doc.GetElement).OfType<Railing>().ToList();

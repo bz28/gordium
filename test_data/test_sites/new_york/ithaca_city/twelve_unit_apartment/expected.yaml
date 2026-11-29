@@ -49,11 +49,13 @@ hand_work:
   # (2.25, 31.75) about 20: about 55 ft
   travel_at_most: 60
   # Table 1006.2.1, R-2 with a sprinkler system: one exit access doorway from a space of 20 or fewer occupants whose
-  # common path is at most 125 ft. Each unit holds 5 (Table 1004.5, residential 200 sq ft gross: about 940 sq ft).
+  # common path is at most 125 ft. Units x01, x02 and x04 hold 5 each (Table 1004.5, residential 200 sq ft gross:
+  # about 830 to 940 sq ft), x03 holds 4 (about 740 sq ft).
   # The longest common path is from units x02 and x03, whose entries open into the dead end east of Stair 2's door,
   # so two ways out first appear at that door: x03's bedroom corner (72.5, 58) to its door (60.25, 52) about 13.6,
-  # to the entry (50, 31.75) about 22.7, along the corridor to Stair 2's door (41.75) about 8: about 44 ft (x02's
-  # bedroom 1 about 45). Units x01 and x04 reach the corridor west of it, two ways out there: about 35 ft
+  # to the entry (50, 31.75) about 22.7, along the corridor to Stair 2's door (41.75) about 8.25: about 44.6 ft;
+  # x02's bedroom 1 (72.5, 0) to its door (62.5, 12.25) about 15.8, to the entry (52.5, 26.25) about 17.2, across the
+  # corridor to Stair 2's door about 12.1: about 45 ft. Units x01 and x04 reach the corridor west of it, two ways out there: about 35 ft
   common_path_at_most: 50
   # Each story holds about 22 (4,336.5 sq ft / 200): every door serves under 50, so 1010.1.2.1 doesn't ask any to
   # swing with egress travel (and every door to a stair or outside does anyway)
@@ -154,6 +156,17 @@ results:
     truth: complies
     gordium: {pass: 3}
 
+# ---- not planted, and no rule of Gordium's reads it (found in review round 2) ------------------------------------
+# 1015.2 (guards where a walking surface is more than 30 in above the floor below): Level 3's floor landing of each
+# stair is open along its edge (x 4.667 at Stair 1, x 39.333 at Stair 2) over the Level 2 to Level 3 first flight,
+# about 9.4 ft down (20 - 10.56; Stair 2: 20 - 10.625), with no guard drawn (ModelBuild draws only the railings Revit
+# puts on a stair, never one on a floor's edge); and the 6 in well between each U stair's flights is open at each
+# landing edge on Levels 2 and 3 (over the 4 in sphere of 1015.4). Truth: does not comply. Gordium: not checked (1015
+# isn't brought in for the Building Code; bc_1012_9_guards needs review). The marks' "These are all the guards and
+# handrails: Yes" says truly what is drawn.
+not_planted_not_read:
+  - {section: "1015.2", where: "Level 3 floor landing edges of Stair 1 and Stair 2; the 6 in wells at Levels 2 and 3", truth: does_not_comply}
+
 # ---- whole-building flags (one answer for the building, no rows) -----------------------------------------------
 whole_building:
   general.bc_1005_7_1_door_encroachment:
@@ -175,6 +188,18 @@ if_stair_rooms_read:
   figures:
     Level 2: {exit_remoteness_ratio: 0.38947, egress_travel_distance_at_most: 60}
     Level 3: {exit_remoteness_ratio: 0.39124, egress_travel_distance_at_most: 60}
+  # each space's common path (Table 1006.2.1, at most 125 ft), by hand and as Gordium measures it. x03's entry is in
+  # the corridor's north wall, so its routes to both stairs share the walk to Stair 2's door and Gordium's figure is
+  # the law's. x02's entry is in the south wall, inside the same dead end: its routes to the two stairs part a few
+  # degrees apart just inside the corridor, and Gordium ends the common path there ("the last point the two routes
+  # share", docs/decisions/2026-11-20_route_measurement.md, decision 5), about 10 ft short of the law's "point where
+  # the occupants have separate and distinct access to two exits" (202), which in a dead end is its open end. No false
+  # pass here (125 ft), but one near the limit could pass: README finding 9.
+  common_path:
+    "203-1": {hand_worked: 44.6, gordium: 44.00}
+    "303-1": {hand_worked: 44.6, gordium: 44.17}
+    "202-1": {hand_worked: 45.1, gordium: 34.73, why: "UNDER-MEASURED: ends where the routes part, inside the dead end"}
+    "302-1": {hand_worked: 45.1, gordium: 34.74, why: "UNDER-MEASURED: ends where the routes part, inside the dead end"}
   fails:                             # each planted mistake, caught
     - {rule: general.bc_1020_5_dead_end_other_groups, part: "CORRIDOR (C-2)", figure: {corridor_dead_end_length: 30.75}}
     - {rule: general.bc_1020_5_dead_end_other_groups, part: "CORRIDOR (C-3)", figure: {corridor_dead_end_length: 30.75}}
