@@ -1029,8 +1029,8 @@ project_information:
   value: 240.39 0 178.13 -0.43; 178.13 -0.43 129.54 -0.32; 129.54 -0.32 0 0
   why: the lot's street edge (Revit's internal feet)
 - mark: 'Gordium: Ground from'
-  value: Spot grades
-  why: the finished ground, drawn as four spot grades
+  value: Finished spot grades
+  why: the finished ground (the graded pad), drawn as four spot grades
 - mark: 'Gordium: Stories'
   value: 3
   why: three stories
@@ -1139,6 +1139,15 @@ project_information:
 - mark: 'Gordium: Conversion'
   value: false
   why: a new building, not a conversion
+- mark: 'Gordium: Accessory dwelling unit'
+  value: false
+  why: no accessory dwelling unit on the lot
+- mark: 'Gordium: Home occupation'
+  value: false
+  why: no home business is planned
+- mark: 'Gordium: Rooms let for profit'
+  value: 0
+  why: 'none: twelve apartments, no rooms let'
 - mark: 'Gordium: These are all the stairs'
   value: true
   why: the two stairs, one a story each
