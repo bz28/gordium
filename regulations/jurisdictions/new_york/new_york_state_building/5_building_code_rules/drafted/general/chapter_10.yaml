@@ -25462,7 +25462,7 @@ rules:
       sprinklered_903_3_1_2: true
     expect: needs_review
     note: 'A 13R system in a building stated Group B: 903.3.1.2 permits one only in Group R, so an area of refuge may be
-      required at an elevator: a person''s check.'
+      required at a stairway (1009.3.3) or an elevator (1009.4.2): a person''s check.'
   - given:
       occupancy_group: R-2
       sprinklered_903_3_1_1: false
@@ -25545,7 +25545,7 @@ rules:
       sprinklered_903_3_1_2: true
     expect: needs_review
     note: 'A 13R system in a building stated Group B: 903.3.1.2 permits one only in Group R, so an area of refuge may be
-      required at an elevator: a person''s check.'
+      required at a stairway (1009.3.3) or an elevator (1009.4.2): a person''s check.'
   - given:
       occupancy_group: R-2
       sprinklered_903_3_1_1: false
