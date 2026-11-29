@@ -587,3 +587,23 @@ def test_the_rows_causes_walk_past_its_readings_to_the_facts_it_needs(maine):
     row = {"outcome": "needs_review", "id": "L1", "values": {}, "reason": None}
     got = panel_data.causes(rule, row, {}, part, {}, {}, {}, maine[1], ())
     assert "fact:existing_change_of_use" in [c["key"] for c in got], got
+
+
+def test_a_rows_own_review_reason_is_shown_once_beside_a_fact_past_its_readings(maine):
+    """Review round 2 of #290: a review holding under every reading (the row's own reason, parts._own_reviews) is
+    shown even where the walk past the readings now asks a fact (it reads the readings' measure, so it can't hold on
+    the known values alone); and a reason with "; " in it is never shown twice, as the row's reason and as itself."""
+    part = {"id": "L1", "readings": {"story_occupant_load": [{"value": 20.0, "named": {"story_area_face": "a"}},
+                                                             {"value": 40.0, "named": {"story_area_face": "b"}}]}}
+    rule = {"id": "r", "kind": "rule", "for_each": "story", "check": "story_occupant_load <= 500 and "
+            "existing_change_of_use", "review_when": [{"when": "story_occupant_load > 10",
+                                                       "reason": "A person checks the load."}]}
+    row = {"outcome": "needs_review", "id": "L1", "values": {}, "reason": "A person checks the load."}
+    got = panel_data.causes(rule, row, {}, part, {}, {}, {}, maine[1], ())
+    assert [c["key"] for c in got] == ["fact:existing_change_of_use", "review_when:A person checks the load."], got
+    semi = "Fewer than two exits (1015.1 decides whether they are); a person checks."
+    one = {"id": "s", "kind": "rule", "for_each": "story", "check": "story_occupant_load <= 500",
+           "review_when": [{"when": "story_exit_count < 2", "reason": semi}]}
+    row = {"outcome": "needs_review", "id": "L1", "values": {"story_exit_count": 1}, "reason": semi}
+    got = panel_data.causes(one, row, {}, part, {}, {}, {}, maine[1], ())
+    assert [c["words"] for c in got] == [semi], got

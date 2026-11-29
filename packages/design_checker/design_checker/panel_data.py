@@ -380,18 +380,23 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
         # a review condition that holds on what is known: the law's own reason, a person's check whatever the facts
         # still missing turn out to be, so it is shown beside their asks, never only once they are answered (one that
         # reads a missing fact can't hold yet: it isn't shown)
-        said = {" ".join(piece.split()) for c in out for piece in str(c.get("words") or "").split("; ")}
+        def norm(text):
+            return " ".join(str(text or "").split())
+
+        def already(words):                           # the words, whole or as one "; " part of a card's (a joined
+            return any(f"; {words}; " in f"; {norm(c.get('words'))}; " for c in out)   # reason: round 2 of #290)
         try:                                          # only where the rule applies on what is known: a fact still
             applies = "applies_when" not in rule or formula.evaluate(rule["applies_when"], known, kinds) is True
         except Exception:                             # missing may set it aside (review round 1 of #290)
             applies = False
-        for w in rule.get("review_when") or [] if applies else []:
-            try:
+        reason = f"; {norm(row.get('reason'))}; "     # the row's own reason: a review holding under every reading
+        for w in rule.get("review_when") or [] if applies else []:   # (parts._own_reviews), shown even beside a fact
+            try:                                      # the walk past the readings now asks (round 2 of #290)
                 holds = formula.evaluate(w["when"], known, kinds) is True
             except Exception:
                 holds = False
-            words = " ".join(str(w.get("reason") or REVIEW_WHEN_WORDS).split())
-            if holds and words not in said:
+            words = norm(w.get("reason") or REVIEW_WHEN_WORDS)
+            if (holds or f"; {words}; " in reason) and not already(words):
                 add({"kind": DECIDE, "key": f"review_when:{words}", "words": words, "elements": own_id})
     if not out:                                       # never a row in review without a cause to act on
         add({"kind": DECIDE, "key": f"reason:{row.get('reason') or rule.get('id')}",
