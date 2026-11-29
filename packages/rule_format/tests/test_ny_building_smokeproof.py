@@ -9,8 +9,9 @@ against an oracle written from the sections' words: it only ever sets a flag asi
 - 405.7.2 ("Every required stairway serving floor levels more than 30 feet ... below") never reads it: a required
   exterior or exit access stairway isn't an interior exit stairway, so All doesn't speak for it (review round 1).
 - 1023.12.1 ("A smokeproof enclosure shall terminate at an exit discharge or a public way") and 1023.12.2 ("Access to
-  the stairway or ramp within a smokeproof enclosure"): bind a smokeproof enclosure alone, so none applies where none
-  is (None).
+  the stairway or ramp within a smokeproof enclosure"): bind a smokeproof enclosure, or a stairway a section holds to
+  1023.12's requirements (405.7.2, 403.5.4, 412.2.2.1), so none applies only where none is (None) and no section can
+  require one (the building stated not underground, not a high-rise, not aircraft-related: review rounds 3 and 4).
 - 909.20's flags never read it: 909.6.3 holds every pressurized stairway, smokeproof or not, to 909.20's requirements
   (the reading Chapter 9 part e's merge review recorded), and 1023.3.1 exception 3 reaches 909.20.4. 412.2.2.1 never
   reads it either: it also asks Section 1011."""
@@ -39,13 +40,14 @@ def book():
     return {r["id"]: r for r in load(RULEBOOK)["rules"]}
 
 
-def _law(rid, smokeproof, fact, underground=None):
+def _law(rid, smokeproof, fact, underground=None, aircraft=None):
     if rid in OWN:
-        # 405.7.2 holds an underground building's every required stairway below 30 ft to 1023.12's requirements, these
-        # two among them, smokeproof enclosure or not (review round 3 of PR C)
-        return "not_applicable" if smokeproof is False and underground is False else "needs_review"
+        # 405.7.2, 403.5.4 and 412.2.2.1 hold their stairways to 1023.12's requirements, these two among them,
+        # smokeproof enclosure or not (review rounds 3 and 4 of PR C); `fact` is the high-rise fact here
+        spared = smokeproof is False and underground is False and fact is False and aircraft is False
+        return "not_applicable" if spared else "needs_review"
     if REQUIRED[rid] is not None and fact is False:
-        return "not_applicable"                 # not a high-rise (or underground building), as stated
+        return "not_applicable"                 # not a high-rise, as stated
     return "not_applicable" if smokeproof is True else "needs_review"
 
 
@@ -54,12 +56,13 @@ def test_each_flag_is_set_aside_only_by_what_the_building_states(book, ctx, rid)
     rule, allowed = book[rid], ctx.allowed()
     assert rule["kind"] == "flag" and "check" not in rule           # never a pass
     for groups in (None, ["B"], ["R-2"], ["A-1", "B"]):
-        for smokeproof, fact, under in itertools.product((None, True, False), (None, True, False), (None, True, False)):
+        for smokeproof, fact, under, air in itertools.product(*[(None, True, False)] * 4):
             b = {k: v for k, v in (("occupancy_groups", groups), ("smokeproof_enclosures", smokeproof),
                                    (REQUIRED.get(rid) or "high_rise_building", fact),
-                                   ("underground_building", under)) if v is not None}
+                                   ("underground_building", under), ("aircraft_related_occupancy", air))
+                 if v is not None}
             got = outcome(rule, code_scope.building_measures(b), allowed)
-            assert got == _law(rid, smokeproof, fact, under), (rid, groups, smokeproof, fact, under, got)
+            assert got == _law(rid, smokeproof, fact, under, air), (rid, groups, smokeproof, fact, under, air, got)
 
 
 def test_the_oracle_catches_a_flag_set_aside_the_wrong_way(book, ctx):
@@ -70,10 +73,12 @@ def test_the_oracle_catches_a_flag_set_aside_the_wrong_way(book, ctx):
     wrong = dict(book["general.bc_1023_12_1_smokeproof_termination"], applies_when="not smokeproof_enclosures")
     got = outcome(wrong, code_scope.building_measures({"smokeproof_enclosures": True}), allowed)
     assert got != _law("general.bc_1023_12_1_smokeproof_termination", True, None)
-    # set aside on None in a building that may be underground (405.7.2): caught
-    wrong = dict(book["general.bc_1023_12_1_smokeproof_termination"], applies_when="smokeproof_enclosures")
-    got = outcome(wrong, code_scope.building_measures({"smokeproof_enclosures": False}), allowed)
-    assert got != _law("general.bc_1023_12_1_smokeproof_termination", False, None, None)
+    # set aside on None in a building that may be underground (405.7.2) or a high-rise (403.5.4): caught
+    for wrong_when in ("smokeproof_enclosures", "smokeproof_enclosures or underground_building"):
+        wrong = dict(book["general.bc_1023_12_1_smokeproof_termination"], applies_when=wrong_when)
+        b = {"smokeproof_enclosures": False, "underground_building": False, "aircraft_related_occupancy": False}
+        got = outcome(wrong, code_scope.building_measures(b), allowed)
+        assert got != _law("general.bc_1023_12_1_smokeproof_termination", False, None, False, False), wrong_when
 
 
 def test_909_20s_flags_405_7_2_and_412_2_2_1_never_read_it(book):

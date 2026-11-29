@@ -26784,7 +26784,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Smokeproof enclosures end at an exit discharge or public way (BCNYS 1023.12.1)
-  applies_when: smokeproof_enclosures or underground_building
+  applies_when: smokeproof_enclosures or underground_building or high_rise_building or aircraft_related_occupancy
   sources:
   - file: gov.ny.building.2025.pdf
     page: 347
@@ -26821,16 +26821,20 @@ rules:
   - given:
       smokeproof_enclosures: false
       underground_building: false
+      high_rise_building: false
+      aircraft_related_occupancy: false
     expect: not_applicable
-    note: 'The architect states no interior exit stairway or ramp is a smokeproof enclosure, and the building isn''t an
-      underground building: this section binds only one, so it is set aside (where one is required, 1023.12, 403.5.4
-      and 412.2.2.1 stay a person''s check).'
+    note: 'The architect states no interior exit stairway or ramp is a smokeproof enclosure, and the building is neither
+      an underground building, a high-rise nor an aircraft-related occupancy, so no section requires one: this section
+      binds only one, so it is set aside.'
   - given:
       smokeproof_enclosures: false
     expect: needs_review
-    note: 'No interior exit stairway or ramp stated a smokeproof enclosure, but the building may be an underground
-      building, whose every required stairway serving floor levels more than 30 ft below its level of exit discharge
-      complies with the requirements for a smokeproof enclosure as 1023.12 provides (405.7.2): a person''s check.'
+    note: 'No interior exit stairway or ramp stated a smokeproof enclosure, but the building may be one whose stairways
+      must meet 1023.12''s requirements all the same: an underground building''s every required stairway serving floor
+      levels more than 30 ft below its level of exit discharge (405.7.2), a high-rise''s every required interior exit
+      stairway serving floors more than 75 ft up (403.5.4), an airport traffic control tower''s exit stairways
+      (412.2.2.1): a person''s check.'
   - given:
       smokeproof_enclosures: true
     expect: needs_review
@@ -26845,7 +26849,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Smokeproof enclosures entered by a vestibule or open balcony (BCNYS 1023.12.2)
-  applies_when: smokeproof_enclosures or underground_building
+  applies_when: smokeproof_enclosures or underground_building or high_rise_building or aircraft_related_occupancy
   sources:
   - file: gov.ny.building.2025.pdf
     page: 348
@@ -26864,16 +26868,20 @@ rules:
   - given:
       smokeproof_enclosures: false
       underground_building: false
+      high_rise_building: false
+      aircraft_related_occupancy: false
     expect: not_applicable
-    note: 'The architect states no interior exit stairway or ramp is a smokeproof enclosure, and the building isn''t an
-      underground building: this section binds only one, so it is set aside (where one is required, 1023.12, 403.5.4
-      and 412.2.2.1 stay a person''s check).'
+    note: 'The architect states no interior exit stairway or ramp is a smokeproof enclosure, and the building is neither
+      an underground building, a high-rise nor an aircraft-related occupancy, so no section requires one: this section
+      binds only one, so it is set aside.'
   - given:
       smokeproof_enclosures: false
     expect: needs_review
-    note: 'No interior exit stairway or ramp stated a smokeproof enclosure, but the building may be an underground
-      building, whose every required stairway serving floor levels more than 30 ft below its level of exit discharge
-      complies with the requirements for a smokeproof enclosure as 1023.12 provides (405.7.2): a person''s check.'
+    note: 'No interior exit stairway or ramp stated a smokeproof enclosure, but the building may be one whose stairways
+      must meet 1023.12''s requirements all the same: an underground building''s every required stairway serving floor
+      levels more than 30 ft below its level of exit discharge (405.7.2), a high-rise''s every required interior exit
+      stairway serving floors more than 75 ft up (403.5.4), an airport traffic control tower''s exit stairways
+      (412.2.2.1): a person''s check.'
   - given:
       smokeproof_enclosures: true
     expect: needs_review

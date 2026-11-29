@@ -881,6 +881,8 @@ high_rise_building:
   unit: yes_no
   needed_by:
   - general.bc_1006_3_3_story_exits
+  - general.bc_1023_12_1_smokeproof_termination
+  - general.bc_1023_12_2_smokeproof_access
   - general.bc_403_1_high_rise_buildings
   - general.bc_403_2_2_1_enclosure_wall_panels
   - general.bc_403_2_2_2_concrete_and_masonry_walls
@@ -1132,6 +1134,8 @@ aircraft_related_occupancy:
     unstated, the same'
   unit: yes_no
   needed_by:
+  - general.bc_1023_12_1_smokeproof_termination
+  - general.bc_1023_12_2_smokeproof_access
   - general.bc_412_2_2_1_stairways
   - general.bc_412_2_2_2_exit_access
   - general.bc_412_2_2_3_1_interior_finish
