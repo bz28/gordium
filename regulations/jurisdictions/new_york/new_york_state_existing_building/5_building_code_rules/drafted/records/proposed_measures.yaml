@@ -57,8 +57,8 @@ work_area_method:
   - general.ebc_804_7_openings_corridor_walls
   - general.ebc_804_9_1_artificial_lighting_required
   - general.ebc_804_9_2_supplemental_requirements_means_egress
-  - general.ebc_table_804_5_1_1_1
-  - general.ebc_table_804_5_1_1_2
+  - general.ebc_table_804_5_1_1_1__single_exit_b_s2_m
+  - general.ebc_table_804_5_1_1_2__single_exit_r2_r3
 alteration_level_2_or_3:
   meaning: 'The work is classified a Level 2 or Level 3 alteration (2025 EBCNYS 603, 604), as the architect states it (Gordium:
     Alteration level), and the work area drawn doesn''t contradict it (design_checker/existing_work.py level_contradiction)'
@@ -105,8 +105,8 @@ alteration_level_2_or_3:
   - general.ebc_804_7_openings_corridor_walls
   - general.ebc_804_9_1_artificial_lighting_required
   - general.ebc_804_9_2_supplemental_requirements_means_egress
-  - general.ebc_table_804_5_1_1_1
-  - general.ebc_table_804_5_1_1_2
+  - general.ebc_table_804_5_1_1_1__single_exit_b_s2_m
+  - general.ebc_table_804_5_1_1_2__single_exit_r2_r3
 change_of_occupancy:
   meaning: 'The work is or includes a change of occupancy (2025 EBCNYS 202, 605), as the architect states it (Gordium: Change
     of occupancy)'
@@ -153,8 +153,8 @@ change_of_occupancy:
   - general.ebc_804_7_openings_corridor_walls
   - general.ebc_804_9_1_artificial_lighting_required
   - general.ebc_804_9_2_supplemental_requirements_means_egress
-  - general.ebc_table_804_5_1_1_1
-  - general.ebc_table_804_5_1_1_2
+  - general.ebc_table_804_5_1_1_1__single_exit_b_s2_m
+  - general.ebc_table_804_5_1_1_2__single_exit_r2_r3
 alteration_level_3:
   meaning: 'The work is classified a Level 3 alteration (2025 EBCNYS 604: the work area exceeds 50 percent of the building
     area), as the architect states it (Gordium: Alteration level)'
@@ -190,8 +190,8 @@ alteration_level_3:
   - general.ebc_804_7_openings_corridor_walls
   - general.ebc_804_9_1_artificial_lighting_required
   - general.ebc_804_9_2_supplemental_requirements_means_egress
-  - general.ebc_table_804_5_1_1_1
-  - general.ebc_table_804_5_1_1_2
+  - general.ebc_table_804_5_1_1_1__single_exit_b_s2_m
+  - general.ebc_table_804_5_1_1_2__single_exit_r2_r3
 shared_exits_or_corridors:
   meaning: 'The work area includes exits or corridors shared by more than one tenant (2025 EBCNYS 804.1), as the architect
     states it (Gordium: Shared exits or corridors)'
@@ -227,5 +227,5 @@ shared_exits_or_corridors:
   - general.ebc_804_7_openings_corridor_walls
   - general.ebc_804_9_1_artificial_lighting_required
   - general.ebc_804_9_2_supplemental_requirements_means_egress
-  - general.ebc_table_804_5_1_1_1
-  - general.ebc_table_804_5_1_1_2
+  - general.ebc_table_804_5_1_1_1__single_exit_b_s2_m
+  - general.ebc_table_804_5_1_1_2__single_exit_r2_r3

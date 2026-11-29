@@ -23,9 +23,9 @@ rules:
     expect: needs_review
     note: 'Makes Appendices A (seismic retrofit), E (temporary emergency uses) and F (diaper changing stations) and Resource
       A (fire ratings of archaic materials) part of this code, Appendices B and C informational: law not brought in that can
-      bind a design, a person''s check once a check runs this law (part f).'
+      bind a design, a person''s check.'
   notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
-    Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_101_2_2_application_fire_code
@@ -46,9 +46,9 @@ rules:
     expect: needs_review
     note: 'Work this code regulates that Chapter 11 of the Fire Code of New York State (construction requirements for existing
       buildings, egress among them) also regulates meets both codes: a requirement whose law isn''t brought in, a person''s
-      check once a check runs this law (part b).'
+      check.'
   notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
-    Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_101_4_2_buildings_previously_occupied
@@ -71,9 +71,9 @@ rules:
     note: 'A building''s legal occupancy on the date of adoption may continue without change, except as this code, the Fire
       Code of New York State or the Property Maintenance Code of New York State specifically covers, or as the code official
       deems necessary: so an existing building, work or none, still meets those codes'' provisions for existing buildings
-      (egress among them), whose law isn''t brought in: a person''s check once a check runs this law (part b).'
+      (egress among them), whose law isn''t brought in: a person''s check.'
   notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
-    Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_301_1_applicability
@@ -93,9 +93,9 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Work complies per 301.2, 301.3 or 301.4, and Sections 302 to 309 apply whatever the method: law not brought in
-      yet (302.4, 303 to 309), a person''s check once a check runs this law (part f brings in what of them bears on egress).'
+      yet (302.4, 303 to 309), a person''s check.'
   notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
-    Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_301_1_1_bleachers_folding_telescopic_seating
@@ -114,9 +114,9 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Existing bleachers, folding and telescopic seating and grandstands comply with ICC 300 (not brought in): a requirement,
-      a person''s check once a check runs this law (part b).'
+      a person''s check.'
   notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
-    Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_301_2_repairs
@@ -133,9 +133,9 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Repairs comply with Chapter 4, not brought in yet: a person''s check once a check runs this law (part f).'
+    note: 'Repairs comply with Chapter 4, not brought in yet: a person''s check.'
   notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
-    Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_301_3_alteration_addition_change_occupancy
@@ -155,12 +155,12 @@ rules:
   - given: {}
     expect: needs_review
     note: 'The three compliance methods for alterations, additions and changes of occupancy, one of them as the applicant
-      selects, never combined (the method a stated fact, part b), and the exception for work meeting the laws when the building
-      was built, with the code official''s approval. The exception sets requirements whose law isn''t brought in: new structural
+      selects, never combined (the method a stated fact), and the exception for work meeting the laws when the building was
+      built, with the code official''s approval. The exception sets requirements whose law isn''t brought in: new structural
       members meet the Building Code, and a substantial improvement in a flood hazard area meets 503.2, 701.3 or 1303.1.3
-      (item 2): a person''s check once a check runs this law (part b).'
+      (item 2): a person''s check.'
   notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
-    Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_301_3_1_prescriptive_compliance_method
@@ -180,10 +180,9 @@ rules:
   - given: {}
     expect: needs_review
     note: 'The prescriptive method (Chapter 5, a later part) counts as compliance only "in buildings complying with the Fire
-      Code of New York State": the whole building meets the Fire Code, law not brought in, a person''s check once a check
-      runs this law (part b).'
+      Code of New York State": the whole building meets the Fire Code, law not brought in, a person''s check.'
   notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
-    Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_301_3_2_work_area_compliance_method
@@ -202,9 +201,9 @@ rules:
   - given: {}
     expect: needs_review
     note: 'The work area method: work complying with Chapters 6 to 12, not brought in yet but Chapter 6, complies: a person''s
-      check once a check runs this law (parts c to f).'
+      check (parts c to f).'
   notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
-    Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_301_3_3_performance_compliance_method
@@ -222,10 +221,9 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'The performance method: work complying with Chapter 13, not brought in, complies: a person''s check once a check
-      runs this law (part g).'
+    note: 'The performance method: work complying with Chapter 13, not brought in, complies: a person''s check.'
   notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
-    Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_301_4_relocated_buildings
@@ -242,10 +240,9 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Relocated buildings comply with Chapter 14, not brought in yet: a person''s check once a check runs this law (part
-      f).'
+    note: 'Relocated buildings comply with Chapter 14, not brought in yet: a person''s check.'
   notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
-    Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_302_2_additional_codes
@@ -269,9 +266,9 @@ rules:
     expect: needs_review
     note: 'The work also meets the other New York codes'' provisions for it (the Fire Code and the Property Maintenance Code
       hold egress requirements for existing buildings), this code prevailing where they conflict: a requirement whose law
-      isn''t brought in, a person''s check once a check runs this law (part b).'
+      isn''t brought in, a person''s check.'
   notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
-    Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_302_2_1_additional_codes_health_care
@@ -291,9 +288,9 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Work in existing Group I-2 occupancies, ambulatory health care facilities, outpatient clinics and hyperbaric facilities
-      also meets NFPA 99 (not brought in): a requirement, a person''s check once a check runs this law (part b).'
+      also meets NFPA 99 (not brought in): a requirement, a person''s check.'
   notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
-    Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_601_1_1_compliance_with_other_alternatives
@@ -311,10 +308,10 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Work complies with Chapters 7 to 12, or another method of 301.3: law not brought in yet, a person''s check once
-      a check runs this law (parts c to f).'
+    note: 'Work complies with Chapters 7 to 12, or another method of 301.3: law not brought in yet, a person''s check (parts
+      c to f).'
   notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
-    Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_602_2_application
@@ -331,10 +328,9 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Level 1 alterations comply with Chapter 7, not brought in yet: a person''s check once a check runs this law (part
-      c).'
+    note: 'Level 1 alterations comply with Chapter 7, not brought in yet: a person''s check.'
   notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
-    Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_603_2_application
@@ -352,10 +348,9 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Level 2 alterations comply with Chapters 7 and 8, not brought in yet: a person''s check once a check runs this
-      law (part c).'
+    note: 'Level 2 alterations comply with Chapters 7 and 8, not brought in yet: a person''s check.'
   notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
-    Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_604_2_application
@@ -373,10 +368,9 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Level 3 alterations comply with Chapters 7, 8 and 9, not brought in yet: a person''s check once a check runs this
-      law (parts c and d).'
+    note: 'Level 3 alterations comply with Chapters 7, 8 and 9, not brought in yet: a person''s check (parts c and d).'
   notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
-    Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_605_2_application
@@ -393,10 +387,9 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Changes of occupancy comply with Chapter 10, not brought in yet: a person''s check once a check runs this law (part
-      d).'
+    note: 'Changes of occupancy comply with Chapter 10, not brought in yet: a person''s check.'
   notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
-    Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_606_2_application
@@ -413,9 +406,9 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Additions comply with Chapter 11, not brought in yet: a person''s check once a check runs this law (part e).'
+    note: 'Additions comply with Chapter 11, not brought in yet: a person''s check.'
   notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
-    Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_607_2_application
@@ -434,9 +427,9 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Historic buildings comply with this code for the work, but as Chapter 12 provides, not brought in yet: a person''s
-      check once a check runs this law (part f).'
+      check.'
   notes: 'Shown for every check of work on an existing building (the law runs only for such work). Hand-drafted in a Claude
-    Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_701_1_scope
@@ -457,14 +450,14 @@ rules:
     expect: needs_review
     note: 'Level 1 alterations (602) meet this chapter, historic buildings as Chapter 12 modifies it: the chapter''s 701,
       703 and 704 are brought in and labeled one by one, its 702 (finishes, trim, windows, materials) and 705 to 709 aren''t
-      yet, so what they require is a person''s check once a check runs this law (as part a''s 602.2 flags the same).'
+      yet, so what they require is a person''s check.'
   - given:
       work_area_method: false
     expect: not_applicable
     note: 'Stated another method (prescriptive or performance): Chapter 7 isn''t the work''s.'
   notes: 'Chapter 7 (Level 1, and every alteration under the work area method: 801.2, 901.2): shown unless the method is stated
-    another (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-11-29), part c2:
-    the flag of the piece''s label.'
+    another (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-11-29): the flag
+    of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_701_2_conformance
@@ -485,15 +478,14 @@ rules:
   - given: {}
     expect: needs_review
     note: 'An altered building or part may not become less safe than its existing condition, and where the level of safety
-      is reduced the altered part meets the Building Code: the existing condition isn''t in the model, a person''s check once
-      a check runs this law.'
+      is reduced the altered part meets the Building Code: the existing condition isn''t in the model, a person''s check.'
   - given:
       work_area_method: false
     expect: not_applicable
     note: 'Stated another method (prescriptive or performance): Chapter 7 isn''t the work''s.'
   notes: 'Chapter 7 (Level 1, and every alteration under the work area method: 801.2, 901.2): shown unless the method is stated
-    another (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-11-29), part c2:
-    the flag of the piece''s label.'
+    another (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-11-29): the flag
+    of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_701_3_flood_hazard_areas
@@ -514,15 +506,14 @@ rules:
   - given: {}
     expect: needs_review
     note: 'In flood hazard areas, an alteration that is a substantial improvement makes the building meet the Building Code''s
-      1612 or the Residential Code''s R306: law not brought in (outside egress), a person''s check once a check runs this
-      law.'
+      1612 or the Residential Code''s R306: law not brought in (outside egress), a person''s check.'
   - given:
       work_area_method: false
     expect: not_applicable
     note: 'Stated another method (prescriptive or performance): Chapter 7 isn''t the work''s.'
   notes: 'Chapter 7 (Level 1, and every alteration under the work area method: 801.2, 901.2): shown unless the method is stated
-    another (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-11-29), part c2:
-    the flag of the piece''s label.'
+    another (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-11-29): the flag
+    of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_703_1_general
@@ -540,15 +531,14 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Alterations keep the level of fire protection provided: the existing level isn''t in the model, a person''s check
-      once a check runs this law.'
+    note: 'Alterations keep the level of fire protection provided: the existing level isn''t in the model, a person''s check.'
   - given:
       work_area_method: false
     expect: not_applicable
     note: 'Stated another method (prescriptive or performance): Chapter 7 isn''t the work''s.'
   notes: 'Chapter 7 (Level 1, and every alteration under the work area method: 801.2, 901.2): shown unless the method is stated
-    another (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-11-29), part c2:
-    the flag of the piece''s label.'
+    another (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-11-29): the flag
+    of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_704_1_general
@@ -568,15 +558,14 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Alterations keep the level of protection provided for the means of egress: the existing level isn''t in the model,
-      a person''s check once a check runs this law (one reason a Building Code pass needs review for work on an existing building:
-      the plan''s part b).'
+      a person''s check.'
   - given:
       work_area_method: false
     expect: not_applicable
     note: 'Stated another method (prescriptive or performance): Chapter 7 isn''t the work''s.'
   notes: 'Chapter 7 (Level 1, and every alteration under the work area method: 801.2, 901.2): shown unless the method is stated
-    another (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-11-29), part c2:
-    the flag of the piece''s label.'
+    another (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-11-29): the flag
+    of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_704_1_1_projections_nursing_home_corridors
@@ -598,14 +587,14 @@ rules:
     expect: needs_review
     note: 'Group I-2 Condition 1 corridors at least 96 inches wide may take projections per the Building Code''s 407.4.3 (brought
       in, a flag there): whether the building is Group I-2 Condition 1 and what projects into its corridors isn''t in the
-      model, a person''s check once a check runs this law.'
+      model, a person''s check.'
   - given:
       work_area_method: false
     expect: not_applicable
     note: 'Stated another method (prescriptive or performance): Chapter 7 isn''t the work''s.'
   notes: 'Chapter 7 (Level 1, and every alteration under the work area method: 801.2, 901.2): shown unless the method is stated
-    another (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-11-29), part c2:
-    the flag of the piece''s label.'
+    another (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-11-29): the flag
+    of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_704_2_casework
@@ -625,14 +614,14 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Movable cases, counters and partitions up to 5 feet 9 inches high keep the required means of egress path: no such
-      furniture is in the model, a person''s check once a check runs this law.'
+      furniture is in the model, a person''s check.'
   - given:
       work_area_method: false
     expect: not_applicable
     note: 'Stated another method (prescriptive or performance): Chapter 7 isn''t the work''s.'
   notes: 'Chapter 7 (Level 1, and every alteration under the work area method: 801.2, 901.2): shown unless the method is stated
-    another (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-11-29), part c2:
-    the flag of the piece''s label.'
+    another (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-11-29): the flag
+    of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_704_3_locking_arrangements_educational_occupancies
@@ -653,14 +642,14 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Group E, educational Group B and Group I-4 egress doors locked against intruders meet the Building Code''s 1010.2.7:
-      a door''s locking isn''t in the model, a person''s check once a check runs this law.'
+      a door''s locking isn''t in the model, a person''s check.'
   - given:
       work_area_method: false
     expect: not_applicable
     note: 'Stated another method (prescriptive or performance): Chapter 7 isn''t the work''s.'
   notes: 'Chapter 7 (Level 1, and every alteration under the work area method: 801.2, 901.2): shown unless the method is stated
-    another (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-11-29), part c2:
-    the flag of the piece''s label.'
+    another (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-11-29): the flag
+    of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_801_1_scope
@@ -682,8 +671,7 @@ rules:
     expect: needs_review
     note: 'Level 2 alterations (603) meet this chapter, or Chapter 7 where the reconfiguration is only for 306.7.1''s accessibility:
       the chapter''s 801, 802.1, 802.2, 802.4, 802.5 and 804 are brought in and labeled one by one, its 802.3, 802.6, 803
-      and 805 onward aren''t yet, so what they require is a person''s check once a check runs this law (as part a''s 603.2
-      flags the same).'
+      and 805 onward aren''t yet, so what they require is a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: false
@@ -691,8 +679,8 @@ rules:
     expect: not_applicable
     note: 'Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn''t the work''s.'
   notes: 'Chapter 8 (Level 2, Level 3 by 901.2, and a change of occupancy that sends to it): shown unless the method is stated
-    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29), part
-    c2: the flag of the piece''s label.'
+    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29): the
+    flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_801_2_alteration_level_1_compliance
@@ -712,7 +700,7 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Level 2 work also meets Chapter 7: its 701, 703 and 704 are brought in and labeled one by one, its 702 and 705
-      to 709 aren''t yet, a person''s check once a check runs this law.'
+      to 709 aren''t yet, a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: false
@@ -720,8 +708,8 @@ rules:
     expect: not_applicable
     note: 'Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn''t the work''s.'
   notes: 'Chapter 8 (Level 2, Level 3 by 901.2, and a change of occupancy that sends to it): shown unless the method is stated
-    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29), part
-    c2: the flag of the piece''s label.'
+    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29): the
+    flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_801_3_system_installations
@@ -742,8 +730,7 @@ rules:
   - given: {}
     expect: needs_review
     note: 'The work area''s requirements don''t apply where the Level 2 work is only systems, windows and hardware, or accessibility:
-      what the work is isn''t in the model, so whether the chapter''s work-area requirements apply is a person''s check once
-      a check runs this law.'
+      what the work is isn''t in the model, so whether the chapter''s work-area requirements apply is a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: false
@@ -751,8 +738,8 @@ rules:
     expect: not_applicable
     note: 'Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn''t the work''s.'
   notes: 'Chapter 8 (Level 2, Level 3 by 901.2, and a change of occupancy that sends to it): shown unless the method is stated
-    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29), part
-    c2: the flag of the piece''s label.'
+    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29): the
+    flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_801_4_compliance
@@ -773,8 +760,7 @@ rules:
     expect: needs_review
     note: 'New construction elements, components, systems and spaces meet the Building Code (with six exceptions: added windows''
       light and ventilation, new electrical equipment per 806, new spaces'' dead ends per 804.8 only, 7-foot ceilings, escalators,
-      alternative structural criteria): which elements are new isn''t in the model, a person''s check once a check runs this
-      law.'
+      alternative structural criteria): which elements are new isn''t in the model, a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: false
@@ -782,8 +768,8 @@ rules:
     expect: not_applicable
     note: 'Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn''t the work''s.'
   notes: 'Chapter 8 (Level 2, Level 3 by 901.2, and a change of occupancy that sends to it): shown unless the method is stated
-    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29), part
-    c2: the flag of the piece''s label.'
+    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29): the
+    flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_802_2_1_existing_vertical_openings
@@ -805,7 +791,7 @@ rules:
     expect: needs_review
     note: 'Existing interior vertical openings joining two or more floors are enclosed with one-hour rated assemblies and
       opening protectives, with 14 exceptions by group, sprinklers, stories and units: a shaft''s or stairway''s rating isn''t
-      in the model, a person''s check once a check runs this law.'
+      in the model, a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: false
@@ -813,8 +799,8 @@ rules:
     expect: not_applicable
     note: 'Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn''t the work''s.'
   notes: 'Chapter 8 (Level 2, Level 3 by 901.2, and a change of occupancy that sends to it): shown unless the method is stated
-    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29), part
-    c2: the flag of the piece''s label.'
+    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29): the
+    flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_802_2_2_supplemental_shaft_floor_opening
@@ -835,7 +821,7 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Where the work area on a floor exceeds 50 percent of it, 802.2''s enclosure holds for vertical openings other than
-      stairways throughout the floor: a person''s check once a check runs this law.'
+      stairways throughout the floor: a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: false
@@ -843,8 +829,8 @@ rules:
     expect: not_applicable
     note: 'Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn''t the work''s.'
   notes: 'Chapter 8 (Level 2, Level 3 by 901.2, and a change of occupancy that sends to it): shown unless the method is stated
-    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29), part
-    c2: the flag of the piece''s label.'
+    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29): the
+    flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_802_2_3_supplemental_stairway_enclosure_requirements
@@ -866,7 +852,7 @@ rules:
     expect: needs_review
     note: 'Where the work area on a floor exceeds 50 percent of it, the stairways serving the work area are enclosed with
       smoketight construction on the highest work area floor and all floors below (not where the Building Code or the Fire
-      Code requires no enclosure): a person''s check once a check runs this law.'
+      Code requires no enclosure): a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: false
@@ -874,8 +860,8 @@ rules:
     expect: not_applicable
     note: 'Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn''t the work''s.'
   notes: 'Chapter 8 (Level 2, Level 3 by 901.2, and a change of occupancy that sends to it): shown unless the method is stated
-    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29), part
-    c2: the flag of the piece''s label.'
+    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29): the
+    flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_802_4_interior_finish
@@ -897,7 +883,7 @@ rules:
     expect: needs_review
     note: 'Interior wall and ceiling finish and trim in exits and corridors in the work area meet the Building Code (Chapter
       8''s flags), or existing materials are treated with a tested fire-retardant coating: no finish is in the model, a person''s
-      check once a check runs this law.'
+      check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: false
@@ -905,8 +891,8 @@ rules:
     expect: not_applicable
     note: 'Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn''t the work''s.'
   notes: 'Chapter 8 (Level 2, Level 3 by 901.2, and a change of occupancy that sends to it): shown unless the method is stated
-    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29), part
-    c2: the flag of the piece''s label.'
+    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29): the
+    flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_802_4_1_supplemental_interior_finish_requirements
@@ -927,7 +913,7 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Where the work area exceeds 50 percent of a floor, 802.4 holds in the exits and corridors serving it throughout
-      the floor: no finish is in the model, a person''s check once a check runs this law.'
+      the floor: no finish is in the model, a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: false
@@ -935,8 +921,8 @@ rules:
     expect: not_applicable
     note: 'Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn''t the work''s.'
   notes: 'Chapter 8 (Level 2, Level 3 by 901.2, and a change of occupancy that sends to it): shown unless the method is stated
-    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29), part
-    c2: the flag of the piece''s label.'
+    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29): the
+    flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_802_5_1_minimum_requirement
@@ -958,7 +944,7 @@ rules:
     expect: needs_review
     note: 'Every part of a floor more than 30 inches above the floor or grade below (a balcony, a loading dock) without guards,
       or with guards in danger of collapse, gets guards: open floor edges aren''t read from the model for this law yet, a
-      person''s check once a check runs this law.'
+      person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: false
@@ -966,8 +952,8 @@ rules:
     expect: not_applicable
     note: 'Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn''t the work''s.'
   notes: 'Chapter 8 (Level 2, Level 3 by 901.2, and a change of occupancy that sends to it): shown unless the method is stated
-    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29), part
-    c2: the flag of the piece''s label.'
+    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29): the
+    flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_802_5_2_design
@@ -986,8 +972,7 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'New or replaced guards are designed and installed per the Building Code: a person''s check once a check runs this
-      law.'
+    note: 'New or replaced guards are designed and installed per the Building Code: a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: false
@@ -995,8 +980,8 @@ rules:
     expect: not_applicable
     note: 'Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn''t the work''s.'
   notes: 'Chapter 8 (Level 2, Level 3 by 901.2, and a change of occupancy that sends to it): shown unless the method is stated
-    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29), part
-    c2: the flag of the piece''s label.'
+    another, or the work stated Level 1 and no change of occupancy. Hand-drafted in a Claude Code session (2026-11-29): the
+    flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_3_group_i_2
@@ -1016,7 +1001,7 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Group I-2 corridors and ramps used to move care recipients in beds are at least 48 inches clear: which corridors
-      move beds isn''t in the model, a person''s check once a check runs this law.'
+      move beds isn''t in the model, a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1029,7 +1014,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_4_refuge_areas
@@ -1051,7 +1036,7 @@ rules:
   - given: {}
     expect: needs_review
     note: 'An altered refuge area keeps the capacity the Building Code''s 1026.4 (and 407.5.3, 408.6.2, 420.6.1, 422.3.2)
-      require: refuge areas aren''t in the model, a person''s check once a check runs this law.'
+      require: refuge areas aren''t in the model, a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1064,7 +1049,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_5_1_minimum_number
@@ -1087,8 +1072,7 @@ rules:
     expect: needs_review
     note: 'Each story with a work area sharing exits or corridors between tenants has the Building Code''s minimum number
       of exits for its occupancy and occupant load, and meets 804.5.1.1 and 804.5.1.2: the Building Code''s own exit-count
-      rules measure the number, but for work on an existing building their answer isn''t this section''s (the plan''s part
-      b), so a person''s check once a check runs this law.'
+      rules measure the number, but for work on an existing building their answer isn''t this section''s, so a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1101,10 +1085,10 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
-- id: general.ebc_table_804_5_1_1_1
+- id: general.ebc_table_804_5_1_1_1__single_exit_b_s2_m
   kind: flag
   topic: existing_buildings
   title: Single-exit Group B, S-2 or M building features (EBCNYS Table 804.5.1.1(1))
@@ -1123,8 +1107,8 @@ rules:
     note: 'The building features a single-exit Group B, S-2 or M building of up to five stories needs (804.5.1.1 items 2 and
       5): content limits, 3,500 square feet per story, 50 or 75 feet of travel, escape openings, ratings of shafts, corridors
       and their openings, venting, finishes, fire dampers, alarms, detection, sprinklers and standpipes, by stories and sprinklers:
-      most aren''t in the model, so a single exit by this table is a person''s check once a check runs this law (part c3''s
-      rule sends items 2 and 5 to a person''s check).'
+      most aren''t in the model, so a single exit by this table is a person''s check (the measured rule for 804.5.1.1 is still
+      to come).'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1137,10 +1121,10 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
-- id: general.ebc_table_804_5_1_1_2
+- id: general.ebc_table_804_5_1_1_2__single_exit_r2_r3
   kind: flag
   topic: existing_buildings
   title: Single-exit Group R-2 or R-3 building features (EBCNYS Table 804.5.1.1(2))
@@ -1159,8 +1143,8 @@ rules:
     note: 'The building features a single-exit Group R-2 or R-3 building of up to five stories needs (804.5.1.1 item 6): content
       limits, 4 dwelling units and 3,500 square feet per story, 50 or 75 feet of travel, escape openings, ratings, venting,
       finishes, fire dampers, alarms, smoke alarms, detection, sprinklers and standpipes, by stories and sprinklers: most
-      aren''t in the model, so a single exit by this table is a person''s check once a check runs this law (part c3''s rule
-      sends item 6 to a person''s check).'
+      aren''t in the model, so a single exit by this table is a person''s check (the measured rule for 804.5.1.1 is still
+      to come).'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1173,7 +1157,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_5_1_2_fire_escapes_required
@@ -1194,7 +1178,7 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Where more than one exit is required, a fire escape meeting 804.5.1.2.1 counts as one (not in Group I-2): no fire
-      escape is in the model, a person''s check once a check runs this law.'
+      escape is in the model, a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1207,7 +1191,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_5_1_2_1_fire_escape_access_details
@@ -1225,8 +1209,7 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'A fire escape''s access, its window''s opening and its nearby openings: a person''s check once a check runs this
-      law.'
+    note: 'A fire escape''s access, its window''s opening and its nearby openings: a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1239,7 +1222,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_5_1_2_2_construction
@@ -1260,7 +1243,7 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'A fire escape''s live load and materials: a person''s check once a check runs this law.'
+    note: 'A fire escape''s live load and materials: a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1273,7 +1256,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_5_1_2_3_dimensions
@@ -1293,7 +1276,7 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'A fire escape''s stairway width, risers, treads and landings: a person''s check once a check runs this law.'
+    note: 'A fire escape''s stairway width, risers, treads and landings: a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1306,7 +1289,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_5_2_mezzanines
@@ -1328,8 +1311,7 @@ rules:
   - given: {}
     expect: needs_review
     note: 'A mezzanine in the work area with more than 50 occupants or over 75 feet of travel to an exit has two independent
-      means of egress (100 feet sprinklered): mezzanines aren''t drawn as such in the model, a person''s check once a check
-      runs this law.'
+      means of egress (100 feet sprinklered): mezzanines aren''t drawn as such in the model, a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1342,7 +1324,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_5_3_main_entrance_group
@@ -1363,7 +1345,7 @@ rules:
   - given: {}
     expect: needs_review
     note: 'A Group A building of 300 or more occupants has a main entrance serving half the occupant load: which exit is the
-      main entrance isn''t in the model, a person''s check once a check runs this law.'
+      main entrance isn''t in the model, a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1376,7 +1358,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_6_1_2_group_i_2
@@ -1396,7 +1378,7 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Group I-2 Condition 2 work areas with altered care suites meet the Building Code''s 407.4.4 to 407.4.4.7.2 (brought
-      in, flags there): care suites aren''t in the model, a person''s check once a check runs this law.'
+      in, flags there): care suites aren''t in the model, a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1409,7 +1391,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_6_2_1_supplemental_requirements_door_swing
@@ -1430,7 +1412,7 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Where the work area exceeds 50 percent of the floor area, 804.6.2 holds throughout the floor: whether it does isn''t
-      settled from the model yet, a person''s check once a check runs this law.'
+      settled from the model yet, a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1443,7 +1425,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_6_3_door_closing
@@ -1463,7 +1445,7 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Doors in the work area onto an exit passageway at grade or an exit stairway are self-closing or automatic-closing:
-      a door''s closer isn''t in the model, a person''s check once a check runs this law.'
+      a door''s closer isn''t in the model, a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1476,7 +1458,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_6_3_1_supplemental_requirements_door_closing
@@ -1497,7 +1479,7 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Where the work area exceeds 50 percent of the floor area, 804.6.3 holds throughout the exit stairway to the level
-      of exit discharge: a person''s check once a check runs this law.'
+      of exit discharge: a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1510,7 +1492,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_6_4_panic_fire_exit_hardware
@@ -1533,7 +1515,7 @@ rules:
     expect: needs_review
     note: 'Group A with more than 100 occupants: required exit doors with latches in the work area and on its egress path
       have panic or fire exit hardware per the Building Code''s 1010.2.8 (printed ''1010.2.98'', its 9 struck through: the
-      plan''s misprint 3): a person''s check once a check runs this law.'
+      plan''s misprint 3): a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1546,7 +1528,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_6_4_1_supplemental_requirements_panic_hardware
@@ -1566,8 +1548,7 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Where the work area exceeds 50 percent of the floor area, 804.6.4 holds throughout the floor: a person''s check
-      once a check runs this law.'
+    note: 'Where the work area exceeds 50 percent of the floor area, 804.6.4 holds throughout the floor: a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1580,7 +1561,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_6_5_emergency_power_source_group
@@ -1600,8 +1581,7 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Group I-3''s power-operated doors and locks: manual release and emergency power, a person''s check once a check
-      runs this law.'
+    note: 'Group I-3''s power-operated doors and locks: manual release and emergency power, a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1614,7 +1594,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_7_openings_corridor_walls
@@ -1635,7 +1615,7 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Openings in rated corridor walls in the work area meet 804.7.1 to 804.7.4 (not where the Building Code doesn''t
-      require the corridor rated): a person''s check once a check runs this law.'
+      require the corridor rated): a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1648,7 +1628,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_7_1_corridor_doors
@@ -1670,8 +1650,7 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Corridor doors in the work area: no hollow core or louvers, Groups R-1, R-2 and I-1''s unit doors solid core with
-      closers, with five exceptions: a door''s construction isn''t in the model, a person''s check once a check runs this
-      law.'
+      closers, with five exceptions: a door''s construction isn''t in the model, a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1684,7 +1663,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_7_2_transoms
@@ -1705,8 +1684,7 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Transoms in corridor walls in Groups I-1, I-2, R-1 and R-2: wired glass or rated and fixed shut, a person''s check
-      once a check runs this law.'
+    note: 'Transoms in corridor walls in Groups I-1, I-2, R-1 and R-2: wired glass or rated and fixed shut, a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1719,7 +1697,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_7_3_other_corridor_openings
@@ -1739,8 +1717,7 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Other sashes, grilles and openings in corridors sealed or protected per the Building Code''s 716: a person''s check
-      once a check runs this law.'
+    note: 'Other sashes, grilles and openings in corridors sealed or protected per the Building Code''s 716: a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1753,7 +1730,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_7_3_1_supplemental_requirements_other_corridor
@@ -1773,8 +1750,7 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Where the work area exceeds 50 percent of the floor area, 804.7.3 holds throughout the floor: a person''s check
-      once a check runs this law.'
+    note: 'Where the work area exceeds 50 percent of the floor area, 804.7.3 holds throughout the floor: a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1787,7 +1763,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_7_4_supplemental_requirements_corridor_openings
@@ -1806,8 +1782,7 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Where the work area exceeds 50 percent of a floor, 804.7.1 to 804.7.3 hold throughout the floor: a person''s check
-      once a check runs this law.'
+    note: 'Where the work area exceeds 50 percent of a floor, 804.7.1 to 804.7.3 hold throughout the floor: a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1820,7 +1795,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_9_1_artificial_lighting_required
@@ -1840,7 +1815,7 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Means of egress in the work area have artificial lighting per the Building Code: lighting isn''t in the model,
-      a person''s check once a check runs this law.'
+      a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1853,7 +1828,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_9_2_supplemental_requirements_means_egress
@@ -1873,8 +1848,7 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Where the work area exceeds 50 percent of a floor, 804.9.1 holds throughout the floor: a person''s check once a
-      check runs this law.'
+    note: 'Where the work area exceeds 50 percent of a floor, 804.9.1 holds throughout the floor: a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1887,7 +1861,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_10_1_work_areas
@@ -1907,7 +1881,7 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Means of egress in the work area have exit signs per the Building Code: signs aren''t in the model, a person''s
-      check once a check runs this law.'
+      check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1920,7 +1894,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_10_2_supplemental_requirements_exit_signs
@@ -1940,8 +1914,7 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Where the work area exceeds 50 percent of a floor, 804.10.1 holds throughout the floor: a person''s check once
-      a check runs this law.'
+    note: 'Where the work area exceeds 50 percent of a floor, 804.10.1 holds throughout the floor: a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1954,7 +1927,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_13_1_minimum_requirement
@@ -1977,7 +1950,7 @@ rules:
     expect: needs_review
     note: 'Every required exit stairway of the work area''s means of egress with three or more risers has a handrail on at
       least one side (both where its required width is over 66 inches), and handrails in danger of collapse are replaced:
-      the model''s handrails aren''t read for this law yet, a person''s check once a check runs this law.'
+      the model''s handrails aren''t read for this law yet, a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1990,7 +1963,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_13_2_design
@@ -2011,8 +1984,7 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Required handrails are designed and installed per the Building Code (full extensions excepted where hazardous:
-      printed ''1014.6'', read as the Building Code''s 1014.7, the plan''s misprint 4): a person''s check once a check runs
-      this law.'
+      printed ''1014.6'', read as the Building Code''s 1014.7, the plan''s misprint 4): a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -2025,7 +1997,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_14_1_minimum_requirement
@@ -2046,7 +2018,7 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Open sides of stairways, landings and balconies more than 30 inches above the floor or grade below have guards,
-      and guards in danger of collapse are replaced: a person''s check once a check runs this law.'
+      and guards in danger of collapse are replaced: a person''s check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -2059,7 +2031,7 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_14_2_design
@@ -2080,7 +2052,7 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Required guards are designed and installed per the Building Code (I-1 and I-2''s roof guards excepted): a person''s
-      check once a check runs this law.'
+      check.'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -2093,6 +2065,6 @@ rules:
   notes: 'Section 804 (Level 2 work areas whose exits or corridors more than one tenant shares, 804.1; every Level 3 work
     area, 901.2; a change of occupancy that sends to it): shown unless the method is stated another, the work stated Level
     1 with no change of occupancy, or Level 2 with no shared exits or corridors and no change of occupancy. Hand-drafted in
-    a Claude Code session (2026-11-29), part c2: the flag of the piece''s label.'
+    a Claude Code session (2026-11-29): the flag of the piece''s label.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft

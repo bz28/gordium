@@ -11,6 +11,12 @@ results_title: Egress (NY State Existing Building Code 2025)   # how a check's r
 
 plain_words: true                     # the words an architect reads carry no engineer's key (rulebook.py)
 
+waiting_why: >-                       # what the waiting row says while no rooms are drawn
+  The Existing Building Code's person's checks for work on an existing building show once the rooms are drawn,
+  each where the work's stated method, alteration level, change of occupancy and shared exits or corridors don't
+  rule its chapter out (Project Information); the work area's rooms (Gordium: Work area) are measured against the
+  stated level. Until then this is not a pass
+
 runs_for: existing_building_work      # a check runs it only where the building block states work on an existing
                                       # building (Gordium: Project work), never for a house the Residential Code
                                       # covers (a later plan): design_checker/existing_work.py runs

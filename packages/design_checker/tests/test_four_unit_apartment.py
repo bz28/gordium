@@ -1151,3 +1151,23 @@ def test_the_work_stated_rules_chapters_out_never_in(routes):
     assert level_2["general.ebc_802_4_interior_finish"] == present.REVIEW
     assert level_2["general.ebc_804_7_1_corridor_doors"] == present.NOT_APPLICABLE
     assert present.COMPLIES not in set(level_1.values()) | set(prescriptive.values()) | set(level_2.values())
+
+
+def test_a_contradicted_level_is_unread_from_the_values_too(routes):
+    """Review round 1 of part c2: a level sent in the check's values was still read after the work area drawn
+    contradicted it, hiding Chapter 8's flags. Every room marked in the work area with Level 1 stated, through the
+    building block or the values alike: the level line needs review, and 802.4's flag shows."""
+    desc = build.interior_of()
+    desc["rooms"] = [{**r, "in_work_area": True} for r in desc["rooms"]]
+    base = {k: v for k, v in desc["building"].items() if k != "existing_building_work"}
+    for in_values in (False, True):
+        level = {"alteration_level": "level_1"}
+        desc["building"] = {**base, "existing_building_work": True, "existing_building_method": "work_area",
+                            "change_of_occupancy": False, **({} if in_values else level)}
+        with pytest.MonkeyPatch.context() as m:
+            m.setattr(egress, "measure_routes", lambda interior, **_: copy.deepcopy(routes))
+            got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc,
+                               {**VALUES, **(level if in_values else {})}, ALLOWED)
+        mine = {i.get("rule") or i["id"]: i["status"] for i in _ebc(got)}
+        assert mine["general.ebc_802_4_interior_finish"] == present.REVIEW, in_values
+        assert any(k.endswith("existing_building.level_check") for k in mine), in_values

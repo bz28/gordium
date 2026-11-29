@@ -221,11 +221,13 @@ pieces:
   Table 804.5.1.1(1):
     label: flag
     heading: Group b, s-2 or m located on the level of exit discharge single exit building
-    rules: []
+    rules:
+    - general.ebc_table_804_5_1_1_1__single_exit_b_s2_m
   Table 804.5.1.1(2):
     label: flag
     heading: Group r-2 or r-3 single exit building
-    rules: []
+    rules:
+    - general.ebc_table_804_5_1_1_2__single_exit_r2_r3
   804.5.1.2:
     label: flag
     heading: Minimum number › Fire escapes required
@@ -375,8 +377,6 @@ pieces:
     - general.ebc_804_14_2_design
 not_checked_yet:
 - 804.5.1.1
-- Table 804.5.1.1(1)
-- Table 804.5.1.1(2)
 - 804.6.1.1
 - 804.6.2
 - '804.8'

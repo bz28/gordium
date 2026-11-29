@@ -235,13 +235,15 @@ def test_the_stated_level_is_checked_against_the_work_area_drawn():
     """604.1: Level 3 where the work area exceeds 50 percent of the building area. A stated Level 2 with more than half
     the floor area drawn marked in the work area, or Level 3 with half or less, isn't read (its rows need review) and
     one line says why, measured on the floors drawn (a partial model inflates the share: the coordinator, 2026-11-29);
-    no room marked, or Level 1 (no reconfiguration, which the rooms can't show), checks nothing."""
+    any room marked with Level 1 stated (a work area is reconfigured space, which Level 1 has none of); no room marked
+    checks nothing. The floors are named as the stories are (`levels`), never all_levels' roofs and datums."""
     interior = {"rooms": [{"level": "L1", "floor": _sq(0, 0, 10, 10), "in_work_area": True},
                           {"level": "L1", "floor": _sq(10, 0, 20, 10), "in_work_area": False},
                           {"level": "L2", "floor": _sq(0, 0, 10, 10)}],
-                "all_levels": [{"id": "L1"}, {"id": "L2"}, {"id": "L3"}]}
+                "levels": [{"id": "L1", "name": "Level 1"}, {"id": "L2", "name": "Level 2"}, {"id": "L3"}],
+                "all_levels": [{"id": "L1"}, {"id": "L2"}, {"id": "L3"}, {"id": "Roof"}]}
     got = existing_work.work_area_share(interior)
-    assert abs(got["share"] - 1 / 3) < 1e-9 and got["floors"] == ["L1", "L2"] and not got["all_floors"]
+    assert abs(got["share"] - 1 / 3) < 1e-9 and got["floors"] == ["Level 1", "Level 2"] and got["all_floors"] is False
     why = existing_work.level_contradiction({"alteration_level": "level_3"}, interior)
     assert why and "33 percent" in why and "measured on the floors drawn" in why and "not every floor is drawn" in why
     assert existing_work.level_contradiction({"alteration_level": "level_2"}, interior) is None

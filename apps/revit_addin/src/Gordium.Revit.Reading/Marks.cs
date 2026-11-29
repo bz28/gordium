@@ -653,7 +653,7 @@ public static class Marks
         "Gordium: Alteration level", new("5933e452-249d-4df0-b45d-5c0b0dc6cc21"), MarkValueKind.Text,
         MarkBinding.Instance, [ProjectInformation], "building.alteration_level",
         "For work on an existing building: the alteration level the work is classified, one of: " + AlterationLevelWords.Table.Listed + ". Level 1: removing and replacing or covering existing materials, elements, equipment or fixtures with new ones for the same purpose (602). Level 2: reconfiguring space, adding or removing a door or window, reconfiguring or extending a system, or adding equipment (603). Level 3: where the work area exceeds 50 percent of the building area (604). " +
-        "It decides which chapters' person's checks show (Chapter 8's at Level 2 and 3); where the rooms marked Gordium: Work area contradict Level 2 or 3, the level isn't read. Blank: every chapter's show.");
+        "It decides which chapters' person's checks show (Chapter 8's at Level 2 and 3); where the rooms marked Gordium: Work area contradict it (any room marked with Level 1, a work area being reconfigured space; over half the floor area drawn with Level 2; half or less with Level 3), the level isn't read. Blank: every chapter's show.");
 
     /// <summary>Whether the work is or includes a change of occupancy (<c>building.change_of_occupancy</c>, EBCNYS 202,
     /// 605).</summary>

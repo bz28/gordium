@@ -288,8 +288,12 @@ def work_area_share(interior) -> dict | None:
         return None
     marked = sum(area(r) for r in rooms if r.get(WORK_AREA) is True)
     drawn = sorted({r.get("level") for r in rooms if isinstance(r.get("level"), str)})
-    levels = [lv.get("id") for lv in interior.get("all_levels") or interior.get("levels") or [] if isinstance(lv, dict)]
-    return {"share": marked / total, "floors": drawn, "all_floors": set(levels) <= set(drawn) if levels else None}
+    # the stories (`levels`: never all_levels, whose roofs and datums are no floor), named as the architect names them
+    stories = [lv for lv in interior.get("levels") or [] if isinstance(lv, dict) and isinstance(lv.get("id"), str)]
+    names = {lv["id"]: lv.get("name") if isinstance(lv.get("name"), str) and lv["name"].strip() else lv["id"]
+             for lv in stories}
+    return {"share": marked / total, "floors": [names.get(d, d) for d in drawn],
+            "all_floors": {lv["id"] for lv in stories} <= set(drawn) if stories else None}
 
 
 def level_contradiction(building, interior, values=None) -> str | None:

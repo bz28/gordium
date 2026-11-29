@@ -486,8 +486,11 @@ def _law_values(law: dict, values: dict, allowed: dict, building, interior=None)
     functions (code_scope.assembly_spaces_from_rooms: section group 9h)."""
     is_bc = law.get("scope") == code_scope.BUILDING or bool(law.get("runs_for"))   # the EBCNYS reads the same facts
     if is_bc:
-        if law.get("runs_for"):            # its stated level left out where the work area drawn contradicts it
+        if law.get("runs_for") and existing_work.level_contradiction(building, interior, values):
+            # its stated level left out where the work area drawn contradicts it, from the building block and the
+            # check's values alike (review round 1 of part c2: a level sent in the values was still read)
             building = existing_work.level_checked(building, interior, values)
+            values = {k: v for k, v in values.items() if k != existing_work.LEVEL_FACT}
         given = {k: values[k] for k in code_scope.FACTS if k in values}
         values = {**values, **code_scope.building_measures({**given, **(building if isinstance(building, dict) else {})},
                                                            interior)}
