@@ -113,12 +113,32 @@ def test_a_room_of_care_is_care_whatever_the_fact_says(room, stated):
     "no one receives care": needs review, the architect's to decide, as a stated care facility is."""
     house = {"use": "one_family_detached", "stories": 2}
     assert code(house, stated)[0] == code_scope.RESIDENTIAL                     # no room of care: as before
-    got = code_scope.decide({**DRAWN, **house}, stated, interior={"rooms": [room, {"function": "residential"}]})
+    got = code_scope.decide({**DRAWN, **house}, stated, interior={"rooms": [{**room, "name": "Bedroom 2"},
+                                                                           {"function": "residential"}]})
     assert got["code"] is None and "BCNYS 308.2.4" in [c["section"] for c in got["cites"]]
     assert "no one outside the household receives care here" not in got["assumes"]
+    # the room is named, so a mislabelled one is found (review round 1); the stated fact never read as yes
+    assert "the room Bedroom 2 states a function or use of care" in got["why"]
+    assert got["facts"].get("care_facility") is not True and got["facts"]["care_rooms"] == ["Bedroom 2"]
     # a room with no function of care leaves the choice as it was
     assert code_scope.decide({**DRAWN, **house}, stated, interior={"rooms": [{"function": "residential"}]})["code"] == \
         code_scope.RESIDENTIAL
+
+
+def test_a_room_of_care_reaches_the_code_choice_through_the_check():
+    """Review round 1: the check passes its interior to the code choice, so a ranch house with a day care room (care
+    stated No) runs both books, needs review, never the Residential Code alone."""
+    import yaml
+    house = yaml.safe_load((REPO / "test_data/interior_houses/1_ranch_compliant/house.yaml").read_text(encoding="utf-8"))
+    house.setdefault("building", {}).update({"care_facility": False, "stories_above_grade_plane": 1})
+    allowed = Context.for_jurisdiction(REPO / ITHACA).allowed()
+    vals = {**DRAWN, "use": "one_family_detached", "stories": 1}
+    assert egress.check(egress.laws(ITHACA), copy.deepcopy(house), vals, allowed)["code_scope"]["code"] == \
+        code_scope.RESIDENTIAL
+    house["rooms"][0]["function"] = "day_care"
+    got = egress.check(egress.laws(ITHACA), house, vals, allowed)
+    assert got["code_scope"]["code"] is None
+    assert len(got["sections"]) == 2
 
 
 def test_the_exception_lets_the_architect_apply_the_building_code_to_a_house():

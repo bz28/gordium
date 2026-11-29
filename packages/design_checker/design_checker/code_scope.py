@@ -518,6 +518,16 @@ CARE_LOT_USES = ("nursery_school_or_child_day_care", "adult_day_care_home", "adu
                  "hospital_or_sanitarium")
 
 
+def care_rooms(interior) -> list[str]:
+    """The rooms of the description stating a function or use of care (CARE_FUNCTIONS, CARE_USES), each by its name
+    (else its id), in the description's order."""
+    rooms = interior.get("rooms") if isinstance(interior, dict) else None
+    if not isinstance(rooms, list):
+        return []
+    return [str(r.get("name") or r.get("id") or "unnamed") for r in rooms if isinstance(r, dict)
+            and (r.get("function") in CARE_FUNCTIONS or r.get("use") in CARE_USES)]
+
+
 def rooms_show_care(interior) -> bool:
     """Whether a room of the description states a function or use of care (CARE_FUNCTIONS, CARE_USES): people
     outside the household receive care there, whatever the care facility fact says (the code choice and 308.5's flags
@@ -805,10 +815,18 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
         return _answer(BUILDING, f"its use ({use_words(use, names)}) is none of the dwellings R101.2 lists (101.2: every "
                        "other building)", ["R101.2", "101.2"], used)
     # a dwelling R101.2 can cover: each condition it sets, and how many dwelling units the building holds
-    if values.get("care_facility") is True or facts.get("care_facility") is True or rooms_show_care(interior):
-        used["care_facility"] = True
-        return _answer(None, "people outside the household receive care here: five or fewer may stay under the "
-                       "Residential Code only as 308.2.4 or 310.4.1 allow (with a sprinkler system), more are a "
+    stated_care = values.get("care_facility") is True or facts.get("care_facility") is True
+    rooms = care_rooms(interior)
+    if stated_care or rooms:
+        if stated_care:
+            used["care_facility"] = True
+        where = ""
+        if rooms and not stated_care:      # the rooms say it, not the fact: named, so a mislabelled room is found
+            used["care_rooms"] = rooms
+            where = (f" (the room{'s' if len(rooms) > 1 else ''} {', '.join(rooms)} state{'' if len(rooms) > 1 else 's'} "
+                     "a function or use of care, Gordium: Function or Use: correct it if it isn't care)")
+        return _answer(None, "people outside the household receive care here" + where + ": five or fewer may stay under "
+                       "the Residential Code only as 308.2.4 or 310.4.1 allow (with a sprinkler system), more are a "
                        "Building Code occupancy", ["308.2.4", "310.4.1"], used, by_hand)
     if values.get("home_occupation") is True:
         used["home_occupation"] = True
