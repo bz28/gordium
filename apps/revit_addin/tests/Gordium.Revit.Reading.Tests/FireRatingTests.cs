@@ -94,6 +94,20 @@ public sealed class FireRatingTests
     }
 
     [Fact]
+    public void A_wall_stopping_below_the_next_level_is_no_enclosure_though_it_passes_the_rooms_top()
+    {
+        // review round 4 of PR D: a room drawn 8 or 9 ft tall under a level 10 ft up; a wall to a 9.5 ft ceiling
+        // reaches the room's top but not the floor above, so it encloses nothing there
+        var walls = Rated();
+        var floor = new FakeFloor { WallRatings = walls };
+        var at = floor.Levels![0].Elevation;
+        floor.Levels.Add(new LevelRecord("level-2", "Level 2", at + 10));
+        walls["wall-n"] = walls["wall-n"] with { Top = at + 9.5 };
+        walls["wall-w"] = walls["wall-w"] with { Top = at + 10 };
+        Assert.Equal(["2 HR", "2 HR", "(none)", "2 HR"], Ratings(Room(InteriorReader.Read(floor.Model()), "S")));
+    }
+
+    [Fact]
     public void Walls_not_read_send_no_ratings_and_say_so()
     {
         var read = InteriorReader.Read(new FakeFloor().Model());        // WallRatings null

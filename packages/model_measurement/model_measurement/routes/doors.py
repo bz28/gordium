@@ -160,6 +160,11 @@ def enclosure_sides(doors: list, spaces: list, corridors: list, exit_rooms=froze
             continue
         exits, open_exit = [], None
         corridor_ratings, open_corridor = [], None
+        inside = [s for s in sides if s != OUTSIDE]
+        if len(inside) > 1 and all(s in corridor_by for s in inside):
+            # across a corridor or between two (a cross-corridor door, a horizontal exit): not in a corridor's wall, so
+            # never the corridor row's 20 minutes on its say, nor a fail (review round 4 of PR D)
+            open_corridor = Stop("door_between_corridors", name=name).reason
         for side in sides:
             if side == OUTSIDE:
                 continue
@@ -187,8 +192,14 @@ def enclosure_sides(doors: list, spaces: list, corridors: list, exit_rooms=froze
                                               room=p["name"] if p else side).reason
             elif stair_rooms is None or side in stair_rooms or side in not_occupied:
                 open_exit = open_exit or Stop("door_side_may_be_shaft", name=name, room=p["name"]).reason
-        # a side known an exit settles it yes; else any side unknown leaves it not measured
-        if exits:
+                # a shaft's wall asks its own rating (Table 716.1(2)'s shaft rows), never the corridor row's
+                open_corridor = open_corridor or open_exit
+        # a side known an exit settles it yes; else any side unknown leaves it not measured. Both sides exits (a stair
+        # into an exit passageway): 1023.3.1 may make them one enclosure with no separation between, so whether the
+        # door is in an enclosure's wall isn't known (review round 4 of PR D)
+        if len(set(exits)) > 1:
+            why["moe_door_in_exit_enclosure"] = Stop("door_between_exits", name=name).reason
+        elif exits:
             m["moe_door_in_exit_enclosure"] = True
         elif open_exit is None:
             m["moe_door_in_exit_enclosure"] = False

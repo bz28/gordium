@@ -11,7 +11,8 @@ never from the rules: never a pass short of what the law asks, never a fail wher
   3/4-hour exit doors (408.3.8 item 2); an atrium's stairway.
 - Table 716.1(2) and 716.2.2.1: a door in a rated corridor's wall rated 20 minutes; Group I-2's corridor doors need no
   rating (407.3.1); a Group A-1 multitheater's corridors may have unprotected openings (716.2.2.1 exception 3); a corridor
-  stated over 1 hour may be a fire barrier too (Table 1020.2 asks none more); an exterior door is in the exterior wall.
+  stated over 1 hour may be a fire barrier too (Table 1020.2 asks none more), and so may a door's own wall rated over
+  1 hour or not read; an exterior door is in the exterior wall.
 - 1023.7: an exit stairway's exterior walls follow 705 and may be unrated, so the walls rule fails only where every
   wall bounding the space is under 1 hour."""
 
@@ -79,10 +80,12 @@ def _enclosure_door_law(rating, groups, atrium):
     return {"needs_review"} if _exception_may_apply(groups, atrium) else {"fail"}
 
 
-def _corridor_door_law(minutes, groups, corridor):
-    """A corridor rated over 1 hour (none is asked more, Table 1020.2) may be a fire barrier too: a person checks;
-    Group I-2's corridor doors (407.3.1) and a Group A-1 multitheater's unprotected openings (716.2.2.1 exception 3)."""
-    if minutes is None or corridor > 1:
+def _corridor_door_law(minutes, groups, corridor, wall):
+    """A corridor rated over 1 hour (none is asked more, Table 1020.2) may be a fire barrier too, and so may a door's
+    own wall rated over 1 hour or not read (a fire barrier's or a shaft's doors are rated 1 hour or more, Table
+    716.1(2)): a person checks; Group I-2's corridor doors (407.3.1) and a Group A-1 multitheater's unprotected
+    openings (716.2.2.1 exception 3)."""
+    if minutes is None or corridor > 1 or wall is None or wall > 1:
         return {"needs_review"}
     if minutes >= 20:
         return {"pass"}
@@ -128,13 +131,15 @@ def test_the_enclosure_door_rule_gives_the_laws_answer(book, ctx):
 
 def test_the_corridor_door_rule_gives_the_laws_answer(book, ctx):
     rule, allowed, wrong = book["general.bc_table_716_1_2__corridor_doors_rating"], ctx.allowed(), []
-    for minutes, groups, corridor in itertools.product([None, 0, 15, 20, 45, 90], GROUPS, (0.5, 1, 1.5, 2)):
+    for minutes, groups, corridor, wall in itertools.product([None, 0, 15, 20, 45, 90], GROUPS, (0.5, 1, 1.5, 2),
+                                                             (None, 0, 0.5, 1, 2)):
         m = {"moe_door_to_corridor": True, "moe_door_corridor_rating_hours": corridor,
              "moe_door_in_exit_enclosure": False, "moe_door_exterior": False,
-             **({} if minutes is None else {"moe_door_fire_rating_minutes": minutes})}
+             **({} if minutes is None else {"moe_door_fire_rating_minutes": minutes}),
+             **({} if wall is None else {"moe_door_wall_rating_hours": wall})}
         got = _row(rule, "means_of_egress_door", m, _building(groups, None), allowed)
-        if got not in _corridor_door_law(minutes, groups, corridor):
-            wrong.append((minutes, groups, corridor, got))
+        if got not in _corridor_door_law(minutes, groups, corridor, wall):
+            wrong.append((minutes, groups, corridor, wall, got))
         for aside in ({"moe_door_corridor_rating_hours": 0}, {"moe_door_in_exit_enclosure": True},
                       {"moe_door_exterior": True}, {"moe_door_to_corridor": False}):
             assert _row(rule, "means_of_egress_door", dict(m, **aside), _building(groups, None), allowed) == \

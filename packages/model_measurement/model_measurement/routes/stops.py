@@ -307,16 +307,22 @@ STOPS = {
                                  "(such as 20 min, 60 min, 1 hr, 1-1/2 hr)",
     "enclosure_rating_not_given": "the walls bounding {name} aren't given with their Fire Ratings",
     "enclosure_rating_gap": "a piece of the boundary of {name} isn't a wall of this model with a Fire Rating Gordium "
-                            "reads (a room separation line, a curtain wall, a wall in a linked model, or a wall type "
-                            "whose Fire Rating is blank or isn't a duration): {got}",
+                            "reads (a room separation line, a curtain wall, a wall in a linked model, a wall stopping "
+                            "below the floor above, or a wall type whose Fire Rating is blank or isn't a duration): "
+                            "{got}",
     "enclosure_not_an_exit": "{name} isn't an exit stair enclosure or exit passageway: its walls' rating isn't asked",
     "door_side_exit_unknown": "whether a side of the door {name}, {room}, is an exit enclosure isn't worked out",
     "door_side_rating_unknown": "the rating of the {what} on a side of the door {name}, {room}, isn't known: {reason}",
     "door_side_other_story": "a side of the door {name}, {room}, is read on another story than the door: whether the "
                              "door is in its enclosure's wall there isn't known",
-    "door_side_exit_corridor": "a side of the door {name}, {room}, is marked a corridor and is entered as an exit (an exit "
-                               "passageway marked corridor): its enclosure's walls aren't read",
-    "door_no_exit_side": "neither side of the door {name} is an exit stair enclosure or exit passageway",
+    "exit_passageway_marked_corridor": "{name} is marked a corridor and is entered as an exit passageway: whether it is "
+                                       "a corridor or an exit passageway's enclosure (whose walls 1024.3 rates) isn't "
+                                       "settled, so a person checks it as each",
+    "door_between_corridors": "both sides of the door {name} are corridors (a door across a corridor, or a horizontal "
+                              "exit): it isn't in a corridor's wall, so which rating it needs isn't known",
+    "door_between_exits": "both sides of the door {name} are exits (a stair and an exit passageway, say): 1023.3.1 may "
+                          "make them one enclosure with no separation between, so whether the door is in an "
+                          "enclosure's wall isn't known",
     "door_side_may_be_shaft": "a side of the door {name}, {room}, may be a shaft or a stairway's enclosure (it holds a "
                               "flight of stairs not marked an exit, or is stated not occupied, or where the stairs stand "
                               "isn't worked out): whether the door is in such a wall isn't known",

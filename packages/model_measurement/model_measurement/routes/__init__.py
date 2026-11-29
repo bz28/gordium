@@ -130,6 +130,16 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
                     and r.get("not_occupied") is True}
     enclosure_sides(parts["means_of_egress_door"], parts["space"], parts["corridor"], exit_rooms,   # Table 716.1(2)
                     stair_rooms.rooms_holding_stairs(description), not_occupied)
+    # an exit passageway marked corridor: read as a corridor, its walls never as an exit's enclosure (1024.3), so it is
+    # a space that may be one too, each of its rows a person's check, never "no exit space" (review round 4 of PR D)
+    seen = set()
+    for c in list(parts["corridor"]):
+        if c["id"] in exit_rooms and c["id"] not in seen:
+            seen.add(c["id"])
+            p = _part(f"{c['id']} (as an exit passageway)", c["name"], c.get("within"))
+            p["maybe"] = Stop("exit_passageway_marked_corridor", name=c["name"]).reason
+            p["measures"]["space_is_exit"] = True
+            parts["space"].append(p)
     if floor.stops:                                      # a part that can't be placed on a story: none is "none"
         for u in unknown:
             if not isinstance(u.get("level"), str) or u.get("level") not in floor.stories:
@@ -1156,7 +1166,7 @@ def _enclosure_rating(p: dict, item: dict) -> None:
         return
     read = [fire_rating.minutes(x) for x in got]
     if any(n is None for n in read):
-        bad = sorted({("no wall with a Fire Rating" if x is None else f"\u201c{x}\u201d") for x, n in zip(got, read)
+        bad = sorted({("no wall reaching the floor above with a Fire Rating" if x is None else f"\u201c{x}\u201d") for x, n in zip(got, read)
                       if n is None})
         p["not_measured"]["space_enclosure_rating_hours"] = Stop("enclosure_rating_gap", name=name,
                                                                    got=", ".join(bad)).reason

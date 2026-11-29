@@ -154,6 +154,49 @@ def test_a_door_beside_a_room_that_may_be_a_shaft_is_never_read_as_in_no_enclosu
 def test_every_new_reason_is_in_plain_words():
     for key in ("door_fire_rating_not_given", "door_fire_rating_not_read", "enclosure_rating_not_given",
                 "enclosure_rating_gap", "enclosure_not_an_exit", "door_side_exit_unknown", "door_side_rating_unknown",
-                "door_side_other_story", "door_side_exit_corridor", "door_wall_rating_not_given",
+                "door_side_other_story", "exit_passageway_marked_corridor", "door_between_corridors",
+                "door_between_exits", "door_wall_rating_not_given",
                 "door_wall_rating_not_read", "door_side_may_be_shaft"):
         assert not any(w in STOPS[key] for w in ("boundary_ratings", "fire_rating_minutes", "space_is_exit")), key
+
+
+def test_an_exit_passageway_marked_corridor_is_also_a_space_that_may_be_one():
+    # review round 4 of PR D: read as a corridor its walls were never asked (1024.3), so the walls rule read "no exit
+    # space"; now it is a space that may be one too, every row of it a person's check
+    d = stair(["0 hr"] * 4)
+    d["rooms"][2]["use"] = "corridor"
+    d["doors"][2]["exit_kind"] = "exit_passageway"
+    spaces, _ = _parts(d)
+    p = spaces["st (as an exit passageway)"]
+    assert p["measures"]["space_is_exit"] is True and "entered as an exit passageway" in p["maybe"]
+    assert "space_enclosure_rating_hours" not in p["measures"]
+
+
+def test_a_door_between_two_corridors_takes_no_corridor_rating():
+    # review round 4 of PR D: a door across a corridor or a horizontal exit isn't in a corridor's wall
+    d = stair(["2 hr"] * 4, corridor_rating=1.0)
+    d["rooms"][0]["use"] = "corridor"
+    d["rooms"][0]["fire_rating_hours"] = 1.0
+    _, doors = _parts(d)
+    assert "moe_door_corridor_rating_hours" not in doors["d"]["measures"]
+    assert "both sides" in doors["d"]["not_measured"]["moe_door_corridor_rating_hours"]
+
+
+def test_a_corridor_door_into_a_room_that_may_be_a_shaft_takes_no_corridor_rating():
+    # review round 4 of PR D: a shaft's wall asks its own rating (Table 716.1(2)), never the corridor row's 20 minutes
+    d = stair(["2 hr"] * 4, corridor_rating=1.0)
+    d["rooms"][0]["not_occupied"] = True
+    _, doors = _parts(d)
+    assert "moe_door_corridor_rating_hours" not in doors["d"]["measures"]
+    assert "may be a shaft" in doors["d"]["not_measured"]["moe_door_corridor_rating_hours"]
+
+
+def test_a_door_between_two_exits_isnt_known_in_an_enclosures_wall():
+    # review round 4 of PR D: a stair into an exit passageway; 1023.3.1 may make them one enclosure, no wall between
+    d = stair(["2 hr"] * 4)
+    d["rooms"].append(room("xp", rect(50.5, 15.5, 60, 23.5), use="other"))
+    d["doors"][3] = door("o", (50.25, 19.5), (0, 1), ("st", "xp"), exit_id="xp", kind="exit_passageway")
+    _, doors = _parts(d)
+    assert "moe_door_in_exit_enclosure" not in doors["o"]["measures"]
+    assert "1023.3.1" in doors["o"]["not_measured"]["moe_door_in_exit_enclosure"]
+    assert doors["e"]["measures"]["moe_door_in_exit_enclosure"] is True        # the corridor's door: one exit side
