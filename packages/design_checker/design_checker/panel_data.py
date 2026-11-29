@@ -390,9 +390,11 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
         except Exception:                             # missing may set it aside (review round 1 of #290)
             applies = False
         reason = f"; {norm(row.get('reason'))}; "     # the row's own reason: a review holding under every reading
-        for w in rule.get("review_when") or [] if applies else []:   # (parts._own_reviews), shown even beside a fact
-            try:                                      # the walk past the readings now asks (round 2 of #290)
-                holds = formula.evaluate(w["when"], known, kinds) is True
+        for w in rule.get("review_when") or []:      # (parts._own_reviews), shown even beside a fact the walk past
+            if not isinstance(w, dict):               # the readings now asks (round 2 of #290), whether or not the
+                continue                              # rule's applies_when can be read on the known values (round 3)
+            try:
+                holds = applies and formula.evaluate(w["when"], known, kinds) is True
             except Exception:
                 holds = False
             words = norm(w.get("reason") or REVIEW_WHEN_WORDS)

@@ -607,3 +607,13 @@ def test_a_rows_own_review_reason_is_shown_once_beside_a_fact_past_its_readings(
     row = {"outcome": "needs_review", "id": "L1", "values": {"story_exit_count": 1}, "reason": semi}
     got = panel_data.causes(one, row, {}, part, {}, {}, {}, maine[1], ())
     assert [c["words"] for c in got] == [semi], got
+    # round 3 of #290: an applies_when reading the readings' measure can't be read on the known values, yet the row's
+    # own reason holds under every reading: still shown; and an entry that isn't a condition is skipped, never a crash
+    read = {**rule, "applies_when": "story_occupant_load > 0"}
+    row = {"outcome": "needs_review", "id": "L1", "values": {}, "reason": "A person checks the load."}
+    got = panel_data.causes(read, row, {}, part, {}, {}, {}, maine[1], ())
+    assert "review_when:A person checks the load." in [c["key"] for c in got], got
+    odd = {"id": "o", "kind": "rule", "for_each": "story", "check": "story_exit_count >= 2", "review_when": ["oops"]}
+    got = panel_data.causes(odd, {"outcome": "needs_review", "id": "L1", "values": {}, "reason": None}, {}, None, {},
+                            {}, {}, maine[1], ())
+    assert [c["key"] for c in got] == ["model:story:story_exit_count:"], got
