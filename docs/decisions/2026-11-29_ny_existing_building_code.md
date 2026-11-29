@@ -1,7 +1,7 @@
 # New York's Existing Building Code: the plan for egress in renovations and changes of use (2026-11-29)
 
 **Purpose:** how Gordium brings in the 2025 Existing Building Code of New York State (EBCNYS) for egress: where the book comes from, which of its sections bear on the means of egress, how they meet the Building Code rules Gordium already has, the facts they need that a model can't show, and the order of small PRs. A plan only: no rules until it is confirmed.\
-**For:** Ben and the coordinator (scope, order, the open questions); engineers drafting each part.\
+**For:** Ben and the coordinator (scope, order, the readings of two misprints); engineers drafting each part.\
 **Kept current by:** the engineer who drafts a part, in that same branch (the part's status line below).
 
 Follows [the Building Code's plan](2026-11-21_ny_building_code.md), [which New York code governs](2026-11-22_which_ny_code.md) and the chapter plans (4, 7, 8, 9, 10). Today Gordium checks every building as new construction under the Building Code of New York State (BCNYS) or the Residential Code (RCNYS). Most projects in Ithaca are work on existing buildings: renovations, changes of use, additions. For those the law is a different book, and its egress rules partly replace Chapter 10's.
@@ -26,7 +26,10 @@ Follows [the Building Code's plan](2026-11-21_ny_building_code.md), [which New Y
 - **Every existing building the Uniform Code covers**, for repair, alteration, change of occupancy, addition and relocation (101.2, 101.4).
 - **Houses:** 101.2 exception 1 sends detached one- and two-family dwellings, townhouses, bed and breakfast dwellings and the like, three stories or fewer, to "this code or the Residential Code of New York State". Part 1227.2(d)(1) sends the RCNYS's buildings to the RCNYS. The first parts are for buildings the BCNYS governs (`code_scope`'s `building_code` scope).
 - **A building legally occupied** on the date of adoption may continue without change (101.4.2). The book applies only when work is done or the use changes.
-- **New York City:** not settled. The brief names NYC projects, but nothing read so far says whether the Uniform Code, and so this book, governs in New York City. DOS's adoption pages don't mention it, and 102.2 only cites Executive Law Sections 379 and 383. It is open question 1, to be researched before Gordium says anything about an NYC project.
+- **Not New York City.** New York City keeps its own construction codes; the Uniform Code (so the BCNYS, the RCNYS and this book) doesn't govern construction there.
+  - The statute: Executive Law Section 383(1)(c). "In cities with a population of over one million", "the existing building and fire prevention codes shall continue in full force and effect", unless the Code Council, "after analysis and consultation with the building and fire officials of such cities, shall determine" "that said local code provisions are less stringent than the uniform code" (https://www.nysenate.gov/legislation/laws/EXC/383, read 2026-11-29).
+  - 19 NYCRR's own application sections (Parts 1219, 1227 and 1203, read 2026-11-29) name no exemption; the statute is the source. New York City is the only such city.
+  - An NYC renovation is checked under the NYC Existing Building Code, a separate source, if ever.
 
 ## How the book works: three methods, chosen by the applicant
 
@@ -90,10 +93,18 @@ For every method: repairs keep the level of protection (404.1); 302 (dangerous c
   - The folder: `new_york_state_existing_building/` with `state.yaml`, `sources.yaml` (the fingerprint above) and README.
   - Brought in, labeled and read a second time: 101.2 to 101.4, 301 and 302, Chapter 6 (601 to 607), and the definitions they use (work area, alteration, change of occupancy, addition, existing building, and so on).
   - No rules. It also drafts the new facts' records: project type, method, work area, previous occupancy.
-- **b. Which book, and what the BCNYS's answers mean in an existing building.** The decider (`code_scope`): existing-building work goes to the EBCNYS for buildings the BCNYS covers.
-  - It works out the rule above: BCNYS answers held only where the stated method sends to them, else needs review.
-  - It adds Table 1011.5's hazard categories as a rule over the stated old and new groups.
-  - The four-unit apartment as an existing building, worked by hand.
+- **b. New or existing, and what the BCNYS's answers mean in an existing building** (straight after a: it closes a live gap, since today a renovation gets the BCNYS's answers as if it were new construction).
+  - **One Setup question, asked of every project:** "New building, or work on an existing building (alteration, change of use, addition)?" (Project Information, and the Setup form).
+    - **New:** today's answers stand.
+    - **Existing:** a BCNYS answer, pass or fail, stands only for an element the stated method sends to the BCNYS (above). Otherwise it needs review until the method, level and work area are stated, then the EBCNYS's own rule answers.
+    - **Unanswered:** most projects will leave it blank at first, so every new-building check mustn't flood with review rows. Proposed:
+      - one headline card asks the question;
+      - fails stand, the card saying existing-building work may relax some (a fail is never a false pass);
+      - passes stand except on the rows whose subject the EBCNYS can make stricter than the BCNYS, which need review. Those are 804's and 1011's subjects: a space's or room's number of doorways (804.6.1.1 against Table 1006.2.1), a story's number of exits (804.5.1.1 against Tables 1006.3.3 and 1006.3.4), corridor doors and openings (804.7), and the like.
+      - Part b derives that row list by walking every BCNYS rule against 804, 905 and 1011, pins it with a test, and puts it through the review loop (two skeptics: it decides where a pass may stand).
+  - The decider (`code_scope`) sends existing-building work in a building the BCNYS covers to the EBCNYS.
+  - Table 1011.5's hazard categories become a rule over the stated old and new groups.
+  - The four-unit apartment is worked by hand as each answer (new, existing, unanswered).
 - **c. Work area, Levels 1 and 2:** 704, 802.4 and 804.
   - Rules where the model measures: 804.6.1.1's two doorways, 804.6.2's door swing, 804.8's dead ends and 804.5.1.1's single-exit items 1, 3 and 7.
   - Flags otherwise, including Tables 804.5.1.1(1) and (2).
@@ -104,13 +115,21 @@ For every method: repairs keep the level of protection (404.1); 302 (dangerous c
 - **g. Performance method (Chapter 13).** Deferred: a whole-building scoring done by a design professional. Until then one flag says the method's evaluation is a person's check.
 - **Revit facts, alongside.** The new Project Information fields, and reading phases for new versus existing elements (a C# reading PR, tested on a phased sample model before any rule reads it).
 
-## Open questions
+## Misprinted cross-references: Gordium's readings
 
-1. **New York City.** Does the Uniform Code, and so the EBCNYS, govern in New York City, which administers its own construction codes? Search Executive Law Article 18 (Sections 379 and 383) and DOS guidance before any NYC claim. If not, NYC renovations need the NYC Existing Building Code, a separate source.
-2. **1011.5.5's cross-reference.** It sends existing guards to "Section 804.12", but this book's 804.12 is Escalators, and guards are 804.14. Either the cross-reference is wrong or it means 804.14. Ask DOS (code interpretation) before drafting 1011.5.5. Gordium's reading meanwhile: 804.14, flagged.
-3. **804.5.1.1's table numbers.** Its items 2, 5 and 6 cite "Table 804.3.1.1(1)" and "(2)", but the tables print as Table 804.5.1.1(1) and (2). This is likely the same tables renumbered; to confirm with the same question.
-4. **Houses.** 101.2 exception 1 lets a house's work follow "this code or the Residential Code". Which does Gordium check for a house alteration in Ithaca: both, the architect's choice, or the RCNYS (Part 1227.2(d)(1))? Proposed: the RCNYS's own existing-building provisions for houses, a later plan.
+Each is recorded as Gordium's reading with its evidence (CLAUDE.md, "Resolve before asking"), shown to the architect as a reading. Each becomes a question only if a later reading leaves it unclear.
+
+1. **1011.5.5 sends existing guards to "Section 804.12"; Gordium reads 804.14.**
+   - In this book, 804.12 is "Escalators" and 804.14 is "Guards". Its parts, 804.14.1 and 804.14.2, are the minimum requirement and design that 1011.5.4's handrails mirror in 804.13.
+   - The book's own index lists guards under "804.12, 804.12.1, 804.12.2", the numbering before New York inserted 804.11 "Stairways" and 804.12 "Escalators". So 1011.5.5 kept the old number, as the index did.
+2. **804.5.1.1 items 2, 5 and 6 cite "Table 804.3.1.1(1)" and "(2)"; Gordium reads Tables 804.5.1.1(1) and (2).**
+   - No Table 804.3.1.1 is printed anywhere in the book. The two [NY] tables printed right after 804.5.1.1 are titled for exactly those items' groups: "GROUP B, S-2 OR M LOCATED ON THE LEVEL OF EXIT DISCHARGE SINGLE EXIT BUILDING" (items 2 and 5) and "GROUP R-2 OR R-3 SINGLE EXIT BUILDING" (item 6).
+   - The book's index carries the same older numbering (804.4.1.1 and 804.4.1.2.x under "Stairway"), so the references weren't renumbered.
+
+## Later
+
+- **Houses:** 101.2 exception 1 lets a house's work follow "this code or the Residential Code", and Part 1227.2(d)(1) sends the RCNYS's buildings to the RCNYS. The RCNYS's own existing-building provisions for houses come in a later plan (coordinator, 2026-11-29).
 
 ## Status
 
-Plan written 2026-11-29; awaiting the coordinator's and Ben's confirmation before part a.
+Plan written 2026-11-29 and approved by the coordinator the same day: part a first, then part b.
