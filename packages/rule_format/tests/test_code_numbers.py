@@ -279,9 +279,9 @@ def test_an_ifs_test_measure_never_lends_its_unit(ctx):
 
 
 def _rule(folder, rule_id):
-    import yaml
+    from rule_format.rulebook import load
     path = REPO / "regulations/jurisdictions" / folder / "5_building_code_rules/drafted/general.yaml"
-    rules = yaml.safe_load(path.read_text(encoding="utf-8"))["rules"]
+    rules = load(path)["rules"]                 # read whole (New York's Building Code: one file per chapter)
     return next(r for r in rules if r["id"] == rule_id), Context.for_jurisdiction(path.parents[2])
 
 

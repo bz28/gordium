@@ -30,7 +30,7 @@ from . import plain
 from rule_format import formula
 from rule_format.formula import EvaluationError, MissingMeasure
 from rule_format.published import frozen
-from rule_format.rulebook import MEASURE_KINDS, MEASURES_FILE, REPO, load, load_bytes, outcome, rulebook_for
+from rule_format.rulebook import MEASURE_KINDS, MEASURES_FILE, REPO, joined_rulebook, load, outcome, rulebook_for
 
 # The architects' tab names and headers, copied from their file, in their order.
 INPUTS_TAB, OUTPUT_TAB = "Inputs", "Output"
@@ -275,7 +275,7 @@ def tables(project_path: Path) -> dict:
         shown = book_path.relative_to(REPO) if book_path.is_relative_to(REPO) else book_path
         raise ValueError(f"{shown} doesn't pass the rule checks (python -m rule_format) or its frozen copy can't be "
                          "used, so no report: " + "; ".join(got["problems"]))
-    book = load_bytes(got["book"])                    # the very bytes the certificate was checked against
+    book = joined_rulebook(book_path, got["book"])    # the very bytes the certificate was checked against
     uses_file = j / "4_term_definitions/uses.yaml"
     uses = (load(uses_file) or {}) if uses_file.exists() else {}
     use_names = {k: v.get("name", k) for k, v in uses.items() if isinstance(v, dict)}

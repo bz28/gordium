@@ -6,6 +6,7 @@
                                    # prints the lines to cite: lines: [31, 31]
     python -m rule_format publish [folder ...]      # freezes each rulebook's checks (rule_format/published.py)
     python -m rule_format publish --check [folder]  # a fresh compile must give the same certificate, byte for byte
+    python -m rule_format split <rulebook>          # a one-file rulebook into one file per chapter (split.py)
 
 For each place and each state law folder (a state's own law, e.g. New York's Residential Code, with a state.yaml
 instead of a jurisdiction.yaml; its text_verification.yaml too): its settings file (jurisdiction.yaml, read by the registry in place.py), its source documents (fingerprints, extracted text), its definitions and
@@ -168,4 +169,7 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["publish"]:                     # compile, then freeze: published.py
         from . import published
         sys.exit(published.main(sys.argv[2:]))
+    if sys.argv[1:2] == ["split"]:                       # a rulebook into one file per chapter: split.py
+        from . import split
+        sys.exit(split.main(sys.argv[2:]))
     sys.exit(cite(sys.argv[2:]) if sys.argv[1:2] == ["cite"] else main())

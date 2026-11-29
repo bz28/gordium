@@ -30,7 +30,8 @@ from document_extraction.sections import piece_text
 from rule_format import formula
 from rule_format.labels import load_pieces
 from rule_format.place import only_place, place
-from rule_format.rulebook import REPO, Context, district_name, load, read_jsonl, validate, utf8_console
+from rule_format.rulebook import (REPO, Context, district_name, kept_in_files, load, load_bytes, read_jsonl, validate,
+                                  utf8_console)
 from section_labeling.budget import Budget, BudgetExceeded
 from section_labeling.labeler import numbered_lines
 
@@ -157,6 +158,12 @@ def save_result(i: Inputs, log: dict, unit_id: str, result: dict) -> None:
     """Replace this unit's earlier drafts with the new ones, and record what happened. The AI's rules are also kept
     as drafted (records/as_drafted/<district>.yaml), so a change made after the draft (a rule's `revised`) is
     always told apart from the AI's own answer; a re-draft replaces a revised rule, and the log says which."""
+    # it writes each rulebook back as one file: a rulebook kept in files (rulebook.RULE_FILES, one file per chapter)
+    # would be written whole over its rule_files and refused by validation, so it is refused here, nothing written
+    kept = sorted(p.name for p in i.drafted.glob("*.yaml") if kept_in_files(load_bytes(p.read_bytes())))
+    if kept:
+        raise ValueError(f"{', '.join(kept)} in {i.drafted} keeps its rules in files (rule_files): the drafting "
+                         "script writes one-file rulebooks only; add the rules to their chapter's file by hand")
     old = set(log["units"].get(unit_id, {}).get("rules", []))
     books = {p.stem: load(p) for p in i.drafted.glob("*.yaml")}
     as_drafted_folder = i.records / "as_drafted"
