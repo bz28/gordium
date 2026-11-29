@@ -195,3 +195,27 @@ def test_a_numbers_last_digit_is_not_a_change_but_a_millionth_of_a_foot_is(tmp_p
         (session / "session.jsonl").write_text(json.dumps(dict(start, reply=json.dumps(reply))) + "\n",
                                                encoding="utf-8")
         assert bool(replay.differences(session)) is caught, value
+
+
+def test_a_recorded_laws_contents_is_compared_as_the_laws_listing_now(tmp_path):
+    """A recorded answer shows each law's book as it was when recorded; what replay asks of the answer now is that
+    its law contents be the law's listing now (pinned in test_data/goldens/law_contents/), so a rule added to a law
+    changes no recorded session, and an answer now whose law contents differ from the listing is still caught."""
+    from design_checker import goldens
+    session = tmp_path / "s"
+    shutil.copytree(replay.SESSIONS / "seed_without_rhino", session)
+    lines = (session / "session.jsonl").read_text(encoding="utf-8").splitlines()
+    entry = next(json.loads(x) for x in lines if json.loads(x)["request"]["cmd"] == "check"
+                 and json.loads(json.loads(x)["reply"])["ok"])
+    reply = json.loads(entry["reply"])
+    law = next(e for e in reply["result"]["view"]["contents"] if e["key"] != "zoning")
+    law["chapters"][0]["title"] = "AS IT WAS WHEN RECORDED"
+    (session / "session.jsonl").write_text(json.dumps(dict(entry, reply=json.dumps(reply))) + "\n", encoding="utf-8")
+    assert replay.differences(session) == []
+    listings = goldens.law_listings()
+    moved = json.loads(json.dumps(listings))
+    for e in moved.values():
+        e["chapters"][0]["title"] = "NOT WHAT THE CHECK GIVES"
+    now = json.dumps(json.loads(entry["reply"]))
+    assert replay._comparable(now, moved) != replay._comparable(entry["reply"], moved, recorded=True)
+    assert replay._comparable(now, listings) == replay._comparable(entry["reply"], listings, recorded=True)

@@ -50,29 +50,36 @@ def replayed(session: Path, entry: dict, out: Path) -> tuple[str, list[str]]:
     return json.dumps(reply), steps
 
 
-def _comparable(line):
+def _comparable(line, listings: dict | None = None, recorded: bool = False):
     """An answer line in the goldens' canonical form (numbers to a millionth of a foot, keys sorted). A crash's
-    trace names this computer's files: compared by its last line only."""
-    from design_checker.goldens import canonical_text
+    trace names this computer's files: compared by its last line only. Given `listings` (goldens.law_listings), each
+    law's contents entry is pinned as in the goldens: in the answer given now, where it equals its law's listing
+    (which test_data/goldens/law_contents/ pins); in the recorded answer, always (it shows the law's book as it was
+    when recorded, and what is asked of the answer now is that it be the law's listing as it is now). So adding a
+    rule to a law, which changes that listing, changes no recorded session."""
+    from design_checker.goldens import canonical, canonical_text, pinned
     if line is None:
         return None
     reply = json.loads(line)
     if "trace" in reply:
         reply = dict(reply, trace=reply["trace"].strip().splitlines()[-1])
+    if listings is not None:
+        reply = pinned(canonical(reply), listings, always=recorded)
     return canonical_text(reply)
 
 
 def differences(session: Path) -> list[str]:
     """Each recorded request whose answer now differs from the recorded one, or [] when all are the same."""
-    out = []
+    from design_checker.goldens import law_listings
+    out, listings = [], law_listings()
     with tempfile.TemporaryDirectory() as tmp:
         for entry in entries(session):
             line, steps = replayed(session, entry, Path(tmp))
             name = f"{Path(session).name} #{entry['n']} {entry['request'].get('cmd')}"
             if entry["reply"] is None:
                 out.append(f"{name}: no answer was recorded (the checker stopped or timed out)")
-            elif _comparable(line) != _comparable(entry["reply"]):
-                out.append(f"{name}: the answer differs ({_first_difference(entry['reply'], line)})")
+            elif (new := _comparable(line, listings)) != (old := _comparable(entry["reply"], listings, recorded=True)):
+                out.append(f"{name}: the answer differs ({_first_difference(old, new)})")
             if steps != entry["steps"]:
                 out.append(f"{name}: the progress lines differ: {entry['steps']} -> {steps}")
     return out
