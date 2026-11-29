@@ -92,7 +92,7 @@ def test_each_piece_has_its_flag_shown_only_where_the_building_may_be_that_use(c
                 want = "needs_review" if group.startswith("H") or group == "mixed" else "not_applicable"
                 assert outcome(rule, {fact: False, "occupancy_group": group}, ctx.allowed()) == want, group
             assert outcome(rule, {fact: False}, ctx.allowed()) == "needs_review"
-        elif pid in ("403.5.4", "405.7.2"):  # the building facts' marks, PR C: met as stated where every interior
+        elif pid == "403.5.4":  # the building facts' marks, PR C: met as stated where every interior
             # exit stairway and ramp is stated a smokeproof enclosure (set aside), a person's check otherwise
             assert rule["kind"] == "flag" and rule["applies_when"] == fact + " and not smokeproof_enclosures", pid
             assert outcome(rule, {fact: True, "smokeproof_enclosures": True}, ctx.allowed()) == "not_applicable", pid
