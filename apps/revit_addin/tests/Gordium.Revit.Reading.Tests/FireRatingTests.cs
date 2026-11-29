@@ -163,6 +163,65 @@ public sealed class FireRatingTests
     }
 
     [Fact]
+    public void The_walls_are_said_complete_only_where_every_piece_is_a_wall_from_floor_to_floor_above()
+    {
+        // PR E: the proof the walls rule's pass rests on (checked in Revit on the four-unit apartment, the Children's
+        // Odyssey and made cases: a gap, a wide opening, a room separation line, a wall stopping short)
+        var read = InteriorReader.Read(Floor(Rated()).Model());
+        Assert.True(Room(read, "S")["boundary_walls_complete"]!.GetValue<bool>());
+        // its ratings aren't the proof: a blank rating still encloses (the rating rule asks it, not this one)
+        var blank = Rated();
+        blank["wall-n"] = new(null, false, Top, Bottom);
+        Assert.True(Room(InteriorReader.Read(Floor(blank).Model()), "S")["boundary_walls_complete"]!.GetValue<bool>());
+        // each piece that doesn't enclose the story there leaves it unsaid, never false, with why in a note
+        foreach (var (what, change) in new (string, Func<WallRating, WallRating>)[]
+                 {
+                     ("a curtain wall", w => w with { Curtain = true }),
+                     ("a wall stops below the floor above", w => w with { Top = Top - 15 }),
+                     ("its profile is edited", w => w with { Top = null }),
+                     ("a wall is raised off the room's floor", w => w with { Bottom = 5 }),
+                     ("an opening is cut through a wall", w => w with { Cut = true }),
+                 })
+        {
+            var walls = Rated();
+            walls["wall-n"] = change(walls["wall-n"]);
+            var got = InteriorReader.Read(Floor(walls).Model());
+            Assert.Null(Room(got, "S")["boundary_walls_complete"]);
+            Assert.Contains(got.RouteNotes, n => n.Field == "boundary_walls_complete" && n.Part == FakeFloor.Uid("S")
+                                                 && n.Why.Contains(what.Split(' ')[^1], StringComparison.Ordinal));
+        }
+        // a piece that is no wall of this model (a room separation line, a linked wall): unsaid
+        var missing = Rated();
+        missing.Remove("wall-n");
+        Assert.Null(Room(InteriorReader.Read(Floor(missing).Model()), "S")["boundary_walls_complete"]);
+        // the top story, or a room taller than its story: never said
+        Assert.Null(Room(InteriorReader.Read(new FakeFloor { WallRatings = Rated() }.Model()), "S")["boundary_walls_complete"]);
+    }
+
+    [Fact]
+    public void A_boundary_whose_pieces_dont_meet_all_round_is_never_complete()
+    {
+        var floor = Floor(Rated());
+        var i = floor.RoomIndex("S");
+        var loop = floor.Rooms[i].Boundary![0].ToList();
+        loop[1] = loop[1] with { Start = loop[1].Start with { X = loop[1].Start.X + 1 } };   // a gap between two pieces
+        floor.Rooms[i] = floor.Rooms[i] with { Boundary = [loop] };
+        var got = InteriorReader.Read(floor.Model());
+        Assert.Null(Room(got, "S")["boundary_walls_complete"]);
+        Assert.Contains(got.RouteNotes, n => n.Field == "boundary_walls_complete" && n.Why.Contains("meet all round", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Every_rooms_pieces_are_kept_as_evidence_sent_or_not()
+    {
+        var read = InteriorReader.Read(Floor(Rated()).Model());
+        var seen = read.Evidence["room_boundaries"]!.AsObject();
+        Assert.True(seen[FakeFloor.Uid("S")]!["complete"]!.GetValue<bool>());
+        Assert.NotNull(seen[FakeFloor.Uid("A")]);                        // an office: kept, though nothing is sent
+        Assert.Null(Room(read, "A")["boundary_walls_complete"]);
+    }
+
+    [Fact]
     public void Walls_not_read_send_no_ratings_and_say_so()
     {
         var read = InteriorReader.Read(new FakeFloor().Model());        // WallRatings null

@@ -57,16 +57,16 @@ def _exception_may_apply(groups, atrium):
     return groups is None or "I-3" in groups or len(groups) > 1 or atrium is not False
 
 
-def _walls_law(least, most, groups, atrium):
+def _walls_law(least, most, groups, atrium, complete=None):
     """`least` and `most`: the lowest and highest of the walls' ratings. An exterior wall may be unrated (1023.7: an
     exit stairway's exterior walls per 705), so the enclosure's own walls are known under 1 hour only where every wall
-    is (review round 3 of PR D)."""
+    is (review round 3 of PR D). `complete`: the walls shown to be every wall round the room on its story (PR E)."""
     if least is None:
         return {"needs_review"}
     if least >= 2:
-        # no enclosure asks more (need not exceed 2 hours), but whether the walls read are every wall isn't proved:
-        # never a pass yet (the coordinator's redesign of PR D)
-        return {"needs_review"}
+        # no enclosure asks more (need not exceed 2 hours): met where the walls read are shown to be every wall round
+        # it (PR E), a person's check where they may not be (the coordinator's redesign of PR D)
+        return {"pass"} if complete is True else {"needs_review"}
     if most >= 1:
         return {"needs_review"}               # 2 hours at four stories or more, the floor's rating, an exterior wall
     return {"needs_review"} if _exception_may_apply(groups, atrium) else {"fail"}
@@ -99,14 +99,15 @@ def _corridor_door_law(minutes, groups, corridor, wall):
 
 def test_the_enclosure_walls_rule_gives_the_laws_answer(book, ctx):
     rule, allowed, wrong = book["general.bc_1023_2_exit_enclosure_walls_rating"], ctx.allowed(), []
-    for least, most, groups, atrium in itertools.product(HOURS, HOURS, GROUPS, ATRIUM):
+    for least, most, groups, atrium, complete in itertools.product(HOURS, HOURS, GROUPS, ATRIUM, (None, True)):
         if (least is None) != (most is None) or (least is not None and most < least):
             continue
         m = {"space_is_exit": True, **({} if least is None else {"space_enclosure_rating_hours": least,
-                                                                  "space_enclosure_rating_most_hours": most})}
+                                                                  "space_enclosure_rating_most_hours": most}),
+             **({} if complete is None else {"space_enclosure_walls_complete": complete})}
         got = _row(rule, "space", m, _building(groups, atrium), allowed)
-        if got not in _walls_law(least, most, groups, atrium):
-            wrong.append((least, most, groups, atrium, got))
+        if got not in _walls_law(least, most, groups, atrium, complete):
+            wrong.append((least, most, groups, atrium, complete, got))
         assert _row(rule, "space", dict(m, space_is_exit=False, space_holds_stairs=False), _building(groups, atrium),
                     allowed) == "not_applicable"
         # a room holding a flight with no exit door into it on this story (its discharge story), or stairs not placed:
@@ -116,7 +117,7 @@ def test_the_enclosure_walls_rule_gives_the_laws_answer(book, ctx):
             assert _row(rule, "space", dict(bare, **held), _building(groups, atrium), allowed) == "needs_review", held
         unknown = {k: v for k, v in m.items() if k != "space_is_exit"}        # whether it is an exit not known
         assert _row(rule, "space", unknown, _building(groups, atrium), allowed) in \
-            (_walls_law(least, most, groups, atrium) - {"pass"}) | {"needs_review"}
+            (_walls_law(least, most, groups, atrium, complete) - {"pass"}) | {"needs_review"}
     assert not wrong, wrong[:5]
 
 
@@ -161,11 +162,13 @@ def test_the_corridor_door_rule_gives_the_laws_answer(book, ctx):
 def test_no_rule_passes_on_the_model_alone(book, ctx):
     """The coordinator's redesign of PR D: which room is an exit enclosure, a corridor or a shaft, and whether a wall
     list is complete, are read from the model's geometry, and every round found a false pass resting on them. So no
-    rule passes on what is measured today: each pass waits on a measure never measured yet."""
+    rule passes on what is measured but a proof: the walls rule only on the walls shown complete (PR E), the door
+    rules on a measure never measured yet."""
     allowed = ctx.allowed()
     walls = book["general.bc_1023_2_exit_enclosure_walls_rating"]
     m = {"space_is_exit": True, "space_enclosure_rating_hours": 4, "space_enclosure_rating_most_hours": 4}
     assert _row(walls, "space", m, _building(["B"], False), allowed) == "needs_review"
+    assert _row(walls, "space", dict(m, space_enclosure_walls_complete=True), _building(["B"], False), allowed) == "pass"
     door = {"moe_door_in_exit_enclosure": True, "moe_door_exterior": False, "moe_door_fire_rating_hours": 4,
             "moe_door_to_corridor": True, "moe_door_corridor_rating_hours": 0.5, "moe_door_fire_rating_minutes": 240,
             "moe_door_wall_rating_hours": 0.5}
@@ -177,15 +180,19 @@ def test_no_rule_passes_on_the_model_alone(book, ctx):
     # nothing measures, bounds or reads the two measures a pass needs: every line of code naming one only says why it
     # isn't measured (the final skeptics' check: parts.py decides a measure from `bounds` or `readings` without
     # looking at `not_measured`, so either one given would let a pass through)
-    for name in ("space_enclosure_walls_complete", "moe_door_required_rating_hours"):
+    for name, allowed_lines in (("space_enclosure_walls_complete", 1), ("moe_door_required_rating_hours", 0)):
         hits = []
         for path in list((REPO / "packages").rglob("*.py")) + list((REPO / "apps").rglob("*.cs")):
             if "tests" in path.parts or "bin" in path.parts or "obj" in path.parts:
                 continue
             for n, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
                 if name in line and '["not_measured"]' not in line:
-                    hits.append(f"{path.relative_to(REPO)}:{n}")
-        assert not hits, (name, hits)
+                    hits.append((f"{path.relative_to(REPO)}:{n}", line.strip()))
+        # the one line measuring the walls complete (PR E) is the host's proof, taken as true only, never read from
+        # bounds or readings
+        assert len(hits) == allowed_lines, (name, hits)
+        for _, line in hits:
+            assert line == 'p["measures"]["space_enclosure_walls_complete"] = True', line
 
 
 def test_the_oracles_catch_a_rule_loosened(book, ctx):

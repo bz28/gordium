@@ -327,3 +327,21 @@ def test_each_fire_rating_reason_is_given_where_its_layout_reads(key):
     got = {p["id"]: p for p in measure(make())["parts"][kind]}[pid]
     said = got["maybe"] if name == "maybe" else got["not_measured"][name]
     assert re.fullmatch(re.sub(r"\\{\w+\\}", ".+", re.escape(STOPS[key])), said), (key, said)
+
+
+@pytest.mark.parametrize("given, measured", [(True, True), (False, None), ("true", None), (1, None), (None, None)])
+def test_the_walls_are_complete_only_where_the_host_proves_it(given, measured):
+    # PR E: only a host's true is taken (in Revit, RouteReader.Enclosing's proof), never false, and only with the
+    # enclosure's rating measured from a rating for every side
+    d = stair(["2 hr"] * 4)
+    if given is not None:
+        d["rooms"][2]["boundary_walls_complete"] = given
+    spaces, _ = _parts(d)
+    st = spaces["st"]
+    assert st["measures"].get("space_enclosure_walls_complete") is measured
+    if measured is None:
+        assert "space_enclosure_walls_complete" in st["not_measured"]
+    short = stair(["2 hr"])                                   # fewer ratings than sides: never complete
+    short["rooms"][2]["boundary_walls_complete"] = True
+    spaces, _ = _parts(short)
+    assert "space_enclosure_walls_complete" not in spaces["st"]["measures"]
