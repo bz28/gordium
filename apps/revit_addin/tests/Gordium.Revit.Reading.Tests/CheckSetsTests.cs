@@ -501,8 +501,8 @@ public sealed class CheckSetsTests
     [Fact]
     public void The_marks_words_say_what_the_pane_does()
     {
-        // the headline and the summary never say complies with a set off; the state at the top is the whole check's
-        Assert.Contains("the pane's headline and the printed summary never say complies unless every set is on (the state at the top is the whole check's)",
+        // the headline and the summary never say complies with a set off (part 3: the summary's stamp); the state is the whole check's
+        Assert.Contains("the pane's headline and the printed summary never say complies unless every set is on (a summary of part of the check is stamped Partial check; the state at the top of the pane is the whole check's)",
                         Marks.CheckSets.Description, StringComparison.Ordinal);
         Assert.DoesNotContain(Marks.CheckSets, Marks.All);                                     // never a fact sent to the checker
     }
