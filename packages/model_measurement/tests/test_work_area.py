@@ -70,3 +70,15 @@ def test_a_story_figures_standing_comes_with_it_and_odd_sides_never_crash():
     assert space["confirm"] == {"space_story_travel_distance": "Gordium's reading: the closet leaves through"}
     assert "space_story_exit_count" not in space["confirm"]
     assert all("moe_door_in_work_area" in d["not_measured"] for d in doors)
+
+
+def test_a_door_not_known_names_its_unmarked_rooms_never_itself():
+    """Review round 2 of part c3: a door's 'not marked' reason pointed the architect at the door, which can't hold the
+    mark (Gordium: Work area is a room's): it names the rooms either side not marked."""
+    parts = {"space": [], "corridor": [], "story": [],
+             "means_of_egress_door": [{"id": "d", "name": "Door 1", "measures": {}, "not_measured": {}}]}
+    desc = {"rooms": [{"id": "a", "name": "Office"}, {"id": "b", "name": "Hall", "in_work_area": False}],
+            "doors": [{"id": "d", "sides": ["a", "b"]}]}
+    work_area.annotate(parts, desc)
+    why = parts["means_of_egress_door"][0]["not_measured"]["moe_door_in_work_area"]
+    assert "Office isn't marked" in why and "on each room" in why and "Hall" not in why
