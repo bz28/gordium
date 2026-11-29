@@ -1,0 +1,3 @@
+# 1_source_documents
+
+`sources.yaml` only: the 2025 Existing Building Code of New York State is copyrighted (ICC), so it is not in this folder. `sources.yaml` records where it came from (link), when it was downloaded, its SHA-256 fingerprint, what kind of copy it is (ICC's own PDF, real text; a per-copy number on every page), its terms, when it is law in New York (19 NYCRR Part 1227), which parts are brought in, and the italic words Section 202 doesn't define. It is kept in the code cache outside the repo (`kept_outside_repo: true`; [the plan](../../../../../docs/decisions/2026-11-29_ny_existing_building_code.md)).
