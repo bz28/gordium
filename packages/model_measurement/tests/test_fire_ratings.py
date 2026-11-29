@@ -230,3 +230,23 @@ def test_a_horizontal_exit_door_takes_no_corridor_rating():
     _, doors = _parts(d)
     assert "moe_door_corridor_rating_hours" not in doors["d"]["measures"]
     assert "horizontal exit" in doors["d"]["not_measured"]["moe_door_corridor_rating_hours"]
+
+
+def test_a_stair_hall_marked_corridor_is_also_a_space_that_may_be_a_stairs_enclosure():
+    # the second skeptics' check of PR D: a stair room named "Stair Hall" accepted as a corridor, on its discharge story
+    d = stair(["0 hr"] * 4, exit_door=False)
+    d["rooms"][2]["use"] = "corridor"
+    d["stairs"] = [{"id": "f1", "level": "L1", "nosings": [[[45, 17, 1], [45, 22, 1]]]}]
+    spaces, doors = _parts(d)
+    p = spaces["st (as a stair's enclosure)"]
+    assert p["measures"]["space_holds_stairs"] is True and "flight of stairs" in p["maybe"]
+    assert "moe_door_in_exit_enclosure" not in doors["e"]["measures"]          # never "in no enclosure"
+
+
+def test_no_stairs_in_a_building_of_two_levels_is_never_taken_as_no_stair_rooms():
+    # the second skeptics' check of PR D: stair rooms drawn before their flights, "no stairs" ticked
+    d = stair(["2 hr"] * 4, exit_door=False)
+    d["levels"].append({"id": "L2", "name": "Level 2", "elevation": 10})
+    spaces, doors = _parts(d)
+    assert "space_holds_stairs" not in spaces["st"]["measures"]
+    assert "moe_door_in_exit_enclosure" not in doors["e"]["measures"]

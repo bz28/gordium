@@ -121,7 +121,9 @@ public sealed record WallFootprint(string UniqueId, string? Mark, bool RoomBound
 /// <param name="Top">The wall's top (its box's highest point, <c>get_BoundingBox(null).Max.Z</c>, internal), or null:
 /// a wall whose top is below the room's top doesn't enclose it there (a knee wall, a wall stopping at a ceiling), so
 /// its rating isn't the enclosure's (review round 2 of PR D).</param>
-public sealed record WallRating(string? FireRating, bool Curtain, double? Top = null);
+/// <param name="Bottom">The wall's base (its box's lowest point, <c>get_BoundingBox(null).Min.Z</c>, internal), or null:
+/// a wall raised off the room's floor leaves the enclosure open below it (the second skeptics' check of PR D).</param>
+public sealed record WallRating(string? FireRating, bool Curtain, double? Top = null, double? Bottom = null);
 
 /// <summary>A level (<c>Level</c>): its <c>UniqueId</c>, <c>Name</c> and <c>ProjectElevation</c> (internal).</summary>
 public sealed record LevelRecord(string UniqueId, string Name, double Elevation);

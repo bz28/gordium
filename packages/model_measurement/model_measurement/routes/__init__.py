@@ -129,6 +129,10 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     not_occupied = {r.get("id") for r in _listed(description, "rooms") if isinstance(r, dict)
                     and r.get("not_occupied") is True}
     holding = stair_rooms.rooms_holding_stairs(description)
+    if description.get("stairs") == [] and len(_levels_listed(description)) > 1:
+        # "no stairs" where the building may have another story isn't taken here either (as _stair_points refuses it):
+        # a stair room drawn before its flights may hold one (the second skeptics' check of PR D)
+        holding = None
     enclosure_sides(parts["means_of_egress_door"], parts["space"], parts["corridor"], exit_rooms,   # Table 716.1(2)
                     holding, not_occupied)
     # a room a flight stands in, though no door marked an exit enters it on this story (the stair's discharge story, a
@@ -154,6 +158,16 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
             p = _part(f"{c['id']} (as an exit passageway)", c["name"], c.get("within"))
             p["maybe"] = Stop("exit_passageway_marked_corridor", name=c["name"]).reason
             p["measures"]["space_is_exit"] = True
+            parts["space"].append(p)
+        elif c["id"] not in seen and holding is not None and c["id"] in holding:
+            # a room marked corridor that a flight stands in (a stair hall, a stair open to a corridor on a story it
+            # passes): its stair's enclosure is 1023.2's, so it is a space that may be one too, each of its rows a
+            # person's check (the second skeptics' check of PR D). Where the flights aren't placed, every space's
+            # walls row already needs review (space_holds_stairs not known)
+            seen.add(c["id"])
+            p = _part(f"{c['id']} (as a stair's enclosure)", c["name"], c.get("within"))
+            p["maybe"] = Stop("stair_in_corridor", name=c["name"]).reason
+            p["measures"]["space_holds_stairs"] = True
             parts["space"].append(p)
     if floor.stops:                                      # a part that can't be placed on a story: none is "none"
         for u in unknown:

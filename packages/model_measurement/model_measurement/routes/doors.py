@@ -175,6 +175,10 @@ def enclosure_sides(doors: list, spaces: list, corridors: list, exit_rooms=froze
                 c = corridor_by[side]
                 if side in exit_rooms:                    # an exit passageway marked corridor: an exit all the same
                     exits.append(side)
+                elif stair_rooms is None or side in stair_rooms:
+                    # a corridor a flight stands in (a stair hall), or may: it may be a stair's enclosure, so the door
+                    # is never read as in no enclosure's wall (the second skeptics' check of PR D)
+                    open_exit = open_exit or Stop("door_side_may_be_shaft", name=name, room=c["name"]).reason
                 if c.get("within") != part.get("within"):
                     open_corridor = open_corridor or Stop("door_side_other_story", name=name, room=c["name"]).reason
                 elif "corridor_fire_rating_hours" in c["measures"]:

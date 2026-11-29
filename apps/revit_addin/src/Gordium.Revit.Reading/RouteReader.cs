@@ -127,7 +127,7 @@ public static class RouteReader
         var touches = records.Openings.Any(o => exits.Contains(o.UniqueId) && (o.FromRoom == rec.UniqueId || o.ToRoom == rec.UniqueId));
         if (!touches)
             return;
-        if (records.WallRatings is not { } walls || rec.Boundary is not { Count: > 0 } loops)
+        if (records.WallRatings is not { } walls || rec.Boundary is not { Count: > 0 } loops || loops[0].Count == 0)
         {
             notes.Add(new(rec.UniqueId, "boundary_ratings", "the walls bounding it, or its boundary, weren't read: its enclosure's rating isn't stated"));
             return;
@@ -147,7 +147,14 @@ public static class RouteReader
         // rooms (a story), never a datum between (a "T.O. Ceiling" level), and never the room's own top, drawn 8 ft tall
         // by default (review round 4 of PR D). On the top story no level tells the roof from a ceiling's datum (both
         // hold no rooms), so what its walls must reach isn't known, and nothing is sent (the skeptics' check of PR D)
-        var stories = records.Rooms.Select(r => r.LevelId).Where(x => x is not null).ToHashSet(StringComparer.Ordinal);
+        // the story above is one whose rooms stand over this room (a placed room on it, its outline over this one's):
+        // a mezzanine, a split level or a podium's roof holding rooms elsewhere is never this room's floor above (the
+        // second skeptics' check of PR D)
+        var (x0, y0, x1, y1) = Box(loops[0]);
+        var stories = records.Rooms
+            .Where(r => r.LevelId is not null && r.UniqueId != rec.UniqueId && r.Boundary is { Count: > 0 } b && b[0].Count > 0
+                        && Box(b[0]) is var o && o.X0 < x1 - 1.0 / 48 && o.X1 > x0 + 1.0 / 48 && o.Y0 < y1 - 1.0 / 48 && o.Y1 > y0 + 1.0 / 48)
+            .Select(r => r.LevelId!).ToHashSet(StringComparer.Ordinal);
         var above = (records.Levels ?? []).Where(l => l.Elevation > level + 1e-6).ToList();
         if (above.Where(l => stories.Contains(l.UniqueId)).Select(l => (double?)l.Elevation).Min() is not { } roomTop)
         {
@@ -158,9 +165,14 @@ public static class RouteReader
         foreach (var seg in loops.SelectMany(l => l))
             got.Add(seg.Element is { } id && walls.TryGetValue(id, out var w) && !w.Curtain && w.FireRating is { } r
                     && w.Top is { } t && t >= roomTop - 1.0 / 48
+                    && w.Bottom is { } b && b <= level + (rec.BaseOffset ?? 0) + 1.0 / 48
                 ? JsonValue.Create(r) : null);
         room["boundary_ratings"] = got;
     }
+
+    private static (double X0, double Y0, double X1, double Y1) Box(IReadOnlyList<BoundarySegmentRecord> loop) =>
+        (loop.Min(s => Math.Min(s.Start.X, s.End.X)), loop.Min(s => Math.Min(s.Start.Y, s.End.Y)),
+         loop.Max(s => Math.Max(s.Start.X, s.End.X)), loop.Max(s => Math.Max(s.Start.Y, s.End.Y)));
 
     // ---- everything else, once the rooms and doors are read ----------------------------------------------------
 

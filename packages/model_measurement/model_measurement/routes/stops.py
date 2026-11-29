@@ -325,6 +325,9 @@ STOPS = {
     "enclosure_unmarked_stair": "{name} holds a flight of stairs, but no door marked an exit enclosure or exit passageway "
                                 "enters it on this story (the stair's discharge story, or a story it passes): its "
                                 "walls' Fire Ratings aren't read there",
+    "stair_in_corridor": "{name} is marked a corridor, but a flight of stairs stands in it (a stair hall, or a stair "
+                         "open to it): whether it is a stair's enclosure (whose walls 1023.2 rates) isn't settled, so a "
+                         "person checks it as one",
     "door_horizontal_exit": "the door {name} is marked a horizontal exit: its wall is a fire barrier (1026.2), not a "
                             "corridor's",
     "door_between_corridors": "both sides of the door {name} are corridors (a door across a corridor, or a horizontal "

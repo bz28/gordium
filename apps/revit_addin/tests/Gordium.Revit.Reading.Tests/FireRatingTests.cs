@@ -17,21 +17,22 @@ public sealed class FireRatingTests
 
     // the stair S's boundary in FakeFloor: wall-c2, wall-sl, wall-n, wall-w
     private const double Top = 20;                      // every fake wall reaches past the fake rooms' 9 ft
+    private const double Bottom = -100;                 // and stands on their floor
 
     private static Dictionary<string, WallRating> Rated(string rating = "2 HR") => new(StringComparer.Ordinal)
     {
-        ["wall-c2"] = new(rating, false, Top), ["wall-sl"] = new(rating, false, Top), ["wall-n"] = new(rating, false, Top),
-        ["wall-w"] = new(rating, false, Top), ["wall-s"] = new(null, false, Top), ["wall-ab"] = new(null, false, Top),
-        ["wall-c1"] = new("1 hr", false, Top), ["wall-e"] = new(null, false, Top),
+        ["wall-c2"] = new(rating, false, Top, Bottom), ["wall-sl"] = new(rating, false, Top, Bottom), ["wall-n"] = new(rating, false, Top, Bottom),
+        ["wall-w"] = new(rating, false, Top, Bottom), ["wall-s"] = new(null, false, Top, Bottom), ["wall-ab"] = new(null, false, Top, Bottom),
+        ["wall-c1"] = new("1 hr", false, Top, Bottom), ["wall-e"] = new(null, false, Top, Bottom),
     };
 
-    // a floor with a story 10 ft up holding a room (the office A drawn again there): what a wall must reach
+    // a floor with a story 10 ft up holding a room over the stair (S drawn again there): what a wall must reach
     private static FakeFloor Floor(Dictionary<string, WallRating> walls)
     {
         var floor = new FakeFloor { WallRatings = walls };
         var at = floor.Levels![0].Elevation;
         floor.Levels.Add(new LevelRecord("level-up", "Level 2", at + 10));
-        floor.Rooms.Add(floor.Rooms[floor.RoomIndex("A")] with { UniqueId = "room-up", LevelId = "level-up", LevelElevation = at + 10 });
+        floor.Rooms.Add(floor.Rooms[floor.RoomIndex("S")] with { UniqueId = "room-up", LevelId = "level-up", LevelElevation = at + 10 });
         return floor;
     }
 
@@ -55,8 +56,8 @@ public sealed class FireRatingTests
     public void A_piece_that_isnt_a_rated_wall_of_this_model_is_null_never_dropped()
     {
         var walls = Rated();
-        walls["wall-sl"] = new("2 HR", true, Top);     // a curtain wall: its rating never read
-        walls["wall-n"] = new(null, false, Top);       // a blank Fire Rating
+        walls["wall-sl"] = new("2 HR", true, Top, Bottom);     // a curtain wall: its rating never read
+        walls["wall-n"] = new(null, false, Top, Bottom);       // a blank Fire Rating
         walls.Remove("wall-w");                        // a wall in a linked model, or nothing Revit names
         var read = InteriorReader.Read(Floor(walls).Model());
         Assert.Equal(["2 HR", "(none)", "(none)", "(none)"], Ratings(Room(read, "S")));
@@ -86,7 +87,7 @@ public sealed class FireRatingTests
         var i = floor.OpeningIndex("dS");
         floor.Openings[i] = floor.Openings[i] with { Host = "wall-c2" };
         Assert.Equal("2 HR", Door(InteriorReader.Read(floor.Model()), "dS")["wall_fire_rating"]!.GetValue<string>());
-        floor.WallRatings!["wall-c2"] = new("2 HR", true, Top);
+        floor.WallRatings!["wall-c2"] = new("2 HR", true, Top, Bottom);
         Assert.Null(Door(InteriorReader.Read(floor.Model()), "dS")["wall_fire_rating"]);
         floor.Openings[i] = floor.Openings[i] with { Host = "a-wall-not-listed" };
         Assert.Null(Door(InteriorReader.Read(floor.Model()), "dS")["wall_fire_rating"]);
@@ -134,6 +135,33 @@ public sealed class FireRatingTests
     }
 
     [Fact]
+    public void A_mezzanine_holding_rooms_elsewhere_is_never_the_stairs_floor_above()
+    {
+        // the second skeptics' check of PR D: a mezzanine 10 ft up holds an office away from the stair; the story over
+        // the stair is 18 ft up, and the stair's walls stopping at the mezzanine stop short of it
+        var walls = Rated();
+        var floor = new FakeFloor { WallRatings = walls };
+        var at = floor.Levels![0].Elevation;
+        floor.Levels.Add(new LevelRecord("mezz", "Mezzanine", at + 10));
+        floor.Levels.Add(new LevelRecord("level-up", "Level 2", at + 18));
+        floor.Rooms.Add(floor.Rooms[floor.RoomIndex("A")] with { UniqueId = "room-mezz", LevelId = "mezz", LevelElevation = at + 10 });
+        floor.Rooms.Add(floor.Rooms[floor.RoomIndex("S")] with { UniqueId = "room-up", LevelId = "level-up", LevelElevation = at + 18 });
+        walls["wall-n"] = walls["wall-n"] with { Top = at + 10 };
+        Assert.Equal(["2 HR", "2 HR", "(none)", "2 HR"], Ratings(Room(InteriorReader.Read(floor.Model()), "S")));
+    }
+
+    [Fact]
+    public void A_wall_raised_off_the_rooms_floor_is_no_enclosure_below_it()
+    {
+        // the second skeptics' check of PR D: a 2 hr wall whose base is 3 ft up leaves the stair open under it
+        var walls = Rated();
+        var floor = Floor(walls);
+        walls["wall-n"] = walls["wall-n"] with { Bottom = floor.Levels![0].Elevation + 3 };
+        walls["wall-w"] = walls["wall-w"] with { Bottom = null };
+        Assert.Equal(["2 HR", "2 HR", "(none)", "(none)"], Ratings(Room(InteriorReader.Read(floor.Model()), "S")));
+    }
+
+    [Fact]
     public void Walls_not_read_send_no_ratings_and_say_so()
     {
         var read = InteriorReader.Read(new FakeFloor().Model());        // WallRatings null
@@ -156,7 +184,7 @@ public sealed class FireRatingTests
     public void The_route_code_reads_the_enclosures_least_rating_and_the_doors_own()
     {
         var walls = Rated();
-        walls["wall-n"] = new("1 hr", false, Top);
+        walls["wall-n"] = new("1 hr", false, Top, Bottom);
         var floor = Floor(walls);
         var i = floor.OpeningIndex("dS");
         floor.Openings[i] = floor.Openings[i] with { TypeFireRating = "1 HR", Host = "wall-c2" };
