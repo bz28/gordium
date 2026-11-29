@@ -337,7 +337,7 @@ def building(description, reader, stories, ground, problems=(), stated=None, way
         return none(Stop("levels_stair_above", highest=names[order[-1]]).reason)
     marked = sorted(names[lid] for lid in not_stories)
     set_aside = SET_ASIDE.format(names=" and ".join(marked), them="it" if len(marked) == 1 else "them") if marked else ""
-    shown = {"levels": [names[lid] for lid in order], "levels_reading": BUILDING_READING}
+    shown = {"levels": [names[lid] for lid in order], "level_ids": list(order), "levels_reading": BUILDING_READING}
     if not_stories:
         shown["levels_not_stories"] = marked
         shown["levels_not_stories_said"] = NOT_A_STORY_WORDS

@@ -1276,3 +1276,15 @@ no_intermediate_level:
   unit: yes_no
   needed_by:
   - general.bc_1005_6_convergence
+story_occupant_loads_at_most:
+  meaning: 'The most occupants any story of the building can hold (2025 BCNYS Table 1006.3.3: "1-500 2 501-1,000 3"; 1006.3.1:
+    "the occupant load of each story ... considered individually"), worked out by Gordium (design_checker/occupant_load.py
+    greatest_story_load): each story''s occupant load from its rooms'' functions (Table 1004.5; the larger reading where it
+    has two), else its floor-area ceiling (one occupant per 5 sq ft, Table 1004.5''s densest) where the building states no
+    area counted by seats, lanes or actual load, no occupied outdoor areas and no mezzanine, the greatest of them rounded up
+    to a whole person. Measured only where every level of the model that may be a story is drawn with rooms (every level
+    listed) and the building states no occupied outdoor areas (an occupiable roof''s own count) and no mezzanine (1004.2.2).
+    An upper bound: a rule may be set aside on it, never failed'
+  unit: count
+  needed_by:
+  - general.bc_1007_1_2_three_or_more_exits

@@ -1,0 +1,136 @@
+"""The most occupants any story can hold (design_checker/occupant_load.py greatest_story_load), the building measure
+1007.1.2's flag reads (three or more exits are required only from a story or occupiable roof of more than 500,
+Table 1006.3.3, or a space of 501 or more, 1006.2.1.1, whose load is part of its story's, 1004.2.1).
+
+Never less than any story can hold: each story's load, its larger reading, or its proven floor-area ceiling, rounded
+up; and nothing where a story's occupants may be missed (a level drawn with no rooms, every level not listed, an
+occupied outdoor area or a mezzanine not stated no). The flag it feeds, walked over every value, is set aside only
+at 500 or fewer, never failed; and the four-unit apartment's flag is set aside on its 1,800 sq ft stories' ceiling."""
+
+import copy
+import json
+import sys
+
+import pytest
+
+from design_checker import egress, occupant_load
+from design_checker.occupant_load import GREATEST, greatest_story_load
+from rule_format.rulebook import REPO, Context, load, outcome
+
+sys.path.insert(0, str(REPO / "apps/revit_addin/tools/evals"))
+import make_ny_build_data as build  # noqa: E402
+
+NY = REPO / "regulations/jurisdictions/new_york/new_york_state_building"
+FLAG = "general.bc_1007_1_2_three_or_more_exits"
+STATED = {"occupied_outdoor_areas": False, "mezzanines": False}
+LEVELS = {"measures": {"stories_above_lowest_at_most": 1}, "not_measured": {},
+          "more": {"levels": ["Level 1", "Level 2"], "level_ids": ["L1", "L2"]}}
+
+
+def story(sid, load=None, readings=None, bound=None, if_stated=None):
+    part = {"id": sid, "name": f"Level {sid[1:]}", "measures": {}, "not_measured": {}, "more": {}}
+    if load is not None:
+        part["measures"]["story_occupant_load"] = load
+    else:
+        part["not_measured"]["story_occupant_load"] = "a room's function isn't stated"
+    if readings is not None:
+        part["readings"] = {"story_occupant_load": [{"value": v, "named": {"q": str(i)}} for i, v in enumerate(readings)]}
+    if bound is not None:
+        part["bounds"] = {"story_occupant_load": {occupant_load.BOUND: bound, "why": "area / 5"}}
+    if if_stated is not None:
+        part["bounds"] = {"story_occupant_load": {occupant_load.IF_STATED: {occupant_load.BOUND: if_stated,
+                                                                             "why": "area / 5", "facts": ["mezzanines"]}}}
+    return part
+
+
+def test_the_greatest_of_every_storys_load_reading_and_ceiling_rounded_up():
+    got = greatest_story_load({"story": [story("L1", load=120.2), story("L2", readings=[90, 140.3])]}, LEVELS, STATED)
+    assert got["measures"] == {GREATEST: 141}                       # 140.3 people is 141
+    got = greatest_story_load({"story": [story("L1", load=500.4), story("L2", bound=360)]}, LEVELS, STATED)
+    assert got["measures"] == {GREATEST: 501}                       # 500.4 is 501: three exits, never two
+    assert "Level 1: 500.4 from its rooms' functions" in got["more"]["greatest_words"]
+    assert "Level 2: at most 360 by its floor area" in got["more"]["greatest_words"]
+
+
+@pytest.mark.parametrize("why, parts, levels, stated", [
+    ("a ceiling only stating facts would prove", [story("L1", load=10), story("L2", if_stated=360)], LEVELS, STATED),
+    ("a story with neither", [story("L1", load=10), story("L2")], LEVELS, STATED),
+    ("a level with no rooms drawn", [story("L1", load=10)], LEVELS, STATED),
+    ("every level not listed", [story("L1", load=10), story("L2", load=10)],
+     {"measures": {}, "not_measured": {"stories_above_lowest_at_most": "the model doesn't list every level"},
+      "more": {}}, STATED),
+    ("the levels not read at all", [story("L1", load=10), story("L2", load=10)], None, STATED),
+    ("outdoor areas not stated", [story("L1", load=10), story("L2", load=10)], LEVELS, {"mezzanines": False}),
+    ("an occupiable roof stated", [story("L1", load=10), story("L2", load=10)], LEVELS,
+     {**STATED, "occupied_outdoor_areas": True}),
+    ("a mezzanine not ruled out", [story("L1", load=10), story("L2", load=10)], LEVELS,
+     {"occupied_outdoor_areas": False}),
+    ("a reading not a number", [story("L1", load=10), story("L2", readings=[10, "many"])], LEVELS, STATED),
+    ("a load not a number", [story("L1", load=True), story("L2", load=10)], LEVELS, STATED),
+])
+def test_nothing_where_a_storys_occupants_may_be_missed(why, parts, levels, stated):
+    got = greatest_story_load({"story": parts}, levels, stated)
+    assert got["measures"] == {} and GREATEST in got["not_measured"], why
+
+
+def test_the_value_is_never_under_what_any_story_can_hold():
+    """The property, over many buildings: the value is at least each story's load, each reading and each proven
+    ceiling, so the flag set aside at 500 or fewer is set aside only where no story can hold 501."""
+    import random
+    rng = random.Random(7)
+    for _ in range(2000):
+        n = rng.randint(1, 4)
+        ids = [f"L{i + 1}" for i in range(n)]
+        parts, top = [], 0.0
+        for sid in ids:
+            kind = rng.choice(["load", "readings", "bound"])
+            if kind == "load":
+                v = rng.uniform(0, 1200)
+                parts.append(story(sid, load=v))
+                top = max(top, v)
+            elif kind == "readings":
+                vs = [rng.uniform(0, 1200) for _ in range(2)]
+                parts.append(story(sid, readings=vs))
+                top = max(top, *vs)
+            else:
+                v = rng.randint(0, 1200)
+                parts.append(story(sid, bound=v))
+                top = max(top, v)
+        levels = {"measures": {"stories_above_lowest_at_most": n - 1}, "more": {"levels": ids, "level_ids": ids}}
+        got = greatest_story_load({"story": parts}, levels, STATED)["measures"][GREATEST]
+        assert got >= top and got - top < 1
+
+
+def test_the_flag_is_set_aside_only_at_500_or_fewer():
+    ctx = Context.for_jurisdiction(NY)
+    rule = {r["id"]: r for r in load(NY / "5_building_code_rules/drafted/general.yaml")["rules"]}[FLAG]
+    assert rule["kind"] == "flag" and "check" not in rule           # never a pass, never a fail
+    for n, want in ((None, "needs_review"), (0, "not_applicable"), (360, "not_applicable"), (500, "not_applicable"),
+                    (501, "needs_review"), (1001, "needs_review")):
+        values = {} if n is None else {GREATEST: n}
+        assert outcome(rule, values, ctx.allowed()) == want, n
+
+
+def test_the_apartments_flag_is_set_aside_on_its_stories_ceiling():
+    """The four-unit apartment as the Revit reader reads it, its rooms' functions left out (the 2026-11-23 recording
+    has none) and the ceiling's facts stated no: each 1,800 sq ft story holds at most 360, so 1007.1.2 doesn't apply,
+    saying so. With the mezzanine fact blank, or every level not listed, it is a person's check again."""
+    laws = egress.laws("regulations/jurisdictions/new_york/ithaca_city")
+    allowed = Context.for_jurisdiction(REPO / "regulations/jurisdictions/new_york/ithaca_city").allowed()
+    values = {"use": "multiple_family", "dwelling_units": 4}
+
+    def run(**change):
+        desc = build.interior_of()
+        for r in desc["rooms"]:
+            r.pop("function", None)
+        desc["building"] = {**desc["building"], "loads_not_by_area": False, **STATED, **change.get("building", {})}
+        if change.get("unlisted"):
+            del desc["all_levels"]
+        return egress.check(laws, desc, values, allowed)
+
+    got = run()
+    assert got["results"][FLAG] == "not_applicable"
+    item = next(i for i in got["items"] if i.get("rule") == FLAG)
+    assert "no story holds more than 360 occupants" in item["reason"], item["reason"]
+    assert run(building={"mezzanines": None})["results"][FLAG] == "needs_review"
+    assert run(unlisted=True)["results"][FLAG] == "needs_review"

@@ -453,6 +453,11 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
                 stated = {**{k: v for k, v in (values or {}).items() if k in code_scope.FACTS},
                           **(block if isinstance(block, dict) else {})}       # as _law_values merges them
                 occupant_load.apply(got["parts"], interior, occupant_load.factors_of(factors), block, stated)
+                # the most occupants any story can hold, a building measure (1007.1.2's flag: three exits from 501)
+                most = occupant_load.greatest_story_load(got["parts"], got.get("building"), stated)
+                lv = got.setdefault("building", {"measures": {}, "not_measured": {}, "more": {}})
+                for k in ("measures", "not_measured", "more"):
+                    lv.setdefault(k, {}).update(most[k])
             inside = [_stairs_and_guards(interior, _stated_stories(interior, values))] if stairs else []
             if stairs:
                 # each flight's room (in an exit stair enclosure, so no dwelling-unit exception reaches it) and its
@@ -627,7 +632,8 @@ FLAG_MEASURED = "Not applicable, as the model's levels show: {how}"
 FLAG_UNMEASURED = " Gordium couldn't settle whether this applies from the model's levels: {why}."
 # each measured building fact's words, and the words of the facts it stands on (story_place.building's `more`)
 MEASURED_WORDS = {"stories_above_lowest_at_most": ("count_words",), "no_level_below_exit_discharge": ("below_words",),
-                  "no_intermediate_level": ("count_words", "below_words", "intermediate_words")}
+                  "no_intermediate_level": ("count_words", "below_words", "intermediate_words"),
+                  "story_occupant_loads_at_most": ("greatest_words",)}
 
 
 def _measured_words(names, measured_building) -> str:
