@@ -15,9 +15,10 @@ namespace Gordium.Revit.Reading;
 public enum ResultsViewKind { WhatToFix, ByCode }
 
 /// <summary>What the architect can do about a group of results, in the order the groups are shown (change 21): what
-/// fails first; then what needs review, by the kind of work; then what Gordium hasn't checked; then what complies or
-/// doesn't apply (folded, so no row is ever out of the view).</summary>
-public enum FixKind { Fails, Answer, Mark, FixModel, Survey, Measure, Decide, OpenQuestion, NotChecked, Done }
+/// fails first; then what needs review, by the kind of work (what the architect can do in Revit, then the decisions,
+/// the open questions about the law and the code's words to check the design against); then what Gordium hasn't
+/// checked; then what complies or doesn't apply (folded, so no row is ever out of the view).</summary>
+public enum FixKind { Fails, Answer, Mark, FixModel, Survey, Measure, Decide, OpenQuestion, Confirm, NotChecked, Done }
 
 /// <summary>One thing to do, the checker's ask (<c>asks[]</c>, one key for every row asking the same), and the rows
 /// waiting on it.</summary>
@@ -41,6 +42,10 @@ public sealed record FixCard(string Key, FixKind Kind, string Headline, string? 
 
     /// <summary>On a follow-up question, the question it hangs on (the ask's <c>depends_on</c>), else null.</summary>
     public DependsOn? DependsOn { get; init; }
+
+    /// <summary>On a card of the code's words to check (<see cref="FixKind.Confirm"/>), the section of the code it
+    /// holds, as the checker names it ("Chapter 7 · 716 Opening Protectives": the ask's <c>topic</c>), else null.</summary>
+    public string? Topic { get; init; }
 }
 
 /// <summary>A follow-up question's parent (an ask's <c>depends_on</c>, docs/revit/checker_ui_data.md): the fact of the
@@ -112,12 +117,58 @@ public sealed record ResultViewsModel(string Summary, string Headline, IReadOnly
     /// <summary>How many results in review wait on a question of the questions card.</summary>
     public int OnQuestions { get; init; }
 
+    /// <summary>How many results in review need something the architect can do (<see cref="ResultViews.FromYou"/>); the
+    /// rest in review are the code's words to check or a decision; null: not told apart (every one counted as needing
+    /// something, as before).</summary>
+    public int? FromYou { get; init; }
+
     /// <summary>The ids of the rows the scope note is said of (<see cref="ResultViews.DraftedForOneGroup"/>).</summary>
     public IReadOnlySet<string> Scoped { get; init; } = new HashSet<string>(StringComparer.Ordinal);
 
     /// <summary>The scope note (change 24), said once where it matters (the questions card and the book in By code),
     /// or null when no row says its rules are drafted for one group only.</summary>
     public string? Scope { get; init; }
+}
+
+/// <summary>Names in the code's order: runs of digits compared as numbers ("Chapter 7 · 716" before "Chapter 10 ·
+/// 1003", "1009" before "1010"), the rest as ordinal text.</summary>
+public sealed class CodeOrder : IComparer<string?>
+{
+    public static readonly CodeOrder Instance = new();
+
+    public int Compare(string? x, string? y)
+    {
+        if (ReferenceEquals(x, y))
+            return 0;
+        if (x is null)
+            return -1;
+        if (y is null)
+            return 1;
+        int i = 0, j = 0;
+        while (i < x.Length && j < y.Length)
+        {
+            if (char.IsAsciiDigit(x[i]) && char.IsAsciiDigit(y[j]))
+            {
+                int si = i, sj = j;
+                while (i < x.Length && char.IsAsciiDigit(x[i]))
+                    i++;
+                while (j < y.Length && char.IsAsciiDigit(y[j]))
+                    j++;
+                // as numbers: the shorter run (leading zeros aside) is the smaller; equal lengths, digit by digit
+                var a = x[si..i].TrimStart('0');
+                var b = y[sj..j].TrimStart('0');
+                var c = a.Length != b.Length ? a.Length.CompareTo(b.Length) : string.CompareOrdinal(a, b);
+                if (c != 0)
+                    return c;
+                continue;
+            }
+            if (x[i] != y[j])
+                return x[i].CompareTo(y[j]);
+            i++;
+            j++;
+        }
+        return (x.Length - i).CompareTo(y.Length - j);
+    }
 }
 
 public static class ResultViews
@@ -142,16 +193,26 @@ public static class ResultViews
         var onQuestions = answers.SelectMany(g => g.Rows)
                                  .Where(r => r.Verdict == Verdict.NeedsReview).Select(r => r.Id).Distinct(StringComparer.Ordinal).Count();
         var said = rows.Select(r => (r.Row.Verdict, Str(r.Item.Raw, "rule") ?? r.Row.Id)).ToList();
+        // the results in review that need something the architect can do: each counted once, whatever else it asks
+        var fromYou = fix.Where(g => FromYou(g.Kind)).SelectMany(g => g.Rows)
+                         .Where(r => r.Verdict == Verdict.NeedsReview).Select(r => r.Id).Distinct(StringComparer.Ordinal).Count();
         return new ResultViewsModel(Summary(rows.Select(r => r.Row.Verdict)),
-                                    Headline(said, onQuestions, answers.Sum(g => ProjectQuestions.Of(g, null).Count)),
+                                    Headline(said, onQuestions, answers.Sum(g => ProjectQuestions.Of(g, null).Count), fromYou),
                                     fix, CodeTree(result, rows, scoped.Select(r => r.Row).ToHashSet()))
         {
             Scope = scoped.Count == 0 ? null : ScopeWords(scoped.Count),
             Scoped = scoped.Select(r => r.Row.Id).ToHashSet(StringComparer.Ordinal),
             HeadlineRows = said,
             OnQuestions = onQuestions,
+            FromYou = fromYou,
         };
     }
+
+    /// <summary>Whether a group's work is something the architect does in Revit or for the model: a question, a mark, a
+    /// fix in the model, a survey, a measure by hand, or an open question about the law (an answer on it moves the
+    /// result). A decision the code leaves to judgment and the code's words to check are a person's own reading.</summary>
+    public static bool FromYou(FixKind kind) =>
+        kind is FixKind.Answer or FixKind.Mark or FixKind.FixModel or FixKind.Survey or FixKind.Measure or FixKind.OpenQuestion;
 
     /// <summary>The headline as the questions card stands (<paramref name="fields"/>, <paramref name="draft"/>): "the
     /// question below" or "the questions below" counts the questions the card shows now (review round 1: a follow-up
@@ -161,7 +222,7 @@ public static class ResultViews
     {
         ArgumentNullException.ThrowIfNull(model);
         return Headline(model.HeadlineRows, model.OnQuestions,
-                        model.Fix.Where(g => g.Kind == FixKind.Answer).Sum(g => ProjectQuestions.Of(g, fields, draft).Count));
+                        model.Fix.Where(g => g.Kind == FixKind.Answer).Sum(g => ProjectQuestions.Of(g, fields, draft).Count), model.FromYou);
     }
 
     // ---- the scope note (change 24) ---------------------------------------------------------------------------
@@ -233,8 +294,13 @@ public static class ResultViews
     /// says Gordium doesn't check everything). <paramref name="onQuestions"/>: how many of the results in review wait on
     /// a question of the questions card (null: all of them, as the approved words say). Only those are said to wait on
     /// the questions (egress UI audit: "80 results can't be decided until the questions below are answered" with 2
-    /// waiting on the one question left, the rest on marks and checks by hand).</summary>
-    public static string Headline(IEnumerable<(Verdict Verdict, string Rule)> rows, int? onQuestions = null, int? questions = null)
+    /// waiting on the one question left, the rest on marks and checks by hand). <paramref name="fromYou"/>: how many of
+    /// them need something the architect can do (<see cref="FromYou(FixKind)"/>; null: all of them). The rest are said
+    /// apart, so the total is split, never shrunk (Ben, 2026-11-29: "664 need review" read as 664 things to do, when 510
+    /// were the code's words to check): "608 results need review: 98 need something from you, 37 of them waiting on the
+    /// questions below; 510 are the code's words for you to check."</summary>
+    public static string Headline(IEnumerable<(Verdict Verdict, string Rule)> rows, int? onQuestions = null, int? questions = null,
+                                  int? fromYou = null)
     {
         var list = rows.ToList();
         var all = list.Select(r => r.Verdict).ToList();
@@ -249,6 +315,19 @@ public static class ResultViews
             var asked = Math.Min(onQuestions ?? review, review);
             // the card's own count: "the question below" when it asks one (review round 1)
             var below = questions == 1 ? "the question below" : "the questions below";
+            var you = Math.Min(fromYou ?? review, review);
+            if (you < review)
+            {
+                // the total split in two: what the architect can do, and the code's words to check (each result once)
+                var check = review - you;
+                var toCheck = $"{check} {(check == 1 ? "is" : "are")} the code's words for you to check";
+                if (you == 0)
+                    return $"Nothing fails yet. {Results(review)} need{(review == 1 ? "s" : "")} review: " +
+                           (review == 1 ? "it is the code's words for you to check." : "each is the code's words for you to check.");
+                asked = Math.Min(asked, you);
+                var waiting = asked == 0 ? "" : asked == you ? $", {(you == 1 ? "it" : "all")} waiting on {below}" : $", {asked} of them waiting on {below}";
+                return $"Nothing fails yet. {Results(review)} need review: {you} need{(you == 1 ? "s" : "")} something from you{waiting}; {toCheck}.";
+            }
             return asked == review ? $"Nothing fails yet. {Results(review)} can't be decided until {below} {(questions == 1 ? "is" : "are")} answered."
                 : asked == 0 ? $"Nothing fails yet. {Results(review)} need{(review == 1 ? "s" : "")} review: {(review == 1 ? "it" : "each")} says below what it needs."
                 : $"Nothing fails yet. {Results(review)} need{(review == 1 ? "s" : "")} review; {asked} of them wait{(asked == 1 ? "s" : "")} on {below}.";
@@ -265,8 +344,8 @@ public static class ResultViews
     // ---- "What to fix" ------------------------------------------------------------------------------------------
 
     /// <summary>The kind of work an ask is: a fact on Project Information (<c>facts.</c> or <c>building.</c>) is a
-    /// question to answer; any other mark is an element to mark; an unknown kind is a person's to decide (never
-    /// dropped).</summary>
+    /// question to answer; any other mark is an element to mark; the code's words to check are a checklist; an unknown
+    /// kind is a person's to decide (never dropped).</summary>
     public static FixKind KindOf(string? kind, string? field) => kind switch
     {
         "mark" when field is not null && (field.StartsWith("facts.", StringComparison.Ordinal) || field.StartsWith("building.", StringComparison.Ordinal)) => FixKind.Answer,
@@ -275,6 +354,7 @@ public static class ResultViews
         "survey" => FixKind.Survey,
         "measure" => FixKind.Measure,
         "open_question" => FixKind.OpenQuestion,
+        "confirm" => FixKind.Confirm,
         _ => FixKind.Decide,
     };
 
@@ -284,8 +364,9 @@ public static class ResultViews
         var cards = new Dictionary<(FixKind, string), (string Headline, string? Why, string? Field, List<string> Elements, List<ResultRow> Rows)>();
         var order = new List<(FixKind, string)>();
         var parents = new Dictionary<(FixKind, string), DependsOn>();
+        var topics = new Dictionary<(FixKind, string), string>();
         void Add(FixKind kind, string key, string headline, string? why, string? field, IEnumerable<string> elements, ResultRow row,
-                 DependsOn? dependsOn = null)
+                 DependsOn? dependsOn = null, string? topic = null)
         {
             if (!cards.TryGetValue((kind, key), out var c))
             {
@@ -295,6 +376,8 @@ public static class ResultViews
             }
             if (dependsOn is not null)
                 parents.TryAdd((kind, key), dependsOn);              // the first ask with the key that names one
+            if (topic is not null)
+                topics.TryAdd((kind, key), topic);
             foreach (var e in elements)
                 if (!c.Elements.Contains(e))
                     c.Elements.Add(e);
@@ -323,7 +406,7 @@ public static class ResultViews
                 continue;
             }
             foreach (var a in asks)
-                Add(KindOf(a.Kind, a.Field), a.Key, a.Headline, a.Why, a.Field, a.Elements, row, a.DependsOn);
+                Add(KindOf(a.Kind, a.Field), a.Key, a.Headline, a.Why, a.Field, a.Elements, row, a.DependsOn, a.Topic);
         }
         return order.GroupBy(k => k.Item1).OrderBy(g => g.Key).Select(g =>
         {
@@ -331,11 +414,16 @@ public static class ResultViews
                         .Select(x => new FixCard(x.k.Item2, x.k.Item1, x.c.Headline, x.c.Why, x.c.Field, x.c.Elements, x.c.Rows)
                         {
                             DependsOn = parents.GetValueOrDefault(x.k),
+                            Topic = topics.GetValueOrDefault(x.k),
                         })
                         .OrderByDescending(c => c.Rows.Count).ToList();   // stable: ties keep the answer's order
             // cards of the group headed by the same words: each named by the rule its results are about, or, where two
             // would share that name (one rule on two elements), by its one result's whole name; else the words stay
             list = Named(list);
+            // the code's words to check: a checklist in the code's order, each section's card named by its topic
+            if (g.Key == FixKind.Confirm)
+                list = [.. list.Select(c => c.Topic is { Length: > 0 } t ? c with { Title = t } : c)
+                               .OrderBy(c => c.Topic is null).ThenBy(c => c.Title, CodeOrder.Instance)];
             var all = rows.Select(r => r.Row).Where(r => list.Any(c => c.Rows.Contains(r))).ToList();
             // the questions card counts the questions it shows: a follow-up held back until its parent is answered isn't one yet
             var (title, sub) = GroupWords(g.Key, g.Key == FixKind.Answer ? ProjectQuestions.Arrange(list, _ => null) : list, all.Count);
@@ -381,8 +469,9 @@ public static class ResultViews
             FixKind.FixModel => ($"Fix {n} {S(n, "thing", "things")} in the model", "As drawn, these can't be measured."),
             FixKind.Survey => ("Get a survey", "The property line is traced from the tax map (±2 ft)."),
             FixKind.Measure => ($"Measure {n} {S(n, "thing", "things")} by hand", "Gordium doesn't read or measure these yet."),
-            FixKind.Decide => ($"{n} code {S(n, "question", "questions")} for you to decide", "The code leaves these to judgment. Gordium shows the words; you decide."),
+            FixKind.Decide => ($"{n} {S(n, "decision", "decisions")} the code leaves to you", "The code leaves these to judgment, yours or the building official's. Gordium shows the words; you decide."),
             FixKind.OpenQuestion => ($"{n} open {S(n, "question", "questions")} about the law", "The law reads more than one way here, so these can't pass yet."),
+            FixKind.Confirm => ($"Check the design against {n} code {S(n, "section", "sections")}", "What Gordium doesn't decide (labels, ratings, how things are installed…): read the code's words and check the design meets them."),
             FixKind.NotChecked => ("Not checked yet by Gordium", $"{Results(rows)} Gordium has no rules for yet. Check these by hand."),
             _ => ($"Complies or doesn't apply · {rows}", null),
         };
@@ -403,7 +492,7 @@ public static class ResultViews
     /// <summary>One ask as the checker sent it (<c>asks[]</c>): its kind, key, headline, why, field and elements, and
     /// on a follow-up question the question it hangs on (<c>depends_on</c>), else null.</summary>
     public sealed record Ask(string Kind, string Key, string Headline, string? Why, string? Field, IReadOnlyList<string> Elements,
-                             DependsOn? DependsOn = null);
+                             DependsOn? DependsOn = null, string? Topic = null);
 
     /// <summary>A row's asks; an ask without a key or a headline is not one the pane can show, so it is left out here
     /// and the row, if that leaves it none, is shown for a person to decide (never dropped).</summary>
@@ -419,7 +508,8 @@ public static class ResultViews
             var elements = a.TryGetProperty("elements", out var es) && es.ValueKind == JsonValueKind.Array
                 ? es.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()!).Distinct().ToList()
                 : [];
-            list.Add(new Ask(Str(a, "kind") ?? "decide", key, headline, Str(a, "why"), Str(a, "field"), elements, DependsOnOf(a)));
+            list.Add(new Ask(Str(a, "kind") ?? "decide", key, headline, Str(a, "why"), Str(a, "field"), elements, DependsOnOf(a),
+                             Str(a, "topic") is { Length: > 0 } topic ? topic : null));
         }
         return list;
     }

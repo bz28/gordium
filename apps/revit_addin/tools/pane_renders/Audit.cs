@@ -97,7 +97,7 @@ internal static class Audit
                             pn.Answer(Marks.AccessoryDwellingUnit, value);
                         });
             }
-            foreach (var kind in new[] { FixKind.Decide, FixKind.Measure })
+            foreach (var kind in new[] { FixKind.Decide, FixKind.Confirm, FixKind.Measure })
                 if (views.Fix.FirstOrDefault(g => g.Kind == kind) is { } open)
                     step(new Pane(PanelTheme.Light, []), $"{name}_c_{kind.ToString().ToLowerInvariant()}_open", 1400, pn =>
                     {

@@ -107,7 +107,16 @@ public static class ComplianceSummary
          .Append(E(madeAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)))
          .Append(". A summary for the architect's own review: every result marked needs review is for the architect to resolve ")
          .Append("before relying on it, and a result that complies holds only for the model as it was checked.</p>\n");
-        h.Append("<p><b>").Append(E(model.Headline)).Append("</b></p>\n");
+        // the pane's own top, counted as the pane counts (each result once, the same as By code below), never the
+        // checker's line, which counts a part's results once ("Egress: 532 to review" for 583 results; Ben's
+        // 2026-11-28 run, where the pane said 580 under the Building Code and 3 in Other results)
+        if (model.Views is { } top)
+        {
+            h.Append("<p id=\"headline\"><b>").Append(E(ResultText.StateWords(model.State) + ": " + PrintedHeadline(top))).Append("</b></p>\n");
+            h.Append("<p id=\"counts\" class=\"muted\">").Append(E(top.Summary)).Append("</p>\n");
+        }
+        else
+            h.Append("<p><b>").Append(E(model.Headline)).Append("</b></p>\n");
         if (model.Checked.Length > 0)
             h.Append("<p class=\"muted\">").Append(E(model.Checked)).Append("</p>\n");
         if (notStated is { Count: > 0 })
@@ -142,6 +151,14 @@ public static class ComplianceSummary
          .Append("showed it; each law's words are quoted exactly, with where they are. ").Append(E(NotAPermit)).Append(".</p>\n");
         h.Append("</body>\n</html>\n");
         return h.ToString();
+    }
+
+    /// <summary>The pane's headline sentence as printed: the same counts and split (<see cref="ResultViews.Headline"/>),
+    /// with no "questions below", since the printout has no questions card.</summary>
+    public static string PrintedHeadline(ResultViewsModel views)
+    {
+        ArgumentNullException.ThrowIfNull(views);
+        return ResultViews.Headline(views.HeadlineRows, onQuestions: 0, fromYou: views.FromYou);
     }
 
     private static void Table(StringBuilder h, IReadOnlyList<ResultRow> rows, bool appendix, int first = 0)
