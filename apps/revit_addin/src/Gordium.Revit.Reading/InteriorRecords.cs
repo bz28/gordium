@@ -116,6 +116,8 @@ public sealed record WallFootprint(string UniqueId, string? Mark, bool RoomBound
 /// <summary>A wall's type's Fire Rating (<c>WallType</c>'s <c>FIRE_RATING</c>, <c>AsString()</c>, as typed: null when
 /// blank) and whether the wall is a curtain wall (<c>WallType.Kind</c> is <c>WallKind.Curtain</c>: its rating is never
 /// read, a curtain wall's panels and mullions aren't one rated assembly).</summary>
+/// <param name="FireRating">The wall type's Fire Rating as typed, or null when blank.</param>
+/// <param name="Curtain">The wall is a curtain wall.</param>
 /// <param name="Top">The wall's top (its box's highest point, <c>get_BoundingBox(null).Max.Z</c>, internal), or null:
 /// a wall whose top is below the room's top doesn't enclose it there (a knee wall, a wall stopping at a ceiling), so
 /// its rating isn't the enclosure's (review round 2 of PR D).</param>
