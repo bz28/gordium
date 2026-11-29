@@ -342,6 +342,18 @@ def test_a_blank_measure_whose_fact_is_stated_keeps_its_person_check():
         assert i["status"] == present.REVIEW and not i.get("waiting_facts"), rid
         assert not any(a.get("field") in ("building.sprinkler_system", "building.assembly_spaces") for a in i["asks"]), rid
         assert any(a["why"].startswith(flag_why) for a in i["asks"]), rid
+    # review round 2: a blank that is itself an answer (standpipes in part of the building), and a value Gordium can't
+    # read (the code choice's row asks to correct it), keep the person's check too
+    req = json.loads(APARTMENT.read_text(encoding="utf-8"))
+    req["interior"]["building"] = {"occupancy_groups": "R2", "sprinkler_system": "nfpa_13"}
+    got = answer(req)
+    items = {i["id"]: i for i in got["result"]["view"]["items"]}
+    for rid in ("egress.general.bc_905_4_2_standpipe_interconnection", "egress.general.bc_907_2_9_1_group_r2_fire_alarm",
+                "egress.general.bc_407_1_group_i2"):
+        i = items[rid]
+        assert i["status"] == present.REVIEW and not i.get("waiting_facts"), rid
+        assert any(a["why"].startswith(flag_why) for a in i["asks"]), rid
+    assert "standpipe_system" in code_scope.BLANK_IS_AN_ANSWER
     allowed = {"sprinklered_903_3_1_2": "boolean", "nfpa_13r_stated": "boolean", "group_r_alone": "boolean"}
     rule = {"applies_when": "not sprinklered_903_3_1_2"}
     assert egress._waiting_facts(rule, {}, allowed) == ["sprinklered_903_3_1_2"]                 # nothing stated

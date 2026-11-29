@@ -260,8 +260,9 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
         measured = None if waiting else _measured(law, interior, readings, ground, values)
         law_values, law_allowed = _law_values(law, values, allowed, building, interior)
         # rules that can't be used are said whether or not rooms are drawn: never hidden behind "waiting"
-        stated = set(code_scope._given({**{k: values[k] for k in code_scope.FACTS if k in values},
-                                        **(building if isinstance(building, dict) else {})})[0])
+        block = {**{k: values[k] for k in code_scope.FACTS if k in values},
+                 **(building if isinstance(building, dict) else {})}
+        stated = {k for k, v in block.items() if k in code_scope.FACTS and v is not None}   # stated, or unreadable
         mine = _law_items(law, measured, law_values, law_allowed, rows, results, stated) \
             if not waiting or law["problems"]             else [_waiting_item(law)]
         if not waiting and not law["problems"]:   # rules refused: none was used (BAD_RULES says so); waiting stays
@@ -610,9 +611,11 @@ def _waiting_facts(rule: dict, values: dict, allowed: dict, stated=frozenset()) 
     (the flag stays a person's check as it is). Words only: the row's status never reads it (the needs-review audit,
     docs/audits/2026-11-29_needs_review_audit.md: 352 of the apartment's rows, sent with no facts, showed as the
     code's words to confirm while they waited only on the occupancy group and a few yes/nos). `stated`: the building
-    facts the architect stated (the block's, as code_scope reads them). A blank measure whose fact is stated (a 13R
-    system whose 903.3.1.2 limits aren't all known; assembly spaces stated no beside a room that may be an assembly
-    use) waits on no Setup answer: the row keeps its person's check (review round 1)."""
+    facts the architect sent (stated, or a value Gordium can't read: the code choice's row asks to correct it). A
+    blank measure whose fact was sent (a 13R system whose 903.3.1.2 limits aren't all known; assembly spaces stated no
+    beside a room that may be an assembly use; a value of the wrong kind) waits on no Setup answer, and neither does a
+    fact whose blank is itself an answer (code_scope.BLANK_IS_AN_ANSWER: a standpipe or fire alarm system in part of
+    the building): the row keeps its person's check (review rounds 1 and 2)."""
     from rule_format.formula import EvaluationError, FormulaError, MissingMeasure, evaluate
     from rule_format.rulebook import _kinds
     when = rule.get("applies_when")
@@ -628,8 +631,9 @@ def _waiting_facts(rule: dict, values: dict, allowed: dict, stated=frozenset()) 
     blank = [n for n in sorted(formula_names(when)) if values.get(n) is None]
     def asked(n):              # a Setup question answers it, and the fact it is worked out from isn't stated
         field = code_scope.field_of(n, values)
-        return field is not None and field == code_scope.field_of(n) and \
-            not (n in code_scope.DERIVED and code_scope.DERIVED[n][0] in stated)
+        fact = code_scope.DERIVED[n][0] if n in code_scope.DERIVED else None
+        return field is not None and field == code_scope.field_of(n) and fact not in stated and \
+            fact not in code_scope.BLANK_IS_AN_ANSWER
     if not blank or not all(asked(n) for n in blank):
         return []
     return blank

@@ -121,6 +121,10 @@ METHODS = ("prescriptive", "work_area", "performance")   # the Existing Building
 # tell which code covers this building" on every project, a house's too (review round 1 of part b)
 NOT_FOR_DECIDING = ("existing_building_work", "existing_building_method")
 MIXED = "mixed"                     # occupancy_group's value for a building of two or more groups
+# facts whose blank the architect is told to give as an answer (the Revit marks' words: a standpipe system in part of
+# the building or of two classes, a manual fire alarm system in part of it, some stairs smokeproof enclosures and some
+# not): a rule waiting on one is never asked it again as "not stated" (egress._waiting_facts, review round 2)
+BLANK_IS_AN_ANSWER = ("standpipe_system", "manual_fire_alarm_system", "smokeproof_enclosures")
 
 RCNYS = "2025 Residential Code of New York State"
 BCNYS = "2025 Building Code of New York State"
