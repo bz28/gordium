@@ -31,7 +31,10 @@ def annotate(parts: dict, description: dict) -> None:
     moe_door_in_work_area yes where a room either side is marked in it, no where every room side is marked not (a
     door to outside: its one room), else not known; story_has_work_area yes where a room on the story is marked in
     it, no where every room on it is marked not, else not known; and each space's story figures (FROM_STORY)."""
-    rooms = {r["id"]: r for r in description.get("rooms") or [] if isinstance(r, dict) and isinstance(r.get("id"), str)}
+    def listed(key):                     # a description list that isn't a list reads as none, never a crash
+        got = description.get(key) if isinstance(description, dict) else None
+        return got if isinstance(got, list) else []
+    rooms = {r["id"]: r for r in listed("rooms") if isinstance(r, dict) and isinstance(r.get("id"), str)}
     marked = {rid: r.get(WORK) for rid, r in rooms.items() if isinstance(r.get(WORK), bool)}
     stories = {sp["id"]: sp for sp in parts.get("story") or [] if isinstance(sp, dict)}
     for p in parts.get("space") or []:
@@ -53,7 +56,7 @@ def annotate(parts: dict, description: dict) -> None:
     for c in parts.get("corridor") or []:
         rid = _base(c["id"])
         _put(c, "corridor_in_work_area", marked.get(rid), NOT_MARKED.format(name=c.get("name") or rid))
-    doors = {d["id"]: d for d in description.get("doors") or [] if isinstance(d, dict) and isinstance(d.get("id"), str)}
+    doors = {d["id"]: d for d in listed("doors") if isinstance(d, dict) and isinstance(d.get("id"), str)}
     for d in parts.get("means_of_egress_door") or []:
         given = (doors.get(d["id"]) or {}).get("sides")
         sides = [s for s in given if isinstance(s, str) and s in rooms] if isinstance(given, list) else []
