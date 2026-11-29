@@ -280,7 +280,30 @@ def test_a_hidden_sections_file_never_names_a_section(tmp_path):
     header = real.read_text(encoding="utf-8").splitlines()[0]
     (law / "2_extracted_text/.a.sections.jsonl").write_text(
         header + "\n" + json.dumps({"id": "9999.9:x", "lines": [[344, 1, 999]]}) + "\n", encoding="utf-8")
+    (law / "1_source_documents").mkdir()
+    shutil.copyfile(REPO / "regulations/jurisdictions/new_york/new_york_state_building/1_source_documents/sources.yaml",
+                    law / "1_source_documents/sources.yaml")
     assert egress._sections(law)("gov.ny.building.2025.pdf", 344, 38) == "1020.5"
+
+
+def test_a_stray_copy_of_a_cited_books_sections_never_names_its_sections(tmp_path):
+    """Review round 3: a copy of the Building Code's sections file in the citing law's folder (no book of its own
+    sources.yaml) took over the cited book's section names, shown bare as if the citing law's own."""
+    import shutil
+    root = tmp_path / "regulations/jurisdictions/new_york"
+    for name in ("new_york_state_building", "new_york_state_existing_building"):
+        real = REPO / "regulations/jurisdictions/new_york" / name
+        for rel in ("state.yaml", "1_source_documents/sources.yaml"):
+            (root / name / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(real / rel, root / name / rel)
+        (root / name / "2_extracted_text").mkdir()
+        for f in (real / "2_extracted_text").glob("*.sections.jsonl"):
+            shutil.copyfile(f, root / name / "2_extracted_text" / f.name)
+    ebc = root / "new_york_state_existing_building"
+    assert egress._sections(ebc)("gov.ny.building.2025.pdf", 344, 38) == "BCNYS 1020.5"
+    shutil.copyfile(root / "new_york_state_building/2_extracted_text/gov.ny.building.2025.sections.jsonl",
+                    ebc / "2_extracted_text/gov.ny.building.2025.sections.jsonl")
+    assert egress._sections(ebc)("gov.ny.building.2025.pdf", 344, 38) == "BCNYS 1020.5"
 
 
 def test_a_cited_book_with_no_short_name_is_named_by_its_file_and_never_shown_in_the_citing_book(tmp_path):

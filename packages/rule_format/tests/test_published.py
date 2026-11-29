@@ -249,6 +249,8 @@ def test_a_citing_laws_certificate_names_every_file_of_the_law_it_cites(copy):
                and not published._generated(d.relative_to(copy))}
     assert folders <= set(cert["listed"])
     assert cert["result"]["documents"]["gov.ny.building.2025.pdf"]["cited_from"] == "new_york/new_york_state_building"
+    (bc,) = published.load(copy / BC / published.SOURCES)["documents"]
+    assert cert["code_version"]["gov.ny.building.2025.pdf"] == bc["sha256"]          # review round 3
 
 
 @pytest.mark.parametrize("kind", list(CITED_EDITS))

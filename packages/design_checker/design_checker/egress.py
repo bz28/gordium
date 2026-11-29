@@ -222,11 +222,14 @@ def _sections(folder: Path):
     name first ("BCNYS 1020.5"), so an architect never reads another book's section as this one's."""
     spans = {}
     for top, short in [(folder, "")] + [(c, None) for _, c in cited_folders(folder)]:
-        for path in sorted((top / "2_extracted_text").glob("*.sections.jsonl")):
-            if generated_name(path.name):        # a name the certificate leaves out (".a.sections.jsonl"): never read
-                continue
+        # each book of the folder's own sources.yaml, by its own sections file, as rulebook._load_documents reads it:
+        # never a stray copy of another law's (review round 3), never a hidden name the certificate leaves out
+        for name in _documents(top):
+            path = top / "2_extracted_text" / f"{Path(name).stem}.sections.jsonl"
+            if name in spans or generated_name(path.name) or not path.is_file():
+                continue                         # a file name two laws share is never cited (rulebook._load_cited)
             header, pieces = load_pieces(path)
-            if header["file"] in spans:          # a file name two laws share: never cited (rulebook._load_cited)
+            if header.get("file") != name:
                 continue
             first = short if short is not None else _book_short(top, header["file"]) + " "
             spans[header["file"]] = [(pg, a, b, first + pid.partition(":")[0]) for pid, piece in pieces.items()
@@ -235,6 +238,15 @@ def _sections(folder: Path):
     def section(file, page, line):
         return next((pid for pg, a, b, pid in spans.get(file, ()) if pg == page and a <= line <= b), "")
     return section
+
+
+def _documents(folder: Path) -> list[str]:
+    """The file names a law folder's sources.yaml lists, in its order ([] where it can't be read)."""
+    try:
+        return [d["file"] for d in load(folder / "1_source_documents/sources.yaml")["documents"]
+                if isinstance(d, dict) and isinstance(d.get("file"), str)]
+    except Exception:
+        return []
 
 
 def _book_short(folder: Path, file: str) -> str:
