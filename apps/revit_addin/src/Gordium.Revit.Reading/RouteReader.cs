@@ -62,6 +62,10 @@ public static class RouteReader
     /// 10): the format has no wall kind, so it is sent as a fixed fixture, its footprint taken out of the floor.</summary>
     public static readonly (string Kind, bool Fixed) StandingWall = ("fixture", true);
 
+    /// <summary>A Revit stair or a railing on one, wherever it reaches a room's band (a stair enclosure holds its stair),
+    /// and an opening in a room's floor a stair passes through: sent as a fixed fixture, as a standing wall is.</summary>
+    public static readonly (string Kind, bool Fixed) StandingStair = ("fixture", true);
+
     // ---- a room's marks ---------------------------------------------------------------------------------------
 
     /// <summary>A room's use, lock and pass-through marks: each sent only as the architect set it (a word through
@@ -585,6 +589,14 @@ public static class RouteReader
             why = "what stands in it couldn't be looked for";
             return null;
         }
+        // a stair stands in it: its floor is confirmed by the slab under it, with any opening a stair passes through
+        // worked out (the opening is never walked across), or its routes aren't read
+        if (plan.StandingStairs is not null && !plan.FloorConfirmed)
+        {
+            why = "a stair stands in it and its floor isn't confirmed by the slab under it, so an opening in that floor (a stairwell) can't be told";
+            return null;
+        }
+        var stairElements = InteriorReader.StairElements(model);
         var origin = plan.Outer[0];
         var outer = PlanGeometry.Local(plan.Outer, origin);
         var holes = plan.Holes.Select(h => PlanGeometry.Local(h, origin)).ToList();
@@ -612,6 +624,8 @@ public static class RouteReader
             var known = ObstructionKinds.TryGetValue(e.BuiltInCategory, out var kind);
             if (plan.StandingWalls?.Contains(e.UniqueId) == true)
                 (known, kind) = (true, StandingWall);        // a wall standing in it: its footprint stands in the way
+            else if (stairElements.Contains(e.UniqueId))
+                (known, kind) = (true, StandingStair);       // a stair, or a railing on one: its footprint too
             // no 3D faces, and the band's cut agrees nothing is there (round 5: an open shell or a failed cut is never
             // passed over as nothing drawn)
             if (e is { GeometryFailed: false, Faces.Count: 0, BandFailed: false, OpenShells: 0 })
@@ -691,13 +705,17 @@ public static class RouteReader
                     list.Add(new JsonObject { ["outline"] = Outline(shape), ["kind"] = kind.Kind, ["fixed"] = kind.Fixed });
         }
         // what the solid test found standing in the room must have been looked at above: never skipped unseen
-        if (inside.Where(e => InteriorReader.InDesign(model, e) && (ObstructionKinds.ContainsKey(e.BuiltInCategory) || plan.StandingWalls?.Contains(e.UniqueId) == true)
+        if (inside.Where(e => InteriorReader.InDesign(model, e) && (ObstructionKinds.ContainsKey(e.BuiltInCategory) || plan.StandingWalls?.Contains(e.UniqueId) == true
+                                                                   || plan.StandingStairs?.Contains(e.UniqueId) == true)
                               && !looked.Contains(e.UniqueId))
                   .Select(InteriorReader.Named).FirstOrDefault() is { } missed)
         {
             why = $"{missed} stands in it, but its geometry wasn't read";
             return null;
         }
+        // each opening in its floor a stair passes through (a stairwell): nobody walks there
+        foreach (var v in plan.Voids ?? [])
+            list.Add(new JsonObject { ["outline"] = Outline(v), ["kind"] = StandingStair.Kind, ["fixed"] = StandingStair.Fixed });
         return list;
     }
 

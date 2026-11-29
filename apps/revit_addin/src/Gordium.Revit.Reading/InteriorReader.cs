@@ -496,8 +496,46 @@ public static class InteriorReader
     /// <summary>A room's floor as read (shared plan points): its outline, the holes in it (a column or chase it goes
     /// round: its second and later boundary loops), the floor's elevation its level and offset give (null when they
     /// can't be read), and the elements bounding it. What the escape routes are read over (<see cref="RouteReader"/>).</summary>
+    /// <remarks><c>StandingStairs</c>: the stair (and the railings on it) standing in a room that isn't a sleeping room,
+    /// by id: the room's own stair, an exit enclosure's when a door marked an exit enters it. <c>Voids</c>: the parts of
+    /// the floor's outline no slab top at the floor covers, each within the plan of a stair passing through the floor
+    /// there (a stairwell opening): never floor anyone walks on, so sent as obstructions.</remarks>
     internal sealed record RoomPlan(List<P2> Outer, List<List<P2>> Holes, double? Floor, HashSet<string> Bounding, RoomRecord Record,
-                                    HashSet<string>? StandingWalls = null);
+                                    HashSet<string>? StandingWalls = null)
+    {
+        public HashSet<string>? StandingStairs { get; init; }
+
+        public List<List<P2>>? Voids { get; init; }
+
+        /// <summary>The floor's elevation is confirmed by the slab under it (so are its <see cref="Voids"/>).</summary>
+        public bool FloorConfirmed { get; init; }
+    }
+
+    /// <summary>Every element of a Revit stair in the design checked, by id: the stair itself, its runs, landings and
+    /// supports, every railing on it (it lists the railing, or hosts it) and that railing's parts (its top rail, its
+    /// handrails). A stair standing in a room is the room's stair, never something unknown in its way (the twelve-unit
+    /// building's finding 1: every stair enclosure holds its stair). Empty when the stairs or railings weren't read.</summary>
+    internal static HashSet<string> StairElements(RevitModel model)
+    {
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        if (model.Interior is not { Stairs: { } stairs })
+            return ids;
+        var inDesign = stairs.Where(s => SiteReader.InDesignChecked(model, s.PhaseDemolished, s.DesignOption)).ToList();
+        foreach (var s in inDesign)
+        {
+            ids.Add(s.UniqueId);
+            ids.UnionWith(s.Runs.Select(r => r.UniqueId));
+            ids.UnionWith(s.Landings);
+            ids.UnionWith(s.Supports);
+        }
+        foreach (var r in model.Interior.Railings ?? [])
+            if (SiteReader.InDesignChecked(model, r.PhaseDemolished, r.DesignOption) && inDesign.Any(s => StairReader.OnStair(s, r)))
+            {
+                ids.Add(r.UniqueId);
+                ids.UnionWith(r.Parts.Select(p => p.UniqueId));
+            }
+        return ids;
+    }
 
     private static void ReadRoom(RevitModel model, InteriorRecords records, RoomRecord rec, JsonObject room,
                                  List<InteriorNote> notes, bool? sleeping, Dictionary<string, RoomPlan> plans)
@@ -513,6 +551,7 @@ public static class InteriorReader
         List<P2>? plan = null;
         List<List<P2>> holes = [];
         HashSet<string> walls = [];
+        HashSet<string>? stairsIn = null;
         var bounding = new HashSet<string>(StringComparer.Ordinal);
         if (rec.Boundary is not { } loops || loops.Count == 0)
             Out("floor", "Revit gives no boundary for this room");
@@ -550,16 +589,24 @@ public static class InteriorReader
                                        && !InBoundingWall(e, bounding)).ToList() is { Count: > 0 } standing)
             {
                 // a wall standing in a room that isn't a sleeping room is sent with the floor, as an obstruction (the
-                // route code then only loses floor: more cautious); a sleeping room's floor area would count it, so a
-                // sleeping room's floor is left out as before, and anything else standing in any room leaves it out
-                if (sleeping is true || standing.Any(e => e.BuiltInCategory != "OST_Walls"))
+                // route code then only loses floor: more cautious); so is a Revit stair, and the railings on it: a
+                // room holding a stair is how a stair enclosure is drawn, and the stair is the room's own (an exit
+                // enclosure's where a door marked an exit enters it; the measuring code finds which room each flight
+                // stands in from its nosings). A sleeping room's floor area would count either, so a sleeping room's
+                // floor is left out as before, and anything else standing in any room leaves it out
+                var stairElements = StairElements(model);
+                if (sleeping is true || standing.Any(e => e.BuiltInCategory != "OST_Walls" && !stairElements.Contains(e.UniqueId)))
                 {
                     Out("floor", "something stands inside its outline without bounding it (" + string.Join(", ", standing.Select(Named).Distinct()) +
                                  "): it may be two rooms, or smaller than its outline");
                     plan = null;
                 }
                 else
-                    walls = standing.Select(e => e.UniqueId).ToHashSet(StringComparer.Ordinal);
+                {
+                    walls = standing.Where(e => e.BuiltInCategory == "OST_Walls").Select(e => e.UniqueId).ToHashSet(StringComparer.Ordinal);
+                    var stairs = standing.Where(e => stairElements.Contains(e.UniqueId)).Select(e => e.UniqueId).ToHashSet(StringComparer.Ordinal);
+                    stairsIn = stairs.Count > 0 ? stairs : null;
+                }
             }
         }
         // a loaded link reaching over the room: what's in it (a slab, a beam) isn't read yet
@@ -579,7 +626,7 @@ public static class InteriorReader
             return;
         }
         room["floor"] = new JsonArray(plan.Select(p => (JsonNode)new JsonArray(p.X, p.Y)).ToArray());
-        plans[id] = new(plan, holes, null, bounding, rec, walls);
+        plans[id] = new(plan, holes, null, bounding, rec, walls) { StandingStairs = stairsIn };
 
         // the floor's elevation: its level and offset, checked against the slab top under the whole room
         if (rec.LevelElevation is not { } level || rec.BaseOffset is not { } offset)
@@ -591,11 +638,24 @@ public static class InteriorReader
         var at = rec.Boundary![0][0].Start;
         var claimed = t.Apply(new Xyz(at.X, at.Y, level + offset)).Z;
         plans[id] = plans[id] with { Floor = claimed };
-        if (SlabProblem(model, rec, plan, claimed) is { } slab)
+        if (SlabProblem(model, rec, plan, claimed, out var voids) is { } slab)
             Out("floor_elevation", slab);
         else
+        {
             room["floor_elevation"] = claimed;
+            plans[id] = plans[id] with { FloorConfirmed = true, Voids = voids is { Count: > 0 } ? voids : null };
+        }
 
+        // a stair standing in it, or an opening in its floor a stair passes through: what is over the floor is the
+        // stair's own flights and landings, never its ceiling (a ceiling height read off a flight's underside, or
+        // over an opening, would be no room's), so the ceilings are left out
+        if (stairsIn is not null || plans[id].Voids is { Count: > 0 })
+        {
+            Out("ceilings", stairsIn is not null
+                ? "a stair stands in it: its flights and landings over the floor aren't read as the room's ceiling"
+                : "a stair passes through an opening in its floor: what is over the opening isn't read as the room's ceiling");
+            return;
+        }
         if (Ceilings(model, rec, plan, claimed, bounding, out var why) is { } pieces)
             room["ceilings"] = pieces;
         else
@@ -651,8 +711,9 @@ public static class InteriorReader
     /// top found within a foot of it, tops at different heights, a sloped or curved top, one that doesn't cover the
     /// whole room, or one more than 1/16 in from it (design note, section 4: a cross-check that can't be made counts as
     /// a failed one).</summary>
-    private static string? SlabProblem(RevitModel model, RoomRecord rec, List<P2> plan, double claimed)
+    private static string? SlabProblem(RevitModel model, RoomRecord rec, List<P2> plan, double claimed, out List<List<P2>>? voids)
     {
+        voids = null;
         if (rec.Under is not { } under)
             return "the slab under it couldn't be looked for";
         var origin = plan[0];
@@ -700,7 +761,104 @@ public static class InteriorReader
         var covered = tops.Any(x =>
             PlanGeometry.OverlapArea(room, x.Loops[0]) is { } a && a >= roomArea * (1 - 1e-9)
             && x.Loops.Skip(1).All(h => PlanGeometry.OverlapArea(room, h) is { } ha && ha <= roomArea * 1e-9));
-        return covered ? null : "no one slab top covers the whole room (a hole, or several slabs), so its floor isn't confirmed";
+        if (covered)
+            return null;
+        const string NotCovered = "no one slab top covers the whole room (a hole, or several slabs), so its floor isn't confirmed";
+        // a stairwell: the slab top covers the room but for openings drawn in it that a stair passes through (the
+        // twelve-unit building's upper stair rooms). The floor is confirmed where the slab is; each opening's part of the
+        // room is a void, sent as an obstruction (nobody walks there). Anything else uncovered (the slab's edge short of
+        // the room, an opening no stair passes through) leaves the floor unconfirmed, as before
+        if (Stairwells(model, room, roomArea, claimed, origin, tops.Select(x => x.Loops).ToList()) is not { } wells)
+            return NotCovered;
+        voids = wells.Select(w => w.Select(p => p + origin).ToList()).ToList();
+        return null;
+    }
+
+    /// <summary>The parts of the room (local plan, from <paramref name="origin"/>) no slab top covers, when each lies in
+    /// an opening of a slab top (one of its inner loops) that a Revit stair of the design checked passes through: the
+    /// plan of the stair's runs overlaps the opening, and the runs reach from below the floor to within
+    /// <see cref="SlabBand"/> of it. Null when any part of the room is uncovered otherwise, or a shape can't be read.</summary>
+    private static List<List<P2>>? Stairwells(RevitModel model, List<P2> room, double roomArea, double floor, P2 origin,
+                                              List<List<List<P2>>> tops)
+    {
+        // what the slab tops cover: each one's outline less its openings
+        var uncovered = PlanGeometry.Overlap(room, room);
+        foreach (var loops in tops)
+        {
+            if (uncovered is null || PlanGeometry.Overlap(room, loops[0]) is not { } on)
+                return null;
+            foreach (var hole in loops.Skip(1))
+                on = on is null ? null : PlanGeometry.Subtract(on, hole);
+            if (on is null)
+                return null;
+            foreach (var piece in on)
+                uncovered = uncovered is null ? null : PlanGeometry.Subtract(uncovered, piece);
+        }
+        if (uncovered is null || uncovered.Sum(PlanGeometry.Area) <= roomArea * 1e-9)
+            return null;
+        // the plan of each stair's runs that reach this floor from below, as a hull (local plan)
+        var stairs = new List<List<P2>>();
+        foreach (var s in model.Interior?.Stairs ?? [])
+        {
+            if (!SiteReader.InDesignChecked(model, s.PhaseDemolished, s.DesignOption))
+                continue;
+            var pts = s.Runs.SelectMany(r => r.Faces ?? []).SelectMany(f => f.Points).Select(model.InternalToShared.Apply).ToList();
+            if (pts.Count == 0 || pts.Min(p => p.Z) >= floor || pts.Max(p => p.Z) < floor - SlabBand)
+                continue;
+            if (RouteReader.Hull(pts.Select(p => new P2(p.X - origin.X, p.Y - origin.Y))) is { } hull)
+                stairs.Add(hull);
+        }
+        // every uncovered part in an opening a stair passes through
+        var rest = uncovered;
+        var wells = new List<List<P2>>();
+        foreach (var hole in tops.SelectMany(l => l.Skip(1)))
+        {
+            if (!stairs.Any(h => PlanGeometry.OverlapArea(hole, h) is > 0))
+                continue;
+            if (PlanGeometry.Overlap(room, hole) is not { } inRoom || PlanGeometry.Subtract(rest, hole) is not { } left)
+                return null;
+            wells.AddRange(inRoom);
+            rest = left;
+        }
+        return wells.Count > 0 && rest.Sum(PlanGeometry.Area) <= roomArea * 1e-9 ? wells : null;
+    }
+
+    /// <summary>Why a Toposolid over the room's plan box can't be read as lying under its floor (null when it can): a top
+    /// face of it (one facing up) over the room's plan (local, from <paramref name="origin"/>) higher than the floor
+    /// anywhere there, a curved one reaching over it above the floor, or a top that isn't a simple outline. Its plane's
+    /// height is taken at the corners of its part over the room, where it is least and most.</summary>
+    private static string? GroundInRoom(RevitModel model, NearbyElement e, List<P2> room, P2 origin, double floor)
+    {
+        var roomArea = PlanGeometry.Area(room);
+        foreach (var f in e.Faces ?? [])
+        {
+            var pts = Shared(model, f.Points);
+            if (pts.Count == 0 || pts.Max(p => p.Z) <= floor + Sixteenth)
+                continue;                                    // at or under the floor everywhere
+            if (!f.Planar)
+            {
+                if (PlanBoxesOverlap(pts, room.Select(p => p + origin).ToList()))
+                    return $"a curved face of {Named(e)} (the ground) reaches over it above its floor, which isn't read exactly";
+                continue;
+            }
+            var n = Turned(model, f.Normal);
+            if (n.Z <= 1e-9 || f.Loops.Count == 0)
+                continue;                                    // a side, or an underside (read as any solid's)
+            var loops = PlanLoops(model, f, origin);
+            var over = PlanGeometry.Overlap(room, loops[0]);
+            foreach (var hole in loops.Skip(1))
+                over = over is null ? null : PlanGeometry.Subtract(over, hole);
+            if (over is null)
+                return $"a top face of {Named(e)} (the ground) over it isn't a simple outline";
+            if (over.Sum(PlanGeometry.Area) <= roomArea * 1e-9)
+                continue;                                    // beside it
+            var p0 = pts[0];
+            var q0 = new P2(p0.X - origin.X, p0.Y - origin.Y);
+            var high = over.SelectMany(piece => piece).Max(q => p0.Z - (n.X * (q.X - q0.X) + n.Y * (q.Y - q0.Y)) / n.Z);
+            if (high > floor + Sixteenth)
+                return $"{Named(e)} (the ground) rises {ClearStamp.Inches(high - floor)} above its floor over it: ground standing in the room isn't read";
+        }
+        return null;
     }
 
     /// <summary>The room's ceilings: the downward flat faces of everything building or services over it, clipped to
@@ -723,9 +881,10 @@ public static class InteriorReader
         {
             if (e.UniqueId == rec.UniqueId || NotBuilding.Contains(e.BuiltInCategory) || InBoundingWall(e, bounding))
                 continue;                                    // a window or door in a wall bounding it isn't over it
-            if (!Building.Contains(e.BuiltInCategory) && e is { GeometryFailed: false, Faces.Count: 0 })
+            var ground = e.BuiltInCategory == "OST_Toposolid";
+            if (!Building.Contains(e.BuiltInCategory) && !ground && e is { GeometryFailed: false, Faces.Count: 0 })
                 continue;                                    // nothing drawn (a base point, a line): nothing over it
-            if (!Building.Contains(e.BuiltInCategory))
+            if (!Building.Contains(e.BuiltInCategory) && !ground)
             {
                 why = $"{Named(e)} is over it, in a category Gordium doesn't read as a ceiling or as furniture";
                 return null;
@@ -733,6 +892,14 @@ public static class InteriorReader
             if (e.GeometryFailed || e.Faces is null)
             {
                 why = $"the geometry of {Named(e)} over it couldn't be read";
+                return null;
+            }
+            // a Toposolid (the ground) whose box reaches over the room (a lot rising behind the building) is read as
+            // any solid is, its undersides over the floor a ceiling, only where its top over the room's plan is at or
+            // under the floor: ground standing in the room (earth against a wall, a room dug into a slope) isn't read
+            if (ground && GroundInRoom(model, e, room, origin, floor) is { } inRoom)
+            {
+                why = inRoom;
                 return null;
             }
             foreach (var f in e.Faces)
