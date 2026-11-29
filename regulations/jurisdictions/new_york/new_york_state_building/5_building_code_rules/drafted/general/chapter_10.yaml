@@ -26399,17 +26399,18 @@ rules:
   applies_when: space_is_exit
   check: space_enclosure_rating_hours >= 2
   review_when:
-  - when: space_enclosure_rating_hours >= 1 and space_enclosure_rating_hours < 2
-    reason: 'Rated at least 1 hour but under 2 by the walls'' Fire Ratings as typed in Revit: an interior exit stairway
+  - when: space_enclosure_rating_hours < 2 and not space_enclosure_rating_most_hours < 1
+    reason: 'A wall rated under 2 hours by the walls'' Fire Ratings as typed in Revit, not every wall under 1: an
+      exterior wall may be unrated (1023.7: an exit stairway''s exterior walls per 705), and an interior exit stairway
       or ramp enclosure is rated 2 hours where it connects four stories or more (basements counted, not mezzanines), and
       never less than the floor assembly it penetrates (up to 2 hours); neither the stories it connects nor the floors''
       ratings are read yet: a person checks. (The enclosure is built as fire barriers per Section 707 or horizontal
       assemblies per Section 711; 1023.2''s exceptions, Group I-3''s 408.3.8, an atrium''s 404.6 and 510.2''s
       separation, and 1024.3''s exit passageways, as the flags beside it give them.)'
-  - when: space_enclosure_rating_hours < 1 and (occupancy_group in ["I-3", "mixed"] or building_has_atrium)
-    reason: 'Under 1 hour by the walls'' Fire Ratings, in a building that may be Group I-3 (408.3.8 allows glazing in an
-      exit stairway''s walls) or may have an atrium (1023.2 exception 2: an exit stairway within an atrium enclosed per
-      404.6): a person checks.'
+  - when: space_enclosure_rating_most_hours < 1 and (occupancy_group in ["I-3", "mixed"] or building_has_atrium)
+    reason: 'Every wall under 1 hour by the walls'' Fire Ratings, in a building that may be Group I-3 (408.3.8 allows
+      glazing in an exit stairway''s walls) or may have an atrium (1023.2 exception 2: an exit stairway within an atrium
+      enclosed per 404.6): a person checks.'
   for_each: space
   when_none: not_applicable
   sources:
@@ -26468,13 +26469,37 @@ rules:
         measures:
           space_is_exit: true
           space_enclosure_rating_hours: 1
+          space_enclosure_rating_most_hours: 2
     rows:
     - part: p1
       outcome: needs_review
     expect: needs_review
-    note: 'Rated at least 1 hour but under 2 by the walls'' Fire Ratings as typed in Revit: an interior exit stairway or
-      ramp enclosure is rated 2 hours where it connects four stories or more (basements counted, not mezzanines), and
-      never less than the floor assembly it penetrates (up to 2 hours); neither the stories it connects nor the floors''
+    note: 'A wall rated under 2 hours by the walls'' Fire Ratings as typed in Revit, not every wall under 1: an exterior
+      wall may be unrated (1023.7: an exit stairway''s exterior walls per 705), and an interior exit stairway or ramp
+      enclosure is rated 2 hours where it connects four stories or more (basements counted, not mezzanines), and never
+      less than the floor assembly it penetrates (up to 2 hours); neither the stories it connects nor the floors''
+      ratings are read yet: a person checks. (The enclosure is built as fire barriers per Section 707 or horizontal
+      assemblies per Section 711; 1023.2''s exceptions, Group I-3''s 408.3.8, an atrium''s 404.6 and 510.2''s
+      separation, and 1024.3''s exit passageways, as the flags beside it give them.)'
+  - given:
+      occupancy_group: B
+      building_has_atrium: false
+    parts:
+      space:
+      - id: p1
+        name: Stair 1
+        measures:
+          space_is_exit: true
+          space_enclosure_rating_hours: 0
+          space_enclosure_rating_most_hours: 2
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'A wall rated under 2 hours by the walls'' Fire Ratings as typed in Revit, not every wall under 1: an exterior
+      wall may be unrated (1023.7: an exit stairway''s exterior walls per 705), and an interior exit stairway or ramp
+      enclosure is rated 2 hours where it connects four stories or more (basements counted, not mezzanines), and never
+      less than the floor assembly it penetrates (up to 2 hours); neither the stories it connects nor the floors''
       ratings are read yet: a person checks. (The enclosure is built as fire barriers per Section 707 or horizontal
       assemblies per Section 711; 1023.2''s exceptions, Group I-3''s 408.3.8, an atrium''s 404.6 and 510.2''s
       separation, and 1024.3''s exit passageways, as the flags beside it give them.)'
@@ -26488,6 +26513,7 @@ rules:
         measures:
           space_is_exit: true
           space_enclosure_rating_hours: 0.75
+          space_enclosure_rating_most_hours: 0.75
     rows:
     - part: p1
       outcome: fail
@@ -26505,13 +26531,14 @@ rules:
         measures:
           space_is_exit: true
           space_enclosure_rating_hours: 0.75
+          space_enclosure_rating_most_hours: 0.75
     rows:
     - part: p1
       outcome: needs_review
     expect: needs_review
-    note: 'Under 1 hour by the walls'' Fire Ratings, in a building that may be Group I-3 (408.3.8 allows glazing in an
-      exit stairway''s walls) or may have an atrium (1023.2 exception 2: an exit stairway within an atrium enclosed per
-      404.6): a person checks.'
+    note: 'Every wall under 1 hour by the walls'' Fire Ratings, in a building that may be Group I-3 (408.3.8 allows
+      glazing in an exit stairway''s walls) or may have an atrium (1023.2 exception 2: an exit stairway within an atrium
+      enclosed per 404.6): a person checks.'
   - given:
       occupancy_group: B
     parts:
@@ -26521,13 +26548,14 @@ rules:
         measures:
           space_is_exit: true
           space_enclosure_rating_hours: 0.75
+          space_enclosure_rating_most_hours: 0.75
     rows:
     - part: p1
       outcome: needs_review
     expect: needs_review
-    note: 'Under 1 hour by the walls'' Fire Ratings, in a building that may be Group I-3 (408.3.8 allows glazing in an
-      exit stairway''s walls) or may have an atrium (1023.2 exception 2: an exit stairway within an atrium enclosed per
-      404.6): a person checks.'
+    note: 'Every wall under 1 hour by the walls'' Fire Ratings, in a building that may be Group I-3 (408.3.8 allows
+      glazing in an exit stairway''s walls) or may have an atrium (1023.2 exception 2: an exit stairway within an atrium
+      enclosed per 404.6): a person checks.'
   - given:
       occupancy_group: B
     parts:

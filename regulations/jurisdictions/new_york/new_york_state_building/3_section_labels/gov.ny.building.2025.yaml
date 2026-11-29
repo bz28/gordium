@@ -12018,11 +12018,12 @@ labels:
     topic: means_of_egress
     reason: 'The fire protection rating of fire doors and shutters, and their vision panel and sidelight glazing, by the
       wall they are in (exit enclosures 1 1/2 or 1 hour, rated corridors and smoke barriers 1/3 hour, and so on): the
-      doors'' and walls'' ratings aren''t in the model, a person''s check (general.bc_table_716_1_2__exit_enclosures,
-      general.bc_table_716_1_2__corridors, general.bc_table_716_1_2__smoke_barriers,
-      general.bc_table_716_1_2__other_assemblies); the exit enclosure and rated corridor doors'' ratings rules per door
-      on their Fire Ratings as typed in Revit (general.bc_table_716_1_2__exit_enclosure_doors_rating and
-      general.bc_table_716_1_2__corridor_doors_rating, the building facts'' marks, PR D).'
+      doors'' and walls'' ratings are read only where Revit''s Fire Rating gives them, a person''s check
+      (general.bc_table_716_1_2__exit_enclosures, general.bc_table_716_1_2__corridors,
+      general.bc_table_716_1_2__smoke_barriers, general.bc_table_716_1_2__other_assemblies); the exit enclosure and
+      rated corridor doors'' ratings rules per door on their Fire Ratings as typed in Revit
+      (general.bc_table_716_1_2__exit_enclosure_doors_rating and general.bc_table_716_1_2__corridor_doors_rating, the
+      building facts'' marks, PR D).'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 184

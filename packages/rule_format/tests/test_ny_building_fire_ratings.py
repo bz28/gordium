@@ -10,7 +10,10 @@ never from the rules: never a pass short of what the law asks, never a fail wher
 - Table 716.1(2): a door in a 2-hour exit enclosure's fire barrier rated 1 1/2 hours, in a 1-hour one 1 hour; Group I-3's
   3/4-hour exit doors (408.3.8 item 2); an atrium's stairway.
 - Table 716.1(2) and 716.2.2.1: a door in a rated corridor's wall rated 20 minutes; Group I-2's corridor doors need no
-  rating (407.3.1)."""
+  rating (407.3.1); a Group A-1 multitheater's corridors may have unprotected openings (716.2.2.1 exception 3); a corridor
+  stated over 1 hour may be a fire barrier too (Table 1020.2 asks none more); an exterior door is in the exterior wall.
+- 1023.7: an exit stairway's exterior walls follow 705 and may be unrated, so the walls rule fails only where every
+  wall bounding the space is under 1 hour."""
 
 import itertools
 
@@ -22,7 +25,7 @@ from rule_format.rulebook import REPO, Context, load
 
 NY = REPO / "regulations/jurisdictions/new_york/new_york_state_building"
 RULEBOOK = NY / "5_building_code_rules/drafted/general.yaml"
-GROUPS = [None, ["B"], ["R-2"], ["I-2"], ["I-3"], ["A-2", "B"], ["R-2", "I-3"]]
+GROUPS = [None, ["B"], ["R-2"], ["I-2"], ["I-3"], ["A-1"], ["A-2", "B"], ["R-2", "I-3"]]
 ATRIUM = [None, True, False]
 HOURS = [None, 0, 0.5, 0.75, 1, 1.25, 1.5, 2, 3]
 
@@ -53,13 +56,16 @@ def _exception_may_apply(groups, atrium):
     return groups is None or "I-3" in groups or len(groups) > 1 or atrium is not False
 
 
-def _walls_law(rating, groups, atrium):
-    if rating is None:
+def _walls_law(least, most, groups, atrium):
+    """`least` and `most`: the lowest and highest of the walls' ratings. An exterior wall may be unrated (1023.7: an
+    exit stairway's exterior walls per 705), so the enclosure's own walls are known under 1 hour only where every wall
+    is (review round 3 of PR D)."""
+    if least is None:
         return {"needs_review"}
-    if rating >= 2:
+    if least >= 2:
         return {"pass"}                       # no enclosure asks more (need not exceed 2 hours)
-    if rating >= 1:
-        return {"needs_review"}               # 2 hours at four stories or more, or the floor's rating: not read
+    if most >= 1:
+        return {"needs_review"}               # 2 hours at four stories or more, the floor's rating, an exterior wall
     return {"needs_review"} if _exception_may_apply(groups, atrium) else {"fail"}
 
 
@@ -73,22 +79,31 @@ def _enclosure_door_law(rating, groups, atrium):
     return {"needs_review"} if _exception_may_apply(groups, atrium) else {"fail"}
 
 
-def _corridor_door_law(minutes, groups):
-    if minutes is None:
+def _corridor_door_law(minutes, groups, corridor):
+    """A corridor rated over 1 hour (none is asked more, Table 1020.2) may be a fire barrier too: a person checks;
+    Group I-2's corridor doors (407.3.1) and a Group A-1 multitheater's unprotected openings (716.2.2.1 exception 3)."""
+    if minutes is None or corridor > 1:
         return {"needs_review"}
     if minutes >= 20:
         return {"pass"}
-    return {"needs_review"} if groups is None or "I-2" in groups or len(groups) > 1 else {"fail"}
+    may = groups is None or len(groups) > 1 or groups[0] in ("I-2", "A-1")
+    return {"needs_review"} if may else {"fail"}
 
 
 def test_the_enclosure_walls_rule_gives_the_laws_answer(book, ctx):
     rule, allowed, wrong = book["general.bc_1023_2_exit_enclosure_walls_rating"], ctx.allowed(), []
-    for rating, groups, atrium in itertools.product(HOURS, GROUPS, ATRIUM):
-        m = {"space_is_exit": True, **({} if rating is None else {"space_enclosure_rating_hours": rating})}
+    for least, most, groups, atrium in itertools.product(HOURS, HOURS, GROUPS, ATRIUM):
+        if (least is None) != (most is None) or (least is not None and most < least):
+            continue
+        m = {"space_is_exit": True, **({} if least is None else {"space_enclosure_rating_hours": least,
+                                                                  "space_enclosure_rating_most_hours": most})}
         got = _row(rule, "space", m, _building(groups, atrium), allowed)
-        if got not in _walls_law(rating, groups, atrium):
-            wrong.append((rating, groups, atrium, got))
+        if got not in _walls_law(least, most, groups, atrium):
+            wrong.append((least, most, groups, atrium, got))
         assert _row(rule, "space", dict(m, space_is_exit=False), _building(groups, atrium), allowed) == "not_applicable"
+        unknown = {k: v for k, v in m.items() if k != "space_is_exit"}        # whether it is an exit not known
+        assert _row(rule, "space", unknown, _building(groups, atrium), allowed) in \
+            (_walls_law(least, most, groups, atrium) - {"pass"}) | {"needs_review"}
     assert not wrong, wrong[:5]
 
 
@@ -104,21 +119,24 @@ def test_the_enclosure_door_rule_gives_the_laws_answer(book, ctx):
             assert _row(rule, "means_of_egress_door", dict(m, **aside), _building(groups, atrium), allowed) == \
                 "not_applicable", aside
         # whether the door is in an enclosure not known: never a pass or not applicable short of the law
-        unknown = {k: v for k, v in m.items() if k != "moe_door_in_exit_enclosure"}
-        assert _row(rule, "means_of_egress_door", unknown, _building(groups, atrium), allowed) in \
-            _enclosure_door_law(rating, groups, atrium) | {"needs_review"} - {"not_applicable"}
+        for k in ("moe_door_in_exit_enclosure", "moe_door_exterior"):
+            unknown = {x: v for x, v in m.items() if x != k}
+            assert _row(rule, "means_of_egress_door", unknown, _building(groups, atrium), allowed) in \
+                (_enclosure_door_law(rating, groups, atrium) - {"pass"}) | {"needs_review"}, k
     assert not wrong, wrong[:5]
 
 
 def test_the_corridor_door_rule_gives_the_laws_answer(book, ctx):
     rule, allowed, wrong = book["general.bc_table_716_1_2__corridor_doors_rating"], ctx.allowed(), []
-    for minutes, groups, corridor in itertools.product([None, 0, 15, 20, 45, 90], GROUPS, (0.5, 1, 2)):
-        m = {"moe_door_corridor_rating_hours": corridor, "moe_door_in_exit_enclosure": False,
+    for minutes, groups, corridor in itertools.product([None, 0, 15, 20, 45, 90], GROUPS, (0.5, 1, 1.5, 2)):
+        m = {"moe_door_to_corridor": True, "moe_door_corridor_rating_hours": corridor,
+             "moe_door_in_exit_enclosure": False, "moe_door_exterior": False,
              **({} if minutes is None else {"moe_door_fire_rating_minutes": minutes})}
         got = _row(rule, "means_of_egress_door", m, _building(groups, None), allowed)
-        if got not in _corridor_door_law(minutes, groups):
+        if got not in _corridor_door_law(minutes, groups, corridor):
             wrong.append((minutes, groups, corridor, got))
-        for aside in ({"moe_door_corridor_rating_hours": 0}, {"moe_door_in_exit_enclosure": True}):
+        for aside in ({"moe_door_corridor_rating_hours": 0}, {"moe_door_in_exit_enclosure": True},
+                      {"moe_door_exterior": True}, {"moe_door_to_corridor": False}):
             assert _row(rule, "means_of_egress_door", dict(m, **aside), _building(groups, None), allowed) == \
                 "not_applicable", aside
     assert not wrong, wrong[:5]
@@ -129,9 +147,13 @@ def test_the_oracles_catch_a_rule_loosened(book, ctx):
     allowed = ctx.allowed()
     loose = dict(book["general.bc_1023_2_exit_enclosure_walls_rating"], check="space_enclosure_rating_hours >= 1",
                  review_when=[])
-    got = _row(loose, "space", {"space_is_exit": True, "space_enclosure_rating_hours": 1}, _building(["B"], False),
-               allowed)
-    assert got not in _walls_law(1, ["B"], False)
+    got = _row(loose, "space", {"space_is_exit": True, "space_enclosure_rating_hours": 1,
+                                "space_enclosure_rating_most_hours": 1}, _building(["B"], False), allowed)
+    assert got not in _walls_law(1, 1, ["B"], False)
+    exterior = dict(book["general.bc_1023_2_exit_enclosure_walls_rating"], review_when=[])   # an unrated exterior wall
+    got = _row(exterior, "space", {"space_is_exit": True, "space_enclosure_rating_hours": 0,
+                                   "space_enclosure_rating_most_hours": 2}, _building(["B"], False), allowed)
+    assert got not in _walls_law(0, 2, ["B"], False)
     strict = dict(book["general.bc_table_716_1_2__exit_enclosure_doors_rating"], review_when=[])
     got = _row(strict, "means_of_egress_door", {"moe_door_in_exit_enclosure": True, "moe_door_exterior": False,
                                                 "moe_door_fire_rating_hours": 0.75}, _building(["I-3"], False), allowed)

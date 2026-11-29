@@ -1923,15 +1923,20 @@ rules:
   kind: rule
   topic: means_of_egress
   title: A door in a rated corridor's wall rated (BCNYS Table 716.1(2))
-  applies_when: moe_door_corridor_rating_hours > 0 and not moe_door_in_exit_enclosure
+  applies_when: moe_door_to_corridor and moe_door_corridor_rating_hours > 0 and not moe_door_in_exit_enclosure and not
+    moe_door_exterior
   check: moe_door_fire_rating_minutes >= 20
   review_when:
-  - when: moe_door_fire_rating_minutes < 20 and occupancy_group in ["I-2", "mixed"]
+  - when: moe_door_fire_rating_minutes < 20 and occupancy_group in ["I-2", "A-1", "mixed"]
     reason: 'Under 20 minutes by its type''s Fire Rating, in a building that may be Group I-2 (407.3.1: its corridor
-      doors have no required fire protection rating unless in a wall rated for 509.4, a vertical opening or an exit): a
-      person checks. (Group I-3''s smoke barrier doors, 408.6 and 408.8.4, and 716.2.2.1''s tests, NFPA 252 and UL 10C,
-      and Table 716.1(2)''s glazing and markings, 716.1.2.3, 716.1.2.2.1, Table 716.1(1) and ASTM E119, stay their
-      flags.)'
+      doors have no required fire protection rating unless in a wall rated for 509.4, a vertical opening or an exit) or
+      Group A-1 (716.2.2.1 exception 3: unprotected openings in a multitheater complex''s corridors): a person checks.
+      (Group I-3''s smoke barrier doors, 408.6 and 408.8.4, and 716.2.2.1''s tests, NFPA 252 and UL 10C, and Table
+      716.1(2)''s glazing and markings, 716.1.2.3, 716.1.2.2.1, Table 716.1(1) and ASTM E119, stay their flags.)'
+  - when: moe_door_corridor_rating_hours > 1
+    reason: 'The corridor''s walls are stated rated over 1 hour: corridors are never asked more than 1 hour (Table
+      1020.2), so its walls may be fire barriers too, whose doors Table 716.1(2) rates 1 1/2 or 1 hour: a person
+      checks.'
   for_each: means_of_egress_door
   when_none: not_applicable
   sources:
@@ -1974,8 +1979,10 @@ rules:
       - id: p1
         name: Unit door
         measures:
+          moe_door_to_corridor: true
           moe_door_corridor_rating_hours: 1
           moe_door_in_exit_enclosure: false
+          moe_door_exterior: false
           moe_door_fire_rating_minutes: 20
     rows:
     - part: p1
@@ -1989,8 +1996,10 @@ rules:
       - id: p1
         name: Unit door
         measures:
+          moe_door_to_corridor: true
           moe_door_corridor_rating_hours: 1
           moe_door_in_exit_enclosure: false
+          moe_door_exterior: false
           moe_door_fire_rating_minutes: 0
     rows:
     - part: p1
@@ -2004,17 +2013,20 @@ rules:
       - id: p1
         name: Room door
         measures:
+          moe_door_to_corridor: true
           moe_door_corridor_rating_hours: 1
           moe_door_in_exit_enclosure: false
+          moe_door_exterior: false
           moe_door_fire_rating_minutes: 0
     rows:
     - part: p1
       outcome: needs_review
     expect: needs_review
     note: 'Under 20 minutes by its type''s Fire Rating, in a building that may be Group I-2 (407.3.1: its corridor doors
-      have no required fire protection rating unless in a wall rated for 509.4, a vertical opening or an exit): a person
-      checks. (Group I-3''s smoke barrier doors, 408.6 and 408.8.4, and 716.2.2.1''s tests, NFPA 252 and UL 10C, and
-      Table 716.1(2)''s glazing and markings, 716.1.2.3, 716.1.2.2.1, Table 716.1(1) and ASTM E119, stay their flags.)'
+      have no required fire protection rating unless in a wall rated for 509.4, a vertical opening or an exit) or Group
+      A-1 (716.2.2.1 exception 3: unprotected openings in a multitheater complex''s corridors): a person checks. (Group
+      I-3''s smoke barrier doors, 408.6 and 408.8.4, and 716.2.2.1''s tests, NFPA 252 and UL 10C, and Table 716.1(2)''s
+      glazing and markings, 716.1.2.3, 716.1.2.2.1, Table 716.1(1) and ASTM E119, stay their flags.)'
   - given:
       occupancy_group: R-2
     parts:
@@ -2022,8 +2034,10 @@ rules:
       - id: p1
         name: Unit door
         measures:
+          moe_door_to_corridor: true
           moe_door_corridor_rating_hours: 1
           moe_door_in_exit_enclosure: false
+          moe_door_exterior: false
     rows:
     - part: p1
       outcome: needs_review
@@ -2034,10 +2048,65 @@ rules:
     parts:
       means_of_egress_door:
       - id: p1
+        name: Corridor's door outside
+        measures:
+          moe_door_to_corridor: true
+          moe_door_corridor_rating_hours: 1
+          moe_door_in_exit_enclosure: false
+          moe_door_exterior: true
+          moe_door_fire_rating_minutes: 0
+    rows:
+    - part: p1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'An exterior door: in the exterior wall (705), not the corridor''s fire partition.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Bedroom door
+        measures:
+          moe_door_to_corridor: false
+          moe_door_corridor_rating_hours: 1
+          moe_door_in_exit_enclosure: false
+          moe_door_exterior: false
+          moe_door_fire_rating_minutes: 0
+    rows:
+    - part: p1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'No side is a corridor: not this row''s.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      means_of_egress_door:
+      - id: p1
         name: Unit door
         measures:
+          moe_door_to_corridor: true
+          moe_door_corridor_rating_hours: 2
+          moe_door_in_exit_enclosure: false
+          moe_door_exterior: false
+          moe_door_fire_rating_minutes: 20
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The corridor''s walls are stated rated over 1 hour: corridors are never asked more than 1 hour (Table
+      1020.2), so its walls may be fire barriers too, whose doors Table 716.1(2) rates 1 1/2 or 1 hour: a person
+      checks.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Unit door
+        measures:
+          moe_door_to_corridor: true
           moe_door_corridor_rating_hours: 0
           moe_door_in_exit_enclosure: false
+          moe_door_exterior: false
           moe_door_fire_rating_minutes: 0
     rows:
     - part: p1

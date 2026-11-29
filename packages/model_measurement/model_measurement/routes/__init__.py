@@ -1143,13 +1143,16 @@ def _enclosure_rating(p: dict, item: dict) -> None:
     if p["measures"].get("space_is_exit") is not True:
         if "space_is_exit" in p["measures"]:
             p["not_measured"]["space_enclosure_rating_hours"] = Stop("enclosure_not_an_exit", name=name).reason
+            p["not_measured"]["space_enclosure_rating_most_hours"] = p["not_measured"]["space_enclosure_rating_hours"]
         else:
             p["not_measured"]["space_enclosure_rating_hours"] = p["not_measured"].get(
                 "space_is_exit", Stop("enclosure_rating_not_given", name=name).reason)
+            p["not_measured"]["space_enclosure_rating_most_hours"] = p["not_measured"]["space_enclosure_rating_hours"]
         return
     got = item.get("boundary_ratings") if isinstance(item, dict) else None
     if not isinstance(got, list) or not got:
         p["not_measured"]["space_enclosure_rating_hours"] = Stop("enclosure_rating_not_given", name=name).reason
+        p["not_measured"]["space_enclosure_rating_most_hours"] = p["not_measured"]["space_enclosure_rating_hours"]
         return
     read = [fire_rating.minutes(x) for x in got]
     if any(n is None for n in read):
@@ -1157,8 +1160,12 @@ def _enclosure_rating(p: dict, item: dict) -> None:
                       if n is None})
         p["not_measured"]["space_enclosure_rating_hours"] = Stop("enclosure_rating_gap", name=name,
                                                                    got=", ".join(bad)).reason
+        p["not_measured"]["space_enclosure_rating_most_hours"] = p["not_measured"]["space_enclosure_rating_hours"]
         return
     p["measures"]["space_enclosure_rating_hours"] = min(read) / 60       # hours, as the law states its ratings
+    # the highest too: an exterior wall may be unrated (1023.7: its exterior walls per 705), so only where every wall
+    # is under 1 hour are the enclosure's own walls known under it (review round 3 of PR D)
+    p["measures"]["space_enclosure_rating_most_hours"] = max(read) / 60
     p["more"]["boundary_ratings"] = list(got)
 
 

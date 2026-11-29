@@ -61,6 +61,7 @@ def _parts(d):
 def test_an_exit_enclosure_takes_the_least_rating_of_its_walls():
     spaces, doors = _parts(stair(["2 hr", "120 min", "1 hr", "2 HR"]))
     assert spaces["st"]["measures"]["space_enclosure_rating_hours"] == 1.0
+    assert spaces["st"]["measures"]["space_enclosure_rating_most_hours"] == 2.0        # review round 3 of PR D
     assert doors["e"]["measures"]["moe_door_in_exit_enclosure"] is True
     # the wall the door is in, never the enclosure's weakest wall (review round 1 of PR D)
     assert doors["e"]["measures"]["moe_door_wall_rating_hours"] == 2.0
