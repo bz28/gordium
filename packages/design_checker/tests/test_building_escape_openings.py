@@ -791,9 +791,11 @@ def test_two_exits_closer_than_1007_1_1_asks_leave_the_r2_room_needing_its_openi
     for ratio, system, outcome in ((0.05, "none", "needs_review"), (0.05, "nfpa_13", "needs_review"),
                                    (0.4, "none", "needs_review"), (0.4, None, "needs_review"),
                                    (0.4, "nfpa_13d", "needs_review"), (0.4, "nfpa_13", "pass"),
-                                   (0.4, "nfpa_13r", "pass"), (0.5, None, "pass")):
-        where, _, _ = _reach_check([], ratio=ratio, system=system)
+                                   (0.4, "nfpa_13r", "needs_review"), (0.5, None, "pass")):
+        where, _, _ = _reach_check([], ratio=ratio, system=system)      # 13R: its limits not stated, not known (#288)
         assert where == outcome, (ratio, system, where)
+    counted = {"stories_above_grade_plane": 3, "nfpa_13r_heights_within": True}    # every 903.3.1.2 limit stated within
+    assert _reach_check([], ratio=0.4, system="nfpa_13r", building=counted)[0] == "pass"
 
 
 @pytest.mark.parametrize("ratio", [None, "0.6", True, float("nan"), -1])
@@ -820,9 +822,12 @@ def test_the_third_counts_only_where_the_building_may_count_its_13r_system():
     R-2 high-rise). Held with the law's own kinds: a 5-story or high-rise R-2 with 13R at 0.4 of the diagonal is not
     two (its one-exit question stays open), a 3-story one is; with the groups not stated, the separation holds only
     where every group agrees (0.6: two; 0.4 with 13R: not)."""
-    assert _reach_check([], ratio=0.4, system="nfpa_13r", building={"stories_above_grade_plane": 3})[0] == "pass"
-    for more in ({"stories_above_grade_plane": 5}, {"high_rise_building": True}):
-        assert _reach_check([], ratio=0.4, system="nfpa_13r", building=more)[0] == "needs_review", more
+    within = {"stories_above_grade_plane": 3, "nfpa_13r_heights_within": True}      # #288: every limit stated within
+    assert _reach_check([], ratio=0.4, system="nfpa_13r", building=within)[0] == "pass"
+    # a limit stated broken (five stories, a Group R-2 high-rise, the heights not within), or the heights not stated
+    for building in ({**within, "stories_above_grade_plane": 5}, {**within, "high_rise_building": True},
+                     {**within, "nfpa_13r_heights_within": False}, {"stories_above_grade_plane": 3}):
+        assert _reach_check([], ratio=0.4, system="nfpa_13r", building=building)[0] == "needs_review", building
     from design_checker import escape_openings as eo
     check = eo._separation_check(_ny_rules())
     assert eo._apart(check, 0.6, {"sprinkler_system": "nfpa_13"}, _kinds()) is True
