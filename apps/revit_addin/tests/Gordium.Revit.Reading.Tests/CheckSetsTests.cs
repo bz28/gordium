@@ -376,6 +376,91 @@ public sealed class CheckSetsTests
         Assert.Contains("1 rule fails", html, StringComparison.Ordinal);
     }
 
+    // ---- review round 1 ------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void Saving_a_choice_never_makes_the_results_stale()
+    {
+        // the choice is kept on Project Information in a transaction of Gordium's own: the results stay current (an
+        // undo of it is stale, as every undo is)
+        Assert.False(ResultRows.ChangesTheCheck([ResultRows.CheckSetsTransaction], committed: true));
+        Assert.True(ResultRows.ChangesTheCheck([ResultRows.CheckSetsTransaction], committed: false));
+        var mark = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "CheckSetsMark.cs"), Encoding.UTF8);
+        Assert.Contains("internal const string Transaction = ResultRows.CheckSetsTransaction;", mark, StringComparison.Ordinal);
+        Assert.Contains("RevitMarks.Write(doc, Transaction,", mark, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Every_result_opens_somewhere_whatever_the_check_sets()
+    {
+        var all = ResultViews.Build(Small());
+        var placed = ResultList.Place(UxAnswers.Model(Small()));
+        foreach (var choice in new[] { "schematic_design", "design_development", "construction_documents", CheckSetCatalog.All }.Select(CheckSetChoice.All.Pick)
+                     .Append(CheckSetChoice.Read("off=zoning,travel_distance,stairs_ramps_and_doors,escape_windows,interior_finishes")))
+        {
+            var m = ResultViews.Build(Small(), choice);
+            foreach (var row in placed)
+            {
+                var (view, keys) = ResultViewList.WayTo(m, ResultsViewKind.WhatToFix, row.Row.Id);
+                Assert.Contains(ResultViewList.Layout(m, placed, view, keys.ToHashSet(), null, null, false),
+                                e => e is ListRowEntry r && r.Row.Row.Id == row.Row.Id);
+            }
+        }
+        // a fail in a set turned off opens under its own line, in What to fix; any other result off, in By code
+        var cd = ResultViews.Build(Small(), CheckSetChoice.All.Pick("construction_documents"));
+        Assert.Equal([ResultViewList.OffFailsKey], ResultViewList.PathTo(cd, ResultsViewKind.WhatToFix, "s1"));
+        Assert.Equal(ResultsViewKind.WhatToFix, ResultViewList.WayTo(cd, ResultsViewKind.WhatToFix, "s1").View);
+        Assert.Equal(ResultsViewKind.ByCode, ResultViewList.WayTo(cd, ResultsViewKind.WhatToFix, "z1").View);
+        Assert.Equal(ResultsViewKind.WhatToFix, ResultViewList.WayTo(all, ResultsViewKind.WhatToFix, "z1").View);
+    }
+
+    [Fact]
+    public void A_results_detail_asks_what_it_asks_whatever_the_check_sets()
+    {
+        var all = ResultViews.Build(Small());
+        foreach (var choice in new[] { "schematic_design", "construction_documents" }.Select(CheckSetChoice.All.Pick))
+        {
+            var m = ResultViews.Build(Small(), choice);
+            foreach (var id in new[] { "z1", "t1", "s1", "s2", "e1", "i1", "g1", "z2" })
+                Assert.Equal(ResultViews.CardsOf(all, id).Select(c => (c.Kind, c.Key)), ResultViews.CardsOf(m, id).Select(c => (c.Kind, c.Key)));
+        }
+        // the decision s2 waits on and the code's words i1 is for, though both sets are off in schematic design
+        var sd = ResultViews.Build(Small(), CheckSetChoice.All.Pick("schematic_design"));
+        Assert.Contains(ResultViews.CardsOf(sd, "s2"), c => c.Kind == FixKind.Decide);
+        Assert.Contains(ResultViews.CardsOf(sd, "i1"), c => c.Kind == FixKind.Confirm);
+    }
+
+    [Fact]
+    public void Every_set_off_says_so_never_no_results()
+    {
+        var everyRowInASet = Parse(Answer(Catalog(), In("zoning", UxAnswers.Item("z2", "complies")),
+            In("travel_distance", Doing(UxAnswers.Item("t2", "needs_review"), "fix_model"))));
+        var none = ResultViews.Build(everyRowInASet, CheckSetChoice.Read("off=zoning,travel_distance,stairs_ramps_and_doors,escape_windows,interior_finishes"));
+        Assert.Equal("Your own mix (0 of 5 sets): " + ResultViews.NoneShown + " 2 more results are in sets you haven't turned on.", none.Headline);
+        Assert.DoesNotContain(ResultViews.NoResults, none.Headline, StringComparison.Ordinal);
+        Assert.Equal(ResultViews.NoResults, ResultViews.Headline([]));                              // a check with none: as before
+    }
+
+    [Fact]
+    public void The_line_of_fails_off_is_never_a_verdicts_colour_once_stale()
+    {
+        var cd = ResultViews.Build(Small(), CheckSetChoice.All.Pick("construction_documents"));
+        var placed = ResultList.Place(UxAnswers.Model(Small()));
+        Assert.Equal(PanelStatus.Fails, ResultViewList.Layout(cd, placed, ResultsViewKind.WhatToFix, new HashSet<string>(), null, null, false).OfType<OffFailsEntry>().Single().Status);
+        Assert.Equal(PanelStatus.Stale, ResultViewList.Layout(cd, placed, ResultsViewKind.WhatToFix, new HashSet<string>(), null, null, true).OfType<OffFailsEntry>().Single().Status);
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
+        Assert.Contains("Opener(item.Host, e.Key, canOpen: true, e.Open, e.Status, 14,", view, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_marks_words_say_what_the_pane_does()
+    {
+        // the headline and the summary never say complies with a set off; the state at the top is the whole check's
+        Assert.Contains("the pane's headline and the printed summary never say complies unless every set is on (the state at the top is the whole check's)",
+                        Marks.CheckSets.Description, StringComparison.Ordinal);
+        Assert.DoesNotContain(Marks.CheckSets, Marks.All);                                     // never a fact sent to the checker
+    }
+
     // ---- the four-unit apartment's real answer --------------------------------------------------------------------
 
     private static readonly string Apartment = Path.Combine(UxAnswers.Here, "answers", "four_unit_apartment_check_answer.json");

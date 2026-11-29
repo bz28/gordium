@@ -32,8 +32,10 @@ internal sealed class ResultsPane : IDockablePaneProvider
         };
     }
 
-    private static ResultsView View() => _view ??= new ResultsView(Zoom, Select, CheckAgain, OpenProjectInformation, Card, SetUp, _theme, SaveAnswers, MoreTime,
-                                                                   SaveSets);
+    private static ResultsView View() => _view ??= new ResultsView(Zoom, Select, CheckAgain, OpenProjectInformation, Card, SetUp, _theme, SaveAnswers, MoreTime)
+    {
+        SaveSets = SaveSets,
+    };
 
     /// <summary>The check sets chosen in the pane, kept on Project Information (<see cref="CheckSetsMark"/>), so the
     /// team sees the same view; nothing is checked again (the checker ran every rule). A write Revit refuses is said,

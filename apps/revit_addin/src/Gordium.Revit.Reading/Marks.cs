@@ -975,7 +975,8 @@ public static class Marks
         "What Gordium's pane lists first, as chosen in the pane: preset=schematic_design, design_development, construction_documents or all; " +
         "or off= the sets turned off, by key (off=zoning,travel_distance); then names= your firm's names for the phases " +
         "(names=schematic_design:SD,design_development:DD). Gordium still checks every rule: a set turned off is only left out of the list, every " +
-        "fail is still shown, and nothing says complies unless every set is on. Blank, or words Gordium can't read: every set is on.");
+        "fail is still shown, and the pane's headline and the printed summary never say complies unless every set is on (the state at the top " +
+        "is the whole check's). Blank, or words Gordium can't read: every set is on.");
 
     /// <summary>Every mark, in the design note's order.</summary>
     public static readonly IReadOnlyList<MarkDefinition> All =

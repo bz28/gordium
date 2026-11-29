@@ -60,7 +60,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private readonly Action _setUp;
     private readonly Action<IReadOnlyList<MarkWrite>> _saveAnswers;
     private readonly Action _moreTime;                        // "Try again with more time" (UI polish change 15)
-    private readonly Action<string> _saveSets;                // the check sets chosen, kept on Project Information
+    /// <summary>Keeps the check sets chosen on Project Information (their words), on Revit's thread; nothing by default.</summary>
+    internal Action<string> SaveSets { get; init; } = _ => { };
     // UI polish changes 22, 23: the answers chosen in the questions card, not saved yet (each new check starts afresh)
     private SetupDraft _answers = new();
     private readonly C.TextBlock _sub = Small("");
@@ -128,10 +129,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     internal ResultsView(Action<ResultRow> zoom, Action<ResultRow> select, Action checkAgain, Action projectInformation,
                          Action<CardRequest> card, Action setUp, PanelTheme theme, Action<IReadOnlyList<MarkWrite>>? saveAnswers = null,
-                         Action? moreTime = null, Action<string>? saveSets = null)
+                         Action? moreTime = null)
     {
         _saveAnswers = saveAnswers ?? (_ => { });
-        _saveSets = saveSets ?? (_ => { });
         _moreTime = moreTime ?? checkAgain;
         _zoom = zoom;
         _card = card;
@@ -448,15 +448,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     internal void Show(PanelContent content)
     {
-        // the check sets: the choice the project keeps, read with this check (a teammate's change too: a choice made
-        // here is written before the next check reads it, as the two are queued in order); none read: the one chosen
-        // here for this project
-        var key = content.Key ?? content.Project;
-        if (content.Sets is { } stored)
-            _chosen[key] = stored;
-        if (content.Model?.Views is { } all && _chosen.TryGetValue(key, out var choice))
-            content = content with { Model = content.Model with { Views = ResultViews.Filtered(all, choice) } };
         NewCheck(content);
+        content = WithSets(content);
         _content = content;
         _failed = false;
         _again.Visibility = W.Visibility.Visible;
@@ -1399,8 +1392,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (_list.SelectedItem is not RowItem row)
         {
             // a heading is never the selection; an opener of the two views is (the keyboard is on it), sent to Revit never
-            if (!_quiet && _list.SelectedItem is not null and not (FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem
-                                                                   or CheckSetsItem or SetToggleItem or OffFailsItem))
+            if (!_quiet && _list.SelectedItem is not null and not (FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem)
+                && _list.SelectedItem is not (CheckSetsItem or SetToggleItem or OffFailsItem))
                 _list.SelectedItem = null;
             return;
         }
@@ -1835,6 +1828,19 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     // ---- check sets (docs/decisions/2026-11-29_check_sets.md; IListHost) --------------------------------------
 
+    /// <summary>The check's views for the check sets chosen: the choice the project keeps, read with this check (a
+    /// teammate's change too: a choice made here is written before the next check reads it, as the two are queued in
+    /// order); none read, the one chosen here for this project; none at all, every set.</summary>
+    private PanelContent WithSets(PanelContent content)
+    {
+        var key = content.Key ?? content.Project;
+        if (content.Sets is { } stored)
+            _chosen[key] = stored;
+        return content.Model?.Views is { } all && _chosen.TryGetValue(key, out var choice)
+            ? content with { Model = content.Model with { Views = ResultViews.Filtered(all, choice) } }
+            : content;
+    }
+
     /// <summary>The phase chips' tag (the renders find them by it).</summary>
     internal const string PhaseTag = "pane.phase";
 
@@ -1855,7 +1861,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _summary = () => Summary(model, ResultRows.Layout(model), model.Stale is not null);
         Chips(Stale);
         Relayout();
-        _saveSets(choice.Words());
+        SaveSets(choice.Words());
     }
 
     private static T? Find<T>(W.DependencyObject root) where T : W.DependencyObject
@@ -1957,7 +1963,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _filter = ListFilter.All;
             _opened.Add(ListSection.Complies);
             if (_content?.Model?.Views is { } views)
-                _openView.UnionWith(ResultViewList.PathTo(views, _view, id, _content?.Questions, _answers));
+            {
+                // a result What to fix doesn't list (in a check set turned off) opens in By code, which lists every one
+                var (to, keys) = ResultViewList.WayTo(views, _view, id, _content?.Questions, _answers);
+                _view = to;
+                _openView.UnionWith(keys);
+            }
             _search.Text = "";
             Chips(_content?.Model?.Stale is not null);
             Relayout();

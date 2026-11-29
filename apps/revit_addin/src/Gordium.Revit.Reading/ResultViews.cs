@@ -137,6 +137,10 @@ public sealed record ResultViewsModel(string Summary, string Headline, IReadOnly
 
     /// <summary>The answer the views were made from, kept so the views can be made again for another choice.</summary>
     internal CheckResult? Source { get; init; }
+
+    /// <summary>What to fix's groups of every result, whatever the check sets (a result's detail asks what its own asks
+    /// are, wherever it is listed: <see cref="ResultViews.CardsOf"/>), or null when it is <see cref="Fix"/>.</summary>
+    internal IReadOnlyList<FixGroup>? WholeFix { get; init; }
 }
 
 /// <summary>One check set as the picker lists it: its set, whether it is on, and its results (each counted once).</summary>
@@ -292,10 +296,11 @@ public static class ResultViews
         var shown = off.Count == 0 ? rows : rows.Where(r => !IsOff(r)).ToList();
         var offFails = off.Where(r => r.Row.Verdict == Verdict.DoesNotComply).ToList();
         var fix = FixGroups(shown);
-        if (off.Count > 0)
+        var wholeFix = off.Count > 0 ? FixGroups(rows) : null;
+        if (wholeFix is not null)
         {
             // the questions about the project are asked from every result (safety rule 5: a fact is never filtered)
-            var asked = FixGroups(rows).Where(g => g.Kind == FixKind.Answer).ToList();
+            var asked = wholeFix.Where(g => g.Kind == FixKind.Answer).ToList();
             fix = [.. fix.Where(g => g.Kind != FixKind.Answer).Concat(asked).OrderBy(g => g.Kind)];
         }
         // what the headline is said of: the results shown and every fail, wherever it is (a fail is never filtered)
@@ -346,6 +351,7 @@ public static class ResultViews
             FromYou = fromYou,
             Sets = sets,
             Source = result,
+            WholeFix = wholeFix,
         };
         return model with { Headline = WithSets(model.Headline, sets) };
     }
@@ -376,6 +382,8 @@ public static class ResultViews
         // with sets turned off, never "complies": only what is shown is settled (safety rule 4, said in the pane too)
         if (headline.StartsWith(AllComply, StringComparison.Ordinal))
             headline = ShownSettled;
+        else if (headline == NoResults)
+            headline = NoneShown;
         var said = $"{sets.Choice.Title(sets.Catalog)}: {headline}";
         return sets.OffWords is { } offWords ? $"{said} {offWords}" : said;
     }
@@ -512,11 +520,18 @@ public static class ResultViews
         if (notChecked > 0)
             return $"Nothing fails and nothing needs review, but {Results(notChecked)} {(notChecked == 1 ? "is" : "are")} not checked yet by Gordium: check {(notChecked == 1 ? "it" : "them")} by hand.";
         return all.Count == 0
-            ? "Gordium gave no results for this project."
+            ? NoResults
             : AllComply + " Gordium doesn't check every part of the code: see By code for what it covers.";
     }
 
     private static string Results(int n) => n == 1 ? "1 result" : $"{n} results";
+
+    /// <summary>The headline's words when the check gave no results.</summary>
+    public const string NoResults = "Gordium gave no results for this project.";
+
+    /// <summary>The headline's words, with check sets turned off, when nothing is listed: the sets are off, not the
+    /// results missing.</summary>
+    public const string NoneShown = "Nothing is listed: no check set holding a result is turned on. Choose a phase or turn on a set.";
 
     /// <summary>The headline's words when every result complies: said only with every check set on.</summary>
     public const string AllComply = "Every result Gordium checked complies.";
@@ -676,7 +691,8 @@ public static class ResultViews
                                                  SetupDraft? draft = null)
     {
         ArgumentNullException.ThrowIfNull(model);
-        return [.. model.Fix.SelectMany(g => g.Kind == FixKind.Answer ? ProjectQuestions.Of(g, fields, draft).Select(q => q.Card) : g.Cards)
+        // every result's own asks, wherever the check sets list it (a result opened from By code or a search too)
+        return [.. (model.WholeFix ?? model.Fix).SelectMany(g => g.Kind == FixKind.Answer ? ProjectQuestions.Of(g, fields, draft).Select(q => q.Card) : g.Cards)
                             .Where(c => c.Rows.Any(r => r.Id == rowId))];
     }
 

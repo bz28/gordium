@@ -208,8 +208,8 @@ internal sealed class EntryStyles : C.StyleSelector
         return (W.Style)c.FindResource(item switch
         {
             RowItem => "list.row",
-            FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem or CheckSetsItem
-                or OffFailsItem or SetToggleItem => "list.opener",   // reached and opened by the keyboard too
+            CheckSetsItem or OffFailsItem or SetToggleItem => "list.opener",       // the check sets: reached by the keyboard too
+            FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem => "list.opener",   // reached and opened by the keyboard too
             _ => "list.heading",
         });
     }
@@ -582,7 +582,7 @@ public sealed class EntryView : C.Border
     private static W.UIElement OffFailsView(OffFailsItem item)
     {
         var e = item.Entry;
-        var line = Opener(item.Host, e.Key, canOpen: true, e.Open, PanelStatus.Fails, 14, new W.Thickness(0, 8, 0, 4));
+        var line = Opener(item.Host, e.Key, canOpen: true, e.Open, e.Status, 14, new W.Thickness(0, 8, 0, 4));
         var show = Typed(new C.TextBlock { Text = e.Open ? "Hide" : "Show", Margin = new W.Thickness(8, 0, 0, 0) }, Caption);
         Ink(show, PanelTokens.Accent);
         C.DockPanel.SetDock(show, C.Dock.Right);
