@@ -503,6 +503,7 @@ public sealed class EntryView : C.Border
         var e = item.Entry;
         var box = new C.StackPanel { Margin = new W.Thickness(0, 6, 0, 2), Tag = CheckSetsTag };
         var line = Opener(item.Host, e.Key, canOpen: true, e.Open, PanelStatus.NotApplicable, 12, new W.Thickness(0));
+        line.Children[1].Visibility = W.Visibility.Collapsed;              // a choice, not a status: no glyph
         var hide = Typed(new C.TextBlock { Text = e.Open ? "Hide" : "Choose", Margin = new W.Thickness(8, 0, 0, 0) }, Caption);
         Ink(hide, PanelTokens.Accent);
         C.DockPanel.SetDock(hide, C.Dock.Right);

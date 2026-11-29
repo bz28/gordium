@@ -130,6 +130,7 @@ internal static class Program
                         {
                             p.Show(title, when, rows, Labels(apartment));
                             p.Sets(sd);
+                            Settle(p.View);
                             var shown = p.ShownSets!;
                             Check(shown.Off > 0 && FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).Contains("more results are in sets you haven't turned on", StringComparison.Ordinal)),
                                   "13c: the headline counts what is off");
@@ -141,14 +142,17 @@ internal static class Program
                             p.Show(title, when, rows, Labels(apartment));
                             p.Sets(sd);
                             p.Toggle(ResultViewList.SetsKey);
+                            Settle(p.View);
                             Check(FindAll<CheckBox>(p.View).Count(b => b.IsVisible) >= 5, "13d: the sets' toggles are listed");
                         });
-                        var failing = LoadFailing(Path.Combine(answers, "four_unit_apartment_check_answer.json"), "interior_finishes");
+                        var failing = LoadFailing(Path.Combine(answers, "four_unit_apartment_check_answer.json"),
+                                                  s => s is not null && !views.Sets!.Catalog.Preset("schematic_design")!.Sets.Contains(s));
                         var failRows = ResultRows.Build(failing, "New Construction", [], null);
                         Step(make(theme, []), "13e_sets_fail_in_a_set_off_apartment", 900, dark, p =>
                         {
                             p.Show(title, when, failRows, Labels(failing));
                             p.Sets(sd);
+                            Settle(p.View);
                             Check(p.ShownSets!.OffFails.Count == 1, "13e: the one fail made is in a set turned off");
                             Check(FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).StartsWith("1 result fails in a set you've turned off", StringComparison.Ordinal)),
                                   "13e: the fail in a set turned off is one line, shown");
@@ -609,16 +613,16 @@ internal static class Program
             .Invoke(null, [new WorkerAnswer(doc.RootElement.GetProperty("result").Clone(), About)])!;
     }
 
-    /// <summary>The answer with its first result in <paramref name="set"/> made to fail (its words say so): what the
+    /// <summary>The answer with its first result in a set <paramref name="set"/> takes made to fail (its words say so): what the
     /// line for a fail in a set turned off looks like (the apartment's real answer has no fail).</summary>
-    internal static CheckResult LoadFailing(string path, string set)
+    internal static CheckResult LoadFailing(string path, Func<string?, bool> set)
     {
         var node = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path, Encoding.UTF8))!;
         var groups = node["result"]!["view"]!["groups"]!.AsArray();
         // a result of the set whose line holds others too (a line is never left with none)
         var shared = groups.SelectMany(g => g!["lines"] is System.Text.Json.Nodes.JsonArray ls ? ls : [])
                            .Where(l => l!["items"]!.AsArray().Count > 1).SelectMany(l => l!["items"]!.AsArray()).Select(i => (string)i!).ToHashSet();
-        var item = node["result"]!["view"]!["items"]!.AsArray().First(i => (string?)i!["check_set"] == set && shared.Contains((string)i!["id"]!))!;
+        var item = node["result"]!["view"]!["items"]!.AsArray().First(i => set((string?)i!["check_set"]) && shared.Contains((string)i!["id"]!))!;
         item["status"] = "does_not_comply";
         item["reason"] = "made to fail for this picture: the line for a fail in a set turned off";
         var id = (string)item["id"]!;
