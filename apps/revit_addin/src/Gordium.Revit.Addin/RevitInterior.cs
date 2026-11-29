@@ -1703,7 +1703,9 @@ internal static class RevitInterior
                 if (cat is not (BuiltInCategory.OST_Doors or BuiltInCategory.OST_Windows))
                     return true;
             }
-            return InstanceVoidCutUtils.GetCuttingVoidInstances(w).Count > 0 || SolidSolidCutUtils.GetCuttingSolids(w).Count > 0;
+            // a wall split into parts may have some parts excluded, a hole the wall's own geometry doesn't show
+            return InstanceVoidCutUtils.GetCuttingVoidInstances(w).Count > 0 || SolidSolidCutUtils.GetCuttingSolids(w).Count > 0
+                   || PartUtils.HasAssociatedParts(doc, w.Id);
         }
         catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException
                                     or Autodesk.Revit.Exceptions.ArgumentException)
@@ -1733,7 +1735,12 @@ internal static class RevitInterior
                 // bounds a room, so none is given (the final skeptics' check of PR E)
                 var attached = w.get_Parameter(BuiltInParameter.WALL_TOP_IS_ATTACHED)?.AsInteger() == 1
                                || w.get_Parameter(BuiltInParameter.WALL_BOTTOM_IS_ATTACHED)?.AsInteger() == 1;
-                var box = edited || attached || w.IsStackedWall ? null : w.get_BoundingBox(null);
+                // layers extended past the wall's top or base, or sweeps in its type, make its box reach past its rated
+                // core (the repeat skeptics' check of PR E): no top or base given
+                var extended = Math.Abs(w.get_Parameter(BuiltInParameter.WALL_TOP_EXTENSION_DIST_PARAM)?.AsDouble() ?? 0) > 1e-9
+                               || Math.Abs(w.get_Parameter(BuiltInParameter.WALL_BOTTOM_EXTENSION_DIST_PARAM)?.AsDouble() ?? 0) > 1e-9
+                               || (type?.GetCompoundStructure()?.GetWallSweepsInfo(WallSweepType.Sweep).Count ?? 0) > 0;
+                var box = edited || attached || extended || w.IsStackedWall ? null : w.get_BoundingBox(null);
                 out_[w.UniqueId] = new WallRating(Typed(type?.get_Parameter(BuiltInParameter.FIRE_RATING)),
                                                   type?.Kind == WallKind.Curtain, box?.Max.Z, box?.Min.Z,
                                                   cut.Contains(w.UniqueId) || CutInto(doc, w));

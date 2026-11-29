@@ -34,7 +34,18 @@ public sealed class FireRatingTests
         floor.Levels.Add(new LevelRecord("level-up", "Level 2", at + 10));
         foreach (var r in floor.Rooms.ToList())        // every room drawn again over itself, a story up
             floor.Rooms.Add(r with { UniqueId = r.UniqueId + "-up", LevelId = "level-up", LevelElevation = at + 10 });
+        Cap(floor, 10);
         return floor;
+    }
+
+    // the floor above drawn over every room on Level 1: a slab 1 ft deep under a level `up` ft over it (PR E)
+    private static void Cap(FakeFloor floor, double up, List<(double X, double Y)>? plan = null)
+    {
+        var slab = new NearbyElement("slab-up", "OST_Floors", "Floor above",
+                                     Faces: floor.Prism(plan ?? [(-1, -1), (51, -1), (51, 27), (-1, 27)], up - 1, up));
+        for (var i = 0; i < floor.Rooms.Count; i++)
+            if (floor.Rooms[i].LevelId == FakeFloor.Level)
+                floor.Rooms[i] = floor.Rooms[i] with { Over = [.. floor.Rooms[i].Over ?? [], slab] };
     }
 
     private static string[] Ratings(JsonObject room) =>
@@ -172,6 +183,7 @@ public sealed class FireRatingTests
         floor.Rooms.Add(s with { UniqueId = "up-ring", LevelId = "level-up", LevelElevation = at + 10, Boundary = [ring, s.Boundary[0]] });
         Assert.Null(Room(InteriorReader.Read(floor.Model()), "S")["boundary_walls_complete"]);
         floor.Rooms.Add(s with { UniqueId = "up-same", LevelId = "level-up", LevelElevation = at + 10 });
+        Cap(floor, 10);
         Assert.True(Room(InteriorReader.Read(floor.Model()), "S")["boundary_walls_complete"]!.GetValue<bool>());
     }
 
@@ -223,6 +235,31 @@ public sealed class FireRatingTests
         Assert.Null(Room(InteriorReader.Read(Floor(missing).Model()), "S")["boundary_walls_complete"]);
         // the top story, or a room taller than its story: never said
         Assert.Null(Room(InteriorReader.Read(new FakeFloor { WallRatings = Rated() }.Model()), "S")["boundary_walls_complete"]);
+    }
+
+    [Fact]
+    public void A_room_above_isnt_a_floor_above_without_a_floor_drawn_over_it_all()
+    {
+        // the repeat skeptics' check of PR E: Revit's rooms don't see a floor's openings (an open-to-below void, a
+        // ramp coming up through it), so the floor itself must be drawn over the whole room, its openings cut out
+        var floor = Floor(Rated());
+        for (var i = 0; i < floor.Rooms.Count; i++)                     // no floor over it: a room above only
+            floor.Rooms[i] = floor.Rooms[i] with { Over = floor.Rooms[i].Over?.Where(e => e.UniqueId != "slab-up").ToList() };
+        var got = InteriorReader.Read(floor.Model());
+        Assert.Null(Room(got, "S")["boundary_walls_complete"]);
+        Assert.NotNull(Room(got, "S")["boundary_ratings"]);              // its ratings are still sent
+        Assert.Contains(got.RouteNotes, n => n.Field == "boundary_walls_complete" && n.Why.Contains("no floor or roof", StringComparison.Ordinal));
+        // a slab over only part of it (an opening over the rest): not capped
+        var part = Floor(Rated());
+        for (var i = 0; i < part.Rooms.Count; i++)
+            part.Rooms[i] = part.Rooms[i] with { Over = part.Rooms[i].Over?.Where(e => e.UniqueId != "slab-up").ToList() };
+        Cap(part, 10, [(5, -1), (51, -1), (51, 27), (5, 27)]);         // the stair's west half uncapped
+        Assert.Null(Room(InteriorReader.Read(part.Model()), "S")["boundary_walls_complete"]);
+        // a room raised off its level: the floor under its walls isn't known
+        var raised = Floor(Rated());
+        var s = raised.RoomIndex("S");
+        raised.Rooms[s] = raised.Rooms[s] with { BaseOffset = 1 };
+        Assert.Null(Room(InteriorReader.Read(raised.Model()), "S")["boundary_walls_complete"]);
     }
 
     [Fact]

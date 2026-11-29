@@ -209,6 +209,12 @@ public static class RouteReader
         if (found is not { } roomTop)
             return (null, "no story above it holds rooms over it all (the top story: its roof isn't told from a ceiling's level): whether its walls reach the floor or roof above isn't known");
         var floor = level + (rec.BaseOffset ?? 0);
+        // a room above is no floor above: Revit's rooms don't see a floor's openings, so a room over an open-to-below
+        // void or a ramp coming up through the floor covers it all the same (the repeat skeptics' check of PR E). The
+        // floor above is shown only where a floor or roof drawn in the room's design option (or the main model), not
+        // demolished, has a level face within a slab's depth of that level covering every point, by its own outline
+        // with its openings cut out; a face with a curved edge (a round opening) isn't read exactly, so it shows nothing
+        var capped = Capped(rec, points, roomTop);
         var pieces = new List<EnclosingPiece>();
         foreach (var seg in loops.SelectMany(l => l))
         {
@@ -230,6 +236,10 @@ public static class RouteReader
                 why = null;
             pieces.Add(new(seg.Element, w?.FireRating, why));
         }
+        if (Math.Abs(rec.BaseOffset ?? 1) > 1.0 / 48)
+            return (pieces, "the room starts off its level (a base offset), so the floor under its walls isn't known");
+        if (!capped)
+            return (pieces, "no floor or roof is drawn over all of it at the floor above (an opening in it, a ramp or stair coming up through it, or none drawn)");
         // the pieces' ends meet all round: each loop closed, each piece's end the next one's start
         foreach (var loop in loops)
             for (var n = 0; n < loop.Count; n++)
@@ -240,6 +250,36 @@ public static class RouteReader
                     return (pieces, "its boundary's pieces don't meet all round (a gap)");
             }
         return (pieces, null);
+    }
+
+    /// <summary>Whether a floor or roof over the room (<see cref="RoomRecord.Over"/>) has a level face within 3 ft
+    /// under the floor above (or 1/4 in over it) covering every one of the points, each inside the face's outline with
+    /// its openings cut out (even-odd over its loops), every edge of it straight; in the room's design option or the
+    /// main model, not demolished, its geometry read.</summary>
+    internal static bool Capped(RoomRecord rec, List<(double X, double Y)> points, double roomTop)
+    {
+        if (rec.Over is not { } over || points.Count == 0)
+            return false;
+        var faces = over.Where(e => e.BuiltInCategory is "OST_Floors" or "OST_Roofs" && !e.GeometryFailed && e.PhaseDemolished is null
+                                    && (e.DesignOption is null || e.DesignOption == rec.Option) && e.Faces is { Count: > 0 })
+            .SelectMany(e => e.Faces!)
+            .Where(f => f.Planar && Math.Abs(f.Normal.Z) > 0.999 && f.Loops.Count > 0 && f.Loops.All(l => l.Count >= 3 && l.All(c => c.IsLine))
+                        && f.Points.Count > 0 && f.Points.All(p => p.Z >= roomTop - 3 && p.Z <= roomTop + 1.0 / 48))
+            .ToList();
+        return points.All(p => faces.Any(f => InFace(f, p)));
+    }
+
+    private static bool InFace(SurfaceRecord f, (double X, double Y) p)
+    {
+        var inside = false;
+        foreach (var loop in f.Loops)
+            for (var n = 0; n < loop.Count; n++)
+            {
+                var (a, b) = (loop[n].Start, loop[(n + 1) % loop.Count].Start);
+                if ((a.Y > p.Y) != (b.Y > p.Y) && p.X < a.X + (p.Y - a.Y) * (b.X - a.X) / (b.Y - a.Y))
+                    inside = !inside;
+            }
+        return inside;
     }
 
     /// <summary>A point just inside each side of the room (6 in in from its middle, on the side the room is), each one
