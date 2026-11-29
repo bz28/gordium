@@ -456,6 +456,7 @@ results:
   general.bc_1022_2_2_exterior_exit_door_arrangement: needs_review
   general.bc_1023_1_interior_exit_stairways_general: needs_review
   general.bc_1023_2_enclosure_construction: needs_review
+  general.bc_1023_2_exit_enclosure_walls_rating: needs_review   # its stairs' walls give no Fire Rating (PR D of the building facts' marks)
   general.bc_1023_3_termination: needs_review
   general.bc_1023_3_1_extension: needs_review
   general.bc_1023_4_openings: needs_review
@@ -646,7 +647,9 @@ results:
   # stated: needs review), and 716.2.2.3's temperature rise applies (no sprinkler system)
   general.bc_716_1_opening_protectives_general: needs_review
   general.bc_table_716_1_2__exit_enclosures: needs_review
+  general.bc_table_716_1_2__exit_enclosure_doors_rating: needs_review   # its stair doors give no Fire Rating
   general.bc_table_716_1_2__corridors: needs_review
+  general.bc_table_716_1_2__corridor_doors_rating: needs_review   # its corridors' ratings aren't stated
   general.bc_table_716_1_2__smoke_barriers: needs_review
   general.bc_table_716_1_2__other_assemblies: needs_review
   general.bc_table_716_1_3__fire_windows: needs_review

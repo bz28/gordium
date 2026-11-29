@@ -1634,6 +1634,242 @@ rules:
     Revit-fields list). Shown for every building.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+- id: general.bc_table_716_1_2__exit_enclosure_doors_rating
+  kind: rule
+  topic: means_of_egress
+  title: A door in an exit enclosure's wall rated (BCNYS Table 716.1(2))
+  applies_when: moe_door_in_exit_enclosure and not moe_door_exterior
+  check: moe_door_fire_rating_hours >= 2 and moe_door_fire_rating_hours >= moe_door_required_rating_hours
+  review_when:
+  - when: moe_door_fire_rating_hours >= 1 and moe_door_fire_rating_hours < 2
+    reason: 'Rated at least 1 hour but under 2 by its type''s Fire Rating as typed in Revit: Table 716.1(2) asks 1 1/2
+      hours in an enclosure whose fire barriers have a required rating of 2 hours (four stories or more, 1023.2), 1 hour
+      in one rated 1 hour; the required rating isn''t read: a person checks. The enclosure is built per Section 707 or
+      Section 711, with 1023.2''s exceptions (408.3.8, 404.6, 510.2); the door''s glazing, sidelights and markings
+      (716.1.2.3, 716.1.2.2.1, Table 716.1(1), ASTM E119 glazing) stay the row''s flag.'
+  - when: moe_door_fire_rating_hours >= 2 and not moe_door_fire_rating_hours >= moe_door_required_rating_hours
+    reason: 'Rated 2 hours or more by its type''s Fire Rating: more than any exit enclosure row of Table 716.1(2) asks
+      (1 1/2 hours), but the same wall may also be a fire wall or a fire barrier of 3 or 4 hours, whose doors the table
+      rates 3 hours, and which wall the door is in is read from the model''s rooms, which no pass rests on yet (a later
+      step): a person checks.'
+  - when: moe_door_fire_rating_hours < 1 and (occupancy_group in ["I-3", "mixed"] or building_has_atrium)
+    reason: 'Under 1 hour by its type''s Fire Rating, in a building that may be Group I-3 (408.3.8 item 2: 3/4-hour exit
+      doors where an exit stairway''s walls are glazed) or may have an atrium (an exit stairway within it, 1023.2
+      exception 2): a person checks.'
+  for_each: means_of_egress_door
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 184
+    lines:
+    - 19
+    - 32
+    quote: TABLE 716.1(2)—OPENING FIRE PROTECTION ASSEMBLIES, RATINGS AND MARKINGS MINIMUM MINIMUM FIRE-RATED FIRE-RATED GLAZING
+      FIRE DOOR SIDELIGHT/TRANSOM DOOR GLAZING MARKING SIDE- REQUIRED WALL AND FIRE ASSEMBLY RATING TYPE OF VISION MARKING
+      LIGHT/TRANSOM PANEL ASSEMBLY RATING SHUTTER (hours) ASSEMBLY PANEL DOOR (hours) ASSEMBLY RATING SIZE[fna] VISION Fire
+      Fire Fire Fire (hours) PANEL[fnb,] [fnc] protection resistance protection resistance
+  - file: gov.ny.building.2025.pdf
+    page: 185
+    lines:
+    - 3
+    - 25
+    quote: TABLE 716.1(2)—OPENING FIRE PROTECTION ASSEMBLIES, RATINGS AND MARKINGS (Continued) MINIMUM MINIMUM FIRE-RATED
+      FIRE-RATED GLAZING FIRE DOOR SIDELIGHT/TRANSOM DOOR GLAZING MARKING SIDE- REQUIRED WALL AND FIRE ASSEMBLY RATING TYPE
+      OF VISION MARKING LIGHT/TRANSOM PANEL ASSEMBLY RATING SHUTTER (hours) ASSEMBLY PANEL DOOR (hours) ASSEMBLY RATING SIZE[fna]
+      VISION Fire Fire Fire Fire (hours) PANEL[fnb,] [fnc] protection resistance protection resistance Enclosures for ≤100
+      sq. in. = shafts, interior 100 sq. D-H-90 Not Not exit stairways 2 1[fn1]/ 2 W-120 [fn2] in.[fnb] > 100 sq. in.= Permitted
+      Permitted and interior exit D-H-T-W-90 ramps.
+  - file: gov.ny.building.2025.pdf
+    page: 185
+    lines:
+    - 36
+    - 56
+    quote: 'Fire barriers having a required fire- resistance rating of 1 hour: Enclosures for shafts, exit ≤100 sq. in. =
+      access stair- D-H-60 Not Not ways, exit 1 1 100 sq. in. 1 W-60 >100 sq. in.= Permitted Permitted access ramps, D-H-T-W-60
+      interior exit stairways and interior exit ramps; and exit passageway walls'
+  - file: gov.ny.building.2025.pdf
+    page: 186
+    lines:
+    - 17
+    - 20
+    quote: 'For SI: 1 square inch = 645.2 mm. a.Fire-resistance-rated glazing tested to ASTM E119 in accordance with Section
+      716.1.2.3 shall be permitted, in the maximum size tested. b.Under the column heading “Fire-rated glazing marking door
+      vision panel,” W refers to the fire-resistance rating of the glazing, not the frame. c. See Section 716.1.2.2.1 and
+      Table 716.1(1) for additional permitted markings.'
+  - file: gov.ny.building.2025.pdf
+    page: 345
+    lines:
+    - 55
+    - 56
+    quote: 1023.2 Construction. Enclosures for interior exit stairways and ramps shall be constructed as fire barriers in
+      accordance with Section 707 or horizontal assemblies constructed in accordance with Section 711, or both. Interior exit
+      stairway and ramp enclosures
+  - file: gov.ny.building.2025.pdf
+    page: 346
+    lines:
+    - 3
+    - 10
+    quote: 'shall have a fire-resistance rating of not less than 2 hours where connecting four stories or more and not less
+      than 1 hour where connecting less than four stories. The number of stories connected by the interior exit stairways
+      or ramps shall include any base- ments, but not any mezzanines. Enclosures for interior exit stairways and ramps shall
+      have a fire-resistance rating not less than the floor assembly penetrated, but need not exceed 2 hours. Exceptions:
+      1. Interior exit stairways and ramps in Group I-3 occupancies in accordance with the provisions of Section 408.3.8.
+      2. Interior exit stairways within an atrium enclosed in accordance with Section 404.6. 3. Interior exit stairways in
+      accordance with Section 510.2.'
+  examples:
+  - given:
+      occupancy_group: B
+      building_has_atrium: false
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Stair door
+        measures:
+          moe_door_in_exit_enclosure: true
+          moe_door_exterior: false
+          moe_door_fire_rating_hours: 2
+          moe_door_required_rating_hours: 1.5
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: '2 hours where the door''s required rating is stated 1 1/2 hours (a later step: no door''s required rating is
+      measured yet, so no model passes today).'
+  - given:
+      occupancy_group: B
+      building_has_atrium: false
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Stair door
+        measures:
+          moe_door_in_exit_enclosure: true
+          moe_door_exterior: false
+          moe_door_fire_rating_hours: 1
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Rated at least 1 hour but under 2 by its type''s Fire Rating as typed in Revit: Table 716.1(2) asks 1 1/2
+      hours in an enclosure whose fire barriers have a required rating of 2 hours (four stories or more, 1023.2), 1 hour
+      in one rated 1 hour; the required rating isn''t read: a person checks. The enclosure is built per Section 707 or
+      Section 711, with 1023.2''s exceptions (408.3.8, 404.6, 510.2); the door''s glazing, sidelights and markings
+      (716.1.2.3, 716.1.2.2.1, Table 716.1(1), ASTM E119 glazing) stay the row''s flag.'
+  - given:
+      occupancy_group: B
+      building_has_atrium: false
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Stair door
+        measures:
+          moe_door_in_exit_enclosure: true
+          moe_door_exterior: false
+          moe_door_fire_rating_hours: 0.75
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: '45 minutes in an exit enclosure''s wall, Group B, no atrium: every exit enclosure is a fire barrier rated at
+      least 1 hour, whose doors Table 716.1(2) rates at least 1 hour.'
+  - given:
+      occupancy_group: I-3
+      building_has_atrium: false
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Stair door
+        measures:
+          moe_door_in_exit_enclosure: true
+          moe_door_exterior: false
+          moe_door_fire_rating_hours: 0.75
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Under 1 hour by its type''s Fire Rating, in a building that may be Group I-3 (408.3.8 item 2: 3/4-hour exit
+      doors where an exit stairway''s walls are glazed) or may have an atrium (an exit stairway within it, 1023.2
+      exception 2): a person checks.'
+  - given:
+      occupancy_group: B
+      building_has_atrium: false
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Stair door
+        measures:
+          moe_door_in_exit_enclosure: true
+          moe_door_exterior: false
+          moe_door_fire_rating_hours: 2
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Rated 2 hours or more by its type''s Fire Rating: more than any exit enclosure row of Table 716.1(2) asks (1
+      1/2 hours), but the same wall may also be a fire wall or a fire barrier of 3 or 4 hours, whose doors the table
+      rates 3 hours, and which wall the door is in is read from the model''s rooms, which no pass rests on yet (a later
+      step): a person checks.'
+  - given:
+      occupancy_group: B
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Stair door
+        measures:
+          moe_door_in_exit_enclosure: true
+          moe_door_exterior: false
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The door''s Fire Rating isn''t read (blank, or not a duration): a person checks.'
+  - given:
+      occupancy_group: B
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Office door
+        measures:
+          moe_door_in_exit_enclosure: false
+          moe_door_exterior: false
+          moe_door_fire_rating_hours: 0
+    rows:
+    - part: p1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'Not in an exit enclosure''s wall: not this row''s.'
+  - given:
+      occupancy_group: B
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Stair's door outside
+        measures:
+          moe_door_in_exit_enclosure: true
+          moe_door_exterior: true
+          moe_door_fire_rating_hours: 0
+    rows:
+    - part: p1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'An exterior door: in the enclosure''s exterior wall (705), not its fire barrier.'
+  - given:
+      occupancy_group: B
+    parts:
+      means_of_egress_door: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: 'No door in the model: none in an exit enclosure''s wall.'
+  notes: 'Table 716.1(2)''s enclosure rows read on each door in an exit stairway, ramp or passageway enclosure''s wall
+    from its type''s Fire Rating as typed in Revit. It fails under 1 hour (outside Group I-3 and an atrium) and
+    otherwise needs review: it passes only against the door''s own required rating, which isn''t measured yet (Table
+    716.1(2) asks up to 3 hours of a door in a fire wall or a fire barrier of 3 or 4 hours, and which wall the door is
+    in is read from the model''s rooms), never on which wall the model says the door is in. The glazing, sidelights,
+    transoms and markings stay a person''s check on the row''s flag. Hand-drafted in a Claude Code session (2026-11-29,
+    the building facts'' marks, PR D).'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
 - id: general.bc_table_716_1_2__corridors
   kind: flag
   topic: means_of_egress
@@ -1708,6 +1944,235 @@ rules:
   notes: Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part b. Per corridor, where its rating is stated above
     none or not stated, as 1020.2's fire partition flag. 1020.2 sends rated corridor walls to 708 (fire partitions), whose
     openings meet Section 716 (708.6); ASTM E119 and 716.1.2.3 as note a says.
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_table_716_1_2__corridor_doors_rating
+  kind: rule
+  topic: means_of_egress
+  title: A door in a rated corridor's wall rated (BCNYS Table 716.1(2))
+  applies_when: moe_door_to_corridor and moe_door_corridor_rating_hours > 0 and not moe_door_in_exit_enclosure and not
+    moe_door_exterior
+  check: moe_door_fire_rating_minutes >= 20 and moe_door_fire_rating_hours >= moe_door_required_rating_hours
+  review_when:
+  - when: moe_door_fire_rating_minutes < 20 and occupancy_group in ["I-2", "A-1", "mixed"]
+    reason: 'Under 20 minutes by its type''s Fire Rating, in a building that may be Group I-2 (407.3.1: its corridor
+      doors have no required fire protection rating unless in a wall rated for 509.4, a vertical opening or an exit) or
+      Group A-1 (716.2.2.1 exception 3: unprotected openings in a multitheater complex''s corridors): a person checks.
+      (Group I-3''s smoke barrier doors, 408.6 and 408.8.4, and 716.2.2.1''s tests, NFPA 252 and UL 10C, and Table
+      716.1(2)''s glazing and markings, 716.1.2.3, 716.1.2.2.1, Table 716.1(1) and ASTM E119, stay their flags.)'
+  - when: moe_door_fire_rating_minutes >= 20 and not moe_door_fire_rating_hours >= moe_door_required_rating_hours
+    reason: '20 minutes or more by its type''s Fire Rating, what the corridor row asks, but the wall it is in may also
+      be a shaft''s (1 1/2 hours where it must be 2, 713.4), a horizontal exit''s or a fire barrier''s or fire wall''s
+      (up to 3 hours), which no stated fact rules out, and which wall the door is in is read from the model''s rooms,
+      which no pass rests on yet (a later step): a person checks.'
+  for_each: means_of_egress_door
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 185
+    lines:
+    - 61
+    - 65
+    quote: 'Maximum Fire 1 [fn1]/ 3 [fna] size tested D-20 [fn3]/ 4 [fna] D-H-OH-45 partitions: Corridor walls 0.5 [fn1]/
+      [fna] Maximum D-20 [fn1]/ D-H-OH-20 [fn3] size tested [fn3]'
+  - file: gov.ny.building.2025.pdf
+    page: 186
+    lines:
+    - 17
+    - 20
+    quote: 'For SI: 1 square inch = 645.2 mm. a.Fire-resistance-rated glazing tested to ASTM E119 in accordance with Section
+      716.1.2.3 shall be permitted, in the maximum size tested. b.Under the column heading “Fire-rated glazing marking door
+      vision panel,” W refers to the fire-resistance rating of the glazing, not the frame. c. See Section 716.1.2.2.1 and
+      Table 716.1(1) for additional permitted markings.'
+  - file: gov.ny.building.2025.pdf
+    page: 187
+    lines:
+    - 49
+    - 60
+    quote: '716.2.2.1 Door assemblies in corridors and smoke barriers. Fire door assemblies required to have a minimum fire
+      protection rating of 20 minutes where located in corridor walls or smoke barrier walls having a fire-resistance rating
+      in accordance with Table 716.1(2) shall be tested in accordance with NFPA 252 or UL 10C without the hose stream test.
+      Exceptions: 1. Viewports that require a hole not larger than 1 inch (25 mm) in diameter through the door, have not less
+      than a 0.25-inch-thick (6.4 mm) glass disc and the holder is of metal that will not melt out where subject to temperatures
+      of 1,700°F (927°C). 2. Corridor door assemblies in occupancies of Group I-2 shall be in accordance with Section 407.3.1.
+      3. Unprotected openings shall be permitted for corridors in multitheater complexes where each motion picture audi- torium
+      has not fewer than one-half of its required exit or exit access doorways opening directly to the exterior or into an
+      exit passageway. 4. Horizontal sliding doors in smoke barriers that comply with Sections 408.6 and 408.8.4 in occupancies
+      in Group I-3.'
+  examples:
+  - given:
+      occupancy_group: R-2
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Unit door
+        measures:
+          moe_door_to_corridor: true
+          moe_door_corridor_rating_hours: 1
+          moe_door_in_exit_enclosure: false
+          moe_door_exterior: false
+          moe_door_wall_rating_hours: 0.5
+          moe_door_fire_rating_minutes: 20
+          moe_door_fire_rating_hours: 0.3333
+          moe_door_required_rating_hours: 0.3333
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: '20 minutes where the door''s required rating is stated 1/3 hour (a later step: no door''s required rating is
+      measured yet, so no model passes today).'
+  - given:
+      occupancy_group: R-2
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Unit door
+        measures:
+          moe_door_to_corridor: true
+          moe_door_corridor_rating_hours: 1
+          moe_door_in_exit_enclosure: false
+          moe_door_exterior: false
+          moe_door_wall_rating_hours: 0.5
+          moe_door_fire_rating_minutes: 0
+          moe_door_fire_rating_hours: 0
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Unrated, in a corridor wall rated 1 hour, Group R-2: Table 716.1(2) asks 1/3 hour (20 minutes) at the least.'
+  - given:
+      occupancy_group: I-2
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Room door
+        measures:
+          moe_door_to_corridor: true
+          moe_door_corridor_rating_hours: 1
+          moe_door_in_exit_enclosure: false
+          moe_door_exterior: false
+          moe_door_wall_rating_hours: 0.5
+          moe_door_fire_rating_minutes: 0
+          moe_door_fire_rating_hours: 0
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Under 20 minutes by its type''s Fire Rating, in a building that may be Group I-2 (407.3.1: its corridor doors
+      have no required fire protection rating unless in a wall rated for 509.4, a vertical opening or an exit) or Group
+      A-1 (716.2.2.1 exception 3: unprotected openings in a multitheater complex''s corridors): a person checks. (Group
+      I-3''s smoke barrier doors, 408.6 and 408.8.4, and 716.2.2.1''s tests, NFPA 252 and UL 10C, and Table 716.1(2)''s
+      glazing and markings, 716.1.2.3, 716.1.2.2.1, Table 716.1(1) and ASTM E119, stay their flags.)'
+  - given:
+      occupancy_group: R-2
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Unit door
+        measures:
+          moe_door_to_corridor: true
+          moe_door_corridor_rating_hours: 1
+          moe_door_in_exit_enclosure: false
+          moe_door_exterior: false
+          moe_door_wall_rating_hours: 0.5
+          moe_door_fire_rating_minutes: 20
+          moe_door_fire_rating_hours: 0.3333
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: '20 minutes or more by its type''s Fire Rating, what the corridor row asks, but the wall it is in may also be
+      a shaft''s (1 1/2 hours where it must be 2, 713.4), a horizontal exit''s or a fire barrier''s or fire wall''s (up
+      to 3 hours), which no stated fact rules out, and which wall the door is in is read from the model''s rooms, which
+      no pass rests on yet (a later step): a person checks.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Unit door
+        measures:
+          moe_door_to_corridor: true
+          moe_door_corridor_rating_hours: 1
+          moe_door_in_exit_enclosure: false
+          moe_door_exterior: false
+          moe_door_wall_rating_hours: 0.5
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The door''s Fire Rating isn''t read (blank, or not a duration): a person checks.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Corridor's door outside
+        measures:
+          moe_door_to_corridor: true
+          moe_door_corridor_rating_hours: 1
+          moe_door_in_exit_enclosure: false
+          moe_door_exterior: true
+          moe_door_wall_rating_hours: 0.5
+          moe_door_fire_rating_minutes: 0
+          moe_door_fire_rating_hours: 0
+    rows:
+    - part: p1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'An exterior door: in the exterior wall (705), not the corridor''s fire partition.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Bedroom door
+        measures:
+          moe_door_to_corridor: false
+          moe_door_corridor_rating_hours: 1
+          moe_door_in_exit_enclosure: false
+          moe_door_exterior: false
+          moe_door_wall_rating_hours: 0.5
+          moe_door_fire_rating_minutes: 0
+          moe_door_fire_rating_hours: 0
+    rows:
+    - part: p1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'No side is a corridor: not this row''s.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      means_of_egress_door:
+      - id: p1
+        name: Unit door
+        measures:
+          moe_door_to_corridor: true
+          moe_door_corridor_rating_hours: 0
+          moe_door_in_exit_enclosure: false
+          moe_door_exterior: false
+          moe_door_wall_rating_hours: 0.5
+          moe_door_fire_rating_minutes: 0
+          moe_door_fire_rating_hours: 0
+    rows:
+    - part: p1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'The corridor is stated unrated: its walls aren''t fire partitions, so not this row''s.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      means_of_egress_door: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: 'No door in the model: none in a rated corridor''s wall.'
+  notes: 'Table 716.1(2)''s corridor row (716.2.2.1''s 20 minutes) read on each door onto a corridor whose rating is
+    stated above none, from its type''s Fire Rating as typed in Revit: it fails under 20 minutes (outside Group I-2 and
+    A-1) and otherwise needs review: it passes only against the door''s own required rating, which isn''t measured yet,
+    never on which wall the model says the door is in; a door in an exit enclosure''s wall is the enclosure rule''s. The
+    vision panel and sidelight markings and 716.2.2.1''s smoke and draft control stay flags. Hand-drafted in a Claude
+    Code session (2026-11-29, the building facts'' marks, PR D).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_table_716_1_2__smoke_barriers

@@ -49,6 +49,39 @@ def in_exit_enclosure(description: dict, spaces) -> dict:
     return out
 
 
+def rooms_holding_stairs(description: dict):
+    """The ids of the rooms a flight of stairs stands in (under any of its nosings, as _in_exit finds it), or None
+    where that can't be worked out: the description gives no stairs list (a stair may stand anywhere unseen), a room's
+    floor or a flight's nosings can't be read. For Table 716.1(2): a room holding a stair not marked an exit may be a
+    shaft or exit access stairway enclosure (713, 1019.3), so a door beside it is never read as in no such wall
+    (the building facts' marks, PR D, review round 2)."""
+    if not isinstance(description, dict) or not isinstance(description.get("stairs"), list):
+        return None
+    try:
+        reader = Reader(description["units"])
+        rooms = []
+        for r in description.get("rooms") or []:
+            if isinstance(r, dict) and isinstance(r.get("id"), str):
+                rooms.append((r, reader.outline(r.get("floor"), "the room's floor").buffer(TOUCH),
+                              floor_elevation(r, reader)))
+        out = set()
+        for st in description["stairs"]:
+            given = st.get("nosings") if isinstance(st, dict) else None
+            if not isinstance(given, list) or not given:
+                return None
+            for n, nosing in enumerate(given, 1):
+                for x, y, z in reader.points(nosing, 3, f"nosing {n}", 2):
+                    here = Point(x, y)
+                    under = [(r, level) for r, floor, level in rooms if level <= z + TOUCH and floor.covers(here)]
+                    if not under:
+                        return None
+                    top = max(level for _, level in under)
+                    out |= {r["id"] for r, level in under if level >= top}
+        return out
+    except (Unread, Stop, KeyError, TypeError, ValueError):
+        return None
+
+
 def _in_exit(st: dict, rooms, exits: dict, reader) -> bool:
     unread = [r for r, floor, _ in rooms if floor is None]
     if unread:                           # its floor may be the one under a nosing: never guessed

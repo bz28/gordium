@@ -1,0 +1,1441 @@
+{
+ "format": "gordium.interior/1",
+ "units": "ft",
+ "levels": [
+  {
+   "id": "L1",
+   "name": "Level 1",
+   "elevation": 0.0
+  },
+  {
+   "id": "L2",
+   "name": "Level 2",
+   "elevation": 12.0
+  },
+  {
+   "id": "L3",
+   "name": "Level 3",
+   "elevation": 24.0
+  },
+  {
+   "id": "L4",
+   "name": "Level 4",
+   "elevation": 36.0
+  },
+  {
+   "id": "L5",
+   "name": "Level 5",
+   "elevation": 48.0
+  },
+  {
+   "id": "TOC",
+   "name": "T.O. Ceiling",
+   "elevation": 57.0
+  },
+  {
+   "id": "RF",
+   "name": "Roof",
+   "elevation": 60.0
+  },
+  {
+   "id": "TOP",
+   "name": "T.O. Parapet",
+   "elevation": 63.5
+  }
+ ],
+ "rooms": [
+  {
+   "id": "off1",
+   "name": "off L1",
+   "sleeping": false,
+   "level": "L1",
+   "floor": [
+    [
+     0,
+     0
+    ],
+    [
+     20,
+     0
+    ],
+    [
+     20,
+     15
+    ],
+    [
+     0,
+     15
+    ]
+   ],
+   "floor_elevation": 0.0,
+   "ceiling_height": 9,
+   "use": "workroom",
+   "lockable": false,
+   "pass_through": false,
+   "holes": [],
+   "obstructions": []
+  },
+  {
+   "id": "c1",
+   "name": "c L1",
+   "sleeping": false,
+   "level": "L1",
+   "floor": [
+    [
+     0,
+     15.5
+    ],
+    [
+     40,
+     15.5
+    ],
+    [
+     40,
+     23.5
+    ],
+    [
+     0,
+     23.5
+    ]
+   ],
+   "floor_elevation": 0.0,
+   "ceiling_height": 9,
+   "use": "corridor",
+   "lockable": false,
+   "pass_through": false,
+   "holes": [],
+   "obstructions": [],
+   "fire_rating_hours": 1
+  },
+  {
+   "id": "st1",
+   "name": "Stair 1 L1",
+   "sleeping": false,
+   "level": "L1",
+   "floor": [
+    [
+     40.5,
+     15.5
+    ],
+    [
+     50,
+     15.5
+    ],
+    [
+     50,
+     23.5
+    ],
+    [
+     40.5,
+     23.5
+    ]
+   ],
+   "floor_elevation": 0.0,
+   "ceiling_height": 9,
+   "use": "other",
+   "lockable": false,
+   "pass_through": false,
+   "holes": [],
+   "obstructions": [],
+   "boundary_ratings": [
+    "2 HR",
+    "2 HR",
+    "2 HR",
+    "2 HR"
+   ]
+  },
+  {
+   "id": "ev1",
+   "name": "Elevator 1 L1",
+   "sleeping": false,
+   "level": "L1",
+   "floor": [
+    [
+     20,
+     24
+    ],
+    [
+     28,
+     24
+    ],
+    [
+     28,
+     32
+    ],
+    [
+     20,
+     32
+    ]
+   ],
+   "floor_elevation": 0.0,
+   "ceiling_height": 9,
+   "use": "other",
+   "lockable": false,
+   "pass_through": false,
+   "holes": [],
+   "obstructions": []
+  },
+  {
+   "id": "ch1",
+   "name": "Trash Chute L1",
+   "sleeping": false,
+   "level": "L1",
+   "floor": [
+    [
+     30,
+     24
+    ],
+    [
+     34,
+     24
+    ],
+    [
+     34,
+     28
+    ],
+    [
+     30,
+     28
+    ]
+   ],
+   "floor_elevation": 0.0,
+   "ceiling_height": 9,
+   "use": "other",
+   "lockable": false,
+   "pass_through": false,
+   "holes": [],
+   "obstructions": []
+  },
+  {
+   "id": "off2",
+   "name": "off L2",
+   "sleeping": false,
+   "level": "L2",
+   "floor": [
+    [
+     0,
+     0
+    ],
+    [
+     20,
+     0
+    ],
+    [
+     20,
+     15
+    ],
+    [
+     0,
+     15
+    ]
+   ],
+   "floor_elevation": 12.0,
+   "ceiling_height": 9,
+   "use": "workroom",
+   "lockable": false,
+   "pass_through": false,
+   "holes": [],
+   "obstructions": []
+  },
+  {
+   "id": "c2",
+   "name": "c L2",
+   "sleeping": false,
+   "level": "L2",
+   "floor": [
+    [
+     0,
+     15.5
+    ],
+    [
+     40,
+     15.5
+    ],
+    [
+     40,
+     23.5
+    ],
+    [
+     0,
+     23.5
+    ]
+   ],
+   "floor_elevation": 12.0,
+   "ceiling_height": 9,
+   "use": "corridor",
+   "lockable": false,
+   "pass_through": false,
+   "holes": [],
+   "obstructions": [],
+   "fire_rating_hours": 1
+  },
+  {
+   "id": "st2",
+   "name": "Stair 1 L2",
+   "sleeping": false,
+   "level": "L2",
+   "floor": [
+    [
+     40.5,
+     15.5
+    ],
+    [
+     50,
+     15.5
+    ],
+    [
+     50,
+     23.5
+    ],
+    [
+     40.5,
+     23.5
+    ]
+   ],
+   "floor_elevation": 12.0,
+   "ceiling_height": 9,
+   "use": "other",
+   "lockable": false,
+   "pass_through": false,
+   "holes": [],
+   "obstructions": [],
+   "boundary_ratings": [
+    "2 HR",
+    "2 HR",
+    "2 HR",
+    "2 HR"
+   ]
+  },
+  {
+   "id": "ev2",
+   "name": "Elevator 1 L2",
+   "sleeping": false,
+   "level": "L2",
+   "floor": [
+    [
+     20,
+     24
+    ],
+    [
+     28,
+     24
+    ],
+    [
+     28,
+     32
+    ],
+    [
+     20,
+     32
+    ]
+   ],
+   "floor_elevation": 12.0,
+   "ceiling_height": 9,
+   "use": "other",
+   "lockable": false,
+   "pass_through": false,
+   "holes": [],
+   "obstructions": []
+  },
+  {
+   "id": "ch2",
+   "name": "Trash Chute L2",
+   "sleeping": false,
+   "level": "L2",
+   "floor": [
+    [
+     30,
+     24
+    ],
+    [
+     34,
+     24
+    ],
+    [
+     34,
+     28
+    ],
+    [
+     30,
+     28
+    ]
+   ],
+   "floor_elevation": 12.0,
+   "ceiling_height": 9,
+   "use": "other",
+   "lockable": false,
+   "pass_through": false,
+   "holes": [],
+   "obstructions": []
+  },
+  {
+   "id": "wing2",
+   "name": "West wing L2",
+   "sleeping": false,
+   "level": "L2",
+   "floor": [
+    [
+     -20.5,
+     15.5
+    ],
+    [
+     -0.5,
+     15.5
+    ],
+    [
+     -0.5,
+     23.5
+    ],
+    [
+     -20.5,
+     23.5
+    ]
+   ],
+   "floor_elevation": 12.0,
+   "ceiling_height": 9,
+   "use": "lobby",
+   "lockable": false,
+   "pass_through": false,
+   "holes": [],
+   "obstructions": []
+  },
+  {
+   "id": "off3",
+   "name": "off L3",
+   "sleeping": false,
+   "level": "L3",
+   "floor": [
+    [
+     0,
+     0
+    ],
+    [
+     20,
+     0
+    ],
+    [
+     20,
+     15
+    ],
+    [
+     0,
+     15
+    ]
+   ],
+   "floor_elevation": 24.0,
+   "ceiling_height": 9,
+   "use": "workroom",
+   "lockable": false,
+   "pass_through": false,
+   "holes": [],
+   "obstructions": []
+  },
+  {
+   "id": "c3",
+   "name": "c L3",
+   "sleeping": false,
+   "level": "L3",
+   "floor": [
+    [
+     0,
+     15.5
+    ],
+    [
+     40,
+     15.5
+    ],
+    [
+     40,
+     23.5
+    ],
+    [
+     0,
+     23.5
+    ]
+   ],
+   "floor_elevation": 24.0,
+   "ceiling_height": 9,
+   "use": "corridor",
+   "lockable": false,
+   "pass_through": false,
+   "holes": [],
+   "obstructions": [],
+   "fire_rating_hours": 1
+  },
+  {
+   "id": "st3",
+   "name": "Stair 1 L3",
+   "sleeping": false,
+   "level": "L3",
+   "floor": [
+    [
+     40.5,
+     15.5
+    ],
+    [
+     50,
+     15.5
+    ],
+    [
+     50,
+     23.5
+    ],
+    [
+     40.5,
+     23.5
+    ]
+   ],
+   "floor_elevation": 24.0,
+   "ceiling_height": 9,
+   "use": "other",
+   "lockable": false,
+   "pass_through": false,
+   "holes": [],
+   "obstructions": [],
+   "boundary_ratings": [
+    "2 HR",
+    "2 HR",
+    "2 HR",
+    "2 HR"
+   ]
+  },
+  {
+   "id": "ev3",
+   "name": "Elevator 1 L3",
+   "sleeping": false,
+   "level": "L3",
+   "floor": [
+    [
+     20,
+     24
+    ],
+    [
+     28,
+     24
+    ],
+    [
+     28,
+     32
+    ],
+    [
+     20,
+     32
+    ]
+   ],
+   "floor_elevation": 24.0,
+   "ceiling_height": 9,
+   "use": "other",
+   "lockable": false,
+   "pass_through": false,
+   "holes": [],
+   "obstructions": []
+  },
+  {
+   "id": "ch3",
+   "name": "Trash Chute L3",
+   "sleeping": false,
+   "level": "L3",
+   "floor": [
+    [
+     30,
+     24
+    ],
+    [
+     34,
+     24
+    ],
+    [
+     34,
+     28
+    ],
+    [
+     30,
+     28
+    ]
+   ],
+   "floor_elevation": 24.0,
+   "ceiling_height": 9,
+   "use": "other",
+   "lockable": false,
+   "pass_through": false,
+   "holes": [],
+   "obstructions": []
+  },
+  {
+   "id": "off4",
+   "name": "off L4",
+   "sleeping": false,
+   "level": "L4",
+   "floor": [
+    [
+     0,
+     0
+    ],
+    [
+     20,
+     0
+    ],
+    [
+     20,
+     15
+    ],
+    [
+     0,
+     15
+    ]
+   ],
+   "floor_elevation": 36.0,
+   "ceiling_height": 9,
+   "use": "workroom",
+   "lockable": false,
+   "pass_through": false,
+   "holes": [],
+   "obstructions": []
+  },
+  {
+   "id": "c4",
+   "name": "c L4",
+   "sleeping": false,
+   "level": "L4",
+   "floor": [
+    [
+     0,
+     15.5
+    ],
+    [
+     40,
+     15.5
+    ],
+    [
+     40,
+     23.5
+    ],
+    [
+     0,
+     23.5
+    ]
+   ],
+   "floor_elevation": 36.0,
+   "ceiling_height": 9,
+   "use": "corridor",
+   "lockable": false,
+   "pass_through": false,
+   "holes": [],
+   "obstructions": [],
+   "fire_rating_hours": 1
+  },
+  {
+   "id": "st4",
+   "name": "Stair 1 L4",
+   "sleeping": false,
+   "level": "L4",
+   "floor": [
+    [
+     40.5,
+     15.5
+    ],
+    [
+     50,
+     15.5
+    ],
+    [
+     50,
+     23.5
+    ],
+    [
+     40.5,
+     23.5
+    ]
+   ],
+   "floor_elevation": 36.0,
+   "ceiling_height": 9,
+   "use": "other",
+   "lockable": false,
+   "pass_through": false,
+   "holes": [],
+   "obstructions": [],
+   "boundary_ratings": [
+    "2 HR",
+    "2 HR",
+    "2 HR",
+    "2 HR"
+   ]
+  },
+  {
+   "id": "ev4",
+   "name": "Elevator 1 L4",
+   "sleeping": false,
+   "level": "L4",
+   "floor": [
+    [
+     20,
+     24
+    ],
+    [
+     28,
+     24
+    ],
+    [
+     28,
+     32
+    ],
+    [
+     20,
+     32
+    ]
+   ],
+   "floor_elevation": 36.0,
+   "ceiling_height": 9,
+   "use": "other",
+   "lockable": false,
+   "pass_through": false,
+   "holes": [],
+   "obstructions": []
+  },
+  {
+   "id": "ch4",
+   "name": "Trash Chute L4",
+   "sleeping": false,
+   "level": "L4",
+   "floor": [
+    [
+     30,
+     24
+    ],
+    [
+     34,
+     24
+    ],
+    [
+     34,
+     28
+    ],
+    [
+     30,
+     28
+    ]
+   ],
+   "floor_elevation": 36.0,
+   "ceiling_height": 9,
+   "use": "other",
+   "lockable": false,
+   "pass_through": false,
+   "holes": [],
+   "obstructions": []
+  },
+  {
+   "id": "off5",
+   "name": "off L5",
+   "sleeping": false,
+   "level": "L5",
+   "floor": [
+    [
+     0,
+     0
+    ],
+    [
+     20,
+     0
+    ],
+    [
+     20,
+     15
+    ],
+    [
+     0,
+     15
+    ]
+   ],
+   "floor_elevation": 48.0,
+   "ceiling_height": 9,
+   "use": "workroom",
+   "lockable": false,
+   "pass_through": false,
+   "holes": [],
+   "obstructions": []
+  },
+  {
+   "id": "c5",
+   "name": "c L5",
+   "sleeping": false,
+   "level": "L5",
+   "floor": [
+    [
+     0,
+     15.5
+    ],
+    [
+     40,
+     15.5
+    ],
+    [
+     40,
+     23.5
+    ],
+    [
+     0,
+     23.5
+    ]
+   ],
+   "floor_elevation": 48.0,
+   "ceiling_height": 9,
+   "use": "corridor",
+   "lockable": false,
+   "pass_through": false,
+   "holes": [],
+   "obstructions": [],
+   "fire_rating_hours": 1
+  },
+  {
+   "id": "st5",
+   "name": "Stair 1 L5",
+   "sleeping": false,
+   "level": "L5",
+   "floor": [
+    [
+     40.5,
+     15.5
+    ],
+    [
+     50,
+     15.5
+    ],
+    [
+     50,
+     23.5
+    ],
+    [
+     40.5,
+     23.5
+    ]
+   ],
+   "floor_elevation": 48.0,
+   "ceiling_height": 9,
+   "use": "other",
+   "lockable": false,
+   "pass_through": false,
+   "holes": [],
+   "obstructions": [],
+   "boundary_ratings": [
+    "2 HR",
+    "2 HR",
+    "2 HR",
+    "2 HR"
+   ]
+  },
+  {
+   "id": "ev5",
+   "name": "Elevator 1 L5",
+   "sleeping": false,
+   "level": "L5",
+   "floor": [
+    [
+     20,
+     24
+    ],
+    [
+     28,
+     24
+    ],
+    [
+     28,
+     32
+    ],
+    [
+     20,
+     32
+    ]
+   ],
+   "floor_elevation": 48.0,
+   "ceiling_height": 9,
+   "use": "other",
+   "lockable": false,
+   "pass_through": false,
+   "holes": [],
+   "obstructions": []
+  },
+  {
+   "id": "ch5",
+   "name": "Trash Chute L5",
+   "sleeping": false,
+   "level": "L5",
+   "floor": [
+    [
+     30,
+     24
+    ],
+    [
+     34,
+     24
+    ],
+    [
+     34,
+     28
+    ],
+    [
+     30,
+     28
+    ]
+   ],
+   "floor_elevation": 48.0,
+   "ceiling_height": 9,
+   "use": "other",
+   "lockable": false,
+   "pass_through": false,
+   "holes": [],
+   "obstructions": []
+  }
+ ],
+ "doors": [
+  {
+   "id": "doff1",
+   "name": "doff1",
+   "exit": false,
+   "level": "L1",
+   "plan": {
+    "centre": [
+     10,
+     15.25
+    ],
+    "along": [
+     1,
+     0
+    ],
+    "clear_width": 3.0,
+    "wall_thickness": 0.5
+   },
+   "sides": [
+    "off1",
+    "c1"
+   ],
+   "fire_rating": "20 MIN S",
+   "wall_fire_rating": "30 min"
+  },
+  {
+   "id": "dev1",
+   "name": "dev1",
+   "exit": false,
+   "level": "L1",
+   "plan": {
+    "centre": [
+     24,
+     23.75
+    ],
+    "along": [
+     1,
+     0
+    ],
+    "clear_width": 3.0,
+    "wall_thickness": 0.5
+   },
+   "sides": [
+    "c1",
+    "ev1"
+   ],
+   "fire_rating": "1 HR",
+   "wall_fire_rating": "1 HR"
+  },
+  {
+   "id": "dch1",
+   "name": "dch1",
+   "exit": false,
+   "level": "L1",
+   "plan": {
+    "centre": [
+     32,
+     23.75
+    ],
+    "along": [
+     1,
+     0
+    ],
+    "clear_width": 2.0,
+    "wall_thickness": 0.5
+   },
+   "sides": [
+    "c1",
+    "ch1"
+   ],
+   "fire_rating": "60 min",
+   "wall_fire_rating": "1 hr"
+  },
+  {
+   "id": "dst1",
+   "name": "dst1",
+   "exit": false,
+   "level": "L1",
+   "plan": {
+    "centre": [
+     40.25,
+     19.5
+    ],
+    "along": [
+     0,
+     1
+    ],
+    "clear_width": 3.0,
+    "wall_thickness": 0.5
+   },
+   "sides": [
+    "c1",
+    "st1"
+   ],
+   "exit_kind": "exit_enclosure",
+   "exit_id": "st1",
+   "fire_rating": "1-1/2 HR",
+   "wall_fire_rating": "2 HR"
+  },
+  {
+   "id": "dout1",
+   "name": "dout1",
+   "exit": false,
+   "level": "L1",
+   "plan": {
+    "centre": [
+     50.25,
+     19.5
+    ],
+    "along": [
+     0,
+     1
+    ],
+    "clear_width": 3.0,
+    "wall_thickness": 0.5
+   },
+   "sides": [
+    "st1",
+    "outside"
+   ],
+   "exit_kind": "exterior_at_discharge",
+   "exit_id": "X1"
+  },
+  {
+   "id": "doff2",
+   "name": "doff2",
+   "exit": false,
+   "level": "L2",
+   "plan": {
+    "centre": [
+     10,
+     15.25
+    ],
+    "along": [
+     1,
+     0
+    ],
+    "clear_width": 3.0,
+    "wall_thickness": 0.5
+   },
+   "sides": [
+    "off2",
+    "c2"
+   ],
+   "fire_rating": "20 MIN S",
+   "wall_fire_rating": "30 min"
+  },
+  {
+   "id": "dev2",
+   "name": "dev2",
+   "exit": false,
+   "level": "L2",
+   "plan": {
+    "centre": [
+     24,
+     23.75
+    ],
+    "along": [
+     1,
+     0
+    ],
+    "clear_width": 3.0,
+    "wall_thickness": 0.5
+   },
+   "sides": [
+    "c2",
+    "ev2"
+   ],
+   "fire_rating": "1 HR",
+   "wall_fire_rating": "1 HR"
+  },
+  {
+   "id": "dch2",
+   "name": "dch2",
+   "exit": false,
+   "level": "L2",
+   "plan": {
+    "centre": [
+     32,
+     23.75
+    ],
+    "along": [
+     1,
+     0
+    ],
+    "clear_width": 2.0,
+    "wall_thickness": 0.5
+   },
+   "sides": [
+    "c2",
+    "ch2"
+   ],
+   "fire_rating": "60 min",
+   "wall_fire_rating": "1 hr"
+  },
+  {
+   "id": "dst2",
+   "name": "dst2",
+   "exit": false,
+   "level": "L2",
+   "plan": {
+    "centre": [
+     40.25,
+     19.5
+    ],
+    "along": [
+     0,
+     1
+    ],
+    "clear_width": 3.0,
+    "wall_thickness": 0.5
+   },
+   "sides": [
+    "c2",
+    "st2"
+   ],
+   "exit_kind": "exit_enclosure",
+   "exit_id": "st2",
+   "fire_rating": "1-1/2 HR",
+   "wall_fire_rating": "2 HR"
+  },
+  {
+   "id": "dhx2",
+   "name": "dhx2",
+   "exit": false,
+   "level": "L2",
+   "plan": {
+    "centre": [
+     -0.25,
+     19.5
+    ],
+    "along": [
+     0,
+     1
+    ],
+    "clear_width": 3.0,
+    "wall_thickness": 0.5
+   },
+   "sides": [
+    "c2",
+    "wing2"
+   ],
+   "exit_kind": "horizontal_exit",
+   "exit_id": "wing2",
+   "fire_rating": "60 MIN",
+   "wall_fire_rating": "1 HR"
+  },
+  {
+   "id": "doff3",
+   "name": "doff3",
+   "exit": false,
+   "level": "L3",
+   "plan": {
+    "centre": [
+     10,
+     15.25
+    ],
+    "along": [
+     1,
+     0
+    ],
+    "clear_width": 3.0,
+    "wall_thickness": 0.5
+   },
+   "sides": [
+    "off3",
+    "c3"
+   ],
+   "fire_rating": "20 MIN S",
+   "wall_fire_rating": "30 min"
+  },
+  {
+   "id": "dev3",
+   "name": "dev3",
+   "exit": false,
+   "level": "L3",
+   "plan": {
+    "centre": [
+     24,
+     23.75
+    ],
+    "along": [
+     1,
+     0
+    ],
+    "clear_width": 3.0,
+    "wall_thickness": 0.5
+   },
+   "sides": [
+    "c3",
+    "ev3"
+   ],
+   "fire_rating": "1 HR",
+   "wall_fire_rating": "1 HR"
+  },
+  {
+   "id": "dch3",
+   "name": "dch3",
+   "exit": false,
+   "level": "L3",
+   "plan": {
+    "centre": [
+     32,
+     23.75
+    ],
+    "along": [
+     1,
+     0
+    ],
+    "clear_width": 2.0,
+    "wall_thickness": 0.5
+   },
+   "sides": [
+    "c3",
+    "ch3"
+   ],
+   "fire_rating": "60 min",
+   "wall_fire_rating": "1 hr"
+  },
+  {
+   "id": "dst3",
+   "name": "dst3",
+   "exit": false,
+   "level": "L3",
+   "plan": {
+    "centre": [
+     40.25,
+     19.5
+    ],
+    "along": [
+     0,
+     1
+    ],
+    "clear_width": 3.0,
+    "wall_thickness": 0.5
+   },
+   "sides": [
+    "c3",
+    "st3"
+   ],
+   "exit_kind": "exit_enclosure",
+   "exit_id": "st3",
+   "fire_rating": "1-1/2 HR",
+   "wall_fire_rating": "2 HR"
+  },
+  {
+   "id": "doff4",
+   "name": "doff4",
+   "exit": false,
+   "level": "L4",
+   "plan": {
+    "centre": [
+     10,
+     15.25
+    ],
+    "along": [
+     1,
+     0
+    ],
+    "clear_width": 3.0,
+    "wall_thickness": 0.5
+   },
+   "sides": [
+    "off4",
+    "c4"
+   ],
+   "fire_rating": "20 MIN S",
+   "wall_fire_rating": "30 min"
+  },
+  {
+   "id": "dev4",
+   "name": "dev4",
+   "exit": false,
+   "level": "L4",
+   "plan": {
+    "centre": [
+     24,
+     23.75
+    ],
+    "along": [
+     1,
+     0
+    ],
+    "clear_width": 3.0,
+    "wall_thickness": 0.5
+   },
+   "sides": [
+    "c4",
+    "ev4"
+   ],
+   "fire_rating": "1 HR",
+   "wall_fire_rating": "1 HR"
+  },
+  {
+   "id": "dch4",
+   "name": "dch4",
+   "exit": false,
+   "level": "L4",
+   "plan": {
+    "centre": [
+     32,
+     23.75
+    ],
+    "along": [
+     1,
+     0
+    ],
+    "clear_width": 2.0,
+    "wall_thickness": 0.5
+   },
+   "sides": [
+    "c4",
+    "ch4"
+   ],
+   "fire_rating": "60 min",
+   "wall_fire_rating": "1 hr"
+  },
+  {
+   "id": "dst4",
+   "name": "dst4",
+   "exit": false,
+   "level": "L4",
+   "plan": {
+    "centre": [
+     40.25,
+     19.5
+    ],
+    "along": [
+     0,
+     1
+    ],
+    "clear_width": 3.0,
+    "wall_thickness": 0.5
+   },
+   "sides": [
+    "c4",
+    "st4"
+   ],
+   "exit_kind": "exit_enclosure",
+   "exit_id": "st4",
+   "fire_rating": "1-1/2 HR",
+   "wall_fire_rating": "2 HR"
+  },
+  {
+   "id": "doff5",
+   "name": "doff5",
+   "exit": false,
+   "level": "L5",
+   "plan": {
+    "centre": [
+     10,
+     15.25
+    ],
+    "along": [
+     1,
+     0
+    ],
+    "clear_width": 3.0,
+    "wall_thickness": 0.5
+   },
+   "sides": [
+    "off5",
+    "c5"
+   ],
+   "fire_rating": "20 MIN S",
+   "wall_fire_rating": "30 min"
+  },
+  {
+   "id": "dev5",
+   "name": "dev5",
+   "exit": false,
+   "level": "L5",
+   "plan": {
+    "centre": [
+     24,
+     23.75
+    ],
+    "along": [
+     1,
+     0
+    ],
+    "clear_width": 3.0,
+    "wall_thickness": 0.5
+   },
+   "sides": [
+    "c5",
+    "ev5"
+   ],
+   "fire_rating": "1 HR",
+   "wall_fire_rating": "1 HR"
+  },
+  {
+   "id": "dch5",
+   "name": "dch5",
+   "exit": false,
+   "level": "L5",
+   "plan": {
+    "centre": [
+     32,
+     23.75
+    ],
+    "along": [
+     1,
+     0
+    ],
+    "clear_width": 2.0,
+    "wall_thickness": 0.5
+   },
+   "sides": [
+    "c5",
+    "ch5"
+   ],
+   "fire_rating": "60 min",
+   "wall_fire_rating": "1 hr"
+  },
+  {
+   "id": "dst5",
+   "name": "dst5",
+   "exit": false,
+   "level": "L5",
+   "plan": {
+    "centre": [
+     40.25,
+     19.5
+    ],
+    "along": [
+     0,
+     1
+    ],
+    "clear_width": 3.0,
+    "wall_thickness": 0.5
+   },
+   "sides": [
+    "c5",
+    "st5"
+   ],
+   "exit_kind": "exit_enclosure",
+   "exit_id": "st5",
+   "fire_rating": "1-1/2 HR",
+   "wall_fire_rating": "2 HR"
+  }
+ ],
+ "passages": [],
+ "story_outlines": [],
+ "stairs": [],
+ "building": {
+  "occupancy_groups": [
+   "B"
+  ],
+  "building_has_atrium": false,
+  "stories_above_grade_plane": 5
+ }
+}

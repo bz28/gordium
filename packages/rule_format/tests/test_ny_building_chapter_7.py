@@ -158,9 +158,11 @@ def test_every_chapter_7_flag_is_a_persons_check_for_every_building(labels, book
     allowed = ctx.allowed()
     narrowed = []
     for pid, v in labels.items():
-        if v["label"] != "flag":
+        if v["label"] not in ("flag", "rule"):
             continue
         for r in _flags(book, pid):
+            if v["label"] == "rule" and r["kind"] == "rule":
+                continue                      # Table 716.1(2)'s door ratings, rules since the building facts' marks PR D
             assert r["kind"] == "flag" and "check" not in r, r["id"]
             if "applies_when" not in r:
                 for given in ({}, {"occupancy_group": "R-2", "sprinklered_903_3_1_1": False},
