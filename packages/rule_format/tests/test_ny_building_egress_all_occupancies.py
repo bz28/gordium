@@ -1736,11 +1736,7 @@ HIDDEN_WHERE = {
     "general.bc_1009_3_3_area_of_refuge_at_stairways": lambda g, s: _sprinkled(g, s) or g == "R-2",   # exceptions 2, 5
     "general.bc_1009_4_2_elevator_area_of_refuge": lambda g, s: _sprinkled(g, s),             # exception 2
     "general.bc_1009_6_areas_of_refuge": lambda g, s: _sprinkled(g, s),   # no area of refuge required (1009.3.3, 1009.4.2 exc. 2)
-    "general.bc_1009_6_1_area_of_refuge_travel_distance": lambda g, s: _sprinkled(g, s),   # no area of refuge required (1009.3.3, 1009.4.2 exc. 2)
     "general.bc_1009_6_2_area_of_refuge_stairway_or_elevator_access": lambda g, s: _sprinkled(g, s),   # no area of refuge required (1009.3.3, 1009.4.2 exc. 2)
-    "general.bc_1009_6_3_area_of_refuge_size": lambda g, s: _sprinkled(g, s),   # no area of refuge required (1009.3.3, 1009.4.2 exc. 2)
-    "general.bc_1009_6_4_area_of_refuge_separation": lambda g, s: _sprinkled(g, s),   # no area of refuge required (1009.3.3, 1009.4.2 exc. 2)
-    "general.bc_1009_6_5_area_of_refuge_two_way_communication": lambda g, s: _sprinkled(g, s),   # no area of refuge required (1009.3.3, 1009.4.2 exc. 2)
     "general.bc_1009_7_2_assisted_rescue_separation": lambda g, s: _sprinkled(g, s),
     "general.bc_1009_7_4_assisted_rescue_stairways": lambda g, s: _sprinkled(g, s),
     "general.bc_1009_8_two_way_communication": lambda g, s: g in ("I-2", "I-3"),            # exception 6
