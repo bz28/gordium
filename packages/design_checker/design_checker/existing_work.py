@@ -232,3 +232,131 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
                                                   else "the method can't be read: " + "; ".join(bad))))
         out[0]["causes"] = [cause(True)]
     return out
+
+
+# ---- part c2: the Existing Building Code's own law, run for work on an existing building ---------------------------
+# state.yaml `runs_for`: a law a check runs only for stated work on an existing building (the EBCNYS's, beside the
+# Building Code's guarded answers), never for a house the Residential Code covers (its own plan, later)
+RUNS_FOR = EXISTING
+LEVEL_FACT = "alteration_level"
+WORK_AREA = "in_work_area"                       # rooms[]: the room is in the work area (202 WORK AREA)
+LEVEL_ID = "existing_building.level_check"
+LEVEL_NAME = "The stated alteration level against the work area drawn"
+LEVEL_WHY = ("Stated alteration {level}, but the rooms marked in the work area (Gordium: Work area) are {share} of the "
+             "floor area drawn, measured on the floors drawn{floors}: {words}. So the stated level isn't read: the rows that "
+             "rest on it need review. Correct the level or the work area's rooms")
+LEVEL_WORDS = {"level_1": "Level 1", "level_2": "Level 2", "level_3": "Level 3"}
+OVER = "over 50 percent, which 604.1 classifies as Level 3"
+NOT_OVER = "50 percent or less, where 604.1's Level 3 needs more than 50 percent of the building area"
+LEVEL_1_MARKED = ("a work area (202: all reconfigured spaces), which a Level 1 alteration has none of (602: removing and "
+                  "replacing or covering, for the same purpose)")
+LEVEL_1_OVER = "; over 50 percent, it is Level 3 (604.1)"
+
+
+def _percent(share: float) -> str:
+    """The share in words, never rounded across 50 percent or to nothing (review round 3 of part c2: 50.2 percent read
+    "50 percent ... over 50 percent", a small marked room "0 percent")."""
+    pct = share * 100
+    if 0 < pct < 1:
+        return "under 1 percent"
+    words = f"{pct:.0f}"
+    if words == "50" and pct != 50:
+        words = f"{pct:.1f}" if f"{pct:.1f}" != "50.0" else ("just over 50" if pct > 50 else "just under 50")
+    return f"{words} percent"
+
+
+def runs(law: dict, building, values, scope: dict | None) -> bool:
+    """Whether a check runs a `runs_for` law: work on an existing building stated (and read, `stated`), and the code
+    chosen isn't the Residential Code (a house's existing-building law is a later plan); a law without runs_for always."""
+    if law.get("runs_for") != RUNS_FOR:
+        return True
+    given, _ = stated(building, values)
+    return given.get(EXISTING) is True and (scope is None or scope.get("code") != code_scope.RESIDENTIAL)
+
+
+def _area(points) -> float:
+    try:
+        pts = [(float(x), float(y)) for x, y in points]
+    except (TypeError, ValueError):
+        return 0.0
+    return abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]))) / 2
+
+
+def work_area_share(interior) -> dict | None:
+    """The rooms marked in the work area (rooms[].in_work_area true) as a share of every room's floor area, on the
+    floors drawn: {share, floors, all_floors}, or None where no room is marked (nothing to measure) or no room has an
+    area. Plain geometry (each room's floor outline less its holes); a partial model, only some floors drawn, inflates
+    the share, so it is said to be measured on the floors drawn."""
+    if not isinstance(interior, dict):
+        return None
+    rooms = [r for r in interior.get("rooms") or [] if isinstance(r, dict)]
+    if not any(r.get(WORK_AREA) is True for r in rooms):
+        return None
+
+    def area(r):
+        return max(0.0, _area(r.get("floor") or []) - sum(_area(h) for h in r.get("holes") or []
+                                                           if isinstance(h, list)))
+    total = sum(area(r) for r in rooms)
+    if total <= 0:
+        return None
+    marked = sum(area(r) for r in rooms if r.get(WORK_AREA) is True)
+    drawn = sorted({r.get("level") for r in rooms if isinstance(r.get("level"), str)})
+    # the stories (`levels`: never all_levels, whose roofs and datums are no floor), named as the architect names them
+    stories = [lv for lv in interior.get("levels") or [] if isinstance(lv, dict) and isinstance(lv.get("id"), str)]
+    names = {lv["id"]: lv.get("name") if isinstance(lv.get("name"), str) and lv["name"].strip() else lv["id"]
+             for lv in stories}
+    return {"share": marked / total, "floors": [names.get(d, d) for d in drawn],
+            "all_floors": {lv["id"] for lv in stories} <= set(drawn) if stories else None}
+
+
+def level_contradiction(building, interior, values=None) -> str | None:
+    """Why the stated alteration level can't be read, or None: the work area's measured share (work_area_share) over
+    50 percent with Level 2 stated, or 50 percent or less with Level 3 stated (604.1: Level 3 where the work area
+    exceeds 50 percent of the building area), and any room marked in the work area with Level 1 stated (202 WORK AREA:
+    all reconfigured spaces, which Level 1, 602, has none of: review of part c2's gating, a skeptic). Gordium's
+    reading: the building area as every story's floor area added together (a reading to confirm; it only ever takes a
+    stated level away, never adds a pass)."""
+    said = {k: v for d in (values, building) if isinstance(d, dict) for k, v in d.items() if k == LEVEL_FACT}
+    level = code_scope._given(said)[0].get(LEVEL_FACT)          # the building block's over the check's values
+    got = work_area_share(interior)
+    if level not in code_scope.LEVELS or got is None:
+        return None
+    over = got["share"] > 0.5
+    if level == "level_2" and not over or level == "level_3" and over:
+        return None
+    pct = _percent(got["share"])
+    floors = (f" ({', '.join(got['floors'])}" if got["floors"] else " (") + (
+        "; not every floor is drawn)" if got["all_floors"] is False else ")")
+    floors = "" if floors == " ()" else floors.replace(" (; ", " (")
+    words = LEVEL_1_MARKED + (LEVEL_1_OVER if over else "") if level == "level_1" else OVER if over else NOT_OVER
+    return LEVEL_WHY.format(level=LEVEL_WORDS[level], share=pct, floors=floors, words=words)
+
+
+WORK_FACTS = ("alteration_level", "change_of_occupancy", "shared_exits_or_corridors", METHOD)
+
+
+def two_ways(building, values) -> list[str]:
+    """The work's facts the building block and the check's values state two ways: neither is read (as `stated` reads
+    the work itself; review round 2 of part c2), so the flags resting on them show."""
+    if not (isinstance(building, dict) and isinstance(values, dict)):
+        return []
+    return [k for k in WORK_FACTS if k in building and k in values and building[k] != values[k]]
+
+
+def level_checked(building, interior, values=None):
+    """The building block as the Existing Building Code's law reads it: the stated alteration level left out where
+    level_contradiction says the work area drawn contradicts it (unknown: its rows need review)."""
+    if isinstance(building, dict) and level_contradiction(building, interior, values):
+        return {k: v for k, v in building.items() if k != LEVEL_FACT}
+    return building
+
+
+def level_items(law: dict, building, interior, own_item, values=None) -> list[dict]:
+    """The law's one line where the stated level and the work area drawn disagree (needs review), else none."""
+    why = level_contradiction(building, interior, values)
+    if not why:
+        return []
+    item = own_item(LEVEL_ID, LEVEL_NAME, present.REVIEW, why)
+    item["causes"] = [{"kind": "mark", "key": f"fact:{LEVEL_FACT}", "words": why, "elements": [], "measure": LEVEL_FACT,
+                       "field": f"building.{LEVEL_FACT}"}]
+    return [item]

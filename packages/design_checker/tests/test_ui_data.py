@@ -41,7 +41,11 @@ def test_a_building_measure_is_answered_by_the_fact_it_is_worked_out_from():
                                           "assembly_spaces": False,                          # group 9h's
                                           "manual_fire_alarm_system": False,                 # the marks' PR B
                                           "standpipe_system": "class_iii",
-                                          "nfpa_13r_heights_within": True})                  # 903.3.1.2's heights
+                                          "nfpa_13r_heights_within": True,                   # 903.3.1.2's heights
+                                          "smokeproof_enclosures": False,                    # the marks' PR C
+                                          # the Existing Building Code's part c2: the work's facts
+                                          "existing_building_method": "work_area", "alteration_level": "level_2",
+                                          "change_of_occupancy": False, "shared_exits_or_corridors": True})
     assert set(given) == set(code_scope.DERIVED)
     assert given["occupancy_group_i4"] is False and given["other_occupancy_present"] is True
     assert given["sprinklered_903_3_1_1"] is True and given["sprinklered_903_3_1_2"] is False
@@ -802,7 +806,8 @@ def test_every_fact_the_code_choice_reads_has_the_mark_revit_shows_for_it():
     for k in ("r2_sleeping_units", "emergency_escape_openings_1031", "occupied_outdoor_areas", "occupant_load_increased",
               "other_level_egress_into_corridors", "ambulatory_care_facility", "corridors_within_dwelling_units",
               "emergency_voice_alarm_system", "high_rise_building", "underground_building", "stages_or_platforms",
-              "aircraft_related_occupancy", "service_corridors", "assembly_spaces", "manual_fire_alarm_system"):
+              "aircraft_related_occupancy", "service_corridors", "assembly_spaces", "manual_fire_alarm_system",
+              "smokeproof_enclosures"):
         # a fact a rule reads as a measure is answered by its field (field_of); occupant_load_increased is read by the
         # occupant loads themselves, not as a measure
         assert code_scope.field_of(k) == (f"building.{k}" if k in code_scope.DERIVED else None), k

@@ -219,6 +219,23 @@ public sealed class RouteTests
         Assert.NotNull(routes["routes"]!["office B"]!["stop"]);
     }
 
+    /// <summary>A room in the work area (Gordium: Work area, the Existing Building Code's part c2): sent as marked, Yes as
+    /// true and No as false; never set is left out (not known), so the work area's share is measured only on rooms
+    /// marked.</summary>
+    [Fact]
+    public void A_rooms_work_area_mark_is_sent_only_as_marked()
+    {
+        var floor = new FakeFloor();
+        floor.SetMark("A", Marks.WorkArea, new(true, 1));
+        floor.SetMark("B", Marks.WorkArea, new(true, 0));
+        floor.SetMark("C", Marks.WorkArea, new(false, 0));                     // never set (Revit reads 0)
+        var read = InteriorReader.Read(floor.Model());
+        Assert.True(Room(read, "A")["in_work_area"]!.GetValue<bool>());
+        Assert.False(Room(read, "B")["in_work_area"]!.GetValue<bool>());
+        Assert.Null(Room(read, "C")["in_work_area"]);
+        Assert.Null(Room(read, "L")["in_work_area"]);
+    }
+
     /// <summary>The architect's "nobody occupies this room" (Gordium: Not occupied, route note decision 1b): sent as
     /// marked, Yes as true and No as false; never set (Revit reads 0) is left out, so the room is occupied and
     /// measured, never left out on a blank. The route code reads it: NFPA's figures leave that room's points out.</summary>
