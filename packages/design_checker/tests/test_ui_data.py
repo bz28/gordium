@@ -210,6 +210,10 @@ WHERE_716 = {"document": "2025 Building Code of New York State (BCNYS)", "file":
     ("Test reports shall be furnished to the building official on request.", None),
     ("the required capacity of each door opening shall be sufficient for the occupant load thereof", None),
     ("the occupant load factor as determined by Equation 4-1", None),
+    # as printed: a word split at a line's end, and the agency said with what it does (review round 2)
+    ("not protected by an approved auto- matic sprinkler system", None),
+    ("a certificate of inspection furnished by an approved testing agency", None),
+    ("materials sprin- klers approved for that use", "approved"),
     # a stock phrase beside a real judgment still leaves the judgment
     ("labeled by an approved agency; frames shall be approved for the intended application", "approved"),
     ("subject to acceptance of the building official", "building official"),
@@ -262,6 +266,11 @@ def test_the_apartments_person_checks_are_a_checklist_by_section_and_a_few_decis
     # a checklist: far fewer cards than results, each section one name; the decisions a small part
     assert all(len(t) == 1 for t in sections.values())
     assert len(sections) < (len(checks) - decided) / 4 and 0 < decided < len(checks) / 4
+    # the code's stock phrases as printed (a word split at a line's end, the agency said with what it does) leave
+    # these to check, not to decide (review round 2)
+    kinds = {i["rule"].split(".")[-1]: a["kind"] for i in checks for a in i["asks"] if a["why"].startswith(flag_why)}
+    for rule in ("bc_716_2_9_2_oversized_doors", "bc_1006_2_2_3_refrigerated_rooms", "bc_716_2_9_labeled_assemblies"):
+        assert kinds.get(rule) == ui_data.CONFIRM, (rule, kinds.get(rule))
 
 
 # ---- C4: plain names for measures ---------------------------------------------------------------------------

@@ -181,7 +181,8 @@ JUDGMENT_TERMS = ("where practical", "practicable", "approved", "acceptable to",
 NOT_JUDGMENT = (
     "sufficient to ignite",                    # a fire test's pass line (ASTM E119 / E814)
     "approved agency",                         # BCNYS 202: an established, recognized testing or inspection agency;
-                                               # its label is there or it isn't (716.2.9, 716.3.5, 806.4)
+    "approved testing agency",                 # its label is there or it isn't (716.2.9, 716.3.5, 806.4); also
+    "approved inspection agency",              # said with what it does (716.2.9.2's certificate)
     "approved automatic sprinkler system",     # a sprinkler system as 903.3.1 lists them, stated on Project Information
     "to the building official on request",     # a paper to hand over (804.3), not the official's judgment
     "sufficient for the occupant load",        # a door's capacity, sized by Section 1005's numbers (1010.1.1)
@@ -504,6 +505,8 @@ def judgment_term(item: dict) -> str | None:
     quotes, case and line breaks ignored, NOT_JUDGMENT's phrases left out), else None."""
     quotes = (item.get("detail") or {}).get("quotes") if isinstance(item.get("detail"), dict) else None
     text = " ".join(" ".join(str(q.get("text") or "") for q in quotes or [] if isinstance(q, dict)).lower().split())
+    # a word split at the end of a printed line ("auto- matic") read whole, so a stock phrase is found as printed
+    text = re.sub(r"(\w)- (\w)", r"\1\2", text)
     for phrase in NOT_JUDGMENT:
         text = text.replace(phrase, " ")
     return next((t for t in JUDGMENT_TERMS if re.search(rf"\b{re.escape(t)}\b", text)), None)
