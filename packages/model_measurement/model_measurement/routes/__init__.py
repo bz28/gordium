@@ -4,7 +4,11 @@ way interior/ hands its parts.
 
     measure(description) -> {"format", "units", "parts": {"story": [...], "space": [...], "corridor": [...],
                                                          "means_of_egress_door": [...]},
-                             "problems": [...]}
+                             "problems": [...], "building": {"measures", "not_measured", "more"}}
+
+`building` is the building's own level facts from every level of the model (story_place.building: the most stories
+any story can stand above another, nothing below the level of exit discharge, no intermediate level), which the
+Building Code's flags of 1005.6, 1009.2.1 and 1023.8 read as building measures (design_checker/egress.py).
 
 `parts` is what rule_format.parts.rows reads: each part {"id", "name", "within"?, "measures", "not_measured",
 "more"}, measures named as parts.yaml names them, in its units (travel in feet, corridor width in inches, the dead
@@ -103,7 +107,11 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     floor = read(description)
     out["problems"] = list(floor.stops)
     if not floor.stories:
+        out["building"] = story_place.building(description, None, {}, ground, floor.stops)
         return out
+    # the building's own level facts (the most stories it can have, nothing below its level of exit discharge)
+    out["building"] = story_place.building(description, Reader(description["units"]), floor.stories, ground,
+                                           floor.stops, _stories_of(description, stated_stories))
     stairs = _stair_points(description, stated_stories, ground)
     placed = story_place.places(description, Reader(description["units"]),
                                 {lid: s.name for lid, s in floor.stories.items()}, floor.stories, ground,

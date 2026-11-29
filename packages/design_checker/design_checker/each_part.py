@@ -528,6 +528,10 @@ MEASURE_NAMES = {
     "standpipe_class_i_connections": "standpipe system (whether it has Class I hose connections: Class I or III)",
     "standpipe_class_iii": "standpipe system (whether it is Class III)",
     "standpipe_class_i": "standpipe system (whether it is Class I)",
+    # the model's levels (model_measurement/routes/story_place.py building): measured, never stated
+    "stories_above_lowest_at_most": "stories above the lowest (the most any story can stand above another, as every level of the model shows)",
+    "no_intermediate_level": "no level with stories both above and below it (as the model's levels show)",
+    "no_level_below_exit_discharge": "nothing below the level of exit discharge (as the model's levels show it)",
     "space_is_exit": "exit status (whether the space is itself an exit)",
     "story_assembly_seating_possible": "assembly seating on the story (whether a room on it may seat people served by aisles)",
     "space_assembly_seating_possible": "assembly seating on the space's story (whether a room on it may seat people served by aisles)",

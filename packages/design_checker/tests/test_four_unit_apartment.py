@@ -525,6 +525,31 @@ def test_the_smokeproof_mark_stated_on_the_apartment(no_mall, laws):
     assert "pass" not in {v[1] for m in moved.values() for v in m.values()}
 
 
+LEVEL_FLAGS = ("general.bc_1005_6_convergence", "general.bc_1009_2_1_elevators_required",
+               "general.bc_1023_8_barrier_at_exit_discharge")
+
+
+def test_nothing_below_its_level_of_exit_discharge_sets_three_flags_aside(got, laws):
+    """The needs-review audit's nothing-below-exit-discharge fix: every level of the model listed (Level 1 and Level 2,
+    as the Revit reader sends them), the stairs' doors out on Level 1 from rooms at its floor. 1005.6 (no level with
+    stories above and below), 1009.2.1 (no story three above another) and 1023.8 (nothing below the level of exit
+    discharge) don't apply, each saying how the model's levels showed it, Gordium's reading with it. With every level
+    not listed (the 2026-11-23 recording's request: a model that may hold only some floors), each is a person's check
+    again, and nothing else moves; never a pass."""
+    items = {i.get("rule"): i for i in got["items"]}
+    for rid in LEVEL_FLAGS:
+        assert got["results"][rid] == "not_applicable", rid
+        why = items[rid]["reason"]
+        assert "Measured from the model" in why and "a story stands where the model has a level for it" in why, why
+    assert "nothing lies below Level 1" in items["general.bc_1023_8_barrier_at_exit_discharge"]["reason"]
+    assert "at most 2 stories" in items["general.bc_1009_2_1_elevators_required"]["reason"]
+    unlisted = build.interior_of()
+    del unlisted["all_levels"]
+    now = egress.check(laws, unlisted, VALUES, ALLOWED)["results"]
+    moved = {k: (got["results"][k], now[k]) for k in got["results"] if got["results"][k] != now[k]}
+    assert moved == {rid: ("not_applicable", "needs_review") for rid in LEVEL_FLAGS}
+
+
 # ---- the corridor's facts and asks (2026-11-26: the egress UI audit's finding 5) ----------------------------------------
 
 RATING_R = "general.bc_table_1020_2_r"

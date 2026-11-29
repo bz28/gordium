@@ -196,7 +196,35 @@ STOPS = {
                                    "room drawn in it, are on it: which is right isn't known",
     "place_too_many_levels": "{count} levels have no rooms: whether each is a story nobody drew rooms on is tried both "
                              "ways only up to 8",
-    "ground_buildings_apart": "the stories' outlines come apart in {count} pieces (separate buildings?): which spot "
+    # the building's levels (story_place.building: the most stories it can have, nothing below its exit discharge)
+    "levels_fewer_than_stated": "the model has {count} level(s) that may be stories, but {said}: the model may not "
+                                "hold every floor",
+    "levels_stair_not_read": "flight {n} of the stairs can't be read (its foot or its nosings' heights), so whether it "
+                             "goes below the lowest level or above the highest isn't known",
+    "levels_stair_below": "a flight of stairs goes down below {lowest}, the lowest level: a floor with no level of its "
+                          "own may be down there",
+    "levels_stair_above": "a flight of stairs goes up above {highest}, the highest level: a floor with no level of its "
+                          "own may be up there",
+    "levels_lowest_no_rooms": "the lowest level, {name}, has no rooms drawn: it may be a story nobody drew rooms on, "
+                              "below the others",
+    "levels_room_below": "a room on {name} has its floor below the lowest level (a sunken room, or a lower floor "
+                         "drawn from this level): something lies below the lowest story",
+    "levels_doors_not_read": "the model's doors aren't read, so whether a door leads outside from an upper story "
+                             "isn't known",
+    "levels_door_not_read": "the door {name} isn't read (its level or the two sides it joins): whether it leads "
+                            "outside, and from which story, isn't known",
+    "levels_door_outside_above": "the door {name} leads outside from {level}, above the lowest story: that story may "
+                                 "be a level of exit discharge too (a hillside) or the door a balcony's, so the "
+                                 "stories below it can't be ruled out",
+    "levels_door_room_raised": "the door {name} leads outside from a room whose floor isn't at the lowest level's "
+                               "height (a raised or sunken entry, or a floor not given): the level of exit discharge "
+                               "may be between two stories",
+    "levels_passage_outside": "an opening with no door joins a room to the outside: which story it leaves from isn't "
+                              "read",
+    "levels_no_door_outside": "no door leads outside from the model: its level of exit discharge isn't known",
+    "levels_intermediate": "the model has {n} levels that may be stories: one may have stories both above and below "
+                           "it",
+    "ground_buildings_apart":"the stories' outlines come apart in {count} pieces (separate buildings?): which spot "
                               "grades are each building's ground isn't known",
     # whether the story's rooms exit directly outside (BCNYS 1006.3.4 item 2: __init__.rooms_exit_outside)
     "outside_no_rooms": "the story has no room besides its exits",

@@ -287,7 +287,7 @@ results:
   # measured)
   general.bc_1005_4_continuity: needs_review
   general.bc_1005_5_distribution: needs_review
-  general.bc_1005_6_convergence: needs_review
+  general.bc_1005_6_convergence: not_applicable   # two levels, the doors out on Level 1 from rooms at 0: no intermediate level
   # section group 5c: 1005.7's encroachments are flags (doors' swings and projections aren't drawn)
   general.bc_1005_7_1_door_encroachment: needs_review
   general.bc_1005_7_2_projections: needs_review
@@ -416,7 +416,7 @@ results:
   # section group 9c: 1009's accessible means of egress, each a person's check (Chapter 11 isn't brought in, and areas of refuge, elevators and signs aren't in the model); 1009.3.3's areas of refuge at stairways don't apply to Group R-2
   general.bc_1009_1_accessible_means_of_egress_required: needs_review
   general.bc_1009_2_continuity_and_components: needs_review
-  general.bc_1009_2_1_elevators_required: needs_review
+  general.bc_1009_2_1_elevators_required: not_applicable   # two levels: no story three or more above another
   general.bc_1009_2_2_doors: needs_review
   general.bc_1009_3_1_exit_access_stairways: needs_review
   general.bc_1009_3_2_stairway_width: needs_review
@@ -466,7 +466,7 @@ results:
   general.bc_1023_7_exterior_walls: needs_review
   general.bc_1023_7_1_building_exterior_walls: needs_review
   general.bc_1023_7_2_roof_assemblies: needs_review
-  general.bc_1023_8_barrier_at_exit_discharge: needs_review
+  general.bc_1023_8_barrier_at_exit_discharge: not_applicable   # nothing below Level 1, which holds every door out
   general.bc_1023_9_stairway_identification_signs: needs_review
   general.bc_1023_9_1_stairway_sign_requirements: needs_review
   general.bc_1023_10_elevator_lobby_signs: needs_review
