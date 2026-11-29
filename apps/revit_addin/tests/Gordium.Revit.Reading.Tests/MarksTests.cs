@@ -109,6 +109,9 @@ public sealed class MarksTests
             ("Gordium: Underground building", "0b116213-0d7e-4e3c-b03b-e71a9f387d05", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
             // 903.3.1.2 items 2 and 3 (the 13R limits PR): an NFPA 13R system's heights
             ("Gordium: 13R heights within limits", "fb542ab9-5869-4104-8996-2508dc05d9c6", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            // new building or work on an existing building, and its method (the Existing Building Code, part b)
+            ("Gordium: Project work", "362098b3-738f-49c7-8003-cde694e8a6e5", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Existing building method", "0afd8b94-6350-4deb-9572-3d0c0e2790ab", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
             // the dwelling's own facts the code decision reads (review round 1: an ask named marks Revit didn't have)
             ("Gordium: Dwelling units", "aa32131a-e757-47a3-abf8-9deb81d7a09a", MarkValueKind.Integer, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Units in the attached building", "bccb088a-c087-475f-9ff9-53fd10133d0e", MarkValueKind.Integer, MarkBinding.Instance, ["OST_ProjectInformation"]),

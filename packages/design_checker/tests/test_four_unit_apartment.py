@@ -992,3 +992,43 @@ def test_the_building_codes_stairs_reading_reads_no_stairs_against_the_ground_wi
     results, problems = stair_results(-4.8)
     assert results == {present.REVIEW} and any("more than 1/2 in above the ground" in p for p in problems), problems
     assert stair_results(-0.4)[0] == {"not_applicable"}
+
+
+# ---- part b of docs/decisions/2026-11-29_ny_existing_building_code.md: new building or work on an existing one ------
+# The eval building states it is a new building (apartment.yaml, eval_marks.yaml's Gordium: Project work): every test
+# above reads the Building Code's answers as worked. Left unstated, or stated work on an existing building, no pass of
+# the Building Code's stands alone (design_checker/existing_work.py)
+
+PASSES = {"general.bc_1007_1_1_remoteness", "general.bc_1007_1_1_space_remoteness",
+          "general.bc_1007_1_2_space_three_or_more", "general.bc_1006_2_1_1_three_or_more_exits",
+          "general.bc_1020_5_dead_end_other_groups", "general.bc_1010_1_1_door_height", "general.bc_1010_2_8_panic_hardware"}
+
+
+def _work(routes, **facts):
+    desc = build.interior_of()
+    building = {k: v for k, v in (desc.get("building") or {}).items() if k != "existing_building_work"}
+    desc["building"] = {**building, **facts}
+    return _check(desc, routes)
+
+
+def test_stated_a_new_building_the_hand_worked_passes_stand(got, expected):
+    assert build.interior_of()["building"]["existing_building_work"] is False
+    assert {k for k, v in expected["results"].items() if v == "pass"} == PASSES
+    assert all(got["results"][k] == "pass" for k in PASSES)
+    assert not [i for i in got["items"] if i["id"].startswith("existing_building.")]
+
+
+def test_not_stated_no_pass_stands_alone_fails_stand_and_one_line_asks(routes, got):
+    unsaid = _work(routes)
+    asked = [i for i in unsaid["items"] if i["id"].startswith("existing_building.question")]
+    assert len(asked) == 1 and asked[0]["status"] == present.REVIEW and "rows turned to needs review" in asked[0]["reason"]
+    assert all(unsaid["results"][k] == "needs_review" for k in PASSES)
+    assert {k for k, v in unsaid["results"].items() if v == "fail"} == {k for k, v in got["results"].items() if v == "fail"}
+    assert {k: v for k, v in unsaid["results"].items() if k not in PASSES} ==         {k: v for k, v in got["results"].items() if k not in PASSES}          # nothing else moves
+
+
+def test_stated_work_on_an_existing_building_no_answer_of_the_building_codes_stands(routes):
+    old = _work(routes, existing_building_work=True, existing_building_method="work_area")
+    assert not {"pass", "fail"} & set(old["results"].values())
+    governs = [i for i in old["items"] if i["id"].startswith("existing_building.governs")]
+    assert len(governs) == 1 and "Part 1227" in governs[0]["reason"]

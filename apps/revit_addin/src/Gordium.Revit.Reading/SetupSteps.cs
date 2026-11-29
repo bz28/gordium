@@ -40,6 +40,12 @@ public static class SetupSteps
     /// 2026-11-23: occupancy group and sprinkler system are required when the Building Code governs).</summary>
     public static IReadOnlyList<MarkDefinition> BuildingCodeFacts { get; } = [Marks.OccupancyGroups, Marks.SprinklerSystem];
 
+    /// <summary>The one question asked of every project, whatever governs it: a new building, or work on an existing
+    /// building, which the 2025 Existing Building Code of New York State governs (docs/decisions/
+    /// 2026-11-29_ny_existing_building_code.md, part b). Left blank, the check still runs: the rows the Existing
+    /// Building Code could make stricter need review, never a pass.</summary>
+    public static IReadOnlyList<MarkDefinition> AskedOfEveryProject { get; } = [Marks.ProjectWork];
+
     /// <summary>Whether the 2025 Building Code of New York State governs the building as far as the form can tell
     /// from what it holds now: the use is one the Building Code covers whatever else is stated (the worker's
     /// <c>building_code_uses</c>, code_scope.by_use), or the architect applies the Building Code (Gordium: Follows
@@ -81,6 +87,7 @@ public static class SetupSteps
         : m == Marks.StreetEdge ? "Street edge"
         : m == Marks.OccupancyGroups ? "Occupancy group"
         : m == Marks.SprinklerSystem ? "Sprinkler system"
+        : m == Marks.ProjectWork ? "New building or existing"
         : fallback;
 
     /// <summary>A checklist line's step title ("Escape openings").</summary>
@@ -114,6 +121,8 @@ public static class SetupSteps
             return "As the Building Code's Chapter 3 classifies the building.";
         if (f.Mark == Marks.SprinklerSystem)
             return "The system the whole building is equipped with.";
+        if (f.Mark == Marks.ProjectWork)
+            return "A renovation follows the Existing Building Code.";
         return null;
     }
 

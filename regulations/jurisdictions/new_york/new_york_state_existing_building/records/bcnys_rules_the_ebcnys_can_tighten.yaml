@@ -1,0 +1,932 @@
+# The Building Code of New York State's measured rules (kind rule: the ones that can pass), each walked against the 2025
+# Existing Building Code of New York State: can any of its provisions, under any compliance method or kind of work, be
+# STRICTER on the rule's subject, so a renovation could pass the Building Code's rule and fail the Existing Building
+# Code? `stricter`: yes (the sections and their words); `not_stricter`: the Existing Building Code says the same, is
+# looser or sends the subject to the Building Code. design_checker/existing_work.py reads it: a stricter rule's pass
+# needs review for work on an existing building, and where whether it is one isn't stated
+# (docs/decisions/2026-11-29_ny_existing_building_code.md, part b). When unsure, stricter.
+# Walked by hand in a Claude Code session (claude-opus-5-5, 2026-11-29) from the two books' own words (both kept
+# outside the repo: only short quotes here), reviewed by two independent skeptics (part b's review loop: skeptic 1
+# turned 9 verdicts to stricter, 903.2.6's Group I and 1031.4 to 1031.5.2.2's escape doors and area wells, by the
+# single-exit tables' notes c and d; skeptic 2 found that a repair keeps the existing level of protection, 401.2 and
+# 404.1, and an alteration the existing safety, 701.2 and 704.1, under every method, so for work on an existing
+# building no Building Code pass stands at all: existing_work.py). Drafts: approval is deferred.
+# Walk of the 86 measured BCNYS rules against the 2025 EBCNYS (all compliance methods, all work types).
+# stricter = a design that passes the BCNYS rule could still fail an EBCNYS provision on the same subject.
+# Quotes are the book's own words (its text in the code cache); a quote spanning a printed line break is joined with one space (a word
+# hyphenated across a line, e.g. "self-clos-/ing", is joined back into the word).
+# Method notes used throughout:
+# - Chapter 5 (prescriptive) sends alterations, additions and changes of occupancy to the BCNYS for new
+#   construction (502.1, 503.1, 506.1), so it is never stricter than a BCNYS rule; its own extras are relaxations
+#   (503.1 exceptions, 505.3, 506.3, 506.4).
+# - Chapter 8 section 804 reaches every Level 2 work area with exits or corridors shared by more than one tenant
+#   (804.1), every Level 3 work area (901.2, 905.1), and existing egress elements in a change of occupancy to an
+#   equal or lower hazard (1011.5.2 -> 905 -> 804). Its single-exit list (804.5.1.1 with NY Tables 804.5.1.1(1),(2))
+#   applies "in addition" to the BCNYS exit count (804.5.1), so it is read as a further limit.
+# - Travel-distance caps that exist only as a condition of using one exit (804.5.1.1 items 1, 3, 7 and the Tables'
+#   50/75 ft) are assigned to the exit-count rules (Tables 1006.2.1, 1006.3.4), exactly as Gordium assigns the
+#   BCNYS's own single-exit travel caps; they are not counted against the Table 1017.2 travel-distance rules.
+# - Chapter 13 (performance) is a whole-building score (1307.1), not a limit on any one subject: listed under
+#   ebcnys_only, not counted per rule.
+rules:
+- id: general.bc_508_2_3_accessory_area
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS sends height and area (where it raises them at all) back to BCNYS Chapter 5, and a change to an
+    equal or lower hazard deems the existing area acceptable (1011.6.2). Nothing limits accessory areas more tightly
+    than 10 percent.
+- id: general.bc_903_2_1_1_group_a1_sprinklers
+  verdict: not_stricter
+  ebcnys: []
+  quote: The work area is required to be provided with automatic sprinkler protection in accordance with the Building
+    Code of New York State as applicable to new construction. (803.2.2 item 1; same in 904.1.4) / Installation requirements
+    shall be in accordance with the Building Code of New York State. (803.2)
+  why: The rule passes only when an NFPA 13 system is stated. Every EBCNYS sprinkler provision (803.2, 904.1, 1011.2.1,
+    1102.3, 1203.2, 1203.12) asks for an automatic sprinkler system installed per the BCNYS, never more than NFPA
+    13, and none applies extra system features to Group A.
+- id: general.bc_903_2_1_2_group_a2_sprinklers
+  verdict: not_stricter
+  ebcnys: []
+  quote: The work area is required to be provided with automatic sprinkler protection in accordance with the Building
+    Code of New York State as applicable to new construction. (803.2.2 item 1; same in 904.1.4)
+  why: Pass requires an NFPA 13 system; the EBCNYS never asks for more than an automatic sprinkler system installed
+    per the BCNYS in Group A.
+- id: general.bc_903_2_1_3_group_a3_sprinklers
+  verdict: not_stricter
+  ebcnys: []
+  quote: The work area is required to be provided with automatic sprinkler protection in accordance with the Building
+    Code of New York State as applicable to new construction. (803.2.2 item 1; same in 904.1.4)
+  why: Pass requires an NFPA 13 system; the EBCNYS never asks for more than an automatic sprinkler system installed
+    per the BCNYS in Group A.
+- id: general.bc_903_2_1_4_group_a4_sprinklers
+  verdict: not_stricter
+  ebcnys: []
+  quote: The work area is required to be provided with automatic sprinkler protection in accordance with the Building
+    Code of New York State as applicable to new construction. (803.2.2 item 1; same in 904.1.4)
+  why: Pass requires an NFPA 13 system; the EBCNYS never asks for more than an automatic sprinkler system installed
+    per the BCNYS in Group A.
+- id: general.bc_903_2_3_group_e_sprinklers
+  verdict: not_stricter
+  ebcnys: []
+  quote: The work area is required to be provided with automatic sprinkler protection in accordance with the Building
+    Code of New York State as applicable to new construction. (803.2.2 item 1; same in 904.1.4)
+  why: Pass requires an NFPA 13 system; no EBCNYS provision asks a Group E space for more than that (the single-exit
+    Tables that add sprinkler features cover only B, S-2, M, R-2 and R-3).
+- id: general.bc_903_2_4_group_f1_sprinklers
+  verdict: not_stricter
+  ebcnys: []
+  quote: 'Work areas shall be provided with an automatic sprinkler system in accordance with the Building Code of
+    New York State where any of the following conditions exist: 1. A Group F-1 occupancy used for the manufacture
+    of upholstered furniture or mattresses exceeds 2,500 square feet (232 m[fn2]). (904.1.3)'
+  why: The EBCNYS F-1 triggers repeat the BCNYS ones and ask for a BCNYS system; the rule already passes only with
+    NFPA 13.
+- id: general.bc_903_2_5_1_group_h_sprinklers
+  verdict: not_stricter
+  ebcnys: []
+  quote: The work area is required to be provided with automatic sprinkler protection in accordance with the Building
+    Code of New York State as applicable to new construction. (803.2.2 item 1; same in 904.1.4)
+  why: Pass requires an NFPA 13 system on the story; the EBCNYS asks Group H for no more.
+- id: general.bc_903_2_6_group_i_sprinklers
+  verdict: stricter
+  ebcnys:
+  - 804.5.1.1 item 6
+  - Table 804.5.1.1(2) row "Electrically supervised quick response wet pipe sprinkler system throughout the building"
+  - Table 804.5.1.1(2) note c
+  quote: c. Quick response sprinkler protection is required in all nonresidential occupancies located below Group
+    R and for all 3 story, Type V buildings. Dry pipe sprinkler protection with standard response sprinklers is
+    only permitted in unheated spaces subject to freezing temperatures. (Table 804.5.1.1(2)) / 6. In Group R-2 or
+    R-3 buildings not more than five stories, provided the required building features in Table 804.3.1.1(2) shall
+    be provided. (804.5.1.1)
+  why: 'Review round 1 (skeptic 1) refuted the walk''s not_stricter: The walk cleared every non-R, non-M sprinkler
+    rule on the grounds that Table 804.5.1.1(2) "covers only R-2 and R-3". But note c names the "nonresidential
+    occupancies located below Group R" in a single-exit R-2/R-3 building, and the row asks for an electrically supervised,
+    quick-response, wet-pipe system "throughout the building". The single-group rules (A-1 to A-4, E, F-1, S-1)
+    only apply where occupancy_group is that one group, so a mixed R building never reaches them; they stand. The
+    Group I rule is different: applies_when is group_i1_i2_i3_present or occupancy_group_i4, which code_scope.py
+    works out from the list of groups, so it fires in a mixed building, and its check is only sprinklered_903_3_1_1.
+    Example: a 3-story sprinklered building with one exit under 804.5.1.1 item 6 (4 dwelling units and 3,500 sq
+    ft per story), an I-4 day care on the ground floor (single exit under item 7) and R-2 apartments above. Its
+    NFPA 13 system is dry-pipe in the heated day care. The rule passes it (NFPA 13 stated); the Table fails it (wet
+    pipe throughout; dry pipe only in unheated spaces). The same goes for standard-response heads in an ordinary-hazard
+    part of an I-1 floor below the apartments (say a commercial kitchen), where BCNYS 903.3.2 does not ask for quick
+    response but note c does. Narrow, but it is the same mechanism that made the M rule stricter. Group H cannot
+    happen here: the Table limits hazardous materials to 10% of the maximum allowable quantities, so no H occupancy
+    exists, and the H rule stands.'
+- id: general.bc_903_2_7_group_m_sprinklers
+  verdict: stricter
+  ebcnys:
+  - 804.5.1.1
+  - Table 804.5.1.1(1)
+  quote: Electrically supervised quick response wet pipe sprinkler system ... c. Dry pipe sprinkler protection with
+    standard response sprinklers is only permitted in unheated spaces subject to freezing temperatures. (Table 804.5.1.1(1),
+    row "Yes" in every sprinklered column)
+  why: 'A Group M building that keeps one exit under 804.5.1.1 items 2 or 5 and uses a sprinklered column of Table
+    804.5.1.1(1) must have an electrically supervised, quick-response, wet-pipe system. Example: a one-story M shop
+    with one exit and 70 ft of travel (too long for the 50-ft unsprinklered column) has an NFPA 13 system with standard-response
+    heads; the rule passes it, the Table does not. Narrow, but real.'
+- id: general.bc_903_2_8_group_r_sprinklers
+  verdict: stricter
+  ebcnys:
+  - 804.5.1.1
+  - Table 804.5.1.1(2)
+  quote: Electrically supervised quick response wet pipe sprinkler system ... c. Quick response sprinkler protection
+    is required in all nonresidential occupancies located below Group R and for all 3 story, Type V buildings. (Table
+    804.5.1.1(2))
+  why: 'The rule passes an R building with NFPA 13R, or an R-3 with 13D. A single-exit R-2/R-3 building under 804.5.1.1
+    item 6 that uses a sprinklered column needs an electrically supervised quick-response wet-pipe system throughout,
+    plus quick-response heads in non-residential floors below. Example: a 13D system in a single-exit R-3, which
+    the BCNYS exempts from supervision (903.4), passes the rule but fails the Table.'
+- id: general.bc_903_2_9_group_s1_sprinklers
+  verdict: not_stricter
+  ebcnys: []
+  quote: A Group S-1 occupancy used for the storage of upholstered furniture or mattresses exceeds 2,500 square
+    feet (232 m[fn2]). (904.1.3 item 3)
+  why: The S-1 trigger repeats the BCNYS one and asks for a BCNYS system. Table 804.5.1.1(1)'s sprinkler features
+    cover S-2, not S-1. Pass already needs NFPA 13.
+- id: general.bc_907_2_1_1_group_a_voice_alarm
+  verdict: not_stricter
+  ebcnys: []
+  quote: Fire alarm and detection shall be provided in accordance with Section 907 of the Building Code of New York
+    State as required for new construction. (904.2)
+  why: The rule passes only when an emergency voice/alarm system is stated. The EBCNYS alarm provisions (803.4,
+    904.2, 1011.2.2) ask for BCNYS 907 or Fire Code systems, never more than a voice/alarm system, and none is written
+    for Group A.
+- id: general.bc_907_2_3_group_e_voice_alarm
+  verdict: not_stricter
+  ebcnys: []
+  quote: A fire alarm system shall be installed in work areas of Group E occupancies as required by Chapter 11 of
+    the Fire Code of New York State for Group E occupancies. (803.4.1.1)
+  why: The rule passes only when a voice/alarm system is stated. The most any EBCNYS provision asks of Group E is
+    a fire alarm system (Fire Code Chapter 11 or BCNYS 907), so it can never ask for more than the rule already
+    does.
+- id: general.bc_407_4_2_sleeping_room_travel
+  verdict: not_stricter
+  ebcnys: []
+  quote: In Group I-2, Condition 2 work areas that include altered care suites shall comply with Sections 407.4.4
+    through 407.4.4.7.2 of the Building Code of New York State. (804.6.1.2)
+  why: The only I-2 egress provisions send care suites to the BCNYS (804.6.1.2) or relax corridor width (804.3,
+    48 in). Nothing limits travel inside a sleeping room to less than 50 ft.
+- id: general.bc_1006_2_1_two_exits
+  verdict: stricter
+  ebcnys:
+  - 804.6.1.1
+  - 804.5.2
+  quote: In any work area, all rooms and spaces having an occupant load greater than 50 or in which the travel distance
+    to an exit exceeds 75 feet (22 860 mm) shall have not fewer than two egress doorways. (804.6.1.1)
+  why: 'BCNYS lets an I-4 space with up to 10 people keep one door if its common path is 75 ft or less. 804.6.1.1
+    measures the whole walk to an exit, not just the common path. Example: a sprinklered day-care room with 8 children,
+    a 60-ft common path and 120 ft to the exit stair passes the rule but needs a second doorway.'
+- id: general.bc_table_1006_2_1_a_e_m
+  verdict: stricter
+  ebcnys:
+  - 804.6.1.1
+  - 804.5.2
+  quote: In any work area, all rooms and spaces having an occupant load greater than 50 or in which the travel distance
+    to an exit exceeds 75 feet (22 860 mm) shall have not fewer than two egress doorways. (804.6.1.1)
+  why: 'Example: an A, E or M room with 40 people and a 60-ft common path passes the rule with one door. If the
+    walk on to the nearest exit is over 75 ft, 804.6.1.1 requires two egress doorways.'
+- id: general.bc_table_1006_2_1_b
+  verdict: stricter
+  ebcnys:
+  - 804.6.1.1
+  - 804.5.2
+  - '1203.2'
+  quote: In any work area, all rooms and spaces having an occupant load greater than 50 or in which the travel distance
+    to an exit exceeds 75 feet (22 860 mm) shall have not fewer than two egress doorways. (804.6.1.1)
+  why: BCNYS lets a sprinklered B space with up to 49 people keep one exit with a 100-ft common path. 804.6.1.1
+    requires two doorways once travel to an exit passes 75 ft. In a historic building, 1203.2 also bars using sprinklers
+    in place of required exits.
+- id: general.bc_table_1006_2_1_f
+  verdict: stricter
+  ebcnys:
+  - 804.6.1.1
+  - 804.5.2
+  - '1203.2'
+  quote: In any work area, all rooms and spaces having an occupant load greater than 50 or in which the travel distance
+    to an exit exceeds 75 feet (22 860 mm) shall have not fewer than two egress doorways. (804.6.1.1)
+  why: 'Example: a sprinklered F-1 shop of 45 people with a 95-ft common path passes the rule (100 ft allowed).
+    804.6.1.1 requires two egress doorways (travel to an exit is over 75 ft).'
+- id: general.bc_table_1006_2_1_h1_h2_h3
+  verdict: stricter
+  ebcnys:
+  - 804.6.1.1
+  quote: In any work area, all rooms and spaces having an occupant load greater than 50 or in which the travel distance
+    to an exit exceeds 75 feet (22 860 mm) shall have not fewer than two egress doorways. (804.6.1.1)
+  why: 'Example: an H-3 room with 3 people and a 20-ft common path passes with one door, but if the corridor walk
+    to the exit makes travel 90 ft, 804.6.1.1 requires two doorways. Only storage rooms of 10 or fewer people are
+    exempt.'
+- id: general.bc_table_1006_2_1_h4_h5
+  verdict: stricter
+  ebcnys:
+  - 804.6.1.1
+  quote: In any work area, all rooms and spaces having an occupant load greater than 50 or in which the travel distance
+    to an exit exceeds 75 feet (22 860 mm) shall have not fewer than two egress doorways. (804.6.1.1)
+  why: 'Example: an H-5 lab with 10 people and a 70-ft common path passes with one door. With 120 ft of travel to
+    an exit, 804.6.1.1 requires two.'
+- id: general.bc_table_1006_2_1_i1_i2
+  verdict: stricter
+  ebcnys:
+  - 804.6.1.1
+  quote: In any work area, all rooms and spaces having an occupant load greater than 50 or in which the travel distance
+    to an exit exceeds 75 feet (22 860 mm) shall have not fewer than two egress doorways. (804.6.1.1)
+  why: 'Example: an I-1 or I-2 room with 10 people and a 70-ft common path passes with one door. With more than
+    75 ft of travel to an exit, it needs two egress doorways.'
+- id: general.bc_table_1006_2_1_i3
+  verdict: stricter
+  ebcnys:
+  - 804.6.1.1
+  quote: In any work area, all rooms and spaces having an occupant load greater than 50 or in which the travel distance
+    to an exit exceeds 75 feet (22 860 mm) shall have not fewer than two egress doorways. (804.6.1.1)
+  why: BCNYS allows one door from an I-3 space of 10 people with a 100-ft common path. That travel already passes
+    75 ft, so 804.6.1.1 requires two egress doorways.
+- id: general.bc_table_1006_2_1_r1
+  verdict: stricter
+  ebcnys:
+  - 804.6.1.1
+  quote: In any work area, all rooms and spaces having an occupant load greater than 50 or in which the travel distance
+    to an exit exceeds 75 feet (22 860 mm) shall have not fewer than two egress doorways. (804.6.1.1)
+  why: 'Example: an R-1 suite of 10 people with a 70-ft common path passes with one door. If the corridor walk brings
+    travel to an exit to 110 ft, 804.6.1.1 requires two egress doorways (unless the building is a single-exit building
+    under 804.5.1.1).'
+- id: general.bc_table_1006_2_1_r2
+  verdict: stricter
+  ebcnys:
+  - 804.6.1.1
+  quote: In any work area, all rooms and spaces having an occupant load greater than 50 or in which the travel distance
+    to an exit exceeds 75 feet (22 860 mm) shall have not fewer than two egress doorways. (804.6.1.1)
+  why: BCNYS lets a sprinklered R-2 dwelling unit of up to 20 people have one exit-access door with a 125-ft common
+    path. 804.6.1.1 requires two egress doorways once travel to an exit passes 75 ft (unless 804.5.1.1 single-exit
+    applies).
+- id: general.bc_table_1006_2_1_r3_r4
+  verdict: stricter
+  ebcnys:
+  - 804.6.1.1
+  quote: In any work area, all rooms and spaces having an occupant load greater than 50 or in which the travel distance
+    to an exit exceeds 75 feet (22 860 mm) shall have not fewer than two egress doorways. (804.6.1.1)
+  why: 'Same as R-2: BCNYS allows one door with a 125-ft common path for up to 20 people. 804.6.1.1 asks for two
+    egress doorways beyond 75 ft of travel to an exit.'
+- id: general.bc_table_1006_2_1_s
+  verdict: stricter
+  ebcnys:
+  - 804.6.1.1
+  - 804.5.2
+  - '1203.2'
+  quote: 'In any work area, all rooms and spaces having an occupant load greater than 50 or in which the travel
+    distance to an exit exceeds 75 feet (22 860 mm) shall have not fewer than two egress doorways. Exceptions: 1.
+    Storage rooms having a maximum occupant load of 10. (804.6.1.1)'
+  why: 'Example: an S-1 warehouse space with 25 people and a 100-ft common path passes with one door. It is not
+    a storage room of 10 or fewer, so 804.6.1.1 requires two egress doorways.'
+- id: general.bc_table_1006_2_1_u
+  verdict: stricter
+  ebcnys:
+  - 804.6.1.1
+  - 804.5.2
+  quote: In any work area, all rooms and spaces having an occupant load greater than 50 or in which the travel distance
+    to an exit exceeds 75 feet (22 860 mm) shall have not fewer than two egress doorways. (804.6.1.1)
+  why: 'Example: an unsprinklered U space of 30 people with a 100-ft common path passes the rule with one door.
+    804.6.1.1 requires two egress doorways.'
+- id: general.bc_1006_2_2_6_r3_r4_nfpa_13d
+  verdict: not_stricter
+  ebcnys: []
+  quote: The maximum allowable exit access travel distance shall be determined in accordance with Section 1017 of
+    the Building Code of New York State. (1305.2.13)
+  why: No EBCNYS provision caps travel in a 13D-sprinklered R-3/R-4 building below 125/75 ft as a travel limit.
+    The single-exit Table 804.5.1.1(2) caps of 50/75 ft are a condition for using one exit, so they are counted
+    under the exit-count rule (Table 1006.3.4(2) H/I/R, marked stricter).
+- id: general.bc_1006_2_1_1_three_or_more_exits
+  verdict: not_stricter
+  ebcnys: []
+  quote: shall be provided with the minimum number of exits based on the occupancy and the occupant load in accordance
+    with the Building Code of New York State. (804.5.1)
+  why: The EBCNYS takes the three-and-four-exit thresholds straight from the BCNYS. 804.5.3 (Group A main entrance
+    carrying half the load) governs how capacity is split, not how many exits a space has (listed under ebcnys_only).
+- id: general.bc_1006_3_3_story_exits
+  verdict: stricter
+  ebcnys:
+  - 804.5.1
+  - 804.5.1.1
+  quote: 7. In H-4, H-5 and I occupancies and in rooming houses and child care centers located on the level of exit
+    discharge, with a maximum occupant load of 10 and the exit access travel distance not greater than 75 feet (22.86
+    m). (804.5.1.1)
+  why: 'The rule lets an I-4 story keep one exit on the first story above or below grade plane. 804.5.1.1 allows
+    one exit only on the level of exit discharge. Example: an I-4 basement story of 8 people with 60 ft of travel
+    passes the rule but needs a second exit.'
+- id: general.bc_table_1006_3_4_2__a_b_e_f_m_u
+  verdict: stricter
+  ebcnys:
+  - 804.5.1
+  - 804.5.1.1
+  - Table 804.5.1.1(1)
+  - '1203.2'
+  quote: 1. In Group A, E, F and U occupancies located on the level of exit discharge, in buildings not more than
+    five stories, when the occupant load of the story is not greater than 50 and the exit access travel distance
+    is not greater than 75 feet (22.86 m). ... 3. Group B, F-2, and S-2 occupancies in buildings not more than two
+    stories that are not greater than 3,500 square feet per floor (326 m[fn2]) when the exit access travel distance
+    is not greater than 75 feet (22.86 m). (804.5.1.1)
+  why: 'Each single exit the BCNYS allows must also fit an 804.5.1.1 item. Examples: a sprinklered F-1 first story
+    with 100 ft of travel (75 ft max in item 1); a B first story of 5,000 sq ft (3,500 sq ft max in Table 804.5.1.1(1));
+    an M or F-1 second story of a two-story building (no item covers it); a basement story (only "the level of exit
+    discharge" is listed).'
+- id: general.bc_table_1006_3_4_2__h_i_r
+  verdict: stricter
+  ebcnys:
+  - 804.5.1
+  - 804.5.1.1
+  - Table 804.5.1.1(2)
+  quote: 6. In Group R-2 or R-3 buildings not more than five stories, provided the required building features in
+    Table 804.3.1.1(2) shall be provided. 7. In H-4, H-5 and I occupancies and in rooming houses and child care
+    centers located on the level of exit discharge, with a maximum occupant load of 10 and the exit access travel
+    distance not greater than 75 feet (22.86 m). (804.5.1.1)
+  why: '804.5.1.1 lists no single exit for H-2/H-3, R-1 (other than rooming houses) or R-4, nor for basement stories.
+    R-3 gets one only with Table 804.5.1.1(2) features (4 dwelling units and 3,500 sq ft per story, 50/75 ft travel,
+    an escape opening on each floor). Example: a hotel R-1 first story of 10 people with 75 ft of travel passes
+    the rule but needs two exits.'
+- id: general.bc_table_1006_3_4_2__s
+  verdict: stricter
+  ebcnys:
+  - 804.5.1
+  - 804.5.1.1
+  - Table 804.5.1.1(1)
+  - '1203.2'
+  quote: 2. Group B, S-2 or M occupancies located on the level of exit discharge in buildings not more than five
+    stories, provided the required building features in Table 804.3.1.1 (1) shall be provided. (804.5.1.1)
+  why: '804.5.1.1 gives S-1 no single exit at all. S-2 gets one only with the Table 804.5.1.1(1) features (3,500
+    sq ft per story, 50 ft travel unsprinklered). Example: an unsprinklered S-1 first story of 25 people with 70
+    ft of travel passes the rule but needs a second exit.'
+- id: general.bc_table_1006_3_4_1__r2_dwelling_units
+  verdict: stricter
+  ebcnys:
+  - 804.5.1
+  - 804.5.1.1
+  - Table 804.5.1.1(2)
+  quote: 'Exit access travel distance (feet) 50 75 50 75 75 (Table 804.5.1.1(2), with 804.5.1.1 item 6: In Group
+    R-2 or R-3 buildings not more than five stories, provided the required building features in Table 804.3.1.1(2)
+    shall be provided.)'
+  why: 'BCNYS allows one exit from an R-2 story of up to 4 dwelling units with 125 ft of travel. The NY single-exit
+    Table caps travel at 75 ft even when sprinklered, caps area at 3,500 sq ft, and adds corridor smoke detection,
+    rated shafts and more. Example: 100 ft of travel passes the rule but fails the Table.'
+- id: general.bc_1007_1_1_remoteness
+  verdict: not_stricter
+  ebcnys: []
+  quote: Exits shall be located a distance apart from each other equal to not less than that specified in Section
+    1007 of the Building Code of New York State. (1305.2.11.1 item 4)
+  why: The EBCNYS never sets its own exit separation. Where it speaks of one, it points to BCNYS 1007, and new elements
+    follow the BCNYS (801.4).
+- id: general.bc_1007_1_1_space_remoteness
+  verdict: not_stricter
+  ebcnys: []
+  quote: Exits shall be located a distance apart from each other equal to not less than that specified in Section
+    1007 of the Building Code of New York State. (1305.2.11.1 item 4)
+  why: Same as the story rule. 804.6.1.1 asks for two egress doorways but says nothing about how far apart they
+    are, so BCNYS 1007.1.1 governs.
+- id: general.bc_1007_1_2_space_three_or_more
+  verdict: not_stricter
+  ebcnys: []
+  quote: Exits shall be located a distance apart from each other equal to not less than that specified in Section
+    1007 of the Building Code of New York State. (1305.2.11.1 item 4)
+  why: No EBCNYS arrangement rule for three or more exits; BCNYS 1007 governs.
+- id: general.bc_1016_2_intervening_spaces
+  verdict: not_stricter
+  ebcnys: []
+  quote: 1. Occupants shall have unobstructed access to the fire escape without having to pass through a room subject
+    to locking. (804.5.1.2.1)
+  why: The only EBCNYS words on passing through rooms (fire-escape access) repeat the locked-room ban, which the
+    rule already applies with no exceptions. 1305.2.11 points to BCNYS 1016.2.
+- id: general.bc_1016_2_intervening_spaces_other_groups
+  verdict: not_stricter
+  ebcnys: []
+  quote: 1. Occupants shall have unobstructed access to the fire escape without having to pass through a room subject
+    to locking. (804.5.1.2.1)
+  why: 'Same as the I-4 rule: nothing in the EBCNYS limits intervening rooms more than the rule does.'
+- id: general.bc_1017_2_travel_distance
+  verdict: not_stricter
+  ebcnys: []
+  quote: The maximum allowable exit access travel distance shall be determined in accordance with Section 1017 of
+    the Building Code of New York State. (1305.2.13)
+  why: The EBCNYS has no general travel-distance limit. Its 75-ft figures are conditions for one exit (804.5.1.1)
+    or one doorway (804.6.1.1), counted under the exit-count rules.
+- id: general.bc_table_1017_2_a_e_f1_m_r_s1
+  verdict: not_stricter
+  ebcnys: []
+  quote: The maximum allowable exit access travel distance shall be determined in accordance with Section 1017 of
+    the Building Code of New York State. (1305.2.13)
+  why: No EBCNYS travel cap applies to a building with the exits the BCNYS requires. The single-exit caps (804.5.1.1,
+    Tables 804.5.1.1) are judged under Tables 1006.2.1 and 1006.3.4, which are marked stricter.
+- id: general.bc_table_1017_2_i1
+  verdict: not_stricter
+  ebcnys: []
+  quote: The maximum allowable exit access travel distance shall be determined in accordance with Section 1017 of
+    the Building Code of New York State. (1305.2.13)
+  why: No EBCNYS travel limit for I-1 beyond the BCNYS 250 ft; single-exit conditions are under the exit-count rules.
+- id: general.bc_table_1017_2_b
+  verdict: not_stricter
+  ebcnys: []
+  quote: The maximum allowable exit access travel distance shall be determined in accordance with Section 1017 of
+    the Building Code of New York State. (1305.2.13)
+  why: No EBCNYS travel limit for B beyond the BCNYS 200/300 ft; the 50/75-ft caps in Table 804.5.1.1(1) are conditions
+    of a single-exit building, under the exit-count rules.
+- id: general.bc_table_1017_2_f2_s2_u
+  verdict: not_stricter
+  ebcnys: []
+  quote: The maximum allowable exit access travel distance shall be determined in accordance with Section 1017 of
+    the Building Code of New York State. (1305.2.13)
+  why: No EBCNYS travel limit for F-2, S-2, U beyond the BCNYS; single-exit caps are under the exit-count rules.
+- id: general.bc_table_1017_2_h1
+  verdict: not_stricter
+  ebcnys: []
+  quote: the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+    (1011.5.1)
+  why: H is the highest hazard category, so egress follows BCNYS Chapter 10. No EBCNYS H travel limit.
+- id: general.bc_table_1017_2_h2
+  verdict: not_stricter
+  ebcnys: []
+  quote: the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+    (1011.5.1)
+  why: No EBCNYS H-2 travel limit; BCNYS Chapter 10 governs.
+- id: general.bc_table_1017_2_h3
+  verdict: not_stricter
+  ebcnys: []
+  quote: the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+    (1011.5.1)
+  why: No EBCNYS H-3 travel limit; BCNYS Chapter 10 governs.
+- id: general.bc_table_1017_2_h4
+  verdict: not_stricter
+  ebcnys: []
+  quote: the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+    (1011.5.1)
+  why: No EBCNYS H-4 travel limit; the 75 ft of 804.5.1.1 item 7 is a single-exit condition, under Table 1006.3.4(2)
+    H/I/R.
+- id: general.bc_table_1017_2_h5
+  verdict: not_stricter
+  ebcnys: []
+  quote: the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+    (1011.5.1)
+  why: No EBCNYS H-5 travel limit; the 75 ft of 804.5.1.1 item 7 is a single-exit condition.
+- id: general.bc_table_1017_2_i2_i3
+  verdict: not_stricter
+  ebcnys: []
+  quote: The maximum allowable exit access travel distance shall be determined in accordance with Section 1017 of
+    the Building Code of New York State. (1305.2.13)
+  why: No EBCNYS travel limit for I-2/I-3 beyond the BCNYS 200 ft (smoke compartments, 802.3/503.14, are a separate
+    subject).
+- id: general.bc_1020_5_dead_end
+  verdict: not_stricter
+  ebcnys: []
+  quote: 'Dead-end corridors in any work area shall not exceed 35 feet (10 670 mm). ... Exceptions: 1. Where dead-end
+    corridors of greater length are permitted by the Building Code of New York State. (804.8)'
+  why: The EBCNYS allows 35 ft or whatever more the BCNYS allows, so never less than the BCNYS 20 ft. 1011.5.1 Exception
+    6 also sends existing dead ends to 804.8.
+- id: general.bc_1020_5_dead_end_other_groups
+  verdict: not_stricter
+  ebcnys: []
+  quote: 'Dead-end corridors in any work area shall not exceed 35 feet (10 670 mm). In Group I-2 occupancies, dead-end
+    corridors shall not exceed 30 feet (9144 mm). Exceptions: 1. Where dead-end corridors of greater length are
+    permitted by the Building Code of New York State. (804.8)'
+  why: 'Looser everywhere: 35 ft (I-2 30 ft) against the BCNYS 20 ft, and Exception 1 keeps the BCNYS 50 ft where
+    sprinklers allow it.'
+- id: general.bc_table_1020_2_h1_h2_h3
+  verdict: not_stricter
+  ebcnys: []
+  quote: the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+    (1011.5.1) / 4. Existing corridor walls constructed on both sides of wood lath and plaster in good condition
+    or 1/2-inch-thick (12.7 mm) gypsum wallboard shall be permitted. (1011.5.1 Exception 4)
+  why: The rule already requires sprinklers and a 1-hour corridor. The single-exit Tables do not cover H, and no
+    sprinkler reduction is involved, so 803.1.1 does not bite. The EBCNYS only relaxes.
+- id: general.bc_table_1020_2_h4_h5
+  verdict: not_stricter
+  ebcnys: []
+  quote: the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+    (1011.5.1)
+  why: 'Same as H-1 to H-3: sprinklers plus 1 hour above 30 occupants is the most any EBCNYS provision asks of H
+    corridors.'
+- id: general.bc_table_1020_2_a_b_e_f_m_s_u
+  verdict: stricter
+  ebcnys:
+  - 804.5.1.1
+  - Table 804.5.1.1(1)
+  - 803.1.1
+  quote: Fire resistance rating of corridors (hours)[fnb] 0.5 0 1 0.5 1 (Table 804.5.1.1(1)) / In order to be considered
+    for a corridor rating reduction, such system shall provide coverage for the stairway landings serving the floor
+    and the intermediate landings immediately below. (803.1.1)
+  why: 'A single-exit B, S-2 or M building needs rated corridors whatever the corridor load: 0.5 hour even sprinklered
+    at 3 stories, 1 hour at 4-5 stories. BCNYS gives 0 hours when sprinklered or for 30 people or fewer. Separately,
+    803.1.1 denies the sprinkler reduction unless the system covers the stair landings. Example: a sprinklered 3-story
+    single-exit B with 0-hour corridors passes the rule and fails the Table.'
+- id: general.bc_table_1020_2_r
+  verdict: stricter
+  ebcnys:
+  - 804.5.1.1
+  - Table 804.5.1.1(2)
+  - 803.1.1
+  quote: Fire resistance rating of corridors (hours)[fnb] 0.5 0 1 0.5 1 (Table 804.5.1.1(2)) / In order to be considered
+    for a corridor rating reduction, such system shall provide coverage for the stairway landings serving the floor
+    and the intermediate landings immediately below. (803.1.1)
+  why: 'Example: a sprinklered 4-story single-exit R-2 needs 1-hour corridors under the Table; the rule passes 0.5
+    hour. A corridor serving 10 or fewer, which the rule passes unrated, still needs 0.5 hour in a 1-2 story unsprinklered
+    single-exit building. 803.1.1 also conditions the sprinkler reduction on landing coverage.'
+- id: general.bc_table_1020_2_i2
+  verdict: stricter
+  ebcnys:
+  - 803.1.1
+  quote: Where an approved automatic sprinkler system is installed throughout the story, the required fire-resistance
+    rating for any corridor located on the story shall be permitted to be reduced in accordance with the Building
+    Code of New York State. In order to be considered for a corridor rating reduction, such system shall provide
+    coverage for the stairway landings serving the floor and the intermediate landings immediately below. (803.1.1)
+  why: The rule passes an unrated I-2 corridor whenever NFPA 13 is stated; that 0-hour value is the sprinkler reduction.
+    Under 803.1.1 the reduction counts only if the system also covers the stair landings serving the floor and the
+    landings just below. NFPA 13 does not always put heads on intermediate landings of noncombustible stair shafts.
+- id: general.bc_table_1020_2_i1_i3
+  verdict: not_stricter
+  ebcnys: []
+  quote: the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+    (1011.5.1)
+  why: The rule already requires sprinklers and 1 hour (no sprinkler reduction to deny under 803.1.1). No EBCNYS
+    provision asks I-1/I-3 corridors for more.
+- id: general.bc_table_1020_2_i4
+  verdict: stricter
+  ebcnys:
+  - 803.1.1
+  quote: In order to be considered for a corridor rating reduction, such system shall provide coverage for the stairway
+    landings serving the floor and the intermediate landings immediately below. (803.1.1)
+  why: The rule passes an unrated I-4 corridor when NFPA 13 is stated (the sprinkler reduction from 1 hour). 803.1.1
+    grants that reduction only if the system covers the stair landings, so a sprinklered building without landing
+    heads still needs the 1-hour corridor.
+- id: general.bc_1020_3_corridor_capacity
+  verdict: not_stricter
+  ebcnys: []
+  quote: Egress capacity shall meet or exceed the occupant load as specified in the Building Code of New York State
+    for the new occupancy. (1011.5.3)
+  why: The EBCNYS takes egress capacity from the BCNYS (0.2 / 0.15 in per occupant). 804.5.3 splits Group A capacity
+    between exits but does not change corridor capacity.
+- id: general.bc_table_1020_3_corridor_width
+  verdict: not_stricter
+  ebcnys: []
+  quote: In Group I-2 occupancies, in areas where corridors are used for movement of care recipients in beds, the
+    clear width of ramps and corridors shall be not less than 48 inches (1219 mm). (804.3)
+  why: The only EBCNYS corridor width (48 in for I-2 bed corridors) is looser than the BCNYS 96 in, and historic
+    buildings may keep narrower corridors (1203.3, 1204.6).
+- id: general.bc_1010_1_1_door_width
+  verdict: not_stricter
+  ebcnys: []
+  quote: existing door openings and corridor and stairway widths are not required to meet the widths required by
+    the Building Code of New York State or this code. (1203.3) / New construction elements, components, systems
+    and spaces shall comply with the requirements of the Building Code of New York State. (801.4)
+  why: New doors follow the BCNYS 32 in; the EBCNYS only relaxes widths (historic 1203.3, 1204.6). No provision
+    asks for more than 32 in.
+- id: general.bc_1010_1_1_door_height
+  verdict: not_stricter
+  ebcnys: []
+  quote: New construction elements, components, systems and spaces shall comply with the requirements of the Building
+    Code of New York State. (801.4)
+  why: No EBCNYS door-height provision; new doors follow the BCNYS 80 in.
+- id: general.bc_1010_1_2_1_direction_of_swing
+  verdict: stricter
+  ebcnys:
+  - 804.6.2
+  - 804.6.2.1
+  quote: In the work area and in the egress path from any work area to the exit discharge, all egress doors serving
+    an occupant load of 50 or more shall swing in the direction of exit travel. (804.6.2)
+  why: BCNYS 1010.1.2.1 governs only swinging (side-hinged, pivoted, balanced) doors, and the rule passes non-swinging
+    doors (revolving, power-operated, special-purpose sliding, all allowed by 1010.1.2 Exceptions 5-7). 804.6.2
+    says all egress doors serving 50 or more shall swing with exit travel. Read literally, a power-operated sliding
+    door serving 60 people passes the rule but fails 804.6.2. This is the safe-side reading of uncertain wording.
+- id: general.bc_1010_2_8_panic_hardware
+  verdict: stricter
+  ebcnys:
+  - 804.6.4
+  - 804.6.4.1
+  quote: or portions thereof of Group A assembly occupancies with an occupant load greater than 100, all required
+    exit doors equipped with latching devices shall be equipped with approved panic or fire exit hardware (804.6.4)
+  why: 'BCNYS counts the people served by the room or space at each door (50 or more). 804.6.4 counts the whole
+    Group A building or portion (over 100). Example: an A-3 building of 120 people in three 40-person halls, each
+    with its own latched exit door: the rule passes those doors without panic hardware, 804.6.4 requires it.'
+- id: general.bc_1011_2_stair_width
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing stairway shall not be required to comply with the requirements of Section 1011 of the Building
+    Code of New York State where the existing space and construction does not allow a reduction in pitch or slope.
+    (804.11)
+  why: The EBCNYS only relaxes stair width (804.11, 1203.3, 1204.6; fire escapes 22 in under 504.4/804.5.1.2.3;
+    36 in in 306.6.1.1). Nothing asks for more than 44 in.
+- id: general.bc_1011_3_stair_headroom
+  verdict: not_stricter
+  ebcnys: []
+  quote: New construction elements, components, systems and spaces shall comply with the requirements of the Building
+    Code of New York State. (801.4)
+  why: No EBCNYS headroom provision; new stairs follow the BCNYS 80 in.
+- id: general.bc_1011_5_2_riser_height
+  verdict: not_stricter
+  ebcnys: []
+  quote: 3. Any stairway replacing an existing stairway within a space where the pitch or slope cannot be reduced
+    because of existing construction shall not be required to comply with the maximum riser height and minimum tread
+    depth requirements. (1011.5.1 Exception 3)
+  why: The EBCNYS only relaxes risers (1011.5.1, 1011.5.2, 503.1 Exception 1, 506.3, 804.11; fire escapes up to
+    8 in).
+- id: general.bc_1011_5_2_tread_depth
+  verdict: not_stricter
+  ebcnys: []
+  quote: 3. Any stairway replacing an existing stairway within a space where the pitch or slope cannot be reduced
+    because of existing construction shall not be required to comply with the maximum riser height and minimum tread
+    depth requirements. (1011.5.1 Exception 3)
+  why: The EBCNYS only relaxes treads (fire escapes 8 in under 804.5.1.2.3); nothing asks for more than 11 in.
+- id: general.bc_1011_5_4_riser_uniformity
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing stairway shall not be required to comply with the requirements of Section 1011 of the Building
+    Code of New York State where the existing space and construction does not allow a reduction in pitch or slope.
+    (804.11)
+  why: No EBCNYS uniformity tolerance; it only relaxes Section 1011.
+- id: general.bc_1011_5_4_tread_uniformity
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing stairway shall not be required to comply with the requirements of Section 1011 of the Building
+    Code of New York State where the existing space and construction does not allow a reduction in pitch or slope.
+    (804.11)
+  why: No EBCNYS uniformity tolerance; it only relaxes Section 1011.
+- id: general.bc_1011_11_stair_handrails
+  verdict: not_stricter
+  ebcnys: []
+  quote: shall be provided with handrails for the full length of the stairway on not fewer than one side. Exit stairways
+    with a required egress width of more than 66 inches (1676 mm) shall have handrails on both sides. (804.13.1)
+  why: The EBCNYS asks existing stairs for one handrail (both sides only above 66 in), looser than the rule's handrail
+    on each side; 1203.9 relaxes further.
+- id: general.bc_1031_2_escape_opening_where_required
+  verdict: stricter
+  ebcnys:
+  - 804.5.1.1
+  - Table 804.5.1.1(2)
+  quote: One emergency escape and rescue opening on each floor and ... accessible to each tenant[fnd] (Table 804.5.1.1(2);
+    "Yes" in the 4 and 5 story column)
+  why: 'The rule passes every sleeping room on the fourth story or higher. A single-exit R-2/R-3 building of 4-5
+    stories under 804.5.1.1 item 6 needs an escape opening on each floor, reachable by each tenant, including those
+    upper floors. Example: a fifth-floor unit with no operable escape window passes the rule but fails the Table.'
+- id: general.bc_1031_3_1_escape_opening_min_area
+  verdict: stricter
+  ebcnys:
+  - Table 804.5.1.1(2) note d
+  - Table 804.5.1.1(1) note d
+  quote: 'd. Where required, an emergency escape and rescue opening shall have the following characteristics: it
+    shall have a minimum net clear opening of 4 square feet with a minimum dimension of 18 inches (457 mm)'
+  why: 'On floors 1-3 the 4 sq ft is looser than 5.7. But the rule passes any opening on the fourth story or higher,
+    where the single-exit Table still requires an escape opening of at least 4 sq ft. Example: a 3 sq ft fourth-floor
+    window passes the rule but fails note d.'
+- id: general.bc_1031_3_2_escape_opening_min_height
+  verdict: stricter
+  ebcnys:
+  - Table 804.5.1.1(2) note d
+  - Table 804.5.1.1(1) note d
+  quote: 'd. Where required, an emergency escape and rescue opening shall have the following characteristics: it
+    shall have a minimum net clear opening of 4 square feet with a minimum dimension of 18 inches (457 mm)'
+  why: 'The 18-in minimum is looser than 24 in on floors 1-3. On the fourth and fifth stories of a single-exit R-2/R-3
+    building the rule exempts the opening, while note d still requires 18 in. Example: a 16-in-high fifth-floor
+    opening passes the rule but fails.'
+- id: general.bc_1031_3_2_escape_opening_min_width
+  verdict: stricter
+  ebcnys:
+  - Table 804.5.1.1(2) note d
+  - Table 804.5.1.1(1) note d
+  quote: 'd. Where required, an emergency escape and rescue opening shall have the following characteristics: it
+    shall have a minimum net clear opening of 4 square feet with a minimum dimension of 18 inches (457 mm)'
+  why: 'Same as height: the rule exempts fourth-story-and-up openings that note d still requires to be 18 in wide.'
+- id: general.bc_1031_3_3_escape_opening_max_sill_height
+  verdict: stricter
+  ebcnys:
+  - Table 804.5.1.1(2) note d
+  - Table 804.5.1.1(1) note d
+  quote: with bottom of opening no higher than 3 feet 6 inches (1067 mm) nor lower than 18 inches (457 mm) above
+    finished floor in all above grade stories and no higher than 4 feet 6 inches (1372 mm) in a basement.
+  why: 'In a single-exit building the required escape opening above grade must have its sill at 42 in or less and
+    at least 18 in above the floor, on every floor including the fourth and fifth. Example: a sill at 43 in (or
+    at 12 in) passes the rule (44 in max) but fails note d.'
+- id: general.bc_1031_4_escape_door_swinging_or_sliding
+  verdict: stricter
+  ebcnys:
+  - 804.5.1.1 item 6
+  - Table 804.5.1.1(2) row "One emergency escape and rescue opening on each floor and accessible to each tenant"
+  quote: One emergency escape and rescue opening on each floor and accessible to each tenant[fnd] (Table 804.5.1.1(2);
+    "Yes" in the 1-2 story unsprinklered, 3 story and 4 and 5 story columns)
+  why: 'Review round 1 (skeptic 1) refuted the walk''s not_stricter: The rule passes by exemption any opening on
+    the fourth story or higher, and any R-2 opening whose story has two exits ("It applies only where 1031.2 requires
+    the opening"). The Table requires an escape opening on every floor of a single-exit R-2/R-3 building, the fourth
+    and fifth stories included; the walk already marked 1031.2 (where required) stricter for this reason. BCNYS
+    1031.1 makes every escape opening meet 1031, not only the ones 1031.2 requires: "Emergency escape and rescue
+    openings shall comply with the requirements of this section." Note d replaces only size and sill, so 1031.4
+    (swinging or sliding door) still applies to the opening the EBCNYS requires. Example: a sprinklered 4-story
+    single-exit R-2. The only escape opening on the fourth floor is a folding door onto a balcony. The rule passes
+    it (fourth story); the opening the Table requires is not a swinging or sliding door. One open question: if note
+    d is read as the whole definition of the opening, the door type falls away. That is unsure, and under the file''s
+    own rule "When unsure, stricter".'
+- id: general.bc_1031_5_area_well_required
+  verdict: stricter
+  ebcnys:
+  - 804.5.1.1 item 6
+  - Table 804.5.1.1(2) row "One emergency escape and rescue opening on each floor and accessible to each tenant"
+  - Table 804.5.1.1(2) note d
+  quote: 'One emergency escape and rescue opening on each floor and accessible to each tenant[fnd] / d. Where required,
+    an emergency escape and rescue opening shall have the following characteristics: ... no higher than 4 feet 6
+    inches (1372 mm) in a basement. (Table 804.5.1.1(2))'
+  why: 'Review round 1 (skeptic 1) refuted the walk''s not_stricter: The walk''s reason ("the rule''s fourth-story
+    exemption never applies below grade") misses the rule''s second exemption: an R-2 opening where "not opening_room_one_exit"
+    passes. Note d''s basement sill shows the Table''s "each floor" includes the basement, and note a allows one
+    level below the first story. Example: a 2-story unsprinklered single-exit R-2 under item 6, whose basement dwelling
+    unit is on a story with two interior exits. BCNYS 1031.2 asks R-2 for escape openings only on one-exit stories,
+    so the rule passes the basement bedroom''s below-grade window, which has a 6 sq ft well. The Table requires
+    an escape opening on that floor. Note d does not replace 1031.5, and BCNYS 1031.1 applies 1031 to every escape
+    opening, so the opening needs a 9 sq ft area well, which it lacks.'
+- id: general.bc_1031_5_1_area_well_min_projection
+  verdict: stricter
+  ebcnys:
+  - 804.5.1.1 item 6
+  - Table 804.5.1.1(2)
+  - Table 804.5.1.1(2) note d
+  quote: One emergency escape and rescue opening on each floor and accessible to each tenant[fnd] (Table 804.5.1.1(2))
+  why: 'Review round 1 (skeptic 1) refuted the walk''s not_stricter: Same building as area_well_required: an R-2
+    basement story with two exits in a single-exit item-6 building. The rule passes by its "R-2 and not opening_room_one_exit"
+    exemption. The escape opening the Table requires there has a well projecting 24 in; 1031.5.1 (applied by 1031.1)
+    asks for 36 in.'
+- id: general.bc_1031_5_1_area_well_min_width
+  verdict: stricter
+  ebcnys:
+  - 804.5.1.1 item 6
+  - Table 804.5.1.1(2)
+  - Table 804.5.1.1(2) note d
+  quote: One emergency escape and rescue opening on each floor and accessible to each tenant[fnd] (Table 804.5.1.1(2))
+  why: 'Review round 1 (skeptic 1) refuted the walk''s not_stricter: Same building: the basement escape opening
+    the Table requires has a well 30 in wide. The rule passes it by exemption; 1031.5.1 asks for 36 in.'
+- id: general.bc_1031_5_1_area_well_allows_full_opening
+  verdict: stricter
+  ebcnys:
+  - 804.5.1.1 item 6
+  - Table 804.5.1.1(2)
+  - Table 804.5.1.1(2) note d
+  quote: One emergency escape and rescue opening on each floor and accessible to each tenant[fnd] (Table 804.5.1.1(2))
+  why: 'Review round 1 (skeptic 1) refuted the walk''s not_stricter: Same building: the basement escape opening
+    the Table requires is a casement that its well wall stops from opening fully. The rule passes it by exemption;
+    1031.5.1 requires the well to let the opening open fully. (505.4 item 3 does not help: it covers bars and grilles.)'
+- id: general.bc_1031_5_2_area_well_ladder_over_44
+  verdict: stricter
+  ebcnys:
+  - 804.5.1.1 item 6
+  - Table 804.5.1.1(2)
+  - Table 804.5.1.1(2) note d
+  quote: One emergency escape and rescue opening on each floor and accessible to each tenant[fnd] (Table 804.5.1.1(2))
+  why: 'Review round 1 (skeptic 1) refuted the walk''s not_stricter: Same building: the basement escape opening
+    the Table requires sits in a 60-in-deep well with no ladder or steps. The rule passes it by exemption; 1031.5.2
+    requires a fixed ladder or steps.'
+- id: general.bc_1031_5_2_1_area_well_ladder
+  verdict: stricter
+  ebcnys:
+  - 804.5.1.1 item 6
+  - Table 804.5.1.1(2)
+  - Table 804.5.1.1(2) note d
+  quote: One emergency escape and rescue opening on each floor and accessible to each tenant[fnd] (Table 804.5.1.1(2))
+  why: 'Review round 1 (skeptic 1) refuted the walk''s not_stricter: Same building: the 60-in well of the basement
+    escape opening the Table requires has a ladder 10 in wide with rungs 20 in apart. The rule passes it by exemption;
+    1031.5.2.1 asks for 12 in wide with rungs at most 18 in apart.'
+- id: general.bc_1031_5_2_2_area_well_steps
+  verdict: stricter
+  ebcnys:
+  - 804.5.1.1 item 6
+  - Table 804.5.1.1(2)
+  - Table 804.5.1.1(2) note d
+  quote: One emergency escape and rescue opening on each floor and accessible to each tenant[fnd] (Table 804.5.1.1(2))
+  why: 'Review round 1 (skeptic 1) refuted the walk''s not_stricter: Same building: the deep well of the basement
+    escape opening the Table requires has steps with 4-in treads. The rule passes it by exemption; 1031.5.2.2 asks
+    for treads deeper than 5 in.'
+ebcnys_only:
+- section: 804.7.1
+  quote: Corridor doors in the work area shall not be constructed of hollow core wood and shall not contain louvers.
+  subject: 'Corridor doors: no hollow core or louvers; R-1, R-2, I-1 unit doors 1 3/8-in solid core with closers
+    (where corridors must be rated)'
+- section: 804.7.2
+  quote: all transoms in corridor walls in work areas shall be either glazed with 1/4-inch (6.4 mm) wired glass
+    set in metal frames
+  subject: Corridor transoms in I-1, I-2, R-1, R-2
+- section: 804.7.3
+  quote: any other sash, grille or opening in a corridor, and any window in a corridor not opening to the outside
+    air, shall be sealed with materials consistent with the corridor construction.
+  subject: Other corridor openings sealed
+- section: 804.6.3
+  quote: In any work area, all doors opening onto an exit passageway at grade or an exit stairway shall be self-closing
+    or automatic-closing by listed closing devices.
+  subject: Doors onto exit stairways and passageways self-closing
+- section: 804.6.5
+  quote: Power-operated sliding doors or power-operated locks for swinging doors shall be operable by a manual release
+    mechanism at the door.
+  subject: 'Group I-3 power doors and locks: manual release and emergency power'
+- section: 804.6.1.2
+  quote: In Group I-2, Condition 2 work areas that include altered care suites shall comply with Sections 407.4.4
+    through 407.4.4.7.2 of the Building Code of New York State.
+  subject: I-2 care suites (no measured BCNYS 407.4.4 rule yet)
+- section: 804.5.3
+  quote: Buildings of Group A with an occupant load of 300 or more shall be provided with a main entrance capable
+    of serving as the main exit with an egress capacity of not less than one-half of the total occupant load.
+  subject: Group A main entrance capacity
+- section: 804.5.1.1 item 3
+  quote: The minimum fire-resistance rating of the exit enclosure and of the opening protection shall be one hour.
+  subject: 'Two-story B, F-2, S-2 single-exit building: 1-hour exit enclosure'
+- section: Table 804.5.1.1(1), Table 804.5.1.1(2)
+  quote: Fire resistance rating of shafts and vertical exit enclosures (hours) 1 0.5 1 0.5 2
+  subject: 'Single-exit building features besides corridors, sprinklers and escape openings: 3,500 sq ft per story,
+    4 dwelling units, hazardous-material limit, shaft and exit enclosure ratings, corridor opening ratings, stair
+    venting, horizontal assemblies and tenant fire partitions, incidental-use enclosures, fire dampers, manual fire
+    alarm, heat detection, corridor smoke detection, smoke alarms, Class I standpipe'
+- section: Table 804.5.1.1(1) note d
+  quote: One emergency escape and rescue opening on each floor and ... accessible to each tenant[fnd]
+  subject: Escape openings in single-exit Group B, S-2 and M buildings (no BCNYS escape-opening rule covers B, S-2,
+    M)
+- section: 504.1.4, 804.5.1.2
+  quote: Fire escapes shall comply with this section and shall not constitute more than 50 percent of the required
+    number of exits nor more than 50 percent of the required exit capacity.
+  subject: 'Fire escapes: share of exits, access, construction, 22-in stairs with 8-in risers and treads, landings,
+    opening protection within 10 ft, no ladders in E, I, rooming houses, child care'
+- section: 804.9.1
+  quote: Means of egress in all work areas shall be provided with artificial lighting in accordance with the requirements
+    of the Building Code of New York State.
+  subject: Means-of-egress lighting (also 905.2)
+- section: 804.10.1
+  quote: Means of egress in all work areas shall be provided with exit signs in accordance with the requirements
+    of the Building Code of New York State.
+  subject: Exit signs (also 905.3)
+- section: 804.14.1
+  quote: Every open portion of a stairway, landing, or balcony that is more than 30 inches (762 mm) above the floor
+    or grade below and is not provided with guards, or those portions in which existing guards are judged to be
+    in danger of collapsing, shall be provided with guards.
+  subject: Guards on egress paths (also 802.5.1 for floors, balconies, loading docks)
+- section: 802.2.1
+  quote: Existing interior vertical openings connecting two or more floors shall be enclosed with approved assemblies
+    having a fire-resistance rating of not less than 1 hour with approved opening protectives.
+  subject: Vertical opening enclosure (also 802.2.2, 802.2.3 smoketight stairs, 903.1, 1011.8)
+- section: '802.4'
+  quote: The interior finish and trim of walls and ceilings in exits and corridors in any work area shall comply
+    with the requirements of the Building Code of New York State.
+  subject: Interior finish in exits and corridors (also 802.4.1, 903.3, 1011.3)
+- section: '802.3'
+  quote: the story shall be divided into not less than two compartments by smoke barrier walls in accordance with
+    Section 407.5 of the Building Code of New York State as required for new construction.
+  subject: I-2 smoke compartments (also 503.14; I-1 Condition 2 in 502.5, 503.16.1, 902.2.1, 1101.5)
+- section: '803.3'
+  quote: Where the work area includes exits or corridors shared by more than one tenant and is located more than
+    50 feet (15 240 mm) above or below the lowest level of fire department access, a standpipe system shall be provided.
+  subject: Standpipes
+- section: 803.4.1
+  quote: Where the building is not equipped with a fire alarm system, alarm-notification appliances within the work
+    area shall be provided and automatically activated.
+  subject: Fire alarm in work areas by group (E, I-1, I-2, I-3, R-1, R-2 via Fire Code Chapter 11)
+- section: '902.4'
+  quote: Boiler and furnace equipment rooms adjacent to or within Group I-1, I-2, I-4, R-1, R-2 and R-4 occupancies
+    shall be enclosed by 1-hour fire-resistance-rated construction.
+  subject: Boiler and furnace room enclosure
+- section: 902.1.1, 902.1.2
+  quote: Where a floor is served by a recirculating air or exhaust system with a capacity greater than 15,000 cubic
+    feet per minute (701 m[fn3]/s), that system shall be equipped with approved smoke and heat detection devices
+  subject: 'High-rise Level 3: HVAC smoke detection and elevator emergency operation'
+- section: '905.4'
+  quote: In buildings with elevator service, a two-way communication system shall be provided where required by
+    Section 1009.8 of the Building Code of New York State.
+  subject: Two-way communication at elevators (also 503.20)
+- section: '307.1'
+  quote: the existing building shall be provided with smoke alarms in accordance with the Fire Code of New York
+    State or Section R310 of the Residential Code of New York State.
+  subject: Smoke alarms in R and I-1 (and 307.2 common spaces shared by three or more units)
+- section: '308.1'
+  quote: Existing buildings shall be provided with carbon monoxide detection in accordance with Section 915 of the
+    Fire Code of New York State.
+  subject: Carbon monoxide detection
+- section: '505.2'
+  quote: window opening control devices or other window fall prevention devices complying with ASTM F2090 shall
+    be installed where an existing window is replaced
+  subject: Window fall prevention on replacement windows (also 702.4)
+- section: 309.2.1
+  quote: Combustible exterior wall covering or combustible exterior wall envelopes shall not be added to an existing
+    high-rise building that is not protected throughout with an automatic sprinkler system.
+  subject: Combustible exterior wall coverings on unsprinklered high-rises
+- section: 1011.7.1
+  quote: exterior walls shall have fire-resistance, exterior opening areas and opening protectives as required by
+    the Building Code of New York State.
+  subject: Exterior wall ratings on change to a higher hazard (also 1011.7.3 openings 50 percent cap)
+- section: 1011.8.4
+  quote: Openings into existing vertical shaft enclosures shall be protected by fire assemblies having a fire protection
+    rating of not less than 1 hour
+  subject: Openings into shaft enclosures on change of occupancy
+- section: 503.15, 804.4
+  quote: the capacity of the refuge area shall not be reduced below the required capacity of the refuge area for
+    horizontal exits in accordance with Section 1026.4 of the Building Code of New York State.
+  subject: Refuge area capacity
+- section: '1203.2'
+  quote: an automatic sprinkler system shall not be used to substitute for, or act as an alternative to, the required
+    number of exits from any facility.
+  subject: 'Historic buildings that are a distinct fire hazard: sprinklers required, and they may not replace required
+    exits'
+- section: '1307.1'
+  quote: Where the final score for any category is less than zero, the building is not in compliance with the requirements
+    of this section.
+  subject: 'Performance method (Chapter 13): whole-building mandatory safety scores; a building meeting every BCNYS
+    rule can still score below the mandatory values'
+- section: '302.1'
+  quote: The code official shall have the authority to require the elimination of conditions deemed dangerous.
+  subject: Code official may require removal of dangerous conditions (also 1201.5, 1303.1.1), under any method

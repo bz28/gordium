@@ -95,6 +95,12 @@ FACTS = {
     # flags show where it is true or not stated. True also from a room's Table 1004.5 Assembly function
     # (assembly_spaces_from_rooms); false only as stated (a model may hold only some floors)
     "assembly_spaces": "yes_no",
+    # work on an existing building (an alteration, a change of use, an addition), which the 2025 Existing Building Code
+    # of New York State governs (19 NYCRR Part 1227), and the compliance method the applicant selects (its 301.3):
+    # design_checker/existing_work.py says what the Building Code's answers mean then
+    # (docs/decisions/2026-11-29_ny_existing_building_code.md, part b)
+    "existing_building_work": "yes_no",
+    "existing_building_method": "method",
     # the lot facts a host had but couldn't send (the Revit add-in's Check now anyway: a count under its least), so
     # the decision reads each as stated and unread, never as not stated (review round 5)
     "facts_not_sent": "names",
@@ -102,6 +108,7 @@ FACTS = {
 GROUPS = ("A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "H-1", "H-2", "H-3", "H-4", "H-5", "I-1",
           "I-2", "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U")
 SPRINKLERS = ("none", "nfpa_13", "nfpa_13r", "nfpa_13d")
+METHODS = ("prescriptive", "work_area", "performance")   # the Existing Building Code's 301.3.1 to 301.3.3
 MIXED = "mixed"                     # occupancy_group's value for a building of two or more groups
 
 RCNYS = "2025 Residential Code of New York State"
@@ -190,7 +197,9 @@ MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stor
         # Chapter 4 part b's: a high-rise (202, or over 420 ft in building height) and an underground building (405.1)
         "high_rise_building": "Gordium: High-rise building", "underground_building": "Gordium: Underground building",
         # 903.3.1.2 items 2 and 3: an NFPA 13R system's heights (building_measures)
-        "nfpa_13r_heights_within": "Gordium: 13R heights within limits"}
+        "nfpa_13r_heights_within": "Gordium: 13R heights within limits",
+        # work on an existing building (the Existing Building Code: design_checker/existing_work.py)
+        "existing_building_work": "Gordium: Project work", "existing_building_method": "Gordium: Existing building method"}
 # Gordium's reading for a house where these aren't stated (strong common practice, shown as a reading to confirm:
 # docs/decisions/2026-11-22_which_ny_code.md decision 2a): none, so the use's own dwelling decides. Each: the fact,
 # what is assumed, and how the architect says otherwise
@@ -322,7 +331,7 @@ def _given(building) -> tuple[dict, list[str]]:
         kind = FACTS.get(k)
         ok = (kind == "count" and type(v) is int and v >= 1) or (kind == "yes_no" and type(v) is bool) or \
              (kind == "groups" and isinstance(v, list) and v and all(g in GROUPS for g in v)) or \
-             (kind == "sprinkler" and v in SPRINKLERS) or \
+             (kind == "sprinkler" and v in SPRINKLERS) or (kind == "method" and v in METHODS) or \
              (kind == "names" and isinstance(v, list) and all(isinstance(x, str) for x in v))
         if kind is None:
             bad.append(f"the building block sends {value_words(k)}, which is no fact Gordium reads (it reads "

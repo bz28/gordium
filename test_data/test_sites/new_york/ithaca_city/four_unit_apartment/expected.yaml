@@ -4,7 +4,8 @@
 # packages/design_checker/tests/test_four_unit_apartment.py (the interior description the Revit reader gives) and by
 # apps/revit_addin/tools/evals/compare_check_result.py's `which_code` and egress rows once built in Revit.
 #
-# The building as stated on Project Information: Group R-2 (BCNYS 310.3), no sprinkler system.
+# The building as stated on Project Information: Group R-2 (BCNYS 310.3), no sprinkler system, a new building (Gordium:
+# Project work; stated work on an existing building, or not stated, no pass here would stand: design_checker/existing_work.py).
 
 which_code:
   code: building_code

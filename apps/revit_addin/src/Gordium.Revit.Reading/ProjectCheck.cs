@@ -210,6 +210,30 @@ public static class BuildingFacts
                 missing.Add($"{Marks.R2SleepingUnits.Name} is \"{units}\": type one of {R2UnitWords.Table.Listed}, or leave it blank{Where}.");
             }
         }
+        // new building or work on an existing building (the Existing Building Code), and its method: another word asked
+        // again, sent as typed (code_scope._given says it can't read it)
+        if (Marks.Text(Get(Marks.ProjectWork)) is { } work)
+        {
+            if (ProjectWorkWords.Table.Of(work) is { } said)
+                b["existing_building_work"] = said == "existing";
+            else
+            {
+                b["existing_building_work"] = work;
+                notRead.Add(Marks.ProjectWork);
+                missing.Add($"{Marks.ProjectWork.Name} is \"{work}\": type one of {ProjectWorkWords.Table.Listed}, or leave it blank{Where}.");
+            }
+        }
+        if (Marks.Text(Get(Marks.ExistingBuildingMethod)) is { } method)
+        {
+            if (ExistingMethodWords.Table.Of(method) is { } said)
+                b["existing_building_method"] = said;
+            else
+            {
+                b["existing_building_method"] = method;
+                notRead.Add(Marks.ExistingBuildingMethod);
+                missing.Add($"{Marks.ExistingBuildingMethod.Name} is \"{method}\": type one of {ExistingMethodWords.Table.Listed}, or leave it blank{Where}.");
+            }
+        }
         if (Marks.Text(Get(Marks.SprinklerSystem)) is { } system)
         {
             if (SprinklerWords.Table.Of(system) is { } word)

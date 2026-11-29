@@ -55,3 +55,4 @@ project_information:
   - {mark: "Gordium: Stories", value: 2, why: "apartment.yaml levels: two stories"}
   - {mark: "Gordium: Occupancy groups", value: R-2, why: "apartment.yaml building.occupancy_groups (BCNYS 310.3: more than two dwelling units, permanent occupants)"}
   - {mark: "Gordium: Sprinkler system", value: None, why: "apartment.yaml building.sprinkler_system none"}
+  - {mark: "Gordium: Project work", value: New building, why: "apartment.yaml building.existing_building_work false: Gordium's eval building is a new design (the Setup asks it of every project)"}
