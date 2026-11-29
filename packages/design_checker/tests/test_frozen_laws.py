@@ -34,7 +34,10 @@ def test_the_frozen_validation_equals_a_live_compile_for_ithaca_and_for_maine_th
             got = published.frozen(folder, book)
             assert live["problems"] == [] and {k: got[k] for k in live} == live, folder
             assert got["book"] == read_rulebook(book)           # every file of it: New York's Building Code's
-            assert list(got["book"])[0] == book and len(got["book"]) == (7 if "building" in folder.name else 1)
+            # the index and each chapter file it lists (read from the index: Chapter 8, 2026-11-29), or the one file
+            files = 1 + len((yaml.safe_load(book.read_text(encoding="utf-8")) or {}).get("rule_files") or [])
+            assert list(got["book"])[0] == book and len(got["book"]) == files
+            assert files > 1 if "building" in folder.name else files == 1
             seen += 1
     assert seen == 3                                       # New York's two books and Maine's
 
@@ -144,7 +147,10 @@ def test_a_rulebook_kept_in_files_is_stale_when_any_of_its_files_differs_from_th
     folder, book = _building()
     real = json.loads(_cert(folder, book))
     listed = real["book"]["rule_files"]
-    assert [r["path"].rsplit("/", 1)[1] for r in listed] == [f"chapter_{n:02d}.yaml" for n in (3, 4, 5, 7, 9, 10)]
+    # the files general.yaml's index lists, in its order (read from the index, so a chapter added there needs no edit
+    # here: Chapter 8, 2026-11-29)
+    index = yaml.safe_load(book.read_text(encoding="utf-8"))["rule_files"]
+    assert len(index) >= 4 and [r["path"].rsplit("/", 1)[1] for r in listed] == [f.rsplit("/", 1)[1] for f in index]
     path = tmp_path / "general.published.json"
     monkeypatch.setattr(published, "certificate_path", lambda f, b: path)
     changed = [dict(r) for r in listed]

@@ -526,6 +526,21 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-21); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:backing:
+    label: reference
+    topic: definitions
+    reason: 'Defines BACKING, a term 803.15.2 and 803.15.4 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 34
+      lines:
+      - 33
+      - 33
+      quote: '[BF] BACKING. The wall or surface to which the veneer is secured.'
+    piece_sha256: 01d3b04f7e9d369d1fe6b3eac921b101cf79822f5aac5888b1f880870b941247
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   202:balanced_door:
     label: reference
     topic: definitions
@@ -1257,6 +1272,27 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-21); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:decorative_materials:
+    label: reference
+    topic: definitions
+    reason: 'Defines DECORATIVE MATERIALS, a term 801.1, 802.3 and 806.1 to 806.4 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 40
+      lines:
+      - 22
+      - 27
+      quote: '[F] DECORATIVE MATERIALS. All materials applied over the building interior finish for decorative, acoustical or
+        other effect including, but not limited to, curtains, draperies, fabrics and streamers; and all other materials utilized
+        for decorative effect including, but not limited to, bulletin boards, artwork, posters, photographs, batting, cloth,
+        cotton, hay, stalks, straw, vines, leaves, trees, moss and similar items, foam plastics and materials containing foam
+        plastics. Decorative materials do not include wall coverings, ceiling cover- ings, floor coverings, ordinary window
+        shades, interior finish and materials 0.025 inch (0.64 mm) or less in thickness applied directly to and adhering tightly
+        to a substrate.'
+    piece_sha256: 9e16fd990263228b58cee5437cf11b9e2e1b120300e859cc4f30b29716da5017
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   202:defend_in_place:
     label: reference
     topic: definitions
@@ -1868,6 +1904,24 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-21); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:expanded_vinyl_wall_covering:
+    label: reference
+    topic: definitions
+    reason: 'Defines EXPANDED VINYL WALL COVERING, a term 803.5.1 and 803.7 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 43
+      lines:
+      - 12
+      - 15
+      quote: '[BF] EXPANDED VINYL WALL COVERING. Wall covering consisting of a woven textile backing, an expanded vinyl base
+        coat layer and a nonexpanded vinyl skin coat. The expanded base coat layer is a homogeneous vinyl layer that contains
+        a blowing agent. During processing, the blowing agent decomposes, causing this layer to expand by forming closed cells.
+        The total thickness of the wall cover- ing is approximately 0.055 inch to 0.070 inch (1.4 mm to 1.78 mm).'
+    piece_sha256: f29b8f3b20c0aa8d1f38fed0b08ae82a2b84e35d0b6f9461c54c48ed6d949640
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   202:explosion:
     label: reference
     topic: definitions
@@ -2012,6 +2066,23 @@ labels:
         or continuity head- of-wall system limits the spread of fire through the penetration or void.'
     piece_sha256: f3146bfc444579c6fc6edaeaffc058f0d90dbcd3f95e01badeb3158792392334
     notes: Drafted by hand in a Claude Code session (2026-11-26); no recorded labeling run. Chapter 7 part d.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:fabric_partition:
+    label: reference
+    topic: definitions
+    reason: 'Defines FABRIC PARTITION, a term 806.2 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 44
+      lines:
+      - 21
+      - 22
+      quote: '[BF] FABRIC PARTITION. A partition consisting of a finished surface made of fabric, without a continuous rigid
+        backing, that is directly attached to a framing system in which the vertical framing members are spaced greater than
+        4 feet (1219 mm) on center.'
+    piece_sha256: 207eac5b07c0aadc85e21c4dde9217120b7cd2f74185175c7187750891e865e2
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   202:fabrication_area:
@@ -2580,6 +2651,38 @@ labels:
         including bench-type seats'
     piece_sha256: 3e3d2ae59ab13e901863b2d9102e112ea7d832682b91eb676155fae34764b3aa
     notes: Drafted by hand in a Claude Code session (2026-11-21); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:flame_spread:
+    label: reference
+    topic: definitions
+    reason: 'Defines FLAME SPREAD, a term 803.1.2 and 806.6 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 46
+      lines:
+      - 22
+      - 22
+      quote: '[BF] FLAME SPREAD. The propagation of flame over a surface.'
+    piece_sha256: 70cce15c4ba3bec4c006f9df1640d62e0cb47451af69840cd7e18d109eb2f482
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:flame_spread_index:
+    label: reference
+    topic: definitions
+    reason: 'Defines FLAME SPREAD INDEX, a term 803.1.2, 803.5.2, 803.11, 803.12 and 803.13 print in italics: a definition,
+      no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 46
+      lines:
+      - 23
+      - 24
+      quote: '[BF] FLAME SPREAD INDEX. A comparative measure, expressed as a dimensionless number, derived from visual measurements
+        of the spread of flame versus time for a material tested in accordance with ASTM E84 or UL 723.'
+    piece_sha256: 8db17a9e83e829e0ba11c551e88adbae0512cfe1bda61b9472475af2b2d8c526
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   202:flash_point:
@@ -3382,6 +3485,22 @@ labels:
         floor or stair, including risers.'
     piece_sha256: d736cc7d0f62aa16654049ee6708963db833a35fb0a5194e1ce683fba42fad2c
     notes: Drafted by hand in a Claude Code session (2026-11-27); no recorded labeling run. Chapter 4 part f.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:interior_floor_wall_base:
+    label: reference
+    topic: definitions
+    reason: 'Defines INTERIOR FLOOR-WALL BASE, a term 806.7 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 51
+      lines:
+      - 20
+      - 21
+      quote: '[BF] INTERIOR FLOOR-WALL BASE. Interior floor finish trim used to provide a functional or decorative border at
+        the intersection of walls and floors.'
+    piece_sha256: 54ccc23976d8db6afb54be3e7951e05e0a15b2e56eb3bc8f9558dbae9e8b458d
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   202:interior_surfaces:
@@ -5215,6 +5334,25 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-21); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:site_fabricated_stretch_system:
+    label: reference
+    topic: definitions
+    reason: 'Defines SITE-FABRICATED STRETCH SYSTEM, a term 803.10 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 60
+      lines:
+      - 41
+      - 46
+      quote: '[BG] SITE-FABRICATED STRETCH SYSTEM. A system, fabricated on site and intended for acoustical, tackable or aesthetic
+        purposes, that is composed of three elements: 1. A frame (constructed of plastic, wood, metal or other material) used
+        to hold fabric in place. 2. A core material (infill, with the correct properties for the application). 3. An outside
+        layer, composed of a textile, fabric or vinyl, that is stretched taut and held in place by tension or mechanical fasteners
+        via the frame.'
+    piece_sha256: 9a7918abf043e9604743f51e6bc4e9950dba5922c21e733498250be8741f2493
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   202:sleeping_unit:
     label: reference
     topic: definitions
@@ -5313,6 +5451,23 @@ labels:
     piece_sha256: 522da15a335b767701eedf42bdfb4c346aca491af705eb998bf698ea50e567df
     notes: 'Drafted by hand in a Claude Code session (2026-11-25); no recorded labeling run. Brought in by section group
       4c (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md): a term 1020.6.1 uses, by the book''s italics.'
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:smoke_developed_index:
+    label: reference
+    topic: definitions
+    reason: 'Defines SMOKE-DEVELOPED INDEX, a term 803.1.2, 803.11, 803.12, 803.13 and 806.6 print in italics: a definition,
+      no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 61
+      lines:
+      - 15
+      - 16
+      quote: '[BF] SMOKE-DEVELOPED INDEX. A comparative measure, expressed as a dimensionless number, derived from measurements
+        of smoke obscuration versus time for a material tested in accordance with ASTM E84.'
+    piece_sha256: a9db6670ac0b51c680b760d8c639daa112a1bcb80f7c3b28358c327f2e3d3f84
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   202:smoke_partition:
@@ -6033,6 +6188,22 @@ labels:
         that includes, by design, a vegetative surface.'
     piece_sha256: 264074bc9ebfb5ad73e75deb1db7cf05d253a2668c6f8537037fcf01b350e912
     notes: Drafted by hand in a Claude Code session (2026-11-27); no recorded labeling run. Chapter 9 part e.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:veneer:
+    label: reference
+    topic: definitions
+    reason: 'Defines VENEER, a term 803.12 and BACKING print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 66
+      lines:
+      - 22
+      - 23
+      quote: '[BF] VENEER. A facing attached to a wall for the purpose of providing ornamentation, protection or insulation,
+        but not counted as adding strength to the wall.'
+    piece_sha256: 822924acfa060adfc68be4bf804196a1a416470ea7fa926bc0b9fbbae7540c8e
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   202:ventilation:
@@ -13453,6 +13624,980 @@ labels:
       quote: 716.4.3 Installation. Fire protective curtain assemblies shall be installed in accordance with NFPA 80.
     piece_sha256: 5805fe46a4f87d1d0b5b29844d2b4cadced3faf25ee3f49132d5e7c8af953181
     notes: Drafted by hand in a Claude Code session (2026-11-28); no recorded labeling run. Chapter 7 part e2.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '801':
+    label: not_for_checking
+    topic: means_of_egress
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 262
+      lines:
+      - 10
+      - 10
+      quote: SECTION 801—SCOPE
+    piece_sha256: 083644c1df183e2c2d7569d71cb66d830162f45b68a506cef78c6713a984230a
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '801.1':
+    label: reference
+    topic: means_of_egress
+    reason: 'Scope only: Chapter 8 governs interior finishes, trim and decorative materials, whose brought-in sections are labeled
+      one by one.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 262
+      lines:
+      - 11
+      - 11
+      quote: 801.1 Scope. The provisions of this chapter shall govern the use of materials used as interior finishes, trim and
+        decorative materials.
+    piece_sha256: 5e35cfd8c71ca3b5ea9d2f3e94acbc5925cf6756f406a1f026ed9d75dc723984
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '802.1':
+    label: reference
+    topic: means_of_egress
+    reason: 'A pointer: Section 803 limits wall and ceiling finish by occupancy (803.1 to 803.15 are labeled one by one).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 262
+      lines:
+      - 13
+      - 14
+      quote: 802.1 Interior wall and ceiling finish. The provisions of Section 803 shall limit the allowable fire performance
+        and smoke develop- ment of interior wall and ceiling finish materials based on occupancy classification.
+    piece_sha256: ea9d79e631aae9766f1f626f9534b03f9467f7dd5747c7bcc114410e4645a887
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '802.2':
+    label: reference
+    topic: means_of_egress
+    reason: 'A pointer: Section 804 limits floor finish by occupancy (804.1 to 804.4.2 are labeled one by one).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 262
+      lines:
+      - 15
+      - 16
+      quote: 802.2 Interior floor finish. The provisions of Section 804 shall limit the allowable fire performance of interior
+        floor finish materials based on occupancy classification.
+    piece_sha256: 40b244a3c26cd13815f88559cbe4c9971b57287367433a57ca3abf5b33d760d6
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '802.3':
+    label: reference
+    topic: means_of_egress
+    reason: 'A pointer: Section 806 restricts decorative materials and trim; it is brought in whole, each part labeled on its
+      own.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 262
+      lines:
+      - 17
+      - 18
+      quote: '[F] 802.3 Decorative materials and trim. Decorative materials and trim shall be restricted by combustibility,
+        fire performance or flame propagation performance criteria in accordance with Section 806.'
+    piece_sha256: 3a58381087817979eab8a9360d44ecfa5e297dd74b56f975b95f08956daed329
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '802.5':
+    label: reference
+    topic: means_of_egress
+    reason: 'A permission: combustible materials may be used as finish; no requirement of its own (803''s and 804''s flags hold
+      the classes they must meet).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 262
+      lines:
+      - 21
+      - 22
+      quote: 802.5 Application. Combustible materials shall be permitted to be used as finish for walls, ceilings, floors and
+        other interior surfaces of buildings.
+    piece_sha256: 873af6459ebdbe9cb70691dabd4129049b18b721e9d376a2e25353029ec2cff6
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '802.7':
+    label: flag
+    topic: means_of_egress
+    reason: 'Foam plastics aren''t interior finish or trim but as 803.4, 806.6.1 or 2604.2 provide: a person''s check (general.bc_802_7_foam_plastics).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 262
+      lines:
+      - 25
+      - 27
+      quote: 802.7 Foam plastics. Foam plastics shall not be used as interior finish except as provided in Section 803.4. Foam
+        plastics shall not be used as interior trim except as provided in Section 806.6.1 or 2604.2. This section shall apply
+        both to exposed foam plastics and to foam plastics used in conjunction with a textile or vinyl facing or cover.
+    piece_sha256: 61dff67f329f607267909fee1fc0b103e5540043614e27d46ddc26e804f65c76
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '803':
+    label: not_for_checking
+    topic: means_of_egress
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 262
+      lines:
+      - 28
+      - 28
+      quote: SECTION 803—WALL AND CEILING FINISHES
+    piece_sha256: 831a14e31be7fa81b913e4614a9e938478148c788525020711eed4a9a026162a
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '803.1':
+    label: flag
+    topic: means_of_egress
+    reason: 'Wall and ceiling finish is classified by NFPA 286 (803.1.1) or ASTM E84 or UL 723 (803.1.2), but as 803.1.3 to
+      803.15 show: a person''s check (general.bc_803_1_finish_classification).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 262
+      lines:
+      - 29
+      - 31
+      quote: 803.1 General. Interior wall and ceiling finish materials shall be classified for fire performance and smoke development
+        in accor- dance with Section 803.1.1 or 803.1.2, except as shown in Sections 803.1.3 through 803.15. Materials tested
+        in accordance with Section 803.1.1 shall not be required to be tested in accordance with Section 803.1.2.
+    piece_sha256: b3c656e1ef2615129c62f70363b7c03a4ed422cbafea0cd602b9c612cc938aec
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  803.1.1:
+    label: flag
+    topic: means_of_egress
+    reason: 'A finish classified per NFPA 286 meets 803.1.1.1 and counts as Class A: a person''s check (general.bc_803_1_1_nfpa_286).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 262
+      lines:
+      - 32
+      - 34
+      quote: 803.1.1 Interior wall and ceiling finish materials tested in accordance with NFPA 286. Interior wall and ceiling
+        finish materials shall be classified in accordance with NFPA 286 and comply with Section 803.1.1.1. Materials complying
+        with Section 803.1.1.1 shall be considered to also comply with the requirements of Class A.
+    piece_sha256: f43a43ded0afb3df7ebf143a0c38401146309697325a8a7081ed74527f7c0ef6
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  803.1.1.1:
+    label: flag
+    topic: means_of_egress
+    reason: 'NFPA 286''s acceptance criteria (40 kW, 800 kW, 1,000 square metres): a person''s check (general.bc_803_1_1_1_nfpa_286_criteria).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 262
+      lines:
+      - 35
+      - 40
+      quote: '803.1.1.1 Acceptance criteria for NFPA 286. The interior finish shall comply with the following: 1. During the
+        40 kW exposure, flames shall not spread to the ceiling. 2. The flame shall not spread to the outer extremity of the
+        sample on any wall or ceiling. 3. Flashover, as defined in NFPA 286, shall not occur. 4. The peak heat release rate
+        throughout the test shall not exceed 800 kW. 5. The total smoke released throughout the test shall not exceed 1,000
+        m[fn2].'
+    piece_sha256: 687b276b2a95a8cfe37f27a3c9412f5f62c8bd998f7e133163e2e5bf652530fb
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  803.1.2:
+    label: flag
+    topic: means_of_egress
+    reason: 'Classes A, B and C by flame spread and smoke-developed indices per ASTM E84 or UL 723: a person''s check (general.bc_803_1_2_astm_e84_classes).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 262
+      lines:
+      - 41
+      - 47
+      quote: '803.1.2 Interior wall and ceiling finish materials tested in accordance with ASTM E84 or UL 723. Interior wall
+        and ceiling finish materials shall be classified in accordance with ASTM E84 or UL 723. Such interior finish materials
+        shall be grouped in the following classes in accordance with their flame spread and smoke-developed indices. Class A
+        = Flame spread index 0–25; smoke-developed index 0–450. Class B = Flame spread index 26–75; smoke developed index 0–450.
+        Class C = Flame spread index 76–200; smoke-developed index 0–450. Exception: Materials tested in accordance with Section
+        803.1.1 and as indicated in Sections 803.1.3 through 803.13.'
+    piece_sha256: 720beaef8e92b8f7f1b3ebb7c3efe29cebefb044b79ab8a6e2b2c35d42218ce0
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  803.1.3:
+    label: reference
+    topic: means_of_egress
+    reason: 'A pointer: the materials of 803.2 to 803.13 are tested as those sections say, each labeled on its own.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 262
+      lines:
+      - 48
+      - 49
+      quote: 803.1.3 Interior wall and ceiling finish materials with different requirements. The materials indicated in Sections
+        803.2 through 803.13 shall be tested as indicated in the corresponding sections.
+    piece_sha256: 88d54de030d7dfef69109a60220bc5b4d97a3f14113b2d6afc41aec62b32eaae
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '803.2':
+    label: reference
+    topic: means_of_egress
+    reason: 'A permission: materials less than 0.036 inch thick applied directly to walls or ceilings need no test; no requirement
+      of its own (803.1''s flag holds the classification).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 262
+      lines:
+      - 50
+      - 51
+      quote: 803.2 Thickness exemption. Materials having a thickness less than 0.036 inch (0.9 mm) applied directly to the surface
+        of walls or ceilings shall not be required to be tested.
+    piece_sha256: e03b5d98263c3f5f41ad8af62ff910e73d5fc3e7a346e31ebc0629d12c038b60
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '803.3':
+    label: flag
+    topic: means_of_egress
+    reason: 'Heavy timber elements are free of finish requirements except in interior exit stairways, interior exit ramps and
+      exit passageways: a person''s check (general.bc_803_3_heavy_timber_in_exits).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 263
+      lines:
+      - 3
+      - 5
+      quote: 803.3 Heavy timber exemption. Exposed portions of building elements complying with the requirements for buildings
+        of heavy timber construction in Section 602.4 or Section 2304.11 shall not be subject to interior finish requirements
+        except in interior exit stair- ways, interior exit ramps, and exit passageways.
+    piece_sha256: 7e4cdc3cd5cd562f8193c90d05f75d6e9553ed42b27dee64023242da056bb4f5
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '803.4':
+    label: flag
+    topic: means_of_egress
+    reason: 'Foam plastics aren''t interior finish but as 2603.9 provides: a person''s check (general.bc_803_4_foam_plastic_finish).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 263
+      lines:
+      - 6
+      - 7
+      quote: 803.4 Foam plastics. Foam plastics shall not be used as interior finish except as provided in Section 2603.9. This
+        section shall apply both to exposed foam plastics and to foam plastics used in conjunction with a textile or vinyl facing
+        or cover.
+    piece_sha256: 36e0d9aabce72f4f66b71793db6efdf6f225d3c92de65b7d1628fada35d52660
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '803.5':
+    label: flag
+    topic: means_of_egress
+    reason: 'Textile wall coverings tested as used and meeting 803.1.1, 803.5.1 or 803.5.2: a person''s check (general.bc_803_5_textile_wall_coverings).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 263
+      lines:
+      - 8
+      - 11
+      quote: '803.5 Textile wall coverings. Where used as interior wall finish materials, textile wall coverings, including
+        materials having woven or nonwoven, napped, tufted, looped or similar surface and carpet and similar textile materials,
+        shall be tested in the manner intended for use, using the product-mounting system, including adhesive, and shall comply
+        with the requirements of one of the following: Section 803.1.1, 803.5.1 or 803.5.2.'
+    piece_sha256: af0281ef627985efedcb178bdf5c9a1a12a4031c3df52d0f7d4f19267371d786
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  803.5.1:
+    label: flag
+    topic: means_of_egress
+    reason: 'Textile and expanded vinyl wall coverings meet 803.5.1.1 under NFPA 265 Method B: a person''s check (general.bc_803_5_1_room_corner_test).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 263
+      lines:
+      - 12
+      - 14
+      quote: 803.5.1 Room corner test for textile wall coverings and expanded vinyl wall coverings. Textile wall coverings and
+        expanded vinyl wall coverings shall meet the criteria of Section 803.5.1.1 when tested in the manner intended for use
+        in accordance with the Method B protocol of NFPA 265 using the product-mounting system, including adhesive.
+    piece_sha256: af2391316a236f6db303890f3cece34b6845a77d6360054bee613fd0c64ae750
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  803.5.1.1:
+    label: flag
+    topic: means_of_egress
+    reason: 'NFPA 265''s acceptance criteria: a person''s check (general.bc_803_5_1_1_nfpa_265_criteria).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 263
+      lines:
+      - 15
+      - 19
+      quote: '803.5.1.1 Acceptance criteria for NFPA 265. The interior finish shall comply with the following: 1. During the
+        40 kW exposure, flames shall not spread to the ceiling. 2. The flame shall not spread to the outer extremities of the
+        samples on the 8-foot by 12-foot (203 by 305 mm) walls. 3. Flashover, as defined in NFPA 265, shall not occur. 4. The
+        total smoke release throughout the test shall not exceed 1,000 m[fn2].'
+    piece_sha256: bd4ecf8c0d624ee378f8d5e1fa20562d39cc3b3c0883529f248a63b4f663a1a4
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  803.5.2:
+    label: flag
+    topic: means_of_egress
+    reason: 'Textile and expanded vinyl coverings tested to ASTM E84 or UL 723: Class A and sprinkler protection per 903.3.1.1
+      or 903.3.1.2: a person''s check (general.bc_803_5_2_textile_class_a_sprinklered).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 263
+      lines:
+      - 20
+      - 23
+      quote: 803.5.2 Acceptance criteria for textile and expanded vinyl wall or ceiling coverings tested to ASTM E84 or UL 723.
+        Textile wall and ceiling coverings and expanded vinyl wall and ceiling coverings shall have a Class A flame spread index
+        in accordance with ASTM E84 or UL 723 and be protected by an automatic sprinkler system installed in accordance with
+        Section 903.3.1.1 or 903.3.1.2. Test specimen preparation and mounting shall be in accordance with ASTM E2404.
+    piece_sha256: c357cfd636184eb31a40392b4cf568275dd091c8bc388978abd891d1048cbd45
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '803.6':
+    label: flag
+    topic: means_of_egress
+    reason: 'Textile ceiling coverings meet 803.1.1 or 803.5.2: a person''s check (general.bc_803_6_textile_ceiling_coverings).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 263
+      lines:
+      - 24
+      - 27
+      quote: 803.6 Textile ceiling coverings. Where used as interior ceiling finish materials, textile ceiling coverings, including
+        materials having woven or nonwoven, napped, tufted, looped or similar surface and carpet and similar textile materials,
+        shall be tested in the manner intended for use, using the product-mounting system, including adhesive, and shall comply
+        with the requirements of Section 803.1.1 or 803.5.2.
+    piece_sha256: a95cdb7cc427d95b8dff2316f39e49ab06a25cce71d501e2194556ab370b00c5
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '803.7':
+    label: flag
+    topic: means_of_egress
+    reason: 'Expanded vinyl wall coverings meet 803.1.1, 803.5.1 or 803.5.2: a person''s check (general.bc_803_7_expanded_vinyl_wall_coverings).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 263
+      lines:
+      - 28
+      - 30
+      quote: '803.7 Expanded vinyl wall coverings. Where used as interior wall finish materials, expanded vinyl wall coverings
+        shall be tested in the manner intended for use, using the product-mounting system, including adhesive, and shall comply
+        with the requirements of one of the following: Section 803.1.1, 803.5.1 or 803.5.2.'
+    piece_sha256: 5e8be5eeb8892c04a6c50824b02aa13d4b1331729b4c16067a5e1cffc54c198c
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '803.8':
+    label: flag
+    topic: means_of_egress
+    reason: 'Expanded vinyl ceiling coverings meet 803.1.1 or 803.5.2: a person''s check (general.bc_803_8_expanded_vinyl_ceiling_coverings).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 263
+      lines:
+      - 31
+      - 33
+      quote: 803.8 Expanded vinyl ceiling coverings. Where used as interior ceiling finish materials, expanded vinyl ceiling
+        coverings shall be tested in the manner intended for use, using the product mounting system, including adhesive, and
+        shall comply with the require- ments of Section 803.1.1 or 803.5.2.
+    piece_sha256: ec72f912e9f134e6125b58e203610f1c86b1f0699b5166d086fe66707cfa93f0
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '803.9':
+    label: flag
+    topic: means_of_egress
+    reason: 'HDPE and polypropylene finish meets 803.1.1: a person''s check (general.bc_803_9_hdpe_and_polypropylene).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 263
+      lines:
+      - 34
+      - 35
+      quote: 803.9 High-density polyethylene (HDPE) and polypropylene (PP). Where high-density polyethylene or polypropylene
+        is used as an interior finish, it shall comply with Section 803.1.1.
+    piece_sha256: 4ca748dd662935ab43b1d9bb3bf2aae660429c02c9e25c2843ac5cbd6413fe8d
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '803.10':
+    label: flag
+    topic: means_of_egress
+    reason: 'Site-fabricated stretch systems meet 803.1.1 or Class A per 803.1.2: a person''s check (general.bc_803_10_site_fabricated_stretch_systems).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 263
+      lines:
+      - 36
+      - 39
+      quote: 803.10 Site-fabricated stretch systems. Where used as interior wall or interior ceiling finish materials, site-fabricated
+        stretch systems containing all three components described in the definition in Chapter 2 shall be tested in the manner
+        intended for use, and shall comply with the requirements of Section 803.1.1 or with the requirements of Class A in accordance
+        with Section 803.1.2. If the materials are tested in accordance with ASTM E84 or UL 723, specimen preparation and mounting
+        shall be in accordance with ASTM E2573.
+    piece_sha256: 4155bdcf5f7c45e13e312d81736f99c50ae9fc20503c9e1606d9b319456f155d
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '803.11':
+    label: flag
+    topic: means_of_egress
+    reason: 'Laminated products on a wood substrate meet NFPA 286''s criteria or Table 803.13''s class: a person''s check (general.bc_803_11_laminated_products).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 263
+      lines:
+      - 40
+      - 46
+      quote: '803.11 Laminated products factory produced with a wood substrate. Laminated products factory produced with a wood
+        substrate shall comply with one of the following: 1. The laminated product shall meet the criteria of Section 803.1.1.1
+        when tested in accordance with NFPA 286 using the prod- uct-mounting system, including adhesive, as described in Section
+        5.8 of NFPA 286. 2. The laminated product shall have a Class A, B, or C flame spread index and smoke-developed index,
+        based on the require- ments of Table 803.13, in accordance with ASTM E84 or UL 723. Test specimen preparation and mounting
+        shall be in accordance with ASTM E2579.'
+    piece_sha256: 0b21f6b7495438f3d0938507dcd90e42e73276f941a9d3239ac3d7467e44e456
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '803.12':
+    label: flag
+    topic: means_of_egress
+    reason: 'Facings or veneers applied on site meet NFPA 286''s criteria or Table 803.13''s class: a person''s check (general.bc_803_12_site_applied_facings_and_veneers).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 263
+      lines:
+      - 47
+      - 53
+      quote: '803.12 Facings or wood veneers intended to be applied on site over a wood substrate. Facings or veneers intended
+        to be applied on site over a wood substrate shall comply with one of the following: 1. The facing or veneer shall meet
+        the criteria of Section 803.1.1.1 when tested in accordance with NFPA 286 using the product mounting system, including
+        adhesive, as described in Section 5.9 of NFPA 286. 2. The facing or veneer shall have a Class A, B or C flame spread
+        index and smoke-developed index, based on the requirements of Table 803.13, in accordance with ASTM E84 or UL 723. Test
+        specimen preparation and mounting shall be in accordance with ASTM E2404.'
+    piece_sha256: 333489a56c973cfaafa18d405674d46a16420fcef678eca8133bfa10dd6580e4
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '803.13':
+    label: flag
+    topic: means_of_egress
+    reason: 'Wall and ceiling finish no higher than Table 803.13''s class for the group and location: a person''s check (general.bc_803_13_finish_by_occupancy;
+      the table''s rows are flags of their own).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 263
+      lines:
+      - 54
+      - 58
+      quote: 803.13 Interior finish requirements based on occupancy. Interior wall and ceiling finish shall have a classification
+        such that the flame spread index and smoke-developed index values are not higher than those corresponding to the classification
+        specified in Table 803.13 for the group and location designated. Interior wall and ceiling finish materials tested in
+        accordance with NFPA 286 and meet- ing the acceptance criteria of Section 803.1.1.1, shall be permitted to be used where
+        a Class A classification in accordance with ASTM E84 or UL 723 is required.
+    piece_sha256: f5ed307cc66888701fc999f37c7e4fa9af0532d8741cfaad3edf1959047b3820
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  Table 803.13:
+    label: flag
+    topic: means_of_egress
+    reason: 'The finish class by group, location and sprinkler system: one flag per row and column set (sprinklered, nonsprinklered),
+      each a person''s check narrowed to its stated group and system (general.bc_table_803_13__...).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 264
+      lines:
+      - 3
+      - 12
+      quote: TABLE 803.13—INTERIOR WALL AND CEILING FINISH REQUIREMENTS BY OCCUPANCY[fnk] SPRINKLERED[fnl] NONSPRINKLERED Corridors
+        and Corridors and Interior exit Interior exit GROUP stairways and enclosure for Rooms and stairways and enclosure for
+        Rooms and exit access enclosed exit access enclosed ramps and exit ramps and exit stairways and spaces[fnc] stairways
+        and spaces[fnc] passageways[fna,] [fnb] passageways[fna,] [fnb] ramps ramps
+    piece_sha256: 7836eaf7f2b05ed99a937b8b4458c3bf683a510666a081986a525845fa022e61
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '803.14':
+    label: flag
+    topic: means_of_egress
+    reason: 'Finish stays attached at 200 degrees F for 30 minutes: a person''s check (general.bc_803_14_stability).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 264
+      lines:
+      - 46
+      - 47
+      quote: 803.14 Stability. Interior finish materials regulated by this chapter shall be applied or otherwise fastened in
+        such a manner that such materials will not readily become detached where subjected to room temperatures of 200°F (93°C)
+        for not less than 30 minutes.
+    piece_sha256: 98aaa4ddeb65df580d07befedf6ca7620388dc24da650e2ae52dd46900e26660
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '803.15':
+    label: reference
+    topic: means_of_egress
+    reason: 'Scope only: finish applied to rated or noncombustible elements meets 803.15.1 to 803.15.4, each labeled on its
+      own.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 264
+      lines:
+      - 48
+      - 50
+      quote: 803.15 Application of interior finish materials to fire-resistance-rated or noncombustible building elements. Where
+        interior finish materials are applied on walls, ceilings or structural elements required to have a fire-resistance rating
+        or to be of noncombusti- ble construction, these finish materials shall comply with the provisions of this section.
+    piece_sha256: 4db0ca198b2a25c1ea228430b22068f9ead158adf94b4b18bba37bede262d59b
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  803.15.1:
+    label: flag
+    topic: means_of_egress
+    reason: 'Finish on rated or noncombustible elements applied directly or on furring strips not over 1 3/4 inches: a person''s
+      check (general.bc_803_15_1_direct_attachment).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 264
+      lines:
+      - 51
+      - 53
+      quote: 803.15.1 Direct attachment and furred construction. Where walls, ceilings or structural elements are required by
+        any provision in this code to be of fire-resistance-rated or noncombustible construction, the interior finish material
+        shall be applied directly against such construction or to furring strips not exceeding 1 3/4 inches (44 mm), applied
+        directly against such surfaces.
+    piece_sha256: 4e6a8a7184c93b10d8eb4f955949503e6e12351a81843ef8d3e1889048bc10bc
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  803.15.1.1:
+    label: flag
+    topic: means_of_egress
+    reason: 'The spaces between furring strips filled or fireblocked: a person''s check (general.bc_803_15_1_1_furred_construction).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 264
+      lines:
+      - 55
+      - 61
+      quote: '803.15.1.1 Furred construction. If the interior finish material is applied to furring strips, the intervening
+        spaces between such furring strips shall comply with one of the following: 1. Be filled with material that is inorganic
+        or noncombustible. 2. Be filled with material that meets the requirements of a Class A material in accordance with Section
+        803.1.1 or 803.1.2. 3. Be fireblocked at not greater than 8 feet (2438 mm) in every direction in accordance with Section
+        718. Exception: Compliance with Item 1, 2 or 3 is not required where the materials used to create the concealed space
+        are noncombustible.'
+    piece_sha256: 63792bbe05492158e1ceff1303aa3c170b6cc8bca30fec9ea63873f0c836dc32
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  803.15.2:
+    label: flag
+    topic: means_of_egress
+    reason: 'Set-out walls and dropped ceilings beyond 803.15.1: Class A finish, but its exceptions: a person''s check (general.bc_803_15_2_set_out_construction).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 264
+      lines:
+      - 62
+      - 64
+      quote: 803.15.2 Set-out construction. Where walls and ceilings are required to be of fire-resistance-rated or noncombustible
+        construc- tion and walls are set out or ceilings are dropped distances greater than specified in Section 803.15.1, Class
+        A finish materials, in accordance with Section 803.1.1 or 803.1.2, shall be used.
+    piece_sha256: e75516d267fba1007a87479cdc22884d5ecf615b679a610bb5e2e8bbd819449c
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  803.15.2.1:
+    label: flag
+    topic: means_of_egress
+    reason: 'Noncombustible hangers and assembly members of dropped ceilings: a person''s check (general.bc_803_15_2_1_hangers_and_assembly_members).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 265
+      lines:
+      - 9
+      - 14
+      quote: '803.15.2.1 Hangers and assembly members. The hangers and assembly members of such dropped ceilings that are below
+        the horizontal fire-resistance-rated floor or roof assemblies shall be of noncombustible materials. The construction
+        of each set-out wall and horizontal fire-resistance-rated floor or roof assembly shall be of fire-resistance-rated construction
+        as required elsewhere in this code. Exception: In Types III and V construction, fire-retardant-treated wood shall be
+        permitted for use as hangers and assembly members of dropped ceilings.'
+    piece_sha256: de355e22cd1791e81752b412eacd6575345725c002fc779e1598d55386106a28
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  803.15.3:
+    label: flag
+    topic: means_of_egress
+    reason: 'Finish on heavy timber decking fireblocked: a person''s check (general.bc_803_15_3_heavy_timber_fireblocking).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 265
+      lines:
+      - 15
+      - 17
+      quote: 803.15.3 Heavy timber construction. Wall and ceiling finishes of all classes as permitted in this chapter that
+        are installed directly against the wood decking or planking of heavy timber construction in Section 602.4.4.2 or 2304.11
+        or to wood furring strips applied directly to the wood decking or planking shall be fireblocked as specified in Section
+        803.15.1.1.
+    piece_sha256: 38a3245aa3d6572cb50dc6699ff3486c4f46f359eb610c0a86800d59d537fbc0
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  803.15.4:
+    label: flag
+    topic: means_of_egress
+    reason: 'Finish 1/4 inch thick or less applied directly, but its exceptions: a person''s check (general.bc_803_15_4_thin_finish_materials).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 265
+      lines:
+      - 18
+      - 28
+      quote: '803.15.4 Materials. An interior wall or ceiling finish material that is not more than 1/4 inch (6.4 mm) thick
+        shall be applied directly onto the wall, ceiling or structural element without the use of furring strips and shall not
+        be suspended away from the building element to which that finish material it is applied. Exceptions: 1. Noncombustible
+        interior finish materials. 2. Materials that meet the requirements of Class A materials in accordance with Section 803.1.1
+        or 803.1.2 where the qualifying tests were made with the material furred out from the noncombustible backing shall be
+        permitted to be used with furring strips. 3. Materials that meet the requirements of Class A materials in accordance
+        with Section 803.1.1 or 803.1.2 where the qualifying tests were made with the material suspended away from the noncombustible
+        backing shall be permitted to be used suspended away from the building element.'
+    piece_sha256: 419ca4aa1f3adf5afa683040dd64f81510a733a2d7874940981f8d3fc568d01b
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '804':
+    label: not_for_checking
+    topic: means_of_egress
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 265
+      lines:
+      - 29
+      - 29
+      quote: SECTION 804—INTERIOR FLOOR FINISH
+    piece_sha256: 5c4dd2c85fd679f78ef6a75379c9d5bdabe1d40eba4ed3bd85a48f78f4baa695
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '804.1':
+    label: reference
+    topic: means_of_egress
+    reason: 'A pointer: floor finish meets 804.2 to 804.4.2 (each labeled on its own), traditional floors (wood, vinyl, linoleum,
+      terrazzo) and resilient coverings not of fibers excepted; each 804 flag says the exception.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 265
+      lines:
+      - 30
+      - 32
+      quote: '804.1 General. Interior floor finish and floor covering materials shall comply with Sections 804.2 through 804.4.2.
+        Exception: Floor finishes and coverings of a traditional type, such as wood, vinyl, linoleum or terrazzo, and resilient
+        floor covering materials that are not composed of fibers.'
+    piece_sha256: cede72c9a5902010344a74e761529d3574b2aa4bf91019093545a1a58509ba55
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '804.2':
+    label: flag
+    topic: means_of_egress
+    reason: 'Floor finish Class I (0.45 watts/cm2) or Class II (0.22 watts/cm2) per ASTM E648 or NFPA 253: a person''s check
+      (general.bc_804_2_floor_classification).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 265
+      lines:
+      - 33
+      - 35
+      quote: '804.2 Classification. Interior floor finish and floor covering materials required by Section 804.4.2 to be of
+        Class I or II materials shall be classified in accordance with ASTM E648 or NFPA 253. The classification referred to
+        herein corresponds to the classifications determined by ASTM E648 or NFPA 253 as follows: Class I, 0.45 watts/cm[fn2]
+        or greater; Class II, 0.22 watts/cm[fn2] or greater.'
+    piece_sha256: a2e998858cd06b5940f1a7eaeb6bafeae0123c343f7fbd340eceff4c79a60804
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '804.3':
+    label: flag
+    topic: means_of_egress
+    reason: 'Floor finish tested by an agency and identified by a hang tag: a person''s check (general.bc_804_3_floor_testing_and_identification).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 265
+      lines:
+      - 36
+      - 40
+      quote: 804.3 Testing and identification. Interior floor finish and floor covering materials shall be tested by an agency
+        in accordance with ASTM E648 or NFPA 253 and identified by a hang tag or other suitable method so as to identify the
+        manufacturer or supplier and style, and shall indicate the interior floor finish or floor covering classification in
+        accordance with Section 804.2. Carpet-type floor coverings shall be tested as proposed for use, including underlayment.
+        Test reports confirming the information provided in the manufacturer’s product identification shall be furnished to
+        the building official on request.
+    piece_sha256: d808e3b662a5eb1b852380455ea5601e8ef716a8628e1999738ec2fb5cacaf1c
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '804.4':
+    label: reference
+    topic: means_of_egress
+    reason: 'A pointer: floor coverings meet 804.4.1 and 804.4.2, floor finishes 804.4.2, each labeled on its own.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 265
+      lines:
+      - 41
+      - 42
+      quote: 804.4 Interior floor finish requirements. Interior floor covering materials shall comply with Sections 804.4.1
+        and 804.4.2 and inte- rior floor finish materials shall comply with Section 804.4.2.
+    piece_sha256: 4a724c6159a4910ac0a7a48570a9819293b650875b8830a3c469eff77163522d
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  804.4.1:
+    label: flag
+    topic: means_of_egress
+    reason: 'Floor coverings meet the DOC FF-1 pill test or ASTM D2859: a person''s check (general.bc_804_4_1_pill_test).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 265
+      lines:
+      - 43
+      - 44
+      quote: 804.4.1 Test requirement. In all occupancies, interior floor covering materials shall comply with the requirements
+        of the DOC FF- 1 “pill test” (CPSC 16 CFR Part 1630) or with ASTM D2859.
+    piece_sha256: 06da5099f4ca33ec23cdec8a42fb5b93ba90b1be8d44d550036e3ad52ff477c8
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  804.4.2:
+    label: flag
+    topic: means_of_egress
+    reason: 'The critical radiant flux of floor finish in enclosures for stairways and ramps, exit passageways, corridors and
+      rooms not separated from corridors by full-height partitions, Class I in Groups I-1 to I-3, Class II in Groups A, B, E,
+      H, I-4, M, R-1, R-2 and S: two person''s checks narrowed to the stated group (general.bc_804_4_2_class_i_floors, general.bc_804_4_2_class_ii_floors).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 265
+      lines:
+      - 45
+      - 52
+      quote: '804.4.2 Minimum critical radiant flux. In all occupancies, interior floor finish and floor covering materials
+        in enclosures for stair- ways and ramps, exit passageways, corridors and rooms or spaces not separated from corridors
+        by partitions extending from the floor to the underside of the ceiling shall withstand a minimum critical radiant flux.
+        The minimum critical radiant flux shall be not less than Class I in Groups I-1, I-2 and I-3 and not less than Class
+        II in Groups A, B, E, H, I-4, M, R-1, R-2 and S. Exception: Where a building is equipped throughout with an automatic
+        sprinkler system in accordance with Section 903.3.1.1 or 903.3.1.2, Class II materials are permitted in any area where
+        Class I materials are required, and materials complying with DOC FF-1 “pill test” (CPSC 16 CFR Part 1630) or with ASTM
+        D2859 are permitted in any area where Class II materials are required.'
+    piece_sha256: d898f3e6a02f84b21ec949730842286e1de0e56c087e4cd97693b00d8bfebaa4
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '806.1':
+    label: flag
+    topic: means_of_egress
+    reason: 'In all occupancies: no explosive or highly flammable furnishings, and no furnishings or objects obstructing exits
+      or their visibility: a person''s check (general.bc_806_1_furnishings_and_decorations).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 266
+      lines:
+      - 14
+      - 19
+      quote: '[F] 806.1 General. The following requirements shall apply to all occupancies: 1. Furnishings or decorative materials
+        of an explosive or highly flammable character shall not be used. 2. Fire-retardant coatings in existing buildings shall
+        be maintained so as to retain the effectiveness of the treatment under service conditions encountered in actual use.
+        3. Furnishings or other objects shall not be placed to obstruct exits, access thereto, egress therefrom or visibility
+        thereof. 4. The permissible amount of decorative vegetation and noncombustible decorative materials shall not be limited.'
+    piece_sha256: d2cf58f6466325cb01faf7da4b60ce8c6552cca6889caeaa7ad231adbe4a51dc
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '806':
+    label: not_for_checking
+    topic: means_of_egress
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 266
+      lines:
+      - 13
+      - 13
+      quote: SECTION 806—DECORATIVE MATERIALS AND TRIM
+    piece_sha256: 31a91a8af13756e5d0b32910325ddfbac319b713e7ebf3a1ed709cad17583e8c
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '806.2':
+    label: flag
+    topic: means_of_egress
+    reason: 'Combustible decorative materials at most 10 percent of a wall or ceiling in the groups it names, and walls, partitions,
+      paneling and wall and crash pads counted as interior finish under 803: a person''s check (general.bc_806_2_combustible_decorative_materials).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 266
+      lines:
+      - 20
+      - 38
+      quote: '[F] 806.2 Combustible decorative materials. In Groups A, B, E, I, M and R-1 and in dormitories in Group R-2, curtains,
+        draperies, fabric hangings and similar combustible decorative materials suspended from walls or ceilings shall comply
+        with Section 806.4 and shall not exceed 10 percent of the specific wall or ceiling area to which such materials are
+        attached. Fixed or movable walls and partitions, paneling, wall pads and crash pads applied structurally or for decoration,
+        acoustical correction, surface insulation or other purposes shall be considered to be interior finish, shall comply
+        with Section 803 and shall not be considered to be decorative materials or furnishings. Exceptions: 1. In auditoriums
+        in Group A, the permissible amount of curtains, draperies, fabric hangings and similar combustible deco- rative materials
+        suspended from walls or ceilings shall not exceed 75 percent of the aggregate wall area where the building is equipped
+        throughout with an approved automatic sprinkler system in accordance with Section 903.3.1.1, and where the material
+        is installed in accordance with Section 803.15 of this code. 2. In Group R-2 dormitories, within sleeping units and
+        dwelling units, the permissible amount of curtains, draperies, fabric hangings and similar decorative materials suspended
+        from walls or ceiling shall not exceed 50 percent of the aggregate wall areas where the building is equipped throughout
+        with an approved automatic sprinkler system installed in accor- dance with Section 903.3.1. 3. In Group B and M occupancies,
+        the amount of combustible fabric partitions suspended from the ceiling and not supported by the floor shall comply with
+        Section 806.4 and shall not be limited. 4. The 10-percent limit shall not apply to curtains, draperies, fabric hangings
+        and similar combustible decorative materials used as window coverings.'
+    piece_sha256: 7913f9b2047db2d0eec120c9f6abbdad3a7a6d90d37f3de9f9e1a7b74b4a8a1d
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '806.3':
+    label: flag
+    topic: means_of_egress
+    reason: 'Decorative materials not meeting 806.4 meet the Fire Code''s 807.5.1 to 807.5.6: a person''s check (general.bc_806_3_occupancy_based_decorative_limits).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 266
+      lines:
+      - 39
+      - 41
+      quote: '[F] 806.3 Occupancy-based requirements. Occupancy-based requirements for combustible decorative materials, other
+        than deco- rative vegetation, not complying with Section 806.4 shall comply with Sections 807.5.1 through 807.5.6 of
+        the Fire Code of New York State.'
+    piece_sha256: 5ebf132449e5e625760cd0bd965504cdbe1e0f60e2484b8584e6670f9e79a3bf
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '806.4':
+    label: flag
+    topic: means_of_egress
+    reason: 'Curtains and hangings tested to NFPA 701 or NFPA 289: a person''s check (general.bc_806_4_decorative_material_tests).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 266
+      lines:
+      - 42
+      - 46
+      quote: '[F] 806.4 Acceptance criteria and reports. Where required to exhibit improved fire performance, curtains, draperies,
+        fabric hang- ings and similar combustible decorative materials suspended from walls or ceilings shall be tested by an
+        approved agency and meet the flame propagation performance criteria of Test 1 or 2, as appropriate, of NFPA 701, or
+        exhibit a maximum heat release rate of 100 kW when tested in accordance with NFPA 289, using the 20 kW ignition source.
+        Reports of test results shall be prepared in accordance with the test method used and furnished to the building official
+        on request.'
+    piece_sha256: 1a49e3c36e7c5db9224366c34d4780eb58b2e2d2ebf49bae3b884c49887f6da6
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '806.5':
+    label: flag
+    topic: means_of_egress
+    reason: 'No pyroxylin-based materials in Group A: a person''s check narrowed to Group A (general.bc_806_5_pyroxylin_plastic).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 266
+      lines:
+      - 47
+      - 48
+      quote: '[F] 806.5 Pyroxylin plastic. Imitation leather or other material consisting of or coated with a pyroxylin or similarly
+        hazardous base shall not be used in Group A occupancies.'
+    piece_sha256: c5e5a1f9dd71f0d070a8e0ad626ffa2e2a059d2a7bfd70da5d05e99e5147b7c6
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '806.6':
+    label: flag
+    topic: means_of_egress
+    reason: 'Interior trim at least Class C; combustible trim at most 10 percent of the wall or ceiling: a person''s check (general.bc_806_6_interior_trim).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 266
+      lines:
+      - 49
+      - 51
+      quote: '[F] 806.6 Interior trim. Material, other than foam plastic used as interior trim, shall have a minimum Class C
+        flame spread and smoke-developed index when tested in accordance with ASTM E84 or UL 723, as described in Section 803.1.2.
+        Combustible trim, excluding handrails and guardrails, shall not exceed 10 percent of the specific wall or ceiling area
+        to which it is attached.'
+    piece_sha256: 8569db49251f79a9b8c29660306b69c110b53b2e921bd3da3925ff52d9490b7a
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  806.6.1:
+    label: flag
+    topic: means_of_egress
+    reason: 'Foam plastic trim meets 2604.2: a person''s check (general.bc_806_6_1_foam_plastic_trim).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 266
+      lines:
+      - 52
+      - 52
+      quote: '[F] 806.6.1 Foam plastic. Foam plastic used as interior trim in any occupancy shall comply with Section 2604.2.'
+    piece_sha256: 811256ca803fcd2fb3ae1f31068bb70d2a194b4238f4fcde737b9f1bca03e116
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '806.7':
+    label: flag
+    topic: means_of_egress
+    reason: 'A floor-wall base 6 inches or less: Class II, or Class I where Class I floor finish is required: a person''s check
+      (general.bc_806_7_floor_wall_base).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 266
+      lines:
+      - 53
+      - 55
+      quote: '[F] 806.7 Interior floor-wall base. Interior floor-wall base that is 6 inches (152 mm) or less in height shall
+        be tested in accordance with Section 804.2 and shall be not less than Class II. Where a Class I floor finish is required,
+        the floor-wall base shall be Class I. Exception: Interior trim materials that comply with Section 806.6.'
+    piece_sha256: 624c55bba6112e2b0c8cd50f6e029968cd3bfab2cc1d62fa9279c4f33580cf1b
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '806.8':
+    label: flag
+    topic: means_of_egress
+    reason: 'Combustible lockers are interior finish and meet Section 803: a person''s check (general.bc_806_8_combustible_lockers).'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 266
+      lines:
+      - 56
+      - 57
+      quote: '[F] 806.8 Combustible lockers. Where lockers constructed of combustible materials are used, the lockers shall
+        be considered to be interior finish and shall comply with Section 803.'
+    piece_sha256: 2067135ba03dc70d35c8a3e2f9d53450156e751f1168f46c7d14e8627da32855
+    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Chapter 8.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   '903.1':
