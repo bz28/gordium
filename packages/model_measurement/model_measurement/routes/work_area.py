@@ -7,10 +7,10 @@ geometry of its own, never a guess. A room not marked is not known: its measure 
 review)."""
 
 WORK = "in_work_area"
-NOT_MARKED = "{name}: whether it is in the work area isn't marked (Gordium: Work area)"
+NOT_MARKED = "whether {name} is in the work area isn't marked (Gordium: Work area)"
 # a door or a story holds no mark of its own: the rooms not marked are named, the mark being each room's (review round
 # 2 of part c3: the door's reason pointed the architect at the door, which can't hold it)
-ROOMS_NOT_MARKED = ("{name}: whether it is in the work area depends on its rooms, and {rooms} {be} marked (Gordium: "
+ROOMS_NOT_MARKED = ("whether {name} is in the work area depends on its rooms, and {rooms} {be} marked (Gordium: "
                     "Work area, on each room)")
 UNMARKED = "room_ids_unmarked"          # a door's or story's `more`: the rooms its ask is set on (panel_data.causes)
 
@@ -24,7 +24,7 @@ def _not_marked(part: dict, measure: str, names: list, ids: list) -> str:
              ", ".join(shown[:-1]) + " and " + shown[-1] if len(shown) > 1 else shown[0] if shown else "")
     return ROOMS_NOT_MARKED.format(name=part.get("name") or part["id"], rooms=rooms,
                                    be="aren't" if len(names) > 1 else "isn't")
-NO_STORY_FIGURE = "{name}: its story's {what} isn't measured ({why})"
+NO_STORY_FIGURE = "the {what} of the story of {name} isn't measured ({why})"
 # the story's figures a room's rule reads, each as the room's own measure
 FROM_STORY = {"space_story_travel_distance": ("egress_travel_distance", "longest travel distance"),
               "space_story_exit_count": ("story_exit_count", "exits")}
@@ -124,7 +124,7 @@ def annotate(parts: dict, description: dict) -> None:
         if value is None:
             _put(d, "moe_door_in_work_area", value,
                  _not_marked(d, "moe_door_in_work_area", [rooms[s].get("name") or s for s in unmarked], unmarked)
-                 if unmarked else f"{d.get('name') or d['id']}: the rooms either side aren't known")
+                 if unmarked else f"the rooms either side of {d.get('name') or d['id']} aren't known")
         else:
             _put(d, "moe_door_in_work_area", value, "")
     for sp in stories.values():
@@ -135,6 +135,6 @@ def annotate(parts: dict, description: dict) -> None:
         if value is None:
             _put(sp, "story_has_work_area", value,
                  _not_marked(sp, "story_has_work_area", [rooms[r].get("name") or r for r in unmarked], unmarked)
-                 if unmarked else f"{sp.get('name') or sp['id']}: no room is drawn on it")
+                 if unmarked else f"no room is drawn on {sp.get('name') or sp['id']}")
         else:
             _put(sp, "story_has_work_area", value, "")
