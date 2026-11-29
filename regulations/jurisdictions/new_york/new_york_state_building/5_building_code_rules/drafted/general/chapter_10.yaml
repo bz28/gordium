@@ -26393,6 +26393,249 @@ rules:
     building, so this shows for every building.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+- id: general.bc_1023_2_exit_enclosure_walls_rating
+  kind: rule
+  topic: means_of_egress
+  title: An exit enclosure's walls rated (BCNYS 1023.2, 1024.3)
+  applies_when: space_is_exit or space_holds_stairs
+  check: space_enclosure_rating_hours >= 2 and space_enclosure_walls_complete
+  review_when:
+  - when: space_enclosure_rating_hours < 2 and not space_enclosure_rating_most_hours < 1
+    reason: 'A wall rated under 2 hours by the walls'' Fire Ratings as typed in Revit, not every wall under 1: an
+      exterior wall may be unrated (1023.7: an exit stairway''s exterior walls per 705), and an interior exit stairway
+      or ramp enclosure is rated 2 hours where it connects four stories or more (basements counted, not mezzanines), and
+      never less than the floor assembly it penetrates (up to 2 hours); neither the stories it connects nor the floors''
+      ratings are read yet: a person checks. (The enclosure is built as fire barriers per Section 707 or horizontal
+      assemblies per Section 711; 1023.2''s exceptions, Group I-3''s 408.3.8, an atrium''s 404.6 and 510.2''s
+      separation, and 1024.3''s exit passageways, as the flags beside it give them.)'
+  - when: space_enclosure_rating_most_hours < 1 and (occupancy_group in ["I-3", "mixed"] or building_has_atrium)
+    reason: 'Every wall under 1 hour by the walls'' Fire Ratings, in a building that may be Group I-3 (408.3.8 allows
+      glazing in an exit stairway''s walls) or may have an atrium (1023.2 exception 2: an exit stairway within an atrium
+      enclosed per 404.6): a person checks.'
+  for_each: space
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 345
+    lines:
+    - 55
+    - 56
+    quote: 1023.2 Construction. Enclosures for interior exit stairways and ramps shall be constructed as fire barriers in
+      accordance with Section 707 or horizontal assemblies constructed in accordance with Section 711, or both. Interior exit
+      stairway and ramp enclosures
+  - file: gov.ny.building.2025.pdf
+    page: 346
+    lines:
+    - 3
+    - 10
+    quote: 'shall have a fire-resistance rating of not less than 2 hours where connecting four stories or more and not less
+      than 1 hour where connecting less than four stories. The number of stories connected by the interior exit stairways
+      or ramps shall include any base- ments, but not any mezzanines. Enclosures for interior exit stairways and ramps shall
+      have a fire-resistance rating not less than the floor assembly penetrated, but need not exceed 2 hours. Exceptions:
+      1. Interior exit stairways and ramps in Group I-3 occupancies in accordance with the provisions of Section 408.3.8.
+      2. Interior exit stairways within an atrium enclosed in accordance with Section 404.6. 3. Interior exit stairways in
+      accordance with Section 510.2.'
+  - file: gov.ny.building.2025.pdf
+    page: 348
+    lines:
+    - 18
+    - 20
+    quote: 1024.3 Construction. Exit passageway enclosures shall have walls, floors and ceilings of not less than a 1-hour
+      fire-resistance rating, and not less than that required for any connecting interior exit stairway or ramp. Exit passageways
+      shall be constructed as fire barri- ers in accordance with Section 707 or horizontal assemblies constructed in accordance
+      with Section 711, or both.
+  examples:
+  - given:
+      occupancy_group: B
+      building_has_atrium: false
+    parts:
+      space:
+      - id: p1
+        name: Stair 1
+        measures:
+          space_is_exit: true
+          space_enclosure_rating_hours: 2
+          space_enclosure_walls_complete: true
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Walls rated 2 hours, every wall around it read: no enclosure asks more (a later step: whether the walls read
+      are every wall isn''t checked yet, so no model passes today).'
+  - given:
+      occupancy_group: B
+      building_has_atrium: false
+    parts:
+      space:
+      - id: p1
+        name: Stair 1
+        measures:
+          space_is_exit: true
+          space_enclosure_rating_hours: 2
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Walls rated 2 hours, but whether they are every wall around it, on every story, isn''t checked yet: a person
+      checks.'
+  - given:
+      occupancy_group: B
+      building_has_atrium: false
+    parts:
+      space:
+      - id: p1
+        name: Stair 1
+        measures:
+          space_is_exit: true
+          space_enclosure_rating_hours: 1
+          space_enclosure_rating_most_hours: 2
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'A wall rated under 2 hours by the walls'' Fire Ratings as typed in Revit, not every wall under 1: an exterior
+      wall may be unrated (1023.7: an exit stairway''s exterior walls per 705), and an interior exit stairway or ramp
+      enclosure is rated 2 hours where it connects four stories or more (basements counted, not mezzanines), and never
+      less than the floor assembly it penetrates (up to 2 hours); neither the stories it connects nor the floors''
+      ratings are read yet: a person checks. (The enclosure is built as fire barriers per Section 707 or horizontal
+      assemblies per Section 711; 1023.2''s exceptions, Group I-3''s 408.3.8, an atrium''s 404.6 and 510.2''s
+      separation, and 1024.3''s exit passageways, as the flags beside it give them.)'
+  - given:
+      occupancy_group: B
+      building_has_atrium: false
+    parts:
+      space:
+      - id: p1
+        name: Stair 1
+        measures:
+          space_is_exit: true
+          space_enclosure_rating_hours: 0
+          space_enclosure_rating_most_hours: 2
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'A wall rated under 2 hours by the walls'' Fire Ratings as typed in Revit, not every wall under 1: an exterior
+      wall may be unrated (1023.7: an exit stairway''s exterior walls per 705), and an interior exit stairway or ramp
+      enclosure is rated 2 hours where it connects four stories or more (basements counted, not mezzanines), and never
+      less than the floor assembly it penetrates (up to 2 hours); neither the stories it connects nor the floors''
+      ratings are read yet: a person checks. (The enclosure is built as fire barriers per Section 707 or horizontal
+      assemblies per Section 711; 1023.2''s exceptions, Group I-3''s 408.3.8, an atrium''s 404.6 and 510.2''s
+      separation, and 1024.3''s exit passageways, as the flags beside it give them.)'
+  - given:
+      occupancy_group: B
+      building_has_atrium: false
+    parts:
+      space:
+      - id: p1
+        name: Stair 1
+        measures:
+          space_is_exit: true
+          space_enclosure_rating_hours: 0.75
+          space_enclosure_rating_most_hours: 0.75
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Walls rated 45 minutes in a Group B building stated to have no atrium: every exit enclosure is rated at least
+      1 hour (1023.2; 1024.3 for an exit passageway), and 510.2''s exception still asks 1 hour above its horizontal
+      assembly.'
+  - given:
+      occupancy_group: I-3
+      building_has_atrium: false
+    parts:
+      space:
+      - id: p1
+        name: Stair 1
+        measures:
+          space_is_exit: true
+          space_enclosure_rating_hours: 0.75
+          space_enclosure_rating_most_hours: 0.75
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Every wall under 1 hour by the walls'' Fire Ratings, in a building that may be Group I-3 (408.3.8 allows
+      glazing in an exit stairway''s walls) or may have an atrium (1023.2 exception 2: an exit stairway within an atrium
+      enclosed per 404.6): a person checks.'
+  - given:
+      occupancy_group: B
+    parts:
+      space:
+      - id: p1
+        name: Stair 1
+        measures:
+          space_is_exit: true
+          space_enclosure_rating_hours: 0.75
+          space_enclosure_rating_most_hours: 0.75
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Every wall under 1 hour by the walls'' Fire Ratings, in a building that may be Group I-3 (408.3.8 allows
+      glazing in an exit stairway''s walls) or may have an atrium (1023.2 exception 2: an exit stairway within an atrium
+      enclosed per 404.6): a person checks.'
+  - given:
+      occupancy_group: B
+    parts:
+      space:
+      - id: p1
+        name: Stair 1
+        measures:
+          space_is_exit: true
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The walls'' ratings aren''t all read (a blank or unreadable Fire Rating, a separation line, a curtain wall, a
+      wall in a linked model, a room taller than its story): a person checks.'
+  - given:
+      occupancy_group: B
+    parts:
+      space:
+      - id: p1
+        name: Office
+        measures:
+          space_is_exit: false
+          space_holds_stairs: false
+    rows:
+    - part: p1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'Not an exit and no flight of stairs in it: not this rule''s.'
+  - given:
+      occupancy_group: B
+    parts:
+      space:
+      - id: p1
+        name: Stair 1, discharge story
+        measures:
+          space_is_exit: false
+          space_holds_stairs: true
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'A flight of stairs stands in it, but no door marked an exit enters it on this story: its walls aren''t read,
+      and its enclosure is 1023.2''s all the same: a person checks.'
+  - given:
+      occupancy_group: B
+    parts:
+      space: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: 'No space in the model: no exit enclosure to read (the flag beside it still shows).'
+  notes: '1023.2 and 1024.3 read on each exit space (an interior exit stairway''s or ramp''s enclosure, an exit
+    passageway) from the Fire Ratings of the walls bounding it, as typed on their wall types in Revit (the least, only
+    where every piece of the boundary reads). It never passes yet: whether the walls Revit gives are every wall around
+    the enclosure, on every story, isn''t proved (whether the wall list is complete is never measured yet; a later step,
+    checked in Revit on real models), so it fails or needs review only. The horizontal assemblies, the construction
+    (707, 711) and the stories connected stay a person''s check on the two sections'' own flags. 510.2''s exception
+    (BCNYS p.151) never allows under 1 hour: 2 hours through the horizontal assembly, 1 hour above it with 1-hour
+    opening protectives. Hand-drafted in a Claude Code session (2026-11-29, the building facts'' marks, PR D).'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
 - id: general.bc_1023_3_termination
   kind: flag
   topic: means_of_egress

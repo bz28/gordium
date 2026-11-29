@@ -53,7 +53,9 @@ from model_measurement.interior.read import Reader, name_of
 from model_measurement.interior.stops import Stop as InteriorStop
 from model_measurement.routes import areas, dead_ends, dwelling_units, spaces, story_place, straight
 from model_measurement.routes.common_path import _TravelOnly, at_point, story_figure
-from model_measurement.routes.doors import door_parts
+from model_measurement import fire_rating
+from model_measurement.routes import stair_rooms
+from model_measurement.routes.doors import door_parts, enclosure_sides
 from model_measurement.routes.floor import CLEARANCE, OUTSIDE, READING, read, region
 from model_measurement.routes.paths import FOOT, StoryRoutes, _Leg
 from model_measurement.routes.remote import farthest
@@ -122,6 +124,51 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         sp["not_measured"].update(got["not_measured"])
         sp["more"].update(got["more"])
     parts["means_of_egress_door"] = door_parts(description, floor, toward)   # every door given (section group 6a)
+    exit_rooms = {d.get("exit_id") for d in _listed(description, "doors") if isinstance(d, dict)
+                  and d.get("exit_kind") in ENTERED_EXITS and isinstance(d.get("exit_id"), str)}
+    not_occupied = {r.get("id") for r in _listed(description, "rooms") if isinstance(r, dict)
+                    and r.get("not_occupied") is True}
+    holding = stair_rooms.rooms_holding_stairs(description)
+    if description.get("stairs") == [] and len(_levels_listed(description)) > 1:
+        # "no stairs" where the building may have another story isn't taken here either (as _stair_points refuses it):
+        # a stair room drawn before its flights may hold one (the second skeptics' check of PR D)
+        holding = None
+    enclosure_sides(parts["means_of_egress_door"], parts["space"], parts["corridor"], exit_rooms,   # Table 716.1(2)
+                    holding, not_occupied)
+    # a room a flight stands in, though no door marked an exit enters it on this story (the stair's discharge story, a
+    # story it passes): its enclosure is 1023.2's all the same, so the walls rule asks it too, never "no exit" there
+    # (the skeptics' check of PR D)
+    for p in parts["space"]:
+        if "maybe" in p:
+            continue
+        if holding is None:
+            p["not_measured"]["space_holds_stairs"] = Stop("stairs_not_placed", name=p["name"]).reason
+        else:
+            p["measures"]["space_holds_stairs"] = p["id"] in holding
+            if p["id"] in holding and p["measures"].get("space_is_exit") is not True:
+                p["not_measured"]["space_enclosure_rating_hours"] = Stop("enclosure_unmarked_stair",
+                                                                         name=p["name"]).reason
+                p["not_measured"]["space_enclosure_rating_most_hours"] = p["not_measured"]["space_enclosure_rating_hours"]
+    # an exit passageway marked corridor: read as a corridor, its walls never as an exit's enclosure (1024.3), so it is
+    # a space that may be one too, each of its rows a person's check, never "no exit space" (review round 4 of PR D)
+    seen = set()
+    for c in list(parts["corridor"]):
+        if c["id"] in exit_rooms and c["id"] not in seen:
+            seen.add(c["id"])
+            p = _part(f"{c['id']} (as an exit passageway)", c["name"], c.get("within"))
+            p["maybe"] = Stop("exit_passageway_marked_corridor", name=c["name"]).reason
+            p["measures"]["space_is_exit"] = True
+            parts["space"].append(p)
+        elif c["id"] not in seen and holding is not None and c["id"] in holding:
+            # a room marked corridor that a flight stands in (a stair hall, a stair open to a corridor on a story it
+            # passes): its stair's enclosure is 1023.2's, so it is a space that may be one too, each of its rows a
+            # person's check (the second skeptics' check of PR D). Where the flights aren't placed, every space's
+            # walls row already needs review (space_holds_stairs not known)
+            seen.add(c["id"])
+            p = _part(f"{c['id']} (as a stair's enclosure)", c["name"], c.get("within"))
+            p["maybe"] = Stop("stair_in_corridor", name=c["name"]).reason
+            p["measures"]["space_holds_stairs"] = True
+            parts["space"].append(p)
     if floor.stops:                                      # a part that can't be placed on a story: none is "none"
         for u in unknown:
             if not isinstance(u.get("level"), str) or u.get("level") not in floor.stories:
@@ -314,6 +361,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             continue
         parts["space"].append(_space_part(rid, name, story, routes, room, access.get(rid), figures,
                                           sp["not_measured"].get("common_path_of_travel")))
+        _enclosure_rating(parts["space"][-1], item)
         if routes is not None and rid in story.served_by:
             words = READING.format(rooms=f"{name} through {story.rooms[story.served_by[rid]].name}")
             parts["space"][-1]["confirm"] = {m: words for m in ("space_exit_count", "space_common_path")}
@@ -1120,6 +1168,55 @@ def _space_part(rid, name, story, routes, room, access, figures, why_not) -> dic
         p["measures"]["space_common_path"] = _feet(common.figure)
         p["more"]["space_common_path"] = _figure(common)
     return p
+
+
+def _enclosure_rating(p: dict, item: dict) -> None:
+    """`space_enclosure_rating_hours` (the building facts' marks, PR D): for a space that is itself an exit (an exit
+    stair's enclosure, an exit passageway: `space_is_exit`), the least Fire Rating of the walls bounding it on its
+    story, as the architect typed each wall type's (the description's `boundary_ratings`: one per piece of the room's
+    boundary, the wall type's Fire Rating, or null where the piece isn't a wall of this model with one). Measured only
+    where every piece is a wall whose rating reads as a duration (model_measurement.fire_rating): a room separation
+    line, a curtain wall, a wall in a linked model, a blank or unreadable rating leaves it not measured, never the
+    least of the walls that could be read (review round 4 of PR A, on the plan). A space that isn't an exit: not asked."""
+    name = p["name"]
+    # whether the walls given are every wall around the enclosure, on every story, isn't proved yet: never measured,
+    # so the walls rule never passes on them (a later step, checked in Revit on real models; the coordinator's
+    # redesign of PR D)
+    p["not_measured"]["space_enclosure_walls_complete"] = Stop("enclosure_walls_unchecked", name=name).reason
+    if p["measures"].get("space_is_exit") is not True:
+        if "space_is_exit" in p["measures"]:
+            p["not_measured"]["space_enclosure_rating_hours"] = Stop("enclosure_not_an_exit", name=name).reason
+            p["not_measured"]["space_enclosure_rating_most_hours"] = p["not_measured"]["space_enclosure_rating_hours"]
+        else:
+            p["not_measured"]["space_enclosure_rating_hours"] = p["not_measured"].get(
+                "space_is_exit", Stop("enclosure_rating_not_given", name=name).reason)
+            p["not_measured"]["space_enclosure_rating_most_hours"] = p["not_measured"]["space_enclosure_rating_hours"]
+        return
+    got = item.get("boundary_ratings") if isinstance(item, dict) else None
+    if not isinstance(got, list) or not got:
+        p["not_measured"]["space_enclosure_rating_hours"] = Stop("enclosure_rating_not_given", name=name).reason
+        p["not_measured"]["space_enclosure_rating_most_hours"] = p["not_measured"]["space_enclosure_rating_hours"]
+        return
+    floor = item.get("floor")
+    if not isinstance(floor, list) or len(got) < len(floor):
+        # fewer ratings than the floor outline has sides: a piece of the boundary isn't given at all, never read as
+        # one of the walls given (the skeptics' check of PR D)
+        p["not_measured"]["space_enclosure_rating_hours"] = Stop("enclosure_rating_short", name=name).reason
+        p["not_measured"]["space_enclosure_rating_most_hours"] = p["not_measured"]["space_enclosure_rating_hours"]
+        return
+    read = [fire_rating.minutes(x) for x in got]
+    if any(n is None for n in read):
+        bad = sorted({("no wall reaching the floor above with a Fire Rating" if x is None else f"\u201c{x}\u201d") for x, n in zip(got, read)
+                      if n is None})
+        p["not_measured"]["space_enclosure_rating_hours"] = Stop("enclosure_rating_gap", name=name,
+                                                                   got=", ".join(bad)).reason
+        p["not_measured"]["space_enclosure_rating_most_hours"] = p["not_measured"]["space_enclosure_rating_hours"]
+        return
+    p["measures"]["space_enclosure_rating_hours"] = min(read) / 60       # hours, as the law states its ratings
+    # the highest too: an exterior wall may be unrated (1023.7: its exterior walls per 705), so only where every wall
+    # is under 1 hour are the enclosure's own walls known under it (review round 3 of PR D)
+    p["measures"]["space_enclosure_rating_most_hours"] = max(read) / 60
+    p["more"]["boundary_ratings"] = list(got)
 
 
 def _corridor_stated(p: dict, item: dict) -> None:

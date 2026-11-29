@@ -115,6 +115,65 @@ public static class RouteReader
             room["walls_smoke_partitions"] = smoke;
     }
 
+    /// <summary>The Fire Rating of what bounds the room, one per piece of its boundary (<c>boundary_ratings</c>, the
+    /// building facts' marks, PR D), for a room a door marked an exit enclosure or exit passageway touches: each piece's
+    /// wall type's Fire Rating as typed, or null where the piece isn't a wall of this model with one (a room separation
+    /// line, a curtain wall, a wall in a linked model, nothing, a blank rating). The checker takes the least only where
+    /// every piece reads (model_measurement/routes _enclosure_rating); here nothing is decided. Not sent where the walls
+    /// or the room's boundary weren't read (its rating is then not stated).</summary>
+    internal static void BoundaryRatings(IReadOnlySet<string> exits, InteriorRecords records, RoomRecord rec, JsonObject room,
+                                         List<InteriorNote> notes)
+    {
+        var touches = records.Openings.Any(o => exits.Contains(o.UniqueId) && (o.FromRoom == rec.UniqueId || o.ToRoom == rec.UniqueId));
+        if (!touches)
+            return;
+        if (records.WallRatings is not { } walls || rec.Boundary is not { Count: > 0 } loops || loops[0].Count == 0)
+        {
+            notes.Add(new(rec.UniqueId, "boundary_ratings", "the walls bounding it, or its boundary, weren't read: its enclosure's rating isn't stated"));
+            return;
+        }
+        // a room drawn taller than its story (a stair drawn as one room up the building): its walls are read on its own
+        // level only, so its ratings aren't sent (review round 1 of PR D); its height not given, the same
+        var next = records.Levels?.Select(l => l.Elevation).Where(e => rec.LevelElevation is { } at && e > at + 1e-6)
+            .DefaultIfEmpty(double.PositiveInfinity).Min();
+        if (rec.UnboundedHeight is not { } height || rec.LevelElevation is not { } level || next is not { } top
+            || level + (rec.BaseOffset ?? 0) + height > top + 1.0 / 48)
+        {
+            notes.Add(new(rec.UniqueId, "boundary_ratings", "the room's height isn't given, or reaches past the next level: its walls on the stories above aren't read, so its enclosure's rating isn't stated"));
+            return;
+        }
+        // a wall reaching the floor above encloses the story; one stopping below it (a knee wall, a wall to the ceiling
+        // only), or of no top given, doesn't: null (review round 2 of PR D). The floor above is the next level holding
+        // rooms (a story), never a datum between (a "T.O. Ceiling" level), and never the room's own top, drawn 8 ft tall
+        // by default (review round 4 of PR D). On the top story no level tells the roof from a ceiling's datum (both
+        // hold no rooms), so what its walls must reach isn't known, and nothing is sent (the skeptics' check of PR D)
+        // the story above is one whose rooms stand over this room (a placed room on it, its outline over this one's):
+        // a mezzanine, a split level or a podium's roof holding rooms elsewhere is never this room's floor above (the
+        // second skeptics' check of PR D)
+        var (x0, y0, x1, y1) = Box(loops[0]);
+        var stories = records.Rooms
+            .Where(r => r.LevelId is not null && r.UniqueId != rec.UniqueId && r.Boundary is { Count: > 0 } b && b[0].Count > 0
+                        && Box(b[0]) is var o && o.X0 < x1 - 1.0 / 48 && o.X1 > x0 + 1.0 / 48 && o.Y0 < y1 - 1.0 / 48 && o.Y1 > y0 + 1.0 / 48)
+            .Select(r => r.LevelId!).ToHashSet(StringComparer.Ordinal);
+        var above = (records.Levels ?? []).Where(l => l.Elevation > level + 1e-6).ToList();
+        if (above.Where(l => stories.Contains(l.UniqueId)).Select(l => (double?)l.Elevation).Min() is not { } roomTop)
+        {
+            notes.Add(new(rec.UniqueId, "boundary_ratings", "no story above it holds rooms (the top story: its roof isn't told from a ceiling's level): whether its walls reach the roof isn't known, so its enclosure's rating isn't stated"));
+            return;
+        }
+        var got = new JsonArray();
+        foreach (var seg in loops.SelectMany(l => l))
+            got.Add(seg.Element is { } id && walls.TryGetValue(id, out var w) && !w.Curtain && w.FireRating is { } r
+                    && w.Top is { } t && t >= roomTop - 1.0 / 48
+                    && w.Bottom is { } b && b <= level + (rec.BaseOffset ?? 0) + 1.0 / 48
+                ? JsonValue.Create(r) : null);
+        room["boundary_ratings"] = got;
+    }
+
+    private static (double X0, double Y0, double X1, double Y1) Box(IReadOnlyList<BoundarySegmentRecord> loop) =>
+        (loop.Min(s => Math.Min(s.Start.X, s.End.X)), loop.Min(s => Math.Min(s.Start.Y, s.End.Y)),
+         loop.Max(s => Math.Max(s.Start.X, s.End.X)), loop.Max(s => Math.Max(s.Start.Y, s.End.Y)));
+
     // ---- everything else, once the rooms and doors are read ----------------------------------------------------
 
     internal static void Add(RevitModel model, InteriorRecords records, JsonObject interior,

@@ -448,7 +448,7 @@ public sealed class PaneTests
     [Fact]
     public void Each_kind_of_work_has_its_own_icon()
     {
-        var kinds = new[] { FixKind.Answer, FixKind.Mark, FixKind.FixModel, FixKind.Survey, FixKind.Measure, FixKind.Decide, FixKind.OpenQuestion };
+        var kinds = new[] { FixKind.Answer, FixKind.Mark, FixKind.FixModel, FixKind.Survey, FixKind.Measure, FixKind.Decide, FixKind.OpenQuestion, FixKind.Confirm };
         var icons = kinds.Select(ResultViewList.IconOf).ToList();
         Assert.All(icons, i => Assert.NotNull(i));
         Assert.Equal(kinds.Length, icons.Distinct().Count());
