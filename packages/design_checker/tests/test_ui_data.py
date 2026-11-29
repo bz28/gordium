@@ -246,8 +246,9 @@ def test_the_apartments_person_checks_are_a_checklist_by_section_and_a_few_decis
     from design_checker import egress
     flag_why = egress.FLAG_WHY.split("{")[0]
     assert flag_why == ui_data.PERSON_CHECKS
+    # a flag waiting on a blank Setup fact asks that fact instead (test_a_flag_waiting_on_a_blank_fact_asks_it)
     checks = [i for i in apartment["view"]["items"] if i["status"] == present.REVIEW
-              and str(i.get("reason") or "").startswith(flag_why)]
+              and str(i.get("reason") or "").startswith(flag_why) and not i.get("waiting_facts")]
     assert len(checks) > 100
     sections, decided = {}, 0
     for i in checks:
@@ -269,8 +270,56 @@ def test_the_apartments_person_checks_are_a_checklist_by_section_and_a_few_decis
     # the code's stock phrases as printed (a word split at a line's end, the agency said with what it does) leave
     # these to check, not to decide (review round 2)
     kinds = {i["rule"].split(".")[-1]: a["kind"] for i in checks for a in i["asks"] if a["why"].startswith(flag_why)}
+    waiting = {i["rule"].split(".")[-1]: i for i in apartment["view"]["items"] if i.get("waiting_facts")}
     for rule in ("bc_716_2_9_2_oversized_doors", "bc_1006_2_2_3_refrigerated_rooms", "bc_716_2_9_labeled_assemblies"):
+        if rule in waiting:        # waiting on a blank Setup fact (special egress spaces): its words, once it applies
+            assert ui_data.judgment_term(waiting[rule]) is None, rule
+            continue
         assert kinds.get(rule) == ui_data.CONFIRM, (rule, kinds.get(rule))
+
+
+def test_a_flag_waiting_on_a_blank_fact_asks_it(apartment):
+    """The needs-review audit (docs/audits/2026-11-29_needs_review_audit.md): the apartment as sent states no
+    occupancy group, so Section 407's flags (Group I-2 hospitals) wait on it; each asks the occupancy group, the one
+    question that settles them, never the code's words to confirm (352 of the apartment's rows read so). A flag
+    whose applies_when is worked out (it applies, or no fact it reads is blank) keeps its person's check; the status
+    never moves."""
+    from design_checker import egress
+    flag_why = egress.FLAG_WHY.split("{")[0]
+    items = {i["id"]: i for i in apartment["view"]["items"]}
+    i2 = items["egress.general.bc_407_1_group_i2"]
+    assert i2["status"] == present.REVIEW and str(i2["reason"]).startswith(flag_why)
+    assert i2["waiting_facts"] == ["occupancy_group"]
+    assert [(a["kind"], a["field"], a["headline"]) for a in i2["asks"]] == [
+        (ui_data.MARK, "building.occupancy_groups", "Set the occupancy group")]
+    waiting = [i for i in items.values() if i.get("waiting_facts")]
+    assert len(waiting) > 300
+    for i in waiting:
+        assert i["status"] == present.REVIEW, i["id"]
+        # one ask per field (two measures of one fact, 903.3.1.1's and 903.3.1.2's systems, are one question)
+        assert [a.get("field") for a in i["asks"]] == list(dict.fromkeys(code_scope.field_of(m)
+                                                                         for m in i["waiting_facts"])), i["id"]
+        assert all(a["kind"] == ui_data.MARK and a["field"].startswith("building.") for a in i["asks"]), i["id"]
+    # a flag with no applies_when, or one worked out, is the code's words to check as before
+    assert not items["egress.general.bc_716_2_9_labeled_assemblies"].get("waiting_facts")
+
+
+def test_a_flag_waits_only_on_blank_facts_a_question_answers():
+    from design_checker import egress
+    allowed = {"occupancy_group": set(code_scope.GROUPS) | {code_scope.MIXED}, "assembly_spaces": "boolean",
+               "high_rise_building": "boolean", "space_occupant_load": "number"}
+    rule = {"applies_when": 'occupancy_group in ["A-1", "mixed"] or assembly_spaces'}
+    assert egress._waiting_facts(rule, {}, allowed) == ["assembly_spaces", "occupancy_group"]
+    assert egress._waiting_facts(rule, {"occupancy_group": "R-2"}, allowed) == ["assembly_spaces"]
+    assert egress._waiting_facts(rule, {"assembly_spaces": True}, allowed) == []          # it applies (Kleene)
+    assert egress._waiting_facts(rule, {"occupancy_group": "R-2", "assembly_spaces": False}, allowed) == []
+    assert egress._waiting_facts({}, {}, allowed) == []                                    # no applies_when
+    # a blank fact no Setup question answers: the person's check stays as it was
+    assert egress._waiting_facts({"applies_when": "high_rise_building or space_occupant_load > 50"}, {}, allowed) == []
+    item = {"id": "egress.x", "law_short": "Egress", "reason": "r", "waiting_facts": ["occupancy_group"]}
+    assert [(c["kind"], c["key"], c["field"]) for c in present.law_causes(item)] == [
+        (panel_data.MARK, "fact:occupancy_group", "building.occupancy_groups")]
+    assert [c["kind"] for c in present.law_causes({**item, "waiting_facts": []})] == [panel_data.DECIDE]
 
 
 # ---- C4: plain names for measures ---------------------------------------------------------------------------
@@ -333,7 +382,10 @@ def test_every_row_in_review_has_its_asks_and_no_other_row_has_any(apartment):
             continue
         assert i["asks"], i["id"]
         for a in i["asks"]:
-            assert a["kind"] in ui_data.KINDS and a["headline"] and len(a["headline"]) <= 100, (i["id"], a)
+            # a project question's headline is the question's own words (the high-rise and underground questions
+            # quote their whole definitions: review round 1 of Chapter 4 part b), shown by every row it settles
+            assert a["kind"] in ui_data.KINDS and a["headline"] and (
+                len(a["headline"]) <= 100 or a["headline"] == ui_data.FIELD_HEADLINES.get(a.get("field"))), (i["id"], a)
             assert isinstance(a["why"], str) and a["why"], (i["id"], a)
 
 
