@@ -1840,7 +1840,7 @@ labels:
     label: reference
     topic: existing_buildings
     reason: 'Scope: 804 holds in work areas that include exits or corridors shared by more than one tenant, of Level 2 alterations,
-      and beyond where it says so; whether it applies is a stated fact (part c), no requirement of its own.'
+      and beyond where it says so; whether it applies is a stated fact (part c2), no requirement of its own.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 60

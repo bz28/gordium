@@ -128,7 +128,7 @@ For every method: repairs keep the level of protection (404.1); 302 (dangerous c
   - The decider (`code_scope`) sends existing-building work in a building the BCNYS covers to the EBCNYS.
   - Table 1011.5's hazard categories become a rule over the stated old and new groups.
   - The four-unit apartment is worked by hand as each answer (new, existing, unanswered).
-- **c. Work area, Levels 1 and 2:** 704, 802.4 and 804.
+- **c. Work area, Levels 1 and 2:** 704, 802.4 and 804 (as brought in by c1: 701, 703, 704, 801, 802.1, 802.2, 802.4, 802.5 and 804).
   - Rules where the model measures: 804.6.1.1's two doorways, 804.6.2's door swing, 804.8's dead ends and 804.5.1.1's single-exit items 1, 3 and 7. Item 3 also needs a one-hour exit enclosure and opening protection, which the model can't show: it passes only where the rating is stated, as Chapter 7's plan has it.
   - Flags otherwise, including Tables 804.5.1.1(1) and (2).
   - Split three ways (agreed with the coordinator, 2026-11-29): **c1** the text of 701, 703, 704, 801, 802.1, 802.2, 802.4, 802.5 and 804 with its labels and second reading, no rules and no check running it; **c2** the law's rulebook of flags, a place inheriting it, run only for work stated existing, and the facts it reads (the alteration level, 804.1's shared exits or corridors, each room in the work area, Revit's marks for them), the stated level checked against the work area's measured share of the building area where every floor is drawn; **c3** the four measured rules, two skeptics each.

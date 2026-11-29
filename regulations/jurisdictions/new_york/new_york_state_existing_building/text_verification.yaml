@@ -1286,7 +1286,7 @@ pieces:
     - none
     - none
     - '>='
-    - none
+    - '>='
     - '>='
     - <=
     - <=
@@ -1300,6 +1300,9 @@ pieces:
     - <=
     - <=
     flags:
+    - '''1'' (>=): exception 10.2.1''s ''separated from the vertical opening by a 1-hour fire barrier'': a barrier
+      rated at least 1 hour, as the piece''s ''not less than 1 hour'' is; no comparison word is printed with it, so
+      the recorded words have none. The second reading is right. A flag.'
     - '''one'' (>=): ''... direct access is provided to not fewer than one protected stairway. ...''; ''two'' (>=):
       ''... level has direct access to not fewer than two remote enclosed ...''; ''two'' (<=): ''... in the following
       locations: 9.1. Openings connecting only two floor levels. ...''; ''one'' (>=): ''... unprotected vertical opening,
@@ -1713,39 +1716,39 @@ pieces:
     - <=
     - <=
     - none
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
     - none
     - none
     - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
     - none
     - none
     - none
@@ -1782,6 +1785,11 @@ pieces:
       greater than 3 stories in height'': the ''not'' denies the note''s allowance, never the comparison, which is
       ''greater than 3'' (>); numbers.py reads the ''not'' with it (<=). The second reading is right. The table''s
       flags.'
+    - '''1'', ''0.5'', ''2'', ''0'', ''0.33'' and ''0.75'' (>=) on the rows of hours (shafts and vertical exit enclosures,
+      corridors, corridor openings, horizontal assemblies, fire partitions, incidental use areas) and ''3.5'' (>=),
+      the venting share: each is the least the required building feature must have, as the Building Code''s Table
+      1020.2''s rating cells are read; the table prints no comparison word, so the recorded words have none. The second
+      reading is right (review round 3 of part c1). The table''s flags; c3''s rule reads none of them.'
     - '''3,500'' (<=): ''... per story or occupiable roof (square feet) | 3,500 | 3,500 ...''; ''3,500'' (<=): ''...
       or occupiable roof (square feet) | 3,500 | 3,500 | 3,500 ...''; ''3,500'' (<=): ''... roof (square feet) | 3,500
       | 3,500 | 3,500 | 3,500 ...''; ''3,500'' (<=): ''... feet) | 3,500 | 3,500 | 3,500 | 3,500 | 3,500 ...''; ''50''
@@ -1987,39 +1995,39 @@ pieces:
     - <=
     - <=
     - none
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
     - none
     - none
     - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
-    - none
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
     - none
     - none
     - none
@@ -2059,6 +2067,11 @@ pieces:
       greater than 3 stories in height'': the ''not'' denies the note''s allowance, never the comparison, which is
       ''greater than 3'' (>); numbers.py reads the ''not'' with it (<=). The second reading is right. The table''s
       flags.'
+    - '''1'', ''0.5'', ''2'', ''0'', ''0.33'' and ''0.75'' (>=) on the rows of hours (shafts and vertical exit enclosures,
+      corridors, corridor openings, horizontal assemblies, fire partitions, incidental use areas) and ''3.5'' (>=),
+      the venting share: each is the least the required building feature must have, as the Building Code''s Table
+      1020.2''s rating cells are read; the table prints no comparison word, so the recorded words have none. The second
+      reading is right (review round 3 of part c1). The table''s flags; c3''s rule reads none of them.'
     - '''4'' (<=): ''... gross floor area per story (square feet) | 4 Dwelling Units ...''; ''4'' (<=): ''... feet)
       | 4 Dwelling Units and 3,500 | 4 Dwelling Units ...''; ''4'' (<=): ''... 3,500 | 4 Dwelling Units and 3,500
       | 4 Dwelling Units ...''; ''50'' (<=): ''... and 3,500 Exit access travel distance (feet) | 50 | 75 ...''; ''75''
