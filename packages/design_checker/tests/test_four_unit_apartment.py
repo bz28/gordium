@@ -1108,3 +1108,25 @@ def test_a_guarded_row_asks_the_setup_question_through_a_real_check(routes):
         assert [c["kind"] for c in i["causes"]] == [panel_data.CONFIRM], i["id"]
         [a] = ui_data.asks_of(i, {"rule_kinds": {}})
         assert a["kind"] == ui_data.CONFIRM, i["id"]          # "confirm against the code", never "from you"
+
+
+def test_a_sprinklered_r2_requires_no_area_of_refuge(no_mall, laws):
+    """The needs-review audit (docs/audits/2026-11-29_needs_review_audit.md, class 1): only 1009.3.3 (stairways) and
+    1009.4.2 (elevators) require an area of refuge, and each sets them aside in a building sprinklered throughout per
+    903.3.1.1 or 903.3.1.2 (exception 2). The apartment stated NFPA 13R with 903.3.1.2's limits known to hold (Group
+    R-2, two stories, its heights within) sets 1009.6's six area of refuge flags aside; a 13R system whose heights
+    aren't stated (not counted yet), or none, keeps them a person's check."""
+    refuge = [k for k in no_mall["results"] if k.startswith("general.bc_1009_6")]
+    assert len(refuge) == 6 and all(no_mall["results"][k] == "needs_review" for k in refuge)
+
+    def results(**building):
+        interior = build.interior_of()
+        interior["building"] = {**interior["building"], **NO_MALL, **building}
+        return egress.check(laws, interior, VALUES, ALLOWED)["results"]
+
+    counted = results(sprinkler_system="nfpa_13r", stories_above_grade_plane=2, nfpa_13r_heights_within=True)
+    assert {k: counted[k] for k in refuge} == {k: "not_applicable" for k in refuge}
+    not_known = results(sprinkler_system="nfpa_13r", stories_above_grade_plane=2)
+    assert {k: not_known[k] for k in refuge} == {k: "needs_review" for k in refuge}
+    stated_none = results(sprinkler_system="none")
+    assert {k: stated_none[k] for k in refuge} == {k: "needs_review" for k in refuge}
