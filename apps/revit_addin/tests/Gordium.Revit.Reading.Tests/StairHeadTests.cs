@@ -223,6 +223,16 @@ public sealed class StairHeadTests
         Assert.Null(Flight(read)["bottom_elevation"]);
         Assert.Contains("at different heights", Note(read, "bottom_elevation"));
 
+        // the skeptic of review round 4: the same step on the ground, no floor slab at the foot (an outside stair): the
+        // step covers no landing, so the ground isn't under a slab, the ground and the step at different heights, refused
+        house = FakeHouse.Draw(Two);
+        house.SetRun("s1", r => r with { Near = r.Near!.Where(e => e.UniqueId != "foot-s1").ToList() });
+        house.AddNear("s1", new NearbyElement("topo", "OST_Toposolid", "Grassland", Faces: house.StairBox(st, -6, 20, -5, 5, -4, -0.625)));
+        house.AddNear("s1", new NearbyElement("step", "OST_Floors", "Step", Faces: house.StairBox(st, -4.0 / 12, 0, -1.5, 1.5, -0.625, 0)));
+        read = Read(house);
+        Assert.Null(Flight(read)["bottom_elevation"]);
+        Assert.Contains("at different heights", Note(read, "bottom_elevation"));
+
         // a top inside the slab's thickness (two floors drawn into each other) is no slab's underside: refused
         house = FakeHouse.Draw(Two);
         house.AddNear("s1", new NearbyElement("topo", "OST_Toposolid", "Grassland", Faces: house.StairBox(st, -6, 20, -5, 5, -4, -0.5)));

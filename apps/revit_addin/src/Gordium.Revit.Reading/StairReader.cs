@@ -54,6 +54,11 @@ public static class StairReader
     /// <summary>The strip in front of the first riser, and past the last, where the floor is looked for (ft).</summary>
     public const double Strip = 1.0 / 12;
 
+    /// <summary>A landing's least depth in front of the first riser (ft): a slab whose top covers it there is the floor
+    /// at the foot, the ground under it set aside (R311.7.6: "not less than 36 inches measured in the direction of
+    /// travel"; IBC 1011.6 asks no less of a stair 36 in wide).</summary>
+    public const double Landing = 3.0;
+
     /// <summary>The deepest a riser board's top may be along the run (ft): 2 in, a fifth of the shallowest tread
     /// the code allows (10 in), and four times Revit's default riser (1/2 in).</summary>
     public const double RiserBoard = 2.0 / 12;
@@ -528,7 +533,7 @@ public static class StairReader
             // a floor found whole there, below the first tread or above the last, and at the head nothing of the run's
             // own standing above it (a riser board proud of the floor would be the real top nosing, unread)
             double? bottom = null, headZ = null;
-            if (TopAt(foot, baseZ, out var footWhy, underSlab: true) is { } fz)
+            if (TopAt(foot, baseZ, out var footWhy, landing: Rect(first.S - Landing, first.S, first.Right, first.Left)) is { } fz)
             {
                 _ev["foot"] = fz;
                 if (fz >= first.Z - Sixteenth)
@@ -833,6 +838,14 @@ public static class StairReader
             return new JsonArray(xy[0]!.GetValue<double>(), xy[1]!.GetValue<double>(), z);
         }
 
+        /// <summary>The loops (an outer loop, then its holes) cover the whole of <paramref name="strip"/>.</summary>
+        private static bool Covers(List<P2> strip, List<List<P2>> loops)
+        {
+            var area = PlanGeometry.Area(strip);
+            return PlanGeometry.OverlapArea(strip, loops[0]) is { } a && a >= area * (1 - 1e-9)
+                   && loops.Skip(1).All(hole => PlanGeometry.OverlapArea(strip, hole) is { } ha && ha <= area * 1e-9);
+        }
+
         private List<P2> Rect(double s0, double s1, double a0, double a1) => [new(s0, a0), new(s1, a0), new(s1, a1), new(s0, a1)];
 
         private bool Reaches(RevitBox box)
@@ -994,14 +1007,17 @@ public static class StairReader
 
         /// <summary>The top of the one floor or landing covering the whole strip (in the frame's own plan), within a
         /// foot of <paramref name="claimed"/>; null with why when none, several at different heights, a sloped or curved
-        /// one, or one covering only part of it. At the foot (<paramref name="underSlab"/>), the ground's top (a
+        /// one, or one covering only part of it. At the foot (given a <paramref name="landing"/>), the ground's top (a
         /// Toposolid, a topography) lying wholly under a slab (another element's flat underside and flat top each covering
-        /// the whole strip, the top higher) is under that slab, never a floor anyone stands on: set aside (the twelve-unit
+        /// the whole strip, the top higher, and its top over the whole <paramref name="landing"/>, a landing's depth in
+        /// front of the riser) is under that slab, never a floor anyone stands on: set aside (the twelve-unit
         /// building's Level 1: the Toposolid's top, 6 in down, under the floor slab at the foot of each first flight,
-        /// Revit 2027.4). Nothing else is (a step in front of the first riser hides no floor), and never at the head
+        /// Revit 2027.4). Nothing else is (a step in front of the first riser, on a floor or on the ground, hides
+        /// nothing: it covers no landing), and never at the head
         /// (review round 1: a slab under a finish floor there is read with the head's own checks).</summary>
-        private double? TopAt(List<P2> strip, double claimed, out string? why, bool underSlab = false)
+        private double? TopAt(List<P2> strip, double claimed, out string? why, List<P2>? landing = null)
         {
+            var underSlab = landing is not null;
             why = null;
             var area = PlanGeometry.Area(strip);
             // each top over the strip, with its least and greatest height there and what would refuse it; each flat
@@ -1010,9 +1026,7 @@ public static class StairReader
             var undersides = new List<(double Z, string Id)>();
             var ground = run.Near!.Where(e => e.BuiltInCategory is "OST_Toposolid" or "OST_Topography").Select(e => e.UniqueId)
                 .ToHashSet(StringComparer.Ordinal);
-            bool Whole(List<List<P2>> loops) =>
-                PlanGeometry.OverlapArea(strip, loops[0]) is { } a && a >= area * (1 - 1e-9)
-                && loops.Skip(1).All(hole => PlanGeometry.OverlapArea(strip, hole) is { } ha && ha <= area * 1e-9);
+            bool Whole(List<List<P2>> loops) => Covers(strip, loops);
             foreach (var e in run.Near!)
             {
                 if (!InDesign(e) || Own(e) || InteriorReader.NotBuilding.Contains(e.BuiltInCategory) || OwnStairNothingOfItsOwn(e))
@@ -1077,7 +1091,10 @@ public static class StairReader
             }
             // a slab over the strip: an element's flat top and flat underside each over all of it, the top the higher;
             // whatever of another element lies at or under that underside is under the slab
-            var slabs = !underSlab ? [] : undersides.Where(u => found.Any(x => x.Id == u.Id && x.Problem is null && x.Z > u.Z + Sixteenth && Whole(x.Loops))).ToList();
+            // (skeptic of review round 4: and its top over a landing's depth in front of the riser, so it is the floor
+            // there, never a step on the ground in front of the first riser)
+            var slabs = !underSlab ? [] : undersides.Where(u => found.Any(x => x.Id == u.Id && x.Problem is null && x.Z > u.Z + Sixteenth
+                                                                            && Whole(x.Loops) && Covers(landing!, x.Loops))).ToList();
             // and only the ground's (review round 4: a step or platform in front of the first riser, its top and
             // underside over the 1 in strip, would hide the floor under it, a riser unread)
             var hidden = found.Where(x => ground.Contains(x.Id) && slabs.Any(u => u.Id != x.Id && x.Hi <= u.Z + Sixteenth)).ToList();
