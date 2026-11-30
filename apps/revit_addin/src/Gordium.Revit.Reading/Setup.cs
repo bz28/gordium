@@ -966,8 +966,12 @@ public static class SetupChecklist
         var unlisted = counted.Where(r => Typed(r) is not null && !Set(r)).ToList();
         // a function on a corridor or on the exit enclosure contradicts it (it holds no load of its own: the story's load
         // is then not worked out), so it is still to clear, never set (review round 3: the line read done)
+        // an outdoor word on a corridor is none: the checker reads that room as outdoors whatever its use (an exterior
+        // balcony a corridor runs along), so it is never one to clear (review round 4 of the outdoor rooms PR)
+        bool Outdoor(MarkedElement r) =>
+            RoomFunctions.Of(Marks.Text(MarkReading.Value(r, Marks.RoomFunction))) is { } f && RoomFunctions.Outdoor.Contains(f);
         bool Contradicts(MarkedElement r) => Set(r) && (exits.ContainsKey(r.UniqueId)
-            || RoomUses.Table.Of(Marks.Text(MarkReading.Value(r, Marks.Use))) == "corridor");
+            || RoomUses.Table.Of(Marks.Text(MarkReading.Value(r, Marks.Use))) == "corridor" && !Outdoor(r));
         bool Done(MarkedElement r) => Set(r) && !Contradicts(r);
         // what each is, in the words of the door that enters it (review round 4: an exit passageway isn't a stair)
         string What(MarkedElement r) => exits.TryGetValue(r.UniqueId, out var kind)

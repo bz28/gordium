@@ -296,6 +296,10 @@ public sealed class RoomFunctionTests
         // an exit passageway is named for what it is (review round 4)
         floor.SetMark("dS", Marks.Exit, new(true, Text: "Exit passageway"));
         Assert.Contains(Line(Model(floor, "B"))!.Notes, n => n.Contains("an exit passageway holds no occupant load of its own", StringComparison.Ordinal));
+        // an outdoor word on a corridor is never one to clear: the checker reads that room as outdoors whatever its use
+        // (an exterior balcony a corridor runs along; review round 4 of the outdoor rooms PR)
+        floor.SetMark("C", Marks.RoomFunction, new(true, Text: "Balcony"));
+        Assert.DoesNotContain(Line(Model(floor, "B"))!.Notes, n => n.Contains("a corridor holds no occupant load of its own", StringComparison.Ordinal));
     }
 
     /// <summary>Review round 6: a word not in the list is the architect's, never dropped unsaid: counted, not done, and

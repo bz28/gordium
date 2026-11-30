@@ -306,7 +306,7 @@ def test_a_porch_drawn_as_a_room_is_read_in_the_building_area_and_out_of_it():
                           {"id": "p", "name": "Porch", "level": "L1", "floor": _sq(35, 0, 43, 20), "in_work_area": porch}],
                 "levels": [{"id": "L1", "name": "Level 1"}]}
     why = existing_work.level_contradiction({"alteration_level": "level_2"}, rooms(True, False, False))
-    assert why and "57 percent" in why and "leaving out rooms drawn as outdoors" in why, why
+    assert why and "57 percent" in why and "leaving out Porch, drawn as outdoors" in why, why
     # the other way: the porch marked, counted it carries the share over half (Level 3 read), left out it doesn't
     why = existing_work.level_contradiction({"alteration_level": "level_3"}, rooms(False, True, True))
     assert why and "43 percent" in why, why
@@ -321,6 +321,15 @@ def test_a_porch_drawn_as_a_room_is_read_in_the_building_area_and_out_of_it():
         refused["rooms"][2].update(odd)
         why = existing_work.level_contradiction({"alteration_level": "level_2"}, refused)
         assert why and "57 percent" in why, (odd, why)
+    # the rooms a reading leaves out are named, never "the rooms" as if all (review round 4): 500/900 is the porch
+    # kept and the deck left out
+    two = {"rooms": [{"id": "liv", "level": "L1", "floor": _sq(0, 0, 20, 20), "in_work_area": True},
+                     {"id": "bed", "level": "L1", "floor": _sq(20, 0, 40, 20), "in_work_area": False},
+                     {"id": "p", "name": "Porch", "level": "L1", "floor": _sq(40, 0, 45, 20), "in_work_area": True},
+                     {"id": "d", "name": "Deck", "level": "L1", "floor": _sq(45, 0, 60, 20), "in_work_area": False}],
+           "levels": [{"id": "L1", "name": "Level 1"}]}
+    why = existing_work.level_contradiction({"alteration_level": "level_2"}, two)
+    assert "56 percent" in why and "leaving out Deck, drawn" in why, why
     # more rooms that may be outdoors than are read each way: the level isn't read, saying why
     many = rooms(True, False, False)
     many["rooms"] += [{"id": f"p{i}", "name": "Porch", "level": "L1", "floor": _sq(0, 20 + i, 1, 21 + i)}

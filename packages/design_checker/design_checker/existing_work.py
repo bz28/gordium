@@ -259,7 +259,7 @@ OUTDOOR_MOST = 8                    # the rooms that may be outdoors read each i
 LEVEL_UNREAD = ("Stated alteration {level}, but {n} rooms drawn may be outdoors (a porch, balcony, deck or terrace), "
                 "each building area or not (202), so the work area's share of the building area isn't worked out and the "
                 "stated level isn't read: the rows that rest on it need review. State each room's function")
-OUTDOOR_LEFT_OUT = (", leaving out rooms drawn as outdoors or that may be (a porch, balcony, deck or terrace: no "
+OUTDOOR_LEFT_OUT = (", leaving out {rooms}, drawn as outdoors or that may be (a porch, balcony, deck or terrace: no "
                     "building area unless under the roof or floor above, 202)")
 
 
@@ -344,12 +344,14 @@ def level_contradiction(building, interior, values=None) -> str | None:
         for out in itertools.combinations(maybe, k):
             kept = interior if not out else {**interior, "rooms": [
                 r for r in rooms if not any(r is o for o in out)]}          # by the room itself: ids may be shared
-            readings.append((bool(out), work_area_share(kept)))
+            readings.append((out, work_area_share(kept)))
     got = next(((o, g) for o, g in readings if g is not None
                 and (level == "level_1" or (level == "level_2") == (g["share"] > 0.5))), None)
     if got is None:
         return None
-    left_out, got = OUTDOOR_LEFT_OUT if got[0] else "", got[1]
+    # the rooms this reading leaves out, named (review round 4: "the rooms drawn as outdoors" read as all of them)
+    named = [r["name"] if isinstance(r.get("name"), str) and r["name"].strip() else str(r.get("id")) for r in got[0]]
+    left_out, got = OUTDOOR_LEFT_OUT.format(rooms=", ".join(named)) if got[0] else "", got[1]
     over = got["share"] > 0.5
     pct = _percent(got["share"])
     floors = (f" ({', '.join(got['floors'])}" if got["floors"] else " (") + (

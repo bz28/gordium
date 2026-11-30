@@ -78,6 +78,8 @@ EXIT_BEYOND = ("the door {door} is marked an exit ({kind}) but stands beyond {ro
                "{room} instead")
 EXIT_NAMES = ("the door {door} is marked an exit ({kind}) entering {room}, which is outdoors, so which exit it enters "
               "can't be told. Correct the door's exit or the room's function")
+OTHER_STORY = ("the door {door} opens onto {room}, which is outdoors, but is on another story than it, so where it "
+               "leads can't be told. Put the door on the room's level, or correct its sides")
 DOOR_OUTDOORS = ("the door {door} is wholly outdoors (between {sides}): it is no door of the building's interior, so no "
                  "door rule reads it. Check it yourself where it is on a way out")
 MARKED_INDOORS = ("whether the room {name} is outdoors isn't known: it reads as outdoors (its function or name "
@@ -223,6 +225,11 @@ def indoors(description):
                 continue
             outdoor = [s for s in sides if _text(s) and s in gone]
             inside = [s for s in sides if _text(s) and s not in gone and s != OUTSIDE]
+            other = [s for s in outdoor if gone[s].get("level") != d.get("level")]
+            if other:                                        # on another story than the outdoor room: kept as it is,
+                stops.append(((d.get("level"),), OTHER_STORY.format(door=name, room=_name(gone[other[0]]))))
+                doors.append(d)                              # for the floor to refuse (review round 4: read as a
+                continue                                     # door outside, another story's exit was counted)
             at = (d.get("level"), *(level_of.get(s) for s in inside), *(gone[s].get("level") for s in outdoor))
             new = [outward(s) for s in sides]
             if all(s == OUTSIDE for s in new):

@@ -325,7 +325,8 @@ public static class Marks
         "The room's function as the 2025 Building Code of New York State's Table 1004.5 lists them (its occupant load factor is read from it), " +
         "or Porch, Balcony, Deck or Terrace for a room that is outdoors (its area is then no indoor floor area, and a door into it a door to the outside), one of: " +
         RoomFunctions.Listed + ". Leave it blank on an exit stair enclosure or exit passageway and on a room whose Gordium: Use is Corridor, Closet or Toilet. " +
-        "Blank on any other room, or a word not in the list (sent as typed, and said): the room's occupant load and its story's need review.");
+        "Blank on any other room, or a word not in the list (sent as typed, and said): the room's occupant load and its story's need review " +
+        "(a room named just Porch, Balcony, Deck or Terrace is read as outdoors; one whose name only holds such a word leaves its story's escape routes at review).");
 
     /// <summary>The dwelling unit a room belongs to (<c>rooms[].unit</c>), the architect's name for it ("1A", "Apt 2"):
     /// where any room of a story has one, the story's dwelling units (BCNYS Table 1006.3.4(1)) are counted from the

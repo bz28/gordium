@@ -125,7 +125,8 @@ def test_an_exit_beyond_the_porch_on_no_level_stops_every_story():
     desc["doors"][2].update(exit_kind="exterior_at_discharge", exit_id="C", level=None)
     desc["doors"][1]["level"] = None
     sp = _story(desc)
-    assert "stands beyond Porch" in sp["not_measured"]["story_exit_count"]
+    assert "story_exit_count" not in sp["measures"]
+    assert "Porch" in sp["not_measured"]["story_exit_count"]
 
 
 @pytest.mark.parametrize("kind", ["exit_enclosure", "exit_passageway", "horizontal_exit"])
@@ -147,6 +148,20 @@ def test_a_door_naming_a_porch_as_the_exit_it_enters_leaves_the_story_at_needs_r
     why = _story(desc)["not_measured"]["story_exit_count"]
     assert "the door x is marked an exit (exit_enclosure) entering Porch, which is outdoors" in why
     assert "touches" not in why
+
+
+def test_a_door_on_another_story_onto_a_porch_is_refused_never_an_exit():
+    """Review round 4: a door on L2 naming the L1 porch as a side read as a door outside, and counted L2's exit."""
+    desc = house(outer_door=False)
+    desc["levels"].append({"id": "L2", "name": "Level 2", "elevation": 10})
+    desc["rooms"].append({**room("b", rect(0, 0, 20, 20), use="other", function="business", name="Office"),
+                          "level": "L2", "floor_elevation": 10})
+    desc["doors"].append({**door("up", (20.25, 10), (0, 1), ("b", "e"), exit_id="U"), "level": "L2"})
+    got = measure(desc)
+    l2 = next(sp for sp in got["parts"]["story"] if sp["id"] == "L2")
+    assert "story_exit_count" not in l2["measures"]
+    assert "the door up opens onto Porch, which is outdoors, but is on another story" in \
+        l2["not_measured"]["story_exit_count"]
 
 
 def test_a_door_swinging_into_a_porch_swings_outside():
