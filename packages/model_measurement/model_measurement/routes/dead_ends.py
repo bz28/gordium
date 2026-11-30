@@ -1096,10 +1096,9 @@ def _mouth(legs, g, walked, nodes) -> tuple:
     leg_c = legs[li_last]
     end = leg_c.frame.to(g.xy[nodes[-1]])
     families = _crosses_at(g, legs, nodes[-1], li_last)
-    if not families:
-        if any(p - SAME <= leg_c.along(end) <= q + SAME for p, q in leg_c.proper):
-            return set(), None
-        families = {leg_c.family}
+    if not families:                                   # nothing crosses at point C (an exit door, a door into a
+        return set(), None                             # corridor): no mouth, all of the walk its own (a skeptic after
+        # round 4: taking its last leg as point C's corridor dropped its own walk along it, a false pass)
     rects = [box(x0, y0, x1, y1) for x0, x1, y0, y1 in
              (lg.rect for lg in legs if lg.family in families and lg.frame is leg_c.frame)]
     if not rects:
@@ -1193,15 +1192,18 @@ def _least_width(legs, g, walked, floors, floor_of, start_floor, start, start_no
         if not at_c and walked[hi + 1] in g.doors:     # it leaves this floor by a door between corridors: on along
             a, b = pts[-1], frame.to(g.xy[nodes[hi + 2]])   # the door's line to the floor's edge (its wall's face),
             d = (b[0] - a[0], b[1] - a[1])
-            if min(abs(d[0]), abs(d[1])) > SAME:       # joined to it slantwise (a door off its centre line): the
-                return pts, (start_cut, None)          # sides not told apart there (round 4: the cut was misplaced)
+            slant = min(abs(d[0]), abs(d[1])) > SAME   # joined to it slantwise (a door off its centre line)
             out = LineString([a, b]).intersection(floors[key].floor)   # cut there: past it the door's wall and the
             piece = next((s for s in getattr(out, "geoms", [out])          # next corridor (review round 3)
                           if s.geom_type == "LineString" and Point(a).distance(s) <= SAME), None)
             if piece is not None:                      # (none: the door's node is on the wall's face already)
                 far = max(piece.coords, key=lambda c: math.dist(c, a))
                 if math.dist(far, a) > SAME:
+                    if slant:                          # a slant through the floor: the sides not told apart
+                        return pts, (start_cut, None)
                     pts.append(tuple(far))
+            if slant and len(pts) >= 2:                # on the wall's face: on along its last stretch, into the door
+                d = (pts[-1][0] - pts[-2][0], pts[-1][1] - pts[-2][1])
             k = walked[hi + 1]                         # across the door's own clear width only, where it stands
             half = g.doors[k] / 2                      # (round 4: the whole side wall cut away left one side with no
             mid = frame.to(g.door_mid[k]) if k in g.door_mid else pts[-1]   # wall)
