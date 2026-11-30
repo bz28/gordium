@@ -1433,6 +1433,7 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
         starts[n] = max(starts.get(n, 0.0), extra)
     found = {reading: _dead_ends(g, a, starts) for reading, a in att.items()}
     owner = {n: _owner(g, n, floor_of) for n in range(len(g.xy))}
+    opened = _open_rooms(story, g, legs, att[WITHOUT], in_floor, floors)
     for leaf, got in found[WITHOUT].items():
         key = owner[leaf]
         if key is None:                                    # a closed end on no leg: never a guess
@@ -1476,7 +1477,88 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
                                                                                  else 0.0))
             de.line[reading] = line
             de.mouth[reading] = _mouth_point(legs, g, walked, floors, floor_of, leaf)
+        if leaf in opened:                             # a room open onto it: its length isn't known (a skeptic on
+            out[room].stop = out[room].stop or Stop("dead_end_open_room", via=opened[leaf][0],      # #344: read as
+                                                    name=opened[leaf][1]).reason
+            continue                                   # a wall, a lobby beyond its closed end, 20 ft, went unmeasured)
         out[room].dead_ends.append(de)
+    return out
+
+
+def _open_rooms(story, g, legs, att, in_floor, floors) -> dict:
+    """{node: (the corridor's name, the name of a room open onto it) along its dead end}: for each passage (a room separation line: no wall, no door)
+    between the corridors' floor and a room outside it (a lobby, any room not marked corridor, a corridor that can't be
+    crossed), where it lies on a stretch of the centre lines from which a dead end can't end (no routes to two distinct
+    exits, under the reading without the rooms' own exits: the most dead), within half that stretch's width plus 12 in
+    of it (and, round its nodes not on a route to two exits, 1.41 times that: a turn's outer corner),
+    every node of that dead stretch (its closed ends, a loop's farthest point). The floor stops at such a line, read as
+    a wall; the dead end may run on into the room, or through it, so its length isn't known (never a closed end
+    guessed). Review: the passage tested only against the walked line missed a loop's other half and a corridor beyond
+    a door; a corridor that can't be crossed was skipped as having its own dead ends."""
+    corridor_rooms = set(in_floor)
+    lines = [(a, b, seg) for a, b, seg in story.passages if (a in corridor_rooms) != (b in corridor_rooms)]
+    if not lines:
+        return {}
+    node_end, edge_end = ends_of(g, att)
+    widest = max((lg.across[1] - lg.across[0]) / 2 for lg in legs) if legs else 0.0
+    out = {}
+    live = [k for k, e in enumerate(g.edges) if e[0] != e[1]]   # (an edge split for a door is left as u == v)
+    degree = [sum(1 for k in g.adj[n] if g.edges[k][0] != g.edges[k][1]) for n in range(len(g.xy))]
+
+    def flood(k, hit):
+        """Every node of the dead stretch holding edge k: dead edges, never past a live node."""
+        name = tuple(story.rooms[r].name if story.rooms.get(r) is not None else r for r in hit)   # (corridor, room)
+        stack, seen = list(g.edges[k][:2]), set(g.edges[k][:2])
+        while stack:
+            n = stack.pop()
+            out.setdefault(n, name)
+            if node_end[n]:
+                continue
+            for k2 in g.adj[n]:
+                if edge_end[k2]:
+                    continue
+                for m in g.edges[k2][:2]:
+                    if m not in seen:
+                        seen.add(m)
+                        stack.append(m)
+
+    def half(k):
+        return (legs[g.edges[k][3]].across[1] - legs[g.edges[k][3]].across[0]) / 2
+    for k in live:
+        u, v, _w, li, _al = g.edges[k]
+        if edge_end[k]:
+            continue
+        if li is not None:                                 # a door or a step between legs: its neighbours' widths
+            width = half(k)                                # (round 3: the story's widest reached past them)
+        else:
+            beside = [half(k2) for n in (u, v) for k2 in g.adj[n] if g.edges[k2][3] is not None]
+            width = max(beside) if beside else widest
+        reach = width + SHALLOW
+        near = [Point(g.xy[n]).buffer((reach * math.sqrt(2) if degree[n] > 1 else reach) + SAME)   # a turn's outer
+                for n in (u, v) if not node_end[n]]        # corner (round 2: 1.41 times half the width from its node,
+        if g.xy[u] != g.xy[v]:                             # at any angle); a closed end's recess (round 3: no further)
+            near.append(LineString([g.xy[u], g.xy[v]]).buffer(reach, cap_style=2))
+        floor = unary_union(near)
+        hit = next(((a, b) if a in corridor_rooms else (b, a) for a, b, seg in lines if seg.intersects(floor)), None)
+        if hit is not None:
+            flood(k, hit)
+    stretch = {k: LineString([g.xy[g.edges[k][0]], g.xy[g.edges[k][1]]]) for k in live if g.edges[k][3] is not None
+               and g.xy[g.edges[k][0]] != g.xy[g.edges[k][1]]}
+    for a, b, seg in lines:                                # round 4: and each passage's nearest stretch, however far
+        own = a if a in corridor_rooms else b              # (shallow recesses filled one in another, deeper than 12
+        fl = floors.get(in_floor[own])                     # in), seen across its corridor's own floor (round 5: a live
+        mid = seg.interpolate(0.5, normalized=True)        # one beyond a wall was nearer and won)
+        seen_from = []
+        for k, line in stretch.items():
+            near = line.interpolate(line.project(mid))
+            if fl is None or fl.floor is None or LineString([fl.frame.to((mid.x, mid.y)), fl.frame.to(
+                    (near.x, near.y))]).within(fl.floor.buffer(2 * SAME)):
+                seen_from.append(k)
+        if seen_from:                                      # every one tied nearest (round 5: the lower-numbered
+            least = min(seg.distance(stretch[k]) for k in seen_from)   # won, and a mirrored plan read otherwise)
+            for k in seen_from:
+                if seg.distance(stretch[k]) <= least + SAME and not edge_end[k]:
+                    flood(k, (a, b) if a in corridor_rooms else (b, a))
     return out
 
 
