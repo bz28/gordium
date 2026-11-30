@@ -27,6 +27,11 @@ is also the check's day.
 
 ## A print-out of the check, never a second check
 
+**Always the whole check.** The sheets are the permit view: every check set on
+([check sets](../../docs/decisions/2026-11-29_check_sets.md)). A project file can't ask for some sets (`check_sets:` is
+refused, saying why), so a sheet never reads as complete while part of the check is left out; a print-out of part of
+the check is the Revit pane's Summary, stamped "Partial check".
+
 The command runs the check itself (`design_checker`, as the plugin does) and prints from that answer
 (`source.checked`). It stops, printing nothing, when anything doesn't add up:
 

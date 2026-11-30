@@ -768,7 +768,13 @@ LS1.0: 122 walls, 52 doors, 67 windows, 25 rooms, a floor; feet, origin at the S
    its level (a door or window is on its wall's); `floors` (each slab's level, outline, thickness and top offset) in
    place of the footprint; `ceilings` (thin solids in Ceilings whose undersides are the rooms' ceilings, as Record
    houses draws them); `separations` (room separation lines); `lot` (a property line) and `spot_grades` (Gordium's
-   spot-grade markers); `type_suffix` (what the door and window types are named after). A door with no `swing_dir` is
+   spot-grade markers); `type_suffix` (what the door and window types are named after). Since the twelve-unit test
+   building (`tools/evals/make_twelve_unit_building.py`, 2026-11-29): a door's `fire_rating` (its type's Fire Rating, a
+   type per rating); a floor's `openings` (a stairwell, cut through it); `stairs`, each a component stair from its
+   base level to its top level, its straight runs on their paths (each its risers' treads long, at the height the
+   runs before it reach), a landing Revit makes between each two runs and the railings Revit adds, each stair's
+   risers, riser height, tread and runs read back and logged (one unlike the data is a failure); and `toposolid`, the
+   finished ground as one Toposolid through its points. A door with no `swing_dir` is
    left as Revit places it, never flipped on a guess. The template's levels the data doesn't have are deleted. The
    steps of the eval: [the runbook, section 8](../../docs/revit/windows_trial_runbook.md#8-the-new-york-eval).
 
@@ -816,7 +822,7 @@ polish change 48, Ben 2026-11-23):
 | Check | **Check project** | the check above |
 | Check | **Set up** (was Mark facts) | the Setup form in the Gordium pane (the numbered steps and More facts) |
 | Results | **Results** (was Panel) | shows the Gordium pane, or hides it when it is showing; usable with no project open |
-| Results | **Summary** | the printable summary of the last check |
+| Results | **Summary** | the printable summary of the last check: the whole check with every check set on; of the sets the pane shows otherwise, stamped "Partial check: <phase>" with the sets off listed, every fail kept, and never "complies" ([check sets](../../docs/decisions/2026-11-29_check_sets.md)) |
 | Help | **About** | shows and logs which build Revit loaded and on which .NET runtime; usable with no project open |
 | Help | **Trial** pull-down: **Check box house**, **Record scenes**, **Read inside**, **Record houses** | the trial's test tools, only in a trial build or with `GORDIUM_TRIAL=1` |
 

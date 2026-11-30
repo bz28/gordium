@@ -23,7 +23,23 @@ public sealed record BuildDoor(int Number, PlanPoint Center, double WidthIn, dou
                                PlanPoint? SwingDir, PlanPoint? Hinge)
 {
     public bool IsDouble => Kind == "double";
+
+    /// <summary>The door type's Fire Rating as the architect types it (<c>fire_rating</c>: "60 min", "20 min"), set on
+    /// its type (Revit's <c>DOOR_FIRE_RATING</c>); null: none given, left blank. A door of another rating is a type of
+    /// its own.</summary>
+    public string? FireRating { get; init; }
 }
+
+/// <summary>A straight run of a component stair (<see cref="BuildStair"/>): its path on the plan from its first riser's
+/// line to its last's (the stair's tread depth times one fewer than its <see cref="Risers"/>), centred on the run.</summary>
+public sealed record BuildStairRun(PlanPoint Start, PlanPoint End, int Risers);
+
+/// <summary>A component stair of the data (<c>stairs</c>), as an architect draws one in Revit: from its base level to
+/// its top level, its straight runs in order, each the next up from where the one before it ends, with a landing Revit
+/// makes between each two (<c>StairsLanding.CreateAutomaticLanding</c>), the stair's own type with its riser count and
+/// tread depth, and the railings Revit puts on it.</summary>
+public sealed record BuildStair(string Name, string BaseLevel, string TopLevel, int Risers, double TreadIn, double WidthIn,
+                                IReadOnlyList<BuildStairRun> Runs);
 
 /// <summary>A window of the data (<see cref="Number"/> from 1, as the script's marks WN01...), its sill above its
 /// host wall's level.</summary>
@@ -40,7 +56,11 @@ public sealed record BuildLevel(string Name, double ElevationFt);
 
 /// <summary>A floor slab of the data (<c>floors</c>): on its level, its top <see cref="TopOffsetFt"/> above the level,
 /// its outline (no closing point) and its thickness.</summary>
-public sealed record BuildFloor(string Level, IReadOnlyList<PlanPoint> Outline, double ThicknessIn, double TopOffsetFt);
+public sealed record BuildFloor(string Level, IReadOnlyList<PlanPoint> Outline, double ThicknessIn, double TopOffsetFt)
+{
+    /// <summary>The openings cut through it (<c>openings</c>: each a closed ring inside the outline, as a stairwell's).</summary>
+    public IReadOnlyList<IReadOnlyList<PlanPoint>> Openings { get; init; } = [];
+}
 
 /// <summary>A room's ceiling of the data (<c>ceilings</c>): a thin solid (a DirectShape in Ceilings, as HouseDraw draws
 /// one) whose underside, at <see cref="UndersideFt"/> (an elevation, feet), covers its outline (no closing point).</summary>
@@ -80,6 +100,13 @@ public sealed record BuildModel(string Project, string LevelName, double LevelEl
 
     /// <summary>The spot grades (<c>spot_grades</c>).</summary>
     public IReadOnlyList<BuildSpot> SpotGrades { get; init; } = [];
+
+    /// <summary>The component stairs (<c>stairs</c>).</summary>
+    public IReadOnlyList<BuildStair> Stairs { get; init; } = [];
+
+    /// <summary>The finished ground drawn as one Toposolid through these points (<c>toposolid</c>: x, y, z in feet, three
+    /// or more), on the first level; empty: none.</summary>
+    public IReadOnlyList<BuildSpot> Toposolid { get; init; } = [];
 
     /// <summary>What the door and window types are named after (<c>Door 36" x 84" (LS1.0)</c>): the data's
     /// <c>type_suffix</c>, or the life-safety sheet LS1.0 the first data came from.</summary>
@@ -502,7 +529,16 @@ public static class BuildData
                 else
                     p.Add($"{where}: hinge is {d["hinge"]?.ToJsonString() ?? "null"}, not a point [x, y]");
             }
-            doors.Add(new BuildDoor(k + 1, center, width, height, kind ?? "", host, swing, hinge));
+            // the type's Fire Rating, optional (null or left out: blank); given, it is text
+            string? doorRating = null;
+            if (d["fire_rating"] is { } dfr)
+            {
+                if (Str(dfr) is { } r && r.Trim() != "")
+                    doorRating = r.Trim();
+                else
+                    p.Add($"{where}: fire_rating is {dfr.ToJsonString()}, not null or text");
+            }
+            doors.Add(new BuildDoor(k + 1, center, width, height, kind ?? "", host, swing, hinge) { FireRating = doorRating });
         }
         var windows = new List<BuildWindow>();
         foreach (var (w, k) in List("windows").Select((w, k) => (w, k)))
@@ -551,8 +587,23 @@ public static class BuildData
             var outline = Ring(f["outline"], $"{where}: outline");
             var thick = Need(f, where, "thickness_in", v => v > 0, "a thickness over 0");
             var top = f.ContainsKey("top_offset_ft") ? Need(f, where, "top_offset_ft", _ => true, "a number") : 0;
+            // its openings (a stairwell): each a closed ring wholly inside the outline
+            var openings = new List<IReadOnlyList<PlanPoint>>();
+            if (f.ContainsKey("openings"))
+            {
+                if (f["openings"] is not JsonArray holes)
+                    p.Add($"{where}: openings isn't a list of rings");
+                else
+                    foreach (var (h, j) in holes.Select((h, j) => (h, j + 1)))
+                        if (Ring(h, $"{where}: opening {j}") is { } ring)
+                        {
+                            if (outline is not null && ring.Any(q => !InsideRing(q, outline)))
+                                p.Add($"{where}: opening {j} isn't inside its outline");
+                            openings.Add(ring);
+                        }
+            }
             if (lv is not null && outline is not null)
-                floors.Add(new BuildFloor(lv, outline, thick, top));
+                floors.Add(new BuildFloor(lv, outline, thick, top) { Openings = openings });
         }
         var ceilings = new List<BuildCeiling>();
         foreach (var (c, k) in Optional("ceilings").Select((c, k) => (c, k)))
@@ -594,8 +645,79 @@ public static class BuildData
             else
                 p.Add($"spot grade {k + 1}: at isn't a point [x, y, z]");
         }
-        if (!several && (floors.Count > 0 || ceilings.Count > 0 || separations.Count > 0 || lot is not null || spots.Count > 0))
-            p.Add("data: floors, ceilings, separations, a lot and spot grades are read only with levels");
+        // the component stairs: each from its base level up to its top level, its runs in order, their risers adding up
+        // to the stair's, each run's path its risers' treads long
+        var stairs = new List<BuildStair>();
+        foreach (var (s, k) in Optional("stairs").Select((s, k) => (s, k + 1)))
+        {
+            var name = Str(s["name"]);
+            var where = $"stair {k}" + (name is null ? "" : $" ({name})");
+            if (name is null || name.Trim() == "")
+                p.Add($"{where}: name isn't text");
+            string? StairLevel(string key)
+            {
+                var n = Str(s[key]);
+                if (n is null || levels.All(l => l.Name != n))
+                {
+                    p.Add($"{where}: {key} is {s[key]?.ToJsonString() ?? "missing"}, not one of the data's levels");
+                    return null;
+                }
+                return n;
+            }
+            var (baseLevel, topLevel) = (StairLevel("base_level"), StairLevel("top_level"));
+            if (baseLevel is not null && topLevel is not null
+                && levels.First(l => l.Name == topLevel).ElevationFt <= levels.First(l => l.Name == baseLevel).ElevationFt)
+                p.Add($"{where}: its top level isn't above its base level");
+            int Count(JsonObject o, string w)
+            {
+                if (o["risers"] is JsonValue rv && rv.GetValueKind() == System.Text.Json.JsonValueKind.Number && rv.TryGetValue(out int n) && n > 0)
+                    return n;
+                p.Add($"{w}: risers is {o["risers"]?.ToJsonString() ?? "missing"}, not a whole number over 0");
+                return 0;
+            }
+            var risers = Count(s, where);
+            var tread = Need(s, where, "tread_in", v => v > 0, "a tread depth over 0");
+            var width = Need(s, where, "width_in", v => v > 0, "a width over 0");
+            var runs = new List<BuildStairRun>();
+            if (s["runs"] is not JsonArray rs || rs.Count == 0)
+                p.Add($"{where}: runs isn't a list of one or more runs");
+            else
+                foreach (var (r, j) in rs.Select((r, j) => (r, j + 1)))
+                {
+                    var rw = $"{where}: run {j}";
+                    if (r is not JsonObject ro)
+                    {
+                        p.Add($"{rw}: not an object");
+                        continue;
+                    }
+                    var (a, b) = (NeedPt(ro, rw, "start"), NeedPt(ro, rw, "end"));
+                    var n = Count(ro, rw);
+                    if (n > 1 && double.IsFinite(tread) && Math.Abs(Distance(a, b) - (n - 1) * tread / 12) > 1e-6)
+                        p.Add(I($"{rw}: its path is {Distance(a, b) * 12:0.###} in long, not its {n - 1} treads of {tread:0.###} in"));
+                    runs.Add(new BuildStairRun(a, b, n));
+                }
+            if (runs.Count > 0 && risers > 0 && runs.Sum(r => r.Risers) != risers)
+                p.Add($"{where}: its runs' risers add up to {runs.Sum(r => r.Risers)}, not its {risers}");
+            if (name is not null && baseLevel is not null && topLevel is not null)
+                stairs.Add(new BuildStair(name, baseLevel, topLevel, risers, tread, width, runs));
+        }
+        var topo = new List<BuildSpot>();
+        if (data.ContainsKey("toposolid"))
+        {
+            if (data["toposolid"] is not JsonObject to || to["points"] is not JsonArray tp || tp.Count < 3)
+                p.Add("data: toposolid isn't an object with three or more points [x, y, z]");
+            else
+                foreach (var (pt, k) in tp.Select((pt, k) => (pt, k + 1)))
+                {
+                    if (pt is JsonArray { Count: 3 } at && Num(at[0], out var x) && Num(at[1], out var y) && Num(at[2], out var z))
+                        topo.Add(new BuildSpot(x, y, z));
+                    else
+                        p.Add($"toposolid point {k}: not a point [x, y, z]");
+                }
+        }
+        if (!several && (floors.Count > 0 || ceilings.Count > 0 || separations.Count > 0 || lot is not null || spots.Count > 0
+                         || stairs.Count > 0 || topo.Count > 0))
+            p.Add("data: floors, ceilings, separations, a lot, spot grades, stairs and a toposolid are read only with levels");
         var footprint = new List<PlanPoint>();
         if (several && !data.ContainsKey("footprint"))
         {
@@ -632,7 +754,7 @@ public static class BuildData
                               Str(source?["file"]), Str(source?["sha256"]))
         {
             Levels = levels, Floors = floors, Ceilings = ceilings, Separations = separations, Lot = lot, SpotGrades = spots,
-            TypeSuffix = suffix!,
+            TypeSuffix = suffix!, Stairs = stairs, Toposolid = topo,
         };
     }
 
@@ -999,4 +1121,31 @@ public static class BuildData
     internal static string I(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
 
     public static double Distance(PlanPoint a, PlanPoint b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
+
+    /// <summary>Whether a point is inside a ring (its last point not repeated) or on its edge (within 1e-9 ft).</summary>
+    public static bool InsideRing(PlanPoint q, IReadOnlyList<PlanPoint> ring)
+    {
+        var inside = false;
+        for (int i = 0, j = ring.Count - 1; i < ring.Count; j = i++)
+        {
+            var (a, b) = (ring[j], ring[i]);
+            var (dx, dy) = (b.X - a.X, b.Y - a.Y);
+            var len2 = dx * dx + dy * dy;
+            var t = len2 == 0 ? 0 : Math.Clamp(((q.X - a.X) * dx + (q.Y - a.Y) * dy) / len2, 0, 1);
+            if (Distance(q, new PlanPoint(a.X + t * dx, a.Y + t * dy)) <= 1e-9)
+                return true;
+            if ((a.Y > q.Y) != (b.Y > q.Y) && q.X < a.X + (q.Y - a.Y) * dx / dy)
+                inside = !inside;
+        }
+        return inside;
+    }
+
+    /// <summary>The riser height a stair of the data comes out at (feet): its levels' rise over its riser count.</summary>
+    public static double RiserFt(BuildModel model, BuildStair s) =>
+        (model.LevelOf(s.TopLevel).ElevationFt - model.LevelOf(s.BaseLevel).ElevationFt) / s.Risers;
+
+    /// <summary>A door type's name: <see cref="OpeningTypeName"/>, and its Fire Rating when it has one
+    /// (<c>Door 36" x 80" 60 min (twelve-unit)</c>): a type per size and rating.</summary>
+    public static string DoorTypeName(BuildDoor d, string suffix) =>
+        d.FireRating is { } r ? $"Door {G(d.WidthIn)}\" x {G(d.HeightIn)}\" {r} ({suffix})" : OpeningTypeName("Door", d.WidthIn, d.HeightIn, suffix);
 }
