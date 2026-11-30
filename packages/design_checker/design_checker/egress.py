@@ -304,7 +304,7 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
             mine += _not_yet_items(law)           # waiting, its row lists them (_waiting_item)
         if not waiting and not law["problems"]:   # work on an existing building: the Building Code's answers guarded
             mine = existing_work.apply(law, mine, rows, results, building,
-                                       lambda i, n, s, r, law=law: _own_item(law, i, n, s, r), values)
+                                       lambda i, n, s, r, law=law: _own_item(law, i, n, s, r), values, interior)
         if scope is not None and law.get("scope"):
             mine += _scope_items(law, scope)
         if law.get("runs_for") and not waiting:   # the stated alteration level against the work area drawn

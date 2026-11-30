@@ -151,7 +151,7 @@ Each is recorded as Gordium's reading with its evidence (CLAUDE.md, "Resolve bef
 
 ## Later
 
-- **Houses:** 101.2 exception 1 lets a house's work follow "this code or the Residential Code", and Part 1227.2(d)(1) sends the RCNYS's buildings to the RCNYS. The RCNYS's own existing-building provisions for houses come in a later plan (coordinator, 2026-11-29).
+- **Houses:** 101.2 exception 1 lets a house's work follow "this code or the Residential Code", and Part 1227.2(d)(1) sends the RCNYS's buildings to the RCNYS. The RCNYS's own existing-building provisions for houses come in a later plan (coordinator, 2026-11-29). Until then the house's own guard (2026-11-30, `existing_work._apply_house`): for a house stated existing or not stated new, the passes of the Residential Code rules Appendix BO can make stricter need review (the walk: `new_york_state/records/rcnys_rules_appendix_bo_can_tighten.yaml`), and a project stated new beside a fact only existing work has (an alteration level, a method, a change of occupancy, a room in the work area) is read as neither, under both guards.
 
 ## Status
 

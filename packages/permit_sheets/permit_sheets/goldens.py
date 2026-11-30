@@ -82,7 +82,7 @@ def interior_of(name: str):
     if path is None:
         return None
     house = yaml.safe_load((REPO / path).read_text(encoding="utf-8"))
-    house["building"] = {**(house.get("building") or {}), "existing_building_work": False}
+    house["building"] = {"existing_building_work": False, **(house.get("building") or {})}   # a statement it makes stands
     return house
 
 

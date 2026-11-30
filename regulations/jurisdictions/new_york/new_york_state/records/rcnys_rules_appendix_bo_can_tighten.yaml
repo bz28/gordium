@@ -1,25 +1,33 @@
 # The 2025 Residential Code of New York State's measured rules (kind rule: the ones that can pass), each walked against
 # its own Appendix BO (Existing Buildings and Structures), which governs work on an existing house (R102.6.1, R102.6.2;
 # 19 NYCRR 1227.2(d)(1)): can any provision of Appendix BO, for any kind of work (repair, Level 1 or Level 2
-# alteration, addition, change of occupancy, historic building), be STRICTER on the rule's subject, so work on an
-# existing house could pass the rule and fail Appendix BO? `stricter`: yes (the sections and their words);
+# alteration, addition, change of occupancy, bed and breakfast conversion, historic building), be STRICTER on the
+# rule's subject, so work on an existing house could pass the rule and fail Appendix BO?
+# `stricter`: yes (the sections and their words);
 # `not_stricter`: Appendix BO says the same, is looser, or says nothing on the subject.
 # design_checker/existing_work.py reads it: for work on an existing house, or where whether the project is one isn't
-# stated, a pass of a stricter rule needs review; the other rules' passes stand (Appendix BO holds new work to this
-# code, BO101.1, BO105.2). When unsure, stricter.
+# stated, a pass of a stricter rule needs review (and its not applicable where `turns` says so); the other rules'
+# passes stand (Appendix BO holds new work to this code, BO101.1, BO105.2). When unsure, stricter.
 # Readings the walk rests on (docs/decisions/2026-11-30_existing_houses_which_law.md):
 # - BO102.1 ("shall not make the building any less compliant with this code ... than it was") and BO105.1 ("less
 #   compliant with the provisions of this code for new construction") measure against this code: an element that
 #   meets the code's limit is not less compliant, so they make no pass wrong.
+#   BO105.3's exception says the same: "Where the current level of safety or sanitation is proposed to be reduced, the
+#   portion altered shall conform to the requirements of this code for new construction". And BO105.10.2 and BO105.10.3
+#   (headroom and landings "shall not be reduced below" the existing) would say nothing if "less compliant" already
+#   barred reducing an element that complies.
 # - BO104.1.1 and BO105.1.3 ("maintains the level of fire and life safety protection provided") and BO105.8 (Section
 #   702 of the Property Maintenance Code of New York State, not brought in) aren't limits on any one rule's subject:
-#   the guard's one line for the house says a person checks them, so the result never reads as complying.
+#   for an alteration, BO105.3's exception lets a reduced portion stand where it conforms to this code for new
+#   construction; a repair has no such words (BO104.1.1). The guard's one line for the house says a person checks
+#   them, so the result never reads as complying. This differs from the Building Code guard, which turns every pass
+#   on the Existing Building Code's like words (401.2, 404.1, 701.2, 704.1): a reading to confirm (the PR).
 # - BO102.1.2 (no feature installed against the codes of its day may stay) and every allowance for an existing
 #   condition (BO105.10.1, BO107.2.1, BO107.2.2, BO109.8, R318.7.9, R319.5) only relax: they change fails, never a
 #   pass.
 # Walked by hand in a Claude Code session (claude-opus-5-5, 2026-11-30) from the book's own words (kept outside the
 # repo: only short quotes here; Appendix BO is on PDF pages 964 to 975). Drafts: approval is deferred.
-# Walk of the 93 measured RCNYS rules: 21 stricter.
+# Walk of the 93 measured RCNYS rules: 26 stricter.
 rules:
 - id: general.r318_2_egress_door_per_dwelling_unit
   verdict: not_stricter
@@ -78,12 +86,19 @@ rules:
   why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
     (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
 - id: general.r319_2_3_escape_opening_max_sill_height
-  verdict: not_stricter
-  bo: []
-  quote: Emergency escape and rescue openings complying with Section R319 shall be provided in existing basements undergoing
-    a reconfiguration of space to create habitable space or new sleeping rooms. (BO105.11)
-  why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
-    (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
+  verdict: stricter
+  bo:
+  - BO108.4
+  quote: 'Means of egress shall include at least one of the following alternatives: 1. A limited area sprinkler system ...
+    protecting all interior stairs serving as a means of egress. 2. An exterior stair ... providing a second means of egress
+    from all above grade stories or levels. 3. An opening for emergency use conforming to the requirements of Section R319
+    within each bedroom for transient use, such opening to have a sill not more than 14 feet above level grade directly
+    below and, as permanent equipment, a portable escape ladder that attaches securely to such sill. (BO108.4)'
+  why: 'A one-family house converted to a bed and breakfast dwelling needs, besides R319, one of BO108.4''s three: a limited-area
+    sprinkler system over the interior stairs, an exterior second stair, or in each transient bedroom an escape opening
+    whose sill is not more than 14 ft above the grade below, with a portable escape ladder. A guest bedroom whose window
+    sill is 40 in above its floor and 15 ft above grade, with neither of the others, passes R319.1 and R319.2.3 and fails
+    BO108.4.'
 - id: general.r319_2_4_under_projection_openable_path
   verdict: not_stricter
   bo: []
@@ -169,11 +184,14 @@ rules:
   why: 'Appendix BO says nothing stricter on this subject: new work meets this code (BO105.2), and the appendix''s own stair,
     landing and guard provisions (BO105.10) don''t reach it.'
 - id: general.r315_3_sleeping_loft_ceiling_height
-  verdict: not_stricter
-  bo: []
-  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
-  why: 'Appendix BO says nothing stricter on this subject: new work meets this code (BO105.2), and the appendix''s own stair,
-    landing and guard provisions (BO105.10) don''t reach it.'
+  verdict: stricter
+  bo:
+  - BO105.9
+  quote: Where a habitable attic or habitable space is created in an existing building, ceiling heights shall be not less
+    than 6 feet 8 inches (2032 mm). (BO105.9)
+  why: 'When unsure, stricter: a sleeping loft is a space for sleeping (R202 HABITABLE SPACE), and BO105.9 asks 6 ft 8 in
+    of habitable space created in an existing building, where R315.3 asks 3 ft of a loft. R315.1 holds a loft to this code
+    "as modified by" R315.2 to R315.5, which likely controls, but the appendix doesn''t say so.'
 - id: general.r315_5_2_2_sleeping_loft_stair_riser_height
   verdict: stricter
   bo:
@@ -192,8 +210,11 @@ rules:
     1. At all locations where required by Section R321.1.1. 2. At or where the existing guards are deemed dangerous by the
     building official. (BO105.10.7)'
   why: 'In a work area the building official may require a guard where an existing guard is dangerous (item 2), where R321.1.1
-    needs none (a drop of 30 in or less): the rule''s "no guard required" can be wrong. The official''s judgment isn''t
-    in the model.'
+    needs none (a drop of 30 in or less), so the rule''s not applicable can be wrong as well as its pass (turns: not_applicable
+    too). The official''s judgment isn''t in the model.'
+  turns:
+  - pass
+  - not_applicable
 - id: general.r319_4_1_area_well_min_area
   verdict: not_stricter
   bo: []
@@ -306,12 +327,19 @@ rules:
     dimensions, aren''t in the model. Alternating tread devices, ship''s ladders and a sleeping loft''s stair are walked
     as stairs too (when unsure, stricter).'
 - id: general.r319_1_sleeping_room_escape_opening_operable
-  verdict: not_stricter
-  bo: []
-  quote: Emergency escape and rescue openings complying with Section R319 shall be provided in existing basements undergoing
-    a reconfiguration of space to create habitable space or new sleeping rooms. (BO105.11)
-  why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
-    (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
+  verdict: stricter
+  bo:
+  - BO108.4
+  quote: 'Means of egress shall include at least one of the following alternatives: 1. A limited area sprinkler system ...
+    protecting all interior stairs serving as a means of egress. 2. An exterior stair ... providing a second means of egress
+    from all above grade stories or levels. 3. An opening for emergency use conforming to the requirements of Section R319
+    within each bedroom for transient use, such opening to have a sill not more than 14 feet above level grade directly
+    below and, as permanent equipment, a portable escape ladder that attaches securely to such sill. (BO108.4)'
+  why: 'A one-family house converted to a bed and breakfast dwelling needs, besides R319, one of BO108.4''s three: a limited-area
+    sprinkler system over the interior stairs, an exterior second stair, or in each transient bedroom an escape opening
+    whose sill is not more than 14 ft above the grade below, with a portable escape ladder. A guest bedroom whose window
+    sill is 40 in above its floor and 15 ft above grade, with neither of the others, passes R319.1 and R319.2.3 and fails
+    BO108.4.'
 - id: general.r319_1_basement_escape_opening_operable
   verdict: not_stricter
   bo: []
@@ -346,15 +374,25 @@ rules:
   quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
   why: 'Appendix BO says nothing of the landings and floors at exterior doors: new work meets this code (BO105.2).'
 - id: general.r318_3_exterior_door_landing_width
-  verdict: not_stricter
-  bo: []
-  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
-  why: 'Appendix BO says nothing of the landings and floors at exterior doors: new work meets this code (BO105.2).'
+  verdict: stricter
+  bo:
+  - BO105.10.3
+  quote: Landings serving existing basement stairs being altered or modified shall not be reduced below the existing stairway
+    landing depth and width. (BO105.10.3)
+  why: 'A basement stair altered in an existing house keeps at least the landing depth and width it had: a 42 in landing
+    cut to 36 in passes R318.7.6 and fails BO105.10.3; a top landing removed where R318.7.6''s exception for a door that
+    doesn''t swing over the stair lets the new rule pass reduces it to none. A landing at an exterior door that also serves
+    the top of a basement stair is the stair''s landing too (R318.3''s rows). The landings before aren''t in the model.'
 - id: general.r318_3_exterior_door_landing_depth
-  verdict: not_stricter
-  bo: []
-  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
-  why: 'Appendix BO says nothing of the landings and floors at exterior doors: new work meets this code (BO105.2).'
+  verdict: stricter
+  bo:
+  - BO105.10.3
+  quote: Landings serving existing basement stairs being altered or modified shall not be reduced below the existing stairway
+    landing depth and width. (BO105.10.3)
+  why: 'A basement stair altered in an existing house keeps at least the landing depth and width it had: a 42 in landing
+    cut to 36 in passes R318.7.6 and fails BO105.10.3; a top landing removed where R318.7.6''s exception for a door that
+    doesn''t swing over the stair lets the new rule pass reduces it to none. A landing at an exterior door that also serves
+    the top of a basement stair is the stair''s landing too (R318.3''s rows). The landings before aren''t in the model.'
 - id: general.r318_3_exterior_door_landing_slope
   verdict: not_stricter
   bo: []
@@ -383,7 +421,8 @@ rules:
     landing depth and width. (BO105.10.3)
   why: 'A basement stair altered in an existing house keeps at least the landing depth and width it had: a 42 in landing
     cut to 36 in passes R318.7.6 and fails BO105.10.3; a top landing removed where R318.7.6''s exception for a door that
-    doesn''t swing over the stair lets the new rule pass reduces it to none. The landings before aren''t in the model.'
+    doesn''t swing over the stair lets the new rule pass reduces it to none. A landing at an exterior door that also serves
+    the top of a basement stair is the stair''s landing too (R318.3''s rows). The landings before aren''t in the model.'
 - id: general.r318_7_6_stair_bottom_landing
   verdict: stricter
   bo:
@@ -392,7 +431,8 @@ rules:
     landing depth and width. (BO105.10.3)
   why: 'A basement stair altered in an existing house keeps at least the landing depth and width it had: a 42 in landing
     cut to 36 in passes R318.7.6 and fails BO105.10.3; a top landing removed where R318.7.6''s exception for a door that
-    doesn''t swing over the stair lets the new rule pass reduces it to none. The landings before aren''t in the model.'
+    doesn''t swing over the stair lets the new rule pass reduces it to none. A landing at an exterior door that also serves
+    the top of a basement stair is the stair''s landing too (R318.3''s rows). The landings before aren''t in the model.'
 - id: general.r318_7_6_garage_top_landing_drop
   verdict: not_stricter
   bo: []
@@ -407,7 +447,8 @@ rules:
     landing depth and width. (BO105.10.3)
   why: 'A basement stair altered in an existing house keeps at least the landing depth and width it had: a 42 in landing
     cut to 36 in passes R318.7.6 and fails BO105.10.3; a top landing removed where R318.7.6''s exception for a door that
-    doesn''t swing over the stair lets the new rule pass reduces it to none. The landings before aren''t in the model.'
+    doesn''t swing over the stair lets the new rule pass reduces it to none. A landing at an exterior door that also serves
+    the top of a basement stair is the stair''s landing too (R318.3''s rows). The landings before aren''t in the model.'
 - id: general.r318_7_6_bottom_landing_width
   verdict: stricter
   bo:
@@ -416,7 +457,8 @@ rules:
     landing depth and width. (BO105.10.3)
   why: 'A basement stair altered in an existing house keeps at least the landing depth and width it had: a 42 in landing
     cut to 36 in passes R318.7.6 and fails BO105.10.3; a top landing removed where R318.7.6''s exception for a door that
-    doesn''t swing over the stair lets the new rule pass reduces it to none. The landings before aren''t in the model.'
+    doesn''t swing over the stair lets the new rule pass reduces it to none. A landing at an exterior door that also serves
+    the top of a basement stair is the stair''s landing too (R318.3''s rows). The landings before aren''t in the model.'
 - id: general.r318_7_6_deck_stair_bottom_landing_width
   verdict: not_stricter
   bo: []
@@ -431,7 +473,8 @@ rules:
     landing depth and width. (BO105.10.3)
   why: 'A basement stair altered in an existing house keeps at least the landing depth and width it had: a 42 in landing
     cut to 36 in passes R318.7.6 and fails BO105.10.3; a top landing removed where R318.7.6''s exception for a door that
-    doesn''t swing over the stair lets the new rule pass reduces it to none. The landings before aren''t in the model.'
+    doesn''t swing over the stair lets the new rule pass reduces it to none. A landing at an exterior door that also serves
+    the top of a basement stair is the stair''s landing too (R318.3''s rows). The landings before aren''t in the model.'
 - id: general.r318_7_11_1_spiral_stair_clear_width
   verdict: not_stricter
   bo: []

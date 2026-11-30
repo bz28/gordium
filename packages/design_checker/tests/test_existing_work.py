@@ -172,7 +172,8 @@ def test_no_house_answer_is_ever_kinder():
 def test_the_house_walk_covers_every_residential_code_rule_once():
     """The records' walk names every Residential Code rule that can pass (kind rule) exactly once, each with a
     verdict, its Appendix BO words and why; a stricter one with its sections. And the sections the walk found can be
-    stricter (BO105.10.2 to BO105.10.4, BO105.10.7) each reach at least one rule, so none is dropped unnoticed."""
+    stricter (BO105.9, BO105.10.2 to BO105.10.4, BO105.10.7, BO108.4) each reach at least one rule, so none is dropped
+    unnoticed."""
     records = load(existing_work.HOUSE_RECORDS)
     walked = [r["id"] for r in records["rules"]]
     rules = [r["id"] for r in load(RC)["rules"] if r["kind"] == "rule"]
@@ -182,7 +183,7 @@ def test_the_house_walk_covers_every_residential_code_rule_once():
         assert r["why"].strip() and r["quote"].strip(), r["id"]
         assert bool(r["bo"]) == (r["verdict"] == "stricter"), r["id"]
     found = {s for v in existing_work.house_tightened().values() for s in v}
-    assert found == {"BO105.10.2", "BO105.10.3", "BO105.10.4", "BO105.10.7"}
+    assert found == {"BO105.9", "BO105.10.2", "BO105.10.3", "BO105.10.4", "BO105.10.7", "BO108.4"}
     stairs = {"general.r318_7_2_stair_headroom", "general.r318_7_5_1_stair_riser_height_max",
               "general.r318_7_5_2_stair_tread_depth_min", "general.r318_7_6_top_landing_width",
               "general.r321_1_1_guard_required_open_side"}

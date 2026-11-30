@@ -111,6 +111,11 @@ HOUSE_EXISTING_PASS = ("The Residential Code's limit is met, but this is an exis
                        "work and can be stricter here ({sections}). Gordium doesn't check it yet: a person checks")
 HOUSE_UNSTATED_PASS = ("The Residential Code's limit is met, but whether this is a new house {said}: for an existing "
                        "house Appendix BO can be stricter here ({sections}). Stated a new building, this pass stands")
+HOUSE_EXISTING_NA = ("The Residential Code doesn't ask it here, but this is an existing house: Appendix BO governs "
+                     "this work and can ask more ({sections}). Gordium doesn't check it yet: a person checks")
+HOUSE_UNSTATED_NA = ("The Residential Code doesn't ask it here, but whether this is a new house {said}: for an "
+                     "existing house Appendix BO can ask more ({sections}). Stated a new building, this stands")
+STATUS_OUTCOME = {present.COMPLIES: "pass", present.NOT_APPLICABLE: "not_applicable"}   # an item's, as a row's
 HOUSE_ASK_WORDS = ("New house, or work on an existing house? {said}: stated a new building, the Residential Code's "
                    "passes stand")
 HOUSE_CONFIRM_WORDS = ("Check this against the Residential Code's Appendix BO, which governs work on an existing "
@@ -124,6 +129,15 @@ def house_tightened() -> dict[str, list[str]]:
     """The RCNYS rule ids Appendix BO can make stricter, each with the Appendix BO sections that can (the walk)."""
     data = load(HOUSE_RECORDS) or {}
     return {r["id"]: list(r.get("bo") or []) for r in data.get("rules") or [] if r.get("verdict") == "stricter"}
+
+
+@functools.lru_cache(maxsize=1)
+def house_turns() -> dict[str, tuple[str, ...]]:
+    """The answers of a stricter rule that need review (`turns`; a pass only, where the walk doesn't say): R321.1.1's
+    not applicable too, a guard the building official may require where the rule needs none (BO105.10.7 item 2)."""
+    data = load(HOUSE_RECORDS) or {}
+    return {r["id"]: tuple(r["turns"]) for r in data.get("rules") or []
+            if r.get("verdict") == "stricter" and r.get("turns")}
 # stated work on an existing building: nothing is missing from the model; the Existing Building Code governs, which
 # the architect checks the design against (a person's check under "confirm against the code", one card for every
 # turned row, never "needs something from you": the coordinator, 2026-11-29)
@@ -163,6 +177,29 @@ def stated(building, values=None) -> tuple[dict, list[str]]:
         got.pop(EXISTING, None)
         bad.append(DISAGREE)
     return got, bad
+
+
+NEW_BUT = ("stated a new building, but {what}, which only work on an existing building has: so neither is read "
+           "(correct Gordium: Project work or the work's facts)")
+# what says the project is work on an existing building, besides Gordium: Project work itself (the skeptics of the
+# house guard: a project stated new beside a stated alteration level was read as new, and every pass stood)
+WORK_SIGNS = {"alteration_level": "an alteration level is stated (Gordium: Alteration level)",
+              METHOD: "an existing building method is stated (Gordium: Existing building method)",
+              "change_of_occupancy": "a change of occupancy is stated (Gordium: Change of occupancy)"}
+
+
+def new_but_existing(given: dict, building, values, interior=None) -> str | None:
+    """Why a project stated new can't be read as new, or None: a fact only work on an existing building has is
+    stated beside it (an alteration level, a method, a change of occupancy said yes), or a room is marked in the
+    work area (rooms[].in_work_area). Read as the building block's over the check's values, as `stated` reads."""
+    if given.get(EXISTING) is not False:
+        return None
+    said = {**(values if isinstance(values, dict) else {}), **(building if isinstance(building, dict) else {})}
+    signs = [w for k, w in WORK_SIGNS.items() if said.get(k) not in (None, False, "")]
+    rooms = interior.get("rooms") if isinstance(interior, dict) else None
+    if isinstance(rooms, list) and any(isinstance(r, dict) and r.get("in_work_area") is True for r in rooms):
+        signs.append("a room is marked in the work area (Gordium: Work area)")
+    return NEW_BUT.format(what="; ".join(signs)) if signs else None
 
 
 def facts(given: dict) -> tuple[bool | None, str | None]:
@@ -220,15 +257,19 @@ def _review(i: dict, why: str, existing: bool | None, unread: bool = False, hous
 
 
 def apply(law: dict, items: list[dict], rows: list[dict], results: dict, building: dict, own_item,
-          values: dict | None = None) -> list[dict]:
+          values: dict | None = None, interior=None) -> list[dict]:
     """The law's items with the guard applied (rows and results changed in place to match); `building`: the
     description's building block, `values` the check's (`stated`); `own_item(id, name, status, reason)` makes the
     law's own line. The Residential Code's law has its own guard (`_apply_house`); any other is returned as it is."""
     if law.get("scope") == HOUSE_SCOPE:
-        return _apply_house(law, items, rows, results, building, own_item, values)
+        return _apply_house(law, items, rows, results, building, own_item, values, interior)
     if law.get("scope") != SCOPE:
         return items
     given, bad = stated(building, values)
+    contradiction = new_but_existing(given, building, values, interior)
+    if contradiction:
+        given.pop(EXISTING)
+        bad.append(contradiction)
     existing, method = facts(given)
     # the work given but not read (a word Gordium can't read, or stated two ways): said so, never "not stated"
     unread = existing is None and any(isinstance(d, dict) and EXISTING in d for d in (building, values))
@@ -287,40 +328,60 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
 
 
 def _apply_house(law: dict, items: list[dict], rows: list[dict], results: dict, building, own_item,
-                 values: dict | None) -> list[dict]:
+                 values: dict | None, interior=None) -> list[dict]:
     """The Residential Code's items for work on an existing house (rows and results changed in place to match):
     stated new, unchanged; stated existing or not stated, a pass of a rule Appendix BO can make stricter
     (house_tightened) needs review, every other answer stands, and one line says Appendix BO governs or asks."""
     given, bad = stated(building, values)
+    contradiction = new_but_existing(given, building, values, interior)
+    if contradiction:
+        given.pop(EXISTING)
+        bad.append(contradiction)
     existing, _ = facts(given)
     unread = existing is None and any(isinstance(d, dict) and EXISTING in d for d in (building, values))
     if existing is False:
         return items
-    stricter = house_tightened()
+    stricter, turns = house_tightened(), house_turns()
     names = {r["id"]: r for r in law.get("rules") or [] if isinstance(r, dict)}
 
     def why(rule_id: str | None, outcome: str | None) -> str | None:
-        if outcome != "pass" or rule_id not in stricter or (names.get(rule_id) or {}).get("kind") != "rule":
+        if rule_id not in stricter or outcome not in turns.get(rule_id, ("pass",)) \
+                or (names.get(rule_id) or {}).get("kind") != "rule":
             return None
         sections = ", ".join(stricter[rule_id])
         if existing is None:
-            return HOUSE_UNSTATED_PASS.format(sections=sections, said=SAID[unread])
-        return HOUSE_EXISTING_PASS.format(sections=sections)
+            words = HOUSE_UNSTATED_PASS if outcome == "pass" else HOUSE_UNSTATED_NA
+            return words.format(sections=sections, said=SAID[unread])
+        return (HOUSE_EXISTING_PASS if outcome == "pass" else HOUSE_EXISTING_NA).format(sections=sections)
 
     out = []
     for i in items:
-        w = why(i.get("rule"), "pass" if i.get("status") == present.COMPLIES else None)
+        w = why(i.get("rule"), STATUS_OUTCOME.get(i.get("status")))
         out.append(_review(i, w, existing, unread, house=True) if w else i)
+    shown = {(i.get("rule"), ((i.get("part") or {}) if isinstance(i.get("part"), dict) else {}).get("id"))
+             for i in out}
     for r in rows:
-        w = why(r.get("rule"), r.get("outcome"))
+        was = r.get("outcome")
+        w = why(r.get("rule"), was)
         if w:
             r["outcome"] = "needs_review"
             r["reason"] = _turned(r.get("reason"), w)
             r["line"] = _turned(r.get("line"), w)
+            # a row not applicable has no item (left out of the panel): turned, it gets its own, so the review shows
+            if was == "not_applicable" and (r.get("rule"), r.get("id")) not in shown:
+                title = (names.get(r["rule"]) or {}).get("title") or r["rule"]
+                item = own_item(f"{r['rule']}@{(r.get('within') or {}).get('id') or '-'}/{r.get('id') or '-'}",
+                                f"{r.get('name') or r.get('part') or 'Part'} · {title}", present.REVIEW, r["line"])
+                item.update({"rule": r["rule"], "causes": [cause(existing, [r["id"]] if r.get("id") else [], unread,
+                                                                house=True)],
+                             "part": {k: r.get(k) for k in ("part", "id", "name", "within")}})
+                out.append(item)
+                shown.add((r.get("rule"), r.get("id")))
     for key, outcome in list(results.items()):
         if why(key, outcome):
             results[key] = "needs_review"
-    changed = sorted({i["rule"] for i, before in zip(out, items) if i is not before and i.get("rule")})
+    changed = sorted({i["rule"] for i in out[len(items):] if i.get("rule")}
+                     | {i["rule"] for i, before in zip(out, items) if i is not before and i.get("rule")})
     turned = (", ".join(names[c].get("title") or c for c in changed)) if changed else "none passed in this check"
     if existing is None:
         out.insert(0, own_item(HOUSE_QUESTION_ID, HOUSE_QUESTION_NAME, present.REVIEW, HOUSE_QUESTION_WHY.format(

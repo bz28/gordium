@@ -99,3 +99,91 @@ def test_the_before_and_after_in_numbers():
                       "general.r318_7_5_2_stair_tread_variation_max", "general.r318_7_6_bottom_landing_width",
                       "general.r318_7_6_stair_bottom_landing", "general.r318_7_6_stair_top_landing",
                       "general.r318_7_6_straight_run_landing_depth", "general.r318_7_6_top_landing_width"]
+
+
+# ---- the two skeptics' findings (review round 1), each pinned -------------------------------------------------------
+GUARD = "general.r321_1_1_guard_required_open_side"
+
+
+def _guard_rows(drop, given, interior=None):
+    """R321.1.1 on one open side, run on the real rule, then the guard."""
+    rule = next(r for r in RC["rules"] if r["id"] == GUARD)
+    side = {"id": "o1", "name": "Platform edge", "measures": {"open_side_drop": drop, "guard_present": False}}
+    got = each_part.check_parts([copy.deepcopy(rule)], {rule["for_each"]: [side]}, {}, {})
+    own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
+    out = existing_work.apply(LAW, got["items"], got["rows"], got["results"], given, own, None, interior)
+    return out, got["results"]
+
+
+def test_a_guard_none_required_is_not_the_answer_for_an_existing_house():
+    """Skeptics 1 and 2: R321.1.1 needs no guard at a drop of 30 in or less, so its answer is not applicable, not a
+    pass; but in a work area the building official may require one where an existing guard is dangerous (BO105.10.7
+    item 2). For an existing house, or one not stated new, that not applicable needs review; stated new, it stands."""
+    new, results = _guard_rows(24, {"existing_building_work": False})
+    assert results[GUARD] == "not_applicable"
+    for given in ({"existing_building_work": True}, {}):
+        out, results = _guard_rows(24, given)
+        row = next(i for i in out if i.get("rule") == GUARD)
+        assert row["status"] == present.REVIEW and results[GUARD] == "needs_review", given
+        assert "BO105.10.7" in row["reason"] and "doesn't ask it here" in row["reason"]
+    assert existing_work.house_turns()[GUARD] == ("pass", "not_applicable")
+
+
+@pytest.mark.parametrize("work", [{"alteration_level": "level_2"}, {"change_of_occupancy": True},
+                                  {"existing_building_method": "work_area"}, "room"],
+                         ids=["alteration level", "change of occupancy", "method", "room in the work area"])
+def test_a_house_stated_new_beside_facts_only_existing_work_has_is_not_read_as_new(work):
+    """Skeptic 2: stated new beside an alteration level, a change of occupancy, a method or a room marked in the work
+    area (each only work on an existing building has): neither is read, so the question line asks and no rule
+    Appendix BO can make stricter passes."""
+    interior = {"rooms": [{"id": "r1", "in_work_area": True}]} if work == "room" else None
+    given = {"existing_building_work": False, **({} if work == "room" else work)}
+    items, rows, results = _checked()
+    own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
+    after = existing_work.apply(LAW, items, rows, results, given, own, None, interior)
+    assert after[0]["id"] == existing_work.HOUSE_QUESTION_ID and "only work on an existing building has" in \
+        after[0]["reason"]
+    assert not _passes(after) & STRICTER
+    # the Building Code's guard reads the same contradiction
+    bc = {"scope": "building_code", "rules": [{"id": "general.bc_x", "kind": "rule", "title": "X"}]}
+    item = {"id": "x@1", "rule": "general.bc_x", "status": present.COMPLIES, "reason": "ok", "detail": {}}
+    out = existing_work.apply(bc, [item], [], {}, given, own, None, interior)
+    assert out[0]["id"] == existing_work.QUESTION_ID and out[1]["status"] == present.REVIEW
+
+
+def test_the_walk_holds_the_skeptics_stricter_verdicts():
+    """Skeptic 1: a bed and breakfast conversion's BO108.4 (an escape opening's sill within 14 ft of grade with a
+    ladder, or a sprinkler system, or an exterior stair) is stricter than R319.1 and R319.2.3; an exterior door's
+    landing that is also an altered basement stair's keeps its depth and width (BO105.10.3). Skeptic 2: a sleeping
+    loft's ceiling against BO105.9's 6 ft 8 in (when unsure, stricter)."""
+    walked = existing_work.house_tightened()
+    assert walked["general.r319_2_3_escape_opening_max_sill_height"] == ["BO108.4"]
+    assert walked["general.r319_1_sleeping_room_escape_opening_operable"] == ["BO108.4"]
+    assert walked["general.r318_3_exterior_door_landing_width"] == ["BO105.10.3"]
+    assert walked["general.r318_3_exterior_door_landing_depth"] == ["BO105.10.3"]
+    assert walked["general.r315_3_sleeping_loft_ceiling_height"] == ["BO105.9"]
+
+
+def test_end_to_end_a_house_check_carries_the_guard():
+    """Through egress.check, as every host calls it: the ranch stated existing carries the line that Appendix BO
+    governs; stated new, none; not stated, the question."""
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).parent))
+    import egress_house
+    from design_checker import egress
+    import yaml
+    house = yaml.safe_load((REPO / "test_data/interior_houses/1_ranch_compliant/house.yaml").read_text(encoding="utf-8"))
+    found = egress.laws(REPO / "regulations/jurisdictions/new_york/ithaca_city")
+    ids = {}
+    for name, work in (("new", False), ("existing", True), ("unstated", None)):
+        values = {**egress_house.HOUSE, "stories_above_grade_plane": 1, "dwelling_units": 1}
+        values.pop("existing_building_work")
+        if work is not None:
+            values["existing_building_work"] = work
+        got = egress.check(copy.deepcopy(found), copy.deepcopy(house), values, egress_house.ALLOWED)
+        ids[name] = {i["id"] for i in got["items"]}
+        if work is not False:
+            assert not [k for k, v in got["results"].items() if v == "pass" and k in STRICTER], name
+    assert existing_work.HOUSE_GOVERNS_ID in ids["existing"] and existing_work.HOUSE_QUESTION_ID in ids["unstated"]
+    assert not {existing_work.HOUSE_GOVERNS_ID, existing_work.HOUSE_QUESTION_ID} & ids["new"]
