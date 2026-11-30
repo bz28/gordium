@@ -229,6 +229,10 @@ def _same_exit(story) -> None:
         if d.exit_kind == "exterior_at_discharge" and OUTSIDE in d.sides:
             inner = next((s for s in d.sides if s != OUTSIDE), None)
             if inner in entered and d.exit_id != inner:
+                if d.exit_id in entered:                # marked as another exit's (a skeptic): the drawing and the
+                    story.stops.append(Stop("exit_door_other_exit", name=d.name, room=story.rooms[inner].name,
+                                            exit=d.exit_id).reason)   # mark disagree, never one taken over the other
+                    continue
                 story.doors[k] = replace(d, exit_id=inner)
 
 

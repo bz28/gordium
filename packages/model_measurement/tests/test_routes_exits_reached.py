@@ -345,3 +345,11 @@ def test_a_stairs_door_out_marked_with_its_own_id_is_the_same_exit_as_its_enclos
             x["exit_kind"], x["exit_id"] = "exterior_at_discharge", x["id"]   # as Revit sends it: the door's own
     stories = {s["id"]: s for s in measure(d)["parts"]["story"]}
     assert stories["L1"]["measures"]["story_exit_count"] == 2
+
+    swapped = build.interior_of()                       # marked as the other stair's: the drawing and mark disagree
+    for x in swapped["doors"]:
+        if x["id"] in ("L1WO", "L1EO"):
+            x["exit_kind"], x["exit_id"] = "exterior_at_discharge", "L1SE" if x["id"] == "L1WO" else "L1SW"
+    stories = {s["id"]: s for s in measure(swapped)["parts"]["story"]}
+    assert "story_exit_count" not in stories["L1"]["measures"]
+    assert "another exit's" in stories["L1"]["not_measured"]["story_exit_count"]
