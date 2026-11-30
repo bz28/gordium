@@ -142,8 +142,13 @@ STOPS = {
                              "rooms its egress passes through aren't known",
     "passed_served_through": "{name}'s egress runs through {room}, the room it serves (Gordium's reading): the rooms it "
                              "passes through are that room's, not measured here",
-    "passed_door_elsewhere": "{door} of {name} opens into {room}, a room no route crosses: its egress may also run "
-                             "through it, so the rooms it passes through aren't known",
+    "passed_door_elsewhere": "{door} of {name} opens into {room}, through which no route reaches an exit: its egress "
+                             "may also run that way, so the rooms it passes through aren't known",
+    "passed_exit_unclear": "a door of {name} is marked an exit whose room is neither side of it, so its way out isn't "
+                           "known",
+    "passed_unit_inside": "{name} may be a dwelling or sleeping unit drawn as one room (its function is residential, "
+                          "dormitory or institutional sleeping, or isn't stated): its bedrooms, bathrooms and closets "
+                          "aren't drawn, so what its egress passes through isn't known",
     "passed_passage_elsewhere": "{name} is joined with no door to a room no route crosses: its egress may also run "
                                 "through it, so the rooms it passes through aren't known",
     "passed_lobby": "{name}'s egress may pass through the lobby {lobbies}: whether it is an elevator lobby whose exit "
