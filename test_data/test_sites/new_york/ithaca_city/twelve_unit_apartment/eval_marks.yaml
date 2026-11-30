@@ -1,0 +1,1160 @@
+# The twelve-unit apartment building's marks (written by apps/revit_addin/tools/evals/make_twelve_unit_building.py,
+# never edited by hand): what a careful architect sets on the model the build draws (revit_build_data.json), for
+# apps/revit_addin/tools/eval_marks_request.py to turn into the add-in's set_marks and check_project requests.
+# Gordium standing in for the architect; Gordium's own test building, not a real project.
+# Not a rulebook: no `rules:` key.
+
+model: twelve_unit_apartment_built.rvt
+by: eval assumption (Gordium standing in for a careful architect)
+date: '2026-11-29'
+room_defaults:
+  sleeping: false
+rooms:
+- number: 101-1
+  name: BEDROOM 1
+  sleeping: true
+  use: Other
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '101'
+- number: 101-2
+  name: BEDROOM 2
+  sleeping: true
+  use: Other
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '101'
+- number: 101-3
+  name: BATH
+  sleeping: false
+  use: Toilet
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Unit': '101'
+- number: 101-4
+  name: CLOSET
+  sleeping: false
+  use: Closet
+  lockable: false
+  pass_through: false
+  marks:
+    'Gordium: Unit': '101'
+- number: 101-5
+  name: LIVING
+  sleeping: false
+  use: Other
+  lockable: false
+  pass_through: true
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '101'
+- number: 102-1
+  name: BEDROOM 1
+  sleeping: true
+  use: Other
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '102'
+- number: 102-2
+  name: BEDROOM 2
+  sleeping: true
+  use: Other
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '102'
+- number: 102-3
+  name: BATH
+  sleeping: false
+  use: Toilet
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Unit': '102'
+- number: 102-4
+  name: CLOSET
+  sleeping: false
+  use: Closet
+  lockable: false
+  pass_through: false
+  marks:
+    'Gordium: Unit': '102'
+- number: 102-5
+  name: LIVING
+  sleeping: false
+  use: Other
+  lockable: false
+  pass_through: true
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '102'
+- number: 103-1
+  name: BEDROOM
+  sleeping: true
+  use: Other
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '103'
+- number: 103-2
+  name: BATH
+  sleeping: false
+  use: Toilet
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Unit': '103'
+- number: 103-3
+  name: LIVING
+  sleeping: false
+  use: Other
+  lockable: false
+  pass_through: true
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '103'
+- number: 104-1
+  name: BEDROOM 1
+  sleeping: true
+  use: Other
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '104'
+- number: 104-2
+  name: BEDROOM 2
+  sleeping: true
+  use: Other
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '104'
+- number: 104-3
+  name: BATH
+  sleeping: false
+  use: Toilet
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Unit': '104'
+- number: 104-4
+  name: LIVING
+  sleeping: false
+  use: Other
+  lockable: false
+  pass_through: true
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '104'
+- number: C-1
+  name: CORRIDOR
+  sleeping: false
+  use: Corridor
+  lockable: false
+  pass_through: true
+  marks:
+    'Gordium: Corridor rating minutes': 60
+- number: S1-1
+  name: STAIR 1
+  sleeping: false
+  use: Other
+  lockable: false
+  pass_through: false
+- number: S2-1
+  name: STAIR 2
+  sleeping: false
+  use: Other
+  lockable: false
+  pass_through: false
+- number: 201-1
+  name: BEDROOM 1
+  sleeping: true
+  use: Other
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '201'
+- number: 201-2
+  name: BEDROOM 2
+  sleeping: true
+  use: Other
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '201'
+- number: 201-3
+  name: BATH
+  sleeping: false
+  use: Toilet
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Unit': '201'
+- number: 201-4
+  name: CLOSET
+  sleeping: false
+  use: Closet
+  lockable: false
+  pass_through: false
+  marks:
+    'Gordium: Unit': '201'
+- number: 201-5
+  name: LIVING
+  sleeping: false
+  use: Other
+  lockable: false
+  pass_through: true
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '201'
+- number: 202-1
+  name: BEDROOM 1
+  sleeping: true
+  use: Other
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '202'
+- number: 202-2
+  name: BEDROOM 2
+  sleeping: true
+  use: Other
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '202'
+- number: 202-3
+  name: BATH
+  sleeping: false
+  use: Toilet
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Unit': '202'
+- number: 202-4
+  name: CLOSET
+  sleeping: false
+  use: Closet
+  lockable: false
+  pass_through: false
+  marks:
+    'Gordium: Unit': '202'
+- number: 202-5
+  name: LIVING
+  sleeping: false
+  use: Other
+  lockable: false
+  pass_through: true
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '202'
+- number: 203-1
+  name: BEDROOM
+  sleeping: true
+  use: Other
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '203'
+- number: 203-2
+  name: BATH
+  sleeping: false
+  use: Toilet
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Unit': '203'
+- number: 203-3
+  name: LIVING
+  sleeping: false
+  use: Other
+  lockable: false
+  pass_through: true
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '203'
+- number: 204-1
+  name: BEDROOM 1
+  sleeping: true
+  use: Other
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '204'
+- number: 204-2
+  name: BEDROOM 2
+  sleeping: true
+  use: Other
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '204'
+- number: 204-3
+  name: BATH
+  sleeping: false
+  use: Toilet
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Unit': '204'
+- number: 204-4
+  name: LIVING
+  sleeping: false
+  use: Other
+  lockable: false
+  pass_through: true
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '204'
+- number: C-2
+  name: CORRIDOR
+  sleeping: false
+  use: Corridor
+  lockable: false
+  pass_through: true
+  marks:
+    'Gordium: Corridor rating minutes': 60
+- number: S1-2
+  name: STAIR 1
+  sleeping: false
+  use: Other
+  lockable: false
+  pass_through: false
+- number: S2-2
+  name: STAIR 2
+  sleeping: false
+  use: Other
+  lockable: false
+  pass_through: false
+- number: 301-1
+  name: BEDROOM 1
+  sleeping: true
+  use: Other
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '301'
+- number: 301-2
+  name: BEDROOM 2
+  sleeping: true
+  use: Other
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '301'
+- number: 301-3
+  name: BATH
+  sleeping: false
+  use: Toilet
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Unit': '301'
+- number: 301-4
+  name: CLOSET
+  sleeping: false
+  use: Closet
+  lockable: false
+  pass_through: false
+  marks:
+    'Gordium: Unit': '301'
+- number: 301-5
+  name: LIVING
+  sleeping: false
+  use: Other
+  lockable: false
+  pass_through: true
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '301'
+- number: 302-1
+  name: BEDROOM 1
+  sleeping: true
+  use: Other
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '302'
+- number: 302-2
+  name: BEDROOM 2
+  sleeping: true
+  use: Other
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '302'
+- number: 302-3
+  name: BATH
+  sleeping: false
+  use: Toilet
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Unit': '302'
+- number: 302-4
+  name: CLOSET
+  sleeping: false
+  use: Closet
+  lockable: false
+  pass_through: false
+  marks:
+    'Gordium: Unit': '302'
+- number: 302-5
+  name: LIVING
+  sleeping: false
+  use: Other
+  lockable: false
+  pass_through: true
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '302'
+- number: 303-1
+  name: BEDROOM
+  sleeping: true
+  use: Other
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '303'
+- number: 303-2
+  name: BATH
+  sleeping: false
+  use: Toilet
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Unit': '303'
+- number: 303-3
+  name: LIVING
+  sleeping: false
+  use: Other
+  lockable: false
+  pass_through: true
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '303'
+- number: 304-1
+  name: BEDROOM 1
+  sleeping: true
+  use: Other
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '304'
+- number: 304-2
+  name: BEDROOM 2
+  sleeping: true
+  use: Other
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '304'
+- number: 304-3
+  name: BATH
+  sleeping: false
+  use: Toilet
+  lockable: true
+  pass_through: false
+  marks:
+    'Gordium: Unit': '304'
+- number: 304-4
+  name: LIVING
+  sleeping: false
+  use: Other
+  lockable: false
+  pass_through: true
+  marks:
+    'Gordium: Function': Residential
+    'Gordium: Unit': '304'
+- number: C-3
+  name: CORRIDOR
+  sleeping: false
+  use: Corridor
+  lockable: false
+  pass_through: true
+  marks:
+    'Gordium: Corridor rating minutes': 60
+- number: S1-3
+  name: STAIR 1
+  sleeping: false
+  use: Other
+  lockable: false
+  pass_through: false
+- number: S2-3
+  name: STAIR 2
+  sleeping: false
+  use: Other
+  lockable: false
+  pass_through: false
+door_types:
+- leaf_in: 36
+  doors:
+  - D01
+  - D02
+  - D03
+  - D04
+  - D23
+  - D24
+  - D25
+  - D26
+  - D42
+  - D43
+  - D44
+  - D45
+  clear_width_in: 33.5
+  clear_height_in: 83.25
+  operation: Side-hinged door
+  source: the maker's figure for a 36 x 84 in hollow metal door in a frame with 5/8 in stops, open 90 degrees (the architect's
+    door schedule)
+- leaf_in: 36
+  doors:
+  - D05
+  - D06
+  - D27
+  - D28
+  - D46
+  clear_width_in: 33.5
+  clear_height_in: 83.25
+  operation: Side-hinged door
+  source: the maker's figure for a 36 x 84 in hollow metal door in a frame with 5/8 in stops, open 90 degrees (the architect's
+    door schedule)
+- leaf_in: 36
+  doors:
+  - D07
+  - D08
+  - D09
+  - D10
+  - D11
+  - D12
+  - D13
+  - D14
+  - D15
+  - D16
+  - D17
+  - D18
+  - D19
+  - D20
+  - D21
+  - D22
+  - D29
+  - D30
+  - D31
+  - D32
+  - D33
+  - D34
+  - D35
+  - D36
+  - D37
+  - D38
+  - D39
+  - D40
+  - D41
+  - D48
+  - D49
+  - D50
+  - D51
+  - D52
+  - D53
+  - D54
+  - D55
+  - D56
+  - D57
+  - D58
+  - D59
+  - D60
+  clear_width_in: 33.5
+  clear_height_in: 83.25
+  operation: Side-hinged door
+  source: the maker's figure for a 36 x 84 in hollow metal door in a frame with 5/8 in stops, open 90 degrees (the architect's
+    door schedule)
+- leaf_in: 32
+  doors:
+  - D47
+  clear_width_in: 29.5
+  clear_height_in: 83.25
+  operation: Side-hinged door
+  source: the maker's figure for a 32 x 84 in hollow metal door in a frame with 5/8 in stops, open 90 degrees (the architect's
+    door schedule)
+exits:
+- door: D05
+  exit: Exit stair enclosure
+  why: Stair 1's door on Level 1
+- door: D27
+  exit: Exit stair enclosure
+  why: Stair 1's door on Level 2
+- door: D28
+  exit: Exit stair enclosure
+  why: Stair 2's door on Level 2
+- door: D46
+  exit: Exit stair enclosure
+  why: Stair 1's door on Level 3
+- door: D47
+  exit: Exit stair enclosure
+  why: Stair 2's door on Level 3
+- door: D20
+  exit: Exterior door at discharge
+  why: the west entrance, Level 1
+- door: D21
+  exit: Exterior door at discharge
+  why: the east entrance, Level 1
+windows:
+- window: WN01
+  escape: true
+  operation: Casement
+  why: room 101-1's window, the bedroom's escape opening
+- window: WN02
+  escape: true
+  operation: Casement
+  why: room 101-2's window, the bedroom's escape opening
+- window: WN04
+  escape: true
+  operation: Casement
+  why: room 102-1's window, the bedroom's escape opening
+- window: WN05
+  escape: true
+  operation: Casement
+  why: room 102-2's window, the bedroom's escape opening
+- window: WN07
+  escape: true
+  operation: Casement
+  why: room 103-1's window, the bedroom's escape opening
+- window: WN09
+  escape: true
+  operation: Casement
+  why: room 104-1's window, the bedroom's escape opening
+- window: WN10
+  escape: true
+  operation: Casement
+  why: room 104-2's window, the bedroom's escape opening
+- window: WN12
+  escape: true
+  operation: Casement
+  why: room 201-1's window, the bedroom's escape opening
+- window: WN13
+  escape: true
+  operation: Casement
+  why: room 201-2's window, the bedroom's escape opening
+- window: WN15
+  escape: true
+  operation: Casement
+  why: room 202-1's window, the bedroom's escape opening
+- window: WN16
+  escape: true
+  operation: Casement
+  why: room 202-2's window, the bedroom's escape opening
+- window: WN18
+  escape: true
+  operation: Casement
+  why: room 203-1's window, the bedroom's escape opening
+- window: WN20
+  escape: true
+  operation: Casement
+  why: room 204-1's window, the bedroom's escape opening
+- window: WN21
+  escape: true
+  operation: Casement
+  why: room 204-2's window, the bedroom's escape opening
+- window: WN23
+  escape: true
+  operation: Casement
+  why: room 301-1's window, the bedroom's escape opening
+- window: WN24
+  escape: true
+  operation: Casement
+  why: room 301-2's window, the bedroom's escape opening
+- window: WN26
+  escape: true
+  operation: Casement
+  why: room 302-1's window, the bedroom's escape opening
+- window: WN27
+  escape: true
+  operation: Casement
+  why: room 302-2's window, the bedroom's escape opening
+- window: WN29
+  escape: true
+  operation: Casement
+  why: room 303-1's window, the bedroom's escape opening
+- window: WN31
+  escape: true
+  operation: Casement
+  why: room 304-1's window, the bedroom's escape opening
+- window: WN32
+  escape: true
+  operation: Casement
+  why: room 304-2's window, the bedroom's escape opening
+element_marks:
+- door: D01
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D02
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D03
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D04
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D05
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D06
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D07
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D08
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D09
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D10
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D11
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D12
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D13
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D14
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D15
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D16
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D17
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D18
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D19
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D20
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D21
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D22
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D23
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D24
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D25
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D26
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D27
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D28
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D29
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D30
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D31
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D32
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D33
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D34
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D35
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D36
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D37
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D38
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D39
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D40
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D41
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D42
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D43
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D44
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D45
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D46
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D47
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D48
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D49
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D50
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D51
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D52
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D53
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D54
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D55
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D56
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D57
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D58
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D59
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D60
+  marks:
+    'Gordium: Hardware': Other latch or lock
+  why: every door latches (a lever latch; a unit entry also a deadbolt)
+- door: D01
+  marks:
+    'Gordium: Leaves': 1
+  why: a single leaf (a type mark)
+- door: D05
+  marks:
+    'Gordium: Leaves': 1
+  why: a single leaf (a type mark)
+- door: D07
+  marks:
+    'Gordium: Leaves': 1
+  why: a single leaf (a type mark)
+- door: D47
+  marks:
+    'Gordium: Leaves': 1
+  why: a single leaf (a type mark)
+- window: WN03
+  marks:
+    'Gordium: Operation': Double hung
+  why: room 101-5's window (a type mark)
+- window: WN06
+  marks:
+    'Gordium: Operation': Double hung
+  why: room 102-5's window (a type mark)
+- window: WN08
+  marks:
+    'Gordium: Operation': Double hung
+  why: room 103-3's window (a type mark)
+- window: WN11
+  marks:
+    'Gordium: Operation': Double hung
+  why: room 104-4's window (a type mark)
+- window: WN14
+  marks:
+    'Gordium: Operation': Double hung
+  why: room 201-5's window (a type mark)
+- window: WN17
+  marks:
+    'Gordium: Operation': Double hung
+  why: room 202-5's window (a type mark)
+- window: WN19
+  marks:
+    'Gordium: Operation': Double hung
+  why: room 203-3's window (a type mark)
+- window: WN22
+  marks:
+    'Gordium: Operation': Double hung
+  why: room 204-4's window (a type mark)
+- window: WN25
+  marks:
+    'Gordium: Operation': Double hung
+  why: room 301-5's window (a type mark)
+- window: WN28
+  marks:
+    'Gordium: Operation': Double hung
+  why: room 302-5's window (a type mark)
+- window: WN30
+  marks:
+    'Gordium: Operation': Double hung
+  why: room 303-3's window (a type mark)
+- window: WN33
+  marks:
+    'Gordium: Operation': Double hung
+  why: room 304-4's window (a type mark)
+project_information:
+- mark: 'Gordium: Zone'
+  value: R-3a
+  why: 'the City zoning map (City of Ithaca zoning map (online, informational), last edited 2024-09-26: a suggestion to confirm)'
+- mark: 'Gordium: Use'
+  value: multiple_family
+  why: twelve dwelling units in one building
+- mark: 'Gordium: Lot surveyed'
+  value: false
+  why: the lot is the tax map's outline (lot.yaml), not a survey
+- mark: 'Gordium: Corner lot'
+  value: false
+  why: one street
+- mark: 'Gordium: Street edge'
+  value: 240.39 0 178.13 -0.43; 178.13 -0.43 129.54 -0.32; 129.54 -0.32 0 0
+  why: the lot's street edge (Revit's internal feet)
+- mark: 'Gordium: Ground from'
+  value: Finished spot grades
+  why: the finished ground (the graded pad), drawn as four spot grades
+- mark: 'Gordium: Stories'
+  value: 3
+  why: three stories
+- mark: 'Gordium: Stories above grade plane'
+  value: 3
+  why: three stories, Level 1 6 in above the finished ground
+- mark: 'Gordium: Dwelling units'
+  value: 12
+  why: four a story
+- mark: 'Gordium: Occupancy groups'
+  value: R-2
+  why: 'BCNYS 310.3: more than two dwelling units, permanent occupants'
+- mark: 'Gordium: Sprinkler system'
+  value: NFPA 13R
+  why: an NFPA 13R system throughout (903.3.1.2)
+- mark: 'Gordium: 13R heights within limits'
+  value: true
+  why: the roof (442.5 ft NAVD88) is about 33 ft above Floral Ave at the street (409.2 to 409.75 ft, lot.yaml), under 45 ft;
+    Level 1 is about 3 ft above the street, no story below it (903.3.1.2 items 2, 3)
+- mark: 'Gordium: R-2 sleeping units'
+  value: All dwelling units
+  why: apartments
+- mark: 'Gordium: Project work'
+  value: New building
+  why: a new building
+- mark: 'Gordium: 1031 escape openings'
+  value: true
+  why: every bedroom has a casement escape window (36 x 60 in, sill 24 in)
+- mark: 'Gordium: Townhouse units'
+  value: false
+  why: apartments over each other, not townhouses
+- mark: 'Gordium: Separate means of egress'
+  value: false
+  why: the units share the corridor and stairs
+- mark: 'Gordium: Care facility'
+  value: false
+  why: apartments
+- mark: 'Gordium: Fixed assembly seating'
+  value: false
+  why: none
+- mark: 'Gordium: Special egress spaces'
+  value: false
+  why: 'none: no mall, stage, atrium or other space with its own egress limits'
+- mark: 'Gordium: Merchandise pads'
+  value: false
+  why: none
+- mark: 'Gordium: Egress balcony increase'
+  value: false
+  why: no egress balconies
+- mark: 'Gordium: Occupied outdoor areas'
+  value: false
+  why: no patios, decks or roof terraces are designed
+- mark: 'Gordium: Occupant load increased'
+  value: false
+  why: Table 1004.5's loads
+- mark: 'Gordium: Other levels reach corridors'
+  value: false
+  why: both stairs are enclosed; no mezzanine
+- mark: 'Gordium: Ambulatory care facility'
+  value: false
+  why: apartments
+- mark: 'Gordium: Corridors within dwelling units'
+  value: false
+  why: no unit has a corridor
+- mark: 'Gordium: Emergency voice/alarm system'
+  value: false
+  why: smoke alarms and a fire alarm, no voice system
+- mark: 'Gordium: Mezzanines'
+  value: false
+  why: none
+- mark: 'Gordium: Loads not by area'
+  value: false
+  why: every load by Table 1004.5's factors
+- mark: 'Gordium: High-rise building'
+  value: false
+  why: 30 ft to the roof
+- mark: 'Gordium: Underground building'
+  value: false
+  why: on grade
+- mark: 'Gordium: Stages or platforms'
+  value: false
+  why: none
+- mark: 'Gordium: Aircraft-related occupancy'
+  value: false
+  why: none
+- mark: 'Gordium: Service corridors'
+  value: false
+  why: none
+- mark: 'Gordium: Assembly spaces'
+  value: false
+  why: none
+- mark: 'Gordium: Manual fire alarm system'
+  value: false
+  why: 'not required (907.2.9.1: no unit three or more stories above discharge, 12 units)'
+- mark: 'Gordium: Standpipe system'
+  value: None
+  why: 'not required: three stories, Level 3''s floor about 23 ft above the street (not over 30), no story below it (905.3.1)'
+- mark: 'Gordium: Atrium'
+  value: false
+  why: none
+- mark: 'Gordium: Abuts R-1 land'
+  value: false
+  why: no R-1a or R-1b land within 30 ft (lot.yaml)
+- mark: 'Gordium: Primary buildings'
+  value: 1
+  why: one building on the lot
+- mark: 'Gordium: Conversion'
+  value: false
+  why: a new building, not a conversion
+- mark: 'Gordium: Accessory dwelling unit'
+  value: false
+  why: no accessory dwelling unit on the lot
+- mark: 'Gordium: Home occupation'
+  value: false
+  why: no home business is planned
+- mark: 'Gordium: Rooms let for profit'
+  value: 0
+  why: 'none: twelve apartments, no rooms let'
+- mark: 'Gordium: These are all the stairs'
+  value: true
+  why: the two stairs, one a story each
+- mark: 'Gordium: These are all the guards and handrails'
+  value: true
+  why: the stairs' railings only
+- mark: 'Gordium: Toposolid is finished ground'
+  value: true
+  why: the Toposolid is the graded finished ground

@@ -117,7 +117,7 @@ public static class StairReader
         // one line per category and kind (a real model has hundreds alike: Pacific Continental's 272 grilles), each
         // element still listed by id in the Revit layer's log
         foreach (var g in records.StairCandidates.Where(c => SiteReader.InDesignChecked(model, c.PhaseDemolished, c.DesignOption)
-                                                             && !InsideWindowOrDoor(c) && !ClearedByArchitect(c))
+                                                             && !InsideWindowOrDoor(c) && !ClearedByArchitect(c) && !c.GradeMarker)
                      .GroupBy(c => (c.BuiltInCategory, c.Kind)))
         {
             var cat = g.Key.BuiltInCategory.Replace("OST_", "");
