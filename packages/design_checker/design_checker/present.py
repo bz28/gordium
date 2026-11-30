@@ -2550,9 +2550,9 @@ def grouped(items: list[dict]) -> list[dict]:
         c = grouping.counts(mine)
         count = {grouping.FAILS_T: c["fails"], grouping.REVIEW_T: c["review"],
                  grouping.BY_HAND_T: len(lines[grouping.BY_HAND_T]),
-                 # every item in it, under a heading that names both when it holds not-applicable rows
-                 # (grouping.tier_title): "Egress · Complies or not applicable · 9", never "Complies · 9" for 8
-                 grouping.COMPLIES_T: c["complies"] + c["not_applicable"]}
+                 # every item in it, under a heading that names what it holds when it holds not-applicable or met
+                 # rows (grouping.tier_title): "Egress · Complies or not applicable · 9", never "Complies · 9" for 8
+                 grouping.COMPLIES_T: c["complies"] + c["met"] + c["not_applicable"]}
         status = {i["id"]: i.get("status") for i in mine}
         for rank, t in enumerate(grouping.TIERS):
             if lines[t]:

@@ -271,12 +271,6 @@ def stated_words(names, values: dict) -> list[str]:
     return list(out.values())
 
 
-def stated_fields(names) -> list[str]:
-    """The description fields the architect stated these measures in ("building.manual_fire_alarm_system"), each once:
-    where a met result can be changed (the pane opens Project Information on it)."""
-    return list(dict.fromkeys(f"building.{_stated_fact(n)}" for n in sorted(names) if _stated_fact(n) in MARK))
-
-
 # Gordium's reading for a house where these aren't stated (strong common practice, shown as a reading to confirm:
 # docs/decisions/2026-11-22_which_ny_code.md decision 2a): none, so the use's own dwelling decides. Each: the fact,
 # what is assumed, and how the architect says otherwise

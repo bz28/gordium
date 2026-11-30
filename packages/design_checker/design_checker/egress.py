@@ -623,8 +623,7 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
         status, why = present.REVIEW, FLAG_WHY.format(note=" ".join(str(note).split()))
     item = _own_item(law, f"{law['short'].lower()}.{key}", law["short"], status, why)
     waiting = _waiting_facts(rule, values, allowed, stated) if status == present.REVIEW else []
-    met = {"met_as_stated": {"stated": code_scope.stated_words(formula_names(rule["met_when"]), values),
-                             "fields": code_scope.stated_fields(formula_names(rule["met_when"]))}} \
+    met = {"met_as_stated": {"stated": code_scope.stated_words(formula_names(rule["met_when"]), values)}} \
         if status == present.MET else {}
     return {**_decorated({**item, "rule": key}, law, rule), "reason": why,
             **({"waiting_facts": waiting} if waiting else {}), **met}

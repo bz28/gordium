@@ -32,8 +32,7 @@ def test_a_stated_system_is_met_as_stated_quoting_the_statement(bcnys):
     assert item["status"] == present.MET and result == "met_as_stated"
     assert item["reason"].startswith("Met (as you stated). You stated: Manual fire alarm system = Yes.")
     assert "complies" not in item["reason"].lower() and "not applicable" not in item["reason"].lower()
-    assert item["met_as_stated"] == {"stated": ["Manual fire alarm system = Yes"],
-                                     "fields": ["building.manual_fire_alarm_system"]}
+    assert item["met_as_stated"] == {"stated": ["Manual fire alarm system = Yes"]}
     assert item["mark"] == present.MARK[present.MET] != present.MARK[present.COMPLIES]
     # No, blank, or another group: never met
     for building, want in (({"occupancy_groups": ["R-2"], "manual_fire_alarm_system": False}, present.REVIEW),
@@ -102,6 +101,11 @@ def test_the_law_groups_name_it_apart_from_complies():
     assert grouping.summary(items) == "1 complies · 1 met (as you stated)"
     # a line holding both: the more cautious, met (the architect's word alone is never kinder than a pass)
     assert grouping._caution(present.MET) < grouping._caution(present.COMPLIES)
+    # the law's folded heading counts every row under it (review round 1: met rows were left out of its count)
+    law = [dict(i, id=f"law{n}", law_key="bc", law="NY Building Code", law_short="BC")
+           for n, i in enumerate(items + _items(present.MET))]
+    settled = [g for g in present.grouped(law) if g["title"].endswith("Complies, met (as you stated) or not applicable")]
+    assert len(settled) == 1 and settled[0]["count"] == len(settled[0]["items"]) == 4
 
 
 def test_permit_sheets_print_it_as_the_architects_statement():
