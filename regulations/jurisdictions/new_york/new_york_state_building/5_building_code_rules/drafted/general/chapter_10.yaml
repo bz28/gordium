@@ -26995,7 +26995,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Smokeproof enclosures where required (BCNYS 1023.12)
-  applies_when: not smokeproof_enclosures
+  applies_when: (high_rise_building or underground_building or aircraft_related_occupancy) and not smokeproof_enclosures
   sources:
   - file: gov.ny.building.2025.pdf
     page: 347
@@ -27016,11 +27016,38 @@ rules:
     note: 'The architect states every interior exit stairway and ramp is a smokeproof enclosure per 909.20 and 1023.12:
       this requirement is met as stated and set aside (909.20''s details, 1023.12.1 and 1023.12.2 stay a person''s
       check).'
+  - given:
+      high_rise_building: false
+      underground_building: false
+      aircraft_related_occupancy: false
+    expect: not_applicable
+    note: 'Not a high-rise, not an underground building and no airport traffic control tower: none of 403.5.4, 405.7.2 or
+      412.2.2.1 applies, and 1023.12 requires smokeproof enclosures only where one of them does.'
+  - given:
+      high_rise_building: false
+      underground_building: false
+    expect: needs_review
+    note: 'Whether the building is or holds an airport traffic control tower isn''t stated (412.2.2.1): a person''s check.'
+  - given:
+      high_rise_building: true
+      underground_building: false
+      aircraft_related_occupancy: false
+      smokeproof_enclosures: false
+    expect: needs_review
+    note: 'A high-rise whose exit stairways aren''t stated smokeproof enclosures: 403.5.4 may require them, a person''s
+      check.'
+  - given:
+      high_rise_building: true
+      smokeproof_enclosures: true
+    expect: not_applicable
+    note: 'A high-rise whose every interior exit stairway and ramp is stated a smokeproof enclosure: the requirement is met
+      as stated.'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 403.5.4 and 405.7.2 are flags of Chapter
-    4 part b, 412.2.2.1 of part f; 909.20 is, with its parts, brought in as Chapter 9 part e''s flags. Shown for every
-    building but one stated to have every interior exit stairway and ramp a smokeproof enclosure. The building facts''
-    marks, PR C: Gordium: Smokeproof enclosures narrows it; a stated fact,
-    never the model''s rooms (2026-11-29).'
+    4 part b, 412.2.2.1 of part f; 909.20 is, with its parts, brought in as Chapter 9 part e''s flags. Set aside where the
+    building is stated not a high-rise, not underground and not aircraft-related (the three sections 1023.12 sends to
+    can''t apply: the needs-review audit, 2026-11-29), or stated to have every interior exit stairway and ramp a
+    smokeproof enclosure (the building facts'' marks, PR C: Gordium: Smokeproof enclosures, a stated fact, never the
+    model''s rooms). 909.20''s details and 1023.12.1 and 1023.12.2 are rules of their own.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1023_12_1_smokeproof_termination
