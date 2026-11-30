@@ -1009,6 +1009,31 @@ results:
   general.bc_1011_5_4_tread_uniformity: needs_review
   general.bc_1011_6_stair_landings: needs_review
   general.bc_1011_11_stair_handrails: needs_review
+  # section group 7f: 1014's handrails and 1015.2, 1015.2.1 and 1015.5 to 1015.7, each a person's check (handrails,
+  # open sides, glazing, equipment and roof hatches aren't in the model); 1015.3's and 1015.4's rules read the open
+  # sides, not read yet (no guards are described to stand in), and 1015.8's every window, but the description gives
+  # no openings, so none is read: each needs review, never a pass
+  general.bc_1014_1_handrails_strength: needs_review
+  general.bc_1014_2_handrail_height: needs_review
+  general.bc_1014_3_handrail_lateral_location: needs_review
+  general.bc_1014_4_handrail_graspability: needs_review
+  general.bc_1014_4_1_type_i_handrails: needs_review
+  general.bc_1014_4_2_type_ii_handrails: needs_review
+  general.bc_1014_5_handrail_continuity: needs_review
+  general.bc_1014_6_handrail_fittings: needs_review
+  general.bc_1014_7_handrail_extensions: needs_review
+  general.bc_1014_8_handrail_clearance: needs_review
+  general.bc_1014_9_handrail_projections: needs_review
+  general.bc_1014_10_intermediate_handrails: needs_review
+  general.bc_1015_2_guards_where_required: needs_review
+  general.bc_1015_2_1_glazed_guards: needs_review
+  general.bc_1015_5_screen_porches: needs_review
+  general.bc_1015_6_equipment_guards: needs_review
+  general.bc_1015_7_roof_hatch_guards: needs_review
+  general.bc_1015_3_guard_height: needs_review
+  general.bc_1015_4_guard_openings: needs_review
+  general.bc_1015_4_guard_stair_triangle: needs_review
+  general.bc_1015_8_window_openings: needs_review
   general.bc_table_1020_3_other_occupancies: not_applicable   # one group
   # 1016.2 for every group but I-4: the rooms a path crosses aren't measured yet (space_egress_* not measured)
   general.bc_1016_2_intervening_spaces_other_groups: needs_review

@@ -101,7 +101,6 @@ STOPS = {
     "no_clear_opening": "the opening doesn't open (no clear opening), so it has no bottom",
     "sill_below_floor": "the opening's bottom is {sill} in from its room's floor, below it: check the room's floor elevation and the opening's position",
     "no_ground": "the finished ground level outside the opening isn't given",
-    "window_sphere_unknown": "the window's clear opening is under 4 in one way, seen straight on, but a 4 in sphere may still pass at a slant past its open sash: whether one passes isn't known",
     "ground_mixed": "the ground outside the opening is within 44 in of its bottom at some points and not at others",
     "readings_differ": "the readings give different answers; {question}",
     # stairs

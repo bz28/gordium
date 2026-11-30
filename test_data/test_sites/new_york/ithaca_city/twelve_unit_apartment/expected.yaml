@@ -155,16 +155,38 @@ results:
   general.bc_903_2_8_group_r_sprinklers:
     truth: complies
     gordium: {pass: 3}
+  general.bc_1015_8_window_openings:
+    # section group 7f: every window a row. Levels 2 and 3's 22 have 24 in sills 12.5 and 22.5 ft above the ground
+    # with no fall prevention stated (not planted: review round 3); Level 1's 11 are 30 in above the ground (24 in sill,
+    # floor 6 in above it), so 1015.8 doesn't reach them
+    truth: does_not_comply
+    except: {"(WN01)": not_applicable, "(WN02)": not_applicable, "(WN03)": not_applicable, "(WN04)": not_applicable, "(WN05)": not_applicable, "(WN06)": not_applicable, "(WN07)": not_applicable, "(WN08)": not_applicable, "(WN09)": not_applicable, "(WN10)": not_applicable, "(WN11)": not_applicable}
+    gordium: {needs_review: 33}
+    why: "no window's frame is sent, so no sill is measured, and no window's fall prevention is stated"
+  general.bc_1015_3_guard_height:
+    # section group 7f: one row, the open sides not read; Level 3's landing edges and the 6 in wells have no guard
+    truth: does_not_comply
+    gordium: {needs_review: 1}
+    why: "the open sides aren't read yet (and no guards are drawn to stand in for them)"
+  general.bc_1015_4_guard_openings:
+    truth: does_not_comply           # the 6 in wells between the flights, open at the landings (no guard: a 6 in gap)
+    gordium: {needs_review: 1}
+    why: "the open sides aren't read yet"
+  general.bc_1015_4_guard_stair_triangle:
+    truth: needs_review              # the railings Revit puts on each flight: their balusters aren't in the build data,
+                                     # so the triangle under them isn't worked by hand
+    gordium: {needs_review: 1}
+    why: "the open sides aren't read yet (a stair guard's openings aren't measured)"
 
-# ---- not planted, and no rule of Gordium's reads it (found in review round 2) ------------------------------------
+# ---- not planted, found in review (rounds 2 and 3), each confirmed against the 2025 text --------------------------
 # 1015.2 (guards where a walking surface is more than 30 in above the floor below): Level 3's floor landing of each
 # stair is open along its edge (x 4.667 at Stair 1, x 39.333 at Stair 2) over the Level 2 to Level 3 first flight,
 # about 9.4 ft down (20 - 10.56; Stair 2: 20 - 10.625), with no guard drawn (ModelBuild draws only the railings Revit
 # puts on a stair, never one on a floor's edge); and the 6 in well between each U stair's flights is open at each
-# landing edge on Levels 2 and 3 (over the 4 in sphere of 1015.4). Truth: does not comply. Gordium: not checked (1015
-# isn't brought in for the Building Code; its one guard row, bc_1012_9_guards, is for ramps). The marks' "These are
-# all the guards and handrails: Yes" says truly what is drawn.
-# Found in review round 3, each confirmed against the 2025 text:
+# landing edge on Levels 2 and 3 (over the 4 in sphere of 1015.4). Truth: does not comply. Gordium: needs review
+# (section group 7f: 1015.2 is a person's check, since the model doesn't find open sides: whole_building below;
+# 1015.3's and 1015.4's rows above need review). The marks' "These are all the guards and handrails: Yes" says
+# truly what is drawn.
 # - 1010.1.4 (p. 323): "a floor or landing on each side of a door ... at the same elevation". Level 1's two entrances
 #   and Stair 1's outside door swing out over finished ground 6 in below the floor, no landing drawn. Exception 2 (R-2
 #   exterior doors, up to 7 in lower) holds only where the door "does not swing over the landing"; exception 3 is for
@@ -172,8 +194,9 @@ results:
 #   bc_1010_1_4_floor_elevation is a person's check (needs review).
 # - 1015.8 (p. 340): R-2 operable windows whose opening's bottom is under 36 in above the floor and over 72 in above
 #   the ground need a 4 in sphere limit or ASTM F2090 devices; every window has a 24 in sill, so the 22 on Levels 2
-#   and 3 (12.5 and 22.5 ft above the ground) need them, and none is stated. Not checked by Gordium (1015 isn't in).
-not_planted_not_read:
+#   and 3 (12.5 and 22.5 ft above the ground) need them, and none is stated. Gordium: needs review on every window's
+#   row (section group 7f: results above).
+not_planted:
   - {section: "1015.2", where: "Level 3 floor landing edges of Stair 1 and Stair 2; the 6 in wells at Levels 2 and 3", truth: does_not_comply}
   - {section: "1010.1.4", where: "Level 1's west and east entrances and Stair 1's outside door: swing out over ground 6 in below, no landing", truth: does_not_comply}
   - {section: "1015.8", where: "the 22 windows on Levels 2 and 3: 24 in sills, no fall prevention or opening control device stated", truth: does_not_comply}
@@ -189,6 +212,10 @@ whole_building:
     # their 56 in landings depend on the hinge side, which the data leaves to Revit: not worked out here.)
     truth: does_not_comply
     gordium: needs_review            # a person's check: Gordium doesn't measure a door's encroachment yet
+  general.bc_1015_2_guards_where_required:
+    # NOT PLANTED (review round 2): Level 3's landing edges and the 6 in wells between the flights, no guard (above)
+    truth: does_not_comply
+    gordium: needs_review            # a person's check: the model shows guards, never the open sides that need one
 
 # ---- once the stair rooms are read ------------------------------------------------------------------------------
 # What Gordium answers from the same request with the six stair rooms' floors given (each enclosure's outline at its

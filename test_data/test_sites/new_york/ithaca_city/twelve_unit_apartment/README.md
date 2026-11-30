@@ -44,12 +44,13 @@ way for the code: every door here serves fewer than 50 people, so 1010.1.2.1 doe
 degrees, takes about 12 in of the corridor's required 36 in (1005.7.1 allows 7). Gordium leaves 1005.7.1 to a person
 (it doesn't measure a door's encroachment yet), so it says needs review: `expected.yaml`, `whole_building`. **And a
 second:** Level 3's floor landing of each stair is open at its edge over the flight below (about 9.4 ft down), with no
-guard drawn, and the 6 in well between each stair's flights is open at the landings (1015.2, 1015.4). No rule of
-Gordium's reads guards under the Building Code yet, so it isn't checked. **And two more** (review round 3): Level 1's
+guard drawn, and the 6 in well between each stair's flights is open at the landings (1015.2, 1015.4). Gordium
+leaves 1015.2 to a person (the model shows guards, never the open sides that need one), and its 1015.3 and 1015.4
+rows need review. **And two more** (review round 3): Level 1's
 entrances and Stair 1's outside door swing out over ground 6 in below the floor with no landing (1010.1.4: the same
 level on both sides, unless the door doesn't swing over the lower landing), which Gordium leaves to a person; and the
-22 windows on Levels 2 and 3 have 24 in sills with no fall-prevention device stated (1015.8), which Gordium doesn't
-check. A careful architect's drawing still had four mistakes we didn't plant: each is in `expected.yaml`.
+22 windows on Levels 2 and 3 have 24 in sills with no fall-prevention device stated (1015.8): every window's row
+needs review (no frame is sent, so no sill is measured, and no device is stated). A careful architect's drawing still had four mistakes we didn't plant: each is in `expected.yaml`.
 
 **Marks set** (as a careful architect would): each room's Sleeping room, Use, Can be locked, Pass through, Function
 (Residential on bedrooms and living rooms) and Unit; each corridor's Corridor rating minutes (60); each door type's

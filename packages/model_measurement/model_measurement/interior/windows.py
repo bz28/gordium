@@ -42,6 +42,8 @@ CLEAR = ("window_sill_above_floor", "window_sill_above_grade", "window_passes_4_
 NOT_STATED = ("the window's fall prevention isn't stated (an ASTM F2090 window fall prevention device or window "
               "opening control device, an ASTM F2006 window fall prevention device, or none)")
 NOT_A_LIST = "the windows weren't read: the model's openings aren't given as a list"
+SPHERE_UNKNOWN = ("the window's clear opening is under 4 in one way, seen straight on, but a 4 in sphere may "
+                  "still pass at a slant past its open sash: whether one passes isn't known")
 
 
 def measure_windows(description) -> dict:
@@ -114,7 +116,11 @@ def _window(o: dict, operation, reader, rooms) -> dict:
         except Stop as s:
             stopped["window_sill_above_grade"] = s.reason
         try:
-            measures["window_passes_4_in_sphere"] = _sphere(o, operation, reader, right - left, top - bottom)
+            passes = _sphere(o, operation, reader, right - left, top - bottom)
+            if passes is None:
+                stopped["window_passes_4_in_sphere"] = SPHERE_UNKNOWN
+            else:
+                measures["window_passes_4_in_sphere"] = passes
         except Stop as s:
             stopped["window_passes_4_in_sphere"] = s.reason
     stated = o.get("fall_prevention")
@@ -134,8 +140,8 @@ def _window(o: dict, operation, reader, rooms) -> dict:
     return part
 
 
-def _sphere(o, operation, reader, width, height) -> bool:
-    """Whether a 4-inch sphere passes the clear opening fully open (yes, no), or Stop where that isn't known."""
+def _sphere(o, operation, reader, width, height):
+    """Whether a 4-inch sphere passes the clear opening fully open (True, False), or None where that isn't known."""
     if width >= SPHERE - 1e-9 and height >= SPHERE - 1e-9:
         return True
     if operation in SLIDING and o.get("frame") is not None and o.get("stated_clear") is None:
@@ -144,7 +150,7 @@ def _sphere(o, operation, reader, width, height) -> bool:
         left, right, bottom, top = reader.rectangle(o.get("frame"), "the opening's frame")
         if right - left < SPHERE - AGREE or top - bottom < SPHERE - AGREE:
             return False                              # the frame's own opening is under 4 in
-    raise Stop("window_sphere_unknown")
+    return None
 
 
 def _floor_of(room_id, rooms, reader) -> float:

@@ -957,8 +957,9 @@ def test_no_text_calls_a_brought_in_section_not_brought_in():
     assert said_stale("1023 isn't brought in yet.") and said_stale("1006.1 to 1006.3.2 and 1011 aren't brought in.")
     assert said_stale("1023.9 to 1023.11 aren't brought in yet.") and said_stale("1012.2 to 1012.10 aren't brought in.")
     assert not said_stale("1104 and 3006 aren't brought in (1023 is its own).")
-    assert not said_stale("Exits meet 1003 to 1015 (1011 and 1014 aren't brought in yet).")
-    assert not said_stale("1012.9 was a reference, so nothing showed while 1015 isn't brought in.")
+    assert not said_stale("Exits meet 1003 to 1015 (1011 and 1010.3 aren't brought in yet).")   # 1014: 7f's
+    assert not said_stale("1012.9 was a reference, so nothing showed while 1010.3 isn't brought in.")
+    assert said_stale("1012.9 was a reference, so nothing showed while 1015 isn't brought in.")   # 7f brought it in
 
     def stale(t):
         out = [m.group(0) for m in pat.finditer(t) if brought_in(m.group(1))] + said_stale(t)

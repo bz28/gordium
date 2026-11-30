@@ -21162,7 +21162,7 @@ labels:
   '1012.9':
     label: flag
     topic: means_of_egress
-    reason: 'Guards where 1015 requires them on a ramp, built to 1015 (not brought in yet: section group 7''s): ramps aren''t measured for the Building Code yet, so a person''s check.'
+    reason: 'Guards where 1015 requires them on a ramp, built to 1015 (section group 7f''s rules and flags): ramps aren''t measured for the Building Code yet, so a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 336

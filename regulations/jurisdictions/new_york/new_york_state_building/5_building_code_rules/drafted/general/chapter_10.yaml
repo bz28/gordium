@@ -15162,7 +15162,7 @@ rules:
       per 407.4.3): projections aren''t drawn, so a person''s check.'
   notes: 'Hand-drafted in a Claude Code session (2026-11-25), section group 5c. Projections aren''t drawn: the corridor''s
     measured width is between its finished walls and what is drawn in it, so trim within 1 1/2 inches each side and handrails
-    as 1014.9 allows (not brought in) are a person''s check; Group I-2 Condition 1 corridors'' projections per 407.4.3 (a
+    as 1014.9 allows (its flag) are a person''s check; Group I-2 Condition 1 corridors'' projections per 407.4.3 (a
     flag of Chapter 4 part c) too.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -23945,8 +23945,8 @@ rules:
       require access (risers and treads per 1030.14, a handrail per 1030.16); throughout a story in Group I-2, any change
       in elevation in the means of egress serving nonambulatory persons is a ramp or sloped walkway: the routes read each
       story as one level, so changes in floor level within it aren''t in the model, a person''s check.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Chapter 11 and 1014 aren''t
-    brought in here (1011.5 is, alone, section group 7c''s; 1014 is section group 7''s; 1030.14 and 1030.16 are 1030.14''s and 1030.16''s flags,
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Chapter 11 isn''t
+    brought in here (1011.5 is, alone, section group 7c''s; 1014 is section group 7f''s flags; 1030.14 and 1030.16 are 1030.14''s and 1030.16''s flags,
     section group 9i): the exceptions only loosen, and the flag never passes.
     Its Group I-2 sentence is part of the same check.'
   drafted_by: claude_code/claude-opus-5-5
@@ -24413,7 +24413,7 @@ rules:
     1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage vehicle ramps
     used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible parking
     spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the flags never
-    pass. 1014 (handrails) isn''t brought in (section group 7''s).'
+    pass. 1014 (handrails) is section group 7f''s flags.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1012_9_guards
@@ -24432,9 +24432,9 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Guards are provided on a ramp where 1015 requires them and built to 1015: ramps aren''t measured for the Building
-      Code yet, and 1015 isn''t brought in (section group 7), so a person''s check.'
+      Code yet (1015''s guards are section group 7f''s rules and flags), so a person''s check.'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Review round 1 of section group 9a: 1012.9
-    was a reference at first, so nothing showed a ramp''s guards while 1015 isn''t brought in. Ramps are read by the house
+    was a reference at first, so nothing showed a ramp''s guards while 1015 wasn''t brought in. Ramps are read by the house
     measuring only; whether a building has one isn''t a fact the Building Code check is given, so the flag shows for every
     building.'
   drafted_by: claude_code/claude-opus-5-5
@@ -24485,8 +24485,8 @@ rules:
     1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage vehicle ramps
     used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible parking
     spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the flags never
-    pass. ICC A117.1 (exception 1''s curb-ramp flared sides) and 1014 (1012.10.2''s handrail) aren''t brought in (1014 is section
-    group 7''s).'
+    pass. ICC A117.1 (exception 1''s curb-ramp flared sides) isn''t brought in, and 1014 (1012.10.2''s handrail) is section
+    group 7f''s flags.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1008_2_illumination_required
@@ -27554,7 +27554,7 @@ rules:
       an exit is used for and its protection aren''t in the model, so a person''s check.'
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9e. Exits comply with 1022 to 1027 and with 1003
     to 1015 as they apply, each a rule or flag of its own (1006.1, 1006.2's own words and 1006.3 to 1006.3.2, 1010.3 to 1010.5.4,
-    1014, 1015 and the rest of 1011 aren't brought in yet (1011's stairs are section group 7c's rules), and 1024 to 1027
+    and the rest of 1011 aren't brought in yet (1011's stairs are section group 7c's rules, 1014 and 1015 7f's), and 1024 to 1027
     are flags of their own).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -29720,7 +29720,7 @@ rules:
     here. 708 isn't brought in whole (only 708.1 and 708.3 to 708.9, Chapter 7 part c's flags). Exterior exit doors are marked
     in the model, but a door marked at the level of exit discharge doesn't say which exits pass through the lobby or a vestibule
     before it. Of 1003 to 1015, which 1028.1 names, 1006.1, 1006.2's own words and 1006.3 to 1006.3.2, 1010.3 to 1010.5.4,
-    1014, 1015 and the rest of 1011 aren't brought in yet (1011's stairs are section group 7c's rules).
+    and the rest of 1011 aren't brought in yet (1011's stairs are section group 7c's rules, 1014 and 1015 7f's).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1028_3_exit_discharge_width
@@ -31181,7 +31181,7 @@ rules:
       assembly_spaces: false
     expect: needs_review
     note: 'Two or more groups: one may be Group A, a person checks.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9h. 1014.9 isn't brought in.
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9h. 1014.9 is section group 7f's flag.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1030_9_7_stairways_connecting_to_stepped_aisles
@@ -32887,7 +32887,7 @@ rules:
       assembly_spaces: false
     expect: needs_review
     note: 'Two or more groups: one may be Group A, a person checks.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1014 and 1014.4 aren't brought in.
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1014 and 1014.4 are section group 7f's flags.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1030_16_1_discontinuous_mid_aisle_handrails
@@ -33160,7 +33160,7 @@ rules:
       assembly_spaces: false
     expect: needs_review
     note: 'Two or more groups: one may be Group A, a person checks.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1015 and ICC 300 aren't brought in.
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. ICC 300 isn't brought in; 1015 is section group 7f's.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1030_17_1_perimeter_guards
@@ -33222,7 +33222,7 @@ rules:
       assembly_spaces: false
     expect: needs_review
     note: 'Two or more groups: one may be Group A, a person checks.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1015.3 isn't brought in.
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1015.3 is section group 7f's rule.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1030_17_2_cross_aisle_guards
@@ -33279,7 +33279,7 @@ rules:
       assembly_spaces: false
     expect: needs_review
     note: 'Two or more groups: one may be Group A, a person checks.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1015 isn't brought in.
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1015 is section group 7f's.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1030_17_3_sightline_constrained_guard_heights
@@ -33335,7 +33335,7 @@ rules:
       assembly_spaces: false
     expect: needs_review
     note: 'Two or more groups: one may be Group A, a person checks.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1015 isn't brought in.
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1015 is section group 7f's.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1030_17_4_guards_at_end_of_aisles
@@ -33391,6 +33391,6 @@ rules:
       assembly_spaces: false
     expect: needs_review
     note: 'Two or more groups: one may be Group A, a person checks.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1015 isn't brought in.
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1015 is section group 7f's.
   drafted_by: claude_code/claude-opus-5-5
   status: draft

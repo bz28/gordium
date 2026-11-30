@@ -187,7 +187,7 @@
     {
      "book_page": 11,
      "counts": {
-      "not_for_checking": 382
+      "not_for_checking": 383
      },
      "coverage": "not_for_checking",
      "number": "202",
@@ -809,6 +809,12 @@
        "id": "202:entrance_service",
        "rules": [],
        "title": "ENTRANCE, SERVICE"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "202:equipment_platform",
+       "rules": [],
+       "title": "EQUIPMENT PLATFORM"
       },
       {
        "coverage": "not_for_checking",
@@ -8061,9 +8067,9 @@
   {
    "book_page": 289,
    "counts": {
-    "flag": 18,
-    "not_brought_in": 4,
-    "rules": 9
+    "flag": 19,
+    "not_brought_in": 2,
+    "rules": 10
    },
    "coverage": "rules",
    "kind": "chapter",
@@ -9600,21 +9606,209 @@
     },
     {
      "book_page": 316,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "flag": 12,
+      "not_for_checking": 1
+     },
+     "coverage": "flag",
      "number": "1014",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "flag",
+       "id": "1014.1",
+       "rules": [
+        "general.bc_1014_1_handrails_strength"
+       ],
+       "title": "Where required"
+      },
+      {
+       "coverage": "flag",
+       "id": "1014.2",
+       "rules": [
+        "general.bc_1014_2_handrail_height"
+       ],
+       "title": "Height"
+      },
+      {
+       "coverage": "flag",
+       "id": "1014.3",
+       "rules": [
+        "general.bc_1014_3_handrail_lateral_location"
+       ],
+       "title": "Lateral location"
+      },
+      {
+       "coverage": "flag",
+       "id": "1014.4",
+       "rules": [
+        "general.bc_1014_4_handrail_graspability"
+       ],
+       "title": "Handrail graspability"
+      },
+      {
+       "coverage": "flag",
+       "id": "1014.4.1",
+       "rules": [
+        "general.bc_1014_4_1_type_i_handrails"
+       ],
+       "title": "Type I"
+      },
+      {
+       "coverage": "flag",
+       "id": "1014.4.2",
+       "rules": [
+        "general.bc_1014_4_2_type_ii_handrails"
+       ],
+       "title": "Type II"
+      },
+      {
+       "coverage": "flag",
+       "id": "1014.5",
+       "rules": [
+        "general.bc_1014_5_handrail_continuity"
+       ],
+       "title": "Continuity"
+      },
+      {
+       "coverage": "flag",
+       "id": "1014.6",
+       "rules": [
+        "general.bc_1014_6_handrail_fittings"
+       ],
+       "title": "Fittings"
+      },
+      {
+       "coverage": "flag",
+       "id": "1014.7",
+       "rules": [
+        "general.bc_1014_7_handrail_extensions"
+       ],
+       "title": "Handrail extensions"
+      },
+      {
+       "coverage": "flag",
+       "id": "1014.8",
+       "rules": [
+        "general.bc_1014_8_handrail_clearance"
+       ],
+       "title": "Clearance"
+      },
+      {
+       "coverage": "flag",
+       "id": "1014.9",
+       "rules": [
+        "general.bc_1014_9_handrail_projections"
+       ],
+       "title": "Projections"
+      },
+      {
+       "coverage": "flag",
+       "id": "1014.10",
+       "rules": [
+        "general.bc_1014_10_intermediate_handrails"
+       ],
+       "title": "Intermediate handrails"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1014",
+       "rules": [],
+       "title": "HANDRAILS"
+      }
+     ],
      "title": "Handrails",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 317,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "flag": 5,
+      "not_for_checking": 2,
+      "rules": 3
+     },
+     "coverage": "rules",
      "number": "1015",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "flag",
+       "id": "1015.2",
+       "rules": [
+        "general.bc_1015_2_guards_where_required"
+       ],
+       "title": "Where required"
+      },
+      {
+       "coverage": "flag",
+       "id": "1015.2.1",
+       "rules": [
+        "general.bc_1015_2_1_glazed_guards"
+       ],
+       "title": "Glazing"
+      },
+      {
+       "coverage": "rules",
+       "id": "1015.3",
+       "rules": [
+        "general.bc_1015_3_guard_height"
+       ],
+       "title": "Height"
+      },
+      {
+       "coverage": "rules",
+       "id": "1015.4",
+       "rules": [
+        "general.bc_1015_4_guard_openings",
+        "general.bc_1015_4_guard_stair_triangle"
+       ],
+       "title": "Opening limitations"
+      },
+      {
+       "coverage": "flag",
+       "id": "1015.5",
+       "rules": [
+        "general.bc_1015_5_screen_porches"
+       ],
+       "title": "Screen porches"
+      },
+      {
+       "coverage": "flag",
+       "id": "1015.6",
+       "rules": [
+        "general.bc_1015_6_equipment_guards"
+       ],
+       "title": "Mechanical equipment, systems and devices"
+      },
+      {
+       "coverage": "flag",
+       "id": "1015.7",
+       "rules": [
+        "general.bc_1015_7_roof_hatch_guards"
+       ],
+       "title": "Roof access"
+      },
+      {
+       "coverage": "rules",
+       "id": "1015.8",
+       "rules": [
+        "general.bc_1015_8_window_openings"
+       ],
+       "title": "Window openings"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1015",
+       "rules": [],
+       "title": "GUARDS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "1015.1",
+       "rules": [],
+       "title": "General"
+      }
+     ],
      "title": "Guards",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 319,

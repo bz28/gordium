@@ -917,13 +917,15 @@ SIZES = ("general.bc_1031_3_1_escape_opening_min_area", "general.bc_1031_3_2_esc
 def test_escape_opening_sizes_as_sent_and_with_the_openings_stated_none(got):
     """Section group 8b. Before: the description gives no openings, so they aren't read and each of the five rules
     needs review, never a pass. After, the openings stated none: no opening to size, each not applicable (1031.2's own
-    rule asks for one), and only these five change."""
+    rule asks for one), and only these five change, and 1015.8's (no window either: section group 7f)."""
     assert {got["results"][k] for k in SIZES} == {present.REVIEW}
     desc = build.interior_of()
     desc["openings"] = []
     stated = _check(desc, egress.measure_routes(desc))
     assert {stated["results"][k] for k in SIZES} == {"not_applicable"}
-    assert {k for k in got["results"] if stated["results"][k] != got["results"][k]} == set(SIZES)
+    changed = {k for k in got["results"] if stated["results"][k] != got["results"][k]}
+    assert changed == set(SIZES) | {"general.bc_1015_8_window_openings"}
+    assert stated["results"]["general.bc_1015_8_window_openings"] == "not_applicable"
 
 
 def test_a_story_whose_room_may_seat_people_served_by_aisles_never_passes_on_travel(got, laws):
