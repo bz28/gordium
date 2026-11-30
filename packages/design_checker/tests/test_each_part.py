@@ -335,3 +335,6 @@ def test_the_question_is_said_first_where_it_decides_it_whatever_the_facts():
     assert item["reason"].startswith("Corridor 1: whether a door into a room with another way out ends a dead end "
                                      "and “q other” are open questions (question 7): ")
     assert item["reason"].endswith("; and sprinklered 9 7 not measured (or not usable)")
+    # the pane's cards in the same order: the question's first, the fact's after it (review round 1)
+    keys = [c["key"] for c in item["causes"]]
+    assert keys[0].startswith("question:") and "fact:sprinklered_9_7" in keys[1:], keys

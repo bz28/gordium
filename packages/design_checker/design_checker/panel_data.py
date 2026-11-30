@@ -434,7 +434,9 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
     if not out:                                       # never a row in review without a cause to act on
         add({"kind": DECIDE, "key": f"reason:{row.get('reason') or rule.get('id')}",
              "words": row.get("reason") or "needs review", "elements": own_id})
-    return out
+    if row.get(parts.QUESTION_FIRST):                 # the open question decides it whatever the facts turn out to be
+        out.sort(key=lambda c: not c["key"].startswith("question:"))   # (parts._waits): its card first, as the
+    return out                                        # row's line says it (review round 1)
 
 
 def sources(rule: dict) -> list[dict]:
