@@ -1352,3 +1352,24 @@ def test_a_room_open_behind_nested_shallow_recesses_leaves_the_dead_end_unknown(
                                door("s", (30, -0.25), (1, 0), ("m", "outside"), exit_id="S")],
                               passages=[(("m", "L"), [(8, back), (10, back)])]))
     assert got["m"].stop is not None and "opens onto L" in got["m"].stop and not got["m"].dead_ends
+
+
+def test_a_room_open_behind_nested_recesses_beside_another_corridor_leaves_the_dead_end_unknown():
+    """Review round 5 (a skeptic): m (x 0 to 40, 6 ft; exit A at its east end, S at x 16 in its south wall: a 16 ft dead
+    end) with three recesses one in another in its north wall at x 3 to 7, 2.7 ft deep together, a room L open at the
+    innermost one's back; beyond a wall, corridor n (y 10 to 16, two exits). n's centre line (4.3 ft away) was nearer
+    the passage than m's (5.7 ft): the dead end measured 16 ft though it runs on into L. The nearest stretch is now the
+    nearest seen across the passage's own corridor floor."""
+    from shapely.geometry import box
+    from shapely.ops import unary_union
+    shapes = [box(0, 0, 40, 6), box(3, 6, 7, 6.9), box(3.4, 6.89, 6.6, 7.8), box(3.8, 7.79, 6.2, 8.7)]
+    poly = [(round(a, 6), round(b, 6)) for a, b in list(unary_union(shapes).exterior.coords)[:-1]]
+    got = measure(description(
+        [room("m", poly), room("n", rect(-10, 10, 40, 16)),
+         room("L", [(-10, 8.7), (6.2, 8.7), (6.2, 9.5), (-10, 9.5)], use="other")],
+        [door("a", (40.25, 3), (0, 1), ("m", "outside"), exit_id="A"),
+         door("s", (16, -0.25), (1, 0), ("m", "outside"), exit_id="S"),
+         door("nw", (-10.25, 13), (0, 1), ("n", "outside"), exit_id="C"),
+         door("ne", (40.25, 13), (0, 1), ("n", "outside"), exit_id="D")],
+        passages=[(("m", "L"), [(3.8, 8.7), (6.2, 8.7)])]))
+    assert got["m"].stop is not None and "opens onto L" in got["m"].stop and not got["m"].dead_ends
