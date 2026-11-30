@@ -120,9 +120,17 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
    width (45 in) and headroom (8 ft 6 3/4 in to 9 ft) comply. The handrails still aren't sent: Top rail is handrail
    isn't set on the railing type (the trial's marks request can't reach a railing type); the sides are read all the
    same, since the railings stand wholly at or under handrail height.
-3. **Each stair's first flight isn't read**: the landing's 3/4 in nosing (Revit's default run type) reaches back over
-   the flight's last tread; on Level 1 the Toposolid under the slab is also read as a second floor at the foot. So
-   risers and treads are read on 4 of 8 flights, and the planted stair's first flight is unread.
+3. **Fixed: each stair's first flight is read.** The landing's top reaches 3/4 in back over the flight's last tread
+   (Revit's run type "3/4 in Nosing": the run's sloped riser meets the landing's top there), which left the top nosing
+   unread; now the landing's front edge, the foremost projection 1011.5.2 measures to, is the top nosing where it is
+   exact (flat, square across the run, over the tread's whole width), and the drawn treads are still checked against
+   the typed depth: every tread reads 11 in. On Level 1 the Toposolid's top, 6 in down, meets the floor slab's
+   underside: a top wholly under a slab is under it, never a second floor at the foot. Risers and treads are read on
+   all 8 flights (the planted stair's first flight fails at 7.5 in, as hand-worked), the first flights' widths too,
+   and every flight's nosings let each room's "holds a stair" be read, so 1023.2 is not applicable in the 51 rooms
+   holding none. The first flights' headroom still needs review: the stair door's frame stands 1 in proud of the wall
+   face and 3 in into the stretch one tread depth past the bottom riser, from the floor up, and something standing
+   across the line there is never read as overhead.
 4. **A Toposolid's box over the rooms** (the lot slopes up behind the building) leaves the ceilings of 36 rooms unread
    ("Toposolid is over it, in a category Gordium doesn't read"), though the ground is below every floor.
 5. **Fixed in this PR:** Gordium's own spot-grade markers (Generic Models) stopped every stair being read; and the
