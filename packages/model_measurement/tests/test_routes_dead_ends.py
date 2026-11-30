@@ -1294,3 +1294,20 @@ def test_a_room_open_at_a_turns_outer_corner_leaves_the_dead_end_unknown(width, 
                                door("x", (w + 5, w + 0.25), (1, 0), ("m", "outside"), exit_id="S")],
                               passages=[(("m", "L"), seg)]))
     assert got["m"].stop is not None and "opens onto L" in got["m"].stop and not got["m"].dead_ends
+
+
+def test_a_room_open_past_the_dead_end_is_no_reason_whatever_corridors_are_elsewhere():
+    """Review round 3 (over-caution, never a pass): m (x 0 to 100, 6 ft; exit S at x 30, two room doors at x 21 and 26),
+    a lobby L open at x 32 to 34, past S, on the stretch with two ways out. A 20 ft corridor W elsewhere on the story
+    made a door's leftover edge reach 1.41 times W's half width round m's dead end, and stopped it; and a short dead
+    end's closed end reached past its mouth. Its 30 ft is measured whatever is elsewhere."""
+    rooms = [room("m", rect(0, 0, 100, 6)), room("R1", rect(19, 6.5, 23, 12), use="other"),
+             room("R2", rect(24, 6.5, 28, 12), use="other"), room("L", rect(32, -10, 34, 0), use="lobby"),
+             room("W", rect(0, 40, 100, 60))]
+    doors = [door("a", (100.25, 3), (0, 1), ("m", "outside"), exit_id="A"),
+             door("s", (30, 6.25), (1, 0), ("m", "outside"), exit_id="S"),
+             door("r1", (21, 6.25), (1, 0), ("m", "R1"), width=2.0), door("r2", (26, 6.25), (1, 0), ("m", "R2"), width=2.0),
+             door("wa", (-0.25, 50), (0, 1), ("W", "outside"), exit_id="A"),
+             door("wb", (100.25, 50), (0, 1), ("W", "outside"), exit_id="B")]
+    got = measure(description(rooms, doors, passages=[(("m", "L"), [(32, 0), (34, 0)])]))
+    assert [round(ft(v), 2) for v in only(got, "m").longest(WITHOUT)][0] == 30.0

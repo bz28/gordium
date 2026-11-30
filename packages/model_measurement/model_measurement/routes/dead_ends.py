@@ -1496,13 +1496,24 @@ def _open_rooms(story, g, legs, att, corridor_rooms) -> dict:
     node_end, edge_end = ends_of(g, att)
     widest = max((lg.across[1] - lg.across[0]) / 2 for lg in legs) if legs else 0.0
     out = {}
-    for k, (u, v, _w, li, _al) in enumerate(g.edges):
+    live = [k for k, e in enumerate(g.edges) if e[0] != e[1]]   # (an edge split for a door is left as u == v)
+    degree = [sum(1 for k in g.adj[n] if g.edges[k][0] != g.edges[k][1]) for n in range(len(g.xy))]
+
+    def half(k):
+        return (legs[g.edges[k][3]].across[1] - legs[g.edges[k][3]].across[0]) / 2
+    for k in live:
+        u, v, _w, li, _al = g.edges[k]
         if edge_end[k]:
             continue
-        reach = ((legs[li].across[1] - legs[li].across[0]) / 2 if li is not None else widest) + SHALLOW
-        near = [Point(g.xy[n]).buffer(reach * math.sqrt(2) + SAME)   # a turn's outer corner, a closed end's, at any
-                for n in (u, v) if not node_end[n]]        # angle (round 2: a turn's corner lies 1.41 times half the
-        if g.xy[u] != g.xy[v]:                             # width from its node)
+        if li is not None:                                 # a door or a step between legs: its neighbours' widths
+            width = half(k)                                # (round 3: the story's widest reached past them)
+        else:
+            beside = [half(k2) for n in (u, v) for k2 in g.adj[n] if g.edges[k2][3] is not None]
+            width = max(beside) if beside else widest
+        reach = width + SHALLOW
+        near = [Point(g.xy[n]).buffer((reach * math.sqrt(2) if degree[n] > 1 else reach) + SAME)   # a turn's outer
+                for n in (u, v) if not node_end[n]]        # corner (round 2: 1.41 times half the width from its node,
+        if g.xy[u] != g.xy[v]:                             # at any angle); a closed end's recess (round 3: no further)
             near.append(LineString([g.xy[u], g.xy[v]]).buffer(reach, cap_style=2))
         floor = unary_union(near)
         hit = next(((a, b) if a in corridor_rooms else (b, a) for a, b, seg in lines if seg.intersects(floor)), None)
