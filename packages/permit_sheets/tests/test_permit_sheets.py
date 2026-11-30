@@ -16,6 +16,7 @@ import csv
 import io
 import json
 from functools import lru_cache
+from pathlib import Path
 
 import pdfplumber
 import pytest
@@ -297,6 +298,17 @@ def test_bad_project_files_are_refused():
     assert build.project_problems({"title": "x", "date": "2026-11-15"}) == []
     assert build.project_problems({"title": "x", "date": "15/11/2026"})
     assert build.project_problems({"date": "2026-11-15", "colour": "red"})
+
+
+def test_the_sheets_are_always_the_whole_check():
+    """The permit sheets are the permit view, every check set on (docs/decisions/2026-11-29_check_sets.md, safety rule
+    4): a project file asking for some sets is refused, saying where a print-out of part of the check comes from (the
+    pane's Summary, stamped Partial check); nothing in the sheets reads a check set."""
+    for choice in ("preset=schematic_design", "preset=all", "off=zoning"):
+        assert build.project_problems({"title": "x", "date": "2026-11-15", "check_sets": choice}) == [build.WHOLE_CHECK]
+    import permit_sheets
+    code = "".join(f.read_text(encoding="utf-8") for f in Path(permit_sheets.__file__).parent.glob("*.py"))
+    assert "check_set\"" not in code and "check_set'" not in code and "Locator" not in code
 
 
 # ---- the goldens --------------------------------------------------------------------------------------------------------
