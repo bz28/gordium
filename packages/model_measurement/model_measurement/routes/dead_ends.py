@@ -29,8 +29,12 @@ exit (`exit_kind`, by `exit_id`) in a corridor's wall (put on the centre line wh
 or through a door between two such corridors (a straight line across it); a route through a room, or through a
 corridor a route may not cross, never counts. A dead end runs along the centre lines from a closed end (an end of
 the graph with no exit there) to the nearest point from which routes in two directions each reach a distinct exit
-without coming back: a point of a centre line cut there whose two sides reach two distinct exits, a crossing two of
-whose ways do, or an exit door in the corridor itself. Where that point is a crossing, on to point C (NFPA 101 2012
+without coming back and without meeting (two routes sharing no point but where they start, so routes round a loop of
+corridors that both leave it by one stretch are one way, review round 2 of EBCNYS 804.8): a point of a centre line
+whose two sides so reach two distinct exits, a crossing two of whose ways do, or an exit door in the corridor itself.
+A part of the corridors whose every route out runs through one point (a loop, or a stretch, beyond the one corridor
+leading to it: the "lollipop") is a dead end too, from its farthest point along the centre lines (a closed end, or
+the middle of a loop) to that nearest point. Where that point is a crossing, on to point C (NFPA 101 2012
 A.7.5.1.5, "located at the centerline of the corridor"): along its own centre line, still out of its own stretch, to
 the farthest centre line it crosses there of the crossing corridor (that leg and those joined to it by steps: a
 widened corridor has two), never past an exit. No such point from a closed end: its dead end isn't bounded, needs
@@ -608,15 +612,161 @@ def _two_ways(ways) -> bool:
     return any(len(ways[i] | ways[j]) >= 2 for i in range(len(ways)) for j in range(i + 1, len(ways)))
 
 
-def _dead_ends(g: _Graph, att: dict) -> dict:
-    """{closed end node: (length, [edge ids walked]) or None (no point from it ends it)} under these attachments."""
+def _apart(g: _Graph, att: dict, from_node=None, from_edge=None) -> bool:
+    """Whether two routes, sharing no point but where they start, reach two distinct exits: from a node (each door at
+    it one way), or from a point inside an edge (one route by each of its ends). A flow of two, each point of the
+    centre lines and each door used once, each exit once (Menger: two such routes exist exactly where no one point,
+    or one exit, lies on every route out)."""
+    n_nodes = len(g.xy)
+    doors = [(x, frozenset(s)) for x in range(n_nodes) for s in att.get(x, []) if s]
+    exits = sorted({e for _, s in doors for e in s}, key=str)
+    # nodes: x_in = 2x, x_out = 2x + 1; then the doors, the exits, the source and the sink
+    d0 = 2 * n_nodes
+    e0 = d0 + len(doors)
+    src, sink = e0 + len(exits), e0 + len(exits) + 1
+    cap = {}
+    graph = [[] for _ in range(sink + 1)]
+
+    def arc(a, b, c=1):
+        if (a, b) not in cap:
+            cap[(a, b)] = 0
+            cap.setdefault((b, a), 0)
+            graph[a].append(b)
+            graph[b].append(a)
+        cap[(a, b)] += c
+    for x in range(n_nodes):
+        arc(2 * x, 2 * x + 1, 2 if x == from_node else 1)
+    for k, (u, v, *_) in enumerate(g.edges):
+        if k == from_edge or u == v:
+            continue
+        arc(2 * u + 1, 2 * v)
+        arc(2 * v + 1, 2 * u)
+    exit_at = {e: e0 + i for i, e in enumerate(exits)}
+    for i, (x, s) in enumerate(doors):
+        arc(2 * x + 1, d0 + i)
+        for e in s:
+            arc(d0 + i, exit_at[e])
+    for e in exits:
+        arc(exit_at[e], sink)
+    if from_node is not None:
+        arc(src, 2 * from_node, 2)
+    else:
+        u, v = g.edges[from_edge][:2]
+        if u == v:
+            return False
+        arc(src, 2 * u)
+        arc(src, 2 * v)
+    flow = 0
+    while flow < 2:
+        came, queue = {src: None}, [src]
+        for a in queue:
+            for b in graph[a]:
+                if b not in came and cap[(a, b)] > 0:
+                    came[b] = a
+                    queue.append(b)
+            if sink in came:
+                break
+        if sink not in came:
+            return False
+        b = sink
+        while came[b] is not None:
+            a = came[b]
+            cap[(a, b)] -= 1
+            cap[(b, a)] += 1
+            b = a
+        flow += 1
+    return True
+
+
+def ends_of(g: _Graph, att: dict) -> tuple:
+    """(node_end, edge_end): where a dead end may end (_apart) under these attachments."""
+    return ([_apart(g, att, from_node=n) for n in range(len(g.xy))],
+            [_apart(g, att, from_edge=k) for k in range(len(g.edges))])
+
+
+def _farthest_points(g: _Graph, att: dict) -> list:
+    """Each part of the corridors beyond where a dead end may end, whose farthest point along the centre lines from
+    those ends is no closed end (a loop, the lollipop's head): that point, put on the graph as a node (an edge cut in
+    two where it lies inside one). Where every such farthest point is a closed end (every tree of corridors), none:
+    nothing changes there."""
+    node_end, edge_end = ends_of(g, att)
+    sources = {n for n in range(len(g.xy)) if node_end[n]}
+    sources |= {n for k, (u, v, *_) in enumerate(g.edges) if edge_end[k] for n in (u, v)}
+    if not sources:
+        return []
+    dist = {n: 0.0 for n in sources}
+    heap = [(0.0, n) for n in sources]
+    while heap:
+        d, n = heapq.heappop(heap)
+        if d > dist[n]:
+            continue
+        for k in g.adj[n]:
+            u, v, w = g.edges[k][:3]
+            m = v if u == n else u
+            if d + w < dist.get(m, math.inf):
+                dist[m] = d + w
+                heapq.heappush(heap, (d + w, m))
+    region, seen = {}, set()                     # each part beyond the ends: its nodes, joined without crossing one
+    for n in range(len(g.xy)):
+        if n in sources or n in seen or n not in dist:
+            continue
+        stack, mine = [n], {n}
+        seen.add(n)
+        while stack:
+            x = stack.pop()
+            for k in g.adj[x]:
+                u, v = g.edges[k][:2]
+                y = v if u == x else u
+                if y not in sources and y not in seen:
+                    seen.add(y)
+                    mine.add(y)
+                    stack.append(y)
+        region[n] = mine
+    out = []
+    for mine in region.values():
+        best = max(((dist[n], ("node", n)) for n in mine), key=lambda t: t[0])
+        for k, (u, v, w, *_) in enumerate(g.edges):
+            if (u in mine or v in mine) and u in dist and v in dist and abs(dist[u] - dist[v]) < w - SAME:
+                mid = (dist[u] + dist[v] + w) / 2
+                if mid > best[0] + SAME:
+                    best = (mid, ("edge", k))
+        kind, where = best[1]
+        if kind == "node":
+            if len(g.adj[where]) != 1:           # a closed end is a leaf already measured from
+                out.append(where)
+            continue
+        u, v, w, leg, (a, b) = g.edges[where]
+        t = (best[0] - dist[u]) / w               # from u, where the two ways round meet
+        p = tuple(g.xy[u][i] + t * (g.xy[v][i] - g.xy[u][i]) for i in range(2))
+        out.append(_split(g, where, p, t))
+    return out
+
+
+def _split(g: _Graph, k: int, p, t) -> int:
+    """Edge k cut in two at p (a fraction t from its first node), its leg and along range shared out: the new node."""
+    u, v, w, leg, (a, b) = g.edges[k]
+    n = len(g.xy)
+    g.xy.append(tuple(p))
+    g.adj.append([])
+    g.edges[k] = (u, n, w * t, leg, (a, a + t * (b - a)))
+    g.adj[v].remove(k)
+    g.adj[n].append(k)
+    j = len(g.edges)
+    g.edges.append((n, v, w * (1 - t), leg, (a + t * (b - a), b)))
+    g.adj[n].append(j)
+    g.adj[v].append(j)
+    if k in g.steps:
+        g.steps[j] = g.steps[k]
+    return n
+
+
+def _dead_ends(g: _Graph, att: dict, starts=()) -> dict:
+    """{start node: (length, [edge ids walked]) or None (no point from it ends it)} under these attachments: each
+    closed end, and each of `starts` (_farthest_points: a loop's farthest point)."""
     ends = {}
-    node_end = {n: _two_ways([g.reach(g.edges[k][1] if g.edges[k][0] == n else g.edges[k][0], att, cut_node=n)
-                              for k in g.adj[n]] + list(att.get(n, []))) for n in range(len(g.xy))}
-    edge_end = [u != v and _two_ways([g.reach(u, att, cut_edge=k), g.reach(v, att, cut_edge=k)])
-                for k, (u, v, *_) in enumerate(g.edges)]
+    node_end, edge_end = ends_of(g, att)
     for leaf in range(len(g.xy)):
-        if len(g.adj[leaf]) != 1 or att.get(leaf):
+        if (len(g.adj[leaf]) != 1 and leaf not in starts) or att.get(leaf):
             continue
         dist, came = {leaf: 0.0}, {leaf: None}
         heap = [(0.0, leaf)]
@@ -861,7 +1011,8 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
             ways = ways_out.get((door.id, other), set())
             if ways:
                 att[WITH].setdefault(nodes[0], []).append(ways)
-    found = {reading: _dead_ends(g, a) for reading, a in att.items()}
+    starts = set(_farthest_points(g, att[WITHOUT]))      # the lollipop's head: measured from its farthest point
+    found = {reading: _dead_ends(g, a, starts) for reading, a in att.items()}
     owner = {n: _owner(g, n, floor_of) for n in range(len(g.xy))}
     for leaf, got in found[WITHOUT].items():
         key = owner[leaf]

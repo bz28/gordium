@@ -623,3 +623,59 @@ def test_25g_a_floors_checks_look_at_its_own_places_only():
     g.edge(a, b, None, (0.0, 0.0))
     floor = dead_ends._group(s, [s.rooms["c"]], g, legs)
     assert floor.legs and len(g.xy) > 2
+
+
+# ---- a dead end leading into a loop (review round 2 of EBCNYS 804.8: the "lollipop") ------------------------------
+
+def _lollipop(branch=False, second_link=False):
+    """A 6 ft corridor m, 0 to 80, an exit at each end; a 6 ft stem s north from x 37 to 43, 40 ft, the only way to a
+    ring of 6 ft corridors (r1 along y 46 to 52, r2 along y 82 to 88, r3 and r4 down its sides) round a block.
+    `branch`: a 20 ft corridor t north off r2, closed at its end. `second_link`: a second stem, from r4 down to m."""
+    rooms = [room("m", rect(0, 0, 80, 6)), room("s", rect(37, 6, 43, 46)),
+             room("r1", rect(20, 46, 60, 52)), room("r2", rect(20, 82, 60, 88)),
+             room("r3", rect(20, 52, 26, 82)), room("r4", rect(54, 52, 60, 82))]
+    passages = [(("m", "s"), [(37, 6), (43, 6)]), (("s", "r1"), [(37, 46), (43, 46)]),
+                (("r1", "r3"), [(20, 52), (26, 52)]), (("r1", "r4"), [(54, 52), (60, 52)]),
+                (("r3", "r2"), [(20, 82), (26, 82)]), (("r4", "r2"), [(54, 82), (60, 82)])]
+    if branch:
+        rooms.append(room("t", rect(37, 88, 43, 108)))
+        passages.append((("r2", "t"), [(37, 88), (43, 88)]))
+    if second_link:
+        rooms[2] = room("r1", rect(20, 46, 66, 52))
+        rooms.append(room("s2", rect(60, 6, 66, 46)))
+        passages += [(("m", "s2"), [(60, 6), (66, 6)]), (("s2", "r1"), [(60, 46), (66, 46)])]
+    return description(rooms, [door("a", (-0.25, 3), (0, 1), ("m", "outside"), exit_id="A"),
+                               door("b", (80.25, 3), (0, 1), ("m", "outside"), exit_id="B")], passages=passages)
+
+
+def _longest(found):
+    return {k: max((d.length[WITHOUT] for d in c.dead_ends), default=0.0) for k, c in found.items()}
+
+
+def test_a_ring_reached_by_one_stem_is_a_dead_end_from_its_farthest_point():
+    """Before, every point of the ring had two ways out (both round the ring, then down the one stem), so nothing was a
+    dead end. By hand, from the middle of r2 (40, 85) to point C on m's centre line (40, 3): half the ring, 17 + 36 + 17
+    = 70 ft (centre lines at x 23 and y 49, 85), and the stem from y 49 to 3, 46 ft: 116 ft, on r2, where it starts."""
+    found = measure(_lollipop())
+    assert {k for k, c in found.items() if c.stop} == set()
+    got = _longest(found)
+    assert ft(got["r2"]) == pytest.approx(116, abs=0.1)
+    assert {k for k, v in got.items() if v} == {"r2"}
+    (de,) = found["r2"].dead_ends
+    assert ft(de.start[0]) == pytest.approx(40, abs=0.1) and ft(de.start[1]) == pytest.approx(85, abs=0.1)
+
+
+def test_a_closed_branch_off_the_ring_measures_its_real_way_out():
+    """The branch t was 23 ft (its closed end to r2's centre line), the ring taken as two ways. By hand: 108 - 85 = 23 ft
+    up t, half the ring 70 ft, the stem 46 ft: 139 ft. The ring's own farthest point is where t joins it, so it gives
+    no dead end of its own."""
+    got = _longest(measure(_lollipop(branch=True)))
+    assert ft(got["t"]) == pytest.approx(139, abs=0.1)
+    assert {k for k, v in got.items() if v} == {"t"}
+
+
+def test_a_ring_with_two_ways_to_the_corridor_is_no_dead_end():
+    """The same ring joined to m by a second stem (s2, x 60 to 66): from any point of it two ways out share no point,
+    so no dead end, as before."""
+    got = _longest(measure(_lollipop(second_link=True)))
+    assert {k for k, v in got.items() if v} == set()
