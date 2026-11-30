@@ -792,3 +792,66 @@ def test_rows_alike_share_an_answer_only_with_the_same_values_readings_and_quest
     panel_data._WORKED.clear()
     assert panel_data.unasked(key_rule, {}, kinds, kinds, read(3.0, 5.0), own, question=True)[2] == []
     assert panel_data.unasked(key_rule, {}, kinds, kinds, read(3.0, 5.0), own)[2] is None
+
+
+def stair_unasked(rule, known, allowed, part=None):
+    panel_data._WORKED.clear()
+    kinds = panel_data._kinds(allowed, parts.measure_kinds("stair"))
+    return panel_data.unasked({"id": "t", "kind": "rule", "for_each": "stair", "when_none": "not_applicable", **rule},
+                              known, kinds, allowed, part or {"id": "p", "measures": {}},
+                              set(parts.measure_kinds("stair")))
+
+
+def test_a_review_settled_false_leaves_the_check_live():
+    """Review round 4 of #350 (test gap): a review condition stated false is settled, but it doesn't hold: the check
+    is still reached, so its fact (which decides fail or pass) is asked."""
+    allowed = {"a": "boolean", "fc": "boolean", "c": "boolean"}
+    got = stair_unasked({"check": "a", "applies_when": "c", "review_when": [{"when": "fc", "reason": "r"}]},
+                        {"fc": False}, allowed)
+    assert got == (set(), [], ["a", "c"])
+
+
+def test_each_reading_of_the_open_question_is_tried_on_its_own():
+    """Review round 4 of #350 (test gap): riser 3 under one answer, 5 under the other; the review holds only at 3.
+    Answered the second way, `c` decides fail or pass, so it is asked: a formula settled under one reading isn't
+    settled, and each answer is its own reading."""
+    allowed = {"c": "boolean", "d": "boolean"}
+    part = {"id": "p", "measures": {}, "readings": {"stair_riser_height": [
+        {"value": 3.0, "named": {"q": "a"}}, {"value": 5.0, "named": {"q": "b"}}]}}
+    got = stair_unasked({"check": "stair_riser_height <= 4 or c", "applies_when": "d",
+                         "review_when": [{"when": "stair_riser_height < 4", "reason": "held"}]}, {}, allowed, part)
+    assert got == (set(), [], ["c", "d"])
+
+
+def test_a_number_compared_as_not_equal_is_tried_beside_each_value():
+    """Review round 4 of #350 (test gap): `x != 4` alone (no `==`): within 4's at-limit band but off 4 itself, `a`
+    decides; a value there is tried, so `a` is asked."""
+    allowed = {"a": "boolean", "x": "number"}
+    got = stair_unasked({"check": "(x != 4 and x >= 4 and x <= 4 and a) or x < 3 or x > 5"}, {}, allowed)
+    assert got == (set(), [], ["a", "x"])
+
+
+def test_rows_alike_share_an_answer_only_with_the_same_kinds():
+    """Review round 4 of #350 (test gap): the same rule on the same stated text, listed in one place and open text
+    in another (never usable there): each is worked out on its own, never one's answer kept for the other."""
+    rule = {"id": "t", "kind": "rule", "for_each": "stair", "check": '(t == "x" and a) or (t == "y" and b)'}
+    part = {"id": "p", "measures": {}}
+    panel_data._WORKED.clear()
+    got = {}
+    for name, allowed in (("listed", {"a": "boolean", "b": "boolean", "t": ["x", "y"]}),
+                          ("open", {"a": "boolean", "b": "boolean", "t": "text"})):
+        kinds = panel_data._kinds(allowed, parts.measure_kinds("stair"))
+        got[name] = panel_data.unasked(rule, {"t": "x"}, kinds, allowed, part, set())
+    assert got == {"listed": ({"b"}, [], ["a"]), "open": (set(), [], ["a", "b"])}, got
+
+
+def test_the_search_stops_at_its_budget(monkeypatch):
+    """Review round 4 of #350 (test gap): every stated setting fits the budget (2 ** 7), but proving six facts can't
+    change the row needs settings with facts blank too: the search stops at its budget and asks every fact, as
+    before; with room, it leaves the six unasked."""
+    allowed = {f: "boolean" for f in "abcdefg"}
+    rule = {"check": "a or (b and a) or (c and a) or (d and a) or (e and a) or (f and a) or (g and a)"}
+    monkeypatch.setattr(panel_data, "MAX_ASK_TRIALS", 2 ** 7)
+    assert stair_unasked(rule, {}, allowed)[2] is None
+    monkeypatch.setattr(panel_data, "MAX_ASK_TRIALS", 4096)
+    assert stair_unasked(rule, {}, allowed) == (set("bcdefg"), [], ["a"])
