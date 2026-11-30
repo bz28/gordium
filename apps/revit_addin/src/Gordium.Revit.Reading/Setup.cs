@@ -153,9 +153,9 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// <summary>Made from the model's marks, the openings' sides, the place's options (null while the worker hasn't
     /// answered: the zone and use are then typed), what the architect has chosen but not saved, the kept street edge in words (null when not known), and
     /// whether the kept edges are still edges of the lot (false: the property line changed, so a problem the form
-    /// waits for, as the check would refuse it; null when not known).</summary>
-    /// <param name="settles">The building facts the last check said can still settle a row (its <c>setup_facts</c>,
-    /// <see cref="SetupSettles.Read"/>), or null (no check yet, or none said: every fact is shown).</param>
+    /// waits for, as the check would refuse it; null when not known), and the building facts the last check said can
+    /// still settle a row (its <c>setup_facts</c>, <see cref="SetupSettles.Read"/>; null: no check yet, or none said,
+    /// so every fact is shown).</summary>
     public static SetupScreen Build(RevitModel model, IReadOnlyList<OpeningSides>? sides, PlaceOptions? options,
                                     SetupDraft? draft = null, string? streetWords = null,
                                     bool? streetOnLot = null, IReadOnlySet<string>? settles = null)
