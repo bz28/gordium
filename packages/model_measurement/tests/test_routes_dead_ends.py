@@ -625,6 +625,296 @@ def test_25g_a_floors_checks_look_at_its_own_places_only():
     assert floor.legs and len(g.xy) > 2
 
 
+# ---- the least width over corners, crossings and doors (2026-11-29: a false pass under 1020.5 exception 3) ---------
+
+def _casework(o):
+    return {"outline": [list(p) for p in o], "kind": "casework", "fixed": True}
+
+
+def test_casework_at_a_junction_inside_a_dead_end_narrows_its_least_width():
+    """A 10 ft corridor m (x 0 to 80, exits at its ends); a 10 ft branch s north from x 35 to 45, closed at y 29; a
+    closed stub b east off s (y 14 to 24); casework 5 ft deep on s's west wall opposite the stub (x 35 to 40, y 14 to
+    24), in the junction's floor, nobody's own stretch: before, it counted nowhere (least width 10: 24 ft is under 2.5
+    x 10, no limit); by hand the least width there is 10 - 5 = 5 (24 ft is not under 12.5: the 20 ft limit holds)."""
+    def t(casework):
+        s = room("s", rect(35, 10, 45, 29))
+        if casework:
+            s["obstructions"] = [_casework(rect(35, 14, 40, 24))]
+        return description([room("m", rect(0, 0, 80, 10)), s, room("b", rect(45, 14, 55, 24))],
+                           [door("a", (-0.25, 5), (0, 1), ("m", "outside"), exit_id="A"),
+                            door("b", (80.25, 5), (0, 1), ("m", "outside"), exit_id="B")],
+                           passages=[(("m", "s"), [(35, 10), (45, 10)]), (("s", "b"), [(45, 14), (45, 24)])])
+    (plain,) = measure(t(False))["s"].dead_ends
+    assert ft(plain.length[WITHOUT]) == pytest.approx(24, abs=0.1) and ft(plain.width[WITHOUT]) == pytest.approx(10)
+    (narrow,) = measure(t(True))["s"].dead_ends
+    assert ft(narrow.length[WITHOUT]) == pytest.approx(24, abs=0.1) and ft(narrow.width[WITHOUT]) == pytest.approx(5)
+
+
+def test_casework_in_a_corner_of_a_dead_end_narrows_its_least_width():
+    """A 6 ft stem s (x 37 to 43) north from m to y 40, turning east into t (y 34 to 40), closed at x 70; casework 3 ft
+    deep in the corner square (x 37 to 43, y 37 to 40). By hand: 34 ft up s's centre line (y 3 to 37) and 30 east
+    (x 40 to 70), 64 ft; least width 6 - 3 = 3 at the corner (before: 6)."""
+    s = room("s", rect(37, 6, 43, 40))
+    s["obstructions"] = [_casework(rect(37, 37, 43, 40))]
+    found = measure(description([room("m", rect(0, 0, 80, 6)), s, room("t", rect(43, 34, 70, 40))],
+                                [door("a", (-0.25, 3), (0, 1), ("m", "outside"), exit_id="A"),
+                                 door("b", (80.25, 3), (0, 1), ("m", "outside"), exit_id="B")],
+                                passages=[(("m", "s"), [(37, 6), (43, 6)]), (("s", "t"), [(43, 34), (43, 40)])]))
+    (de,) = [d for c in found.values() for d in c.dead_ends]
+    assert ft(de.length[WITHOUT]) == pytest.approx(64, abs=0.1) and ft(de.width[WITHOUT]) == pytest.approx(3, abs=0.01)
+
+
+def test_a_door_between_corridors_in_a_dead_end_is_its_least_width():
+    """Gordium's reading (docs/questions_for_architects.md 4.8): a dead-end corridor d 20 ft wide (x 20 to 40, y 8.5
+    to 38.5) reached from m through a 3 ft door (x 28.5 to 31.5 in the 6 in wall): its least width is the doorway's
+    3 ft, not the corridor's 20 (before: 20, and 34.5 ft passed as under 2.5 x 20). By hand 30 ft up d's centre line
+    (x 30) and 4.5 across the door to m's (y 4): 34.5 ft."""
+    found = measure(description([room("m", rect(0, 0, 60, 8)), room("d", rect(20, 8.5, 40, 38.5))],
+                                [door("a", (-0.25, 4), (0, 1), ("m", "outside"), exit_id="A"),
+                                 door("b", (60.25, 4), (0, 1), ("m", "outside"), exit_id="B"),
+                                 door("x", (30, 8.25), (1, 0), ("m", "d"))]))
+    (de,) = found["d"].dead_ends
+    assert ft(de.length[WITHOUT]) == pytest.approx(34.5, abs=0.1) and ft(de.width[WITHOUT]) == pytest.approx(3)
+    assert de.door[WITHOUT] is True and de.mouth[WITHOUT] == pytest.approx((30 * 12, 8.5 * 12))   # mouth: d's side
+
+
+def test_casework_in_a_corners_outer_quarter_narrows_the_turn_to_its_gap():
+    """Review round 1 (two skeptics): casework in a corner's outer quarter, past both centre lines, was in no cut (10
+    ft read; 24 ft passed as under 2.5 x 10). A 10 ft stem s (x 35 to 45) north from m to y 22, turning east into t (y
+    12 to 22), closed at x 52; casework x 35 to 40, y 17 to 22. By hand, turning, a person passes between the inner
+    corner (45, 12) and the casework's corner (40, 17): 7.07 ft, the least width (24 ft is not under 17.7)."""
+    s = room("s", rect(35, 10, 45, 22))
+    s["obstructions"] = [_casework(rect(35, 17, 40, 22))]
+    found = measure(description([room("m", rect(0, 0, 80, 10)), s, room("t", rect(45, 12, 52, 22))],
+                                [door("a", (-0.25, 5), (0, 1), ("m", "outside"), exit_id="A"),
+                                 door("b", (80.25, 5), (0, 1), ("m", "outside"), exit_id="B")],
+                                passages=[(("m", "s"), [(35, 10), (45, 10)]), (("s", "t"), [(45, 12), (45, 22)])]))
+    (de,) = [d for c in found.values() for d in c.dead_ends]
+    assert ft(de.width[WITHOUT]) == pytest.approx(math.hypot(5, 5), abs=0.05)
+
+
+def test_an_obstruction_in_the_crossing_before_point_c_is_the_crossing_corridors():
+    """Review round 1 (three reviewers): the last stretch, from the branch's own walls to point C on m's centre line,
+    lies on m's floor; a 2 ft column there (x 39 to 41, y 6 to 8) narrowed the branch's dead end to 8 ft (a false
+    fail at 23 ft). It is m's floor, and round 1 kept the branch's 10 ft; but sparing the crossing's obstructions read
+    wider than main where the crossing is a widening drawn in the dead end's own room (a skeptic on the throat fix,
+    seed 52867, below), so the dead end is never read wider than its walk read whole to point C: the column's two
+    diagonal gaps to the branch's wall ends, 2 x sqrt(4^2 + 2^2) = 8.94 ft (main reads 10; a false fail at worst,
+    never a pass)."""
+    m = room("m", rect(0, 0, 80, 10))
+    m["obstructions"] = [_casework(rect(39, 6, 41, 8))]
+    found = measure(description([m, room("s", rect(35, 10, 45, 28))],
+                                [door("a", (-0.25, 5), (0, 1), ("m", "outside"), exit_id="A"),
+                                 door("b", (80.25, 5), (0, 1), ("m", "outside"), exit_id="B")],
+                                passages=[(("m", "s"), [(35, 10), (45, 10)])]))
+    (de,) = found["s"].dead_ends
+    assert ft(de.length[WITHOUT]) == pytest.approx(23, abs=0.1) and ft(de.width[WITHOUT]) == pytest.approx(2 * math.hypot(4, 2), abs=0.01)
+
+
+def test_casework_in_a_widening_drawn_in_the_dead_ends_room_is_never_read_past():
+    """A skeptic on the throat fix (focused fuzz seed 52867; main 3.25 ft, #343 7.0, true 3.90): s's lower part (x 15
+    to 28.75, y 6 to 12) is joined to m (y 0 to 6) by a passage its whole width, so the corridors read it as m's
+    widening, point C on its centre line (y 6), the mouth at its top (y 12, the 7 ft throat into s's upper part).
+    Casework in it (x 24.5 to 28.25, y 7 to 10) was past the mouth, so left out: 7 ft, though the length runs through
+    it. Never wider than the walk read whole: at most main's 3.25 ft."""
+    s = room("s", [(28.75, 6.0), (28.75, 12.0), (35.5, 12.0), (35.5, 31.25), (21.75, 31.25), (21.75, 12.0),
+                   (15.0, 12.0), (15.0, 6.0)])
+    s["obstructions"] = [_casework(rect(16.25, 6.0, 19.0, 6.75)), _casework(rect(15.0, 6.0, 16.0, 7.75)),
+                         _casework(rect(24.5, 7.0, 28.25, 10.0))]
+    found = measure(description([room("m", rect(0, 0, 80, 6)), s],
+                                [door("a", (-0.25, 3), (0, 1), ("m", "outside"), exit_id="A"),
+                                 door("b", (80.25, 3), (0, 1), ("m", "outside"), exit_id="B")],
+                                passages=[(("m", "s"), [(15, 6), (28.75, 6)])]))
+    (de,) = found["s"].dead_ends
+    assert ft(de.width[WITHOUT]) <= 3.25 + 0.01
+
+
+# ---- review round 2 (2026-11-29): the true gap through a corner, crossing or mouth; two doors side by side ----------
+
+def _exits_m():
+    return [door("a", (-0.25, 3), (0, 1), ("m", "outside"), exit_id="A"),
+            door("b", (80.25, 3), (0, 1), ("m", "outside"), exit_id="B")]
+
+
+def test_a_table_in_a_crossing_passed_straight_through_narrows_it_only_by_what_it_leaves():
+    """A 5 ft corridor (x 38 to 43) north from m (y 0 to 6) crosses a closed 10 ft hall h (y 20 to 30, x 20 to 60) and
+    runs on to its closed end at y 50; a 3 ft table in the crossing (x 39 to 42, y 23 to 26). Before, the cut across
+    the 5 ft corridor through the table read 2 ft, though the hall's floor opens on both sides of it (a false fail).
+    By hand: the corridor's own walls end at the hall's corners (38, 20), (43, 20), (38, 30), (43, 30); between the
+    corners 5 ft; round the table, (38, 20) to the table's corner (39, 23) is 3.16 ft and as much on the other side:
+    the least width stays 5. Its length: 50 - 3 = 47 ft."""
+    h = room("h", rect(20, 20, 60, 30))
+    h["obstructions"] = [_casework(rect(39, 23, 42, 26))]
+    rooms = [room("m", rect(0, 0, 80, 6)), room("s1", rect(38, 6, 43, 20)), h, room("s2", rect(38, 30, 43, 50))]
+    found = measure(description(rooms, _exits_m(), passages=[(("m", "s1"), [(38, 6), (43, 6)]),
+                                                            (("s1", "h"), [(38, 20), (43, 20)]),
+                                                            (("h", "s2"), [(38, 30), (43, 30)])]))
+    (de,) = found["s2"].dead_ends
+    assert ft(de.length[WITHOUT]) == pytest.approx(47, abs=0.1) and ft(de.width[WITHOUT]) == pytest.approx(5)
+
+
+@pytest.mark.parametrize("widths", [(3, 5), (5, 3)])
+def test_two_doors_side_by_side_between_corridors_count_by_the_narrower(widths):
+    """Gordium's reading (4.8), round 2: two doors side by side in the 6 in wall between a 10 ft corridor v (x 35 to
+    45, north from m to y 40) and a 20 ft dead-end corridor d (x 30 to 50, y 40.5 to 70.5), 3 ft and 5 ft wide, both
+    meeting v's and d's centre lines at the same places: the dead end's least width is the narrower door's, 3 ft,
+    whichever comes first in the file (before: the first's). By hand 70.5 - 5 = 65.5 ft down x 40 to m's centre line."""
+    ds = [door("a", (-0.25, 5), (0, 1), ("m", "outside"), exit_id="A"),
+          door("b", (80.25, 5), (0, 1), ("m", "outside"), exit_id="B"),
+          door("x1", (37.5, 40.25), (1, 0), ("v", "d"), width=widths[0]),
+          door("x2", (42.5, 40.25), (1, 0), ("v", "d"), width=widths[1])]
+    rooms = [room("m", rect(0, 0, 80, 10)), room("v", rect(35, 10, 45, 40)), room("d", rect(30, 40.5, 50, 70.5))]
+    (de,) = measure(description(rooms, ds, passages=[(("m", "v"), [(35, 10), (45, 10)])]))["d"].dead_ends
+    assert ft(de.length[WITHOUT]) == pytest.approx(65.5, abs=0.1) and ft(de.width[WITHOUT]) == pytest.approx(3)
+
+
+def test_casework_at_a_corners_inner_corner_narrows_the_turn_to_its_gap_from_the_outer_walls():
+    """Round 2: casework 3 ft square at a corner's inner corner (x 40 to 43, y 34 to 37) read 0 ft (the gap from the
+    inner corner, which it stands on: a false fail). A 6 ft stem s (x 37 to 43) north from m to y 40, turning east
+    into t (y 34 to 40), closed at x 70. By hand, turning, a person passes between the casework and s's west wall (x
+    37 to 40) or t's north wall (y 37 to 40): 3 ft, the least width; 34 + 30 = 64 ft long."""
+    s = room("s", rect(37, 6, 43, 40))
+    s["obstructions"] = [_casework(rect(40, 34, 43, 37))]
+    found = measure(description([room("m", rect(0, 0, 80, 6)), s, room("t", rect(43, 34, 70, 40))], _exits_m(),
+                                passages=[(("m", "s"), [(37, 6), (43, 6)]), (("s", "t"), [(43, 34), (43, 40)])]))
+    (de,) = [d for c in found.values() for d in c.dead_ends]
+    assert ft(de.length[WITHOUT]) == pytest.approx(64, abs=0.1) and ft(de.width[WITHOUT]) == pytest.approx(3, abs=0.01)
+
+
+def test_casework_on_a_run_to_an_exit_door_in_the_corridor_narrows_its_dead_end():
+    """Round 2: a dead end ending at an exit door in its corridor's own wall has no crossing at its end; its whole run
+    is its own. A 10 ft corridor (x 0 to 60, y 0 to 10), an exit at its west end and one in its south wall at x 45, a
+    6 ft stub south (x 47 to 53, y -12 to 0); casework 7 ft deep on the north wall at x 46 to 49. The corridor's east
+    end is a dead end from x 60 along y 5 to the door at x 45: 15 ft, its least width 10 - 7 = 3 ft at the casework
+    (before: 10, the run to the door left out as a crossing's floor; 15 ft passed as under 2.5 x 10)."""
+    c = room("c", [(47, -12), (47, 0), (0, 0), (0, 10), (60, 10), (60, 0), (53, 0), (53, -12)])
+    c["obstructions"] = [_casework(rect(46, 3, 49, 10))]
+    found = measure(description([c], [door("a", (-0.25, 5), (0, 1), ("c", "outside"), exit_id="A"),
+                                      door("b", (45, -0.25), (1, 0), ("c", "outside"), exit_id="B")]))
+    (de,) = [d for d in found["c"].dead_ends if ft(d.length[WITHOUT]) == pytest.approx(15, abs=0.1)]
+    assert ft(de.width[WITHOUT]) == pytest.approx(3)
+
+
+def test_a_dead_end_opening_onto_its_corridor_through_a_narrower_mouth_is_as_wide_as_the_mouth():
+    """Round 2: a dead end wider than the opening it leaves by. An 8 ft room-like dead end (x 18 to 26, y 13.5 to
+    23.5) opens onto a widened part of the corridor (x 20 to 45, y 8 to 13.5; the corridor y 0 to 8, x 0 to 60) that
+    starts 2 ft east of its west wall. By hand the opening at y 13.5 runs from the widened part's corner (20, 13.5) to
+    the dead end's east wall (26): 6 ft, its least width (before: 8). 23.5 - 6.75 = 16.75 ft to the widened part's
+    centre line."""
+    c = room("c", [(60, 8), (60, 0), (0, 0), (0, 8), (20, 8), (20, 13.5), (18, 13.5), (18, 23.5), (26, 23.5),
+                   (26, 13.5), (45, 13.5), (45, 8)])
+    found = measure(description([c], [door("a", (-0.25, 4), (0, 1), ("c", "outside"), exit_id="A"),
+                                      door("b", (60.25, 4), (0, 1), ("c", "outside"), exit_id="B")]))
+    (de,) = found["c"].dead_ends
+    assert ft(de.length[WITHOUT]) == pytest.approx(16.75, abs=0.1) and ft(de.width[WITHOUT]) == pytest.approx(6)
+
+
+def test_a_turn_out_of_a_room_offset_from_the_corridor_below_is_as_wide_as_the_opening():
+    """Round 2: a 4 ft deep, 5.5 ft wide room-like end (x 27 to 32.5, y 22 to 26) sits 2 ft west of the 5.5 ft
+    corridor below it (x 29 to 34.5, y 16 to 22; 6 ft, x 28.5 to 34.5, from y 10). The dead end turns out of it into
+    the corridor below: by hand through the opening at y 22 from the corridor's west wall (29) to the room's east wall
+    (32.5), 3.5 ft, its least width (before: 4, the room's depth across its centre line)."""
+    c = room("c", [(0, 0), (0, 10), (28.5, 10), (28.5, 16), (29, 16), (29, 22), (27, 22), (27, 26), (32.5, 26),
+                   (32.5, 22), (34.5, 22), (34.5, 10), (50, 10), (50, 3), (45, 3), (45, 0)])
+    found = measure(description([c], [door("m", (47.5, 2.75), (1, 0), ("c", "outside"), exit_id="M"),
+                                      door("a", (-0.25, 5), (0, 1), ("c", "outside"), exit_id="A")]))
+    (de,) = [d for d in found["c"].dead_ends if ft(d.length[WITHOUT]) > 20]
+    assert ft(de.width[WITHOUT]) == pytest.approx(3.5)
+
+
+def test_a_walk_through_a_walls_corner_keeps_the_cut_across_the_leg():
+    """Round 2: where the dead end's centre lines jog through a wall's very corner, the walls on its two sides touch
+    there and the gap read 0 ft (a false fail); the sides can't be told apart, so the cut across the leg is kept. A
+    stub stepping out from 3 ft (x 43.5 to 46.5, y -23 to -17) to 4 (x 42.5, to y -11) to 8 (x 38.5, to y -3), into a
+    widened corridor (x 25 to 55, y -3 to 10): by hand its least width is the 3 ft at its closed end."""
+    c = room("c", [(43.5, -23), (43.5, -17), (42.5, -17), (42.5, -11), (38.5, -11), (38.5, -3), (25, -3), (25, 0),
+                   (0, 0), (0, 10), (60, 10), (60, 0), (55, 0), (55, -3), (46.5, -3), (46.5, -23)])
+    found = measure(description([c], [door("m", (34, -3.25), (1, 0), ("c", "outside"), exit_id="M"),
+                                      door("a", (-0.25, 5), (0, 1), ("c", "outside"), exit_id="A")]))
+    (de,) = [d for d in found["c"].dead_ends if ft(d.length[WITHOUT]) > 30]
+    assert ft(de.width[WITHOUT]) == pytest.approx(3)
+
+
+# ---- review round 3 (2026-11-30): doors at a dead end's end; the diagonal gap between staggered casework ----------
+
+def _exits_m5():
+    return [door("a", (-0.25, 5), (0, 1), ("m", "outside"), exit_id="A"),
+            door("b", (80.25, 5), (0, 1), ("m", "outside"), exit_id="B")]
+
+
+@pytest.mark.parametrize("widths", [(5, 3), (3, 5)])
+def test_a_dead_end_left_only_through_doors_is_as_wide_as_the_narrower_door(widths):
+    """Round 3 (a cold reviewer, two skeptics): a 20 ft dead-end corridor d (x 30 to 50, y 10.5 to 40.5) opens onto m
+    (y 0 to 10, an exit at each end) through two doors in the 6 in wall, at x 38 and x 43, 5 ft and 3 ft wide. Both meet
+    d's centre line at its south end but m's at two places, so the dead end ends at d's wall (30 ft) and walked no door:
+    it read 20 ft wide, and 30 ft passed as under 2.5 x 20 (with one 3 ft door it fails). By hand it is left only
+    through the doors: the narrower, 3 ft, counts (Gordium's reading, 4.8), whichever comes first in the file."""
+    ds = _exits_m5() + [door("x1", (38, 10.25), (1, 0), ("m", "d"), width=widths[0]),
+                        door("x2", (43, 10.25), (1, 0), ("m", "d"), width=widths[1])]
+    (de,) = measure(description([room("m", rect(0, 0, 80, 10)), room("d", rect(30, 10.5, 50, 40.5))], ds))["d"].dead_ends
+    assert ft(de.length[WITHOUT]) == pytest.approx(30, abs=0.1) and ft(de.width[WITHOUT]) == pytest.approx(3)
+    assert de.door[WITHOUT] is True                      # a door's width is its least (a rule failing on it reviews)
+
+
+@pytest.mark.parametrize("y0", [23, 13])
+def test_benches_staggered_on_a_dead_ends_two_walls_count_by_the_diagonal_gap(y0):
+    """Round 3: a 12 ft branch s (x 30 to 42) north from m to y 29, 24 ft to m's centre line; 2 ft benches on its two
+    walls, staggered by 6 in (west x 30 to 32, y0 to y0 + 2; east x 40 to 42, y0 + 2.5 to y0 + 4.5). Each straight cut
+    across reads 10 ft (24 < 25: no limit). By hand people pass between the benches' corners (32, y0 + 2) and (40,
+    y0 + 2.5): sqrt(8^2 + 0.5^2) = 8.016 ft (2.5 x 8.016 = 20.04: the 20 ft limit holds), wherever they stand (before:
+    8.016 only near the mouth)."""
+    s = room("s", rect(30, 10, 42, 29))
+    s["obstructions"] = [_casework(rect(30, y0, 32, y0 + 2)), _casework(rect(40, y0 + 2.5, 42, y0 + 4.5))]
+    (de,) = measure(description([room("m", rect(0, 0, 80, 10)), s], _exits_m5(),
+                                passages=[(("m", "s"), [(30, 10), (42, 10)])]))["s"].dead_ends
+    assert ft(de.length[WITHOUT]) == pytest.approx(24, abs=0.1)
+    assert ft(de.width[WITHOUT]) == pytest.approx(math.hypot(8, 0.5), abs=0.01)
+
+
+def test_casework_just_past_a_widening_counts_by_its_gap_to_the_widenings_corner():
+    """Round 3: a 12 ft corridor (x 0 to 50, y 0 to 12), an exit at its west end and one in its south wall at x 46,
+    widening 1 ft each side (y -1 to 13) on to its closed end at x 70: a 24 ft dead end. Casework 4 ft deep on the wide
+    part's north wall 6 in past the widening (x 50.5 to 52.5, y 9 to 13). By hand people pass between its corner (50.5,
+    9) and the widening's south corner (50, 0): sqrt(0.5^2 + 9^2) = 9.014 ft (before: 10, the cut across; 24 < 25
+    passed, though 2.5 x 9.014 = 22.5 holds it to 20 ft)."""
+    c = room("c", [(0, 0), (50, 0), (50, -1), (70, -1), (70, 13), (50, 13), (50, 12), (0, 12)])
+    c["obstructions"] = [_casework(rect(50.5, 9, 52.5, 13))]
+    found = measure(description([c], [door("a", (-0.25, 6), (0, 1), ("c", "outside"), exit_id="A"),
+                                      door("b", (46, -0.25), (1, 0), ("c", "outside"), exit_id="B")]))
+    (de,) = found["c"].dead_ends
+    assert ft(de.length[WITHOUT]) == pytest.approx(24, abs=0.1)
+    assert ft(de.width[WITHOUT]) == pytest.approx(math.hypot(0.5, 9), abs=0.01)
+
+
+def test_staggered_casework_at_a_corner_beside_a_door_counts_by_its_gap():
+    """Round 3: a dead-end corridor d (x 35 to 45 north from y 10.5, turning east at y 20 to 30 to x 75), reached from
+    m through an 8 ft door in the 6 in wall at x 40. Casework on the stem's east wall (x 39 to 45, y 18 to 20) and on
+    the corner's west wall (x 35 to 41, y 20.5 to 22.5): by hand the gap between them is 0.5 ft (over x 39 to 41). The
+    door beside the corner made the gap give up (the walk leaves the floor there) and the cut across read 4 ft; past the
+    door, where the corridor ends, is its wall and m's floor, cut away as at a mouth."""
+    d = room("d", [(35, 10.5), (45, 10.5), (45, 20), (75, 20), (75, 30), (35, 30)])
+    d["obstructions"] = [_casework(rect(39, 18, 45, 20)), _casework(rect(35, 20.5, 41, 22.5))]
+    ds = _exits_m5() + [door("x", (40, 10.25), (1, 0), ("m", "d"), width=8.0)]
+    (de,) = measure(description([room("m", rect(0, 0, 80, 10)), d], ds))["d"].dead_ends
+    assert ft(de.length[WITHOUT]) == pytest.approx(55, abs=0.1) and ft(de.width[WITHOUT]) == pytest.approx(0.5, abs=0.01)
+
+
+def test_staggered_casework_beside_a_wide_door_in_a_side_wall_counts_by_its_gap():
+    """Round 3 (a skeptic): a dead-end corridor d, a 12 ft box (x 34 to 46, y 10.5 to 25.5) with a 12 ft arm east (y
+    13.5 to 25.5) to its closed end at x 52, reached from m through an 11 ft door at x 40 in its south wall; the door
+    meets d's centre line (y 18) in the middle of the box. Casework 1 ft deep on its two walls, staggered: x 45 to 46,
+    y 11 to 13.5, and x 34 to 35, y 13.75 to 15. The walk left the floor by the door mid-box, the gap gave up, and the
+    cut across read 11 ft: 26.5 ft passed as under 27.5. By hand people pass between (35, 13.75) and (45, 13.5):
+    sqrt(10^2 + 0.25^2) = 10.003 ft (2.5 x 10.003 = 25.008: the 20 ft limit holds). The walk is followed along the
+    door's line to the wall's face, and cut there."""
+    d = room("d", [(34, 10.5), (46, 10.5), (46, 13.5), (52, 13.5), (52, 25.5), (34, 25.5)])
+    d["obstructions"] = [_casework(rect(45, 11, 46, 13.5)), _casework(rect(34, 13.75, 35, 15))]
+    ds = _exits_m5() + [door("x", (40, 10.25), (1, 0), ("m", "d"), width=11.0)]
+    found = measure(description([room("m", rect(0, 0, 80, 10)), d], ds))["d"].dead_ends
+    (de,) = [x for x in found if ft(x.length[WITHOUT]) == pytest.approx(26.5, abs=0.1)]
+    assert ft(de.width[WITHOUT]) == pytest.approx(math.hypot(10, 0.25), abs=0.01)
+
+
 # ---- a dead end leading into a loop (review round 2 of EBCNYS 804.8: the "lollipop") ------------------------------
 
 def _lollipop(branch=False, second_link=False):
@@ -818,3 +1108,117 @@ def test_where_three_ways_back_meet_each_counts_in_the_least_width(pinch):
     found = measure(_grid(edges, at(2, 0), pinch=pinch))
     assert not any(c.stop for c in found.values())
     assert min(ft(d.width[WITHOUT]) for c in found.values() for d in c.dead_ends) == pytest.approx(5, abs=0.1)
+
+
+# ---- review round 4 (2026-11-30): the floor before point C, doors along a wall, float noise, a hall behind --------
+
+def test_a_hall_and_an_opening_between_a_dead_end_and_point_c_are_its_own():
+    """Round 4 (a cold reviewer): one room: m (x 0 to 80, y 0 to 10, an exit at each end), a 6 in wall (y 10 to 10.5)
+    with a 4 ft opening (x 32 to 36), a hall v (x 10 to 60, y 10.5 to 20.5) closed at both ends, and a 12 ft branch s
+    (x 28 to 40) north from v to y 33.5. Every way out of s and v passes the opening: by hand each dead end is 4 ft at
+    its least (s: 33.5 - 5 = 28.5 ft). The mouth is where the walk enters m, point C's corridor; before, everything
+    past s's own stretch was left out and s read 12 ft (28.5 < 30), v 10."""
+    poly = [(0, 0), (80, 0), (80, 10), (36, 10), (36, 10.5), (60, 10.5), (60, 20.5), (40, 20.5), (40, 33.5),
+            (28, 33.5), (28, 20.5), (10, 20.5), (10, 10.5), (32, 10.5), (32, 10), (0, 10)]
+    found = measure(description([room("c", poly)], [door("a", (-0.25, 5), (0, 1), ("c", "outside"), exit_id="A"),
+                                                    door("b", (80.25, 5), (0, 1), ("c", "outside"), exit_id="B")]))
+    des = found["c"].dead_ends
+    assert len(des) == 3 and all(ft(d.width[WITHOUT]) == pytest.approx(4) for d in des)
+    (s,) = [d for d in des if ft(d.start[1]) == pytest.approx(33.5, abs=0.1)]
+    assert ft(s.length[WITHOUT]) == pytest.approx(28.5, abs=0.1)
+
+
+@pytest.mark.parametrize("xs", [(25, 30), (22, 58)])
+def test_a_dead_end_corridor_reached_only_through_doors_along_its_wall_is_as_wide_as_the_narrower(xs):
+    """Round 4: a 14 ft dead-end corridor d (x 20 to 60, y 10.5 to 24.5) beside m, joined only by two 3 ft doors in the
+    6 in wall. The dead end from d's east end stops at the nearer door, where it can also run on along d to the other:
+    no door was walked and it read 14 ft (30 ft passed as under 35). Every way out of d passes a door: by hand 3 ft."""
+    ds = _exits_m5() + [door(f"x{i}", (x, 10.25), (1, 0), ("m", "d"), width=3.0) for i, x in enumerate(xs)]
+    des = measure(description([room("m", rect(0, 0, 80, 10)), room("d", rect(20, 10.5, 60, 24.5))], ds))["d"].dead_ends
+    assert des and all(ft(d.width[WITHOUT]) == pytest.approx(3) for d in des)
+
+
+def test_benches_beside_a_door_in_a_plain_corridors_side_wall_count_by_their_gap():
+    """Round 4: a 12 ft dead-end corridor d (x 20 to 52, y 10.5 to 22.5) reached from m by an 11 ft door at x 40 in its
+    south wall; 2 ft benches staggered on its two walls east of the door (x 44 to 46 on the north wall, x 46.5 to 48.5
+    on the south). Cutting away everything past the door's wall left that side with no wall, the gap gave up, and the
+    cut across read 10 ft (23.5 ft passed as under 25); only the door's own width is cut now. By hand: the east dead
+    end, 12 ft along y 16.5 and 11.5 across the door, between (46, 20.5) and (46.5, 12.5): sqrt(0.5^2 + 8^2) = 8.016."""
+    d = room("d", rect(20, 10.5, 52, 22.5))
+    d["obstructions"] = [_casework(rect(44, 20.5, 46, 22.5)), _casework(rect(46.5, 10.5, 48.5, 12.5))]
+    ds = _exits_m5() + [door("x", (40, 10.25), (1, 0), ("m", "d"), width=11.0)]
+    des = measure(description([room("m", rect(0, 0, 80, 10)), d], ds))["d"].dead_ends
+    (de,) = [x for x in des if ft(x.length[WITHOUT]) == pytest.approx(23.5, abs=0.1)]
+    assert ft(de.width[WITHOUT]) == pytest.approx(math.hypot(0.5, 8), abs=0.01)
+    assert de.door[WITHOUT] is False                     # the benches' gap, not the 11 ft door, is its least width
+
+
+def _benches(hall_gap=None, noise=None, seed=0):
+    """Round 3's staggered benches in a 12 ft branch (by hand 8.016 ft), with a hall of the same floor `hall_gap` ft
+    behind the branch's end wall (reached by a corridor far east), or every coordinate moved by up to `noise` ft."""
+    import random
+    s = room("s", rect(30, 10, 42, 29))
+    s["obstructions"] = [_casework(rect(30, 23, 32, 25)), _casework(rect(40, 25.5, 42, 27.5))]
+    rooms, passages = [room("m", rect(0, 0, 80, 10)), s], [(("m", "s"), [(30, 10), (42, 10)])]
+    if hall_gap is not None:
+        y0 = 29 + hall_gap
+        rooms += [room("r", rect(70, 10, 78, y0)), room("h", rect(20, y0, 78, y0 + 8))]
+        passages += [(("m", "r"), [(70, 10), (78, 10)]), (("r", "h"), [(70, y0), (78, y0)])]
+    desc = description(rooms, _exits_m5(), passages=passages)
+    if noise:
+        rng = random.Random(seed)
+        move = lambda p: [p[0] + rng.uniform(-noise, noise), p[1] + rng.uniform(-noise, noise)]
+        for r in desc["rooms"]:
+            r["floor"] = [move(p) for p in r["floor"]]
+            for o in r["obstructions"]:
+                o["outline"] = [move(p) for p in o["outline"]]
+        for p in desc["passages"]:
+            p["line"] = [move(q) for q in p["line"]]
+    return measure(desc)["s"].dead_ends
+
+
+@pytest.mark.parametrize("gap", [0.5, 2.0])
+def test_a_hall_behind_a_dead_ends_end_wall_never_hides_its_benches_gap(gap):
+    """Round 4: a hall of the same floor just behind the branch's end wall made the gap give up (floor past its closed
+    end) and the cut across read 10 ft; floor its window can't reach from the walk is wall there. By hand 8.016."""
+    (de,) = _benches(hall_gap=gap)
+    assert ft(de.width[WITHOUT]) == pytest.approx(math.hypot(8, 0.5), abs=0.01)
+
+
+@pytest.mark.parametrize("seed", range(1, 9))
+def test_float_noise_in_a_plans_coordinates_never_hides_the_benches_gap(seed):
+    """Round 4: every coordinate moved by up to 1e-12 ft (a real model's float noise) left a hairline of wall across
+    the closed end, joining the walk's two sides: the gap gave up in about half the seeds and read 10 ft. The closed
+    end's cut starts a hair inside the floor, and the window's walls are the floor's unclipped. By hand 8.016."""
+    (de,) = _benches(noise=1e-12, seed=seed)
+    assert ft(de.width[WITHOUT]) == pytest.approx(math.hypot(8, 0.5), abs=0.01)
+
+
+# ---- after round 4 (two skeptics, 2026-11-30): point C with nothing crossing; a door joined slantwise -------------
+
+def test_a_dead_end_running_along_a_corridor_to_an_exit_door_off_a_branchs_line_keeps_that_run():
+    """A skeptic after round 4: one room, m (x 0 to 80, y 0 to 10, its west end closed, exit B at its east end, exit A
+    in its south wall at x 52), a 16 ft branch s (x 30 to 46) north to y 20, and a closed branch n (x 50 to 58) north
+    to y 40 whose centre line (x 54) misses the door. The dead end from s runs (20 - 5) + (52 - 38) = 29 ft, 14 of them
+    along m, 10 ft wide: by hand its least width is 10 (29 is not under 25: the 20 ft limit holds). Nothing crosses at
+    point C, and taking m's whole rectangle as its corridor dropped the run along m: it read 16 (29 < 40 passed)."""
+    poly = [(0, 0), (80, 0), (80, 10), (58, 10), (58, 40), (50, 40), (50, 10), (46, 10), (46, 20), (30, 20),
+            (30, 10), (0, 10)]
+    found = measure(description([room("c", poly)], [door("a", (52, -0.25), (1, 0), ("c", "outside"), exit_id="A"),
+                                                    door("b", (80.25, 5), (0, 1), ("c", "outside"), exit_id="B")]))
+    (de,) = [d for d in found["c"].dead_ends if ft(d.start[1]) == pytest.approx(20, abs=0.1)]
+    assert ft(de.length[WITHOUT]) == pytest.approx(29, abs=0.1) and ft(de.width[WITHOUT]) == pytest.approx(10)
+
+
+@pytest.mark.parametrize("dx", [35.9, 35])
+def test_benches_before_a_door_set_off_the_centre_line_count_by_their_gap(dx):
+    """A skeptic after round 4: d (x 30 to 42, y 10.5 to 26, closed north), benches staggered on its two walls (x 30 to
+    32, y 13 to 15; x 40 to 42, y 15.5 to 17.5), a 10 ft door in its south end wall centred at x `dx`, just off its
+    centre line (x 36), so the door is joined to it slantwise. Giving up there read the cut across, 10 ft (21 < 25
+    passed); the walk runs on into the doorway, which it meets. By hand sqrt(8^2 + 0.5^2) = 8.016 (21 is not under
+    20.04: the 20 ft limit holds)."""
+    d = room("d", rect(30, 10.5, 42, 26))
+    d["obstructions"] = [_casework(rect(30, 13, 32, 15)), _casework(rect(40, 15.5, 42, 17.5))]
+    ds = _exits_m5() + [door("x", (dx, 10.25), (1, 0), ("m", "d"), width=10.0)]
+    (de,) = measure(description([room("m", rect(0, 0, 80, 10)), d], ds))["d"].dead_ends
+    assert ft(de.width[WITHOUT]) == pytest.approx(math.hypot(8, 0.5), abs=0.01)

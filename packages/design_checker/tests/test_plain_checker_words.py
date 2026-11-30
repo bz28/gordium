@@ -79,6 +79,10 @@ DATA = {
     "chapter": "on `in_code` and a contents row: the chapter's number (its words are `chapter_title`)",
     "ask_facts": "on code_scope: the facts its ask names, as their keys (a host's mark answers each)",
     "params": "on `stops`: a reason part's blanks, as the measuring filled them (its words are `words`, checked)",
+    "check_set": "on an item: the key of the check set its rule is in (the set's words are `check_sets.sets[].name` "
+                 "and `covers`, checked)",
+    "sets": "on a check-set preset: the keys of its sets (view.check_sets.sets, the sets themselves with their name and "
+            "covers, is read)",
 }
 # words let through on purpose, each with its reason: none (egress.py's two, deferred while the NY building code
 # branch changed it, were made plain once it merged, 2026-11-23)
@@ -90,7 +94,9 @@ def _strings(x, path=()):
     """(path, text) of every string an architect may see under x."""
     if isinstance(x, dict):
         for k, v in x.items():
-            rows = k == "items" and isinstance(v, list) and any(isinstance(e, dict) for e in v)    # view.items: rows
+            # view.items (the rows) and view.check_sets.sets (each set's name and covers) are words, though a group's
+            # items and a preset's sets are only keys
+            rows = k in ("items", "sets") and isinstance(v, list) and any(isinstance(e, dict) for e in v)
             if k in DATA and not rows and not (k == "rules" and isinstance(v, str)):
                 continue
             yield from _strings(v, path + (k,))
@@ -131,6 +137,22 @@ def test_the_pin_finds_each_kind_of_engineers_word():
         assert problems({"view": {"items": [{"reason": text}]}}), text
     assert not problems({"view": {"items": [{"reason": "Allowed: 25% × lot area 7,200 sf = 1,800 sf",
                                              "rule": "R-1b.lot_coverage"}]}})
+
+
+def test_a_check_sets_key_is_data_and_its_words_are_read():
+    """A row's check set and a preset's sets are keys the pane filters by, never shown; each set's name and what it
+    covers, and each preset's name, are shown and read."""
+    plain = {"view": {"items": [{"reason": "r", "check_set": "stairs_ramps_and_doors"}],
+                      "check_sets": {"sets": [{"key": "stairs_ramps_and_doors", "name": "Stairs, ramps and doors",
+                                               "covers": "Doors' size, swing and landings."}],
+                                     "presets": [{"key": "design_development", "name": "Design development",
+                                                  "sets": ["stairs_ramps_and_doors"]}]}}}
+    assert problems(plain) == []
+    for where, words in ((("sets", 0, "name"), "stairs_ramps_and_doors"), (("sets", 0, "covers"), "see door_width"),
+                         (("presets", 0, "name"), "design_development")):
+        bad = json.loads(json.dumps(plain))
+        bad["view"]["check_sets"][where[0]][where[1]][where[2]] = words
+        assert problems(bad), where
 
 
 def test_the_egress_law_s_own_rows_are_in_plain_words():
