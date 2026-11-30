@@ -20,8 +20,9 @@ LOT = {"dwelling_units": 4, "rooms_let_for_profit": 0, "conversion": False, "pri
 CORE = {"occupancy_groups": ["R-2"], "sprinkler_system": "nfpa_13r", "stories_above_grade_plane": 2,
         "existing_building_work": False}
 # the audit's "settle nothing for a four-unit R-2" (its distinct-questions paragraph), the building facts among them
-NOTHING = ("care_facility", "townhouse_units", "service_corridors", "separate_means_of_egress",
-           "other_level_egress_into_corridors", "occupant_load_increased", "merchandise_pads")
+NOTHING = ("care_facility", "other_level_egress_into_corridors", "occupant_load_increased", "merchandise_pads")
+# (townhouse units and separate means of egress settle 905.3's rows together, both Yes, and service corridors settles
+# a row beside another blank fact's answer: each asked, review round 2)
 # (corridors within dwelling units, the audit's tenth, is read by the routes' own measuring: always asked)
 # the audit's facts that settle rows here (each its count of rows as the last one left), the building facts
 SETTLES = ("assembly_fixed_seating", "assembly_spaces", "special_egress_spaces", "high_rise_building",
@@ -105,3 +106,22 @@ def test_the_property_catches_a_fact_that_moves_a_row(core):
     assert any(base[k] != now["egress"]["results"].get(k) for k in base)
     now = _ask({**CORE, "assembly_spaces": False, "assembly_fixed_seating": False})["egress"]["results"]
     assert any(base[k] != now.get(k) for k in base)
+
+
+def test_facts_a_row_needs_answered_together_are_both_asked(core):
+    """Review round 2: 905.3.1's standpipe rows don't apply only to Group R-2 townhouses whose every unit has its own
+    means of egress: neither fact settles them alone, both together do, so both are asked; and so are the Existing
+    Building Code's change of occupancy and shared exits beside its alteration level."""
+    asked = set(core["setup_facts"])
+    assert {"townhouse_units", "separate_means_of_egress"} <= asked
+    both = _ask({**CORE, "townhouse_units": True, "separate_means_of_egress": True})["egress"]["results"]
+    assert any(core["egress"]["results"][k] != both.get(k) for k in core["egress"]["results"])
+    existing = set(_ask({**CORE, "existing_building_work": True})["setup_facts"])
+    assert {"change_of_occupancy", "alteration_level"} <= existing
+
+
+def test_a_part_that_isnt_one_is_never_a_crash():
+    got = setup_facts.settling({"rules": [{"id": "x", "kind": "flag", "applies_when": "building_has_atrium",
+                                          "for_each": "story", "when_none": "needs_review"}]},
+                               {"parts": {"story": ["bad", {"measures": 5}]}}, {}, {}, {}, {"rooms": []}, None)
+    assert isinstance(got, set)

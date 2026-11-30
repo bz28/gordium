@@ -26,7 +26,9 @@ units beside a corridor's width) is found as the check finds it. A fact the rout
 A fact read by more than formulas is tried there too, and kept wherever that reading moves: the code choice
 (code_scope.decide: which book governs), and the occupant loads (occupant_load.apply: the floor-area ceiling's facts,
 the 1004.5.1 increase, the corridors other levels reach), measured again on a copy with the fact stated each way. So
-a fact is left out only where no answer to it can change any formula, the governing code or any occupant load.
+a fact is left out only where no answer to it, alone or beside the other blank facts answered no, changes a row's
+answer, the governing code or any occupant load, and it shares no formula of a rule in review with another blank
+fact (facts a row needs answered together are all asked).
 
 Words only: what the Setup form asks. A fact left out is never read as answered; once stated, the form shows it
 (a stated fact is never hidden), and the check reads it as before."""
@@ -119,6 +121,46 @@ def settling(law: dict, measured: dict | None, values: dict, allowed: dict, stat
                         formulas, parts, kinds):
                 out.add(fact)
                 break
+    return out | _together(formulas, blank, values, allowed, parts, stated, interior)
+
+
+def _together(formulas, blank, values, allowed, parts, stated=None, interior=None) -> set:
+    """The blank facts that sit together in a formula of a rule whose row is in review: two or more facts a row may
+    need answered together (905.3's Group R-2 townhouses, every unit with its own means of egress; the Existing
+    Building Code's work area method beside an alteration level or a change of occupancy), where some answers to them
+    together settle it (every combination tried, up to 64), each asked, never one hidden because no single answer
+    settles it."""
+    import itertools
+    from rule_format.rulebook import _outcome
+    fact_of = {m: f for m, (f, _) in code_scope.DERIVED.items()}
+    mine = set(blank)
+    out, seen = set(), set()
+    for rule, _, used in formulas:
+        if id(rule) in seen:
+            continue
+        seen.add(id(rule))
+        names = set().union(*(u for r, _, u in formulas if r is rule))
+        facts = {fact_of.get(n, n) for n in names} & mine
+        if len(facts) < 2 or facts <= out:
+            continue
+        kind = rule.get("for_each")
+        whole = {k: v for k, v in rule.items() if k not in ("for_each", "within", "when_none")}
+        contexts = [{}] if not isinstance(kind, str) else \
+            [p["measures"] for p in parts.get(kind) or [] if isinstance(p, dict) and isinstance(p.get("measures"), dict)]
+        here = [own for own in contexts if _outcome(whole, {**values, **own}, allowed or {}) == "needs_review"]
+        if not here:
+            continue
+        order = sorted(facts)
+        combos = list(itertools.product(*[answers(code_scope.FACTS[f]) for f in order]))
+        if len(combos) > 64:
+            out |= facts                                 # too many to try: asked, never hidden
+            continue
+        base = {k: v for k, v in values.items() if k not in code_scope.DERIVED}
+        for combo in combos:
+            alt = {**base, **code_scope.building_measures({**(stated or {}), **dict(zip(order, combo))}, interior)}
+            if any(_outcome(whole, {**alt, **own}, allowed or {}) != "needs_review" for own in here):
+                out |= facts
+                break
     return out
 
 
@@ -167,14 +209,14 @@ def _moves(formulas, changed, values, alt_values, parts, kinds, allowed=None) ->
         texts = [t for r, t, _ in formulas if r is rule]
         kind = rule.get("for_each")
         whole = {k: v for k, v in rule.items() if k not in ("for_each", "within", "when_none")}
-        parts_here = [{}] if not isinstance(kind, str) else [p or {} for p in parts.get(kind) or []]
+        parts_here = [{}] if not isinstance(kind, str) else [p for p in parts.get(kind) or [] if isinstance(p, dict)]
         try:                                         # each part measure's kind, as the check's part_outcome gives it
             extra = measure_kinds(kind) if isinstance(kind, str) else None
         except (KeyError, ValueError, OSError):
             extra = None
         here_kinds = _kinds(allowed or {}, extra) if extra else kinds
         for part in parts_here:
-            own = part.get("measures") or {}
+            own = part.get("measures") if isinstance(part.get("measures"), dict) else {}
             if names & set(part.get("readings") or {}):
                 if any(_value(t, {**values, **own}, here_kinds) != _value(t, {**alt_values, **own}, here_kinds)
                        for t in texts):
