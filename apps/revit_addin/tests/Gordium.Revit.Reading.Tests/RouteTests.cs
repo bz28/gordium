@@ -554,6 +554,11 @@ public sealed class RouteTests
         floor = new FakeFloor();
         floor.AddOver("A", new NearbyElement("desk2", "OST_Furniture", "Desk", Faces: [Face(2.5, 1, big, grommet)]) { Banded = [Face(2.5, 1, big, grommet)] });
         Assert.Equal(2, Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray().Count);
+        // a sink cutout 23 in by 3 ft, under 24 in one way: no one stands in it, filled (the line is 24 in, its skeptic)
+        floor = new FakeFloor();
+        List<(double X, double Y)> cutout = [(11, 4.5), (11, 7.5), (11 + 23.0 / 12, 7.5), (11 + 23.0 / 12, 4.5)];
+        floor.AddOver("A", new NearbyElement("top", "OST_Casework", "Counter top", Faces: [Face(3, 1, big, cutout)]) { Banded = [Face(3, 1, big, cutout)] });
+        Assert.Equal(2, Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray().Count);
         // review round 4: a round one (its top's edges arcs, read as its points' hull) refuses the same way
         floor = new FakeFloor();
         var round = Face(3, 1, big, inside);

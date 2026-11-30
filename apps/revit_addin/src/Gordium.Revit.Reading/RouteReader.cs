@@ -753,7 +753,7 @@ public static class RouteReader
                     {
                         // every outline of the face, none only its largest (a face in two pieces, a top cut in two by a
                         // gap, is two footprints: the smaller one lost was floor a route crossed where something stands);
-                        // a hole in it too small to stand in (under a foot across: a grommet) is filled; a larger one may
+                        // a hole in it too small to stand in (under 24 in clear either way: a grommet, a sink cutout) is filled; a larger one may
                         // be floor shut in by it (a ring counter, staff inside), which a filled footprint would never
                         // sample: refused (review round 3)
                         var loops = PlanLoops(model, f);
