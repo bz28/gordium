@@ -1465,3 +1465,20 @@ def test_a_sprinklered_r2_requires_no_area_of_refuge(no_mall, laws):
     notes = [e.get("note") or "" for r in book["rules"] if r["id"].startswith("general.bc_1009_6")
              for e in r.get("examples") or []]
     assert notes and not any(".' " in n for n in notes)
+
+
+def test_804_5_1_1_a_corridor_marked_one_units_own_never_lends_its_exits():
+    """Round 4 (a skeptic): the corridor story with its hall marked dwelling unit 1's own room (Gordium: Unit), bedrooms
+    of unit 2 opening only onto it: they reached both exits only through unit 1, and the story passed. BCNYS 1016.2.1:
+    "without passing through adjacent tenant spaces, dwelling units and sleeping units": needs review."""
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    from test_routes_exits_reached import corridor
+    desc = corridor(within=False)
+    for r in desc["rooms"]:
+        r["unit"] = {"c": "1", "b0": "1", "b1": "2", "b2": "2"}[r["id"]]
+        r["in_work_area"] = True
+    desc["building"] = {**desc.get("building", {}), "existing_building_work": True, "existing_building_method":
+                        "work_area", "alteration_level": "level_3", "change_of_occupancy": False}
+    got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
+    assert {r["id"]: r["outcome"] for r in got["rows"] if r["rule"] == "general.ebc_804_5_1_1_single_exit_buildings"} \
+        == {"L1": "needs_review"}
