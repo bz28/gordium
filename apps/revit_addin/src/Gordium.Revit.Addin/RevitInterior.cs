@@ -1687,7 +1687,12 @@ internal static class RevitInterior
         var inward = (a.Center - mid).Normalize() * Math.Min(a.Radius / 2, 1.0 / 192);
         // on the face's whole surface, its holes and edges aside (round 4: Face.Project gives null, or the nearest edge
         // point, for a point off the face, so a round hole was never read), then whether that point is on the face
-        if (f.GetSurface() is not { } surface || !surface.Project(mid + inward, out var uv, out var off) || off > 1e-6)
+        // (Surface.Project returns nothing and throws where the projection fails: Surface's catch then drops the face, the
+        // cautious side; its skeptic)
+        if (f.GetSurface() is not { } surface)
+            return null;
+        surface.Project(mid + inward, out var uv, out var off);
+        if (off > 1e-6)
             return null;
         if (f.IsInside(uv))
         {
