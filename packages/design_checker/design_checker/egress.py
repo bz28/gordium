@@ -99,7 +99,8 @@ HAS_NONE_READING_NAME = "{words}: not applicable if this reading is confirmed"
 HAS_NONE_READING_WHY = ("Confirm: {said}, a reading to confirm ({source}). If it is right, these rules don't apply: "
                         "{rules}")
 HAS_NONE_NO_RULES = "none of the rules checked turns on it"
-ORDER = {present.FAILS: 0, present.REVIEW: 1, present.NOT_CHECKED: 2, present.COMPLIES: 3, present.NOT_APPLICABLE: 4}
+ORDER = {present.FAILS: 0, present.REVIEW: 1, present.NOT_CHECKED: 2, present.MET: 3, present.COMPLIES: 4,
+         present.NOT_APPLICABLE: 5}
 
 
 def refuse_state_alone(jurisdiction) -> None:
@@ -593,14 +594,18 @@ def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()
 
 FLAG_WHY = "A person checks this (Gordium doesn't decide it): {note}"
 FLAG_NOT_APPLICABLE = "Not applicable: {when} is not so, as stated ({names})"
+# a flag whose requirement a fact the architect states meets (its met_when: docs/decisions/2026-11-30_met_as_stated.md):
+# never "complies" (Gordium didn't verify it), never "not applicable" (it applies, and is met as the architect says)
+FLAG_MET = "Met (as you stated). You stated: {stated}. Gordium doesn't check this; it rests on your statement."
 
 
 def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, results: dict,
                stated=frozenset()) -> dict:
     """A flag written for the whole building (no for_each: the Building Code's classification and allowances): its
     own line, needs review with the rule's words for what to check, or not applicable where its applies_when is
-    stated false (outcome() over the building's values, as a zoning flag). Never a pass."""
-    from rule_format.rulebook import _outcome
+    stated false (outcome() over the building's values, as a zoning flag), or met as stated where its met_when holds
+    on the facts the architect states (present.MET, quoting the statement). Never a pass."""
+    from rule_format.rulebook import MET, _outcome
     answer = _outcome(rule, values, allowed)
     results[key] = part_rules.rule_result([{"outcome": answer}] + ([{"outcome": results[key]}] if key in results
                                                                       else []))
@@ -610,12 +615,19 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
         when = str(rule.get("applies_when"))
         status, why = present.NOT_APPLICABLE, FLAG_NOT_APPLICABLE.format(
             when=when, names=", ".join(f"{n}: {values[n]}" for n in sorted(formula_names(when)) if n in values))
+    elif answer == MET:
+        stated = code_scope.stated_words(formula_names(rule["met_when"]), values)
+        status, why = (present.MET, FLAG_MET.format(stated="; ".join(stated))) if stated else \
+            (present.REVIEW, FLAG_WHY.format(note=" ".join(str(note).split())))   # never met without its statement
     else:
         status, why = present.REVIEW, FLAG_WHY.format(note=" ".join(str(note).split()))
     item = _own_item(law, f"{law['short'].lower()}.{key}", law["short"], status, why)
     waiting = _waiting_facts(rule, values, allowed, stated) if status == present.REVIEW else []
+    met = {"met_as_stated": {"stated": code_scope.stated_words(formula_names(rule["met_when"]), values),
+                             "fields": code_scope.stated_fields(formula_names(rule["met_when"]))}} \
+        if status == present.MET else {}
     return {**_decorated({**item, "rule": key}, law, rule), "reason": why,
-            **({"waiting_facts": waiting} if waiting else {})}
+            **({"waiting_facts": waiting} if waiting else {}), **met}
 
 
 def _waiting_facts(rule: dict, values: dict, allowed: dict, stated=frozenset()) -> list[str]:
@@ -631,8 +643,8 @@ def _waiting_facts(rule: dict, values: dict, allowed: dict, stated=frozenset()) 
     fact whose blank is itself an answer (code_scope.BLANK_IS_AN_ANSWER: a standpipe or fire alarm system in part of
     the building): the row keeps its person's check (review rounds 1 and 2)."""
     from rule_format.formula import EvaluationError, FormulaError, MissingMeasure, evaluate
-    from rule_format.rulebook import _kinds
-    when = rule.get("applies_when")
+    from rule_format.rulebook import _kinds, set_aside_when
+    when = set_aside_when(rule)              # its applies_when, and not its met_when: a fact either reads may settle it
     if not isinstance(when, str):
         return []
     try:

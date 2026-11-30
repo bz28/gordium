@@ -733,11 +733,12 @@ def formula_names(rule: dict) -> set[str]:
 
 
 def rule_result(rule_rows: list[dict]) -> str:
-    """A per-part rule's one answer from its rows: fail if any row fails; else needs review if any does; else pass
-    if any row passes; else (only not-applicable rows) not applicable. No rows is needs review: nothing checked
-    never passes."""
+    """A per-part rule's one answer from its rows (or one rule's answers in two laws): fail if any row fails; else
+    needs review if any does; else met as stated if any is (a flag's met_when: the architect's word, never kinder than
+    what Gordium checked); else pass if any row passes; else (only not-applicable rows) not applicable. No rows, or an
+    answer this doesn't know, is needs review: nothing checked never passes."""
     got = {r["outcome"] for r in rule_rows}
-    for o in ("fail", "needs_review", "pass"):
+    for o in ("fail", "needs_review", "met_as_stated", "pass"):
         if o in got:
             return o
     return "not_applicable" if got == {"not_applicable"} else "needs_review"

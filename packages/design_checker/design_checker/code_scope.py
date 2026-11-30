@@ -237,6 +237,46 @@ MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stor
         "existing_building_work": "Gordium: Project work", "existing_building_method": "Gordium: Existing building method",
         "alteration_level": "Gordium: Alteration level", "change_of_occupancy": "Gordium: Change of occupancy",
         "shared_exits_or_corridors": "Gordium: Shared exits or corridors"}
+# "Met (as you stated)" quotes what the architect stated (docs/decisions/2026-11-30_met_as_stated.md): each fact a
+# met_when may read (its measure's `stated: true`), as the architect gave it, in the mark's own words. A building
+# measure worked out from a fact is said as that fact (sprinklered_903_3_1_1 true: Sprinkler system = NFPA 13)
+STATED_WORDS = {
+    "manual_fire_alarm_system": {True: "Yes", False: "No"},
+    "emergency_voice_alarm_system": {True: "Yes", False: "No"},
+    "smokeproof_enclosures": {True: "All", False: "None"},       # Revit's SmokeproofWords: All / None (Some: unstated)
+    "sprinklered_903_3_1_1": {True: "NFPA 13"},                  # only ever true from sprinkler_system nfpa_13
+}
+
+
+def _stated_fact(name: str) -> str:
+    """The fact the architect states for a measure: its own name, or the fact it is worked out from (DERIVED)."""
+    return DERIVED[name][0] if name in DERIVED else name
+
+
+def stated_words(names, values: dict) -> list[str]:
+    """What the architect stated for these measures, in the marks' words ("Manual fire alarm system = Yes"), in the
+    marks' order, each fact once; a measure with no value, or a value with no words, is left out (the caller never
+    shows a met result without its statement)."""
+    out = {}
+    for n in sorted(names, key=lambda n: list(MARK).index(_stated_fact(n)) if _stated_fact(n) in MARK else len(MARK)):
+        fact, value = _stated_fact(n), values.get(n)
+        if fact not in MARK or value is None:
+            continue
+        if n == "occupancy_group":
+            word = "two or more groups" if value == MIXED else value if isinstance(value, str) else None
+        else:
+            word = (STATED_WORDS.get(n) or {}).get(value) if isinstance(value, bool) else None
+        if word is not None:
+            out.setdefault(fact, f"{MARK[fact].removeprefix('Gordium: ')} = {word}")
+    return list(out.values())
+
+
+def stated_fields(names) -> list[str]:
+    """The description fields the architect stated these measures in ("building.manual_fire_alarm_system"), each once:
+    where a met result can be changed (the pane opens Project Information on it)."""
+    return list(dict.fromkeys(f"building.{_stated_fact(n)}" for n in sorted(names) if _stated_fact(n) in MARK))
+
+
 # Gordium's reading for a house where these aren't stated (strong common practice, shown as a reading to confirm:
 # docs/decisions/2026-11-22_which_ny_code.md decision 2a): none, so the use's own dwelling decides. Each: the fact,
 # what is assumed, and how the architect says otherwise
