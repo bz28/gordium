@@ -25,17 +25,21 @@ namespace Gordium.Revit.Reading;
 /// band is the side line; nothing at all is <c>open</c>; anything else (a column, the stair's own support rising into
 /// it, a railing not read as below) leaves <c>sides</c> out. A vertical face is judged exactly up the run (a roof's
 /// side rising more slowly than the stair is in the band only where it is).</item>
-/// <item><c>handrails</c> (step 5): a railing on this stair beside a wall, read exactly (flat faces, straight edges),
-/// every point between the wall face and the flight's middle and none more than 38 in over the nosings, is a handrail,
-/// not a side: its handrails (and its top rail where its type is marked <c>Gordium: Top rail is handrail</c> Yes; unset
-/// with a top rail: none sent) each give their edge nearest the middle, as far as they run. Sent only on the tick
-/// <c>Gordium: These are all the guards and handrails</c> and with both sides read; none found is then an empty list.
-/// Any other railing beside the flight (on an open side: a guard along a stair; not the stair's; round; higher) leaves
-/// <c>sides</c> and <c>handrails</c> out, and the guards with them.</item>
-/// <item><c>overhead</c>: the downward flat faces of everything over the flight, clipped to its plan (a floor's
-/// stairwell opening taken out exactly), each above the line of nosings; anything there it can't read exactly, a
-/// railing reaching over it that isn't the stair's own no higher than 38 in over the nosings, or something crossing
-/// the flight leaves <c>overhead</c> out.</item>
+/// <item><c>handrails</c> (step 5): a railing on this stair, read exactly (flat faces, straight edges), whose part over
+/// the flight's plan on one side (to the wall face, or with no wall to the tread ends) lies between there and the
+/// flight's middle, none of it more than 38 in over the nosings, is its handrail there, not a side: its handrails (and
+/// its top rail where its type is marked <c>Gordium: Top rail is handrail</c> Yes; unset with a top rail: none sent,
+/// the side still read) each give their edge nearest the middle, as far as they run over the flight. Sent only on the
+/// tick <c>Gordium: These are all the guards and handrails</c> and with both sides read; none found is then an empty
+/// list. One on a side with no wall, or reaching beyond the flight's plan (round a landing, up the next flight), is
+/// never counted as beside a wall, so the guards stay unread. Any other railing beside the flight (not the stair's;
+/// round; higher) leaves <c>sides</c> and <c>handrails</c> out, and the guards with them.</item>
+/// <item><c>overhead</c>: the downward flat faces of everything over the flight and over 1011.3's stretch one tread
+/// depth past its bottom riser, clipped to that plan (a floor's stairwell opening taken out exactly), each above the
+/// line of nosings (past the bottom riser, that line carried down at its first slope, never below the floor);
+/// anything there it can't read exactly, this stair's own railing reaching over it higher than 38 in over the
+/// nosings, or something crossing the line leaves <c>overhead</c> out. Another stair's railing, and the ground, are
+/// read as any solid.</item>
 /// <item>A loaded link reaching the flight's plan leaves its bottom, nosings, sides and overhead out.</item>
 /// </list>
 /// </summary>
@@ -60,13 +64,15 @@ public static class StairReader
     /// <summary>The lowest a handrail may be (34 in): a stair's own support under it can't narrow the width above it.</summary>
     public const double HandrailLow = 34.0 / 12;
 
-    /// <summary>The highest a handrail may be (38 in, R318.7.8.1): a railing of the stair's beside a wall wholly at or
-    /// under it is a handrail, inside the width at the handrail, never narrowing the width above it (step 5).</summary>
+    /// <summary>The highest a handrail may be (38 in, R318.7.8.1): a railing of the stair's beside the flight wholly at
+    /// or under it over the flight is a handrail, inside the width at the handrail, never narrowing the width above it
+    /// (step 5).</summary>
     public const double HandrailHigh = 38.0 / 12;
 
     /// <summary>What the flights made of the railings beside them (step 5): those read as a handrail beside a wall on
-    /// every flight they stand by, and those refused (on an open side, not the stair's, not read exactly). The guards
-    /// are read only when every railing on a stair is one of the first (<see cref="GuardReader"/>).</summary>
+    /// every flight they stand by, wholly over the flights' plans, and those refused (on an open side, reaching beyond
+    /// a flight's plan, not the stair's, not read exactly). The guards are read only when every railing on a stair is one
+    /// of the first (<see cref="GuardReader"/>).</summary>
     public sealed class RailingUse
     {
         public HashSet<string> BesideWall { get; } = new(StringComparer.Ordinal);
@@ -562,7 +568,7 @@ public static class StairReader
             if (sides is not null)
             {
                 _flight["sides"] = sides;
-                use.BesideWall.UnionWith(_accepted.Keys.Where(k => !_open.Contains(k)));
+                use.BesideWall.UnionWith(_accepted.Keys);
             }
             else
                 Out("sides", sidesWhy!);
@@ -639,7 +645,11 @@ public static class StairReader
             {
                 _accepted[r.UniqueId] = side;
                 _regions[r.UniqueId] = (a0, a1);
-                if (wallA is null)
+                // on an open side, or with any of it beyond the flight's plan (round a landing whose open edge it may
+                // guard, across the stair off the flight): this flight's handrail all the same, but never a railing
+                // beside a wall for the guards (review round 1: a landing guard on the stair's railing went unread)
+                if (wallA is null || ExactPoints(r)!.Select(_t.Apply).Select(p => Local(new P2(p.X, p.Y)))
+                        .Any(q => q.X < _treads[0].S - Sixteenth || q.X > _back + Sixteenth || q.Y < a0 - Sixteenth || q.Y > a1 + Sixteenth))
                     _open.Add(r.UniqueId);
             }
             else
@@ -740,8 +750,8 @@ public static class StairReader
         }
 
         /// <summary>The flight's handrails: the handrails (and, where the railing's type is marked so, the top rail) of
-        /// each railing read as a handrail beside a wall, each as the plan line of its edge nearest the flight's middle,
-        /// from its first point along the run to its last. Sent only on the architect's tick that every guard and
+        /// each railing read as its handrail on a side, each as the plan line of its edge nearest the flight's middle over
+        /// the flight's plan, from its first point along the run to its last there. Sent only on the architect's tick that every guard and
         /// handrail is drawn as a railing, and with the flight's sides read; with none, an empty list. Null with why.</summary>
         private JsonArray? Handrails(bool sidesRead, out string? why)
         {
@@ -1561,6 +1571,13 @@ public static class StairReader
                     // stairway's width at the handrail, never its headroom
                     if (_railingOf.TryGetValue(e.UniqueId, out var r) && (_accepted.ContainsKey(r.UniqueId) || LowRailing(r)))
                         continue;
+                    // this stair's own railing, neither: it may stand at the flight's side, not over it (review round 1:
+                    // a railing with no balusters over the treads read as a ceiling 34 in up), so it refuses the overhead
+                    if (r is not null && OnStair(stair, r))
+                    {
+                        why = $"a railing ({Named(e)}) reaches over it and isn't read as its handrail";
+                        return null;
+                    }
                     // any other railing (the next stair's, up over this flight) is judged face by face as any solid is:
                     // its undersides over the flight are its headroom, and one across the line of nosings refuses it
                     known = true;
