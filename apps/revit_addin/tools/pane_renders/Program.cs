@@ -327,7 +327,7 @@ internal static class Program
                     // what Gordium suggests for a step drawn in the model: under its Why?, never on the count's line
                     // (one line, so the steps after it stay above the fold)
                     if (blank.Lines.FirstOrDefault(l => SetupSteps.SuggestsLine(l) is not null) is { } suggested)
-                        Step(make(theme, []), $"02b_setup_why_open_{tag}", 740, dark, p =>
+                        Step(make(theme, []), $"02b_setup_why_open_{tag}", 1000, dark, p =>
                         {
                             p.Setup(title, blank, new SetupDraft(), ["why:" + suggested.Key]);
                             SuggestionsUnderWhy(p.View, $"02b {tag}", suggested);
