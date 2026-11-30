@@ -852,6 +852,9 @@ public static class InteriorReader
             var n = Turned(model, f.Normal);
             if (n.Z <= 1e-9 || f.Loops.Count == 0)
                 continue;                                    // a side, or an underside (read as any solid's)
+            // an arc edge: its bulge between its ends isn't among the face's points, so its height isn't read exactly
+            if (f.Loops.Any(l => l.Any(c => !c.IsLine)) && PlanBoxesOverlap(pts, room.Select(p => p + origin).ToList()))
+                return $"a top face of {Named(e)} (the ground) over it has a curved edge, which isn't read exactly";
             var loops = PlanLoops(model, f, origin);
             var over = PlanGeometry.Overlap(room, loops[0]);
             foreach (var hole in loops.Skip(1))
@@ -902,9 +905,9 @@ public static class InteriorReader
                 why = $"the geometry of {Named(e)} over it couldn't be read";
                 return null;
             }
-            // a Toposolid (the ground) whose box reaches over the room (a lot rising behind the building) is read as
-            // any solid is, its undersides over the floor a ceiling, only where its top over the room's plan is at or
-            // under the floor: ground standing in the room (earth against a wall, a room dug into a slope) isn't read
+            // a Toposolid (the ground) whose box reaches over the room (a lot rising behind the building): passed over
+            // where its top over the room's plan is at or under the floor (then nothing of it is over the floor); ground
+            // over the floor anywhere there (earth against a wall, a room dug into a slope) leaves the ceilings out
             if (ground && GroundInRoom(model, e, room, origin, floor) is { } inRoom)
             {
                 why = inRoom;

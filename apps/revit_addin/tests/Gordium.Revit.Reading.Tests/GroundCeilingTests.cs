@@ -15,15 +15,13 @@ public sealed class GroundCeilingTests
 
     /// <summary>The ground: a flat top <paramref name="under"/> high over x -10 to 30 (office A and round it), and from
     /// there rising to 16 ft at x 60 (out beyond the building), its underside 4 ft down.</summary>
-    private static NearbyElement Ground(FakeFloor f, double under = -0.5, bool curved = false)
+    private static NearbyElement Ground(FakeFloor f, double under = -0.5)
     {
         var flat = f.Face(new(0, 0, 1), [(-10, -10, under), (30, -10, under), (30, 20, under), (-10, 20, under)]);
         var slope = new Xyz(-(16 - under) / 30, 0, 1);
         var len = Math.Sqrt(slope.X * slope.X + 1);
         var rising = f.Face(new(slope.X / len, 0, 1 / len), [(30, -10, under), (60, -10, 16), (60, 20, 16), (30, 20, under)]);
         var bottom = f.Face(new(0, 0, -1), [(-10, -10, -4), (-10, 20, -4), (60, 20, -4), (60, -10, -4)]);
-        if (curved)
-            rising = rising with { Planar = false };
         return new NearbyElement("topo", "OST_Toposolid", "Grassland", Faces: [flat, rising, bottom]);
     }
 
@@ -55,6 +53,18 @@ public sealed class GroundCeilingTests
         floor.AddOver("A", g with { Faces = faces.Select((x, k) => k == 1 ? x with { Planar = false } : x).ToList() });
         read = InteriorReader.Read(floor.Model());
         Assert.Null(Room(read, "A")["ceilings"]);
-        Assert.Contains("curved face", FakeFloor.Note(read, "A", "ceilings"));
+        Assert.Contains("(the ground) reaches over it above its floor", FakeFloor.Note(read, "A", "ceilings"));
+
+        // review round 1: a top sloping across the room, a foot under the floor at x 0 and 3 in over it at x 20: its
+        // highest over the room is at a corner of its part there, read on the slope's own plane
+        floor = new FakeFloor();
+        var rise = 1.25 / 20;
+        var len = Math.Sqrt(rise * rise + 1);
+        var sloped = floor.Face(new(-rise / len, 0, 1 / len), [(0, -10, -1), (20, -10, 0.25), (20, 20, 0.25), (0, 20, -1)]);
+        var under = floor.Face(new(0, 0, -1), [(0, -10, -4), (0, 20, -4), (20, 20, -4), (20, -10, -4)]);
+        floor.AddOver("A", new NearbyElement("topo", "OST_Toposolid", "Grassland", Faces: [sloped, under]));
+        read = InteriorReader.Read(floor.Model());
+        Assert.Null(Room(read, "A")["ceilings"]);
+        Assert.Contains("(the ground) rises 3 in above its floor", FakeFloor.Note(read, "A", "ceilings"));
     }
 }
