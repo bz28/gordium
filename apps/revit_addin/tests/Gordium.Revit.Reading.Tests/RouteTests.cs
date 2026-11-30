@@ -592,7 +592,7 @@ public sealed class RouteTests
             [big.Select(q => new LoopCurve(floor.Fake.Place(q.X, q.Y, 3), true)).ToList(), [Arc(12, 6)]],
             [.. big.Select(q => floor.Fake.Place(q.X, q.Y, 3)), floor.Fake.Place(12, 6, 3)]);
         floor.AddOver("A", new NearbyElement("one", "OST_Casework", "Counter", Faces: [one]) { Banded = [one] });
-        Assert.Contains("or its size not read", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
+        Assert.Contains("whose size isn't read", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
         // the confirming skeptic: a round desk whose outer circle is a 350 degree arc and a 10 degree one (its two starts
         // close together, (15.5, 6) and (15.454, 5.479)), round a straight 2 by 2 ft staff well: refused
         floor = new FakeFloor();
@@ -602,13 +602,14 @@ public sealed class RouteTests
             [floor.Fake.Place(15.5, 6, 3), floor.Fake.Place(15.454, 5.479, 3), floor.Fake.Place(11.5, 5, 3), floor.Fake.Place(11.5, 7, 3), floor.Fake.Place(13.5, 7, 3), floor.Fake.Place(13.5, 5, 3)]);
         floor.AddOver("A", new NearbyElement("round6", "OST_Casework", "Round desk", Faces: [longArc]) { Banded = [longArc] });
         Assert.Contains("has a hole with a curved edge", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
-        // a desk with a round grommet (3 in, two half arcs): too small to stand in, filled
+        // a desk with a round grommet (3 in, two half arcs): its size isn't read from its arcs' starts, so until the add-in
+        // sends points along arcs it refuses too (the cautious side)
         floor = new FakeFloor();
         var grommeted = new SurfaceRecord(true, floor.Fake.Place(0, 0, 1) - floor.Fake.Place(0, 0, 0),
             [big.Select(q => new LoopCurve(floor.Fake.Place(q.X, q.Y, 2.5), true)).ToList(), [Arc(11, 5), Arc(11.25, 5)]],
             [.. big.Select(q => floor.Fake.Place(q.X, q.Y, 2.5)), floor.Fake.Place(11, 5, 2.5), floor.Fake.Place(11.25, 5, 2.5)]);
         floor.AddOver("A", new NearbyElement("desk3", "OST_Furniture", "Desk", Faces: [grommeted]) { Banded = [grommeted] });
-        Assert.Equal(2, Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray().Count);
+        Assert.Contains("has a hole with a curved edge", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
 
         // the fourth skeptic: a straight-edged ledge a C whose arms hold the hole's corners while its channel (x 10 to
         // 12.5, y 5.25 to 6.75) runs into the hole: it doesn't hold the whole hole, refused; and a face of two big holes,

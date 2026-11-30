@@ -742,14 +742,11 @@ public static class RouteReader
                         // any loop but its widest is a hole (or a piece) whose size its arc starts never tell (a circle
                         // of one closed arc is one point, a 350 degree arc two points 2 in apart: the fourth skeptic):
                         // it may be floor the element shuts in, never filled by the hull, so it refuses
-                        // a loop whose position isn't read (one point: a circle of one closed arc), or one its arc
-                        // starts show could hold a person by its box (24 in either way, its arcs bulging the other)
-                        // and the widest must hold every other loop's starts by its box (the confirming skeptic: an outer
-                        // circle of a 350 degree arc has starts close together, its box smaller than the hole's)
-                        bool Holds(List<P2> o, List<P2> l) => o.Count > 0 && l.All(q => q.X >= o.Min(p => p.X) - 1e-9 && q.X <= o.Max(p => p.X) + 1e-9
-                                                                                      && q.Y >= o.Min(p => p.Y) - 1e-9 && q.Y <= o.Max(p => p.Y) + 1e-9);
-                        if (raw.Any(l => !ReferenceEquals(l, widest)
-                                         && (l.Count < 2 || !Holds(widest!, l) || l.Max(q => q.X) - l.Min(q => q.X) >= Stand - 1e-9 || l.Max(q => q.Y) - l.Min(q => q.Y) >= Stand - 1e-9)))
+                        // a loop besides its widest: a hole (or a piece) whose size and place its arc starts never tell
+                        // (a circle of one arc is one point; a 350 degree arc's starts are 2 in apart; a turned desk's
+                        // starts' box misjudges both: its skeptics). Until the add-in sends points along arcs (a to-do),
+                        // any such face refuses, small round cutouts too
+                        if (raw.Any(l => !ReferenceEquals(l, widest)))
                             arcHole = true;
                         outlines = Hull(InteriorReader.Shared(model, f.Points).Select(q => new P2(q.X, q.Y))) is { } arc ? new() { arc } : new();
                     }
@@ -796,7 +793,7 @@ public static class RouteReader
             // so it refuses whether or not the element is seen to meet the room
             if (arcHole)
             {
-                why = $"{InteriorReader.Named(e)} has a hole with a curved edge in it that may hold a person (24 in or more, or its size not read), which may be floor it shuts in";
+                why = $"{InteriorReader.Named(e)} has a hole with a curved edge in it, whose size isn't read (only its arcs' starts are), which may be floor it shuts in";
                 return null;
             }
             if (!meets)
