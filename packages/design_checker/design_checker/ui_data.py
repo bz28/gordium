@@ -56,6 +56,8 @@ KINDS = (MARK, FIX_MODEL, SURVEY, DECIDE, MEASURE, OPEN_QUESTION, CONFIRM)
 # the headline of a project question, by the field that answers it
 HIGH_RISE_FIELD = "building.high_rise_building"      # the fact the model's figure hints at (high_rise_hint.py)
 FIELD_HEADLINES = {
+    "has_none: basement": "Say whether the building has a basement (a cellar counts)",
+    "has_none: habitable_attic": "Say whether the building has a habitable attic",
     "building.occupancy_groups": "Set the occupancy group",
     "building.sprinkler_system": "Set the sprinkler system",
     "building.egress_balcony_increase_taken": "Say whether the design takes the egress balcony travel increase",
@@ -255,7 +257,8 @@ def _from_cause(c: dict, rule_kind: str | None) -> dict:
     kind = c.get("kind")
     if kind == "mark":
         if key.startswith("fact:") and isinstance(measure, str):
-            given = c.get("field") if isinstance(c.get("field"), str) and c["field"].startswith("building.") else None
+            given = c.get("field") if isinstance(c.get("field"), str) and c["field"].startswith(("building.", "has_none:")) \
+                else None
             field = given or code_scope.field_of(measure) or c.get("field")     # the cause's own: on its values
             name = _measure_name(measure, rule_kind)
             return {**base, "kind": MARK, "key": f"field:{field}", "field": field,

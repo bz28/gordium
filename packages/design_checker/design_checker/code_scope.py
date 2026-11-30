@@ -438,25 +438,62 @@ def building_measures(building: dict | None, interior=None) -> dict:
 
 
 def stories_connected_most(facts: dict, interior) -> int | None:
-    """The most stories an interior exit stairway or ramp can connect (1023.2: "shall include any basements, but not any
-    mezzanines"): the stated stories above grade plane, only where the interior description states the building has
-    no basement (`has_none` basement, Revit's Gordium: This building has no basements). None (not known) otherwise: a
-    basement not ruled out may be one more story connected, so 1023.2's four-story line is never taken as not
-    reached on the stories above grade alone."""
+    """The most stories an interior exit stairway or ramp can connect (1023.2: "The number of stories connected by the
+    interior exit stairways or ramps shall include any basements, but not any mezzanines"), the fewer of two bounds,
+    each sound: the model's own (`levels_with_rooms`: where the model lists every level, each holding rooms or marked
+    not a story, the levels holding rooms, a mezzanine's too); and the architect's (the stated stories above grade
+    plane, only where the building also states it has no basement, a cellar counting as one, and no habitable attic,
+    which RCNYS R316.3 may leave out of the stories above grade plane yet the Building Code counts as a story: Revit's
+    Gordium: This house has no basements and Gordium: This house has no habitable attics). None (not known) where
+    neither holds: never 1023.2's four-story line taken as not reached on a count that may leave a story out."""
+    bounds = [n for n in (levels_with_rooms(interior), _stated_stories_connected(facts, interior)) if n is not None]
+    return min(bounds) if bounds else None
+
+
+def levels_with_rooms(interior) -> int | None:
+    """The levels holding rooms, where the description lists every level of the model (`all_levels`) and each holds a
+    room or is marked not a story (Gordium: Not a story); else None (a level with nothing drawn may be a story)."""
+    if not isinstance(interior, dict) or not isinstance(interior.get("all_levels"), list):
+        return None
+    rooms = interior.get("rooms")
+    if not isinstance(rooms, list) or not rooms:
+        return None
+    holding = {r.get("level") for r in rooms if isinstance(r, dict)}
+    count = 0
+    for lv in interior["all_levels"]:
+        if not isinstance(lv, dict) or not isinstance(lv.get("id"), str):
+            return None
+        if lv["id"] in holding:
+            count += 1
+        elif lv.get("not_a_story") is not True:
+            return None
+    return count or None
+
+
+def _stated_stories_connected(facts: dict, interior) -> int | None:
     stories = facts.get("stories_above_grade_plane")
     if isinstance(stories, bool) or not isinstance(stories, (int, float)) or stories != stories or stories < 1:
         return None
-    if not isinstance(interior, dict):
+    if not float(stories).is_integer() or not isinstance(interior, dict):
         return None
+    if stories_connected_ask(interior) is not None:
+        return None
+    return int(stories)
+
+
+def stories_connected_ask(interior) -> str | None:
+    """The has-none claim the stated count still waits on ("has_none: basement", then "has_none: habitable_attic"), or
+    None where both are stated."""
     from model_measurement.interior.has_none import read as has_none
     try:
-        claims, _ = has_none(interior)
+        claims, _ = has_none(interior) if isinstance(interior, dict) else ({}, [])
     except (TypeError, AttributeError, KeyError, ValueError):
-        return None
-    claim = claims.get("basement")
-    if not claim or claim.get("reading") is not False:
-        return None
-    return int(stories) if float(stories).is_integer() else None
+        claims = {}
+    for kind in ("basement", "habitable_attic"):
+        claim = claims.get(kind)
+        if not claim or claim.get("reading") is not False:
+            return f"has_none: {kind}"
+    return None
 
 
 # 903.3.1.2 item 1 (p.274 line 17): "Four stories or fewer above grade plane"
@@ -639,9 +676,10 @@ def field_of(measure: str, values: dict | None = None) -> str | None:
         if values["group_r_alone"] is not True or values.get("high_rise_building") is True:
             return None
         return next((f"building.{f}" for f in NFPA_13R_LIMIT_FACTS[1:] if f not in values), None)
-    if measure == "stories_connected_most":          # 1023.2: the stories above grade, and that there's no basement
-        stated = isinstance(values, dict) and values.get("stories_above_grade_plane") is not None
-        return "has_none: basement" if stated else "building.stories_above_grade_plane"
+    if measure == "stories_connected_most":          # 1023.2: the stories, then no basement (and no habitable attic:
+        if not isinstance(values, dict) or values.get("stories_above_grade_plane") is None:     # the ask's words say)
+            return "building.stories_above_grade_plane"
+        return "has_none: basement"
     return f"building.{DERIVED[measure][0]}" if measure in DERIVED else None
 
 

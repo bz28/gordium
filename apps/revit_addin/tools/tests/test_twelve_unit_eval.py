@@ -178,7 +178,8 @@ def _enclosure_rows(answer: dict) -> list:
             and any(f"({k})" in r["name"] for k in ("S1-1", "S1-2", "S1-3", "S2-1", "S2-2", "S2-3"))]
 
 
-NO_BASEMENT = [{"kind": "basement", "source": "Gordium: This building has no basements", "reading": False}]
+NO_BASEMENT = [{"kind": "basement", "source": "Gordium: This house has no basements", "reading": False},
+               {"kind": "habitable_attic", "source": "Gordium: This house has no habitable attics", "reading": False}]
 
 
 @pytest.mark.parametrize("stated", ["as sent", "no basement", "no basement, four stories"])
@@ -198,7 +199,7 @@ def test_1023_2_asks_one_hour_of_a_three_story_enclosure_only_once_no_basement_m
     # the rated ones (Level 3's and Level 1's Stair 2 carry no ratings: README finding 8)
     rated = [r for r in rows if r["values"].get("space_enclosure_rating_hours") is not None]
     assert rated and {r["values"]["space_enclosure_rating_hours"] for r in rated} == {1.0}
-    unknown = ["stories connected most not measured" in r["line"] for r in rated]
+    unknown = ["stories an exit stairway may connect" in r["line"] for r in rated]
     assert all(unknown) if stated == "as sent" else not any(unknown), stated
 
 
@@ -214,3 +215,34 @@ def test_the_hand_work_is_its_own_arithmetic():
         assert s["ratio"] == pytest.approx(s["apart"] / h["diagonal"], abs=5e-6)
         assert s["ratio"] > 1 / 3
         assert h["dead_end_east"][level] == pytest.approx(72.5 - 41.75) and h["dead_end_east"][level] > h["dead_end_east"]["limit"]
+
+
+def test_1023_2_stories_connected_from_the_levels_or_the_stated_facts():
+    """The model's levels (every one holding rooms or marked not a story) or the stated stories with no basement and
+    no habitable attic bound the stories an exit stairway connects; the four-story line is the rule's own: three
+    stories ask 1 hr of the stories (only the floors' ratings left), four don't say so."""
+    from design_checker import code_scope
+    from rule_format import formula, parts
+    interior = copy.deepcopy(REQUEST["interior"])
+    assert code_scope.levels_with_rooms(interior) is None                      # the Roof level: nothing on it
+    interior["all_levels"][-1]["not_a_story"] = True
+    assert code_scope.levels_with_rooms(interior) == 3
+    assert code_scope.stories_connected_most({}, interior) == 3
+    del interior["all_levels"][-1]["not_a_story"]
+    assert code_scope.stories_connected_most({"stories_above_grade_plane": 3}, interior) is None
+    interior["has_none"] = NO_BASEMENT[:1]                                    # a habitable attic not ruled out
+    assert code_scope.stories_connected_most({"stories_above_grade_plane": 3}, interior) is None
+    assert code_scope.stories_connected_ask(interior) == "has_none: habitable_attic"
+    interior["has_none"] = NO_BASEMENT
+    assert code_scope.stories_connected_most({"stories_above_grade_plane": 3}, interior) == 3
+    from rule_format.rulebook import load
+    rule = next(r for r in load(REPO / "regulations/jurisdictions/new_york/new_york_state_building/"
+                                       "5_building_code_rules/drafted/general/chapter_10.yaml")["rules"]
+                if r["id"] == "general.bc_1023_2_exit_enclosure_walls_rating")
+    kinds = parts.measure_kinds("space") | {"stories_connected_most": "number"}
+    base = {"space_enclosure_rating_hours": 1, "space_enclosure_rating_most_hours": 1}
+    fewer, other = rule["review_when"][0]["when"], rule["review_when"][1]["when"]
+    for n, want in ((3, (True, False)), (4, (False, True))):
+        values = {**base, "stories_connected_most": n}
+        assert (formula.evaluate(fewer, values, kinds), formula.evaluate(other, values, kinds)) == want, n
+

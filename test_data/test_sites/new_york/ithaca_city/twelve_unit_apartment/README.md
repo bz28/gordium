@@ -110,11 +110,11 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
    all three set (the committed request) it asks nothing more.
 7. **A door's occupant load isn't measured**, so 1010.1.2.1 needs review on all 60 doors although none serves 50.
 8. **1023.2** read 2 hr and left a 1 hr enclosure (all a building under four stories needs) to a person (fixed since:
-   it asks 2 hr only where four stories or more may connect, `stories_connected_most`, the stated stories above grade
-   plane where the building states it has no basement; a basement not ruled out may be the fourth, so this model's
-   enclosures still say the stories connected aren't known until Gordium: This building has no basements is ticked,
-   and even then the floors' ratings, which 1023.2 also asks the enclosure to match, aren't read: never a pass at
-   1 hr yet; `test_1023_2_asks_one_hour...`); and while
+   it asks 2 hr only where four stories or more may connect, `stories_connected_most`: the model's levels holding
+   rooms where every level holds rooms or is marked Gordium: Not a story, or the stated stories above grade plane with
+   Gordium: This house has no basements and ... no habitable attics ticked. Here the Roof level holds nothing and
+   isn't marked, and neither tick is set, so the stories connected aren't known; and even once they are, the floors'
+   ratings, which 1023.2 also asks the enclosure to match, aren't read: never a pass at 1 hr yet; `test_1023_2_asks_one_hour...`); and while
    any flight's nosings are unread it reviews every room of the building (57 rows) as possibly holding a stair. The
    top story's stair rooms and corridor (and Level 1's Stair 2) carry no wall ratings at all: the reader can't tell
    the roof from a ceiling's level, so 1023.2 can't be settled on Level 3 even once the stair rooms are read.
