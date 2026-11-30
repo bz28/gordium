@@ -498,3 +498,33 @@ def test_round_4_a_vestibules_marked_door_into_the_stair_is_no_extra_exit():
     assert count([("V1", 44.5)],
                  [s1, door("o1", (52.25, -2), (0, 1), ("V1", "outside"), exit_id="o1"),
                   door("o2", (52.25, -5), (0, 1), ("V1", "outside"), exit_id="o2")]) == 2
+
+
+def test_round_4_an_unmarked_stair_door_out_and_a_vestibule_into_a_passageway_are_no_extra_exits():
+    """Overcounts round 4 (skeptic B): a stair's unmarked door to outside (a way in, perhaps) was read as its own door
+    out, so a second stair through the same vestibule stayed apart (3 exits where 2); and a vestibule with a door out
+    and a door into an exit passageway with its own kept the stair and the passageway apart (4 where 2)."""
+    from model_measurement.routes.floor import read
+
+    def count(rooms, doors, low=-7):
+        d = corridor(exits=("x",))
+        d["rooms"] += rooms
+        d["doors"] += [door("dS", (35.75, -3.5), (0, 1), ("c", "S"), exit_id="S", kind="exit_enclosure")] + doors
+        d["story_outlines"] = [outline(-0.5, low, 61, 18.5)]
+        story = read(d).stories["L1"]
+        assert not story.stops, story.stops
+        return len({story.exit_alias.get(x.exit_id, x.exit_id) for x in story.doors.values() if x.exit_kind})
+    S = room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True)
+    V = room("V", rect(44.5, -6.5, 52, -0.5), use="lobby")
+    assert count([S, V, room("P", rect(52.5, -6.5, 60, -0.5), use="corridor")],
+                 [door("s1", (44.25, -3.5), (0, 1), ("S", "V")),
+                  door("vo", (48, -6.75), (1, 0), ("V", "outside"), exit_id="vo"),
+                  door("vp", (52.25, -3.5), (0, 1), ("V", "P"), exit_id="P", kind="exit_passageway"),
+                  door("po", (60.25, -3.5), (0, 1), ("P", "outside"), exit_id="po")]) == 2
+    assert count([S, V, room("S2", rect(52.5, -6.5, 60, -0.5), use="other", lockable=True),
+                  room("c3", rect(0, -14, 60, -7), use="corridor", pass_through=True)],
+                 [door("cc", (10, -6.75), (1, 0), ("c", "c3")),
+                  door("e9", (56, -6.75), (1, 0), ("c3", "S2"), exit_id="S2", kind="exit_enclosure"),
+                  door("s1", (44.25, -3.5), (0, 1), ("S", "V")), door("s2", (52.25, -3.5), (0, 1), ("V", "S2")),
+                  door("vo", (48, -0.25), (1, 0), ("V", "outside"), exit_id="vo"),
+                  door("so", (40, -0.25), (1, 0), ("S", "outside"))], low=-14.5) == 2

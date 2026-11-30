@@ -319,11 +319,13 @@ def _vestibules(story, entered) -> tuple:
         if any(outs(r) for r in rooms):
             if not any(exits_ & other for j, (_, other) in enumerate(groups) if j != i):
                 continue                                 # no other rooms reach its exits: it is the story's own way
-            own = sorted(e for e in exits_ if outs(e))
-            for r in rooms:
-                found[r] = own[0] if own else min(exits_)
-            if not own and len(exits_) >= 2:
-                joined.append(frozenset(exits_))
+            own = sorted(e for e in exits_ if any(d.exit_kind == "exterior_at_discharge" for d in outs(e)))
+            target = own[0] if own else min(exits_)      # (skeptic B, round 4: an unmarked door out of a stair is
+            for r in rooms:                              # no discharge of its own)
+                found[r] = target
+            through = {e for e in exits_ if e not in own} | {target}   # the exits discharging through it, one with
+            if len(through) >= 2:                        # the exit its doors out go to (a stair through a vestibule
+                joined.append(frozenset(through))        # into a passageway with doors out of both)
         elif len(exits_) >= 2 and exits_ & passageways:
             joined.append(frozenset(exits_))
     return found, joined
