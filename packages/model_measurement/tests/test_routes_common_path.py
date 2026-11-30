@@ -285,15 +285,18 @@ def test_21_one_route_along_a_row_of_rings_is_one_route():
     assert ft(at_point(got, at(58, 5)).length) == pytest.approx(58.25, abs=TOL)
 
 
-def diamonds():
+def diamonds(use="day_care"):
     """Test 22: a room 0 to 10 by 0 to 10; through door centres at x = 10.25 + 6m (m = 0 to 14), fourteen rooms 5.5
     ft long, then a room 94.5 to 114.5 by 0 to 10 with exits A (114.75, 7.5) and B (114.75, 2.5); at even m one door
-    centred on y = 5, at odd m two, at y 2.5 and 7.5."""
+    centred on y = 5, at odd m two, at y 2.5 and 7.5. The fourteen rooms and the last are of `use`: by default rooms
+    an exit route may pass through, not corridors, so no dead end (dead_ends.py) bears on where the routes part."""
+    through = use != "corridor"
     xs = [10.25 + 6 * m for m in range(15)]
     names = ["s"] + [f"r{m}" for m in range(14)] + ["f"]
     rooms = ([room("s", rect(0, 0, 10, 10), use="day_care")] +
-             [room(f"r{m}", rect(xs[m] + 0.25, 0, xs[m + 1] - 0.25, 10)) for m in range(14)] +
-             [room("f", rect(94.5, 0, 114.5, 10))])
+             [room(f"r{m}", rect(xs[m] + 0.25, 0, xs[m + 1] - 0.25, 10), use=use, pass_through=through)
+              for m in range(14)] +
+             [room("f", rect(94.5, 0, 114.5, 10), use=use, pass_through=through)])
     doors = [door(f"d{m}_{y}", (xs[m], y), (0, 1), (names[m], names[m + 1]))
              for m in range(15) for y in ([5] if m % 2 == 0 else [2.5, 7.5])]
     doors += [door("a", (114.75, 7.5), (0, 1), ("f", "outside"), exit_id="A"),
@@ -315,6 +318,17 @@ def test_22_128_tied_routes_are_never_listed():
     with pytest.raises(Stop) as stop:
         got.routes(at(1, 5), ["A"])                                               # listing them: too many
     assert stop.value.key == "too_many_ties"
+
+
+def test_22_as_corridors_one_dead_end_to_the_exits():
+    """Test 22's rooms as corridors: every way out of the chain runs through each one-door wall (even m), so the
+    corridors from the chain's far side to the last room's end wall, where both exits stand on its centre line, are
+    one dead end (dead_ends.py, a lollipop, PR #334), and inside a dead end the routes haven't parted for good
+    (decision 5, amended 2026-11-29): the common path runs on to the nearer exit, the whole travel 120.902, never the
+    100.25 where they fan apart in the last room."""
+    got = routes(diamonds(use="corridor"))
+    here = at_point(got, at(1, 5))
+    assert ft(here.length) == pytest.approx(100.25 + math.hypot(20.5, 2.5), abs=TOL)
 
 
 # --- a dead end is one path (decision 5, amended 2026-11-29; the twelve-unit building's README finding 10) ------------
