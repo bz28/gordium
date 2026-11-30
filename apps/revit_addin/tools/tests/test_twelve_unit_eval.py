@@ -58,6 +58,7 @@ def _with_stair_rooms_read(request: dict) -> dict:
                 room["floor"] = [[x0 + ox, y0 + oy], [x1 + ox, y0 + oy], [x1 + ox, y1 + oy], [x0 + ox, y1 + oy]]
                 room["floor_elevation"] = levels[room["level"]]
                 room["holes"], room["obstructions"] = [], []
+                room["floor_unconfirmed"] = []           # a stand-in: on its slab, as if no opening
                 done += 1
     assert done == 6
     return out

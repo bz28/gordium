@@ -55,6 +55,10 @@ STOPS = {
                             "occupancy: the mark is refused and the room isn't read",
     "none_occupied": "every room on the story is marked not occupied by the architect: no point subject to "
                      "occupancy to measure from (NFPA 101 7.6.1(1))",
+    # a figure the floor on no slab changes (routes.measure: every room's `floor_unconfirmed`)
+    "floor_unconfirmed": "no slab top was found under part of the floor of {rooms} (an opening in the floor, or a "
+                         "floor not read), and this figure comes out different with that part left out of the floor: "
+                         "a route may walk over it",
     "rooms_overlap": "the rooms {a} and {b} overlap ({area} sq in): which floor is which is unclear",
     "unknown_space": "the enclosed space {name} has no room drawn in it: it may hold the most remote point or a "
                      "route (open question 4)",

@@ -8,10 +8,11 @@ from model_measurement.routes.paths import StoryRoutes
 FT = 12.0          # the route code works in inches
 
 
-def room(rid, outline, use="corridor", lockable=False, pass_through=False, holes=(), obstructions=(), **more):
+def room(rid, outline, use="corridor", lockable=False, pass_through=False, holes=(), obstructions=(), unconfirmed=(),
+         **more):
     r = {"id": rid, "name": rid, "sleeping": False, "level": "L1", "floor": [list(p) for p in outline],
          "floor_elevation": 0, "ceiling_height": 9, "use": use, "lockable": lockable, "pass_through": pass_through,
-         "holes": [list(map(list, h)) for h in holes],
+         "holes": [list(map(list, h)) for h in holes], "floor_unconfirmed": [[list(p) for p in u] for u in unconfirmed],
          "obstructions": [{"outline": [list(p) for p in o], "kind": "furniture", "fixed": False} for o in obstructions]}
     r.update(more)
     return r
