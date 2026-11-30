@@ -116,6 +116,17 @@ public sealed class StairHeadTests
         read = Read(house);
         Assert.Null(Flight(read)["nosings"]);
         Assert.Contains("ahead of the floor's edge (a trim", Note(read, "nosings"));
+        // review round 3: the same trim drawn as a mesh (its box alone), and with no box at all
+        foreach (var boxed in new[] { true, false })
+        {
+            house = UnderTheNosing();
+            var trim = FakeHouse.Boxed(new NearbyElement("trim", "OST_GenericModel", "Trim",
+                                                         Faces: house.StairBox(st, 12.5 - 0.5 / 12, 12.5, -1.5, 1.5, 10 - 0.5 / 12, 10 - 0.125 / 12)));
+            house.AddNear("s1", trim with { Faces = null, GeometryFailed = true, Box = boxed ? trim.Box : null });
+            read = Read(house);
+            Assert.Null(Flight(read)["nosings"]);
+            Assert.Contains("couldn't be read", Note(read, "nosings"));
+        }
 
         // a structural slab 1 in under a finish floor at the head reaching 1 1/2 in on past it over the last tread: at
         // the head the slab's top is never set aside as under the finish (house 2 plain, its riser line at 12.5)
@@ -148,6 +159,21 @@ public sealed class StairHeadTests
         var read = Read(house);
         Assert.Null(Flight(read)["nosings"]);
         Assert.Contains("ahead of the floor's edge", Note(read, "nosings"));
+
+        // review round 3: a bevel within 1/16 in of the head's height ahead of the landing's edge (s 12.458 to 12.5,
+        // from 1/32 in under the head up to it): only the under-ahead check sees it
+        house = UnderTheNosing();
+        var b = new List<(double X, double Y, double Z)>();
+        foreach (var up in new[] { false, true })
+            foreach (var (s, a) in new[] { (12.5 - 0.5 / 12, -1.5), (12.5, -1.5), (12.5, 1.5), (12.5 - 0.5 / 12, 1.5) })
+            {
+                var (x, y) = FakeHouse.StairAt(st, s, a);
+                b.Add((x, y, up ? 10 - (0.03125 / 12) * (12.5 - s) / (0.5 / 12) : 9.9));
+            }
+        house.AddNear("s1", new NearbyElement("bevel", "OST_GenericModel", "Bevel", Faces: house.Hexahedron(b)));
+        read = Read(house);
+        Assert.Null(Flight(read)["nosings"]);
+        Assert.Contains("something under the floor at its head's height reaches over the last tread ahead of", Note(read, "nosings"));
 
         // the same chamfer over the last tread of the plain house (the floor at its head on the riser line): something
         // at the head's height over the last tread with no floor top over it
