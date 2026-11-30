@@ -803,6 +803,11 @@ def test_round_3_a_derived_door_out_needs_its_rooms_floor_the_ground_a_step_belo
     for o in under.get("story_outlines") or []:                                           # the west door
         o["outer"] = [[x - 20 if x <= 0 else x, y] for x, y in o["outer"]]
     assert ("L1", "L1SW") not in _discharging(read(under).stories, under, {"flat": 0})
+    from shapely.geometry import box                                                     # round 4 (a skeptic): the
+    notch = box(-20, -0.5, 60.5, 30.5).difference(box(-0.25, 11.75, 9.25, 18.25).union(box(4, 18, 5, 31)))
+    for o in under.get("story_outlines") or []:                                           # outline leaving the stair
+        o["outer"] = [list(p) for p in notch.exterior.coords[:-1]]                         # room out: its own side
+    assert ("L1", "L1SW") not in _discharging(read(under).stories, under, {"flat": 0})     # was read as past it
 
 
 def test_round_4_merged_stairs_withhold_the_common_path():

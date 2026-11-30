@@ -118,7 +118,8 @@ STOPS = {
     "exits_not_traced": "the stairs or exit passageways {names} on this story aren't traced (their rooms overlapping "
                         "story to story) to an exterior exit door at the level of exit discharge of their own, so they "
                         "may not be exits: how many exits the story has, and how far its routes run to them, isn't "
-                        "known",
+                        "known (a stair's unmarked door straight outside at its foot is read where flat ground is "
+                        "stated)",
     "exits_merge_below": "two of the story's exits are traced to one door out below (they merge before discharge, "
                          "1006.3.3), so which of them are separate exits, and how far apart, isn't worked out",
     "dead_end_unbounded": "from one of its closed ends no point of the corridors has routes along them to two "

@@ -787,12 +787,18 @@ AT_GRADE = 0.5              # in: a floor at most this above the ground is at it
                              # doesn't show)
 
 
-def _past_the_outline(story, d) -> bool:
-    """Whether a point just past the door's wall (6 in beyond its faces), on either side, lies outside the story's outer
-    outline: the door truly leads out of the building (round 3: an open undercroft inside it, sent as outside, isn't)."""
+def _past_the_outline(story, d, room) -> bool:
+    """Whether a point just past the door's wall (6 in beyond its face) on the side away from `room` lies outside the
+    story's outer outline, and one on the room's side inside it: the door truly leads out of the building (round 3: an
+    open undercroft inside it, sent as outside, isn't; round 4: nor is one where the outline leaves the room out)."""
+    side = d.face.get(room)
+    if side not in (1, -1):
+        return False
     reach = d.thickness / 2 + 6
-    probes = [(d.centre[0] + s * d.normal[0] * reach, d.centre[1] + s * d.normal[1] * reach) for s in (1, -1)]
-    return any(not story.outer.contains(Point(q)) for q in probes)
+
+    def at(s):
+        return Point(d.centre[0] + s * d.normal[0] * reach, d.centre[1] + s * d.normal[1] * reach)
+    return not story.outer.contains(at(-side)) and story.outer.contains(at(side))
 
 
 def _lowest_grade(ground) -> float | None:
@@ -924,7 +930,7 @@ def _discharging(stories: dict, description, ground: dict | None = None) -> dict
                 continue
             if story.outer is None:                      # round 3: no outline read, the door's far side unknown
                 continue
-            if any(set(d.sides) == {e, OUTSIDE} and not d.exit_kind and _past_the_outline(story, d)
+            if any(set(d.sides) == {e, OUTSIDE} and not d.exit_kind and _past_the_outline(story, d, e)
                    for d in story.doors.values()):
                 own.add((lowest, e))
                 out[(lowest, e)] = {(lowest, canon[lowest][e])}
@@ -1130,7 +1136,8 @@ def _exits_reached(story, routes, room, access, figure, building=None, dischargi
                     "overlapping story to story) to an exterior exit door at the level of exit discharge")
         if d.exit_kind in ENTERED_EXITS and d.exit_id in d.sides:
             return (f"{d.exit_id}: a stair or passageway with no door out of its own (marked an exterior exit door, or "
-                    "straight outside from its room at the stair's foot) nor traced to one story by story (it may "
+                    "straight outside from its room at the stair's foot, read where flat ground is stated and the room's floor is at "
+                    "it) nor traced to one story by story (it may "
                     "discharge back through this story, 1028.1)")
         if d.exit_kind == "horizontal_exit":
             return f"{d.exit_id}: a horizontal exit, not counted here"
