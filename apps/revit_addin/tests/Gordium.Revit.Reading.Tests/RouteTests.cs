@@ -530,6 +530,20 @@ public sealed class RouteTests
         Assert.Contains(outlines, o => o.Contains((12.0, 2.0)));
         Assert.Contains(outlines, o => o.Contains((14.0, 8.0)));
         Assert.DoesNotContain(outlines, o => o.Contains((13.0, 7.0)));                      // no hole as a footprint
+
+        // review round 2: a loop given twice is one footprint, never none; and a piece in a U-shaped one's notch, each
+        // of its corners on the U's edges (x 16 to 19, y 1 to 4, its notch 17 to 18 by 2 to 4 holding a square 17 to 18
+        // by 2 to 3), is its own footprint, never taken for a hole
+        floor = new FakeFloor();
+        List<(double X, double Y)> twice = [(10, 1), (12, 1), (12, 2), (10, 2)];
+        List<(double X, double Y)> u = [(16, 1), (19, 1), (19, 4), (18, 4), (18, 2), (17, 2), (17, 4), (16, 4)], notch = [(17, 2), (18, 2), (18, 3), (17, 3)];
+        floor.AddOver("A", new NearbyElement("dup", "OST_Casework", "Counter", Faces: [Face(3, 1, twice, twice)]) { Banded = [Face(3, 1, twice, twice)] });
+        floor.AddOver("A", new NearbyElement("u", "OST_Casework", "U counter", Faces: [Face(3, 1, u, notch)]) { Banded = [Face(3, 1, u, notch)] });
+        outlines = Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray()
+            .Select(o => o!["outline"]!.AsArray().Select(p => (p![0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList()).ToList();
+        Assert.Equal(4, outlines.Count);                                                    // the desk, the counter, the U, the square
+        Assert.Contains(outlines, o => o.Contains((12.0, 2.0)));
+        Assert.Contains(outlines, o => o.Contains((17.0, 3.0)) && o.Contains((18.0, 3.0)));
     }
 
     [Fact]
