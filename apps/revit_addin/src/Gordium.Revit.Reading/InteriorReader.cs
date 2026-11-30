@@ -516,26 +516,32 @@ public static class InteriorReader
     /// supports, every railing on it (it lists the railing, or hosts it) and that railing's parts (its top rail, its
     /// handrails). A stair standing in a room is the room's stair, never something unknown in its way (the twelve-unit
     /// building's finding 1: every stair enclosure holds its stair). Empty when the stairs or railings weren't read.</summary>
-    internal static HashSet<string> StairElements(RevitModel model)
+    internal static HashSet<string> StairElements(RevitModel model) => StairOwners(model).Keys.ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>Each element of <see cref="StairElements"/> with what it belongs to: a stair's own parts to the stair,
+    /// a railing (and its parts) to the railing and every stair it stands on. A room's obstructions take a stair's
+    /// footprint only where that stair, or a railing on it, stands in the room (review round 2: a flight crossing a
+    /// room's band above the 4 ft its solid test looks to, over a hall under the stair, is no stair standing in it).</summary>
+    internal static Dictionary<string, HashSet<string>> StairOwners(RevitModel model)
     {
-        var ids = new HashSet<string>(StringComparer.Ordinal);
+        var owners = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        void Add(string id, IEnumerable<string> of)
+        {
+            if (!owners.TryGetValue(id, out var set))
+                owners[id] = set = new HashSet<string>(StringComparer.Ordinal);
+            set.UnionWith(of);
+        }
         if (model.Interior is not { Stairs: { } stairs })
-            return ids;
+            return owners;
         var inDesign = stairs.Where(s => SiteReader.InDesignChecked(model, s.PhaseDemolished, s.DesignOption)).ToList();
         foreach (var s in inDesign)
-        {
-            ids.Add(s.UniqueId);
-            ids.UnionWith(s.Runs.Select(r => r.UniqueId));
-            ids.UnionWith(s.Landings);
-            ids.UnionWith(s.Supports);
-        }
+            foreach (var id in s.Runs.Select(r => r.UniqueId).Concat(s.Landings).Concat(s.Supports).Prepend(s.UniqueId))
+                Add(id, [s.UniqueId]);
         foreach (var r in model.Interior.Railings ?? [])
-            if (SiteReader.InDesignChecked(model, r.PhaseDemolished, r.DesignOption) && inDesign.Any(s => StairReader.OnStair(s, r)))
-            {
-                ids.Add(r.UniqueId);
-                ids.UnionWith(r.Parts.Select(p => p.UniqueId));
-            }
-        return ids;
+            if (SiteReader.InDesignChecked(model, r.PhaseDemolished, r.DesignOption) && inDesign.Where(s => StairReader.OnStair(s, r)).ToList() is { Count: > 0 } on)
+                foreach (var id in r.Parts.Select(p => p.UniqueId).Prepend(r.UniqueId))
+                    Add(id, [r.UniqueId, .. on.Select(s => s.UniqueId)]);
+        return owners;
     }
 
     private static void ReadRoom(RevitModel model, InteriorRecords records, RoomRecord rec, JsonObject room,
