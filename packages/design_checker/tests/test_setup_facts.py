@@ -19,8 +19,10 @@ LOT = {"dwelling_units": 4, "rooms_let_for_profit": 0, "conversion": False, "pri
        "abuts_r1_district": False, "primary_buildings_same_use": True}
 CORE = {"occupancy_groups": ["R-2"], "sprinkler_system": "nfpa_13r", "stories_above_grade_plane": 2,
         "existing_building_work": False}
-# the audit's "settle nothing for a four-unit R-2" (its distinct-questions paragraph), the building facts among them
-NOTHING = ("care_facility", "other_level_egress_into_corridors", "occupant_load_increased", "merchandise_pads")
+# the audit's "settle nothing for a four-unit R-2" (its distinct-questions paragraph), the building facts among them;
+# but care facility: since PR #307, 308.5's classification flags apply where `occupancy_group_i4 or care_facility`, so
+# for an R-2 a No sets them aside, and it is asked (merge train 2026-11-30)
+NOTHING = ("other_level_egress_into_corridors", "occupant_load_increased", "merchandise_pads")
 # (townhouse units and separate means of egress settle 905.3's rows together, both Yes, and service corridors settles
 # a row beside another blank fact's answer: each asked, review round 2)
 # (corridors within dwelling units, the audit's tenth, is read by the routes' own measuring: always asked)
@@ -73,6 +75,7 @@ def test_the_apartment_asks_only_the_facts_that_can_settle_a_row(core):
     assert set(SETTLES) <= asked, set(SETTLES) - asked
     # 907.2.9.1's flag (Group R-2's manual fire alarm system) is set aside on a Yes: so it is asked
     assert "manual_fire_alarm_system" in asked
+    assert "care_facility" in asked                            # 308.5's flags, set aside on a No (PR #307)
     assert not asked & set(setup_facts.CORE)                   # the form asks those whatever this says
 
 
@@ -171,3 +174,36 @@ def test_facts_together_on_a_rule_over_parts_are_tried_with_the_parts_kinds():
     got = setup_facts._together(setup_facts._formulas([rule]), ["assembly_spaces", "building_has_atrium"], {}, allowed,
                                 parts, {}, {"rooms": []})
     assert got == {"assembly_spaces", "building_has_atrium"}
+
+
+def test_a_fact_a_flag_s_met_when_reads_is_asked():
+    """Merge train 2026-11-30 (#328 beside #331): a flag's met_when is one of its formulas. 907.2.9.1's manual fire
+    alarm system moved from its applies_when to its met_when (#331): a Yes makes the row met as stated, so the fact
+    can settle it and is asked (it was dropped while setup_facts read only applies_when, check and review_when)."""
+    from rule_format.rulebook import REPO as _r, Context, load
+    rules = [r for r in load(_r / "regulations/jurisdictions/new_york/new_york_state_building/5_building_code_rules/"
+                                  "drafted/general.yaml")["rules"] if r["id"] == "general.bc_907_2_9_1_group_r2_fire_alarm"]
+    assert rules and rules[0].get("met_when") == "manual_fire_alarm_system"
+    allowed = Context.for_jurisdiction(_r / "regulations/jurisdictions/new_york/new_york_state_building").allowed()
+    values = {"occupancy_group": "R-2"}
+    assert "manual_fire_alarm_system" in setup_facts.settling({"rules": rules}, {"parts": {}}, values, allowed,
+                                                              dict(CORE), {"rooms": []}, None)
+
+
+def test_a_fact_the_greatest_story_load_reads_is_asked(monkeypatch):
+    """Merge train 2026-11-30 (#328 beside #323): the most occupants any story can hold (1007.1.2's flag) is measured
+    only where the building states no mezzanine, no occupied outdoor areas, no loads not by area and no special
+    egress spaces. A blank one of them, stated no, moves that measure though no part's load moves: it is asked."""
+    from design_checker import occupant_load
+    monkeypatch.setattr(occupant_load, "apply", lambda *a, **k: None)          # the parts' loads stay as given
+    parts = {"story": [{"id": "L1", "name": "Level 1", "measures": {"story_occupant_load": 30}}]}
+    levels = {"measures": {"stories_above_lowest_at_most": 0}, "not_measured": {},
+              "more": {"level_ids": ["L1"], "levels": ["Level 1"], "level_floors_ft": [[0, 0]]}}
+    measured = {"routes_parts": parts, "load_factors": {}, "building": levels}
+    others = {f: False for f in occupant_load.GREATEST_FACTS}
+    for fact in occupant_load.GREATEST_FACTS:
+        assert fact in setup_facts.LOAD_FACTS
+        world = {k: v for k, v in others.items() if k != fact}
+        assert setup_facts._loads_move(measured, {"rooms": []}, world, {**world, fact: False}), fact
+    # and with every one stated no, the measure is the same either way of an unrelated fact
+    assert not setup_facts._loads_move(measured, {"rooms": []}, others, {**others, "building_has_atrium": True})

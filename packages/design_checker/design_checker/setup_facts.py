@@ -5,11 +5,12 @@ the form asks every one). Plain code, no AI: the check's own formulas, evaluated
     settling(law, measured, values, allowed, block, interior, decide) -> set of facts
 
 A building fact (code_scope.FACTS) the architect hasn't stated can settle a row where some rule of the law, its
-`applies_when`, `check` or a `review_when`, evaluated with everything else the check knows (the building measures,
+`applies_when`, `met_when`, `check` or a `review_when`, evaluated with everything else the check knows (the building measures,
 and each part's own measures for a rule over parts), comes out differently with the fact stated some way than with it
 left unknown (three-valued: an unknown fact that no stating can change leaves the formula as it is), so that a row's
 answer can change: a flag is a person's check whatever applies, so only its applies_when coming out false counts
-(the row then doesn't apply); a rule's row counts where its answer, needs review with the fact blank, is another
+(the row then doesn't apply), or its met_when coming out true (met as stated: PR #331's 907.2.9.1, whose manual fire
+alarm system moved from its applies_when to its met_when); a rule's row counts where its answer, needs review with the fact blank, is another
 with it stated (rule_format's own outcome). Every value of
 the fact is tried (yes and no; each standpipe class, compliance method, alteration level; the core facts, groups,
 stories and sprinkler system, are always asked and never tried), so a fact is never dropped because one answer
@@ -52,7 +53,11 @@ ANSWERS = {
     "count": (1, 2, 3, 4, 5, 6, 8, 12, 40),
 }
 # facts the occupant loads read beside the formulas (occupant_load.py: the ceiling's three, the increase, the corridors)
-LOAD_FACTS = (*occupant_load.NO_FACTS, "occupant_load_increased", occupant_load.OTHER_LEVELS, "assembly_spaces")
+LOAD_FACTS = tuple(dict.fromkeys((*occupant_load.NO_FACTS, "occupant_load_increased", occupant_load.OTHER_LEVELS,
+                                   "assembly_spaces",
+                                   # and the greatest story load's (occupant_load.greatest_story_load, 1007.1.2's flag:
+                                   # measured only where the building states each of these no)
+                                   *occupant_load.GREATEST_FACTS, "assembly_fixed_seating")))
 # facts the routes' own measuring reads (model_measurement/routes: which corridors are shared, which spaces exit
 # straight outside), measured once per check: never left out (measuring the routes again per answer is too slow)
 MEASURED_FROM = ("corridors_within_dwelling_units",)
@@ -71,13 +76,13 @@ def candidates(stated: dict) -> list:
 
 
 def _formulas(rules) -> list:
-    """(rule, formula text, its names) for every applies_when, check and review_when of the law's rules."""
+    """(rule, formula text, its names) for every applies_when, met_when, check and review_when of the law's rules."""
     from rule_format.formula import FormulaError, names
     out = []
     for r in rules or []:
         if not isinstance(r, dict):
             continue
-        texts = [r.get("applies_when"), r.get("check")] + [w.get("when") for w in r.get("review_when") or []
+        texts = [r.get("applies_when"), r.get("met_when"), r.get("check")] + [w.get("when") for w in r.get("review_when") or []
                                                            if isinstance(w, dict)]
         for t in texts:
             if isinstance(t, str) and t.strip():
@@ -236,7 +241,8 @@ def _moves(formulas, changed, values, alt_values, parts, kinds, allowed=None) ->
 
 def _loads_move(measured, interior, stated, alt_facts) -> bool:
     """Whether the occupant loads come out otherwise with the fact stated (occupant_load.apply on copies of the routes'
-    parts, as the check runs it: the description's block, and every stated fact)."""
+    parts, as the check runs it: the description's block, and every stated fact), or the most occupants any story can
+    hold (occupant_load.greatest_story_load over the routes' level facts, as egress._measured works it out)."""
     raw = (measured or {}).get("routes_parts")
     factors = (measured or {}).get("load_factors")
     if raw is None or factors is None or not isinstance(interior, dict):
@@ -247,7 +253,9 @@ def _loads_move(measured, interior, stated, alt_facts) -> bool:
         parts = copy.deepcopy(raw)
         mine = {**block, **{k: v for k, v in facts.items() if k in occupant_load.NO_FACTS + LOAD_FACTS}}
         occupant_load.apply(parts, interior, factors, mine, facts)
+        most = occupant_load.greatest_story_load(parts, (measured or {}).get("building"), facts)
         return {k: [(p.get("id"), p.get("measures"), p.get("readings"), p.get("bounds"))
-                    for p in parts.get(k) or []] for k in ("story", "space", "corridor")}
+                    for p in parts.get(k) or []] for k in ("story", "space", "corridor")} | {
+            "greatest": most["measures"]}
 
     return run(stated) != run(alt_facts)
