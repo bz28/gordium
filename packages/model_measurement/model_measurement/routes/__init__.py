@@ -93,21 +93,14 @@ def _listed(description, key) -> list:
     return got if isinstance(got, list) else []
 
 
-def measure(description, clearance: float = CLEARANCE, ground: dict | None = None, stated_stories=None,
-            _cut: frozenset | None = None) -> dict:
+def measure(description, clearance: float = CLEARANCE, ground: dict | None = None, stated_stories=None) -> dict:
     """`ground`: the ground the architect stated, story_place.ground_of's (None: none stated), for where each story
     sits against the grade plane (story_place.py). `stated_stories`: the most stories the check gives the building
     (a count, or (count, whose words with {n}): design_checker.egress._routes_stories), against which "no stairs"
-    isn't taken (_stair_points).
-
-    Floor on no slab (each room's `floor_unconfirmed`: an opening in the floor, or a floor not read) is never walked
-    as floor: each story that has some is measured a second time with it taken out of the floor (`_cut`, those
-    stories alone), and every figure of that story's parts that comes out different, or not at all, needs review
-    (_unconfirmed_floor). A figure it leaves the same is right whether that part is an opening or a floor not read;
-    one it changes rests on a route over it, or within the 12 in clearance of it."""
+    isn't taken (_stair_points)."""
     out = {"format": MEASURED_FORMAT, "units": {"travel": "ft", "corridor_width": "in", "area": "sf"},
            "parts": {k: None for k in KINDS}, "problems": []}
-    floor = read(description, cut_unconfirmed=_cut is not None)
+    floor = read(description)
     out["problems"] = list(floor.stops)
     if not floor.stories:
         return out
@@ -120,8 +113,6 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     parts = {k: [] for k in KINDS}
     toward = {}                                     # door id -> the side egress travel goes into, or why not known
     for level, story in floor.stories.items():
-        if _cut is not None and level not in _cut:
-            continue
         uses = {rid: (items.get(rid) or {}).get("use") for rid in story.rooms}
         here = [u for u in unknown if u.get("level") == level]
         toward.update(_egress_sides(story, _story_parts(story, uses, items, here, parts, clearance,
@@ -185,48 +176,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     work_area.annotate(parts, description)            # the work area of work on an existing building (EBCNYS)
     _not_measured_yet(parts)
     out["parts"] = parts
-    on_no_slab = {lv: sorted(r.name for r in s.rooms.values() if r is not None and r.unconfirmed is not None)
-                  for lv, s in floor.stories.items()}
-    on_no_slab = {lv: names for lv, names in on_no_slab.items() if names}
-    if _cut is None and on_no_slab:
-        cut = measure(description, clearance, ground, stated_stories, _cut=frozenset(on_no_slab))
-        _unconfirmed_floor(parts, cut["parts"], on_no_slab)
     return out
-
-
-def _unconfirmed_floor(parts, cut, on_no_slab) -> None:
-    """Every figure of a part on a story with floor on no slab (its story part, its spaces, corridors and doors) that
-    `cut` (the same stories measured with that floor taken out) doesn't give the same: needs review, the rooms named.
-    `readings` too. A part `cut` doesn't have at all: each of its figures."""
-    for kind, mine in parts.items():
-        theirs = {p.get("id"): p for p in (cut.get(kind) or [])}
-        for p in mine or []:
-            level = p["id"] if kind == "story" else p.get("within")
-            if level not in on_no_slab:
-                continue
-            why = Stop("floor_unconfirmed", rooms=", ".join(on_no_slab[level])).reason
-            other = theirs.get(p["id"]) or {}
-            for key in ("measures", "readings"):
-                got, there = p.get(key) or {}, other.get(key) or {}
-                for m in list(got):
-                    if m not in there or not _same(got[m], there[m]):
-                        del got[m]
-                        p["not_measured"][m] = why
-                if key == "readings" and "readings" in p and not got:
-                    del p["readings"]
-
-
-def _same(a, b) -> bool:
-    """Equal, numbers within a millionth (the same route summed by another path)."""
-    if isinstance(a, bool) or isinstance(b, bool) or a is None or b is None:
-        return a == b
-    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
-        return abs(a - b) <= 1e-6 * max(1.0, abs(a), abs(b))
-    if isinstance(a, dict) and isinstance(b, dict):
-        return a.keys() == b.keys() and all(_same(a[k], b[k]) for k in a)
-    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
-        return len(a) == len(b) and all(_same(x, y) for x, y in zip(a, b))
-    return a == b
 
 
 ANYWHERE = {"points": []}                                # a way to another story that may be in any room

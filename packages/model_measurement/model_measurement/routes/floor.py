@@ -2,7 +2,7 @@
 between them and the 12-in rings, read from the interior description's route additions (decisions 1, 1a, 4, 9 and
 10 of docs/decisions/2026-11-20_route_measurement.md; the keys: docs/interior/interior_description_format.md).
 
-    read(description, cut_unconfirmed=False) -> Floor(stops, stories)
+    read(description) -> Floor(stops, stories)
 
 `Floor.stops` are reasons every story's route measures need review (no `levels`, a part with no `level`, no
 `passages` key). Each `Story` has its own `stops` (an unknown space, a room or door not read, a door under 24 in,
@@ -128,11 +128,11 @@ class Floor:
     stories: dict
 
 
-def read(description, cut_unconfirmed: bool = False) -> Floor:
-    """Every story's floor from an interior description (`gordium.interior/1` with the route additions).
-    `cut_unconfirmed`: each room's unconfirmed floor (`floor_unconfirmed`, where no slab top was found under it) is
-    taken out of its floor, as a fixed obstruction: the floor routes.measure measures a second time, so that a figure
-    the floor over an opening changes is never given (never walked as floor)."""
+def read(description) -> Floor:
+    """Every story's floor from an interior description (`gordium.interior/1` with the route additions). A room's
+    floor with no slab under it (`floor_unconfirmed`, less its holes and obstructions: floor no route walks already)
+    is a stop of its story: it may be an opening, or floor not read, or any part of it either, so no route figure of
+    the story is worked out over it (never walked as floor)."""
     try:
         reader = _reader(description)
     except Stop as s:
@@ -164,7 +164,7 @@ def read(description, cut_unconfirmed: bool = False) -> Floor:
         if story is None:
             continue
         try:
-            room = _room(item, reader, story.level, cut_unconfirmed)
+            room = _room(item, reader, story.level)
         except Stop as s:
             story.stops.append(s.reason)
             story.rooms.setdefault(item["id"], None)     # known, not read: a door onto it can't be followed
@@ -209,6 +209,14 @@ def read(description, cut_unconfirmed: bool = False) -> Floor:
 
     outlines = description.get("story_outlines")
     _outlines(outlines, reader, stories)
+
+    # floor on no slab where a route may walk: the story's routes aren't measured (review round 1: measuring again
+    # with it taken out isn't enough, since any part of it may be floor and the rest an opening, and the farthest route
+    # isn't bounded by the two ends)
+    for story in stories.values():
+        names = sorted(r.name for r in story.rooms.values() if r is not None and r.unconfirmed is not None)
+        if names:
+            story.stops.append(Stop("floor_unconfirmed", rooms=", ".join(names)).reason)
 
     if stops:
         return _finish(stops, stories)
@@ -319,7 +327,7 @@ def _flag(item, key):
     return yes_no(item, key, "it", FLAG_QUESTIONS[key], required=False)
 
 
-def _room(item, reader, level, cut_unconfirmed=False) -> Room:
+def _room(item, reader, level) -> Room:
     name = name_of(item)
     if item.get("floor") is None:
         raise Stop("room_no_floor", name=name, reason="no floor is given")
@@ -348,13 +356,6 @@ def _room(item, reader, level, cut_unconfirmed=False) -> Room:
             choice(ob.get("kind"), OBSTRUCTION_KINDS, f"obstruction #{n}'s kind")
             yes_no(ob, "fixed", f"obstruction #{n}", "it is fixed", required=True)
         unconfirmed = _unconfirmed(on_no_slab, outline, holes + obstructions)
-        if unconfirmed is not None and cut_unconfirmed:
-            left = outline.difference(unary_union(holes + obstructions + [unconfirmed]))
-            if left.buffer(-SAME / 2, join_style=2).is_empty:
-                # none of its floor on a slab: in the second measuring it is a room not read (its story's routes none),
-                # never a floor of door halves alone (whose farthest point the search takes minutes to bound)
-                raise Stop("room_not_read", name=name, reason="no slab top was found under any of its floor")
-            obstructions += list(getattr(unconfirmed, "geoms", [unconfirmed]))
     except InteriorStop as s:
         raise Stop("room_not_read", name=name, reason=s.reason) from None
     # decision 1b: a room whose own use is occupancy (sleeping, the day care's rooms) is never one nobody occupies
