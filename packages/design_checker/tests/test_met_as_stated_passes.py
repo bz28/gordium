@@ -22,7 +22,6 @@ from rule_format.rulebook import MET, REPO, Context, _kinds, load
 NY = REPO / "regulations/jurisdictions/new_york/new_york_state_building"
 RULEBOOK = NY / "5_building_code_rules/drafted/general.yaml"
 GROUPS = [None, *code_scope.GROUPS, "mixed"]
-PER_GROUP = 24                  # facts settings walked per group (all of them where there are fewer), fixed seed
 
 
 @pytest.fixture(scope="module")
@@ -49,20 +48,41 @@ def test_the_walk_covers_every_rule_whose_check_reads_a_stated_fact(book):
             "general.bc_table_1020_2_i2", "general.bc_table_1020_2_i4"} <= set(rids)
 
 
+MAX_NAMES = 12                  # facts and measures one rule's walk may vary: more is refused, never walked
+SETTINGS = 3 ** 4               # settings walked per group at most: every one where there are fewer, else drawn
+
+
+def _names(rule) -> list[str]:
+    """What the walk varies: the names the rule's applies_when and check read (whether it applies, and its pass).
+    Its review_when facts are left unknown (a row they would decide needs review, before and after alike)."""
+    return sorted(set().union(*(formula.names(rule[k]) for k in ("applies_when", "check")
+                                if isinstance(rule.get(k), str))))
+
+
 def _settings(rule, kind, rng):
-    """Facts settings for the walk: each group (one, two or more, not stated), and with it every fact the rule reads
-    yes, no or not stated and each part measure it reads none, small or large (all of them, or PER_GROUP of them)."""
-    names = sorted(parts.formula_names(rule))
+    """Facts settings for the walk, streamed (never a list of them): each group (one, two or more, not stated), and
+    with it every fact the rule reads yes, no or not stated and each part measure it reads none, small or large: all
+    of them where there are at most SETTINGS, else SETTINGS drawn one by one with a fixed seed."""
+    names = _names(rule)
     own = set(parts.measure_kinds(kind))
     facts = [n for n in names if n not in own and n != "occupancy_group"]
     measures = [n for n in names if n in own]
-    every = list(itertools.product(*([[None, True, False]] * len(facts) + [[None, 0, 5000, 20000]] * len(measures))))
+    assert len(facts) + len(measures) <= MAX_NAMES, (rule["id"], "too many names to walk", facts, measures)
+    choices = [[None, True, False]] * len(facts) + [[None, 0, 5000, 20000]] * len(measures)
+    count = 1
+    for c in choices:
+        count *= len(c)
+
+    def split(rest):
+        values = {n: v for n, v in zip(facts, rest[:len(facts)]) if v is not None}
+        return values, {n: v for n, v in zip(measures, rest[len(facts):]) if v is not None}
     for group in GROUPS:
-        for rest in every if len(every) <= PER_GROUP else rng.sample(every, PER_GROUP):
-            values = {n: v for n, v in zip(facts, rest[:len(facts)]) if v is not None}
+        rests = itertools.product(*choices) if count <= SETTINGS else             (tuple(rng.choice(c) for c in choices) for _ in range(SETTINGS))
+        for rest in rests:
+            values, mine = split(rest)
             if group is not None:
                 values["occupancy_group"] = group
-            yield values, {n: v for n, v in zip(measures, rest[len(facts):]) if v is not None}
+            yield values, mine
 
 
 RULES = _reading_stated({r["id"]: r for r in load(RULEBOOK)["rules"]})
