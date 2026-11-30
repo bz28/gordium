@@ -1,0 +1,6221 @@
+{
+ "project": "Twelve-unit apartment building (Gordium's test building for the NY Building Code, not a real project)",
+ "units": "feet",
+ "type_suffix": "twelve-unit",
+ "levels": [
+  {
+   "name": "Level 1",
+   "elevation_ft": 0.0,
+   "source": "Level 1, 0 ft"
+  },
+  {
+   "name": "Level 2",
+   "elevation_ft": 10.0,
+   "source": "Level 2, 10 ft"
+  },
+  {
+   "name": "Level 3",
+   "elevation_ft": 20.0,
+   "source": "Level 3, 20 ft"
+  },
+  {
+   "name": "Roof",
+   "elevation_ft": 30.0,
+   "source": "the roof's top"
+  }
+ ],
+ "walls": [
+  {
+   "id": 1,
+   "level": "Level 1",
+   "start": [
+    155.0,
+    12.25
+   ],
+   "end": [
+    228.5,
+    12.25
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": true,
+   "source": "the south exterior wall (Type V-A: 1 hr, Table 601)"
+  },
+  {
+   "id": 2,
+   "level": "Level 1",
+   "start": [
+    228.25,
+    12.0
+   ],
+   "end": [
+    228.25,
+    71.0
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": true,
+   "source": "the east exterior wall (Type V-A: 1 hr, Table 601)"
+  },
+  {
+   "id": 3,
+   "level": "Level 1",
+   "start": [
+    228.5,
+    70.75
+   ],
+   "end": [
+    155.0,
+    70.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": true,
+   "source": "the north exterior wall (Type V-A: 1 hr, Table 601)"
+  },
+  {
+   "id": 4,
+   "level": "Level 1",
+   "start": [
+    155.25,
+    71.0
+   ],
+   "end": [
+    155.25,
+    12.0
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": true,
+   "source": "the west exterior wall (Type V-A: 1 hr, Table 601)"
+  },
+  {
+   "id": 5,
+   "level": "Level 1",
+   "start": [
+    155.5,
+    38.75
+   ],
+   "end": [
+    228.0,
+    38.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "corridor south wall"
+  },
+  {
+   "id": 6,
+   "level": "Level 1",
+   "start": [
+    155.5,
+    44.25
+   ],
+   "end": [
+    228.0,
+    44.25
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "corridor north wall"
+  },
+  {
+   "id": 7,
+   "level": "Level 1",
+   "start": [
+    191.75,
+    12.5
+   ],
+   "end": [
+    191.75,
+    38.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "wall between units x01 and x02"
+  },
+  {
+   "id": 8,
+   "level": "Level 1",
+   "start": [
+    171.75,
+    44.5
+   ],
+   "end": [
+    171.75,
+    53.0
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "Stair 1 east wall"
+  },
+  {
+   "id": 9,
+   "level": "Level 1",
+   "start": [
+    155.5,
+    52.75
+   ],
+   "end": [
+    172.0,
+    52.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "Stair 1 north wall"
+  },
+  {
+   "id": 10,
+   "level": "Level 1",
+   "start": [
+    183.25,
+    44.5
+   ],
+   "end": [
+    183.25,
+    53.0
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "Stair 2 west wall"
+  },
+  {
+   "id": 11,
+   "level": "Level 1",
+   "start": [
+    183.0,
+    52.75
+   ],
+   "end": [
+    199.5,
+    52.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "Stair 2 north wall"
+  },
+  {
+   "id": 12,
+   "level": "Level 1",
+   "start": [
+    199.75,
+    44.5
+   ],
+   "end": [
+    199.75,
+    70.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "Stair 2 east wall and the wall between units x03 and x04"
+  },
+  {
+   "id": 13,
+   "level": "Level 1",
+   "start": [
+    155.5,
+    24.75
+   ],
+   "end": [
+    180.5,
+    24.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x01 bedrooms' north wall"
+  },
+  {
+   "id": 14,
+   "level": "Level 1",
+   "start": [
+    167.75,
+    12.5
+   ],
+   "end": [
+    167.75,
+    24.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x01 wall between the bedrooms"
+  },
+  {
+   "id": 15,
+   "level": "Level 1",
+   "start": [
+    180.25,
+    12.5
+   ],
+   "end": [
+    180.25,
+    24.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x01 bedroom 2 east wall"
+  },
+  {
+   "id": 16,
+   "level": "Level 1",
+   "start": [
+    163.25,
+    25.0
+   ],
+   "end": [
+    163.25,
+    38.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x01 bath and closet east wall"
+  },
+  {
+   "id": 17,
+   "level": "Level 1",
+   "start": [
+    155.5,
+    32.75
+   ],
+   "end": [
+    163.0,
+    32.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x01 wall between bath and closet"
+  },
+  {
+   "id": 18,
+   "level": "Level 1",
+   "start": [
+    228.0,
+    24.75
+   ],
+   "end": [
+    203.0,
+    24.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x02 bedrooms' north wall"
+  },
+  {
+   "id": 19,
+   "level": "Level 1",
+   "start": [
+    215.75,
+    12.5
+   ],
+   "end": [
+    215.75,
+    24.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x02 wall between the bedrooms"
+  },
+  {
+   "id": 20,
+   "level": "Level 1",
+   "start": [
+    203.25,
+    12.5
+   ],
+   "end": [
+    203.25,
+    24.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x02 bedroom 2 west wall"
+  },
+  {
+   "id": 21,
+   "level": "Level 1",
+   "start": [
+    220.25,
+    25.0
+   ],
+   "end": [
+    220.25,
+    38.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x02 bath and closet west wall"
+  },
+  {
+   "id": 22,
+   "level": "Level 1",
+   "start": [
+    228.0,
+    32.75
+   ],
+   "end": [
+    220.5,
+    32.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x02 wall between bath and closet"
+  },
+  {
+   "id": 23,
+   "level": "Level 1",
+   "start": [
+    155.5,
+    58.25
+   ],
+   "end": [
+    180.5,
+    58.25
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x04 bedrooms' south wall"
+  },
+  {
+   "id": 24,
+   "level": "Level 1",
+   "start": [
+    167.75,
+    58.5
+   ],
+   "end": [
+    167.75,
+    70.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x04 wall between the bedrooms"
+  },
+  {
+   "id": 25,
+   "level": "Level 1",
+   "start": [
+    180.25,
+    58.0
+   ],
+   "end": [
+    180.25,
+    70.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x04 bedroom 2 east wall"
+  },
+  {
+   "id": 26,
+   "level": "Level 1",
+   "start": [
+    191.75,
+    53.0
+   ],
+   "end": [
+    191.75,
+    60.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x04 bath west wall"
+  },
+  {
+   "id": 27,
+   "level": "Level 1",
+   "start": [
+    192.0,
+    60.25
+   ],
+   "end": [
+    199.5,
+    60.25
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x04 bath north wall"
+  },
+  {
+   "id": 28,
+   "level": "Level 1",
+   "start": [
+    215.5,
+    58.25
+   ],
+   "end": [
+    228.0,
+    58.25
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x03 bedroom south wall"
+  },
+  {
+   "id": 29,
+   "level": "Level 1",
+   "start": [
+    215.75,
+    58.5
+   ],
+   "end": [
+    215.75,
+    70.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x03 bedroom west wall"
+  },
+  {
+   "id": 30,
+   "level": "Level 1",
+   "start": [
+    221.75,
+    44.5
+   ],
+   "end": [
+    221.75,
+    53.0
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x03 bath west wall"
+  },
+  {
+   "id": 31,
+   "level": "Level 1",
+   "start": [
+    222.0,
+    52.75
+   ],
+   "end": [
+    228.0,
+    52.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x03 bath north wall"
+  },
+  {
+   "id": 32,
+   "level": "Level 2",
+   "start": [
+    155.0,
+    12.25
+   ],
+   "end": [
+    228.5,
+    12.25
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": true,
+   "source": "the south exterior wall (Type V-A: 1 hr, Table 601)"
+  },
+  {
+   "id": 33,
+   "level": "Level 2",
+   "start": [
+    228.25,
+    12.0
+   ],
+   "end": [
+    228.25,
+    71.0
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": true,
+   "source": "the east exterior wall (Type V-A: 1 hr, Table 601)"
+  },
+  {
+   "id": 34,
+   "level": "Level 2",
+   "start": [
+    228.5,
+    70.75
+   ],
+   "end": [
+    155.0,
+    70.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": true,
+   "source": "the north exterior wall (Type V-A: 1 hr, Table 601)"
+  },
+  {
+   "id": 35,
+   "level": "Level 2",
+   "start": [
+    155.25,
+    71.0
+   ],
+   "end": [
+    155.25,
+    12.0
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": true,
+   "source": "the west exterior wall (Type V-A: 1 hr, Table 601)"
+  },
+  {
+   "id": 36,
+   "level": "Level 2",
+   "start": [
+    155.5,
+    38.75
+   ],
+   "end": [
+    228.0,
+    38.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "corridor south wall"
+  },
+  {
+   "id": 37,
+   "level": "Level 2",
+   "start": [
+    155.5,
+    44.25
+   ],
+   "end": [
+    228.0,
+    44.25
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "corridor north wall"
+  },
+  {
+   "id": 38,
+   "level": "Level 2",
+   "start": [
+    191.75,
+    12.5
+   ],
+   "end": [
+    191.75,
+    38.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "wall between units x01 and x02"
+  },
+  {
+   "id": 39,
+   "level": "Level 2",
+   "start": [
+    171.75,
+    44.5
+   ],
+   "end": [
+    171.75,
+    53.0
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "Stair 1 east wall"
+  },
+  {
+   "id": 40,
+   "level": "Level 2",
+   "start": [
+    155.5,
+    52.75
+   ],
+   "end": [
+    172.0,
+    52.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "Stair 1 north wall"
+  },
+  {
+   "id": 41,
+   "level": "Level 2",
+   "start": [
+    183.25,
+    44.5
+   ],
+   "end": [
+    183.25,
+    53.0
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "Stair 2 west wall"
+  },
+  {
+   "id": 42,
+   "level": "Level 2",
+   "start": [
+    183.0,
+    52.75
+   ],
+   "end": [
+    199.5,
+    52.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "Stair 2 north wall"
+  },
+  {
+   "id": 43,
+   "level": "Level 2",
+   "start": [
+    199.75,
+    44.5
+   ],
+   "end": [
+    199.75,
+    70.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "Stair 2 east wall and the wall between units x03 and x04"
+  },
+  {
+   "id": 44,
+   "level": "Level 2",
+   "start": [
+    155.5,
+    24.75
+   ],
+   "end": [
+    180.5,
+    24.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x01 bedrooms' north wall"
+  },
+  {
+   "id": 45,
+   "level": "Level 2",
+   "start": [
+    167.75,
+    12.5
+   ],
+   "end": [
+    167.75,
+    24.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x01 wall between the bedrooms"
+  },
+  {
+   "id": 46,
+   "level": "Level 2",
+   "start": [
+    180.25,
+    12.5
+   ],
+   "end": [
+    180.25,
+    24.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x01 bedroom 2 east wall"
+  },
+  {
+   "id": 47,
+   "level": "Level 2",
+   "start": [
+    163.25,
+    25.0
+   ],
+   "end": [
+    163.25,
+    38.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x01 bath and closet east wall"
+  },
+  {
+   "id": 48,
+   "level": "Level 2",
+   "start": [
+    155.5,
+    32.75
+   ],
+   "end": [
+    163.0,
+    32.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x01 wall between bath and closet"
+  },
+  {
+   "id": 49,
+   "level": "Level 2",
+   "start": [
+    228.0,
+    24.75
+   ],
+   "end": [
+    203.0,
+    24.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x02 bedrooms' north wall"
+  },
+  {
+   "id": 50,
+   "level": "Level 2",
+   "start": [
+    215.75,
+    12.5
+   ],
+   "end": [
+    215.75,
+    24.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x02 wall between the bedrooms"
+  },
+  {
+   "id": 51,
+   "level": "Level 2",
+   "start": [
+    203.25,
+    12.5
+   ],
+   "end": [
+    203.25,
+    24.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x02 bedroom 2 west wall"
+  },
+  {
+   "id": 52,
+   "level": "Level 2",
+   "start": [
+    220.25,
+    25.0
+   ],
+   "end": [
+    220.25,
+    38.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x02 bath and closet west wall"
+  },
+  {
+   "id": 53,
+   "level": "Level 2",
+   "start": [
+    228.0,
+    32.75
+   ],
+   "end": [
+    220.5,
+    32.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x02 wall between bath and closet"
+  },
+  {
+   "id": 54,
+   "level": "Level 2",
+   "start": [
+    155.5,
+    58.25
+   ],
+   "end": [
+    180.5,
+    58.25
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x04 bedrooms' south wall"
+  },
+  {
+   "id": 55,
+   "level": "Level 2",
+   "start": [
+    167.75,
+    58.5
+   ],
+   "end": [
+    167.75,
+    70.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x04 wall between the bedrooms"
+  },
+  {
+   "id": 56,
+   "level": "Level 2",
+   "start": [
+    180.25,
+    58.0
+   ],
+   "end": [
+    180.25,
+    70.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x04 bedroom 2 east wall"
+  },
+  {
+   "id": 57,
+   "level": "Level 2",
+   "start": [
+    191.75,
+    53.0
+   ],
+   "end": [
+    191.75,
+    60.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x04 bath west wall"
+  },
+  {
+   "id": 58,
+   "level": "Level 2",
+   "start": [
+    192.0,
+    60.25
+   ],
+   "end": [
+    199.5,
+    60.25
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x04 bath north wall"
+  },
+  {
+   "id": 59,
+   "level": "Level 2",
+   "start": [
+    215.5,
+    58.25
+   ],
+   "end": [
+    228.0,
+    58.25
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x03 bedroom south wall"
+  },
+  {
+   "id": 60,
+   "level": "Level 2",
+   "start": [
+    215.75,
+    58.5
+   ],
+   "end": [
+    215.75,
+    70.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x03 bedroom west wall"
+  },
+  {
+   "id": 61,
+   "level": "Level 2",
+   "start": [
+    221.75,
+    44.5
+   ],
+   "end": [
+    221.75,
+    53.0
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x03 bath west wall"
+  },
+  {
+   "id": 62,
+   "level": "Level 2",
+   "start": [
+    222.0,
+    52.75
+   ],
+   "end": [
+    228.0,
+    52.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x03 bath north wall"
+  },
+  {
+   "id": 63,
+   "level": "Level 3",
+   "start": [
+    155.0,
+    12.25
+   ],
+   "end": [
+    228.5,
+    12.25
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": true,
+   "source": "the south exterior wall (Type V-A: 1 hr, Table 601)"
+  },
+  {
+   "id": 64,
+   "level": "Level 3",
+   "start": [
+    228.25,
+    12.0
+   ],
+   "end": [
+    228.25,
+    71.0
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": true,
+   "source": "the east exterior wall (Type V-A: 1 hr, Table 601)"
+  },
+  {
+   "id": 65,
+   "level": "Level 3",
+   "start": [
+    228.5,
+    70.75
+   ],
+   "end": [
+    155.0,
+    70.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": true,
+   "source": "the north exterior wall (Type V-A: 1 hr, Table 601)"
+  },
+  {
+   "id": 66,
+   "level": "Level 3",
+   "start": [
+    155.25,
+    71.0
+   ],
+   "end": [
+    155.25,
+    12.0
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": true,
+   "source": "the west exterior wall (Type V-A: 1 hr, Table 601)"
+  },
+  {
+   "id": 67,
+   "level": "Level 3",
+   "start": [
+    155.5,
+    38.75
+   ],
+   "end": [
+    228.0,
+    38.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "corridor south wall"
+  },
+  {
+   "id": 68,
+   "level": "Level 3",
+   "start": [
+    155.5,
+    44.25
+   ],
+   "end": [
+    228.0,
+    44.25
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "corridor north wall"
+  },
+  {
+   "id": 69,
+   "level": "Level 3",
+   "start": [
+    191.75,
+    12.5
+   ],
+   "end": [
+    191.75,
+    38.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "wall between units x01 and x02"
+  },
+  {
+   "id": 70,
+   "level": "Level 3",
+   "start": [
+    171.75,
+    44.5
+   ],
+   "end": [
+    171.75,
+    53.0
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "Stair 1 east wall"
+  },
+  {
+   "id": 71,
+   "level": "Level 3",
+   "start": [
+    155.5,
+    52.75
+   ],
+   "end": [
+    172.0,
+    52.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "Stair 1 north wall"
+  },
+  {
+   "id": 72,
+   "level": "Level 3",
+   "start": [
+    183.25,
+    44.5
+   ],
+   "end": [
+    183.25,
+    53.0
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "Stair 2 west wall"
+  },
+  {
+   "id": 73,
+   "level": "Level 3",
+   "start": [
+    183.0,
+    52.75
+   ],
+   "end": [
+    199.5,
+    52.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "Stair 2 north wall"
+  },
+  {
+   "id": 74,
+   "level": "Level 3",
+   "start": [
+    199.75,
+    44.5
+   ],
+   "end": [
+    199.75,
+    70.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": "1 hr",
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "Stair 2 east wall and the wall between units x03 and x04"
+  },
+  {
+   "id": 75,
+   "level": "Level 3",
+   "start": [
+    155.5,
+    24.75
+   ],
+   "end": [
+    180.5,
+    24.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x01 bedrooms' north wall"
+  },
+  {
+   "id": 76,
+   "level": "Level 3",
+   "start": [
+    167.75,
+    12.5
+   ],
+   "end": [
+    167.75,
+    24.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x01 wall between the bedrooms"
+  },
+  {
+   "id": 77,
+   "level": "Level 3",
+   "start": [
+    180.25,
+    12.5
+   ],
+   "end": [
+    180.25,
+    24.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x01 bedroom 2 east wall"
+  },
+  {
+   "id": 78,
+   "level": "Level 3",
+   "start": [
+    163.25,
+    25.0
+   ],
+   "end": [
+    163.25,
+    38.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x01 bath and closet east wall"
+  },
+  {
+   "id": 79,
+   "level": "Level 3",
+   "start": [
+    155.5,
+    32.75
+   ],
+   "end": [
+    163.0,
+    32.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x01 wall between bath and closet"
+  },
+  {
+   "id": 80,
+   "level": "Level 3",
+   "start": [
+    228.0,
+    24.75
+   ],
+   "end": [
+    203.0,
+    24.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x02 bedrooms' north wall"
+  },
+  {
+   "id": 81,
+   "level": "Level 3",
+   "start": [
+    215.75,
+    12.5
+   ],
+   "end": [
+    215.75,
+    24.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x02 wall between the bedrooms"
+  },
+  {
+   "id": 82,
+   "level": "Level 3",
+   "start": [
+    203.25,
+    12.5
+   ],
+   "end": [
+    203.25,
+    24.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x02 bedroom 2 west wall"
+  },
+  {
+   "id": 83,
+   "level": "Level 3",
+   "start": [
+    220.25,
+    25.0
+   ],
+   "end": [
+    220.25,
+    38.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x02 bath and closet west wall"
+  },
+  {
+   "id": 84,
+   "level": "Level 3",
+   "start": [
+    228.0,
+    32.75
+   ],
+   "end": [
+    220.5,
+    32.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x02 wall between bath and closet"
+  },
+  {
+   "id": 85,
+   "level": "Level 3",
+   "start": [
+    155.5,
+    58.25
+   ],
+   "end": [
+    180.5,
+    58.25
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x04 bedrooms' south wall"
+  },
+  {
+   "id": 86,
+   "level": "Level 3",
+   "start": [
+    167.75,
+    58.5
+   ],
+   "end": [
+    167.75,
+    70.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x04 wall between the bedrooms"
+  },
+  {
+   "id": 87,
+   "level": "Level 3",
+   "start": [
+    180.25,
+    58.0
+   ],
+   "end": [
+    180.25,
+    70.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x04 bedroom 2 east wall"
+  },
+  {
+   "id": 88,
+   "level": "Level 3",
+   "start": [
+    191.75,
+    53.0
+   ],
+   "end": [
+    191.75,
+    60.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x04 bath west wall"
+  },
+  {
+   "id": 89,
+   "level": "Level 3",
+   "start": [
+    192.0,
+    60.25
+   ],
+   "end": [
+    199.5,
+    60.25
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x04 bath north wall"
+  },
+  {
+   "id": 90,
+   "level": "Level 3",
+   "start": [
+    215.5,
+    58.25
+   ],
+   "end": [
+    228.0,
+    58.25
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x03 bedroom south wall"
+  },
+  {
+   "id": 91,
+   "level": "Level 3",
+   "start": [
+    215.75,
+    58.5
+   ],
+   "end": [
+    215.75,
+    70.5
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x03 bedroom west wall"
+  },
+  {
+   "id": 92,
+   "level": "Level 3",
+   "start": [
+    221.75,
+    44.5
+   ],
+   "end": [
+    221.75,
+    53.0
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x03 bath west wall"
+  },
+  {
+   "id": 93,
+   "level": "Level 3",
+   "start": [
+    222.0,
+    52.75
+   ],
+   "end": [
+    228.0,
+    52.75
+   ],
+   "thickness_in": 6.0,
+   "status": "New",
+   "smoke_partition": false,
+   "fire_rating": null,
+   "height_ft": 10.0,
+   "exterior": false,
+   "source": "x03 bath north wall"
+  }
+ ],
+ "doors": [
+  {
+   "center": [
+    175.5,
+    38.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 5,
+   "swing_dir": [
+    0,
+    -1
+   ],
+   "fire_rating": "20 min",
+   "house_id": "L1-01E",
+   "source": "Unit x01 entry, Level 1"
+  },
+  {
+   "center": [
+    208.0,
+    38.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 5,
+   "swing_dir": [
+    0,
+    -1
+   ],
+   "fire_rating": "20 min",
+   "house_id": "L1-02E",
+   "source": "Unit x02 entry, Level 1"
+  },
+  {
+   "center": [
+    205.5,
+    44.25
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 6,
+   "swing_dir": [
+    0,
+    1
+   ],
+   "fire_rating": "20 min",
+   "house_id": "L1-03E",
+   "source": "Unit x03 entry, Level 1"
+  },
+  {
+   "center": [
+    177.5,
+    44.25
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 6,
+   "swing_dir": [
+    0,
+    1
+   ],
+   "fire_rating": "20 min",
+   "house_id": "L1-04E",
+   "source": "Unit x04 entry, Level 1"
+  },
+  {
+   "center": [
+    157.75,
+    44.25
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 6,
+   "swing_dir": [
+    0,
+    1
+   ],
+   "fire_rating": "60 min",
+   "house_id": "L1-S1",
+   "source": "Stair 1 door, Level 1"
+  },
+  {
+   "center": [
+    197.25,
+    44.25
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 6,
+   "swing_dir": [
+    0,
+    -1
+   ],
+   "fire_rating": "60 min",
+   "house_id": "L1-S2",
+   "source": "Stair 2 door, Level 1 (Stair 2's discharge into the corridor: swings out of the stair)"
+  },
+  {
+   "center": [
+    165.5,
+    24.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 13,
+   "swing_dir": [
+    0,
+    -1
+   ],
+   "house_id": "L1-01B1",
+   "source": "Unit x01 bedroom 1 door, Level 1"
+  },
+  {
+   "center": [
+    177.5,
+    24.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 13,
+   "swing_dir": [
+    0,
+    -1
+   ],
+   "house_id": "L1-01B2",
+   "source": "Unit x01 bedroom 2 door, Level 1"
+  },
+  {
+   "center": [
+    163.25,
+    29.0
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 16,
+   "swing_dir": [
+    -1,
+    0
+   ],
+   "house_id": "L1-01BA",
+   "source": "Unit x01 bath door, Level 1"
+  },
+  {
+   "center": [
+    163.25,
+    35.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 16,
+   "swing_dir": [
+    -1,
+    0
+   ],
+   "house_id": "L1-01CL",
+   "source": "Unit x01 closet door, Level 1"
+  },
+  {
+   "center": [
+    218.0,
+    24.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 18,
+   "swing_dir": [
+    0,
+    -1
+   ],
+   "house_id": "L1-02B1",
+   "source": "Unit x02 bedroom 1 door, Level 1"
+  },
+  {
+   "center": [
+    206.0,
+    24.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 18,
+   "swing_dir": [
+    0,
+    -1
+   ],
+   "house_id": "L1-02B2",
+   "source": "Unit x02 bedroom 2 door, Level 1"
+  },
+  {
+   "center": [
+    220.25,
+    29.0
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 21,
+   "swing_dir": [
+    1,
+    0
+   ],
+   "house_id": "L1-02BA",
+   "source": "Unit x02 bath door, Level 1"
+  },
+  {
+   "center": [
+    220.25,
+    35.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 21,
+   "swing_dir": [
+    1,
+    0
+   ],
+   "house_id": "L1-02CL",
+   "source": "Unit x02 closet door, Level 1"
+  },
+  {
+   "center": [
+    215.75,
+    64.5
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 29,
+   "swing_dir": [
+    1,
+    0
+   ],
+   "house_id": "L1-03B",
+   "source": "Unit x03 bedroom door, Level 1"
+  },
+  {
+   "center": [
+    225.0,
+    52.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 31,
+   "swing_dir": [
+    0,
+    -1
+   ],
+   "house_id": "L1-03BA",
+   "source": "Unit x03 bath door, Level 1"
+  },
+  {
+   "center": [
+    161.5,
+    58.25
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 23,
+   "swing_dir": [
+    0,
+    1
+   ],
+   "house_id": "L1-04B1",
+   "source": "Unit x04 bedroom 1 door, Level 1"
+  },
+  {
+   "center": [
+    174.0,
+    58.25
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 23,
+   "swing_dir": [
+    0,
+    1
+   ],
+   "house_id": "L1-04B2",
+   "source": "Unit x04 bedroom 2 door, Level 1"
+  },
+  {
+   "center": [
+    191.75,
+    56.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 26,
+   "swing_dir": [
+    1,
+    0
+   ],
+   "house_id": "L1-04BA",
+   "source": "Unit x04 bath door, Level 1"
+  },
+  {
+   "center": [
+    155.25,
+    41.5
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 4,
+   "swing_dir": [
+    -1,
+    0
+   ],
+   "house_id": "L1-WO",
+   "source": "West entrance, Level 1"
+  },
+  {
+   "center": [
+    228.25,
+    41.5
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 2,
+   "swing_dir": [
+    1,
+    0
+   ],
+   "house_id": "L1-EO",
+   "source": "East entrance, Level 1"
+  },
+  {
+   "center": [
+    155.25,
+    49.0
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 4,
+   "swing_dir": [
+    -1,
+    0
+   ],
+   "house_id": "L1-S1O",
+   "source": "Stair 1 outside door, Level 1"
+  },
+  {
+   "center": [
+    175.5,
+    38.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 36,
+   "swing_dir": [
+    0,
+    -1
+   ],
+   "fire_rating": "20 min",
+   "house_id": "L2-01E",
+   "source": "Unit x01 entry, Level 2"
+  },
+  {
+   "center": [
+    208.0,
+    38.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 36,
+   "swing_dir": [
+    0,
+    -1
+   ],
+   "fire_rating": "20 min",
+   "house_id": "L2-02E",
+   "source": "Unit x02 entry, Level 2"
+  },
+  {
+   "center": [
+    205.5,
+    44.25
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 37,
+   "swing_dir": [
+    0,
+    1
+   ],
+   "fire_rating": "20 min",
+   "house_id": "L2-03E",
+   "source": "Unit x03 entry, Level 2"
+  },
+  {
+   "center": [
+    177.5,
+    44.25
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 37,
+   "swing_dir": [
+    0,
+    1
+   ],
+   "fire_rating": "20 min",
+   "house_id": "L2-04E",
+   "source": "Unit x04 entry, Level 2"
+  },
+  {
+   "center": [
+    157.75,
+    44.25
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 37,
+   "swing_dir": [
+    0,
+    1
+   ],
+   "fire_rating": "60 min",
+   "house_id": "L2-S1",
+   "source": "Stair 1 door, Level 2"
+  },
+  {
+   "center": [
+    197.25,
+    44.25
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 37,
+   "swing_dir": [
+    0,
+    1
+   ],
+   "fire_rating": "60 min",
+   "house_id": "L2-S2",
+   "source": "Stair 2 door, Level 2"
+  },
+  {
+   "center": [
+    165.5,
+    24.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 44,
+   "swing_dir": [
+    0,
+    -1
+   ],
+   "house_id": "L2-01B1",
+   "source": "Unit x01 bedroom 1 door, Level 2"
+  },
+  {
+   "center": [
+    177.5,
+    24.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 44,
+   "swing_dir": [
+    0,
+    -1
+   ],
+   "house_id": "L2-01B2",
+   "source": "Unit x01 bedroom 2 door, Level 2"
+  },
+  {
+   "center": [
+    163.25,
+    29.0
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 47,
+   "swing_dir": [
+    -1,
+    0
+   ],
+   "house_id": "L2-01BA",
+   "source": "Unit x01 bath door, Level 2"
+  },
+  {
+   "center": [
+    163.25,
+    35.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 47,
+   "swing_dir": [
+    -1,
+    0
+   ],
+   "house_id": "L2-01CL",
+   "source": "Unit x01 closet door, Level 2"
+  },
+  {
+   "center": [
+    218.0,
+    24.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 49,
+   "swing_dir": [
+    0,
+    -1
+   ],
+   "house_id": "L2-02B1",
+   "source": "Unit x02 bedroom 1 door, Level 2"
+  },
+  {
+   "center": [
+    206.0,
+    24.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 49,
+   "swing_dir": [
+    0,
+    -1
+   ],
+   "house_id": "L2-02B2",
+   "source": "Unit x02 bedroom 2 door, Level 2"
+  },
+  {
+   "center": [
+    220.25,
+    29.0
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 52,
+   "swing_dir": [
+    1,
+    0
+   ],
+   "house_id": "L2-02BA",
+   "source": "Unit x02 bath door, Level 2"
+  },
+  {
+   "center": [
+    220.25,
+    35.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 52,
+   "swing_dir": [
+    1,
+    0
+   ],
+   "house_id": "L2-02CL",
+   "source": "Unit x02 closet door, Level 2"
+  },
+  {
+   "center": [
+    215.75,
+    64.5
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 60,
+   "swing_dir": [
+    1,
+    0
+   ],
+   "house_id": "L2-03B",
+   "source": "Unit x03 bedroom door, Level 2"
+  },
+  {
+   "center": [
+    225.0,
+    52.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 62,
+   "swing_dir": [
+    0,
+    -1
+   ],
+   "house_id": "L2-03BA",
+   "source": "Unit x03 bath door, Level 2"
+  },
+  {
+   "center": [
+    161.5,
+    58.25
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 54,
+   "swing_dir": [
+    0,
+    1
+   ],
+   "house_id": "L2-04B1",
+   "source": "Unit x04 bedroom 1 door, Level 2"
+  },
+  {
+   "center": [
+    174.0,
+    58.25
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 54,
+   "swing_dir": [
+    0,
+    1
+   ],
+   "house_id": "L2-04B2",
+   "source": "Unit x04 bedroom 2 door, Level 2"
+  },
+  {
+   "center": [
+    191.75,
+    56.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 57,
+   "swing_dir": [
+    1,
+    0
+   ],
+   "house_id": "L2-04BA",
+   "source": "Unit x04 bath door, Level 2"
+  },
+  {
+   "center": [
+    175.5,
+    38.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 67,
+   "swing_dir": [
+    0,
+    -1
+   ],
+   "fire_rating": "20 min",
+   "house_id": "L3-01E",
+   "source": "Unit x01 entry, Level 3"
+  },
+  {
+   "center": [
+    208.0,
+    38.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 67,
+   "swing_dir": [
+    0,
+    -1
+   ],
+   "fire_rating": "20 min",
+   "house_id": "L3-02E",
+   "source": "Unit x02 entry, Level 3"
+  },
+  {
+   "center": [
+    205.5,
+    44.25
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 68,
+   "swing_dir": [
+    0,
+    1
+   ],
+   "fire_rating": "20 min",
+   "house_id": "L3-03E",
+   "source": "Unit x03 entry, Level 3"
+  },
+  {
+   "center": [
+    177.5,
+    44.25
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 68,
+   "swing_dir": [
+    0,
+    1
+   ],
+   "fire_rating": "20 min",
+   "house_id": "L3-04E",
+   "source": "Unit x04 entry, Level 3"
+  },
+  {
+   "center": [
+    157.75,
+    44.25
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 68,
+   "swing_dir": [
+    0,
+    1
+   ],
+   "fire_rating": "60 min",
+   "house_id": "L3-S1",
+   "source": "Stair 1 door, Level 3"
+  },
+  {
+   "center": [
+    197.25,
+    44.25
+   ],
+   "width_in": 32,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 68,
+   "swing_dir": [
+    0,
+    1
+   ],
+   "fire_rating": "60 min",
+   "house_id": "L3-S2",
+   "source": "Stair 2 door, Level 3 (PLANTED: 32 in leaf)"
+  },
+  {
+   "center": [
+    165.5,
+    24.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 75,
+   "swing_dir": [
+    0,
+    -1
+   ],
+   "house_id": "L3-01B1",
+   "source": "Unit x01 bedroom 1 door, Level 3"
+  },
+  {
+   "center": [
+    177.5,
+    24.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 75,
+   "swing_dir": [
+    0,
+    -1
+   ],
+   "house_id": "L3-01B2",
+   "source": "Unit x01 bedroom 2 door, Level 3"
+  },
+  {
+   "center": [
+    163.25,
+    29.0
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 78,
+   "swing_dir": [
+    -1,
+    0
+   ],
+   "house_id": "L3-01BA",
+   "source": "Unit x01 bath door, Level 3"
+  },
+  {
+   "center": [
+    163.25,
+    35.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 78,
+   "swing_dir": [
+    -1,
+    0
+   ],
+   "house_id": "L3-01CL",
+   "source": "Unit x01 closet door, Level 3"
+  },
+  {
+   "center": [
+    218.0,
+    24.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 80,
+   "swing_dir": [
+    0,
+    -1
+   ],
+   "house_id": "L3-02B1",
+   "source": "Unit x02 bedroom 1 door, Level 3"
+  },
+  {
+   "center": [
+    206.0,
+    24.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 80,
+   "swing_dir": [
+    0,
+    -1
+   ],
+   "house_id": "L3-02B2",
+   "source": "Unit x02 bedroom 2 door, Level 3"
+  },
+  {
+   "center": [
+    220.25,
+    29.0
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 83,
+   "swing_dir": [
+    1,
+    0
+   ],
+   "house_id": "L3-02BA",
+   "source": "Unit x02 bath door, Level 3"
+  },
+  {
+   "center": [
+    220.25,
+    35.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 83,
+   "swing_dir": [
+    1,
+    0
+   ],
+   "house_id": "L3-02CL",
+   "source": "Unit x02 closet door, Level 3"
+  },
+  {
+   "center": [
+    215.75,
+    64.5
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 91,
+   "swing_dir": [
+    1,
+    0
+   ],
+   "house_id": "L3-03B",
+   "source": "Unit x03 bedroom door, Level 3"
+  },
+  {
+   "center": [
+    225.0,
+    52.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 93,
+   "swing_dir": [
+    0,
+    -1
+   ],
+   "house_id": "L3-03BA",
+   "source": "Unit x03 bath door, Level 3"
+  },
+  {
+   "center": [
+    161.5,
+    58.25
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 85,
+   "swing_dir": [
+    0,
+    1
+   ],
+   "house_id": "L3-04B1",
+   "source": "Unit x04 bedroom 1 door, Level 3"
+  },
+  {
+   "center": [
+    174.0,
+    58.25
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 85,
+   "swing_dir": [
+    0,
+    1
+   ],
+   "house_id": "L3-04B2",
+   "source": "Unit x04 bedroom 2 door, Level 3"
+  },
+  {
+   "center": [
+    191.75,
+    56.75
+   ],
+   "width_in": 36,
+   "height_in": 84,
+   "kind": "single",
+   "host_wall": 88,
+   "swing_dir": [
+    1,
+    0
+   ],
+   "house_id": "L3-04BA",
+   "source": "Unit x04 bath door, Level 3"
+  }
+ ],
+ "windows": [
+  {
+   "center": [
+    161.5,
+    12.25
+   ],
+   "width_in": 36,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 1,
+   "house_id": "L1-01-1",
+   "source": "room 101-1's window, casement"
+  },
+  {
+   "center": [
+    174.0,
+    12.25
+   ],
+   "width_in": 36,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 1,
+   "house_id": "L1-01-2",
+   "source": "room 101-2's window, casement"
+  },
+  {
+   "center": [
+    186.0,
+    12.25
+   ],
+   "width_in": 48,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 1,
+   "house_id": "L1-01-5",
+   "source": "room 101-5's window, double hung"
+  },
+  {
+   "center": [
+    222.0,
+    12.25
+   ],
+   "width_in": 36,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 1,
+   "house_id": "L1-02-1",
+   "source": "room 102-1's window, casement"
+  },
+  {
+   "center": [
+    209.5,
+    12.25
+   ],
+   "width_in": 36,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 1,
+   "house_id": "L1-02-2",
+   "source": "room 102-2's window, casement"
+  },
+  {
+   "center": [
+    197.5,
+    12.25
+   ],
+   "width_in": 48,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 1,
+   "house_id": "L1-02-5",
+   "source": "room 102-5's window, double hung"
+  },
+  {
+   "center": [
+    222.0,
+    70.75
+   ],
+   "width_in": 36,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 3,
+   "house_id": "L1-03-1",
+   "source": "room 103-1's window, casement"
+  },
+  {
+   "center": [
+    207.5,
+    70.75
+   ],
+   "width_in": 48,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 3,
+   "house_id": "L1-03-3",
+   "source": "room 103-3's window, double hung"
+  },
+  {
+   "center": [
+    161.5,
+    70.75
+   ],
+   "width_in": 36,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 3,
+   "house_id": "L1-04-1",
+   "source": "room 104-1's window, casement"
+  },
+  {
+   "center": [
+    174.0,
+    70.75
+   ],
+   "width_in": 36,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 3,
+   "house_id": "L1-04-2",
+   "source": "room 104-2's window, casement"
+  },
+  {
+   "center": [
+    190.0,
+    70.75
+   ],
+   "width_in": 48,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 3,
+   "house_id": "L1-04-4",
+   "source": "room 104-4's window, double hung"
+  },
+  {
+   "center": [
+    161.5,
+    12.25
+   ],
+   "width_in": 36,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 32,
+   "house_id": "L2-01-1",
+   "source": "room 201-1's window, casement"
+  },
+  {
+   "center": [
+    174.0,
+    12.25
+   ],
+   "width_in": 36,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 32,
+   "house_id": "L2-01-2",
+   "source": "room 201-2's window, casement"
+  },
+  {
+   "center": [
+    186.0,
+    12.25
+   ],
+   "width_in": 48,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 32,
+   "house_id": "L2-01-5",
+   "source": "room 201-5's window, double hung"
+  },
+  {
+   "center": [
+    222.0,
+    12.25
+   ],
+   "width_in": 36,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 32,
+   "house_id": "L2-02-1",
+   "source": "room 202-1's window, casement"
+  },
+  {
+   "center": [
+    209.5,
+    12.25
+   ],
+   "width_in": 36,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 32,
+   "house_id": "L2-02-2",
+   "source": "room 202-2's window, casement"
+  },
+  {
+   "center": [
+    197.5,
+    12.25
+   ],
+   "width_in": 48,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 32,
+   "house_id": "L2-02-5",
+   "source": "room 202-5's window, double hung"
+  },
+  {
+   "center": [
+    222.0,
+    70.75
+   ],
+   "width_in": 36,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 34,
+   "house_id": "L2-03-1",
+   "source": "room 203-1's window, casement"
+  },
+  {
+   "center": [
+    207.5,
+    70.75
+   ],
+   "width_in": 48,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 34,
+   "house_id": "L2-03-3",
+   "source": "room 203-3's window, double hung"
+  },
+  {
+   "center": [
+    161.5,
+    70.75
+   ],
+   "width_in": 36,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 34,
+   "house_id": "L2-04-1",
+   "source": "room 204-1's window, casement"
+  },
+  {
+   "center": [
+    174.0,
+    70.75
+   ],
+   "width_in": 36,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 34,
+   "house_id": "L2-04-2",
+   "source": "room 204-2's window, casement"
+  },
+  {
+   "center": [
+    190.0,
+    70.75
+   ],
+   "width_in": 48,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 34,
+   "house_id": "L2-04-4",
+   "source": "room 204-4's window, double hung"
+  },
+  {
+   "center": [
+    161.5,
+    12.25
+   ],
+   "width_in": 36,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 63,
+   "house_id": "L3-01-1",
+   "source": "room 301-1's window, casement"
+  },
+  {
+   "center": [
+    174.0,
+    12.25
+   ],
+   "width_in": 36,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 63,
+   "house_id": "L3-01-2",
+   "source": "room 301-2's window, casement"
+  },
+  {
+   "center": [
+    186.0,
+    12.25
+   ],
+   "width_in": 48,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 63,
+   "house_id": "L3-01-5",
+   "source": "room 301-5's window, double hung"
+  },
+  {
+   "center": [
+    222.0,
+    12.25
+   ],
+   "width_in": 36,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 63,
+   "house_id": "L3-02-1",
+   "source": "room 302-1's window, casement"
+  },
+  {
+   "center": [
+    209.5,
+    12.25
+   ],
+   "width_in": 36,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 63,
+   "house_id": "L3-02-2",
+   "source": "room 302-2's window, casement"
+  },
+  {
+   "center": [
+    197.5,
+    12.25
+   ],
+   "width_in": 48,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 63,
+   "house_id": "L3-02-5",
+   "source": "room 302-5's window, double hung"
+  },
+  {
+   "center": [
+    222.0,
+    70.75
+   ],
+   "width_in": 36,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 65,
+   "house_id": "L3-03-1",
+   "source": "room 303-1's window, casement"
+  },
+  {
+   "center": [
+    207.5,
+    70.75
+   ],
+   "width_in": 48,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 65,
+   "house_id": "L3-03-3",
+   "source": "room 303-3's window, double hung"
+  },
+  {
+   "center": [
+    161.5,
+    70.75
+   ],
+   "width_in": 36,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 65,
+   "house_id": "L3-04-1",
+   "source": "room 304-1's window, casement"
+  },
+  {
+   "center": [
+    174.0,
+    70.75
+   ],
+   "width_in": 36,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 65,
+   "house_id": "L3-04-2",
+   "source": "room 304-2's window, casement"
+  },
+  {
+   "center": [
+    190.0,
+    70.75
+   ],
+   "width_in": 48,
+   "height_in": 60,
+   "sill_in": 24,
+   "host_wall": 65,
+   "house_id": "L3-04-4",
+   "source": "room 304-4's window, double hung"
+  }
+ ],
+ "rooms": [
+  {
+   "number": "101-1",
+   "name": "Bedroom 1",
+   "level": "Level 1",
+   "tag_point": [
+    161.5,
+    18.5
+   ],
+   "boundary": [
+    [
+     155.5,
+     12.5
+    ],
+    [
+     167.5,
+     12.5
+    ],
+    [
+     167.5,
+     24.5
+    ],
+    [
+     155.5,
+     24.5
+    ]
+   ],
+   "sleeping": true,
+   "house_id": "L1-01-1",
+   "area_sf": 144.0,
+   "source": "room 101-1 on Level 1"
+  },
+  {
+   "number": "101-2",
+   "name": "Bedroom 2",
+   "level": "Level 1",
+   "tag_point": [
+    174.0,
+    18.5
+   ],
+   "boundary": [
+    [
+     168.0,
+     12.5
+    ],
+    [
+     180.0,
+     12.5
+    ],
+    [
+     180.0,
+     24.5
+    ],
+    [
+     168.0,
+     24.5
+    ]
+   ],
+   "sleeping": true,
+   "house_id": "L1-01-2",
+   "area_sf": 144.0,
+   "source": "room 101-2 on Level 1"
+  },
+  {
+   "number": "101-3",
+   "name": "Bath",
+   "level": "Level 1",
+   "tag_point": [
+    159.25,
+    28.75
+   ],
+   "boundary": [
+    [
+     155.5,
+     25.0
+    ],
+    [
+     163.0,
+     25.0
+    ],
+    [
+     163.0,
+     32.5
+    ],
+    [
+     155.5,
+     32.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L1-01-3",
+   "area_sf": 56.25,
+   "source": "room 101-3 on Level 1"
+  },
+  {
+   "number": "101-4",
+   "name": "Closet",
+   "level": "Level 1",
+   "tag_point": [
+    159.25,
+    35.75
+   ],
+   "boundary": [
+    [
+     155.5,
+     33.0
+    ],
+    [
+     163.0,
+     33.0
+    ],
+    [
+     163.0,
+     38.5
+    ],
+    [
+     155.5,
+     38.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L1-01-4",
+   "area_sf": 41.25,
+   "source": "room 101-4 on Level 1"
+  },
+  {
+   "number": "101-5",
+   "name": "Living",
+   "level": "Level 1",
+   "tag_point": [
+    177.5,
+    25.5
+   ],
+   "boundary": [
+    [
+     180.5,
+     12.5
+    ],
+    [
+     191.5,
+     12.5
+    ],
+    [
+     191.5,
+     38.5
+    ],
+    [
+     163.5,
+     38.5
+    ],
+    [
+     163.5,
+     25.0
+    ],
+    [
+     180.5,
+     25.0
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L1-01-5",
+   "area_sf": 515.5,
+   "source": "room 101-5 on Level 1"
+  },
+  {
+   "number": "102-1",
+   "name": "Bedroom 1",
+   "level": "Level 1",
+   "tag_point": [
+    222.0,
+    18.5
+   ],
+   "boundary": [
+    [
+     216.0,
+     12.5
+    ],
+    [
+     228.0,
+     12.5
+    ],
+    [
+     228.0,
+     24.5
+    ],
+    [
+     216.0,
+     24.5
+    ]
+   ],
+   "sleeping": true,
+   "house_id": "L1-02-1",
+   "area_sf": 144.0,
+   "source": "room 102-1 on Level 1"
+  },
+  {
+   "number": "102-2",
+   "name": "Bedroom 2",
+   "level": "Level 1",
+   "tag_point": [
+    209.5,
+    18.5
+   ],
+   "boundary": [
+    [
+     203.5,
+     12.5
+    ],
+    [
+     215.5,
+     12.5
+    ],
+    [
+     215.5,
+     24.5
+    ],
+    [
+     203.5,
+     24.5
+    ]
+   ],
+   "sleeping": true,
+   "house_id": "L1-02-2",
+   "area_sf": 144.0,
+   "source": "room 102-2 on Level 1"
+  },
+  {
+   "number": "102-3",
+   "name": "Bath",
+   "level": "Level 1",
+   "tag_point": [
+    224.25,
+    28.75
+   ],
+   "boundary": [
+    [
+     220.5,
+     25.0
+    ],
+    [
+     228.0,
+     25.0
+    ],
+    [
+     228.0,
+     32.5
+    ],
+    [
+     220.5,
+     32.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L1-02-3",
+   "area_sf": 56.25,
+   "source": "room 102-3 on Level 1"
+  },
+  {
+   "number": "102-4",
+   "name": "Closet",
+   "level": "Level 1",
+   "tag_point": [
+    224.25,
+    35.75
+   ],
+   "boundary": [
+    [
+     220.5,
+     33.0
+    ],
+    [
+     228.0,
+     33.0
+    ],
+    [
+     228.0,
+     38.5
+    ],
+    [
+     220.5,
+     38.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L1-02-4",
+   "area_sf": 41.25,
+   "source": "room 102-4 on Level 1"
+  },
+  {
+   "number": "102-5",
+   "name": "Living",
+   "level": "Level 1",
+   "tag_point": [
+    206.0,
+    25.5
+   ],
+   "boundary": [
+    [
+     192.0,
+     12.5
+    ],
+    [
+     203.0,
+     12.5
+    ],
+    [
+     203.0,
+     25.0
+    ],
+    [
+     220.0,
+     25.0
+    ],
+    [
+     220.0,
+     38.5
+    ],
+    [
+     192.0,
+     38.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L1-02-5",
+   "area_sf": 515.5,
+   "source": "room 102-5 on Level 1"
+  },
+  {
+   "number": "103-1",
+   "name": "Bedroom",
+   "level": "Level 1",
+   "tag_point": [
+    222.0,
+    64.5
+   ],
+   "boundary": [
+    [
+     216.0,
+     58.5
+    ],
+    [
+     228.0,
+     58.5
+    ],
+    [
+     228.0,
+     70.5
+    ],
+    [
+     216.0,
+     70.5
+    ]
+   ],
+   "sleeping": true,
+   "house_id": "L1-03-1",
+   "area_sf": 144.0,
+   "source": "room 103-1 on Level 1"
+  },
+  {
+   "number": "103-2",
+   "name": "Bath",
+   "level": "Level 1",
+   "tag_point": [
+    225.0,
+    48.5
+   ],
+   "boundary": [
+    [
+     222.0,
+     44.5
+    ],
+    [
+     228.0,
+     44.5
+    ],
+    [
+     228.0,
+     52.5
+    ],
+    [
+     222.0,
+     52.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L1-03-2",
+   "area_sf": 48.0,
+   "source": "room 103-2 on Level 1"
+  },
+  {
+   "number": "103-3",
+   "name": "Living",
+   "level": "Level 1",
+   "tag_point": [
+    214.0,
+    57.5
+   ],
+   "boundary": [
+    [
+     200.0,
+     44.5
+    ],
+    [
+     221.5,
+     44.5
+    ],
+    [
+     221.5,
+     53.0
+    ],
+    [
+     228.0,
+     53.0
+    ],
+    [
+     228.0,
+     58.0
+    ],
+    [
+     215.5,
+     58.0
+    ],
+    [
+     215.5,
+     70.5
+    ],
+    [
+     200.0,
+     70.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L1-03-3",
+   "area_sf": 516.5,
+   "source": "room 103-3 on Level 1"
+  },
+  {
+   "number": "104-1",
+   "name": "Bedroom 1",
+   "level": "Level 1",
+   "tag_point": [
+    161.5,
+    64.5
+   ],
+   "boundary": [
+    [
+     155.5,
+     58.5
+    ],
+    [
+     167.5,
+     58.5
+    ],
+    [
+     167.5,
+     70.5
+    ],
+    [
+     155.5,
+     70.5
+    ]
+   ],
+   "sleeping": true,
+   "house_id": "L1-04-1",
+   "area_sf": 144.0,
+   "source": "room 104-1 on Level 1"
+  },
+  {
+   "number": "104-2",
+   "name": "Bedroom 2",
+   "level": "Level 1",
+   "tag_point": [
+    174.0,
+    64.5
+   ],
+   "boundary": [
+    [
+     168.0,
+     58.5
+    ],
+    [
+     180.0,
+     58.5
+    ],
+    [
+     180.0,
+     70.5
+    ],
+    [
+     168.0,
+     70.5
+    ]
+   ],
+   "sleeping": true,
+   "house_id": "L1-04-2",
+   "area_sf": 144.0,
+   "source": "room 104-2 on Level 1"
+  },
+  {
+   "number": "104-3",
+   "name": "Bath",
+   "level": "Level 1",
+   "tag_point": [
+    195.75,
+    56.5
+   ],
+   "boundary": [
+    [
+     192.0,
+     53.0
+    ],
+    [
+     199.5,
+     53.0
+    ],
+    [
+     199.5,
+     60.0
+    ],
+    [
+     192.0,
+     60.0
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L1-04-3",
+   "area_sf": 52.5,
+   "source": "room 104-3 on Level 1"
+  },
+  {
+   "number": "104-4",
+   "name": "Living",
+   "level": "Level 1",
+   "tag_point": [
+    177.5,
+    57.5
+   ],
+   "boundary": [
+    [
+     172.0,
+     44.5
+    ],
+    [
+     183.0,
+     44.5
+    ],
+    [
+     183.0,
+     53.0
+    ],
+    [
+     191.5,
+     53.0
+    ],
+    [
+     191.5,
+     60.5
+    ],
+    [
+     199.5,
+     60.5
+    ],
+    [
+     199.5,
+     70.5
+    ],
+    [
+     180.5,
+     70.5
+    ],
+    [
+     180.5,
+     58.0
+    ],
+    [
+     155.5,
+     58.0
+    ],
+    [
+     155.5,
+     53.0
+    ],
+    [
+     172.0,
+     53.0
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L1-04-4",
+   "area_sf": 491.0,
+   "source": "room 104-4 on Level 1"
+  },
+  {
+   "number": "C-1",
+   "name": "Corridor",
+   "level": "Level 1",
+   "tag_point": [
+    191.75,
+    41.5
+   ],
+   "boundary": [
+    [
+     155.5,
+     39.0
+    ],
+    [
+     228.0,
+     39.0
+    ],
+    [
+     228.0,
+     44.0
+    ],
+    [
+     155.5,
+     44.0
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L1-C",
+   "area_sf": 362.5,
+   "source": "room C-1 on Level 1"
+  },
+  {
+   "number": "S1-1",
+   "name": "Stair 1",
+   "level": "Level 1",
+   "tag_point": [
+    163.5,
+    48.5
+   ],
+   "boundary": [
+    [
+     155.5,
+     44.5
+    ],
+    [
+     171.5,
+     44.5
+    ],
+    [
+     171.5,
+     52.5
+    ],
+    [
+     155.5,
+     52.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L1-S1",
+   "area_sf": 128.0,
+   "source": "room S1-1 on Level 1"
+  },
+  {
+   "number": "S2-1",
+   "name": "Stair 2",
+   "level": "Level 1",
+   "tag_point": [
+    191.5,
+    48.5
+   ],
+   "boundary": [
+    [
+     183.5,
+     44.5
+    ],
+    [
+     199.5,
+     44.5
+    ],
+    [
+     199.5,
+     52.5
+    ],
+    [
+     183.5,
+     52.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L1-S2",
+   "area_sf": 128.0,
+   "source": "room S2-1 on Level 1"
+  },
+  {
+   "number": "201-1",
+   "name": "Bedroom 1",
+   "level": "Level 2",
+   "tag_point": [
+    161.5,
+    18.5
+   ],
+   "boundary": [
+    [
+     155.5,
+     12.5
+    ],
+    [
+     167.5,
+     12.5
+    ],
+    [
+     167.5,
+     24.5
+    ],
+    [
+     155.5,
+     24.5
+    ]
+   ],
+   "sleeping": true,
+   "house_id": "L2-01-1",
+   "area_sf": 144.0,
+   "source": "room 201-1 on Level 2"
+  },
+  {
+   "number": "201-2",
+   "name": "Bedroom 2",
+   "level": "Level 2",
+   "tag_point": [
+    174.0,
+    18.5
+   ],
+   "boundary": [
+    [
+     168.0,
+     12.5
+    ],
+    [
+     180.0,
+     12.5
+    ],
+    [
+     180.0,
+     24.5
+    ],
+    [
+     168.0,
+     24.5
+    ]
+   ],
+   "sleeping": true,
+   "house_id": "L2-01-2",
+   "area_sf": 144.0,
+   "source": "room 201-2 on Level 2"
+  },
+  {
+   "number": "201-3",
+   "name": "Bath",
+   "level": "Level 2",
+   "tag_point": [
+    159.25,
+    28.75
+   ],
+   "boundary": [
+    [
+     155.5,
+     25.0
+    ],
+    [
+     163.0,
+     25.0
+    ],
+    [
+     163.0,
+     32.5
+    ],
+    [
+     155.5,
+     32.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L2-01-3",
+   "area_sf": 56.25,
+   "source": "room 201-3 on Level 2"
+  },
+  {
+   "number": "201-4",
+   "name": "Closet",
+   "level": "Level 2",
+   "tag_point": [
+    159.25,
+    35.75
+   ],
+   "boundary": [
+    [
+     155.5,
+     33.0
+    ],
+    [
+     163.0,
+     33.0
+    ],
+    [
+     163.0,
+     38.5
+    ],
+    [
+     155.5,
+     38.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L2-01-4",
+   "area_sf": 41.25,
+   "source": "room 201-4 on Level 2"
+  },
+  {
+   "number": "201-5",
+   "name": "Living",
+   "level": "Level 2",
+   "tag_point": [
+    177.5,
+    25.5
+   ],
+   "boundary": [
+    [
+     180.5,
+     12.5
+    ],
+    [
+     191.5,
+     12.5
+    ],
+    [
+     191.5,
+     38.5
+    ],
+    [
+     163.5,
+     38.5
+    ],
+    [
+     163.5,
+     25.0
+    ],
+    [
+     180.5,
+     25.0
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L2-01-5",
+   "area_sf": 515.5,
+   "source": "room 201-5 on Level 2"
+  },
+  {
+   "number": "202-1",
+   "name": "Bedroom 1",
+   "level": "Level 2",
+   "tag_point": [
+    222.0,
+    18.5
+   ],
+   "boundary": [
+    [
+     216.0,
+     12.5
+    ],
+    [
+     228.0,
+     12.5
+    ],
+    [
+     228.0,
+     24.5
+    ],
+    [
+     216.0,
+     24.5
+    ]
+   ],
+   "sleeping": true,
+   "house_id": "L2-02-1",
+   "area_sf": 144.0,
+   "source": "room 202-1 on Level 2"
+  },
+  {
+   "number": "202-2",
+   "name": "Bedroom 2",
+   "level": "Level 2",
+   "tag_point": [
+    209.5,
+    18.5
+   ],
+   "boundary": [
+    [
+     203.5,
+     12.5
+    ],
+    [
+     215.5,
+     12.5
+    ],
+    [
+     215.5,
+     24.5
+    ],
+    [
+     203.5,
+     24.5
+    ]
+   ],
+   "sleeping": true,
+   "house_id": "L2-02-2",
+   "area_sf": 144.0,
+   "source": "room 202-2 on Level 2"
+  },
+  {
+   "number": "202-3",
+   "name": "Bath",
+   "level": "Level 2",
+   "tag_point": [
+    224.25,
+    28.75
+   ],
+   "boundary": [
+    [
+     220.5,
+     25.0
+    ],
+    [
+     228.0,
+     25.0
+    ],
+    [
+     228.0,
+     32.5
+    ],
+    [
+     220.5,
+     32.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L2-02-3",
+   "area_sf": 56.25,
+   "source": "room 202-3 on Level 2"
+  },
+  {
+   "number": "202-4",
+   "name": "Closet",
+   "level": "Level 2",
+   "tag_point": [
+    224.25,
+    35.75
+   ],
+   "boundary": [
+    [
+     220.5,
+     33.0
+    ],
+    [
+     228.0,
+     33.0
+    ],
+    [
+     228.0,
+     38.5
+    ],
+    [
+     220.5,
+     38.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L2-02-4",
+   "area_sf": 41.25,
+   "source": "room 202-4 on Level 2"
+  },
+  {
+   "number": "202-5",
+   "name": "Living",
+   "level": "Level 2",
+   "tag_point": [
+    206.0,
+    25.5
+   ],
+   "boundary": [
+    [
+     192.0,
+     12.5
+    ],
+    [
+     203.0,
+     12.5
+    ],
+    [
+     203.0,
+     25.0
+    ],
+    [
+     220.0,
+     25.0
+    ],
+    [
+     220.0,
+     38.5
+    ],
+    [
+     192.0,
+     38.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L2-02-5",
+   "area_sf": 515.5,
+   "source": "room 202-5 on Level 2"
+  },
+  {
+   "number": "203-1",
+   "name": "Bedroom",
+   "level": "Level 2",
+   "tag_point": [
+    222.0,
+    64.5
+   ],
+   "boundary": [
+    [
+     216.0,
+     58.5
+    ],
+    [
+     228.0,
+     58.5
+    ],
+    [
+     228.0,
+     70.5
+    ],
+    [
+     216.0,
+     70.5
+    ]
+   ],
+   "sleeping": true,
+   "house_id": "L2-03-1",
+   "area_sf": 144.0,
+   "source": "room 203-1 on Level 2"
+  },
+  {
+   "number": "203-2",
+   "name": "Bath",
+   "level": "Level 2",
+   "tag_point": [
+    225.0,
+    48.5
+   ],
+   "boundary": [
+    [
+     222.0,
+     44.5
+    ],
+    [
+     228.0,
+     44.5
+    ],
+    [
+     228.0,
+     52.5
+    ],
+    [
+     222.0,
+     52.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L2-03-2",
+   "area_sf": 48.0,
+   "source": "room 203-2 on Level 2"
+  },
+  {
+   "number": "203-3",
+   "name": "Living",
+   "level": "Level 2",
+   "tag_point": [
+    214.0,
+    57.5
+   ],
+   "boundary": [
+    [
+     200.0,
+     44.5
+    ],
+    [
+     221.5,
+     44.5
+    ],
+    [
+     221.5,
+     53.0
+    ],
+    [
+     228.0,
+     53.0
+    ],
+    [
+     228.0,
+     58.0
+    ],
+    [
+     215.5,
+     58.0
+    ],
+    [
+     215.5,
+     70.5
+    ],
+    [
+     200.0,
+     70.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L2-03-3",
+   "area_sf": 516.5,
+   "source": "room 203-3 on Level 2"
+  },
+  {
+   "number": "204-1",
+   "name": "Bedroom 1",
+   "level": "Level 2",
+   "tag_point": [
+    161.5,
+    64.5
+   ],
+   "boundary": [
+    [
+     155.5,
+     58.5
+    ],
+    [
+     167.5,
+     58.5
+    ],
+    [
+     167.5,
+     70.5
+    ],
+    [
+     155.5,
+     70.5
+    ]
+   ],
+   "sleeping": true,
+   "house_id": "L2-04-1",
+   "area_sf": 144.0,
+   "source": "room 204-1 on Level 2"
+  },
+  {
+   "number": "204-2",
+   "name": "Bedroom 2",
+   "level": "Level 2",
+   "tag_point": [
+    174.0,
+    64.5
+   ],
+   "boundary": [
+    [
+     168.0,
+     58.5
+    ],
+    [
+     180.0,
+     58.5
+    ],
+    [
+     180.0,
+     70.5
+    ],
+    [
+     168.0,
+     70.5
+    ]
+   ],
+   "sleeping": true,
+   "house_id": "L2-04-2",
+   "area_sf": 144.0,
+   "source": "room 204-2 on Level 2"
+  },
+  {
+   "number": "204-3",
+   "name": "Bath",
+   "level": "Level 2",
+   "tag_point": [
+    195.75,
+    56.5
+   ],
+   "boundary": [
+    [
+     192.0,
+     53.0
+    ],
+    [
+     199.5,
+     53.0
+    ],
+    [
+     199.5,
+     60.0
+    ],
+    [
+     192.0,
+     60.0
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L2-04-3",
+   "area_sf": 52.5,
+   "source": "room 204-3 on Level 2"
+  },
+  {
+   "number": "204-4",
+   "name": "Living",
+   "level": "Level 2",
+   "tag_point": [
+    177.5,
+    57.5
+   ],
+   "boundary": [
+    [
+     172.0,
+     44.5
+    ],
+    [
+     183.0,
+     44.5
+    ],
+    [
+     183.0,
+     53.0
+    ],
+    [
+     191.5,
+     53.0
+    ],
+    [
+     191.5,
+     60.5
+    ],
+    [
+     199.5,
+     60.5
+    ],
+    [
+     199.5,
+     70.5
+    ],
+    [
+     180.5,
+     70.5
+    ],
+    [
+     180.5,
+     58.0
+    ],
+    [
+     155.5,
+     58.0
+    ],
+    [
+     155.5,
+     53.0
+    ],
+    [
+     172.0,
+     53.0
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L2-04-4",
+   "area_sf": 491.0,
+   "source": "room 204-4 on Level 2"
+  },
+  {
+   "number": "C-2",
+   "name": "Corridor",
+   "level": "Level 2",
+   "tag_point": [
+    191.75,
+    41.5
+   ],
+   "boundary": [
+    [
+     155.5,
+     39.0
+    ],
+    [
+     228.0,
+     39.0
+    ],
+    [
+     228.0,
+     44.0
+    ],
+    [
+     155.5,
+     44.0
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L2-C",
+   "area_sf": 362.5,
+   "source": "room C-2 on Level 2"
+  },
+  {
+   "number": "S1-2",
+   "name": "Stair 1",
+   "level": "Level 2",
+   "tag_point": [
+    163.5,
+    48.5
+   ],
+   "boundary": [
+    [
+     155.5,
+     44.5
+    ],
+    [
+     171.5,
+     44.5
+    ],
+    [
+     171.5,
+     52.5
+    ],
+    [
+     155.5,
+     52.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L2-S1",
+   "area_sf": 128.0,
+   "source": "room S1-2 on Level 2"
+  },
+  {
+   "number": "S2-2",
+   "name": "Stair 2",
+   "level": "Level 2",
+   "tag_point": [
+    191.5,
+    48.5
+   ],
+   "boundary": [
+    [
+     183.5,
+     44.5
+    ],
+    [
+     199.5,
+     44.5
+    ],
+    [
+     199.5,
+     52.5
+    ],
+    [
+     183.5,
+     52.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L2-S2",
+   "area_sf": 128.0,
+   "source": "room S2-2 on Level 2"
+  },
+  {
+   "number": "301-1",
+   "name": "Bedroom 1",
+   "level": "Level 3",
+   "tag_point": [
+    161.5,
+    18.5
+   ],
+   "boundary": [
+    [
+     155.5,
+     12.5
+    ],
+    [
+     167.5,
+     12.5
+    ],
+    [
+     167.5,
+     24.5
+    ],
+    [
+     155.5,
+     24.5
+    ]
+   ],
+   "sleeping": true,
+   "house_id": "L3-01-1",
+   "area_sf": 144.0,
+   "source": "room 301-1 on Level 3"
+  },
+  {
+   "number": "301-2",
+   "name": "Bedroom 2",
+   "level": "Level 3",
+   "tag_point": [
+    174.0,
+    18.5
+   ],
+   "boundary": [
+    [
+     168.0,
+     12.5
+    ],
+    [
+     180.0,
+     12.5
+    ],
+    [
+     180.0,
+     24.5
+    ],
+    [
+     168.0,
+     24.5
+    ]
+   ],
+   "sleeping": true,
+   "house_id": "L3-01-2",
+   "area_sf": 144.0,
+   "source": "room 301-2 on Level 3"
+  },
+  {
+   "number": "301-3",
+   "name": "Bath",
+   "level": "Level 3",
+   "tag_point": [
+    159.25,
+    28.75
+   ],
+   "boundary": [
+    [
+     155.5,
+     25.0
+    ],
+    [
+     163.0,
+     25.0
+    ],
+    [
+     163.0,
+     32.5
+    ],
+    [
+     155.5,
+     32.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L3-01-3",
+   "area_sf": 56.25,
+   "source": "room 301-3 on Level 3"
+  },
+  {
+   "number": "301-4",
+   "name": "Closet",
+   "level": "Level 3",
+   "tag_point": [
+    159.25,
+    35.75
+   ],
+   "boundary": [
+    [
+     155.5,
+     33.0
+    ],
+    [
+     163.0,
+     33.0
+    ],
+    [
+     163.0,
+     38.5
+    ],
+    [
+     155.5,
+     38.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L3-01-4",
+   "area_sf": 41.25,
+   "source": "room 301-4 on Level 3"
+  },
+  {
+   "number": "301-5",
+   "name": "Living",
+   "level": "Level 3",
+   "tag_point": [
+    177.5,
+    25.5
+   ],
+   "boundary": [
+    [
+     180.5,
+     12.5
+    ],
+    [
+     191.5,
+     12.5
+    ],
+    [
+     191.5,
+     38.5
+    ],
+    [
+     163.5,
+     38.5
+    ],
+    [
+     163.5,
+     25.0
+    ],
+    [
+     180.5,
+     25.0
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L3-01-5",
+   "area_sf": 515.5,
+   "source": "room 301-5 on Level 3"
+  },
+  {
+   "number": "302-1",
+   "name": "Bedroom 1",
+   "level": "Level 3",
+   "tag_point": [
+    222.0,
+    18.5
+   ],
+   "boundary": [
+    [
+     216.0,
+     12.5
+    ],
+    [
+     228.0,
+     12.5
+    ],
+    [
+     228.0,
+     24.5
+    ],
+    [
+     216.0,
+     24.5
+    ]
+   ],
+   "sleeping": true,
+   "house_id": "L3-02-1",
+   "area_sf": 144.0,
+   "source": "room 302-1 on Level 3"
+  },
+  {
+   "number": "302-2",
+   "name": "Bedroom 2",
+   "level": "Level 3",
+   "tag_point": [
+    209.5,
+    18.5
+   ],
+   "boundary": [
+    [
+     203.5,
+     12.5
+    ],
+    [
+     215.5,
+     12.5
+    ],
+    [
+     215.5,
+     24.5
+    ],
+    [
+     203.5,
+     24.5
+    ]
+   ],
+   "sleeping": true,
+   "house_id": "L3-02-2",
+   "area_sf": 144.0,
+   "source": "room 302-2 on Level 3"
+  },
+  {
+   "number": "302-3",
+   "name": "Bath",
+   "level": "Level 3",
+   "tag_point": [
+    224.25,
+    28.75
+   ],
+   "boundary": [
+    [
+     220.5,
+     25.0
+    ],
+    [
+     228.0,
+     25.0
+    ],
+    [
+     228.0,
+     32.5
+    ],
+    [
+     220.5,
+     32.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L3-02-3",
+   "area_sf": 56.25,
+   "source": "room 302-3 on Level 3"
+  },
+  {
+   "number": "302-4",
+   "name": "Closet",
+   "level": "Level 3",
+   "tag_point": [
+    224.25,
+    35.75
+   ],
+   "boundary": [
+    [
+     220.5,
+     33.0
+    ],
+    [
+     228.0,
+     33.0
+    ],
+    [
+     228.0,
+     38.5
+    ],
+    [
+     220.5,
+     38.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L3-02-4",
+   "area_sf": 41.25,
+   "source": "room 302-4 on Level 3"
+  },
+  {
+   "number": "302-5",
+   "name": "Living",
+   "level": "Level 3",
+   "tag_point": [
+    206.0,
+    25.5
+   ],
+   "boundary": [
+    [
+     192.0,
+     12.5
+    ],
+    [
+     203.0,
+     12.5
+    ],
+    [
+     203.0,
+     25.0
+    ],
+    [
+     220.0,
+     25.0
+    ],
+    [
+     220.0,
+     38.5
+    ],
+    [
+     192.0,
+     38.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L3-02-5",
+   "area_sf": 515.5,
+   "source": "room 302-5 on Level 3"
+  },
+  {
+   "number": "303-1",
+   "name": "Bedroom",
+   "level": "Level 3",
+   "tag_point": [
+    222.0,
+    64.5
+   ],
+   "boundary": [
+    [
+     216.0,
+     58.5
+    ],
+    [
+     228.0,
+     58.5
+    ],
+    [
+     228.0,
+     70.5
+    ],
+    [
+     216.0,
+     70.5
+    ]
+   ],
+   "sleeping": true,
+   "house_id": "L3-03-1",
+   "area_sf": 144.0,
+   "source": "room 303-1 on Level 3"
+  },
+  {
+   "number": "303-2",
+   "name": "Bath",
+   "level": "Level 3",
+   "tag_point": [
+    225.0,
+    48.5
+   ],
+   "boundary": [
+    [
+     222.0,
+     44.5
+    ],
+    [
+     228.0,
+     44.5
+    ],
+    [
+     228.0,
+     52.5
+    ],
+    [
+     222.0,
+     52.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L3-03-2",
+   "area_sf": 48.0,
+   "source": "room 303-2 on Level 3"
+  },
+  {
+   "number": "303-3",
+   "name": "Living",
+   "level": "Level 3",
+   "tag_point": [
+    214.0,
+    57.5
+   ],
+   "boundary": [
+    [
+     200.0,
+     44.5
+    ],
+    [
+     221.5,
+     44.5
+    ],
+    [
+     221.5,
+     53.0
+    ],
+    [
+     228.0,
+     53.0
+    ],
+    [
+     228.0,
+     58.0
+    ],
+    [
+     215.5,
+     58.0
+    ],
+    [
+     215.5,
+     70.5
+    ],
+    [
+     200.0,
+     70.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L3-03-3",
+   "area_sf": 516.5,
+   "source": "room 303-3 on Level 3"
+  },
+  {
+   "number": "304-1",
+   "name": "Bedroom 1",
+   "level": "Level 3",
+   "tag_point": [
+    161.5,
+    64.5
+   ],
+   "boundary": [
+    [
+     155.5,
+     58.5
+    ],
+    [
+     167.5,
+     58.5
+    ],
+    [
+     167.5,
+     70.5
+    ],
+    [
+     155.5,
+     70.5
+    ]
+   ],
+   "sleeping": true,
+   "house_id": "L3-04-1",
+   "area_sf": 144.0,
+   "source": "room 304-1 on Level 3"
+  },
+  {
+   "number": "304-2",
+   "name": "Bedroom 2",
+   "level": "Level 3",
+   "tag_point": [
+    174.0,
+    64.5
+   ],
+   "boundary": [
+    [
+     168.0,
+     58.5
+    ],
+    [
+     180.0,
+     58.5
+    ],
+    [
+     180.0,
+     70.5
+    ],
+    [
+     168.0,
+     70.5
+    ]
+   ],
+   "sleeping": true,
+   "house_id": "L3-04-2",
+   "area_sf": 144.0,
+   "source": "room 304-2 on Level 3"
+  },
+  {
+   "number": "304-3",
+   "name": "Bath",
+   "level": "Level 3",
+   "tag_point": [
+    195.75,
+    56.5
+   ],
+   "boundary": [
+    [
+     192.0,
+     53.0
+    ],
+    [
+     199.5,
+     53.0
+    ],
+    [
+     199.5,
+     60.0
+    ],
+    [
+     192.0,
+     60.0
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L3-04-3",
+   "area_sf": 52.5,
+   "source": "room 304-3 on Level 3"
+  },
+  {
+   "number": "304-4",
+   "name": "Living",
+   "level": "Level 3",
+   "tag_point": [
+    177.5,
+    57.5
+   ],
+   "boundary": [
+    [
+     172.0,
+     44.5
+    ],
+    [
+     183.0,
+     44.5
+    ],
+    [
+     183.0,
+     53.0
+    ],
+    [
+     191.5,
+     53.0
+    ],
+    [
+     191.5,
+     60.5
+    ],
+    [
+     199.5,
+     60.5
+    ],
+    [
+     199.5,
+     70.5
+    ],
+    [
+     180.5,
+     70.5
+    ],
+    [
+     180.5,
+     58.0
+    ],
+    [
+     155.5,
+     58.0
+    ],
+    [
+     155.5,
+     53.0
+    ],
+    [
+     172.0,
+     53.0
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L3-04-4",
+   "area_sf": 491.0,
+   "source": "room 304-4 on Level 3"
+  },
+  {
+   "number": "C-3",
+   "name": "Corridor",
+   "level": "Level 3",
+   "tag_point": [
+    191.75,
+    41.5
+   ],
+   "boundary": [
+    [
+     155.5,
+     39.0
+    ],
+    [
+     228.0,
+     39.0
+    ],
+    [
+     228.0,
+     44.0
+    ],
+    [
+     155.5,
+     44.0
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L3-C",
+   "area_sf": 362.5,
+   "source": "room C-3 on Level 3"
+  },
+  {
+   "number": "S1-3",
+   "name": "Stair 1",
+   "level": "Level 3",
+   "tag_point": [
+    163.5,
+    48.5
+   ],
+   "boundary": [
+    [
+     155.5,
+     44.5
+    ],
+    [
+     171.5,
+     44.5
+    ],
+    [
+     171.5,
+     52.5
+    ],
+    [
+     155.5,
+     52.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L3-S1",
+   "area_sf": 128.0,
+   "source": "room S1-3 on Level 3"
+  },
+  {
+   "number": "S2-3",
+   "name": "Stair 2",
+   "level": "Level 3",
+   "tag_point": [
+    191.5,
+    48.5
+   ],
+   "boundary": [
+    [
+     183.5,
+     44.5
+    ],
+    [
+     199.5,
+     44.5
+    ],
+    [
+     199.5,
+     52.5
+    ],
+    [
+     183.5,
+     52.5
+    ]
+   ],
+   "sleeping": false,
+   "house_id": "L3-S2",
+   "area_sf": 128.0,
+   "source": "room S2-3 on Level 3"
+  }
+ ],
+ "floors": [
+  {
+   "level": "Level 1",
+   "outline": [
+    [
+     155.0,
+     12.0
+    ],
+    [
+     228.5,
+     12.0
+    ],
+    [
+     228.5,
+     71.0
+    ],
+    [
+     155.0,
+     71.0
+    ],
+    [
+     155.0,
+     12.0
+    ]
+   ],
+   "thickness_in": 6.0,
+   "source": "Level 1's slab on grade, 6 in"
+  },
+  {
+   "level": "Level 2",
+   "outline": [
+    [
+     155.0,
+     12.0
+    ],
+    [
+     228.5,
+     12.0
+    ],
+    [
+     228.5,
+     71.0
+    ],
+    [
+     155.0,
+     71.0
+    ],
+    [
+     155.0,
+     12.0
+    ]
+   ],
+   "thickness_in": 12.0,
+   "openings": [
+    [
+     [
+      160.166667,
+      44.5
+     ],
+     [
+      171.5,
+      44.5
+     ],
+     [
+      171.5,
+      52.5
+     ],
+     [
+      160.166667,
+      52.5
+     ],
+     [
+      160.166667,
+      44.5
+     ]
+    ],
+    [
+     [
+      183.5,
+      44.5
+     ],
+     [
+      194.833333,
+      44.5
+     ],
+     [
+      194.833333,
+      52.5
+     ],
+     [
+      183.5,
+      52.5
+     ],
+     [
+      183.5,
+      44.5
+     ]
+    ]
+   ],
+   "source": "Level 2's floor, 12 in, open over each stair's flights (its floor landing kept)"
+  },
+  {
+   "level": "Level 3",
+   "outline": [
+    [
+     155.0,
+     12.0
+    ],
+    [
+     228.5,
+     12.0
+    ],
+    [
+     228.5,
+     71.0
+    ],
+    [
+     155.0,
+     71.0
+    ],
+    [
+     155.0,
+     12.0
+    ]
+   ],
+   "thickness_in": 12.0,
+   "openings": [
+    [
+     [
+      160.166667,
+      44.5
+     ],
+     [
+      171.5,
+      44.5
+     ],
+     [
+      171.5,
+      52.5
+     ],
+     [
+      160.166667,
+      52.5
+     ],
+     [
+      160.166667,
+      44.5
+     ]
+    ],
+    [
+     [
+      183.5,
+      44.5
+     ],
+     [
+      194.833333,
+      44.5
+     ],
+     [
+      194.833333,
+      52.5
+     ],
+     [
+      183.5,
+      52.5
+     ],
+     [
+      183.5,
+      44.5
+     ]
+    ]
+   ],
+   "source": "Level 3's floor, 12 in, open over each stair's flights (its floor landing kept)"
+  },
+  {
+   "level": "Roof",
+   "outline": [
+    [
+     155.0,
+     12.0
+    ],
+    [
+     228.5,
+     12.0
+    ],
+    [
+     228.5,
+     71.0
+    ],
+    [
+     155.0,
+     71.0
+    ],
+    [
+     155.0,
+     12.0
+    ]
+   ],
+   "thickness_in": 12.0,
+   "source": "the flat roof, 12 in, its top at the walls' top"
+  }
+ ],
+ "stairs": [
+  {
+   "name": "Stair 1 (Level 1 to Level 2)",
+   "base_level": "Level 1",
+   "top_level": "Level 2",
+   "risers": 18,
+   "tread_in": 11.0,
+   "width_in": 45.0,
+   "runs": [
+    {
+     "start": [
+      160.166667,
+      46.375
+     ],
+     "end": [
+      167.5,
+      46.375
+     ],
+     "risers": 9
+    },
+    {
+     "start": [
+      167.5,
+      50.625
+     ],
+     "end": [
+      160.166667,
+      50.625
+     ],
+     "risers": 9
+    }
+   ],
+   "source": "Stair 1: a U stair, 18 risers of 6.666667 in, two flights of 9"
+  },
+  {
+   "name": "Stair 2 (Level 1 to Level 2)",
+   "base_level": "Level 1",
+   "top_level": "Level 2",
+   "risers": 18,
+   "tread_in": 11.0,
+   "width_in": 45.0,
+   "runs": [
+    {
+     "start": [
+      194.833333,
+      46.375
+     ],
+     "end": [
+      187.5,
+      46.375
+     ],
+     "risers": 9
+    },
+    {
+     "start": [
+      187.5,
+      50.625
+     ],
+     "end": [
+      194.833333,
+      50.625
+     ],
+     "risers": 9
+    }
+   ],
+   "source": "Stair 2: a U stair, 18 risers of 6.666667 in, two flights of 9"
+  },
+  {
+   "name": "Stair 1 (Level 2 to Level 3)",
+   "base_level": "Level 2",
+   "top_level": "Level 3",
+   "risers": 18,
+   "tread_in": 11.0,
+   "width_in": 45.0,
+   "runs": [
+    {
+     "start": [
+      160.166667,
+      46.375
+     ],
+     "end": [
+      167.5,
+      46.375
+     ],
+     "risers": 9
+    },
+    {
+     "start": [
+      167.5,
+      50.625
+     ],
+     "end": [
+      160.166667,
+      50.625
+     ],
+     "risers": 9
+    }
+   ],
+   "source": "Stair 1: a U stair, 18 risers of 6.666667 in, two flights of 9"
+  },
+  {
+   "name": "Stair 2 (Level 2 to Level 3)",
+   "base_level": "Level 2",
+   "top_level": "Level 3",
+   "risers": 16,
+   "tread_in": 11.0,
+   "width_in": 45.0,
+   "runs": [
+    {
+     "start": [
+      194.833333,
+      46.375
+     ],
+     "end": [
+      188.416667,
+      46.375
+     ],
+     "risers": 8
+    },
+    {
+     "start": [
+      188.416667,
+      50.625
+     ],
+     "end": [
+      194.833333,
+      50.625
+     ],
+     "risers": 8
+    }
+   ],
+   "source": "Stair 2: a U stair, 16 risers of 7.5 in, two flights of 8 (PLANTED: 7 1/2 in risers, 1011.5.2 allows 7 in)"
+  }
+ ],
+ "lot": {
+  "outline": [
+   [
+    0.0,
+    0.0
+   ],
+   [
+    -5.45,
+    100.18
+   ],
+   [
+    29.15,
+    101.43
+   ],
+   [
+    234.09,
+    108.8
+   ],
+   [
+    240.39,
+    -0.0
+   ],
+   [
+    178.13,
+    -0.43
+   ],
+   [
+    129.54,
+    -0.32
+   ],
+   [
+    0.0,
+    0.0
+   ]
+  ],
+  "source": "lot.yaml: 480 Floral Avenue, Ithaca, NY, 14850, tax parcel 500700-99.-1-9"
+ },
+ "spot_grades": [
+  {
+   "at": [
+    191.75,
+    11.0,
+    -0.5
+   ],
+   "source": "the finished ground, 6 in below Level 1, 1 ft outside each wall's middle"
+  },
+  {
+   "at": [
+    229.5,
+    41.5,
+    -0.5
+   ],
+   "source": "the finished ground, 6 in below Level 1, 1 ft outside each wall's middle"
+  },
+  {
+   "at": [
+    191.75,
+    72.0,
+    -0.5
+   ],
+   "source": "the finished ground, 6 in below Level 1, 1 ft outside each wall's middle"
+  },
+  {
+   "at": [
+    154.0,
+    41.5,
+    -0.5
+   ],
+   "source": "the finished ground, 6 in below Level 1, 1 ft outside each wall's middle"
+  }
+ ],
+ "toposolid": {
+  "points": [
+   [
+    240.39,
+    0.0,
+    -2.75
+   ],
+   [
+    0.0,
+    0.0,
+    -0.87
+   ],
+   [
+    -5.45,
+    100.18,
+    16.3
+   ],
+   [
+    234.09,
+    108.8,
+    15.56
+   ],
+   [
+    118.95,
+    52.15,
+    5.24
+   ],
+   [
+    149.0,
+    6.0,
+    -0.5
+   ],
+   [
+    149.0,
+    77.0,
+    -0.5
+   ],
+   [
+    153.75,
+    6.0,
+    -0.5
+   ],
+   [
+    153.75,
+    77.0,
+    -0.5
+   ],
+   [
+    158.5,
+    6.0,
+    -0.5
+   ],
+   [
+    158.5,
+    77.0,
+    -0.5
+   ],
+   [
+    163.25,
+    6.0,
+    -0.5
+   ],
+   [
+    163.25,
+    77.0,
+    -0.5
+   ],
+   [
+    168.0,
+    6.0,
+    -0.5
+   ],
+   [
+    168.0,
+    77.0,
+    -0.5
+   ],
+   [
+    172.75,
+    6.0,
+    -0.5
+   ],
+   [
+    172.75,
+    77.0,
+    -0.5
+   ],
+   [
+    177.5,
+    6.0,
+    -0.5
+   ],
+   [
+    177.5,
+    77.0,
+    -0.5
+   ],
+   [
+    182.25,
+    6.0,
+    -0.5
+   ],
+   [
+    182.25,
+    77.0,
+    -0.5
+   ],
+   [
+    187.0,
+    6.0,
+    -0.5
+   ],
+   [
+    187.0,
+    77.0,
+    -0.5
+   ],
+   [
+    191.75,
+    6.0,
+    -0.5
+   ],
+   [
+    191.75,
+    77.0,
+    -0.5
+   ],
+   [
+    196.5,
+    6.0,
+    -0.5
+   ],
+   [
+    196.5,
+    77.0,
+    -0.5
+   ],
+   [
+    201.25,
+    6.0,
+    -0.5
+   ],
+   [
+    201.25,
+    77.0,
+    -0.5
+   ],
+   [
+    206.0,
+    6.0,
+    -0.5
+   ],
+   [
+    206.0,
+    77.0,
+    -0.5
+   ],
+   [
+    210.75,
+    6.0,
+    -0.5
+   ],
+   [
+    210.75,
+    77.0,
+    -0.5
+   ],
+   [
+    215.5,
+    6.0,
+    -0.5
+   ],
+   [
+    215.5,
+    77.0,
+    -0.5
+   ],
+   [
+    220.25,
+    6.0,
+    -0.5
+   ],
+   [
+    220.25,
+    77.0,
+    -0.5
+   ],
+   [
+    225.0,
+    6.0,
+    -0.5
+   ],
+   [
+    225.0,
+    77.0,
+    -0.5
+   ],
+   [
+    229.75,
+    6.0,
+    -0.5
+   ],
+   [
+    229.75,
+    77.0,
+    -0.5
+   ],
+   [
+    234.5,
+    6.0,
+    -0.5
+   ],
+   [
+    234.5,
+    77.0,
+    -0.5
+   ],
+   [
+    149.0,
+    10.733333,
+    -0.5
+   ],
+   [
+    234.5,
+    10.733333,
+    -0.5
+   ],
+   [
+    149.0,
+    15.466667,
+    -0.5
+   ],
+   [
+    234.5,
+    15.466667,
+    -0.5
+   ],
+   [
+    149.0,
+    20.2,
+    -0.5
+   ],
+   [
+    234.5,
+    20.2,
+    -0.5
+   ],
+   [
+    149.0,
+    24.933333,
+    -0.5
+   ],
+   [
+    234.5,
+    24.933333,
+    -0.5
+   ],
+   [
+    149.0,
+    29.666667,
+    -0.5
+   ],
+   [
+    234.5,
+    29.666667,
+    -0.5
+   ],
+   [
+    149.0,
+    34.4,
+    -0.5
+   ],
+   [
+    234.5,
+    34.4,
+    -0.5
+   ],
+   [
+    149.0,
+    39.133333,
+    -0.5
+   ],
+   [
+    234.5,
+    39.133333,
+    -0.5
+   ],
+   [
+    149.0,
+    43.866667,
+    -0.5
+   ],
+   [
+    234.5,
+    43.866667,
+    -0.5
+   ],
+   [
+    149.0,
+    48.6,
+    -0.5
+   ],
+   [
+    234.5,
+    48.6,
+    -0.5
+   ],
+   [
+    149.0,
+    53.333333,
+    -0.5
+   ],
+   [
+    234.5,
+    53.333333,
+    -0.5
+   ],
+   [
+    149.0,
+    58.066667,
+    -0.5
+   ],
+   [
+    234.5,
+    58.066667,
+    -0.5
+   ],
+   [
+    149.0,
+    62.8,
+    -0.5
+   ],
+   [
+    234.5,
+    62.8,
+    -0.5
+   ],
+   [
+    149.0,
+    67.533333,
+    -0.5
+   ],
+   [
+    234.5,
+    67.533333,
+    -0.5
+   ],
+   [
+    149.0,
+    72.266667,
+    -0.5
+   ],
+   [
+    234.5,
+    72.266667,
+    -0.5
+   ],
+   [
+    159.6875,
+    16.142857,
+    -0.5
+   ],
+   [
+    159.6875,
+    26.285714,
+    -0.5
+   ],
+   [
+    159.6875,
+    36.428571,
+    -0.5
+   ],
+   [
+    159.6875,
+    46.571429,
+    -0.5
+   ],
+   [
+    159.6875,
+    56.714286,
+    -0.5
+   ],
+   [
+    159.6875,
+    66.857143,
+    -0.5
+   ],
+   [
+    170.375,
+    16.142857,
+    -0.5
+   ],
+   [
+    170.375,
+    26.285714,
+    -0.5
+   ],
+   [
+    170.375,
+    36.428571,
+    -0.5
+   ],
+   [
+    170.375,
+    46.571429,
+    -0.5
+   ],
+   [
+    170.375,
+    56.714286,
+    -0.5
+   ],
+   [
+    170.375,
+    66.857143,
+    -0.5
+   ],
+   [
+    181.0625,
+    16.142857,
+    -0.5
+   ],
+   [
+    181.0625,
+    26.285714,
+    -0.5
+   ],
+   [
+    181.0625,
+    36.428571,
+    -0.5
+   ],
+   [
+    181.0625,
+    46.571429,
+    -0.5
+   ],
+   [
+    181.0625,
+    56.714286,
+    -0.5
+   ],
+   [
+    181.0625,
+    66.857143,
+    -0.5
+   ],
+   [
+    191.75,
+    16.142857,
+    -0.5
+   ],
+   [
+    191.75,
+    26.285714,
+    -0.5
+   ],
+   [
+    191.75,
+    36.428571,
+    -0.5
+   ],
+   [
+    191.75,
+    46.571429,
+    -0.5
+   ],
+   [
+    191.75,
+    56.714286,
+    -0.5
+   ],
+   [
+    191.75,
+    66.857143,
+    -0.5
+   ],
+   [
+    202.4375,
+    16.142857,
+    -0.5
+   ],
+   [
+    202.4375,
+    26.285714,
+    -0.5
+   ],
+   [
+    202.4375,
+    36.428571,
+    -0.5
+   ],
+   [
+    202.4375,
+    46.571429,
+    -0.5
+   ],
+   [
+    202.4375,
+    56.714286,
+    -0.5
+   ],
+   [
+    202.4375,
+    66.857143,
+    -0.5
+   ],
+   [
+    213.125,
+    16.142857,
+    -0.5
+   ],
+   [
+    213.125,
+    26.285714,
+    -0.5
+   ],
+   [
+    213.125,
+    36.428571,
+    -0.5
+   ],
+   [
+    213.125,
+    46.571429,
+    -0.5
+   ],
+   [
+    213.125,
+    56.714286,
+    -0.5
+   ],
+   [
+    213.125,
+    66.857143,
+    -0.5
+   ],
+   [
+    223.8125,
+    16.142857,
+    -0.5
+   ],
+   [
+    223.8125,
+    26.285714,
+    -0.5
+   ],
+   [
+    223.8125,
+    36.428571,
+    -0.5
+   ],
+   [
+    223.8125,
+    46.571429,
+    -0.5
+   ],
+   [
+    223.8125,
+    56.714286,
+    -0.5
+   ],
+   [
+    223.8125,
+    66.857143,
+    -0.5
+   ]
+  ],
+  "source": "the finished ground: today's at the lot's corners and middle (lot.yaml, Level 1 at 412.5 ft NAVD88), graded flat 6 in below Level 1 within 6 ft of the building"
+ },
+ "plan": "x along the street, y into the lot, feet; the building's own plan moved by lot.yaml's building_origin",
+ "made_from": {
+  "tool": "apps/revit_addin/tools/evals/make_twelve_unit_building.py",
+  "sources": [
+   {
+    "file": "test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/lot.yaml",
+    "sha256": "a89ecc74359b6d060dee30be55b875aa320932ea15455c2fa16beae310b2b439"
+   }
+  ]
+ },
+ "stats": {
+  "walls": 93,
+  "doors": 60,
+  "windows": 33,
+  "rooms": 60
+ }
+}
