@@ -31,6 +31,7 @@ rooms:
   - [0, 92]
   holes: []
   obstructions: []
+  floor_unconfirmed: []
 - id: L2S
   name: Stair L2
   sleeping: false
@@ -46,6 +47,7 @@ rooms:
   - [0, 92]
   holes: []
   obstructions: []
+  floor_unconfirmed: []
 - id: L1C
   name: Corridor L1
   sleeping: false
@@ -61,6 +63,7 @@ rooms:
   - [-124, 92]
   holes: []
   obstructions: []
+  floor_unconfirmed: []
 - id: L2C
   name: Corridor L2
   sleeping: false
@@ -76,6 +79,7 @@ rooms:
   - [-124, 92]
   holes: []
   obstructions: []
+  floor_unconfirmed: []
 openings: []
 doors:
 - id: L1D

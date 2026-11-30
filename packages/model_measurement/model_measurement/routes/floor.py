@@ -334,9 +334,8 @@ def _room(item, reader, level, cut_unconfirmed=False) -> Room:
         holes = _outlines_of(item, "holes", reader, "a hole")
         if item.get("floor_unconfirmed") is None:
             raise InteriorStop("missing", what="where its floor has no slab under it (an empty list for nowhere)")
-        unconfirmed = _unconfirmed(_outlines_of(item, "floor_unconfirmed", reader, "a part of its floor on no slab"),
-                                   outline, holes)
-        obstructions = [] if unconfirmed is None or not cut_unconfirmed else list(getattr(unconfirmed, "geoms", [unconfirmed]))
+        on_no_slab = _outlines_of(item, "floor_unconfirmed", reader, "a part of its floor on no slab")
+        obstructions = []
         got = item.get("obstructions")
         if got is None:
             raise InteriorStop("missing", what="what stands on its floor (an empty list for nothing)")
@@ -348,6 +347,14 @@ def _room(item, reader, level, cut_unconfirmed=False) -> Room:
             obstructions.append(reader.outline(ob.get("outline"), f"obstruction #{n}'s outline"))
             choice(ob.get("kind"), OBSTRUCTION_KINDS, f"obstruction #{n}'s kind")
             yes_no(ob, "fixed", f"obstruction #{n}", "it is fixed", required=True)
+        unconfirmed = _unconfirmed(on_no_slab, outline, holes + obstructions)
+        if unconfirmed is not None and cut_unconfirmed:
+            left = outline.difference(unary_union(holes + obstructions + [unconfirmed]))
+            if left.buffer(-SAME / 2, join_style=2).is_empty:
+                # none of its floor on a slab: in the second measuring it is a room not read (its story's routes none),
+                # never a floor of door halves alone (whose farthest point the search takes minutes to bound)
+                raise Stop("room_not_read", name=name, reason="no slab top was found under any of its floor")
+            obstructions += list(getattr(unconfirmed, "geoms", [unconfirmed]))
     except InteriorStop as s:
         raise Stop("room_not_read", name=name, reason=s.reason) from None
     # decision 1b: a room whose own use is occupancy (sleeping, the day care's rooms) is never one nobody occupies
@@ -371,16 +378,16 @@ def _room(item, reader, level, cut_unconfirmed=False) -> Room:
                 lockable=lockable, not_occupied=not_occupied, end_only_stated=stated, unconfirmed=unconfirmed)
 
 
-def _unconfirmed(parts, outline, holes):
-    """The room's floor on no slab: its parts joined, within its outline and outside its holes (a column's own
-    footprint is no floor anyway), opened by 1/32 in (a sliver under 1/16 in wide, where a slab's edge and the room's
+def _unconfirmed(parts, outline, cut):
+    """The room's floor on no slab: its parts joined, within its outline and outside its holes and obstructions (`cut`:
+    a column's footprint, a stairwell sent as an obstruction, is walked by no route already), opened by 1/32 in (a sliver under 1/16 in wide, where a slab's edge and the room's
     boundary differ by a hair, is nobody's footing to lose); None when nothing is left. Its polygons' holes (a slab
     island inside an opening) are filled: the more taken out, the more figures checked, never fewer."""
     if not parts:
         return None
     got = unary_union(parts).intersection(outline)
-    if holes:
-        got = got.difference(unary_union(holes))
+    if cut:
+        got = got.difference(unary_union(cut))
     got = got.buffer(-SAME / 2, join_style=2).buffer(SAME / 2, join_style=2)
     polys = [Polygon(p.exterior) for p in getattr(got, "geoms", [got]) if p.geom_type == "Polygon" and p.area > 0]
     return unary_union(polys) if polys else None
