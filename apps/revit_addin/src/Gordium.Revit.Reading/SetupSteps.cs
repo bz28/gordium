@@ -114,7 +114,7 @@ public static class SetupSteps
             return shown switch
             {
                 "No" => "Lot area and coverage will need review (±2 ft).",
-                "Yes" => "Lot area and coverage are measured from the surveyed line.",
+                "Yes" => "Lot area and coverage measured from the survey.",
                 _ => "A survey, or traced from the tax map?",
             };
         if (f.Mark == Marks.StreetEdge)
@@ -124,7 +124,7 @@ public static class SetupSteps
         if (f.Mark == Marks.SprinklerSystem)
             return "The system the whole building is equipped with.";
         if (f.Mark == Marks.ProjectWork)
-            return "An alteration, addition or change of use is existing.";
+            return "Alterations, additions, changes of use: existing work.";
         return null;
     }
 

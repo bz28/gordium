@@ -340,6 +340,17 @@ internal static class Program
                         p.Setup(title, filled, draft);
                         HelpLinesOneLine(p.View, $"03 {tag}");
                     });
+                    // the property line from a survey: its help line (the third this step can show) is one line too
+                    if (tag == "house")
+                    {
+                        var surveyed = Filled(blank, tag);
+                        surveyed.Choose(Marks.LotSurveyed, "Yes");
+                        Step(make(theme, []), $"03c_setup_surveyed_{tag}", 740, dark, p =>
+                        {
+                            p.Setup(title, SetupScreen.Build(model, sides, options, surveyed), surveyed);
+                            HelpLinesOneLine(p.View, $"03c {tag}");
+                        });
+                    }
                     Step(make(theme, []), $"04_checking_{tag}", 430, dark, p =>
                     {
                         p.Setup(title, filled, draft);
@@ -490,10 +501,12 @@ internal static class Program
         var form = FindAll<SetupView>(view).Single();
         var texts = FindAll<TextBlock>(form).Where(t => t.IsVisible).ToList();
         var one = texts.First(t => TextOf(t) == "ⓘ").ActualHeight;
-        var counts = lines.Select(l => texts.FirstOrDefault(t => TextOf(t).StartsWith(SetupSteps.LineCount(l), StringComparison.Ordinal)))
-                          .OfType<TextBlock>().ToList();
-        var tall = counts.Where(t => t.ActualHeight > one * 1.5).Select(TextOf).ToList();
-        Check(counts.Count > 0 && tall.Count == 0, $"{what}: {counts.Count} counts, each one line ({string.Join(" | ", tall)})");
+        var want = lines.ToList();
+        var found = want.Select(l => (l, t: texts.FirstOrDefault(t => TextOf(t).StartsWith(SetupSteps.LineCount(l), StringComparison.Ordinal)))).ToList();
+        var missing = found.Where(x => x.t is null).Select(x => x.l.Title).ToList();
+        var tall = found.Where(x => x.t is { } t && t.ActualHeight > one * 1.5).Select(x => TextOf(x.t!)).ToList();
+        Check(want.Count > 0 && missing.Count == 0 && tall.Count == 0,
+              $"{what}: {want.Count} counts, each found ({string.Join(", ", missing)}) and one line ({string.Join(" | ", tall)})");
     }
 
     /// <summary>No text in the review colour on a form with nothing set (UI polish change 8: status colours are for
