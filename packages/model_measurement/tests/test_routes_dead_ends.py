@@ -1273,3 +1273,23 @@ def test_a_room_open_onto_a_loops_far_half_or_a_corridor_beyond_a_door_leaves_it
         got = measure(_beyond_a_door(split))
         first = "m1" if split else "m2"
         assert got[first].stop is not None and "opens onto L" in got[first].stop and not got[first].dead_ends, split
+
+
+@pytest.mark.parametrize("width, opening, wall, south", [(20, 5.0, "west", 20), (12, 2.0, "north", 15)])
+def test_a_room_open_at_a_turns_outer_corner_leaves_the_dead_end_unknown(width, opening, wall, south):
+    """Review round 2 (a skeptic): a wide dead end turning a corner (m: a leg south from y 0, the corridor east to an
+    exit at x 100), a 50 ft room L open only at the turn's outer corner (a passage `opening` ft long on its west or north
+    wall, ending at the corner). The corner lies 1.41 times half the width from the turn's node, past half the width
+    plus 12 in of either centre line: the dead end read 45 ft (20 ft wide) or 32 ft (12 ft wide), though it runs on into
+    L. Round a node of a dead stretch, 1.41 times that is tested."""
+    w = width
+    if wall == "west":
+        lobby, seg = rect(-50, w - opening, 0, w + 40), [(0, w - opening), (0, w)]
+    else:
+        lobby, seg = rect(-40, w, opening, w + 50), [(0, w), (opening, w)]
+    got = measure(description([room("m", [(0, -south), (w, -south), (w, 0), (100, 0), (100, w), (0, w)]),
+                               room("L", lobby, use="lobby")],
+                              [door("a", (100.25, w / 2), (0, 1), ("m", "outside"), exit_id="A"),
+                               door("x", (w + 5, w + 0.25), (1, 0), ("m", "outside"), exit_id="S")],
+                              passages=[(("m", "L"), seg)]))
+    assert got["m"].stop is not None and "opens onto L" in got["m"].stop and not got["m"].dead_ends

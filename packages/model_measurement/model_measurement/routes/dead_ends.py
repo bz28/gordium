@@ -1483,7 +1483,8 @@ def _open_rooms(story, g, legs, att, corridor_rooms) -> dict:
     """{node: the name of a room open onto its dead end}: for each passage (a room separation line: no wall, no door)
     between the corridors' floor and a room outside it (a lobby, any room not marked corridor, a corridor that can't be
     crossed), where it lies on a stretch of the centre lines from which a dead end can't end (no routes to two distinct
-    exits, under the reading without the rooms' own exits: the most dead), within half that stretch's width plus 12 in,
+    exits, under the reading without the rooms' own exits: the most dead), within half that stretch's width plus 12 in
+    of it (and, round its nodes not on a route to two exits, 1.41 times that: a turn's outer corner),
     every node of that dead stretch (its closed ends, a loop's farthest point). The floor stops at such a line, read as
     a wall; the dead end may run on into the room, or through it, so its length isn't known (never a closed end
     guessed). Review: the passage tested only against the walked line missed a loop's other half and a corridor beyond
@@ -1497,10 +1498,13 @@ def _open_rooms(story, g, legs, att, corridor_rooms) -> dict:
     for k, (u, v, _w, li, _al) in enumerate(g.edges):
         if edge_end[k]:
             continue
-        half = (legs[li].across[1] - legs[li].across[0]) / 2 if li is not None else widest
-        stretch = LineString([g.xy[u], g.xy[v]]) if g.xy[u] != g.xy[v] else Point(g.xy[u])
-        hit = next((b if a in corridor_rooms else a for a, b, seg in lines if seg.distance(stretch) <= half + SHALLOW),
-                   None)
+        reach = ((legs[li].across[1] - legs[li].across[0]) / 2 if li is not None else widest) + SHALLOW
+        near = [Point(g.xy[n]).buffer(reach * math.sqrt(2) + SAME)   # a turn's outer corner, a closed end's, at any
+                for n in (u, v) if not node_end[n]]        # angle (round 2: a turn's corner lies 1.41 times half the
+        if g.xy[u] != g.xy[v]:                             # width from its node)
+            near.append(LineString([g.xy[u], g.xy[v]]).buffer(reach, cap_style=2))
+        floor = unary_union(near)
+        hit = next((b if a in corridor_rooms else a for a, b, seg in lines if seg.intersects(floor)), None)
         if hit is None:
             continue
         name = story.rooms[hit].name if story.rooms.get(hit) is not None else hit
