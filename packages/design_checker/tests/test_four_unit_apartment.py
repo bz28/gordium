@@ -31,14 +31,16 @@ def laws():
 
 @pytest.fixture(scope="module")
 def routes():
-    """The building's routes, measured once (a room's function changes no geometry)."""
-    return egress.measure_routes(build.interior_of())
+    """The building's routes, measured once (a room's function changes no geometry), on the eval's stated ground (flat
+    at 0, as the architect's Setup gives it): each stair's door out is then derived from the model (#357), never marked
+    by hand (merge train 2)."""
+    return egress.measure_routes(build.interior_of(), ground=FLAT)
 
 
 def _check(desc, routes):
     with pytest.MonkeyPatch.context() as m:
         m.setattr(egress, "measure_routes", lambda interior, **_: copy.deepcopy(routes))
-        return egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
+        return egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED, ground=FLAT)
 
 
 @pytest.fixture(scope="module")
@@ -250,7 +252,7 @@ def test_section_1030s_flags_show_on_residential_rooms_alone_and_hide_only_on_a_
     assert set(shown.values()) == {"needs_review"}
     interior = build.interior_of()
     interior["building"] = {**interior["building"], "assembly_spaces": False, "assembly_fixed_seating": False}
-    now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+    now = egress.check(laws, interior, VALUES, ALLOWED, ground=FLAT)["results"]
     moved = {k for k in got["results"] if got["results"][k] != now[k]}
     # 903.2.1.5.1's sprinklers under grandstands read the same facts as 1030.1.1.1's separation (the merge review)
     moved -= {"general.bc_903_2_1_5_1_under_grandstands"}
@@ -259,7 +261,7 @@ def test_section_1030s_flags_show_on_residential_rooms_alone_and_hide_only_on_a_
                      ("business", "not_applicable"), ("assembly_fixed_seats", "needs_review")):
         again = copy.deepcopy(interior)
         again["rooms"][0]["function"] = fn
-        now = _flags_1030(egress.check(laws, again, VALUES, ALLOWED)["results"])
+        now = _flags_1030(egress.check(laws, again, VALUES, ALLOWED, ground=FLAT)["results"])
         now.pop("general.bc_1030_4_foyers_and_lobbies")
         # 1030.8 and 1030.8.1 read the fixed seating alone: stated no here, but a room stating fixed seats has it
         # (review round 1: the room's yes wins over the stated no)
@@ -301,7 +303,7 @@ def test_an_exit_stair_is_never_held_to_the_exits_of_the_spaces_it_serves(sprink
     interior = copy.deepcopy(build.interior_of())
     interior["building"] = {**(interior.get("building") or {}), "occupancy_groups": ["I-4"],
                             "sprinkler_system": sprinkler_system}
-    got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), interior, VALUES, ALLOWED)
+    got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), interior, VALUES, ALLOWED, ground=FLAT)
     stairs = [r for r in got["rows"] if r["rule"] in SPACE_EXIT_RULES and r["name"].startswith("Stair")]
     assert {r["rule"] for r in stairs} >= {"general.bc_1006_2_1_two_exits"}
     assert {(r["rule"], r["outcome"]) for r in stairs} == {(r["rule"], "pass") for r in stairs}
@@ -322,7 +324,7 @@ def test_the_five_chapter_10_marks_stated_move_only_the_rules_that_read_them(got
     never a pass. Left blank they are not sent (the add-in's BuildingFacts), so `got` is the unset reading."""
     interior = build.interior_of()
     interior["building"] = {**interior["building"], **{k: stated for k in CH10_BUILDING_MARKS}}
-    now = egress.check(laws, interior, VALUES, ALLOWED)
+    now = egress.check(laws, interior, VALUES, ALLOWED, ground=FLAT)
     moved = {k: (got["results"][k], now["results"][k]) for k in got["results"] if got["results"][k] != now["results"][k]}
     if stated:
         assert moved == {}
@@ -354,7 +356,7 @@ def test_group_2s_marks_stated_choose_the_r2_table_and_pass_only_on_two_exits(no
         interior = build.interior_of()
         interior["building"] = {**interior["building"], "r2_sleeping_units": sleeping, "emergency_escape_openings_1031": True,
                                 **NO_MALL}
-        now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+        now = egress.check(laws, interior, VALUES, ALLOWED, ground=FLAT)["results"]
         moved[sleeping] = {k: (no_mall["results"][k], now[k]) for k in no_mall["results"]
                            if no_mall["results"][k] != now[k]}
     assert moved[False] == {"general.bc_table_1006_3_4_2__h_i_r": ("needs_review", "not_applicable"),
@@ -373,7 +375,7 @@ def test_group_3s_marks_stated_move_only_their_own_rows_and_never_to_a_pass(got,
                         ("occupant_load_increased", False), ("occupant_load_increased", True)):
         interior = build.interior_of()
         interior["building"] = {**interior["building"], fact: value}
-        now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+        now = egress.check(laws, interior, VALUES, ALLOWED, ground=FLAT)["results"]
         moved[(fact, value)] = {k: (got["results"][k], now[k]) for k in got["results"] if got["results"][k] != now[k]}
     assert moved[("occupied_outdoor_areas", False)] == {"general.bc_1004_7_outdoor_areas": ("needs_review", "not_applicable"),
                                                         # Chapter 9 part b: an occupiable roof's assembly use
@@ -397,7 +399,7 @@ def test_groups_4_and_5s_marks_stated_on_the_apartment(no_mall, laws):
                         ("emergency_voice_alarm_system", True)):
         interior = build.interior_of()
         interior["building"] = {**interior["building"], fact: value, **NO_MALL}
-        now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+        now = egress.check(laws, interior, VALUES, ALLOWED, ground=FLAT)["results"]
         moved[(fact, value)] = {k: (no_mall["results"][k], now[k]) for k in no_mall["results"]
                                 if no_mall["results"][k] != now[k]}
     assert moved.pop(("other_level_egress_into_corridors", False)) == {
@@ -430,7 +432,7 @@ def test_chapter_4_part_fs_facts_stated_on_the_apartment(no_mall, laws):
                         ("service_corridors", False), ("service_corridors", True)):
         interior = build.interior_of()
         interior["building"] = {**interior["building"], fact: value, **NO_MALL}
-        now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+        now = egress.check(laws, interior, VALUES, ALLOWED, ground=FLAT)["results"]
         moved[(fact, value)] = {k: (no_mall["results"][k], now[k]) for k in no_mall["results"]
                                 if no_mall["results"][k] != now[k]}
     assert moved.pop(("stages_or_platforms", False)) == {
@@ -453,7 +455,7 @@ def test_chapter_4_part_fs_facts_stated_on_the_apartment(no_mall, laws):
         interior = build.interior_of()
         interior["building"] = {**interior["building"], **NO_MALL, fact: False}
         interior["rooms"][0]["function"] = function
-        now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+        now = egress.check(laws, interior, VALUES, ALLOWED, ground=FLAT)["results"]
         shown = {k: v for k, v in now.items() if k.startswith(prefixes)}
         assert shown and set(shown.values()) == {"needs_review"}, (fact, shown)
     # with special egress spaces stated no (the fixture), 411.4's two are set aside already
@@ -470,7 +472,7 @@ def test_the_manual_fire_alarm_mark_stated_on_the_apartment(no_mall, laws):
     for value in (True, False):
         interior = build.interior_of()
         interior["building"] = {**interior["building"], "manual_fire_alarm_system": value, **NO_MALL}
-        now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+        now = egress.check(laws, interior, VALUES, ALLOWED, ground=FLAT)["results"]
         moved[value] = {k: (no_mall["results"][k], now[k]) for k in no_mall["results"] if no_mall["results"][k] != now[k]}
     # met as stated (docs/decisions/2026-11-30_met_as_stated.md): the requirement applies and the architect states it met
     assert moved[True] == {"general.bc_907_2_9_1_group_r2_fire_alarm": ("needs_review", "met_as_stated")}
@@ -485,7 +487,7 @@ def test_the_standpipe_mark_stated_on_the_apartment(no_mall, laws):
     def moved(**facts):
         interior = build.interior_of()
         interior["building"] = {**interior["building"], **NO_MALL, **facts}
-        now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+        now = egress.check(laws, interior, VALUES, ALLOWED, ground=FLAT)["results"]
         return {k: (no_mall["results"][k], now[k]) for k in no_mall["results"] if no_mall["results"][k] != now[k]}
     aside = ("general.bc_905_3_7_roof_garden_standpipes", "general.bc_905_4_class_i_hose_connections",
              "general.bc_905_4_1_standpipe_protection", "general.bc_905_4_2_standpipe_interconnection")
@@ -509,7 +511,7 @@ def test_the_smokeproof_mark_stated_on_the_apartment(no_mall, laws):
     for value in (True, False):
         interior = build.interior_of()
         interior["building"] = {**interior["building"], "smokeproof_enclosures": value, **NO_MALL}
-        now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+        now = egress.check(laws, interior, VALUES, ALLOWED, ground=FLAT)["results"]
         moved[value] = {k: (no_mall["results"][k], now[k]) for k in no_mall["results"] if no_mall["results"][k] != now[k]}
     assert moved[True] == {rid: ("needs_review", "met_as_stated") for rid in (
         "general.bc_1023_12_smokeproof_enclosures", "general.bc_403_5_4_smokeproof_enclosures")}
@@ -522,7 +524,7 @@ def test_the_smokeproof_mark_stated_on_the_apartment(no_mall, laws):
         interior = build.interior_of()
         interior["building"] = {**interior["building"], **spared, **NO_MALL,
                                 **({} if value is None else {"smokeproof_enclosures": value})}
-        runs[value] = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+        runs[value] = egress.check(laws, interior, VALUES, ALLOWED, ground=FLAT)["results"]
     assert {k: (runs[None][k], runs[False][k]) for k in runs[None] if runs[None][k] != runs[False][k]} == {
         rid: ("needs_review", "not_applicable") for rid in (
             "general.bc_1023_12_1_smokeproof_termination", "general.bc_1023_12_2_smokeproof_access")}
@@ -544,6 +546,12 @@ def _with_stairs(desc):
 
 
 FLAT = {"flat": 0.0}      # the eval's ground, flat at Level 1's floor (apartment.yaml: "flat ground at 0")
+
+
+# the rules that route to an exit, which need review wherever a stair isn't traced to its door out (#355)
+UNTRACED_ROUTED = {"general.bc_1007_1_1_remoteness", "general.bc_1007_1_1_space_remoteness",
+                   "general.bc_1007_1_2_space_three_or_more", "general.bc_1020_5_dead_end_other_groups",
+                   "general.bc_table_1006_2_1_r2"}
 
 
 def test_nothing_below_its_level_of_exit_discharge_sets_three_flags_aside(got, laws):
@@ -571,7 +579,11 @@ def test_nothing_below_its_level_of_exit_discharge_sets_three_flags_aside(got, l
         desc.pop("all_levels")
         after = egress.check(laws, desc, VALUES, ALLOWED, ground=FLAT)["results"]
         moved = {k: (now["results"][k], after[k]) for k in now["results"] if now["results"][k] != after[k]}
-        assert moved == {rid: ("not_applicable", "needs_review") for rid in LEVEL_FLAGS}
+        assert {k: v for k, v in moved.items() if k in LEVEL_FLAGS} == {rid: ("not_applicable", "needs_review")
+                                                                       for rid in LEVEL_FLAGS}
+        # (merge train 2: with no `all_levels` no stair is traced to its door out (#345's round 3, #355), so the rules
+        # that route to an exit need review too: only ever toward review)
+        assert set(moved) - set(LEVEL_FLAGS) <= UNTRACED_ROUTED and all(v[1] == "needs_review" for v in moved.values())
 
 
 @pytest.mark.parametrize("fact, kept", [("underground_building", ()), ("high_rise_building", ())])
@@ -755,7 +767,7 @@ def test_door_size_as_sent_and_with_each_doors_leaves_stated(got):
     desc = build.interior_of()
     for d in desc["doors"]:
         d["leaves"] = 1
-    stated = _check(desc, egress.measure_routes(desc))
+    stated = _check(desc, egress.measure_routes(desc, ground=FLAT))
     assert stated["results"][WIDTH] == "pass" and stated["results"][HEIGHT] == "pass"
     assert {k for k in got["results"] if stated["results"][k] != got["results"][k]} == {WIDTH}
 
@@ -768,7 +780,7 @@ def test_a_door_with_no_stated_clear_opening_is_never_sized_from_its_leaf(got):
     for d in desc["doors"]:
         d["leaves"] = 1
     desc["doors"][0].pop("stated_clear")
-    stated = _check(desc, egress.measure_routes(desc))
+    stated = _check(desc, egress.measure_routes(desc, ground=FLAT))
     mine = [r for r in stated["rows"] if r["rule"] in (WIDTH, HEIGHT) and r["id"] == desc["doors"][0]["id"]]
     assert len(mine) == 2 and {r["outcome"] for r in mine} == {"needs_review"}
     assert stated["results"][WIDTH] == present.REVIEW and stated["results"][HEIGHT] == present.REVIEW
@@ -791,26 +803,31 @@ def _unmarked_doors_out(desc):
 def test_door_swing_as_sent_and_with_each_doors_swing_stated(got):
     """Before: every door is side-hinged, so 1010.1.2's flag sets it aside, and the swing rule needs review (the side
     each swings into isn't stated). After, each stated to swing into the side egress travel goes into (the corridor
-    from an apartment, the stair from the corridor, outside from the stair): every door complies, the stairs' outside
-    doors marked exterior exit doors at discharge (the eval marks them: egress surely leads out through them). With
-    those doors unmarked, as first drawn, Level 1's stair doors and the outside doors need review (either may be a way
-    in, review rounds 5 to 7); the other way round, it needs review (how many each door serves isn't worked out, so
-    under 50 can't be ruled out), never a pass and never a fail."""
+    from an apartment, the stair from the corridor, outside from the stair) with no occupied outdoor areas stated:
+    every door complies but Level 1's stair doors (their stairs' outside doors unmarked: either may be a way in, so the
+    corridor door may be the discharge, review round 7) and those outside doors (not known which way: rounds 5 and 6),
+    and nothing else changes; the other way round, it needs review (how many each door serves isn't worked out, so
+    under 50 can't be ruled out), never a pass and never a fail. (Merge train 2: main's form again, the stairs' doors
+    out unmarked as the eval draws them; derived as their stairs' discharge (#357), they still aren't marked, so which
+    way egress goes through them is still not read.)"""
     assert got["results"][KIND] == "not_applicable" and got["results"][SWING] == present.REVIEW
     desc = build.interior_of()
     for d in desc["doors"]:
         d["swings_into"] = d["sides"][1]
-    stated = _check(desc, egress.measure_routes(desc))
-    assert stated["results"][SWING] == "pass"
-    unmarked = _unmarked_doors_out(copy.deepcopy(desc))
-    unmarked["building"] = {**unmarked["building"], "occupied_outdoor_areas": False}
-    stated = _check(unmarked, egress.measure_routes(unmarked))
+    stated = _check(desc, egress.measure_routes(desc, ground=FLAT))
+    assert stated["results"][SWING] == present.REVIEW     # round 1: the stairs' outside doors may lead in from a patio
+    desc["building"] = {**desc["building"], "occupied_outdoor_areas": False}
+    stated = _check(desc, egress.measure_routes(desc, ground=FLAT))
+    # review rounds 5 and 6: the stairs' outside doors aren't marked exits (the eval marks the exit at the stair door), so
+    # which way egress goes through them isn't known: they need review; every other door complies
     rows = {r["id"]: r["outcome"] for r in stated["rows"] if r["rule"] == SWING}
     assert {k for k, v in rows.items() if v != "pass"} == {"L1WO", "L1EO", "L1W", "L1E"}
     assert {rows[k] for k in ("L1WO", "L1EO")} == {present.REVIEW} and stated["results"][SWING] == present.REVIEW
+    assert {k for k in got["results"] if stated["results"][k] != got["results"][k]} == {
+        "general.bc_1004_7_outdoor_areas", "general.bc_903_2_1_6_assembly_on_roofs"}     # Chapter 9 part b's too
     for d in desc["doors"]:
         d["swings_into"] = d["sides"][0]
-    wrong = _check(desc, egress.measure_routes(desc))
+    wrong = _check(desc, egress.measure_routes(desc, ground=FLAT))
     assert wrong["results"][SWING] == present.REVIEW
     assert {r["outcome"] for r in wrong["rows"] if r["rule"] == SWING} == {present.REVIEW}
 
@@ -825,7 +842,7 @@ def test_a_stair_that_may_discharge_through_the_corridor_never_passes_on_its_doo
     desc["building"] = {**desc["building"], "occupied_outdoor_areas": False}
     for d in desc["doors"]:
         d["swings_into"] = d["sides"][1]
-    stated = _check(desc, egress.measure_routes(desc))
+    stated = _check(desc, egress.measure_routes(desc, ground=FLAT))
     rows = {r["id"]: r["outcome"] for r in stated["rows"] if r["rule"] == SWING}
     assert rows["L1W"] == present.REVIEW and stated["results"][SWING] == present.REVIEW
     assert rows["L2W"] == "pass"
@@ -837,10 +854,10 @@ def test_a_door_to_outside_asks_whether_the_occupants_use_outdoor_areas(got):
     marking the door an exit where it is one (round 7: an unmarked door to outside is never taken as leading out)."""
     from design_checker import ui_data
     desc = _unmarked_doors_out(build.interior_of())                   # the stairs' doors out unmarked (the eval
-    plain = _check(desc, egress.measure_routes(desc))                    # marks them: no question there)
+    plain = _check(desc, egress.measure_routes(desc, ground=FLAT))                    # marks them: no question there)
     for d in desc["doors"]:
         d["swings_into"] = d["sides"][1]
-    for case in (_check(desc, egress.measure_routes(desc)), plain):        # swings stated; nothing stated
+    for case in (_check(desc, egress.measure_routes(desc, ground=FLAT)), plain):        # swings stated; nothing stated
         items = [i for i in case["items"] if i.get("rule") == SWING and i["status"] == present.REVIEW
                  and "outside door" in i["name"]]
         assert len(items) == 2
@@ -926,7 +943,7 @@ def test_panic_hardware_as_sent_and_with_each_doors_hardware_stated(got):
     desc = build.interior_of()
     for d in desc["doors"]:
         d["hardware"] = "latch"
-    stated = _check(desc, egress.measure_routes(desc))
+    stated = _check(desc, egress.measure_routes(desc, ground=FLAT))
     assert {r["outcome"] for r in stated["rows"] if r["rule"] == PANIC} == {"pass"}
     assert {k for k in got["results"] if stated["results"][k] != got["results"][k]} == set()
 
@@ -951,7 +968,7 @@ def test_escape_openings_as_sent_and_with_one_room_stated_a_sleeping_room(got):
     assert [r["outcome"] for r in got["rows"] if r["rule"] == ESCAPE] == [present.REVIEW]
     desc = build.interior_of()
     desc["rooms"][0]["sleeping"] = True
-    stated = _check(desc, egress.measure_routes(desc))
+    stated = _check(desc, egress.measure_routes(desc, ground=FLAT))
     rows = [r for r in stated["rows"] if r["rule"] == ESCAPE]
     assert [(r["id"], r["outcome"]) for r in rows] == [(desc["rooms"][0]["id"] + " (sleeping room)", present.REVIEW)]
     assert {k for k in got["results"] if stated["results"][k] != got["results"][k]} == set()
@@ -961,7 +978,7 @@ def test_escape_openings_as_sent_and_with_one_room_stated_a_sleeping_room(got):
         if d["id"] in ("L1WO", "L1EO"):
             d["exit_kind"], d["exit_id"] = "exterior_at_discharge", next(x for x in d["sides"] if x != "outside")
     desc["building"] = {**(desc.get("building") or {}), "corridors_within_dwelling_units": False}
-    marked = _check(desc, egress.measure_routes(desc))
+    marked = _check(desc, egress.measure_routes(desc, ground=FLAT))
     rows = [r for r in marked["rows"] if r["rule"] == ESCAPE]
     assert [r["outcome"] for r in rows] == ["pass"], rows
     part = next(p for p in marked["interior"]["parts"]["sleeping_room"] if p["id"] == rows[0]["id"])
@@ -970,7 +987,7 @@ def test_escape_openings_as_sent_and_with_one_room_stated_a_sleeping_room(got):
     for d in desc["doors"]:                              # the east stair not an exit: one exit on the story
         if d.get("exit_id") == "L1SE":
             d.pop("exit_kind"), d.pop("exit_id")
-    one = _check(desc, egress.measure_routes(desc))
+    one = _check(desc, egress.measure_routes(desc, ground=FLAT))
     assert [r["outcome"] for r in one["rows"] if r["rule"] == ESCAPE] != ["pass"]
 
 
@@ -991,7 +1008,7 @@ def test_escape_opening_sizes_as_sent_and_with_the_openings_stated_none(got):
     assert {got["results"][k] for k in SIZES} == {present.REVIEW}
     desc = build.interior_of()
     desc["openings"] = []
-    stated = _check(desc, egress.measure_routes(desc))
+    stated = _check(desc, egress.measure_routes(desc, ground=FLAT))
     assert {stated["results"][k] for k in SIZES} == {"not_applicable"}
     changed = {k for k in got["results"] if stated["results"][k] != got["results"][k]}
     assert changed == set(SIZES) | {"general.bc_1015_8_window_openings"}
@@ -1009,7 +1026,7 @@ def test_a_story_whose_room_may_seat_people_served_by_aisles_never_passes_on_tra
         interior = build.interior_of()
         interior["building"] = {**interior["building"], **{k: False for k in CH10_BUILDING_MARKS}}
         change(interior)
-        return egress.check(laws, interior, VALUES, ALLOWED)["results"]["general.bc_table_1017_2_a_e_f1_m_r_s1"]
+        return egress.check(laws, interior, VALUES, ALLOWED, ground=FLAT)["results"]["general.bc_table_1017_2_a_e_f1_m_r_s1"]
     assert row(lambda d: None) == "pass"
     assert row(lambda d: next(r for r in d["rooms"] if r["id"] == "L2N").pop("function")) == "needs_review"
     assert row(lambda d: next(r for r in d["rooms"] if r["id"] == "L1S").update(
@@ -1036,7 +1053,7 @@ def test_a_story_whose_room_may_seat_people_served_by_aisles_never_passes_on_tra
     interior = build.interior_of()
     interior["building"] = {**interior["building"], **{k: False for k in CH10_BUILDING_MARKS}}
     group_a_stair(interior)
-    parts = egress.check(laws, interior, VALUES, ALLOWED)["interior"]["parts"]
+    parts = egress.check(laws, interior, VALUES, ALLOWED, ground=FLAT)["interior"]["parts"]
     assert {s["id"]: s["measures"]["story_assembly_seating_possible"] for s in parts["story"]} == {"L1": True, "L2": True}
 
     # review round 4: a corridor stating a function is the same clash: it may seat people and shows no assembly room
@@ -1045,7 +1062,7 @@ def test_a_story_whose_room_may_seat_people_served_by_aisles_never_passes_on_tra
         interior["building"] = {**interior["building"], **{k: False for k in CH10_BUILDING_MARKS}}
         group_a(interior)
         next(r for r in interior["rooms"] if r["id"] == "L1C")["function"] = fn
-        parts = egress.check(laws, interior, VALUES, ALLOWED)["interior"]["parts"]
+        parts = egress.check(laws, interior, VALUES, ALLOWED, ground=FLAT)["interior"]["parts"]
         assert {s["id"]: s["measures"]["story_assembly_seating_possible"] for s in parts["story"]} ==             {"L1": True, "L2": True}, fn
     def corridor(d):                                 # not Group A: the corridor's own story only
         next(r for r in d["rooms"] if r["id"] == "L2C")["function"] = "business"
@@ -1058,7 +1075,7 @@ def test_a_story_whose_room_may_seat_people_served_by_aisles_never_passes_on_tra
     for r in interior["rooms"]:
         if r.get("function") is not None:
             r["function"] = "business"
-    sent = egress.check(laws, interior, {**VALUES, "occupancy_groups": ["A-2"]}, ALLOWED)["results"]
+    sent = egress.check(laws, interior, {**VALUES, "occupancy_groups": ["A-2"]}, ALLOWED, ground=FLAT)["results"]
     assert sent["general.bc_table_1017_2_a_e_f1_m_r_s1"] == "needs_review"
 
 
@@ -1072,12 +1089,12 @@ def test_no_stairs_on_its_upper_storys_walls_with_no_rooms_yet_never_sets_the_st
     desc["rooms"] = [r for r in desc["rooms"] if r["level"] == "L1"]
     ids = {r["id"] for r in desc["rooms"]}
     desc["doors"] = [d for d in desc["doors"] if all(v in ids or v is None for v in (d.get("from_room"), d.get("to_room")))]
-    got = egress.check(laws, copy.deepcopy(desc), VALUES, ALLOWED)
+    got = egress.check(laws, copy.deepcopy(desc), VALUES, ALLOWED, ground=FLAT)
     stair = {k: v for k, v in got["results"].items() if k.startswith("general.bc_1011_")}
     assert len(stair) == 9 and set(stair.values()) == {present.REVIEW}, stair
     assert any("exterior walls are on 2 levels" in p for p in got["interior"]["problems"]), got["interior"]["problems"]
     one = dict(desc, story_outlines=[o for o in desc["story_outlines"] if o["level"] == "L1"])
-    got = egress.check(laws, one, VALUES, ALLOWED)
+    got = egress.check(laws, one, VALUES, ALLOWED, ground=FLAT)
     assert {v for k, v in got["results"].items() if k.startswith("general.bc_1011_")} == {"not_applicable"}
 
 
@@ -1121,7 +1138,7 @@ def test_the_escape_openings_reading_never_says_no_stairs_and_the_stairs_reading
     assert not any("stairs" in p or "guards" in p for p in escape["problems"]), escape["problems"]
     desc = build.interior_of()
     desc["stairs"] = []
-    stated = egress.check(laws, desc, VALUES, ALLOWED)
+    stated = egress.check(laws, desc, VALUES, ALLOWED, ground=FLAT)
     assert len(said(stated)) == 1, [i["reason"] for i in said(stated)]
     assert {v for k, v in stated["results"].items() if k.startswith("general.bc_1011_")} == {present.REVIEW}
 
@@ -1143,7 +1160,7 @@ def test_the_building_codes_stairs_reading_reads_no_stairs_against_the_ground_wi
     def stair_results(ground_in):
         d = copy.deepcopy(desc)
         d["openings"] = [{"id": "probe_w", "name": "Probe", "escape": False, "ground_outside": floor + ground_in * per_in}]
-        got = egress.check(laws, d, VALUES, ALLOWED)
+        got = egress.check(laws, d, VALUES, ALLOWED, ground=FLAT)
         return {v for k, v in got["results"].items() if k.startswith("general.bc_1011_")}, got["interior"]["problems"]
     results, problems = stair_results(-4.8)
     assert results == {present.REVIEW} and any("more than 1/2 in above the ground" in p for p in problems), problems
@@ -1272,7 +1289,7 @@ def test_a_contradicted_level_is_unread_from_the_values_too(routes):
         with pytest.MonkeyPatch.context() as m:
             m.setattr(egress, "measure_routes", lambda interior, **_: copy.deepcopy(routes))
             got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc,
-                               {**VALUES, **(level if in_values else {})}, ALLOWED)
+                               {**VALUES, **(level if in_values else {})}, ALLOWED, ground=FLAT)
         mine = {i.get("rule") or i["id"]: i["status"] for i in _ebc(got)}
         assert mine["general.ebc_802_4_interior_finish"] == present.REVIEW, in_values
         assert any(k.endswith("existing_building.level_check") for k in mine), in_values
@@ -1289,7 +1306,7 @@ def test_a_work_fact_the_block_and_values_state_two_ways_is_read_as_neither(rout
     with pytest.MonkeyPatch.context() as m:
         m.setattr(egress, "measure_routes", lambda interior, **_: copy.deepcopy(routes))
         got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc,
-                           {**VALUES, "change_of_occupancy": True}, ALLOWED)
+                           {**VALUES, "change_of_occupancy": True}, ALLOWED, ground=FLAT)
     mine = {i.get("rule"): i["status"] for i in _ebc(got) if i.get("rule")}
     assert mine["general.ebc_802_4_interior_finish"] == present.REVIEW
 
@@ -1312,7 +1329,7 @@ def test_stated_facts_set_aside_the_day_care_and_fire_command_center_flags(no_ma
         interior["building"] = {**interior["building"], **NO_MALL, **building}
         if groups:
             interior["building"]["occupancy_groups"] = groups
-        now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+        now = egress.check(laws, interior, VALUES, ALLOWED, ground=FLAT)["results"]
         return {k: (no_mall["results"][k], now[k]) for k in no_mall["results"] if no_mall["results"][k] != now[k]}
 
     assert moved({"care_facility": False}) == {k: ("needs_review", "not_applicable") for k in care}
@@ -1322,7 +1339,7 @@ def test_stated_facts_set_aside_the_day_care_and_fire_command_center_flags(no_ma
     for use in code_scope.CARE_LOT_USES:
         interior = build.interior_of()
         interior["building"] = {**interior["building"], **NO_MALL, "care_facility": False, "occupancy_groups": ["E"]}
-        now = egress.check(laws, interior, {**VALUES, "use": use}, ALLOWED)["results"]
+        now = egress.check(laws, interior, {**VALUES, "use": use}, ALLOWED, ground=FLAT)["results"]
         assert {k: now[k] for k in care} == {k: "needs_review" for k in care}, use
     # review round 3: a stated group of care (I-1, I-2, R-4; beside R-2 too) outranks a stated No
     for groups in (["I-1"], ["I-2"], ["R-4"], ["R-2", "I-1"]):
@@ -1335,7 +1352,7 @@ def test_stated_facts_set_aside_the_day_care_and_fire_command_center_flags(no_ma
     interior = build.interior_of()
     interior["building"] = {**interior["building"], **NO_MALL, "care_facility": False}
     interior["rooms"][0]["function"] = "day_care"
-    now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+    now = egress.check(laws, interior, VALUES, ALLOWED, ground=FLAT)["results"]
     assert {k: now[k] for k in care} == {k: "needs_review" for k in care}
     four = {"high_rise_building": False, "aircraft_related_occupancy": False, "assembly_spaces": False,
              "assembly_fixed_seating": False}
@@ -1364,7 +1381,7 @@ def test_the_existing_building_codes_measured_rules_run_on_the_work_area(routes)
         desc["building"] = {**{k: v for k, v in desc["building"].items() if k != "existing_building_work"},
                             "existing_building_work": True, "existing_building_method": "work_area",
                             "alteration_level": "level_3", "change_of_occupancy": False}
-        got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
+        got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED, ground=FLAT)
         return {(r["rule"], r["id"]): r["outcome"] for r in got["rows"] if r["rule"] in (
             "general.ebc_804_6_1_1_two_egress_doorways", "general.ebc_804_6_2_door_swing")}
     marked = rows(True)
@@ -1385,7 +1402,7 @@ def test_a_doors_work_area_ask_opens_its_rooms_never_the_door(routes):
     desc["building"] = {**{k: v for k, v in desc["building"].items() if k != "existing_building_work"},
                         "existing_building_work": True, "existing_building_method": "work_area",
                         "alteration_level": "level_3", "change_of_occupancy": False}
-    got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
+    got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED, ground=FLAT)
     level2 = {r["id"] for r in desc["rooms"] if r["level"] == "L2"}
     asks = [c for i in got["items"] if i.get("rule") == "general.ebc_804_6_2_door_swing" and "L2" in i["id"]
             for c in i.get("causes") or [] if c.get("measure") == "moe_door_in_work_area"]
@@ -1415,7 +1432,7 @@ def _dead_end_rows(room_function=None, story_outside=None, length=80.0, group="R
                         "alteration_level": "level_3", "change_of_occupancy": False, "occupancy_groups": [group]}
     with pytest.MonkeyPatch.context() as m:
         m.setattr(egress, "measure_routes", measured)
-        got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
+        got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED, ground=FLAT)
     return {r["id"]: r for r in got["rows"] if r["rule"] == "general.ebc_804_8_dead_end_corridors"}
 
 
@@ -1428,7 +1445,7 @@ def test_804_8_passes_the_apartments_corridors_and_reads_the_building_codes_occu
     desc["building"] = {**{k: v for k, v in desc["building"].items() if k != "existing_building_work"},
                         "existing_building_work": True, "existing_building_method": "work_area",
                         "alteration_level": "level_3", "change_of_occupancy": False}
-    got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
+    got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED, ground=FLAT)
     rows = {(r["rule"], r["id"]): r for r in got["rows"]}
     assert rows[("general.ebc_804_8_dead_end_corridors", "L1C")]["outcome"] == "pass"
     assert rows[("general.ebc_804_8_dead_end_corridors", "L2C")]["outcome"] == "pass"
@@ -1473,7 +1490,7 @@ def test_804_8_a_dead_end_across_the_work_area_line_is_a_persons_check_never_a_m
                         "alteration_level": "level_3", "change_of_occupancy": False, "occupancy_groups": ["R-1"]}
     with pytest.MonkeyPatch.context() as m:
         m.setattr(egress, "measure_routes", measured)
-        got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
+        got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED, ground=FLAT)
     (row,) = [r for r in got["rows"] if r["rule"] == "general.ebc_804_8_dead_end_corridors" and r["id"] == "L1C"]
     assert row["outcome"] == "needs_review"
     (item,) = [i for i in got["items"] if i.get("rule") == "general.ebc_804_8_dead_end_corridors" and i["id"].endswith("/L1C")]
@@ -1485,20 +1502,32 @@ def test_804_8_a_dead_end_across_the_work_area_line_is_a_persons_check_never_a_m
 def test_804_5_1_1_needs_review_on_the_apartment_whose_stairs_this_story_cant_show_lead_out():
     """804.5.1.1 on the drawn apartment, every room in the work area under stated Level 3. Level 2 has no door to
     outside, and each story draws its stairs as rooms of their own, so its stairs aren't shown to reach the exit
-    discharge (BCNYS 1006.3.3); Level 1's stairs may discharge back through the story (1028.1), their doors out not
-    marked exterior exit doors. Neither story is shown to reach two exits: needs review, never a pass or a fail, with
-    the corridor fact stated or not."""
-    def rows(within):
+    discharge (BCNYS 1006.3.3): needs review. Level 1's stairs may discharge back through the story (1028.1) where
+    their doors out aren't known: with no ground stated nothing is derived, and it needs review too. (Merge train 2:
+    with the eval's stated ground, flat at 0, each stair's door straight outside is derived as its discharge (#357),
+    so every room of Level 1 reaches the two stairs, 0.599 of the diagonal apart: it passes where the building states
+    no corridor is within a dwelling unit, and needs review where that isn't stated (a corridor is then never taken as
+    shared: #351), never a fail.)"""
+    def rows(within, ground=FLAT):
         desc = build.interior_of()
         desc["rooms"] = [{**r, "in_work_area": True} for r in desc["rooms"]]
         desc["building"] = {**{k: v for k, v in desc["building"].items() if k != "existing_building_work"},
                             "existing_building_work": True, "existing_building_method": "work_area",
                             "alteration_level": "level_3", "change_of_occupancy": False,
                             **({"corridors_within_dwelling_units": within} if within is not None else {})}
-        got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
+        got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED,
+                           ground=ground)
+        rows.items = [i for i in got["items"] if i.get("rule") == "general.ebc_804_5_1_1_single_exit_buildings"]
         return {r["id"]: r["outcome"] for r in got["rows"] if r["rule"] == "general.ebc_804_5_1_1_single_exit_buildings"}
-    assert rows(False) == {"L1": "needs_review", "L2": "needs_review"}
+    assert rows(False) == {"L1": "pass", "L2": "needs_review"}
+    # the pass says what it rests on: the stairs' doors out derived from the model, at the ground stated (the
+    # coordinator, merge train 2), beside the corridors read as shared
+    (l1,) = [i for i in rows.items if i["status"] == present.COMPLIES]
+    assert ("Stair East L1 and Stair West L1 are taken to discharge by their doors out worked out from the model, not "
+            "marked" in l1["reason"] and "at the ground stated, flat at 0 ft" in l1["reason"]
+            and "counted as shared" in l1["reason"]), l1["reason"]
     assert rows(None) == {"L1": "needs_review", "L2": "needs_review"}
+    assert rows(False, None) == {"L1": "needs_review", "L2": "needs_review"}      # no ground: no door out derived
 
 
 def _corridor_story(tenant_hall=False, rows=False):
@@ -1525,7 +1554,7 @@ def _corridor_story(tenant_hall=False, rows=False):
         r["in_work_area"] = True
     desc["building"] = {**desc.get("building", {}), "existing_building_work": True, "existing_building_method":
                         "work_area", "alteration_level": "level_3", "change_of_occupancy": False}
-    got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
+    got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED, ground=FLAT)
     mine = [r for r in got["rows"] if r["rule"] == "general.ebc_804_5_1_1_single_exit_buildings"]
     return mine if rows else {r["id"]: r["outcome"] for r in mine}
 
@@ -1553,7 +1582,7 @@ def test_smokeproof_enclosures_are_required_only_where_a_section_requires_them(n
     def moved(building):
         interior = build.interior_of()
         interior["building"] = {**interior["building"], **NO_MALL, **building}
-        now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+        now = egress.check(laws, interior, VALUES, ALLOWED, ground=FLAT)["results"]
         return {k: (no_mall["results"][k], now[k]) for k in no_mall["results"] if no_mall["results"][k] != now[k]}
 
     three = {"high_rise_building": False, "underground_building": False, "aircraft_related_occupancy": False}
@@ -1585,7 +1614,7 @@ def test_a_sprinklered_r2_requires_no_area_of_refuge(no_mall, laws):
     def results(**building):
         interior = build.interior_of()
         interior["building"] = {**interior["building"], **NO_MALL, **building}
-        return egress.check(laws, interior, VALUES, ALLOWED)["results"]
+        return egress.check(laws, interior, VALUES, ALLOWED, ground=FLAT)["results"]
 
     counted = results(sprinkler_system="nfpa_13r", stories_above_grade_plane=2, nfpa_13r_heights_within=True)
     assert {k: counted[k] for k in required} == {k: "not_applicable" for k in required}
@@ -1613,7 +1642,7 @@ def test_804_5_1_1_a_corridor_marked_one_units_own_never_lends_its_exits():
         r["in_work_area"] = True
     desc["building"] = {**desc.get("building", {}), "existing_building_work": True, "existing_building_method":
                         "work_area", "alteration_level": "level_3", "change_of_occupancy": False}
-    got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
+    got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED, ground=FLAT)
     assert {r["id"]: r["outcome"] for r in got["rows"] if r["rule"] == "general.ebc_804_5_1_1_single_exit_buildings"} \
         == {"L1": "needs_review"}
 
@@ -1638,6 +1667,6 @@ def test_804_5_1_1_an_exit_room_marked_one_units_own_never_lends_its_exit(kind):
         r["in_work_area"] = True
     desc["building"] = {**desc.get("building", {}), "existing_building_work": True, "existing_building_method":
                         "work_area", "alteration_level": "level_3", "change_of_occupancy": False}
-    got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
+    got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED, ground=FLAT)
     assert {r["id"]: r["outcome"] for r in got["rows"] if r["rule"] == "general.ebc_804_5_1_1_single_exit_buildings"} \
         == {"L1": "needs_review"}

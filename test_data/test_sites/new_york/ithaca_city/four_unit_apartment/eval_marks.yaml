@@ -37,15 +37,12 @@ door_types:
 
 # The doors into the stair enclosures (D01, D02 on Level 1; D07, D08 on Level 2: revit_build_data.json doors in order),
 # each Gordium: Exit "Exit stair enclosure" (apartment.yaml doors[W], doors[E]). The stairs' outside doors on Level 1
-# (D05, D06), the exits' discharge, each Gordium: Exit "Exterior door at discharge" (apartment.yaml discharge_doors:
-# model inputs, so each stair is traced to its door out; expected.yaml unchanged)
+# (D05, D06) are the exits' discharge, not marked (apartment.yaml discharge_doors)
 exits:
   - {door: D01, exit: Exit stair enclosure, why: "apartment.yaml doors[W] on Level 1"}
   - {door: D02, exit: Exit stair enclosure, why: "apartment.yaml doors[E] on Level 1"}
   - {door: D07, exit: Exit stair enclosure, why: "apartment.yaml doors[W] on Level 2"}
   - {door: D08, exit: Exit stair enclosure, why: "apartment.yaml doors[E] on Level 2"}
-  - {door: D05, exit: Exterior door at discharge, why: "apartment.yaml discharge_doors[WO]: Stair West's door out"}
-  - {door: D06, exit: Exterior door at discharge, why: "apartment.yaml discharge_doors[EO]: Stair East's door out"}
 
 # Project Information: the lot facts Check my project needs (a stand-in lot), and the building's statements
 project_information:

@@ -16,7 +16,7 @@ from model_measurement.routes import measure, work_area  # noqa: E402
 def _parts(mark):
     desc = build.interior_of()
     desc["rooms"] = [{**r, **({"in_work_area": mark(r)} if mark(r) is not None else {})} for r in desc["rooms"]]
-    return measure(desc)["parts"]
+    return measure(desc, ground={"flat": 0.0})["parts"]     # the eval's stated ground: its stairs' doors out derived
 
 
 def test_each_part_reads_the_rooms_marks_and_a_room_not_marked_is_never_known():

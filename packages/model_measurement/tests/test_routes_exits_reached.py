@@ -884,3 +884,19 @@ def test_a_stairs_door_onto_a_porch_room_is_never_derived_as_its_door_out():
         if x["id"] in ("L1WO", "L1EO"):
             x.pop("exit_kind", None), x.pop("exit_id", None)
     assert [s["measures"].get("story_exit_count") for s in measure(plain, ground={"flat": 0})["parts"]["story"]] == [2, 2]
+
+
+def test_a_rooms_own_exit_count_is_withheld_beside_an_untraced_stair():
+    """Merge train 2 (skeptic B on #355): a space's own exit count (space_exit_count) still counted a door reaching
+    only an untraced stair, so EBCNYS 804.6.1.1 (a space passes on two) could pass where the stair may be no exit. On a
+    story with a stair not traced to its door out, it is withheld with the other routed figures; both traced, it is
+    given as before."""
+    one = measure(discharged(_upper_two_stairs(), ("SW",)))          # SE drawn on no story below: untraced
+    rooms = [p for p in one["parts"]["space"] if p.get("within") == "L1" and p["id"] in ("b0", "b1", "b2")]
+    assert rooms
+    for p in rooms:
+        assert "space_exit_count" not in p["measures"], p["id"]
+        assert "aren't traced" in p["not_measured"]["space_exit_count"], p["id"]
+    both = measure(discharged(_upper_two_stairs(), ("SW", "SE")))
+    b0 = next(p for p in both["parts"]["space"] if p["id"] == "b0")
+    assert b0["measures"]["space_exit_count"] == 1          # its one door out of the room, given as before

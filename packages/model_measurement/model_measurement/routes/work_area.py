@@ -180,13 +180,19 @@ def annotate(parts: dict, description: dict) -> None:
             continue
         _work_area_exits(sp, [r for r in here if rooms[r].get("use") != "corridor"], parts, marked, rooms)
         if STORY_EXITS in sp["measures"] and any(rooms[r].get("use") == "corridor" for r in here):
-            sp.setdefault("rests_on", {})[STORY_EXITS] = SHARED_HALLS   # what a figure of two rests on, shown with
-                                                                        # the answer (no tenant mark: the coordinator)
+            said = (sp.get("rests_on") or {}).get(STORY_EXITS)          # what a figure of two rests on, shown with
+            sp.setdefault("rests_on", {})[STORY_EXITS] = " ".join(     # the answer (no tenant mark: the coordinator)
+                x for x in (said, SHARED_HALLS) if x)
 
 
 SHARED_HALLS = ("Gordium's reading, to confirm: the rooms marked corridor with no Gordium: Unit mark are counted as "
                 "shared, so each room reaches its exits along them without passing through another tenant's or dwelling "
                 "unit's space (BCNYS 1016.2.1); mark a tenant's or a unit's own corridor with Gordium: Unit if it isn't.")
+
+
+DERIVED_DOORS = ("Gordium's reading, to confirm: {names} taken to discharge by {its} worked out from the model, not "
+                 "marked (an unmarked door from the stair's room straight outside, its floor at the ground stated, "
+                 "{ground}); mark {each} Gordium: Exit, Exterior door at discharge, if it is one.")
 
 
 def _work_area_exits(sp: dict, here: list, parts: dict, marked: dict, rooms: dict) -> None:
@@ -202,7 +208,7 @@ def _work_area_exits(sp: dict, here: list, parts: dict, marked: dict, rooms: dic
     for p in parts.get("space") or []:
         if isinstance(p, dict) and isinstance(p.get("id"), str):
             spaces.setdefault(_base(p["id"]), []).append(p)
-    counts = []
+    counts, derived = [], []
     for rid in here:
         mine = spaces.get(rid) or []
         if mine and all(p["measures"].get("space_is_exit") is True for p in mine):
@@ -217,7 +223,14 @@ def _work_area_exits(sp: dict, here: list, parts: dict, marked: dict, rooms: dic
             _put(sp, STORY_EXITS, None, f"whether {name} reaches two separate exits isn't shown ({why})")
             return
         counts += [g["count"] for g in got]
+        derived += [(n, g.get("ground")) for g in got for n in g.get("derived") or []]
     if not counts:
         _put(sp, STORY_EXITS, None, f"no room other than corridors and exits is drawn on {sp.get('name') or sp['id']}")
         return
     sp["measures"][STORY_EXITS] = min(counts)
+    if derived:                                       # (merge train 2: resting on a stair's derived door out, said)
+        names = sorted({n for n, _ in derived})
+        sp.setdefault("rests_on", {})[STORY_EXITS] = DERIVED_DOORS.format(
+            names=(", ".join(names[:-1]) + " and " + names[-1] + " are") if len(names) > 1 else f"{names[0]} is",
+            its="their doors out" if len(names) > 1 else "its door out", each="each" if len(names) > 1 else "it",
+            ground=next((g for _, g in derived if g), "stated"))

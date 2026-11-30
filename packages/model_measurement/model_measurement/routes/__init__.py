@@ -423,7 +423,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
                                      discharging)       # room, and every room's for EBCNYS 804.5.1.1 (work_area.py)
             if item.get("sleeping") is True:
                 parts["space"][-1]["more"][EXITS_REACHED] = reached
-            parts["space"][-1]["more"][work_area.SEPARATE] = _separate(story, reached)
+            parts["space"][-1]["more"][work_area.SEPARATE] = _separate(story, reached, discharging)
         if use is None:                                   # it may be a corridor: never "no corridors" on its say
             cp = _part(f"{rid} (as a corridor)", name, story.level)
             cp["maybe"] = Stop("area_no_use", name=name).reason
@@ -450,8 +450,10 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
 
 UNTRACED_WITHHELD = ("story_exit_count", "egress_travel_distance", "egress_travel_from_room_door",
                      "egress_travel_in_sleeping_room", "common_path_of_travel", "exit_remoteness_ratio",
-                     *OCCUPIED.values(), "space_common_path")   # every figure that routes to an exit (an untraced
-                                                                 # stair: 130 ft read where 271 is real, a pass)
+                     *OCCUPIED.values(), "space_common_path",   # every figure that routes to an exit (an untraced
+                     "space_exit_count")                        # stair: 130 ft read where 271 is real, a pass; merge
+# train 2: a space's own exit count counted a door reaching only an untraced stair, so EBCNYS 804.6.1.1 could pass on
+# two)
 
 
 def _egress_sides(story, access) -> dict:
@@ -1060,7 +1062,18 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
                     if ways and not ways <= out.get((lid, e), set()):
                         out[(lid, e)] = out.get((lid, e), set()) | ways
                         changed = True
-    return out
+    got = _Traced(out)                                 # (merge train 2: what a figure resting on a derived door out
+    got.derived = frozenset((lid, canon[lid][e]) for lid, e in derived)   # says, work_area.STORY_EXITS)
+    flat = (ground or {}).get("flat") if isinstance(ground, dict) else None
+    got.ground = f"flat at {flat:g} ft" if isinstance(flat, (int, float)) and not isinstance(flat, bool) else "stated"
+    return got
+
+
+class _Traced(dict):
+    """_discharging's answer, with the door-out rooms of the stairs whose door out was derived from the model (#357),
+    not marked, and the ground they were derived at, in words."""
+    derived = frozenset()
+    ground = ""
 
 
 TOP_STEP = 24.0              # in: a flight's top nosings lie within this of the level it arrives at (risers of 7 to 8 in)
@@ -1140,7 +1153,7 @@ def _two_ways_out(level, exits, discharging) -> bool:
 REMOTE = 0.5                 # 1007.1.1's separation without sprinklers throughout: the most it asks (EBCNYS 804.5.1.1)
 
 
-def _separate(story, reached) -> dict:
+def _separate(story, reached, discharging=None) -> dict:
     """The separate exits a room reaches for EBCNYS 804.5.1.1 (work_area.STORY_EXITS): {"count": n} only where it
     reaches two (_exits_reached), its story has a door to outside (on a story with none, a stair or passageway counts as
     an exit on the sleeping rooms' reading, but whether it reaches the exit discharge isn't shown here: BCNYS 1006.3.3,
@@ -1168,7 +1181,11 @@ def _separate(story, reached) -> dict:
                        "(under half), not shown to be separate "
                        "(BCNYS 1007.1.1: half the diagonal, a third with sprinklers throughout)"
                 if isinstance(ratio, (int, float)) else "how far apart the exits it reaches are isn't measured"}
-    return {"count": reached["separate"]}
+    derived = getattr(discharging, "derived", frozenset())   # (merge train 2: a count resting on a stair's door out
+    on = sorted({story.rooms[e].name if story.rooms.get(e) is not None else e       # derived from the model says so)
+                 for got in (reached.get("doors") or {}).values() for e in got
+                 if (discharging or {}).get((story.level, e), set()) & derived})
+    return {"count": reached["separate"], **({"derived": on, "ground": discharging.ground} if on else {})}
 
 
 def _exits_reached(story, routes, room, access, figure, building=None, discharging=None) -> dict:
