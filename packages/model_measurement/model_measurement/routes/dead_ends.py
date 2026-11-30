@@ -999,13 +999,15 @@ def _gate_of(floor, leg, p, q, path, ends) -> float | None:
             # two sides, and the gap gave up)
             at = ((end[0] + way[0] * MOUTH, end[1] + way[1] * MOUTH) if cut == "all"
                   else (end[0] - way[0] * SAME, end[1] - way[1] * SAME))
-            gone = _beyond(at, way, None if cut == "all" else cut, reach)
+            bands = cut[1] if isinstance(cut, tuple) and cut and cut[0] == "doors" else [None if cut == "all" else cut]
+            gone = unary_union([_beyond(at, way, b, reach) for b in bands])
             inner = gone.buffer(-2 * SAME)
             if any(inner.contains(Point(c)) for c in pts) or inner.intersection(place).area > SAME * SAME:
                 return None                              # the walk turns back past the cut, or the place runs past it
             if cut != "all":                             # a closed end, a door: past its wall (and a recess), no floor
                 deep = (end[0] + way[0] * (SHALLOW + SAME), end[1] + way[1] * (SHALLOW + SAME))
-                if _beyond(deep, way, cut, reach).intersection(window).intersection(here).area > SAME * SAME:
+                if unary_union([_beyond(deep, way, b, reach) for b in bands]).intersection(window).intersection(
+                        here).area > SAME * SAME:
                     return None
             cuts.append(gone)
         far = (end[0] + way[0] * reach, end[1] + way[1] * reach)
@@ -1223,6 +1225,17 @@ def _least_width(legs, g, walked, floors, floor_of, start_floor, start, start_no
                 out[1 - across] = face[1 - across]
                 pts[-1:] = [tuple(inside), tuple(turn), tuple(out)]
             return pts, (start_cut, (mid[across] - half, mid[across] + half))
+        if at_c and mouth is None and len(pts) >= 2:   # it ends on the wall's face, left only through doors there
+            k_out = [k for k in g.adj[nodes[-1]] if k in g.doors and k != walked[-1]]   # (not walked, round 5):
+            d = (pts[-1][0] - pts[-2][0], pts[-1][1] - pts[-2][1])      # past it, those doorways only
+            if k_out and min(abs(d[0]), abs(d[1])) <= SAME:
+                across = 0 if abs(d[1]) >= abs(d[0]) else 1
+                bands = []
+                for k in k_out:
+                    mid = frame.to(g.door_mid[k]) if k in g.door_mid else pts[-1]
+                    bands.append((mid[across] - g.doors[k] / 2, mid[across] + g.doors[k] / 2))
+                if any(lo - SAME <= pts[-1][across] <= hi + SAME for lo, hi in bands):
+                    return pts, (start_cut, ("doors", bands))
         return pts, (start_cut, "all" if at_c else None)
 
     fell_back, turns = False, []

@@ -1233,3 +1233,19 @@ def test_casework_before_a_door_wholly_to_one_side_of_the_centre_line_counts_by_
           door("x0", (42.75, 8.25), (1, 0), ("m", "s"), width=2.75)]
     (de,) = measure(description([room("m", rect(0, 0, 80, 8)), s], ds))["s"].dead_ends
     assert ft(de.width[WITHOUT]) == pytest.approx(math.hypot(2.25, 0.75), abs=0.01)
+
+
+def test_casework_below_a_jog_in_a_dead_end_left_through_two_doors_counts_by_its_gap():
+    """Fuzz seed 1273 (older than #343): s jogs at y 22.75 (lower x 28.75 to 36.75 from y 10.5, upper x 23.75 to 31.75 to
+    its closed end at y 35: the throat x 28.75 to 31.75), left only through two doors in its south wall (4 ft at x 34.75,
+    3.25 ft at x 30.5); casework x 28.75 to 31.25, y 16.75 to 20.25 on the lower stretch's west wall. Its walk ends on
+    the wall's face at the doors and the gap gave up (a half inch of wall kept past the end): the throat's 3 ft was
+    read. By hand from the casework's corner (31.25, 20.25) to the throat's corner (31.75, 22.75): sqrt(0.5^2 + 2.5^2)
+    = 2.55 ft."""
+    s = room("s", [(36.75, 22.75), (31.75, 22.75), (31.75, 35.0), (23.75, 35.0), (23.75, 22.75), (28.75, 22.75),
+                   (28.75, 10.5), (36.75, 10.5)])
+    s["obstructions"] = [_casework(rect(28.75, 16.75, 31.25, 20.25))]
+    ds = _exits_m5() + [door("x0", (34.75, 10.25), (1, 0), ("m", "s"), width=4.0),
+                        door("x1", (30.5, 10.25), (1, 0), ("m", "s"), width=3.25)]
+    (de,) = measure(description([room("m", rect(0, 0, 80, 10)), s], ds))["s"].dead_ends
+    assert ft(de.width[WITHOUT]) == pytest.approx(math.hypot(0.5, 2.5), abs=0.01)
