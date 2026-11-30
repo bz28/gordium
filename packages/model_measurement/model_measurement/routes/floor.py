@@ -240,7 +240,7 @@ def _same_exit(story) -> None:
         if x in entered and y in entered and top(x) != top(y):
             a_, b_ = sorted((top(x), top(y)))
             group[b_] = a_
-    vestibule, joined = _vestibules(story, entered)    # round 2 and 3 (skeptics): rooms behind exit rooms (a
+    vestibule, joined = _vestibules(story, entered, top)    # round 2 and 3 (skeptics): rooms behind exit rooms (a
     for core in joined:                                # vestibule, several in a row, one with a closet, one beside a
         for x in core:                                 # stair with its own door out): their doors out each their
             if top(x) != top(min(core)):               # exit's; exits discharging through one, one
@@ -267,7 +267,7 @@ def _same_exit(story) -> None:
 VESTIBULE_USES = ("corridor", "lobby", "closet")   # the uses a room behind an exit may have: a way through, or a closet
 
 
-def _vestibules(story, entered) -> tuple:
+def _vestibules(story, entered, top=lambda e: e) -> tuple:
     """The rooms behind exit rooms, each with the exit room its doors out belong to, and the exit rooms read as one.
     The story's other rooms fall into groups joined by doors and openings, never through an exit room or outside. A
     group is behind its exit rooms where every room of it is a way through or a closet (use corridor, lobby or
@@ -317,8 +317,10 @@ def _vestibules(story, entered) -> tuple:
                for r in rooms):
             continue                                     # a room someone occupies: the story's own
         if any(outs(r) for r in rooms):
-            if not any(exits_ & other for j, (_, other) in enumerate(groups) if j != i):
-                continue                                 # no other rooms reach its exits: it is the story's own way
+            mine = {top(e) for e in exits_}              # (the confirming skeptic: exit rooms already joined, a
+            if not any(mine & {top(e) for e in other} for j, (_, other) in enumerate(groups) if j != i):   # stair
+                continue                                 # into a passageway, are one); no other rooms reach its
+                                                         # exits: it is the story's own way
             own = sorted(e for e in exits_ if any(d.exit_kind == "exterior_at_discharge" for d in outs(e)))
             target = own[0] if own else min(exits_)      # (skeptic B, round 4: an unmarked door out of a stair is
             for r in rooms:                              # no discharge of its own)
