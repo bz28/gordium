@@ -17,6 +17,11 @@ from .draw import pdf, svg
 from .tables import CODE_HEADERS, SCHEDULE_HEADERS, code_rows, plain_rows, schedule_rows
 
 PROJECT_KEYS = {"title", "address", "date"}
+# The permit sheets are the permit view: always the whole check, every check set on (docs/decisions/
+# 2026-11-29_check_sets.md). A project file can't ask for part of it, so a sheet never reads as complete while some of
+# the check is left out; a print-out of part of the check is the pane's Summary, stamped "Partial check".
+WHOLE_CHECK = ("check_sets: the permit sheets are always the whole check, every check set (the permit view); to print "
+               "part of it, choose the sets in Gordium's pane and save its Summary, which is stamped Partial check")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -24,7 +29,8 @@ def project_problems(project) -> list[str]:
     """What's wrong with a project file: it gives the title block's project name, address (optional) and date."""
     if not isinstance(project, dict):
         return ["the project file must be a mapping with title, address and date"]
-    out = [f"unknown key {k!r} (allowed: {', '.join(sorted(PROJECT_KEYS))})" for k in project if k not in PROJECT_KEYS]
+    out = [WHOLE_CHECK if k == "check_sets" else f"unknown key {k!r} (allowed: {', '.join(sorted(PROJECT_KEYS))})"
+           for k in project if k not in PROJECT_KEYS]
     if not isinstance(project.get("title"), str) or not project["title"].strip():
         out.append("title: the project's name, as text")
     if not isinstance(project.get("date"), str) or not DATE.match(project["date"]):

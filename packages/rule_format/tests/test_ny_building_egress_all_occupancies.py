@@ -1735,6 +1735,8 @@ HIDDEN_WHERE = {
     "general.bc_1009_3_2_stairway_width": lambda g, s: _sprinkled(g, s),                      # exception 1
     "general.bc_1009_3_3_area_of_refuge_at_stairways": lambda g, s: _sprinkled(g, s) or g == "R-2",   # exceptions 2, 5
     "general.bc_1009_4_2_elevator_area_of_refuge": lambda g, s: _sprinkled(g, s),             # exception 2
+    "general.bc_1009_6_areas_of_refuge": lambda g, s: _sprinkled(g, s),   # no area of refuge required (1009.3.3, 1009.4.2 exc. 2)
+    "general.bc_1009_6_2_area_of_refuge_stairway_or_elevator_access": lambda g, s: _sprinkled(g, s),   # no area of refuge required (1009.3.3, 1009.4.2 exc. 2)
     "general.bc_1009_7_2_assisted_rescue_separation": lambda g, s: _sprinkled(g, s),
     "general.bc_1009_7_4_assisted_rescue_stairways": lambda g, s: _sprinkled(g, s),
     "general.bc_1009_8_two_way_communication": lambda g, s: g in ("I-2", "I-3"),            # exception 6
@@ -1759,8 +1761,8 @@ HIDDEN_WHERE = {
     "general.bc_1025_3_uniformity": LUMINOUS_HIDDEN,
     "general.bc_1025_4_self_luminous_photoluminescent": LUMINOUS_HIDDEN,
     "general.bc_1025_5_illumination": LUMINOUS_HIDDEN,
-    # the building facts' marks, PR C: set aside only by the smokeproof enclosures fact, never by a group or a
-    # sprinkler system (their own walk: test_ny_building_smokeproof.py)
+    # the building facts' marks, PR C: set aside by the smokeproof enclosures fact and the high-rise, underground and
+    # aircraft-related facts (the needs-review audit), never by a group or a sprinkler system (their own walk: test_ny_building_smokeproof.py)
     "general.bc_1023_12_smokeproof_enclosures": lambda g, s: False,
     "general.bc_1023_12_1_smokeproof_termination": lambda g, s: False,
     "general.bc_1023_12_2_smokeproof_access": lambda g, s: False,
