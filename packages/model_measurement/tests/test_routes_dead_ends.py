@@ -225,7 +225,9 @@ def locked_side_corridor():
 
 def test_16_a_locked_side_corridor_never_ends_a_dead_end():
     got = measure(locked_side_corridor())
-    assert [ft(v) for v in only(got, "m").longest(WITHOUT)] == [30.0, 8.0]
+    # s opens onto m's dead end by a passage and can't be crossed: how far the dead end reaches through it isn't
+    # worked out (a review of the open-room fix), so m's dead end isn't measured; never ended at s's exit B
+    assert got["m"].stop is not None and "opens onto s" in got["m"].stop and not got["m"].dead_ends
     assert got["s"].stop is not None and "can't be crossed" in got["s"].stop
     assert ft(got["s"].width) == 8.0                                  # its width is still its own
 
@@ -1217,10 +1219,57 @@ def _open_lobby(use, joined=True):
 @pytest.mark.parametrize("use", ["lobby", "other"])
 def test_a_room_open_onto_a_dead_end_leaves_its_length_unknown(use):
     """The corridor's floor is its corridor rooms only, so the passage into L read as a wall: the dead end read 30 ft
-    (the passage to the stair's door) and passed 804.8's 35 ft, though by hand one walks from L's far wall, 50 ft, with
+    (its walk to the stair's door) and passed 804.8's 35 ft, though by hand one walks from L's far wall, 50 ft, with
     one way out. How far a dead end runs into an open room isn't worked out, so its length isn't known: needs review."""
     got = measure(_open_lobby(use))
     assert got["m"].stop is not None and "opens onto L" in got["m"].stop
     assert not got["m"].dead_ends
     walled = measure(_open_lobby(use, joined=False))                 # walled off: its own 30 ft, as before
     assert [round(ft(v), 2) for v in only(walled, "m").longest(WITHOUT)] == [30.0, 6.0]
+
+
+def _loop_with_lobby(on):
+    """A corridor m (x 0 to 80, y 0 to 6, exits A and B at its ends); off it a stem s (x 37 to 43) up to a ring of
+    corridors r1 to r4 (x 30 to 50, y 10 to 28, 6 ft wide); a 30 ft lobby L open off r3's west side or r4's east side
+    (no other way out), or none."""
+    rooms = [room("m", rect(0, 0, 80, 6)), room("s", rect(37, 6, 43, 10)), room("r1", rect(30, 10, 50, 16)),
+             room("r2", rect(30, 22, 50, 28)), room("r3", rect(30, 16, 36, 22)), room("r4", rect(44, 16, 50, 22))]
+    ps = [(("m", "s"), [(37, 6), (43, 6)]), (("s", "r1"), [(37, 10), (43, 10)]), (("r1", "r3"), [(30, 16), (36, 16)]),
+          (("r1", "r4"), [(44, 16), (50, 16)]), (("r3", "r2"), [(30, 22), (36, 22)]), (("r4", "r2"), [(44, 22), (50, 22)])]
+    if on == "r4":
+        rooms.append(room("L", rect(50, 16, 80, 22), use="lobby"))
+        ps.append((("r4", "L"), [(50, 16), (50, 22)]))
+    elif on == "r3":
+        rooms.append(room("L", rect(0, 16, 30, 22), use="lobby"))
+        ps.append((("r3", "L"), [(30, 16), (30, 22)]))
+    return description(rooms, [door("a", (-0.25, 3), (0, 1), ("m", "outside"), exit_id="A"),
+                               door("b", (80.25, 3), (0, 1), ("m", "outside"), exit_id="B")], passages=ps)
+
+
+def _beyond_a_door(split):
+    """A 6 ft corridor (x 0 to 100, y 0 to 6; exit A at its east end, exit S in its north wall at x 30), drawn as one
+    room or split by a door at x 10.25 into m1 and m2; a lobby L (x 14 to 24, 30 ft deep, no other way out) open off
+    its south side."""
+    if split:
+        rooms, doors, host = [room("m1", rect(0, 0, 10, 6)), room("m2", rect(10.5, 0, 100, 6))],             [door("d", (10.25, 3), (0, 1), ("m1", "m2"))], "m2"
+    else:
+        rooms, doors, host = [room("m2", rect(0, 0, 100, 6))], [], "m2"
+    rooms.append(room("L", rect(14, -30, 24, 0), use="lobby"))
+    doors += [door("a", (100.25, 3), (0, 1), (host, "outside"), exit_id="A"),
+              door("s", (30, 6.25), (1, 0), (host, "outside"), exit_id="S")]
+    return description(rooms, doors, passages=[((host, "L"), [(14, 0), (24, 0)])])
+
+
+def test_a_room_open_onto_a_loops_far_half_or_a_corridor_beyond_a_door_leaves_its_length_unknown():
+    """Review of the open-room fix: a passage was tested only against the walked line. A ring reached by one stem: the
+    dead end (36 ft) walks one half of the ring, and a lobby off the other half (r4) went unchecked: 56 ft by hand. And
+    a dead end in m1 running through a door into m2, a lobby open off m2 beside it: m2's passage wasn't m1's (44 ft by
+    hand, 30 ft read). Each passage on a stretch with no routes to two exits now stops its dead end."""
+    assert [ft(v) for v in measure(_loop_with_lobby(None))["r2"].longest(WITHOUT)][0] == 36.0
+    for on in ("r3", "r4"):
+        got = measure(_loop_with_lobby(on))
+        assert got["r2"].stop is not None and "opens onto L" in got["r2"].stop and not got["r2"].dead_ends, on
+    for split in (False, True):
+        got = measure(_beyond_a_door(split))
+        first = "m1" if split else "m2"
+        assert got[first].stop is not None and "opens onto L" in got[first].stop and not got[first].dead_ends, split

@@ -1433,6 +1433,7 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
         starts[n] = max(starts.get(n, 0.0), extra)
     found = {reading: _dead_ends(g, a, starts) for reading, a in att.items()}
     owner = {n: _owner(g, n, floor_of) for n in range(len(g.xy))}
+    opened = _open_rooms(story, g, legs, att[WITHOUT], set(in_floor))
     for leaf, got in found[WITHOUT].items():
         key = owner[leaf]
         if key is None:                                    # a closed end on no leg: never a guess
@@ -1471,31 +1472,52 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
                                                                [k for k in other if k not in walked], att[reading])
             de.line[reading] = line
             de.mouth[reading] = _mouth_point(legs, g, walked, floors, floor_of, leaf)
-        opens = _open_room(story, floor, legs, de, set(in_floor))
-        if opens is not None:                          # a room open onto it: its length isn't known (a skeptic on
-            out[room].stop = out[room].stop or Stop("dead_end_open_room", name=opens).reason   # #344: read as a
-            continue                                   # wall, a lobby beyond its closed end, 20 ft, went unmeasured)
+        if leaf in opened:                             # a room open onto it: its length isn't known (a skeptic on
+            out[room].stop = out[room].stop or Stop("dead_end_open_room", name=opened[leaf]).reason   # #344: read as
+            continue                                   # a wall, a lobby beyond its closed end, 20 ft, went unmeasured)
         out[room].dead_ends.append(de)
     return out
 
 
-def _open_room(story, floor, legs, de, corridor_rooms):
-    """The name of a room outside the corridors (a lobby, any room not marked corridor) joined to this floor by a
-    passage (a room separation line: no wall, no door) along the dead end: within its widest leg's half width and 12 in
-    of its centre line, under either reading, or None. The floor of the corridors stops at such a line, which is read as
-    a wall; the dead end may run on into the room, so its length isn't known (never a closed end guessed)."""
-    half = max((legs[li].across[1] - legs[li].across[0]) / 2 for li in floor.legs) if floor.legs else 0.0
-    lines = [LineString(ln) for ln in de.line.values() if len(ln) >= 2]
-    mine = set(floor.rooms)
-    for a, b, seg in story.passages:
-        if (a in mine) == (b in mine):
+def _open_rooms(story, g, legs, att, corridor_rooms) -> dict:
+    """{node: the name of a room open onto its dead end}: for each passage (a room separation line: no wall, no door)
+    between the corridors' floor and a room outside it (a lobby, any room not marked corridor, a corridor that can't be
+    crossed), where it lies on a stretch of the centre lines from which a dead end can't end (no routes to two distinct
+    exits, under the reading without the rooms' own exits: the most dead), within half that stretch's width plus 12 in,
+    every node of that dead stretch (its closed ends, a loop's farthest point). The floor stops at such a line, read as
+    a wall; the dead end may run on into the room, or through it, so its length isn't known (never a closed end
+    guessed). Review: the passage tested only against the walked line missed a loop's other half and a corridor beyond
+    a door; a corridor that can't be crossed was skipped as having its own dead ends."""
+    lines = [(a, b, seg) for a, b, seg in story.passages if (a in corridor_rooms) != (b in corridor_rooms)]
+    if not lines:
+        return {}
+    node_end, edge_end = ends_of(g, att)
+    widest = max((lg.across[1] - lg.across[0]) / 2 for lg in legs) if legs else 0.0
+    out = {}
+    for k, (u, v, _w, li, _al) in enumerate(g.edges):
+        if edge_end[k]:
             continue
-        other = b if a in mine else a
-        if other in corridor_rooms or story.rooms.get(other) is None or story.rooms[other].use == "corridor":
-            continue                                   # (a corridor: its own dead ends, or its own stop)
-        if any(seg.distance(ln) <= half + SHALLOW for ln in lines):
-            return story.rooms[other].name
-    return None
+        half = (legs[li].across[1] - legs[li].across[0]) / 2 if li is not None else widest
+        stretch = LineString([g.xy[u], g.xy[v]]) if g.xy[u] != g.xy[v] else Point(g.xy[u])
+        hit = next((b if a in corridor_rooms else a for a, b, seg in lines if seg.distance(stretch) <= half + SHALLOW),
+                   None)
+        if hit is None:
+            continue
+        name = story.rooms[hit].name if story.rooms.get(hit) is not None else hit
+        stack, seen = [u, v], {u, v}                       # the dead stretch: dead edges, never past a live node
+        while stack:
+            n = stack.pop()
+            out.setdefault(n, name)
+            if node_end[n]:
+                continue
+            for k2 in g.adj[n]:
+                if edge_end[k2]:
+                    continue
+                for m in g.edges[k2][:2]:
+                    if m not in seen:
+                        seen.add(m)
+                        stack.append(m)
+    return out
 
 
 def _to_point_c(g, legs, leaf, length, walked, att) -> tuple:
