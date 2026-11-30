@@ -2,9 +2,11 @@
 
 Outcome order (never a false pass):
   1. applies_when false            -> not_applicable
-  2. kind is "flag"                -> needs_review (an architect must judge it)
-  3. any review_when true          -> needs_review
-  4. check true / false            -> pass / fail
+  2. met_when true                 -> met_as_stated (a flag whose requirement a fact the architect states meets:
+                                      "Met (as you stated)", never a pass; docs/decisions/2026-11-30_met_as_stated.md)
+  3. kind is "flag"                -> needs_review (an architect must judge it)
+  4. any review_when true          -> needs_review
+  5. check true / false            -> pass / fail
 A missing or unusable measurement, or a value the formula can't evaluate -> needs_review
 """
 
@@ -31,12 +33,14 @@ MEASURES_FILE = Path(__file__).with_name("measures.yaml")
 VOCABULARY_FILE = REPO / "regulations/document_extraction_guide/vocabulary.yaml"
 REVIEWERS_FILE = REPO / "regulations/reviewers.yaml"
 
-OUTCOMES = ("pass", "fail", "needs_review", "not_applicable")
+MET = "met_as_stated"
+CHECKED = ("pass", "fail", "needs_review", "not_applicable")   # what a check can give: never met as stated
+OUTCOMES = (*CHECKED, MET)
 KINDS = ("rule", "flag")  # rule: code checks it; flag: an architect must judge it
 STATUSES = ("draft", "approved")
 # A rule has a short `title`, not a plain-English retelling: the city's words are in `sources`, the
 # meaning is the `check` and its `examples`. (Retellings kept dropping or adding words.)
-RULE_FIELDS = {"id", "kind", "topic", "title", "applies_when", "check", "review_when", "sources", "examples",
+RULE_FIELDS = {"id", "kind", "topic", "title", "applies_when", "met_when", "check", "review_when", "sources", "examples",
                "notes", "open_questions", "research", "findings", "answers", "drafted_by", "status", "approved_by", "approved_on",
                "approved_hash", "revised", *parts.PART_FIELDS}
 # A drafted rule changed after the AI's draft says so, oldest first, as a label does (labels.py): one entry per
@@ -52,13 +56,17 @@ CELL_FIELDS = {"section", "row", "column"}   # a chart cell source: {file, page,
 APPROVED_FIELDS = ("id", "kind", "topic", "title", "applies_when", "check", "review_when", "sources", "findings",
                    "answers")
 UNIT_KINDS = {"text": "text", "yes_no": "boolean"}       # every other unit (ft, sf, count) is a number
-MEASURE_KINDS = {name: UNIT_KINDS.get(m["unit"], "number") for name, m in yaml.safe_load(MEASURES_FILE.read_text(encoding="utf-8")).items()}
+_MEASURE_RECORDS = yaml.safe_load(MEASURES_FILE.read_text(encoding="utf-8"))
+MEASURE_KINDS = {name: UNIT_KINDS.get(m["unit"], "number") for name, m in _MEASURE_RECORDS.items()}
+# the measures the architect states and Gordium never measures (`stated: true`): the only ones a met_when may read
+STATED_MEASURES = frozenset(n for n, m in _MEASURE_RECORDS.items() if isinstance(m, dict) and m.get("stated") is True)
 # Measures a draft asked for that aren't in measures.yaml yet: listed for engineers, never used silently.
 PROPOSED_MEASURES = "drafted/records/proposed_measures.yaml"   # under the folder's rulebooks (rules_folder)
 
 
 def needed_by_problems(proposed: Path, rulebooks: list) -> list[str]:
-    """A proposed measure's `needed_by` must name exactly the rules whose applies_when, check or review_when read it
+    """A proposed measure's `needed_by` must name exactly the rules whose applies_when, met_when, check or review_when
+    read it
     (worked out from their formulas), so the list can't drift from the rules (review round 2, 2026-11-23)."""
     listed = load(proposed) or {}
     reads: dict[str, set] = {}
@@ -66,8 +74,8 @@ def needed_by_problems(proposed: Path, rulebooks: list) -> list[str]:
         for r in (load(path) or {}).get("rules") or []:
             if not isinstance(r, dict):
                 continue
-            texts = [r.get("applies_when"), r.get("check")] + [w.get("when") for w in r.get("review_when") or []
-                                                                if isinstance(w, dict)]
+            texts = [r.get("applies_when"), r.get("met_when"), r.get("check")] + [
+                w.get("when") for w in r.get("review_when") or [] if isinstance(w, dict)]
             for t in texts:
                 if isinstance(t, str):
                     try:
@@ -117,8 +125,19 @@ def _outcome(rule: dict, values: dict, allowed: dict[str, set], extra: dict | No
     `extra` describing the part's own measures."""
     kinds = _kinds(allowed, extra)
     try:
-        if "applies_when" in rule and not _condition(rule["applies_when"], values, kinds):
-            return "not_applicable"
+        if "applies_when" in rule:
+            try:
+                applies = _condition(rule["applies_when"], values, kinds)
+            except MissingMeasure:
+                # not known to apply, but met as stated: "applies and not met" is false whatever the unknown is, so
+                # the stated fact settles it either way (set_aside_when)
+                if met(rule, values, kinds):
+                    return MET
+                raise
+            if not applies:
+                return "not_applicable"
+        if met(rule, values, kinds):
+            return MET
         if rule["kind"] == "flag":
             return "needs_review"
         if any(_condition(r["when"], values, kinds) for r in rule.get("review_when", [])):
@@ -126,6 +145,26 @@ def _outcome(rule: dict, values: dict, allowed: dict[str, set], extra: dict | No
         return "pass" if _condition(rule["check"], values, kinds) else "fail"
     except (MissingMeasure, EvaluationError, FormulaError, ArithmeticError):
         return "needs_review"         # a formula that can't be read (never frozen so) is never a crash
+
+
+def met(rule: dict, values: dict, kinds: dict) -> bool:
+    """Whether a rule's met_when holds on the facts as the architect states them: true only when it is worked out
+    true. A fact not stated, or a formula that can't be read, is not met (the flag then needs review)."""
+    if not isinstance(rule.get("met_when"), str):
+        return False
+    try:
+        return _condition(rule["met_when"], values, kinds) is True
+    except (MissingMeasure, EvaluationError, FormulaError, ArithmeticError):
+        return False
+
+
+def set_aside_when(rule: dict) -> str | None:
+    """The condition under which a rule applies and isn't met as stated: its applies_when and not its met_when (what
+    code asking "which facts would settle this row" reads), or None where it has neither."""
+    when, met_when = rule.get("applies_when"), rule.get("met_when")
+    if not isinstance(met_when, str):
+        return when if isinstance(when, str) else None
+    return f"({when}) and not ({met_when})" if isinstance(when, str) else f"not ({met_when})"
 
 
 def unknown_settings(rule: dict, unknown: list[str], kinds: dict) -> list[dict] | None:
@@ -532,6 +571,12 @@ class Context:
     # id: its entry}, "lines": {piece id: [[page, first, last], ...]}}; a rule citing it uses only those numbers
     # (code_numbers.py)
     verification: dict[str, dict] = field(default_factory=dict)
+
+    def stated(self) -> set[str]:
+        """The measures the architect states and Gordium never measures nor works out from the model (their record's
+        `stated: true`, in measures.yaml or the proposed measures): the only ones a met_when may read."""
+        return {n for n in self.measures if n in STATED_MEASURES} | {
+            n for n, m in self.proposed.items() if isinstance(m, dict) and m.get("stated") is True}
 
     def kinds(self) -> dict:
         """Every usable measure's kind: "number", "text" or "boolean" (this context's measures, plus the
@@ -1034,8 +1079,9 @@ def approval_hash(entry: dict, ctx: "Context", fields: tuple[str, ...] = APPROVE
                    if isinstance(sources, list) else [])
     approved = {k: entry.get(k) for k in fields} | {
         "source_fingerprints": {f: ctx.sources.get(f, {}).get("sha256") for f in cited}}
-    # a rule's per-part fields (parts.py) only when it has them: every fingerprint made before them is unchanged
-    approved |= {k: entry[k] for k in parts.PART_FIELDS if k in entry}
+    # a rule's per-part fields (parts.py) and its met_when only when it has them: every fingerprint made before them
+    # is unchanged
+    approved |= {k: entry[k] for k in (*parts.PART_FIELDS, "met_when") if k in entry}
     return hashlib.sha256(json.dumps(_canonical(approved)).encode()).hexdigest()
 
 
@@ -1125,7 +1171,8 @@ def _rule_problems(rule: dict, district: str, ctx: Context) -> list[str]:
         own, foreign = {}, set()
         p.append(f"rule_format/parts.yaml can't be read, so part measures can't be told apart: {e}")
     kinds = ctx.kinds() | own
-    conditions = [rule[k] for k in ("applies_when", "check") if k in rule]
+    conditions = [rule[k] for k in ("applies_when", "met_when", "check") if k in rule]
+    p += _met_when_problems(rule, ctx)
     for r in review_when or []:
         if not (isinstance(r.get("reason"), str) and r["reason"].strip()):
             p.append("each review_when needs a 'reason' (text)")
@@ -1159,6 +1206,9 @@ def _rule_problems(rule: dict, district: str, ctx: Context) -> list[str]:
     expects = {ex.get("expect") for ex in examples or [] if isinstance(ex.get("expect"), str)}
     if rule.get("kind") == "rule" and not {"pass", "fail"} <= expects:
         p.append("a 'rule' needs worked examples that pass and that fail, so its check is really exercised")
+    if "met_when" in rule and not {MET, "needs_review"} <= expects:
+        p.append("a flag with a met_when needs worked examples met as stated and needing review, so its met_when is "
+                 "really exercised")
     # a rule for each part: each example is a small design, its building's measures in `given` and its parts' in
     # `parts`, checked by the rows the checker gives (parts.examples_problems); a whole-building rule has no parts
     per_part = parts.is_part_rule(rule)
@@ -1195,6 +1245,31 @@ def _rule_problems(rule: dict, district: str, ctx: Context) -> list[str]:
     return p
 
 
+def _met_when_problems(rule: dict, ctx: "Context") -> list[str]:
+    """A met_when ("Met (as you stated)": docs/decisions/2026-11-30_met_as_stated.md) goes only on a flag written for
+    the whole building: never on a rule (its check decides it from the model), a flag keeping a drafted check, or a
+    rule for each part (a part's measures come from the model). It reads only facts the architect states: measures
+    whose record says `stated: true` (Gordium never measures them nor works them out from the model). Its formula is
+    checked with the rule's others."""
+    if "met_when" not in rule:
+        return []
+    p = []
+    if rule.get("kind") != "flag" or "check" in rule:
+        p.append("met_when goes only on a flag without a check (a check decides from the model; a drafted check is "
+                 "no statement)")
+    if parts.is_part_rule(rule):
+        p.append("met_when goes only on a flag for the whole building, never one for each part (for_each)")
+    if not isinstance(rule["met_when"], str):
+        return p                                        # said with the rule's other formulas
+    try:
+        names = formula.names(rule["met_when"])
+    except FormulaError:
+        return p                                        # said with the rule's other formulas
+    p += [f"met_when reads '{n}', which isn't a fact the architect states (its measure's record has no 'stated: "
+          f"true'): a met result is never decided by what Gordium measures" for n in sorted(names - ctx.stated())]
+    return p
+
+
 def _cites_unverified(rule: dict, ctx: Context) -> bool:
     """Whether a rule cites a book whose numbers were never read a second time (text_verification not_verified)."""
     sources = rule.get("sources")
@@ -1217,8 +1292,8 @@ def _drafted_check_problems(rule: dict, examples: list, ctx: Context, run: bool)
     as_rule = dict(rule, kind="rule")
     for n, ex in given:
         want = ex["drafted_check"]
-        if want not in OUTCOMES:
-            p.append(f"example {n}: drafted_check must be one of {OUTCOMES}")
+        if want not in CHECKED:
+            p.append(f"example {n}: drafted_check must be one of {CHECKED}")
             continue
         seen.add(want)
         if not run:
