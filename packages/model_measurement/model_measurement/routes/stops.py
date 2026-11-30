@@ -121,6 +121,10 @@ STOPS = {
     "exit_door_other_exit": "the door {name} leads straight outside from {room}, an exit's room, but is marked as "
                             "another exit's ({exit}): the drawing and the mark disagree, so the story's exits aren't "
                             "worked out",
+    "exits_not_traced": "the stairs or exit passageways {names} on this story aren't traced (their rooms overlapping "
+                        "story to story) to an exterior exit door at the level of exit discharge of their own, so they "
+                        "may not be exits: how many exits the story has, and how far its routes run to them, isn't "
+                        "known",
     "dead_end_unbounded": "from one of its closed ends no point of the corridors has routes along them to two "
                           "distinct exits (a way out through a room off them, a lobby say, never counts along "
                           "them): where its dead end ends isn't defined",

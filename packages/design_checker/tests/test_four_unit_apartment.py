@@ -95,8 +95,9 @@ def test_the_story_figures_are_the_hand_worked_ones(got, expected):
         assert round(s["measures"]["exit_remoteness_ratio"], 4) == expected["stories"]["exit_remoteness_ratio"]
     rows = [r for r in got["rows"] if r["rule"] == "general.bc_1007_1_1_remoteness"]
     assert [(r["id"], r["outcome"]) for r in rows] == [("L1", "pass"), ("L2", "pass")]
-    assert all(p["measures"]["space_exit_count"] == expected["spaces"]["space_exit_count"]
-               for p in got["interior"]["parts"]["space"])
+    assert all(p["measures"]["space_exit_count"] == expected["spaces"]["space_exit_count"]   # the apartments' (a stair
+               for p in got["interior"]["parts"]["space"]                                   # room is an exit itself:
+               if p["measures"].get("space_is_exit") is not True)                            # its door out counts too)
 
 
 def test_the_r2_story_rows_wait_only_on_whether_its_units_are_dwelling_units(routes, got):
@@ -778,29 +779,35 @@ def test_a_door_with_no_stated_clear_opening_is_never_sized_from_its_leaf(got):
 KIND, SWING = "general.bc_1010_1_2_door_types", "general.bc_1010_1_2_1_direction_of_swing"
 
 
+def _unmarked_doors_out(desc):
+    """The stairs' outside doors (L1WO, L1EO) as the eval first drew them: not marked exits (an unmarked door to outside
+    may be a patio's or roof's way in, review rounds 5 to 7)."""
+    for d in desc["doors"]:
+        if d["id"] in ("L1WO", "L1EO"):
+            d.pop("exit_kind", None), d.pop("exit_id", None)
+    return desc
+
+
 def test_door_swing_as_sent_and_with_each_doors_swing_stated(got):
     """Before: every door is side-hinged, so 1010.1.2's flag sets it aside, and the swing rule needs review (the side
     each swings into isn't stated). After, each stated to swing into the side egress travel goes into (the corridor
-    from an apartment, the stair from the corridor, outside from the stair) with no occupied outdoor areas stated:
-    every door complies but Level 1's stair doors (their stairs' outside doors unmarked: either may be a way in, so the
-    corridor door may be the discharge, review round 7) and those outside doors (not known which way: rounds 5 and 6),
-    and nothing else changes; the other way round, it needs review (how many each door serves isn't worked out, so
+    from an apartment, the stair from the corridor, outside from the stair): every door complies, the stairs' outside
+    doors marked exterior exit doors at discharge (the eval marks them: egress surely leads out through them). With
+    those doors unmarked, as first drawn, Level 1's stair doors and the outside doors need review (either may be a way
+    in, review rounds 5 to 7); the other way round, it needs review (how many each door serves isn't worked out, so
     under 50 can't be ruled out), never a pass and never a fail."""
     assert got["results"][KIND] == "not_applicable" and got["results"][SWING] == present.REVIEW
     desc = build.interior_of()
     for d in desc["doors"]:
         d["swings_into"] = d["sides"][1]
     stated = _check(desc, egress.measure_routes(desc))
-    assert stated["results"][SWING] == present.REVIEW     # round 1: the stairs' outside doors may lead in from a patio
-    desc["building"] = {**desc["building"], "occupied_outdoor_areas": False}
-    stated = _check(desc, egress.measure_routes(desc))
-    # review rounds 5 and 6: the stairs' outside doors aren't marked exits (the eval marks the exit at the stair door), so
-    # which way egress goes through them isn't known: they need review; every other door complies
+    assert stated["results"][SWING] == "pass"
+    unmarked = _unmarked_doors_out(copy.deepcopy(desc))
+    unmarked["building"] = {**unmarked["building"], "occupied_outdoor_areas": False}
+    stated = _check(unmarked, egress.measure_routes(unmarked))
     rows = {r["id"]: r["outcome"] for r in stated["rows"] if r["rule"] == SWING}
     assert {k for k, v in rows.items() if v != "pass"} == {"L1WO", "L1EO", "L1W", "L1E"}
     assert {rows[k] for k in ("L1WO", "L1EO")} == {present.REVIEW} and stated["results"][SWING] == present.REVIEW
-    assert {k for k in got["results"] if stated["results"][k] != got["results"][k]} == {
-        "general.bc_1004_7_outdoor_areas", "general.bc_903_2_1_6_assembly_on_roofs"}     # Chapter 9 part b's too
     for d in desc["doors"]:
         d["swings_into"] = d["sides"][0]
     wrong = _check(desc, egress.measure_routes(desc))
@@ -829,10 +836,11 @@ def test_a_door_to_outside_asks_whether_the_occupants_use_outdoor_areas(got):
     (1004.7): its swing row asks the building's fact, which has a Revit mark (Gordium: Occupied outdoor areas), beside
     marking the door an exit where it is one (round 7: an unmarked door to outside is never taken as leading out)."""
     from design_checker import ui_data
-    desc = build.interior_of()
+    desc = _unmarked_doors_out(build.interior_of())                   # the stairs' doors out unmarked (the eval
+    plain = _check(desc, egress.measure_routes(desc))                    # marks them: no question there)
     for d in desc["doors"]:
         d["swings_into"] = d["sides"][1]
-    for case in (_check(desc, egress.measure_routes(desc)), got):          # swings stated; nothing stated
+    for case in (_check(desc, egress.measure_routes(desc)), plain):        # swings stated; nothing stated
         items = [i for i in case["items"] if i.get("rule") == SWING and i["status"] == present.REVIEW
                  and "outside door" in i["name"]]
         assert len(items) == 2

@@ -1355,11 +1355,11 @@ class _Floor:
     floor: object = None       # the real floor, in the frame (its walls: what bounds a dead end's gates)
 
 
-def corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
+def corridors(story: Story, uses: dict, routes: StoryRoutes | None, untraced=frozenset()) -> dict:
     """Every corridor room on the story (a room marked `corridor`, read): its width and dead ends, or why not. Never
     raises out of the story: anything unexpected becomes each corridor's needs-review reason (and is logged)."""
     try:
-        return _corridors(story, uses, routes)
+        return _corridors(story, uses, routes, untraced)
     except Exception as e:                                 # never a crash of the whole story
         if isinstance(e, Stop):
             why = e.reason
@@ -1373,7 +1373,7 @@ def corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
         return out
 
 
-def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
+def _corridors(story: Story, uses: dict, routes: StoryRoutes | None, untraced=frozenset()) -> dict:
     """Every corridor room on the story (a room marked `corridor`, read): its width and dead ends, or why not.
     `routes` (the story's StoryRoutes) is needed for the dead ends; without it, only the widths."""
     rooms = {k: r for k, r in story.rooms.items() if r is not None and uses.get(k) == "corridor"}
@@ -1425,7 +1425,7 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
         return out
     in_floor = {m: key for key, f in floors.items() for m in f.rooms}
     try:
-        ways_out = _ways_out(story, routes, set(in_floor))
+        ways_out = _ways_out(story, routes, set(in_floor), untraced)
     except Stop as s:
         for m in in_floor:
             out[m].stop = out[m].stop or s.reason
@@ -1441,6 +1441,11 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
             for k in mine:
                 out[k].stop = out[k].stop or Stop("door_off_legs", name=door.name).reason
             continue
+        if door.exit_kind and door.exit_id in untraced:   # a stair not traced to its door out: no end of a dead
+            why = Stop("exits_not_traced", names=door.exit_id).reason   # end (it closed one at 0 ft), nor measured
+            for k in in_floor:                             # past it (a skeptic: a fail where it isn't known, the
+                out[k].stop = out[k].stop or why           # stair perhaps an exit after all): its corridors' dead
+            continue                                       # ends aren't worked out
         if door.exit_kind:
             for reading in att.values():
                 reading.setdefault(nodes[0], []).append({door.exit_id})
@@ -2103,7 +2108,7 @@ def _attach(g, legs, floor_of, key, frame, door):
     return None
 
 
-def _ways_out(story: Story, routes: StoryRoutes, corridor_ids: set) -> dict:
+def _ways_out(story: Story, routes: StoryRoutes, corridor_ids: set, untraced=frozenset()) -> dict:
     """{(door id, room id): the exit ids its room reaches by its other doors, without coming back into these
     corridors} for each door from one of them into a room (open question 7's other reading). Only routes that
     exist count (the rings kept): a way out missed only makes this reading longer, never a pass it shouldn't be."""
@@ -2111,7 +2116,7 @@ def _ways_out(story: Story, routes: StoryRoutes, corridor_ids: set) -> dict:
     sub = replace(story, zones=keep, zone_of={k: z for k, z in story.zone_of.items() if z in keep})
     other = StoryRoutes(sub, routes.r)
     other._engines = routes._engines                  # the zones' graphs, built once
-    chains = {e: other._chain(frozenset([e]))[0] for e in other.exits}
+    chains = {e: other._chain(frozenset([e]))[0] for e in other.exits if e not in untraced}
     out = {}
     for door in story.doors.values():
         if door.exit_kind or not any(k in corridor_ids for k in door.face):
@@ -2129,7 +2134,7 @@ def _ways_out(story: Story, routes: StoryRoutes, corridor_ids: set) -> dict:
                 for d in own.doors:
                     if d == door.id or any(k in corridor_ids for k in story.doors[d].face):
                         continue
-                    reached = ({story.doors[d].exit_id} if story.doors[d].exit_kind else
+                    reached = ({story.doors[d].exit_id} - set(untraced) if story.doors[d].exit_kind else
                                {e for e, dist in chains.items() if math.isfinite(dist.get(d, math.inf))})
                     if reached and leg.tight(door.centre, story.doors[d].centre) is not None:
                         ways |= reached
