@@ -2746,7 +2746,7 @@ rules:
     note: "Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn't the work's."
   notes: 'Chapter 8''s gate, not 804''s: 801.4 exception 3 sends a newly built space''s dead ends to 804.8 at any Level 2,
     and 1011.5.1 exception 6 an existing one in a change of occupancy to a higher-hazard category (a new one there is the
-    Building Code's Chapter 10's, 1011.5.2, whose own 1020.5 row asks it). Exception 1 is read through the Building Code (cross-law citation,
+    Building Code''s Chapter 10''s, 1011.5.2, whose own 1020.5 row asks it). Exception 1 is read through the Building Code (cross-law citation,
     docs/decisions/2026-11-29_cross_law_citation.md): its 1020.5 exception 3 (under 2.5 times the least width: no limit)
     passes in any group; and 1020.5 limits dead ends only where more than one exit is required, so a fail stands only
     where the story surely needs two: its occupant load over 49, the largest any row of Table 1006.3.4(2) allows one exit
