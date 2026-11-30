@@ -202,6 +202,27 @@ public sealed class StairRoomTests
         Assert.Null(Room(read, "S")["obstructions"]);
         Assert.Contains("a stair stands in it and its floor isn't confirmed", FakeFloor.Note(read, "S", "obstructions"));
 
+        // the stairwell and a second opening no stair comes up through (review round 1): the floor isn't confirmed,
+        // never confirmed with the second opening left as floor to walk across
+        (model, _) = WithStair(f =>
+        {
+            var i = f.RoomIndex("S");
+            var slab = SlabWithOpening(f);
+            var second = SlabWithOpening(f, [(8, 18), (9, 18), (9, 24), (8, 24)]);
+            // one slab top with both openings: its outline, the stairwell and the second opening
+            var top = slab.Faces![0];
+            var both = top with { Loops = [.. top.Loops, second.Faces![0].Loops[1]] };
+            f.Rooms[i] = f.Rooms[i] with
+            {
+                Under = [slab with { Faces = [both, slab.Faces[1]] }],
+                Inside = [new NearbyElement("rail-1", "OST_StairsRailing", "Handrail")],
+                Over = f.Rooms[i].Over!.Where(e => e.UniqueId is not ("stair-1" or "run-1")).ToList(),
+            };
+        }, runFrom: -10, runTo: -0.5);
+        read = InteriorReader.Read(model);
+        Assert.Null(Room(read, "S")["floor_elevation"]);
+        Assert.Null(Room(read, "S")["obstructions"]);
+
         // a stair whose runs end more than a foot under this floor doesn't come up through it: not a stairwell
         (model, _) = WithStair(f =>
         {
