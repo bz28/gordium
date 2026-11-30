@@ -823,6 +823,44 @@ public static class InteriorReader
         return wells.Count > 0 && rest.Sum(PlanGeometry.Area) <= roomArea * 1e-9 ? wells : null;
     }
 
+    /// <summary>Why a Toposolid over the room's plan box can't be read as lying under its floor (null when it can): a top
+    /// face of it (one facing up) over the room's plan (local, from <paramref name="origin"/>) higher than the floor
+    /// anywhere there, a curved one reaching over it above the floor, or a top that isn't a simple outline. Its plane's
+    /// height is taken at the corners of its part over the room, where it is least and most.</summary>
+    private static string? GroundInRoom(RevitModel model, NearbyElement e, List<P2> room, P2 origin, double floor)
+    {
+        var roomArea = PlanGeometry.Area(room);
+        foreach (var f in e.Faces ?? [])
+        {
+            var pts = Shared(model, f.Points);
+            if (pts.Count == 0 || pts.Max(p => p.Z) <= floor + Sixteenth)
+                continue;                                    // at or under the floor everywhere
+            if (!f.Planar)
+            {
+                if (PlanBoxesOverlap(pts, room.Select(p => p + origin).ToList()))
+                    return $"a curved face of {Named(e)} (the ground) reaches over it above its floor, which isn't read exactly";
+                continue;
+            }
+            var n = Turned(model, f.Normal);
+            if (n.Z <= 1e-9 || f.Loops.Count == 0)
+                continue;                                    // a side, or an underside (read as any solid's)
+            var loops = PlanLoops(model, f, origin);
+            var over = PlanGeometry.Overlap(room, loops[0]);
+            foreach (var hole in loops.Skip(1))
+                over = over is null ? null : PlanGeometry.Subtract(over, hole);
+            if (over is null)
+                return $"a top face of {Named(e)} (the ground) over it isn't a simple outline";
+            if (over.Sum(PlanGeometry.Area) <= roomArea * 1e-9)
+                continue;                                    // beside it
+            var p0 = pts[0];
+            var q0 = new P2(p0.X - origin.X, p0.Y - origin.Y);
+            var high = over.SelectMany(piece => piece).Max(q => p0.Z - (n.X * (q.X - q0.X) + n.Y * (q.Y - q0.Y)) / n.Z);
+            if (high > floor + Sixteenth)
+                return $"{Named(e)} (the ground) rises {ClearStamp.Inches(high - floor)} above its floor over it: ground standing in the room isn't read";
+        }
+        return null;
+    }
+
     /// <summary>The room's ceilings: the downward flat faces of everything building or services over it, clipped to
     /// its floor, as flat pieces of 3D points (the lowest counts in the measuring code). Null, with why, when anything
     /// over it can't be read exactly.</summary>
@@ -843,9 +881,10 @@ public static class InteriorReader
         {
             if (e.UniqueId == rec.UniqueId || NotBuilding.Contains(e.BuiltInCategory) || InBoundingWall(e, bounding))
                 continue;                                    // a window or door in a wall bounding it isn't over it
-            if (!Building.Contains(e.BuiltInCategory) && e is { GeometryFailed: false, Faces.Count: 0 })
+            var ground = e.BuiltInCategory == "OST_Toposolid";
+            if (!Building.Contains(e.BuiltInCategory) && !ground && e is { GeometryFailed: false, Faces.Count: 0 })
                 continue;                                    // nothing drawn (a base point, a line): nothing over it
-            if (!Building.Contains(e.BuiltInCategory))
+            if (!Building.Contains(e.BuiltInCategory) && !ground)
             {
                 why = $"{Named(e)} is over it, in a category Gordium doesn't read as a ceiling or as furniture";
                 return null;
@@ -853,6 +892,14 @@ public static class InteriorReader
             if (e.GeometryFailed || e.Faces is null)
             {
                 why = $"the geometry of {Named(e)} over it couldn't be read";
+                return null;
+            }
+            // a Toposolid (the ground) whose box reaches over the room (a lot rising behind the building) is read as
+            // any solid is, its undersides over the floor a ceiling, only where its top over the room's plan is at or
+            // under the floor: ground standing in the room (earth against a wall, a room dug into a slope) isn't read
+            if (ground && GroundInRoom(model, e, room, origin, floor) is { } inRoom)
+            {
+                why = inRoom;
                 return null;
             }
             foreach (var f in e.Faces)

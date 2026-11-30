@@ -1,0 +1,60 @@
+using System.Text.Json.Nodes;
+using Xunit;
+
+namespace Gordium.Revit.Reading.Tests;
+
+/// <summary>A Toposolid whose box reaches over the rooms (the twelve-unit apartment building's finding 4,
+/// test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/README.md: the lot rises behind the building, so the
+/// ground's box is over every room, and 36 rooms' ceilings were left out though the ground is below every floor). The
+/// ground is read as any solid is, its undersides over the floor a ceiling, only where its top over the room's plan is
+/// at or under the floor; ground standing in a room, or a curved top over it, still leaves its ceilings out. The fake
+/// story's office A (RouteDrawing.cs: x 0 to 20, y 0 to 9.5, its floor at 0, its ceiling 9 ft up).</summary>
+public sealed class GroundCeilingTests
+{
+    private static JsonObject Room(InteriorReadResult r, string id) => FakeFloor.Part(r, "rooms", id)!;
+
+    /// <summary>The ground: a flat top <paramref name="under"/> high over x -10 to 30 (office A and round it), and from
+    /// there rising to 16 ft at x 60 (out beyond the building), its underside 4 ft down.</summary>
+    private static NearbyElement Ground(FakeFloor f, double under = -0.5, bool curved = false)
+    {
+        var flat = f.Face(new(0, 0, 1), [(-10, -10, under), (30, -10, under), (30, 20, under), (-10, 20, under)]);
+        var slope = new Xyz(-(16 - under) / 30, 0, 1);
+        var len = Math.Sqrt(slope.X * slope.X + 1);
+        var rising = f.Face(new(slope.X / len, 0, 1 / len), [(30, -10, under), (60, -10, 16), (60, 20, 16), (30, 20, under)]);
+        var bottom = f.Face(new(0, 0, -1), [(-10, -10, -4), (-10, 20, -4), (60, 20, -4), (60, -10, -4)]);
+        if (curved)
+            rising = rising with { Planar = false };
+        return new NearbyElement("topo", "OST_Toposolid", "Grassland", Faces: [flat, rising, bottom]);
+    }
+
+    [Fact]
+    public void Ground_whose_box_reaches_over_a_room_but_lies_under_its_floor_leaves_its_ceilings_read()
+    {
+        var floor = new FakeFloor();
+        var before = Room(InteriorReader.Read(floor.Model()), "A")["ceilings"]!.ToJsonString();
+        floor.AddOver("A", Ground(floor));
+        var read = InteriorReader.Read(floor.Model());
+        Assert.Equal(before, Room(read, "A")["ceilings"]!.ToJsonString());
+        Assert.Null(FakeFloor.Note(read, "A", "ceilings"));
+    }
+
+    [Fact]
+    public void Ground_standing_in_a_room_or_curved_over_it_leaves_its_ceilings_out()
+    {
+        // its top a foot over the floor across the room (a room dug into the slope)
+        var floor = new FakeFloor();
+        floor.AddOver("A", Ground(floor, under: 1));
+        var read = InteriorReader.Read(floor.Model());
+        Assert.Null(Room(read, "A")["ceilings"]);
+        Assert.Contains("(the ground) rises", FakeFloor.Note(read, "A", "ceilings"));
+        // its rising face curved and over the room's box: never read as a chord
+        floor = new FakeFloor();
+        var g = Ground(floor);
+        var faces = g.Faces!.ToList();
+        faces[1] = faces[1] with { Points = [.. faces[1].Points, floor.Fake.Place(10, 5, 8)] };   // a point over office A
+        floor.AddOver("A", g with { Faces = faces.Select((x, k) => k == 1 ? x with { Planar = false } : x).ToList() });
+        read = InteriorReader.Read(floor.Model());
+        Assert.Null(Room(read, "A")["ceilings"]);
+        Assert.Contains("curved face", FakeFloor.Note(read, "A", "ceilings"));
+    }
+}
