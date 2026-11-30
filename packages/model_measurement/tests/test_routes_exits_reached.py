@@ -622,3 +622,21 @@ def test_round_5_a_flight_reaching_the_stair_and_stairs_joined_on_any_story():
                                                                    [x1, -6 + 0.3 * n, lo + 0.6 * n]] for n in range(1, 16)]}
                      for k, (x0, x1) in enumerate(((-8, -1.5), (37, 43.5))) for lo in (-10, 0)]
     assert reached(mid)["b0"]["two"] is False
+
+
+def test_round_6_a_stair_beyond_the_wall_is_no_proof():
+    """Skeptic round 6 on the stair trace (the same on main): SE stops on this story; under it, X (its footprint, or
+    wider) with its own door out; a neighbour's stair Y on the far side of SE's wall, its nosings' ends 4.5 in from SE.
+    They lay within the 6 in tolerance, and one nosing could prove both the flight's top and its standing in both rooms.
+    Now one run's nosings, by their middles, strictly inside: Y is no proof."""
+    def y_stair():
+        return {"id": "Y", "name": "unit stair", "nosings": [
+            [[37 + 0.55 * k, -6.875, -10 + 0.625 * k], [37 + 0.55 * k, -10.5, -10 + 0.625 * k]] for k in range(1, 16)]}
+    for x_room, more in ((rect(36, -6.5, 44.5, -0.5), [_r0("N", rect(36, -11, 44.5, -6.875))]),
+                         (rect(36, -11, 44.5, -0.5), [])):
+        d = discharged(_upper_two_stairs(), ("SW",))
+        d["story_outlines"] = [outline(-9.5, -15.5, 45, 18.5)]
+        d["rooms"] += [_r0("X", x_room)] + more
+        d["doors"].append(_d0("xo", (44.75, -3.5), (0, 1), ("X", "outside"), exit_id="X"))
+        d["stairs"].append(y_stair())
+        assert reached(d)["b0"]["two"] is False

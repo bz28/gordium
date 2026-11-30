@@ -789,7 +789,7 @@ def _discharging(stories: dict, description) -> dict:
     except (TypeError, ValueError, OverflowError):
         return {}
     order = sorted(seen, key=seen.get)
-    steps = _nosings(description)                      # (x, y, z) in, every stair run's nosings the model gives
+    runs = _nosings(description)                       # [[(x, y, z) in], ...]: each stair run's nosings' midpoints
     rooms, stairs, own, doors_out = {}, {}, set(), {}  # level -> {exit room id: outline}, {exit enclosures}; rooms
     out, canon = {}, {}                                # with a door out of their own; {plain room with one: outline};
                                                        # level -> {room: its joined group's room}
@@ -846,13 +846,18 @@ def _discharging(stories: dict, description) -> dict:
                     low, high = _inches(description, seen[order[min(i, j)]]), _inches(description,
                                                                                       seen[order[max(i, j)]])
                     upper, lower = (shape, None) if j < i else (None, shape)   # the stair's own room on the higher
-                    def run(other, upper=upper, lower=lower, low=low, high=high):   # story, the room below: round 5,
-                        if low is None or high is None:          # a flight arriving at the higher level inside the
-                            return False                         # stair's own room there, and standing in the room
-                        up, down = (upper or other), (lower or other)   # below (one step, a grade change, a unit's
-                        near = lambda poly, x, y: poly.buffer(SHALLOW_STEP).contains(Point(x, y))   # stair landing
-                        return any(high - TOP_STEP <= z <= high + 1 and near(up, x, y) for x, y, z in steps) and any(
-                            low < z < high and near(down, x, y) and near(up, x, y) for x, y, z in steps)   # beside it)
+                    def run(other, upper=upper, lower=lower, low=low, high=high):
+                        """Round 5: one step, a grade change or a unit's stair landing beside the stair was its proof;
+                        round 6: a stair beyond its wall (4.5 in) was, its nosings' ends within 6 in. Now one run of
+                        the model's stairs arrives at the higher level inside the stair's own room there and, lower
+                        down, stands in both rooms: each nosing by its middle, strictly inside."""
+                        if low is None or high is None:
+                            return False
+                        up, down = (upper or other), (lower or other)
+                        inside = lambda poly, x, y: poly.contains(Point(x, y))
+                        return any(any(high - TOP_STEP <= z <= high + 1 and inside(up, x, y) for x, y, z in run_) and
+                                   any(low < z <= high - TOP_STEP and inside(up, x, y) and inside(down, x, y)
+                                       for x, y, z in run_) for run_ in runs)
                     for f, other in rooms[order[j]].items():   # model gives stands in both, between the two levels:
                         both = shape.intersection(other)       # an exit passageway the stair runs on into
                         if f not in stairs[order[j]] and both.area >= SHAFT * min(shape.area, other.area) and \
@@ -879,7 +884,6 @@ def _discharging(stories: dict, description) -> dict:
     return out
 
 
-SHALLOW_STEP = 6.0           # in: a nosing this near a room's floor stands in it (a wall's half thickness)
 TOP_STEP = 24.0              # in: a flight's top nosings lie within this of the level it arrives at (risers of 7 to 8 in)
 
 
@@ -893,8 +897,8 @@ def _inches(description, value):
 
 
 def _nosings(description) -> list:
-    """[(x, y, z) in] every stair run's nosing ends the description gives (`stairs`, each `nosings`: [[[x, y, z], [x, y,
-    z]], ...]); one not read is left out (never a stair guessed)."""
+    """[[(x, y, z) in], ...]: each stair run's nosings (`stairs`, each `nosings`: [[[x, y, z], [x, y, z]], ...]) by their
+    middles, run by run (a nosing not read is left out: never a stair guessed)."""
     from model_measurement.interior.read import Reader
     try:
         reader = Reader(description["units"])
@@ -904,12 +908,16 @@ def _nosings(description) -> list:
     stairs = description.get("stairs")
     for st in stairs if isinstance(stairs, list) else []:        # round 5: a stairs or nosings not a list crashed
         nosings = st.get("nosings") if isinstance(st, dict) else None
+        mids = []
         for nosing in nosings if isinstance(nosings, list) else []:
-            for p in nosing if isinstance(nosing, list) else []:
-                try:
-                    out.append(reader.point(p, 3, "a stair nosing"))
-                except (InteriorStop, Stop):
-                    continue
+            try:
+                ends = [reader.point(q, 3, "a stair nosing") for q in nosing] if isinstance(nosing, list) else []
+            except (InteriorStop, Stop):
+                continue
+            if len(ends) == 2:
+                mids.append(tuple((a + b) / 2 for a, b in zip(*ends)))
+        if mids:
+            out.append(mids)
     return out
 
 
