@@ -221,7 +221,7 @@ public sealed class FollowUpQuestionsTests
         Assert.Contains("_headline.Text = ResultViews.HeadlineOf(views, _content.Questions, _answers);", view, StringComparison.Ordinal);
         Assert.Contains("if (ResultViewList.QuestionsDiffer(_entries, after))", view, StringComparison.Ordinal);
         Assert.Contains("ResultViews.CardsOf(views, id, _content?.Questions, _answers)", view, StringComparison.Ordinal);
-        Assert.Contains("ResultViewList.PathTo(views, _view, id, _content?.Questions, _answers)", view, StringComparison.Ordinal);
+        Assert.Contains("ResultViewList.WayTo(views, _view, id, _content?.Questions, _answers)", view, StringComparison.Ordinal);
         Assert.Contains("ResultViewList.AnswerKeys(views, id, _content?.Questions, _answers)", view, StringComparison.Ordinal);
     }
 
