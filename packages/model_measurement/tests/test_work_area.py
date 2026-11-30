@@ -222,3 +222,40 @@ def test_a_branch_joined_by_one_door_is_in_its_own_room_alone():
     door: by hand the dead end is d's alone (and runs through the door: flagged)."""
     d = _door_branch([(40, 3.0)])["d"]
     assert d["more"]["dead_end"]["rooms"] == ["d"] and d["measures"]["corridor_dead_end_through_door"] is True
+
+
+def test_a_door_the_dead_end_passes_is_flagged_though_it_isnt_its_narrowest_place():
+    """Review round 4 of 804.8 (a cold reviewer): a dead-end corridor w (x 0 to 19.75, 6 ft) joined to e (an exit at its
+    east end, one in its north wall at x 40) by a 4 ft door; casework in w leaves 2.5 ft, its least width. The door
+    wasn't flagged (it isn't the least width), so a fail stood, though a door may divide the dead end's length, each
+    part within the limits (ICC 68-23): every door between corridor rooms it passes is flagged now."""
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    from routes_layouts import description, door, rect, room
+    w = room("w", rect(0, 0, 19.75, 6), obstructions=[rect(5, 0, 15, 3.5)])
+    e = room("e", rect(20.25, 0, 120, 6))
+    desc = description([w, e], [door("x", (20, 3), (0, 1), ("w", "e"), width=4.0),
+                                door("a", (120.25, 3), (0, 1), ("e", "outside"), exit_id="A"),
+                                door("b", (40, 6.25), (1, 0), ("e", "outside"), exit_id="B")])
+    (part,) = [c for c in measure(desc)["parts"]["corridor"] if c["id"] == "w"]
+    assert part["measures"]["corridor_dead_end_least_width"] == 2.5
+    assert part["measures"]["corridor_dead_end_through_door"] is True
+
+
+def test_a_dead_end_across_the_line_is_a_persons_check_whatever_its_rooms_not_marked_say():
+    """Review round 4 of 804.8: rooms marked in the work area and out of it, and one not marked: the ask was to mark that
+    room, though marked either way the dead end still runs across the line. A person's check now."""
+    parts = _split_branch(False)
+    x = parts["x"]
+    x["more"]["dead_end"]["rooms"] = ["x", "y", "z"]
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    from routes_layouts import rect, room
+    desc_rooms = [room("y", [(0, 0), (60, 0), (60, 8), (0, 8)], in_work_area=True),
+                  room("x", rect(20, 48, 28, 58), in_work_area=False), room("z", rect(0, 9, 5, 12))]
+    import copy
+    ps = {"corridor": [copy.deepcopy(x)], "space": [], "story": [], "means_of_egress_door": []}
+    ps["corridor"][0]["measures"].pop("corridor_in_work_area", None)
+    ps["corridor"][0]["not_measured"].pop("corridor_in_work_area", None)
+    work_area.annotate(ps, {"rooms": desc_rooms})
+    got = ps["corridor"][0]
+    assert "marked in it and out of it" in got["not_measured"]["corridor_in_work_area"]
+    assert got["more"]["corridor_in_work_area"].get(work_area.PERSON_CHECK_MARK) is True

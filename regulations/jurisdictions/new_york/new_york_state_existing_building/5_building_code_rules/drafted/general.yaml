@@ -2,8 +2,8 @@
 # each a person's check, quoting the label's words (3_section_labels/gov.ny.existing.2025.yaml), gated by the chapter it
 # is in on the work's stated facts (applies_when: unknown shows it). A check runs this law only for stated work on an
 # existing building (state.yaml runs_for: design_checker/existing_work.py). Part c2 of
-# docs/decisions/2026-11-29_ny_existing_building_code.md; the four measured rules (804.5.1.1, 804.6.1.1, 804.6.2,
-# 804.8) are part c3's, not checked yet until then. Hand-drafted in a Claude Code session (claude-opus-5-5,
+# docs/decisions/2026-11-29_ny_existing_building_code.md; the measured rules are part c3's (804.6.1.1, 804.6.2) and
+# after (804.8; 804.5.1.1 in its own part). Hand-drafted in a Claude Code session (claude-opus-5-5,
 # 2026-11-29), checked by code (python -m rule_format). Drafts: approval is deferred.
 district: general
 rules:
@@ -2117,12 +2117,11 @@ rules:
       most twice the mall''s narrowest width within it (402.8.6''s exception, 402.8 governing over Chapter 10), and which
       corridor is a mall isn''t in the model: a person checks.'
   - when: corridor_dead_end_through_door and corridor_dead_end_length >= 2.5 * corridor_dead_end_least_width and corridor_dead_end_length > 30 and not (corridor_dead_end_length <= 35 and occupancy_group not in ("I-2", "mixed"))
-    reason: 'The dead end runs through a door between corridor rooms, and Gordium counts the doorway''s clear width in its
-      least width (the stricter reading, docs/questions_for_architects.md 4.8): by it, not under 2.5 times its least width,
-      so the Building Code''s 1020.5 exception 3 doesn''t lift the limit. But where the door divides the dead end (ICC
-      interpretation 68-23: a door that doesn''t swing in the direction of egress travel and has no exit sign, each part
-      within the limits) or never narrows it, exception 3 may hold, and which way the door swings and whether it is signed
-      aren''t read: a person checks.'
+    reason: 'The dead end runs through a door between corridor rooms (or is left only through doors), and it is not under
+      2.5 times its least width, which counts the doorway''s clear width (the stricter reading, docs/questions_for_architects.md
+      4.8). But a door that doesn''t swing in the direction of egress travel and has no exit sign divides the dead end, each
+      part held to the limits on its own length (ICC interpretation 68-23 of 1020.5), and a door may never narrow it (then
+      exception 3 may hold); which way the door swings and whether it is signed aren''t read: a person checks.'
   for_each: corridor
   when_none: not_applicable
   sources:
@@ -2762,8 +2761,10 @@ rules:
     its clear width in the least width (the stricter one, docs/questions_for_architects.md 4.8), so a pass on exception 3
     stands under every reading; where a door makes exception 3 fail, a person checks (ICC interpretation 68-23 of IBC 2021
     1020.5 divides a dead end at a door that doesn''t swing with egress travel and has no exit sign, each part within the
-    limits). Hand-drafted in a Claude Code session
-    (2026-11-29).'
+    limits). 804.2''s exceptions (a work area
+    and its means of egress complying with NFPA 101; the code the building was built under, in the code official''s
+    opinion) are the applicant''s to show: Gordium holds 804.8 as written (Gordium''s reading, docs/questions_for_architects.md
+    4.11). Hand-drafted in a Claude Code session (2026-11-29).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_9_1_artificial_lighting_required

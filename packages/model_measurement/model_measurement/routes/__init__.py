@@ -1276,9 +1276,13 @@ def _corridor_parts(rid, name, story, found, room, item=None) -> list:
                                  "least_width": {k: _feet(v) for k, v in d.width.items()},
                                  "centre_line": {k: [_xy(x) for x in v] for k, v in d.line.items()},
                                  "rooms": _dead_end_rooms(d, story)}
-        # its least width a door's clear width (dead_ends: walked through, or the only ways out at its end; review
-        # round 3 of 804.8: two doors at its end set it, unflagged, and a fail on it stood)
-        q["measures"]["corridor_dead_end_through_door"] = any((getattr(d, "door", None) or {}).values())
+        # through a door between corridor rooms: one its rooms hold on both sides (up to its mouth), or one whose
+        # clear width is its least width (dead_ends: walked through, or the only ways out at its end; review round 3
+        # of 804.8: two doors at its end set it, unflagged). Round 4: a door that isn't the narrowest place may still
+        # divide the dead end's length (ICC 68-23), so every door it passes is flagged
+        crossed = set(q["more"]["dead_end"]["rooms"])
+        q["measures"]["corridor_dead_end_through_door"] = any((getattr(d, "door", None) or {}).values()) or any(
+            len(set(door.sides)) == 2 and set(door.sides) <= crossed for door in story.doors.values())
         pairs = {r: (d.length[r], d.width[r]) for r in (dead_ends.WITHOUT, dead_ends.WITH)}
         if pairs[dead_ends.WITHOUT] == pairs[dead_ends.WITH]:
             q["measures"]["corridor_dead_end_length"] = _feet(d.length[dead_ends.WITHOUT])
