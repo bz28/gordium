@@ -52,7 +52,7 @@ def book():
 
 def test_exactly_these_flags_are_met_as_stated(book):
     """The set-asides that mean "a stated fact meets the requirement" (the decision's list), and no other rule."""
-    assert sorted(rid for rid, r in book.items() if "met_when" in r) == sorted(BEFORE)
+    assert sorted(rid for rid, r in book.items() if "met_when" in r and r["kind"] == "flag") == sorted(BEFORE)
     assert all(book[rid]["kind"] == "flag" and "check" not in book[rid] for rid in BEFORE)
 
 
@@ -110,7 +110,7 @@ def test_a_met_when_goes_only_on_a_whole_building_flag_and_reads_only_stated_fac
     assert _met_when_problems(flag, ctx) == []
     assert _rule_problems(flag, "general", ctx) == []
     # a rule (its check decides it from the model) or a flag with a drafted check: refused
-    assert any("only on a flag" in p for p in _met_when_problems(dict(flag, kind="rule", check="dwelling_units > 0"), ctx))
+    assert any("word for word" in p for p in _met_when_problems(dict(flag, kind="rule", check="dwelling_units > 0"), ctx))
     assert any("only on a flag" in p for p in _met_when_problems(dict(flag, check="dwelling_units > 0"), ctx))
     # a flag for each part: refused
     assert any("for each part" in p for p in _met_when_problems(dict(flag, for_each="space"), ctx))
@@ -132,7 +132,8 @@ def test_the_stated_facts_are_only_the_architects_statements(ctx):
     egress spaces from the rooms' functions)."""
     from design_checker import code_scope
     assert ctx.stated() == {"manual_fire_alarm_system", "smokeproof_enclosures", "emergency_voice_alarm_system",
-                            "sprinklered_903_3_1_1", "occupancy_group"}
+                            "sprinklered_903_3_1_1", "sprinklered_903_3_1_2", "sprinklered_903_3_1_3",
+                            "standpipe_class_i", "standpipe_class_iii", "occupancy_group"}
     from_rooms = {"assembly_spaces", "assembly_fixed_seating", *code_scope.ROOM_SHOWS.values()}
     assert not ctx.stated() & from_rooms
     # each worked out from one stated fact alone, which the rooms never set
@@ -140,10 +141,12 @@ def test_the_stated_facts_are_only_the_architects_statements(ctx):
     every_room = {"rooms": [{"id": f"r{n}", "function": f} for n, f in enumerate(functions)]}
     for name in ctx.stated() - {"manual_fire_alarm_system", "smokeproof_enclosures", "emergency_voice_alarm_system"}:
         assert name in code_scope.DERIVED, name
-    stated = {"occupancy_groups": ["R-2"], "sprinkler_system": "nfpa_13", MFA: True, "smokeproof_enclosures": True,
-              "emergency_voice_alarm_system": True}
-    assert {k: v for k, v in code_scope.building_measures(stated, every_room).items() if k in ctx.stated()} == \
-        {k: v for k, v in code_scope.building_measures(stated).items() if k in ctx.stated()}
+    for system, standpipe in (("nfpa_13", "class_iii"), ("nfpa_13r", "class_i"), ("nfpa_13d", "none")):
+        stated = {"occupancy_groups": ["R-2"], "sprinkler_system": system, MFA: True, "smokeproof_enclosures": True,
+                  "emergency_voice_alarm_system": True, "standpipe_system": standpipe, "stories_above_grade_plane": 3,
+                  "nfpa_13r_heights_within": True}
+        assert {k: v for k, v in code_scope.building_measures(stated, every_room).items() if k in ctx.stated()} == \
+            {k: v for k, v in code_scope.building_measures(stated).items() if k in ctx.stated()}
 
 
 def test_a_drafted_check_never_gives_met(ctx):
