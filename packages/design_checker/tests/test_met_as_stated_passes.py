@@ -99,7 +99,7 @@ def _holds(check, values, kinds) -> bool:
 # Not 905.3.1: its review_when reads facts the walk leaves unknown, so it never passes there; its met is pinned by
 # test_a_met_part_quotes_the_statement_and_has_no_figures
 MOVES = {"general.bc_903_2_8_group_r_sprinklers", "general.bc_907_2_1_1_group_a_voice_alarm",
-         "general.bc_table_1020_2_i2", "general.bc_table_1020_2_i4", "general.bc_1010_2_8_panic_hardware"}
+         "general.bc_table_1020_2_i2", "general.bc_table_1020_2_i4"}
 
 
 RULES = _reading_stated({r["id"]: r for r in load(RULEBOOK)["rules"]})
@@ -128,11 +128,11 @@ def test_only_a_pass_becomes_met_and_only_on_the_statement_alone(book, ctx, rid,
                     assert a["reason"].startswith("Met (as you stated). You stated: "), a["reason"]
                     alone = {k: v for k, v in values.items() if k in code_scope.STATED}
                     assert formula.evaluate(rule["check"], alone, kinds) is True, (rid, values, mine)
-                    measured = {**{k: v for k, v in values.items() if k not in code_scope.STATED}, **b["values"]}
+                    measured = {**{k: v for k, v in values.items() if k not in code_scope.PROVIDED}, **b["values"]}
                     assert _holds(rule["check"], measured, kinds) is False, (rid, values, mine)   # never the model's
                 else:          # stays a pass where the stated facts alone don't settle it, or the model does too
                     alone = {k: v for k, v in values.items() if k in code_scope.STATED}
-                    measured = {**{k: v for k, v in values.items() if k not in code_scope.STATED}, **b["values"]}
+                    measured = {**{k: v for k, v in values.items() if k not in code_scope.PROVIDED}, **b["values"]}
                     assert not _holds(rule["check"], alone, kinds) or _holds(rule["check"], measured, kinds) or \
                         code_scope.stated_words(formula.names(rule["check"]), values) == [], (rid, values, mine)
             else:
@@ -187,6 +187,23 @@ def test_a_pass_is_met_only_where_the_statement_alone_settles_it(book, ctx):
     assert item["status"] == present.MET
     assert ("You stated: Occupancy groups = R-2; Sprinkler system = NFPA 13R; Stories above grade plane = 3; "
             "13R heights within limits = Yes.") in item["reason"], item["reason"]
+
+
+def test_a_pass_a_classification_settles_stays_complies(book, ctx):
+    """1010.2.8 asks panic or fire exit hardware only in Groups A, E and H: a door of a building stated Group R-2 passes
+    on its group, a classification (what kind of building it is), which decides whether the rule reaches it and never
+    meets it. The code's own words: "complies", never "Met (as you stated)" (the coordinator, 2026-11-30)."""
+    rule = book["general.bc_1010_2_8_panic_hardware"]
+    kind = rule["for_each"]
+    for groups in (["R-2"], ["B"], ["R-1"]):
+        values = code_scope.building_measures({"occupancy_groups": groups, "sprinkler_system": "nfpa_13"})
+        got = each_part.check_parts([rule], {kind: [{"id": "d1", "name": "Door 1", "measures": {}}]}, values,
+                                    ctx.allowed())
+        assert {i["status"] for i in got["items"]} == {present.COMPLIES}, groups
+        assert all("Met (as you stated)" not in (i.get("reason") or "") for i in got["items"]), groups
+    # the fact registry: occupancy_group is a classification; the systems are provided
+    assert "occupancy_group" in code_scope.STATED and "occupancy_group" not in code_scope.PROVIDED
+    assert {"sprinklered_903_3_1_1", "standpipe_class_iii", "emergency_voice_alarm_system"} <= code_scope.PROVIDED
 
 
 def test_work_on_an_existing_building_still_turns_a_met_pass(book, ctx):

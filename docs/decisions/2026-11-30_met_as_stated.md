@@ -81,14 +81,27 @@ The coordinator's decision: "Complies" means Gordium checked it from the model. 
 architect's statement reads "Met (as you stated)", quoting the statement. A pass that mixes measured figures with a
 stated fact stays "Complies", with the stated fact in its reasons.
 
+- **Provided or classification** (the coordinator, 2026-11-30). Each stated fact says which kind it is in the fact
+  registry (`fact:` in `proposed_measures.yaml`, validated by `python -m rule_format`).
+  - *Provided*: something the architect says the building has, such as a sprinkler system, a standpipe class, a
+    voice/alarm system, a manual fire alarm system or smokeproof enclosures. Only these can meet a requirement.
+  - *Classification*: what kind of building it is, such as its occupancy groups. It decides whether a rule reaches
+    the building and never meets it.
+
+  A flag's met_when must read a provided fact. A pass that a classification settles stays "Complies", because the
+  exemption is the code's own words. For example, 1010.2.8 doesn't ask panic hardware of Group R-2, so an R-2
+  apartment's doors still read "complies".
 - **Decided result by result, not rule by rule.** Each part's pass is checked again (`each_part._met`): would the
   rule's check hold on the stated facts alone, with every measured value and every other fact unknown? (Unknown is
   handled as everywhere else, by three-valued logic: true whatever those are.) The stated facts are those marked
   `stated: true` (`code_scope.STATED`, one list with the rule format's: a test keeps them the same).
-  - **Met as stated:** the check holds on the stated facts alone, and the model doesn't prove it on its own. For example, 903.2.8 on a stated NFPA 13 system,
+  - **Met as stated:** the check holds on the stated facts alone, and it doesn't hold without the provided ones
+    (the model and the classifications alone don't settle it). For example, 903.2.8 on a stated NFPA 13 system,
     905.3.1 on a stated Class III standpipe, or Table 1020.2's I-4 row on a stated NFPA 13 system with the corridor's
     rating not measured.
   - **Stays "Complies":**
+    - A classification settles it: the pass holds on the groups, the measured values and the facts not stated, with
+      no provided fact. For example, 1010.2.8 on a Group R-2 building.
     - The pass needs a measured value. For example, the I-4 row with no sprinkler system and a measured 1-hour rating.
     - The model proves the pass on its own: the part's measured values and the facts not stated settle it. For
       example, the I-4 row with NFPA 13 stated and a measured 1-hour rating (review round 2).

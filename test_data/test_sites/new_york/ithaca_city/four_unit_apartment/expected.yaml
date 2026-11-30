@@ -331,9 +331,7 @@ results:
   # one-group R-2 complies (its hardware not stated); 1010.2.8.1's refrigeration rooms show (special_egress_spaces not
   # stated); 1010.2.13's controlled egress is for Groups I-1 and I-2 only; the other locking systems aren't in the
   # model, so each is a person's check
-  # met as stated (2026-11-30, docs/decisions/2026-11-30_met_as_stated.md): the pass rests only on the stated group
-  # (R-2: no panic hardware asked), so it reads "Met (as you stated)", never "complies"; settled as before
-  general.bc_1010_2_8_panic_hardware: met_as_stated
+  general.bc_1010_2_8_panic_hardware: pass
   general.bc_1010_2_8_1_refrigeration_machinery_rooms: needs_review
   general.bc_1010_2_8_2_electrical_rooms: needs_review
   general.bc_1010_2_8_3_panic_hardware_installation: needs_review

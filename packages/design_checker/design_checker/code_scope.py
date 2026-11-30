@@ -294,7 +294,19 @@ def _stated_measures() -> frozenset:
                                                   and m.get("stated") is True)
 
 
+def _provided_measures() -> frozenset:
+    """The stated facts that say what the building has (`fact: provided`: a system, a feature, a rating), the only
+    ones that can make a pass met as stated; the others are classifications (its groups), which decide whether a rule
+    reaches the building and never meet it (the coordinator's decision, 2026-11-30)."""
+    from rule_format.rulebook import PROPOSED_MEASURES, REPO, load
+    records = load(REPO / "regulations/jurisdictions/new_york/new_york_state_building/5_building_code_rules" /
+                   PROPOSED_MEASURES) or {}
+    return frozenset(n for n, m in records.items() if isinstance(m, dict) and m.get("stated") is True
+                     and m.get("fact") == "provided")
+
+
 STATED = _stated_measures()
+PROVIDED = _provided_measures()
 
 
 # Gordium's reading for a house where these aren't stated (strong common practice, shown as a reading to confirm:

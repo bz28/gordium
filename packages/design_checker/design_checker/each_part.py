@@ -99,8 +99,9 @@ def _met(rule: dict, row: dict, values: dict, allowed: dict) -> None:
     "complies" ("Complies" means Gordium checked it from the model; docs/decisions/2026-11-30_met_as_stated.md). It
     does where the rule's check holds on the stated facts alone (code_scope.STATED: the sprinkler system, a standpipe
     class, a voice/alarm system, the groups...), every measured value and every other fact left unknown (three-valued:
-    true whatever they are). A pass that needs anything measured stays a pass, and so does one the model proves on its
-    own (the part's measured values and the facts not stated settle it). Only a pass is relabelled, and only with its
+    true whatever they are). A pass that needs anything measured stays a pass, and so does one that holds without a
+    provided fact (code_scope.PROVIDED: a system, a feature, a rating the architect says the building has): one the
+    model proves on its own, or one a classification (what kind of building it is) settles. Only a pass is relabelled, and only with its
     statement: one that can't be quoted stays as it was, so nothing moves between needs review and settled."""
     if row["outcome"] != "pass" or rule.get("kind") != "rule" or not isinstance(rule.get("check"), str):
         return
@@ -114,9 +115,11 @@ def _met(rule: dict, row: dict, values: dict, allowed: dict) -> None:
         return
     if alone is not True:
         return
-    # a pass the model proves too (the part's measured values and the facts not stated settle it, every stated one
-    # unknown) is Gordium's own: "complies", never "it rests on your statement" (review round 2)
-    measured = {**{k: v for k, v in building.items() if k not in code_scope.STATED}, **(row.get("values") or {})}
+    # a pass that holds without what the architect says is provided (the part's measured values, the facts not
+    # stated, and what kind of building it is: its groups) is Gordium's own, "complies": the model proves it (review
+    # round 2), or a classification settles it, which decides whether a rule reaches the building and never meets it
+    # (1010.2.8's panic hardware isn't asked of Group R-2: the code's own words; the coordinator, 2026-11-30)
+    measured = {**{k: v for k, v in building.items() if k not in code_scope.PROVIDED}, **(row.get("values") or {})}
     try:
         if evaluate(rule["check"], measured, _kinds(allowed or {}, parts.measure_kinds(rule.get("for_each")))) is True:
             return

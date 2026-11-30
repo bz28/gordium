@@ -491,7 +491,7 @@ def test_the_standpipe_mark_stated_on_the_apartment(no_mall, laws):
     assert moved(standpipe_system="class_ii") == {k: ("needs_review", "not_applicable") for k in aside[1:3]}
     assert moved(standpipe_system="class_i") == moved(standpipe_system="class_iii") == {}
     stated = moved(standpipe_system="class_iii", townhouse_units=False)
-    # its pass rests only on the stated class: met as stated (docs/decisions/2026-11-30_met_as_stated.md)
+    # its pass rests only on the stated class, a provided system: met as stated (docs/decisions/2026-11-30_met_as_stated.md)
     assert stated.get("general.bc_905_3_1_class_iii_by_height") == ("needs_review", "met_as_stated")
 
 
@@ -846,21 +846,21 @@ PANIC = "general.bc_1010_2_8_panic_hardware"
 
 
 def test_panic_hardware_as_sent_and_with_each_doors_hardware_stated(got):
-    """Before: 1010.2.8 is met as stated on every door (its pass rests on the stated group alone), its hardware not
-    stated: it asks panic or fire exit hardware only in Groups A, E and H, and the building is one group, R-2. After,
-    every door stated latched by an ordinary latch: still every door is met as stated, and nothing else changes; 1010.2.8.1's refrigeration rooms need review (special egress
+    """Before: 1010.2.8 complies on every door, its hardware not stated: it asks panic or fire exit hardware only in
+    Groups A, E and H, and the building is one group, R-2 (a classification settles it, the code's own words: never
+    "met as stated", the coordinator's decision of 2026-11-30). After, every door stated latched by an ordinary latch:
+    still every door complies, and nothing else changes; 1010.2.8.1's refrigeration rooms need review (special egress
     spaces not stated), and 1010.2.13's controlled egress (Groups I-1 and I-2) doesn't apply."""
-    # its pass rests on the stated group alone: met as stated (docs/decisions/2026-11-30_met_as_stated.md)
-    assert got["results"][PANIC] == "met_as_stated"
+    assert got["results"][PANIC] == "pass"
     rows = [r for r in got["rows"] if r["rule"] == PANIC]
-    assert len(rows) == 10 and {r["outcome"] for r in rows} == {"met_as_stated"}
+    assert len(rows) == 10 and {r["outcome"] for r in rows} == {"pass"}
     assert got["results"]["general.bc_1010_2_8_1_refrigeration_machinery_rooms"] == present.REVIEW
     assert got["results"]["general.bc_1010_2_13_controlled_egress"] == "not_applicable"
     desc = build.interior_of()
     for d in desc["doors"]:
         d["hardware"] = "latch"
     stated = _check(desc, egress.measure_routes(desc))
-    assert {r["outcome"] for r in stated["rows"] if r["rule"] == PANIC} == {"met_as_stated"}
+    assert {r["outcome"] for r in stated["rows"] if r["rule"] == PANIC} == {"pass"}
     assert {k for k in got["results"] if stated["results"][k] != got["results"][k]} == set()
 
 
@@ -1088,9 +1088,7 @@ def test_the_building_codes_stairs_reading_reads_no_stairs_against_the_ground_wi
 
 PASSES = {"general.bc_1007_1_1_remoteness", "general.bc_1007_1_1_space_remoteness",
           "general.bc_1007_1_2_space_three_or_more", "general.bc_1006_2_1_1_three_or_more_exits",
-          "general.bc_1020_5_dead_end_other_groups", "general.bc_1010_1_1_door_height"}
-# the passes that rest on the stated facts alone: met as stated (docs/decisions/2026-11-30_met_as_stated.md)
-MET_PASSES = {"general.bc_1010_2_8_panic_hardware"}
+          "general.bc_1020_5_dead_end_other_groups", "general.bc_1010_1_1_door_height", "general.bc_1010_2_8_panic_hardware"}
 
 
 def _work(routes, **facts):
@@ -1103,9 +1101,7 @@ def _work(routes, **facts):
 def test_stated_a_new_building_the_hand_worked_passes_stand(got, expected):
     assert build.interior_of()["building"]["existing_building_work"] is False
     assert {k for k, v in expected["results"].items() if v == "pass"} == PASSES
-    assert {k for k, v in expected["results"].items() if v == "met_as_stated"} >= MET_PASSES
     assert all(got["results"][k] == "pass" for k in PASSES)
-    assert all(got["results"][k] == "met_as_stated" for k in MET_PASSES)
     assert not [i for i in got["items"] if i["id"].startswith("existing_building.")]
 
 
@@ -1113,9 +1109,9 @@ def test_not_stated_no_pass_stands_alone_fails_stand_and_one_line_asks(routes, g
     unsaid = _work(routes)
     asked = [i for i in unsaid["items"] if i["id"].startswith("existing_building.question")]
     assert len(asked) == 1 and asked[0]["status"] == present.REVIEW and "rules turned to needs review" in asked[0]["reason"]
-    assert all(unsaid["results"][k] == "needs_review" for k in PASSES | MET_PASSES)   # a met pass is turned as the pass it is
+    assert all(unsaid["results"][k] == "needs_review" for k in PASSES)
     assert {k for k, v in unsaid["results"].items() if v == "fail"} == {k for k, v in got["results"].items() if v == "fail"}
-    assert {k: v for k, v in unsaid["results"].items() if k not in PASSES | MET_PASSES} ==         {k: v for k, v in got["results"].items() if k not in PASSES | MET_PASSES}          # nothing else moves
+    assert {k: v for k, v in unsaid["results"].items() if k not in PASSES} ==         {k: v for k, v in got["results"].items() if k not in PASSES}          # nothing else moves
 
 
 def test_stated_work_on_an_existing_building_no_answer_of_the_building_codes_stands(routes):
@@ -1133,9 +1129,9 @@ def test_a_guarded_row_asks_the_setup_question_through_a_real_check(routes):
     off said for a row in review; stated existing, a person's check by hand."""
     from design_checker import panel_data, ui_data
     unsaid = _work(routes)
-    turned = [i for i in unsaid["items"] if i.get("rule") in PASSES | MET_PASSES and i["status"] == present.REVIEW]
+    turned = [i for i in unsaid["items"] if i.get("rule") in PASSES and i["status"] == present.REVIEW]
     asked = [i for i in unsaid["items"] if i["id"].startswith("existing_building.question")]
-    assert len(turned) >= len(PASSES | MET_PASSES) and len(asked) == 1
+    assert len(turned) >= len(PASSES) and len(asked) == 1
     for i in turned + asked:
         [c] = i["causes"]
         assert c["kind"] == panel_data.MARK and c["field"] == "building.existing_building_work", i["id"]

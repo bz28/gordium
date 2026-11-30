@@ -5,7 +5,10 @@
 # test, but occupancy_group, a text taking only its listed values (2026-11-23: the one group, or mixed). Written by
 # hand in Claude Code sessions; needed_by: the rules that read each one. `stated: true` marks a fact Gordium never
 # measures nor works out from the model: the only facts a flag's met_when may read, so "Met (as you stated)" rests on
-# the architect's statement alone (docs/decisions/2026-11-30_met_as_stated.md).
+# the architect's statement alone (docs/decisions/2026-11-30_met_as_stated.md). Each says which kind of fact it is
+# (`fact:`): `provided`, something the architect says the building has (a system, a feature, a rating), which can meet
+# a requirement; or `classification`, what kind of building it is (its groups), which decides whether a rule reaches
+# the building and never meets one (the coordinator's decision, 2026-11-30).
 
 occupancy_group_i4:
   meaning: The building (or the part of it checked) is classified in Group I-4, day care facilities (2025 BCNYS 308.5), as
@@ -25,6 +28,7 @@ sprinklered_903_3_1_1:
     (NFPA 13), as the architect states it
   unit: yes_no
   stated: true
+  fact: provided
   needed_by:
   - general.bc_1006_2_1_two_exits
   - general.bc_1007_1_1_remoteness
@@ -140,6 +144,7 @@ sprinklered_903_3_1_2:
     resting on it needs review (revised 2026-11-28: a limit not stated is unknown, never assumed met)'
   unit: yes_no
   stated: true
+  fact: provided
   needed_by:
   - general.bc_1006_2_1_two_exits
   - general.bc_1007_1_1_remoteness
@@ -223,6 +228,7 @@ sprinklered_903_3_1_3:
     e and 1006.2.2.6 hold such a Group R-3 to 125 ft and R-4 to 75 ft'
   unit: yes_no
   stated: true
+  fact: provided
   needed_by:
   - general.bc_1006_2_2_6_r3_r4_nfpa_13d
   - general.bc_1031_2_escape_opening_where_required
@@ -262,6 +268,7 @@ occupancy_group:
     marked yet); left out where no group is stated'
   unit: text
   stated: true
+  fact: classification
   values:
   - A-1
   - A-2
@@ -992,6 +999,7 @@ emergency_voice_alarm_system:
     (other than Groups H and I-2)'
   unit: yes_no
   stated: true
+  fact: provided
   needed_by:
   - general.bc_1020_3_corridor_capacity
   - general.bc_907_2_1_1_group_a_voice_alarm
@@ -1009,6 +1017,7 @@ manual_fire_alarm_system:
     907.2.7.1, 907.2.8.1, 907.2.9.1 and 907.2.10.1''s flags are met as stated where it is stated)'
   unit: yes_no
   stated: true
+  fact: provided
   needed_by:
   - general.bc_907_2_10_1_storage_fire_alarm
   - general.bc_907_2_1_group_a_fire_alarm
@@ -1037,6 +1046,7 @@ standpipe_class_iii:
     architect states it'
   unit: yes_no
   stated: true
+  fact: provided
   needed_by:
   - general.bc_905_3_1_class_iii_by_height
 standpipe_class_i:
@@ -1044,6 +1054,7 @@ standpipe_class_i:
     states it'
   unit: yes_no
   stated: true
+  fact: provided
   needed_by:
   - general.bc_905_3_1_class_iii_by_height
 smokeproof_enclosures:
@@ -1052,6 +1063,7 @@ smokeproof_enclosures:
     None); Some, or blank, is not stated'
   unit: yes_no
   stated: true
+  fact: provided
   needed_by:
   - general.bc_1023_12_1_smokeproof_termination
   - general.bc_1023_12_2_smokeproof_access

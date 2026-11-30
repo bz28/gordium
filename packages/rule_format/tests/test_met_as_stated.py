@@ -150,6 +150,28 @@ def test_the_stated_facts_are_only_the_architects_statements(ctx):
             {k: v for k, v in code_scope.building_measures(stated).items() if k in ctx.stated()}
 
 
+def test_each_stated_fact_is_provided_or_a_classification(ctx, tmp_path):
+    """A stated fact says which kind it is: provided (a system, a feature, a rating the architect says the building
+    has), which can meet a requirement; or a classification (what kind of building it is), which never does. A
+    met_when must read a provided fact (the coordinator, 2026-11-30)."""
+    from rule_format.rulebook import stated_problems
+    assert stated_problems(PROPOSED) == []
+    assert ctx.provided() == ctx.stated() - {"occupancy_group"}
+    bad = tmp_path / "p.yaml"
+    bad.write_text("a:
+  unit: yes_no
+  stated: true
+b:
+  unit: yes_no
+  fact: provided
+", encoding="utf-8")
+    got = stated_problems(bad)
+    assert any(p.startswith("a: a stated fact says which kind") for p in got)
+    assert any(p.startswith("b: only a stated fact") for p in got)
+    flag = {"id": "general.x", "kind": "flag", "met_when": 'occupancy_group in ["R-2"]'}
+    assert any("reads no provided fact" in p for p in _met_when_problems(flag, ctx))
+
+
 def test_a_drafted_check_never_gives_met(ctx):
     from rule_format.rulebook import _drafted_check_problems
     flag = {"id": "general.x", "kind": "flag", "check": "dwelling_units > 0",

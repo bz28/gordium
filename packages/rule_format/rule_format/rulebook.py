@@ -65,6 +65,24 @@ STATED_MEASURES = frozenset(n for n, m in _MEASURE_RECORDS.items() if isinstance
 PROPOSED_MEASURES = "drafted/records/proposed_measures.yaml"   # under the folder's rulebooks (rules_folder)
 
 
+FACT_KINDS = ("provided", "classification")
+
+
+def stated_problems(proposed: Path) -> list[str]:
+    """Each fact the architect states (`stated: true`) says which kind it is (`fact:` provided or classification), and
+    only a stated fact says one: what makes a pass "Met (as you stated)" (provided) and what never does
+    (classification) is written down, never guessed."""
+    out = []
+    for name, m in (load(proposed) or {}).items():
+        if not isinstance(m, dict):
+            continue
+        if m.get("stated") is True and m.get("fact") not in FACT_KINDS:
+            out.append(f"{name}: a stated fact says which kind it is, fact: one of {FACT_KINDS}")
+        if "fact" in m and m.get("stated") is not True:
+            out.append(f"{name}: only a stated fact (stated: true) says which kind it is")
+    return out
+
+
 def needed_by_problems(proposed: Path, rulebooks: list) -> list[str]:
     """A proposed measure's `needed_by` must name exactly the rules whose applies_when, met_when, check or review_when
     read it
@@ -572,6 +590,12 @@ class Context:
     # id: its entry}, "lines": {piece id: [[page, first, last], ...]}}; a rule citing it uses only those numbers
     # (code_numbers.py)
     verification: dict[str, dict] = field(default_factory=dict)
+
+    def provided(self) -> set[str]:
+        """The stated facts that say what the building has (a system, a feature, a rating: their record's `fact:
+        provided`): the only ones that can meet a requirement. The others stated are classifications (what kind of
+        building it is), which decide whether a rule reaches it, never that it is met."""
+        return {n for n in self.stated() if (self.proposed.get(n) or {}).get("fact") == "provided"}
 
     def stated(self) -> set[str]:
         """The measures the architect states and Gordium never measures nor works out from the model (their record's
@@ -1268,6 +1292,10 @@ def _met_when_problems(rule: dict, ctx: "Context") -> list[str]:
         return p                                        # said with the rule's other formulas
     p += [f"met_when reads '{n}', which isn't a fact the architect states (its measure's record has no 'stated: "
           f"true'): a met result is never decided by what Gordium measures" for n in sorted(names - ctx.stated())]
+    if not names & ctx.provided():
+        p.append("met_when reads no provided fact (a system, a feature or a rating the architect states: `fact: "
+                 "provided`): a classification (what kind of building it is) decides whether a rule reaches the "
+                 "building, never that it is met")
     return p
 
 
