@@ -17,7 +17,7 @@ lot is real (tax parcel 500700-99.-1-9), the building is ours. Built, marked and
 `apps/revit_addin/tools/tests/test_twelve_unit_building.py` checks the plan draws what it says (every opening in its
 wall, every bit of floor in one room, the stairs in their enclosures). `test_twelve_unit_eval.py` checks the answer
 against `expected.yaml`: no false pass among its hand-worked rules, each rule as recorded, and the planted mistakes caught once the stair
-rooms are read.
+rooms are read (the dead ends once the stairs are traced too: finding 12).
 
 To build it again (Revit closed, `revit.lock` taken): the Building Code eval's steps in
 [the runbook, section 8](../../../../../docs/revit/windows_trial_runbook.md#8-the-new-york-eval), with
@@ -71,7 +71,8 @@ comply** (Zoning unchanged: 13 need review · 3 comply · 1 not checked in this 
 the three planted mistakes (the dead end on Levels 2 and 3, the 29.5 in door, the 7.5 in risers of the planted flight's
 second run), each with its hand-worked figure. Each story's exit separation is measured (0.389 and 0.391 of the
 diagonal on Levels 2 and 3, as hand-worked), and so is the travel on Levels 2 and 3 (57.6 ft). The check took about 3
-minutes on the trial laptop, every silence of the checker 15 s.
+minutes on the trial laptop, every silence of the checker 15 s. (Since merge train 2, the same request's dead ends,
+exit separation and travel need review: no stair is traced to its door out, finding 12.)
 
 Before (the first build's request), from the checker's answer (the pane's own code, `tools/pane_renders --audit`):
 **0 fail · 1052 need review (582 need something from you, 470 for you to confirm against the code) · 8 not checked
@@ -188,14 +189,17 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
    the stair rooms read, merge train 2026-11-30, for Levels 2 and 3's bedrooms' escape opening rule (1031.2); on every
    story and for every routed figure since PR #355, merge train 2): a stair counts as an exit only where it is traced,
    story by story, to its own door out (an exterior exit door at the level of exit discharge, marked or, since PR #357,
-   derived where the model shows it for certain). Stair 1's door out on Level 1 (D22) arrives from Revit with no sides,
-   so it is neither marked nor derived, and Stair 2 discharges through the corridor (1028.2 allows it for half the
-   interior exit stairways, but a corridor is never traced as a stair's own), so neither stair is traced. On every
+   derived where the model shows it for certain). Stair 1's door out on Level 1 (D22) is sent with its sides (STAIR 1
+   and the outside) but isn't marked an exterior exit door, and the request states no ground (its grade: source none),
+   so #357 derives nothing; Stair 2 discharges through the corridor (1028.2 allows it for half the interior exit
+   stairways, but a corridor is never traced as a stair's own). So neither stair is traced. On every
    story the exit count, the travel, the exit separation, the common paths and the bedrooms' reach to two exits are
    withheld, and no corridor's dead ends are worked out (an untraced stair's door ends none): 1006.3.4.1, 1007.1.1,
    1017.2, 1020.5, Table 1006.2.1 (all but the 5 stair rooms) and 1031.2 need review. The planted 30.75 ft dead ends
-   need review, never a pass, and fail again once the stairs trace (the reader sending D22's sides, with 1028.1
-   exception 1 credited). Cautious, never a pass; each bedroom has a casement, but the escape openings aren't read
+   need review, never a pass, and fail again once the stairs trace: Stair 1 traces on every level once D22 is marked
+   Gordium: Exit (or derived: #357 asks the stated ground within 1/2 in of the stair room's floor, and here the ground
+   is 6 in lower), which brings Level 1's figures back; Stair 2, and so Levels 2 and 3's, waits on crediting 1028.1
+   exception 1 (checked by the merge's review: with D22 marked, only Levels 2 and 3 stay at needs review). Cautious, never a pass; each bedroom has a casement, but the escape openings aren't read
    yet.
 
 Among the rules worked by hand, no answer was wrong in the sense of a false pass or a false failure; every difference

@@ -101,10 +101,12 @@ def test_no_row_is_kinder_than_the_hand_worked_truth(result):
     assert not _kinder(result), f"false pass: {_kinder(result)}"
 
 
-UNTRACED_NOTE = ("the stairs aren't traced to a door out (fix/untraced-stair-exits): Stair 1's door out (D22) is read "
-                 "with no sides (a Revit reader gap, docs/revit), Stair 2 empties into corridor C-1 (1028.1 exception "
-                 "1, not credited yet). Restored by the reader sending D22's sides (then derived: fix/derive-stair-door-"
-                 "out) and by crediting 1028.1 exception 1, both together")
+UNTRACED_NOTE = ("the stairs aren't traced to a door out (fix/untraced-stair-exits): the request states no ground (its "
+                 "grade: source none), so Stair 1's door out (D22, sent with its sides) isn't derived (fix/derive-stair-"
+                 "door-out) and isn't marked an exterior exit door; Stair 2 empties into corridor C-1 (1028.1 exception "
+                 "1, not credited yet). Stair 1 traces once D22 is marked (or derived, with the ground stated within 1/2 "
+                 "in of the stair room's floor: here it is 6 in lower); Stair 2 once 1028.1 exception 1 is credited "
+                 "(merge train 2: the request re-recorded in train 1 sends D22's sides)")
 
 
 def test_each_corridors_west_dead_end_is_its_own_row_and_complies(result):

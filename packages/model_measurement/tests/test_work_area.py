@@ -283,6 +283,22 @@ def test_a_story_with_no_door_to_outside_is_never_shown_to_reach_two_exits():
     assert "no door on the story leads outside" in why or "not traced" in why, why
 
 
+def test_a_story_with_no_door_to_outside_whose_stairs_are_traced_still_isnt_shown_to_reach_two_exits():
+    """Merge train 2, review round 2: since #345 a stair on a story with no door outside counts only traced to its own
+    door out, so #351's guard (no door on the story leads outside) is the one that withholds the figure where both
+    stairs trace: each bedroom reaches two traced stairs, yet 804.5.1.1's figure stays unmeasured, saying so. (Cautious:
+    dropping the guard, now the stairs are traced, is #351's own follow-up, never a merge's.)"""
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    from test_routes_exits_reached import _upper_two_stairs, discharged
+    desc = discharged(_upper_two_stairs(), ("SW", "SE"))
+    for r in desc["rooms"]:
+        r["in_work_area"] = True
+    got = measure(desc)["parts"]
+    assert got["space"] and next(p for p in got["space"] if p["id"] == "b0")["more"]["exits_reached"]["two"] is True
+    upper = next(p for p in got["story"] if p["id"] != "L0")
+    assert work_area.STORY_EXITS not in upper["measures"]
+    assert "no door on the story leads outside" in upper["not_measured"][work_area.STORY_EXITS]
+
 def test_a_story_with_no_room_of_the_work_area_passes_on_its_work_area_alone():
     """Every room marked out: the story has no work area (804.5.1.1's rule passes it on story_has_work_area); its
     figure is still every room's, 2."""
