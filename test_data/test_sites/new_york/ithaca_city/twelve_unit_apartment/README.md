@@ -132,8 +132,12 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
    holding none. The first flights' headroom still needs review: the stair door's frame stands 1 in proud of the wall
    face and 3 in into the stretch one tread depth past the bottom riser, from the floor up, and something standing
    across the line there is never read as overhead.
-4. **A Toposolid's box over the rooms** (the lot slopes up behind the building) leaves the ceilings of 36 rooms unread
-   ("Toposolid is over it, in a category Gordium doesn't read"), though the ground is below every floor.
+4. **Fixed: a Toposolid's box over the rooms no longer leaves their ceilings unread.** The lot slopes up behind the
+   building, so the ground's box was over 36 rooms ("Toposolid is over it, in a category Gordium doesn't read"),
+   though the ground is below every floor. The ground is now passed over where its top over the room's plan is at or
+   under the floor (then nothing of it is over the floor); ground over the floor anywhere there, or a curved top over
+   the room, still leaves the ceilings out. Each room's ceilings are read but the six stair rooms' (a flight's
+   underside is no room's ceiling: finding 1).
 5. **Fixed in this PR:** Gordium's own spot-grade markers (Generic Models) stopped every stair being read; and the
    trial's marks request couldn't write a whole-number mark (Corridor rating minutes, Leaves).
 6. **Asked a stated fact again** (the second check, before Rooms let for profit was set): the lot-area row asked
