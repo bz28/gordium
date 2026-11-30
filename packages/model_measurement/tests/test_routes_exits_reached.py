@@ -309,9 +309,10 @@ def test_the_rooms_figure_is_its_worst_doors():
     s = story(d)
     exits = {r for r in s.rooms if _is_exit(s, r)}
     links = [tuple(x.sides) for x in s.doors.values()]
-    _, far = _apart(s, exits, links, {"e0": ["x", "y"]})
-    _, both = _apart(s, exits, links, {"e0": ["x", "y"], "e1": ["x", "x2"]})
+    _, far, separate = _apart(s, exits, links, {"e0": ["x", "y"]})
+    _, both, separate_both = _apart(s, exits, links, {"e0": ["x", "y"], "e1": ["x", "x2"]})
     assert far > 0.75 and both < 0.1, (far, both)
+    assert separate == 2 and separate_both == 2       # the fewest separate exits any door reaches (EBCNYS 804.5.1.1)
 
 
 def test_an_outline_a_few_inches_short_of_the_walls_never_shows_exits_apart():

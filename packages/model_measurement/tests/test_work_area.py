@@ -186,6 +186,108 @@ def test_a_dead_end_across_two_rooms_is_read_over_both():
     assert "the rooms its dead end runs through" in unmarked["not_measured"]["corridor_in_work_area"]
 
 
+# ---- EBCNYS 804.5.1.1: the separate exits every room of the work area reaches (story_rooms_exits_reached) ------
+
+def _reach_story(marks, split=False):
+    """The exits-reached layout (test_routes_exits_reached.corridor: a corridor with an exit at each end, bedrooms b0 to
+    b2 off it), each room marked as `marks` gives ({room id: True, False or absent}); `split`: a wall across the
+    corridor, so each bedroom reaches one exit only. The story part, measured and annotated."""
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    from test_routes_exits_reached import corridor
+    desc = corridor(split=split)
+    for r in desc["rooms"]:
+        if r["id"] in marks:
+            r["in_work_area"] = marks[r["id"]]
+    (story,) = measure(desc)["parts"]["story"]
+    return story
+
+
+ALL_IN = {"c": True, "c2": True, "b0": True, "b1": True, "b2": True}
+
+
+def test_every_room_on_the_story_reaching_two_exits_gives_two():
+    """By hand: each bedroom's one door opens onto the corridor, which runs to exit x at its west end and y at its east
+    (35.5 ft apart, over half the story's 44.5 ft diagonal): two separate exits each, so the fewest any room on the story
+    reaches is 2. One bedroom in, the others out: still every room's, 2."""
+    assert _reach_story(ALL_IN)["measures"][work_area.STORY_EXITS] == 2
+    one = _reach_story({"c": False, "b0": True, "b1": False, "b2": False})
+    assert one["measures"][work_area.STORY_EXITS] == 2
+
+
+def test_a_room_of_the_work_area_reaching_one_exit_is_never_counted_two():
+    """A wall across the corridor: b0 and b1 reach x only, b2 y only. Their reach isn't two, so the story's figure isn't
+    measured (it says which room and why), never 1 or 2 guessed."""
+    story = _reach_story({**ALL_IN}, split=True)
+    assert work_area.STORY_EXITS not in story["measures"]
+    assert "reaches two separate exits isn't shown" in story["not_measured"][work_area.STORY_EXITS]
+
+
+def test_a_room_outside_the_work_area_reaching_one_exit_holds_the_figure():
+    """Review of 804.5.1.1 (a cold reviewer): rooms outside the work area were left out, though 804.5.1 asks of the
+    story and 1006.3 of all its spaces. A wall across the corridor, only b2 (reaching y alone) marked out: no figure."""
+    story = _reach_story({"c": True, "c2": True, "b0": True, "b1": True, "b2": False}, split=True)
+    assert work_area.STORY_EXITS not in story["measures"]
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))   # round 4: one whose rooms in the work area
+    from test_routes_exits_reached import corridor                      # reach two, those out of it (b1 and its
+    desc = corridor(served=True)                                         # living room l1) not: no figure
+    for r in desc["rooms"]:
+        if r["id"] in ("c", "b0", "b2", "b1", "l1"):
+            r["in_work_area"] = r["id"] not in ("b1", "l1")
+    (story,) = measure(desc)["parts"]["story"]
+    assert work_area.STORY_EXITS not in story["measures"]
+
+
+def test_exits_close_together_are_never_two_separate_exits():
+    """Review of 804.5.1.1: two doors to outside about 3 ft apart at one end of the corridor (one in its south wall) passed as two separate exits;
+    under half the story's diagonal apart (1007.1.1) they aren't shown separate: no figure."""
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    from test_routes_exits_reached import corridor
+    from routes_layouts import door
+    desc = corridor(exits=("x",))
+    desc["doors"].append(door("dz", (2.5, -6.75), (1, 0), ("c", "outside"), exit_id="z"))   # 2 ft from x
+    for r in desc["rooms"]:
+        r["in_work_area"] = True
+    (story,) = measure(desc)["parts"]["story"]
+    assert work_area.STORY_EXITS not in story["measures"]
+    assert "diagonal" in story["not_measured"][work_area.STORY_EXITS]
+    desc["doors"][-1] = door("dz", (19.0, -6.75), (1, 0), ("c", "outside"), exit_id="z")   # round 4: about 0.4 of the
+    (story,) = measure(desc)["parts"]["story"]                          # diagonal apart, over a third: never two
+    assert work_area.STORY_EXITS not in story["measures"]
+    assert "(under half)" in story["not_measured"][work_area.STORY_EXITS]
+
+
+def test_a_story_with_no_door_to_outside_is_never_shown_to_reach_two_exits():
+    """Review of 804.5.1.1: on a story with no door to outside, a stair's door counts as an exit for the sleeping rooms'
+    reach, but whether the stair reaches the exit discharge isn't shown on it (a building with no door out passed).
+    The corridor's two exits made stair enclosures entered from it, with no door out: no figure."""
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    from test_routes_exits_reached import corridor
+    desc = corridor()
+    for dd in desc["doors"]:
+        if dd["id"] in ("dx", "dy"):
+            dd["sides"] = [dd["sides"][0], "s" + dd["id"]]
+            dd["exit_kind"] = "exit_enclosure"
+            dd["exit_id"] = "s" + dd["id"]
+    from routes_layouts import rect, room
+    desc["rooms"] += [room("sdx", rect(-10, -6.5, -0.5, -0.5), use="other"),
+                      room("sdy", rect(36, -6.5, 46, -0.5), use="other")]
+    from test_routes_exits_reached import outline                       # round 4: the stairs inside the story's
+    desc["story_outlines"] = [outline(-10.5, -7, 46.5, 18.5)]           # outline, so its diagonal is measured and
+    for r in desc["rooms"]:                                             # only the door-out test holds the figure
+        r["in_work_area"] = True
+    (story,) = measure(desc)["parts"]["story"]
+    assert work_area.STORY_EXITS not in story["measures"]
+    assert "no door on the story leads outside" in story["not_measured"][work_area.STORY_EXITS]
+
+
+def test_a_story_with_no_room_of_the_work_area_passes_on_its_work_area_alone():
+    """Every room marked out: the story has no work area (804.5.1.1's rule passes it on story_has_work_area); its
+    figure is still every room's, 2."""
+    story = _reach_story({k: False for k in ALL_IN})
+    assert story["measures"]["story_has_work_area"] is False
+    assert story["measures"][work_area.STORY_EXITS] == 2
+
+
 def test_a_branch_drawn_as_its_own_room_is_in_that_room_alone():
     """Review round 3 of 804.8: a T, the branch x (x 20 to 28, y 8 to 48) drawn as its own room off the corridor y (a
     60 ft run, 8 ft wide, an exit at each end). Its dead end runs from x's closed end down to point C on y's centre line,

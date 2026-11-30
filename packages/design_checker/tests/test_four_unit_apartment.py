@@ -1474,6 +1474,66 @@ def test_804_8_a_dead_end_across_the_work_area_line_is_a_persons_check_never_a_m
                         for c in mine), mine
 
 
+def test_804_5_1_1_needs_review_on_the_apartment_whose_stairs_this_story_cant_show_lead_out():
+    """804.5.1.1 on the drawn apartment, every room in the work area under stated Level 3. Level 2 has no door to
+    outside, and each story draws its stairs as rooms of their own, so its stairs aren't shown to reach the exit
+    discharge (BCNYS 1006.3.3); Level 1's stairs may discharge back through the story (1028.1), their doors out not
+    marked exterior exit doors. Neither story is shown to reach two exits: needs review, never a pass or a fail, with
+    the corridor fact stated or not."""
+    def rows(within):
+        desc = build.interior_of()
+        desc["rooms"] = [{**r, "in_work_area": True} for r in desc["rooms"]]
+        desc["building"] = {**{k: v for k, v in desc["building"].items() if k != "existing_building_work"},
+                            "existing_building_work": True, "existing_building_method": "work_area",
+                            "alteration_level": "level_3", "change_of_occupancy": False,
+                            **({"corridors_within_dwelling_units": within} if within is not None else {})}
+        got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
+        return {r["id"]: r["outcome"] for r in got["rows"] if r["rule"] == "general.ebc_804_5_1_1_single_exit_buildings"}
+    assert rows(False) == {"L1": "needs_review", "L2": "needs_review"}
+    assert rows(None) == {"L1": "needs_review", "L2": "needs_review"}
+
+
+def _corridor_story(tenant_hall=False, rows=False):
+    """A corridor with an exterior exit door at each end, 35.5 ft apart, and three rooms off it, every room in the work
+    area under stated Level 3 (test_routes_exits_reached.corridor). `tenant_hall`: its east exit instead in a back
+    corridor of another tenant's, entered by an ordinary door from the public one (or, "passage", joined to it by an
+    opening, no door: round 3)."""
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    from test_routes_exits_reached import corridor
+    from routes_layouts import door, rect, room
+    desc = corridor(exits=("x",) if tenant_hall else ("x", "y"), within=False)
+    if tenant_hall == "passage":
+        desc["rooms"].append(room("cA", rect(35.5, -6.5, 50, -0.5), use="corridor", pass_through=True))
+        desc["passages"] = desc.get("passages", []) + [{"rooms": ["c", "cA"], "line": [[35.5, -6.5], [35.5, -0.5]]}]
+        desc["doors"].append(door("dy", (50.25, -3.5), (0, 1), ("cA", "outside"), exit_id="y"))
+    elif tenant_hall:
+        desc["rooms"].append(room("cA", rect(36, -6.5, 50, -0.5), use="corridor", pass_through=True))
+        desc["doors"] += [door("cAd", (35.75, -3.5), (0, 1), ("c", "cA")),
+                          door("dy", (50.25, -3.5), (0, 1), ("cA", "outside"), exit_id="y")]
+    if tenant_hall:
+        desc["story_outlines"] = [{"level": "L1", "outer": [list(p) for p in rect(-0.5, -7, 50.5, 18.5)],
+                                   "inner": [list(p) for p in rect(0, -6.5, 50, 18)]}]
+    for r in desc["rooms"]:
+        r["in_work_area"] = True
+    desc["building"] = {**desc.get("building", {}), "existing_building_work": True, "existing_building_method":
+                        "work_area", "alteration_level": "level_3", "change_of_occupancy": False}
+    got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
+    mine = [r for r in got["rows"] if r["rule"] == "general.ebc_804_5_1_1_single_exit_buildings"]
+    return mine if rows else {r["id"]: r["outcome"] for r in mine}
+
+
+def test_804_5_1_1_passes_a_story_whose_every_room_reaches_two_exits():
+    """End to end: each room's one door opens onto the corridor, whose exterior exit doors at its two ends are over
+    half the story's diagonal apart: every room reaches two separate exits, the story's single exit isn't relied on,
+    a pass. With the east exit in another tenant's own back corridor (entered by an ordinary door), the rooms may reach
+    it only through that tenant's space (1016.2.1, a skeptic on 804.5.1.1): needs review, never a pass."""
+    assert _corridor_story() == {"L1": "pass"}
+    assert _corridor_story(tenant_hall=True) == {"L1": "needs_review"}
+    assert _corridor_story(tenant_hall="passage") == {"L1": "needs_review"}   # joined by an opening (round 3)
+    (row,) = _corridor_story(rows=True)                        # the pass says what it rests on: the corridor, with no
+    assert any("no Gordium: Unit mark are counted as shared" in w for w in row.get("rests_on") or []), row   # unit
+
+
 def test_smokeproof_enclosures_are_required_only_where_a_section_requires_them(no_mall, laws):
     """The needs-review audit (docs/audits/2026-11-29_needs_review_audit.md, class 1): 1023.12 requires smokeproof
     enclosures only "Where required by Section 403.5.4, 405.7.2 or 412.2.2.1" (high-rise buildings, underground
@@ -1531,3 +1591,45 @@ def test_a_sprinklered_r2_requires_no_area_of_refuge(no_mall, laws):
     notes = [e.get("note") or "" for r in book["rules"] if r["id"].startswith("general.bc_1009_6")
              for e in r.get("examples") or []]
     assert notes and not any(".' " in n for n in notes)
+
+
+def test_804_5_1_1_a_corridor_marked_one_units_own_never_lends_its_exits():
+    """Round 4 (a skeptic): the corridor story with its hall marked dwelling unit 1's own room (Gordium: Unit), bedrooms
+    of unit 2 opening only onto it: they reached both exits only through unit 1, and the story passed. BCNYS 1016.2.1:
+    "without passing through adjacent tenant spaces, dwelling units and sleeping units": needs review."""
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    from test_routes_exits_reached import corridor
+    desc = corridor(within=False)
+    for r in desc["rooms"]:
+        r["unit"] = {"c": "1", "b0": "1", "b1": "2", "b2": "2"}[r["id"]]
+        r["in_work_area"] = True
+    desc["building"] = {**desc.get("building", {}), "existing_building_work": True, "existing_building_method":
+                        "work_area", "alteration_level": "level_3", "change_of_occupancy": False}
+    got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
+    assert {r["id"]: r["outcome"] for r in got["rows"] if r["rule"] == "general.ebc_804_5_1_1_single_exit_buildings"} \
+        == {"L1": "needs_review"}
+
+
+@pytest.mark.parametrize("kind", ["exit_passageway", "exit_enclosure"])
+def test_804_5_1_1_an_exit_room_marked_one_units_own_never_lends_its_exit(kind):
+    """#351's confirming skeptic: dwelling unit 1's own back hall h (Gordium: Unit "1", use other), entered from the
+    shared corridor by a door marked an exit (a passageway, or a unit's private stair), with its own door out: unit 2's
+    bedrooms reached their second exit only by entering unit 1's room (BCNYS 1016.2.1), and the story passed. An exit
+    room carrying a unit mark now holds the figure: needs review."""
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    from test_routes_exits_reached import corridor, outline
+    from routes_layouts import door, rect, room
+    desc = corridor(within=False, exits=("x",))
+    for r in desc["rooms"]:
+        r["unit"] = {"c": None, "b0": "2", "b1": "2", "b2": "1"}[r["id"]]
+    desc["rooms"].append(room("h", rect(36, -6.5, 46, 10), use="other", lockable=False, pass_through=False, unit="1"))
+    desc["doors"] += [door("dh", (35.75, -3.5), (0, 1), ("c", "h"), exit_id="h", kind=kind),
+                      door("ho", (46.25, 0), (0, 1), ("h", "outside"), exit_id="h")]
+    desc["story_outlines"] = [outline(-0.5, -7, 46.5, 18.5)]
+    for r in desc["rooms"]:
+        r["in_work_area"] = True
+    desc["building"] = {**desc.get("building", {}), "existing_building_work": True, "existing_building_method":
+                        "work_area", "alteration_level": "level_3", "change_of_occupancy": False}
+    got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
+    assert {r["id"]: r["outcome"] for r in got["rows"] if r["rule"] == "general.ebc_804_5_1_1_single_exit_buildings"} \
+        == {"L1": "needs_review"}

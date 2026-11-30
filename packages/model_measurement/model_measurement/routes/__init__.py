@@ -411,9 +411,12 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             parts["space"][-1]["confirm"] = {m: words for m in ("space_exit_count", "space_common_path")}
             parts["space"][-1]["more"]["served_through"] = story.served_by[rid]   # its egress is through that room
             # (1004.2: its occupant load adds to that room's; design_checker/occupant_load.py)
-        if routes is not None and room is not None and item.get("sleeping") is True:     # 1031.2 item 1's reach
-            parts["space"][-1]["more"][EXITS_REACHED] = _exits_reached(story, routes, room, access.get(rid),
-                                                                       figures.get(rid), building, discharging)
+        if routes is not None and room is not None:     # the separate exits it reaches: 1031.2 item 1's reach for a
+            reached = _exits_reached(story, routes, room, access.get(rid), figures.get(rid), building,   # sleeping
+                                     discharging)       # room, and every room's for EBCNYS 804.5.1.1 (work_area.py)
+            if item.get("sleeping") is True:
+                parts["space"][-1]["more"][EXITS_REACHED] = reached
+            parts["space"][-1]["more"][work_area.SEPARATE] = _separate(story, reached)
         if use is None:                                   # it may be a corridor: never "no corridors" on its say
             cp = _part(f"{rid} (as a corridor)", name, story.level)
             cp["maybe"] = Stop("area_no_use", name=name).reason
@@ -974,6 +977,40 @@ def _two_ways_out(level, exits, discharging) -> bool:
     return any(a and b and not (a & b) for i, a in enumerate(roots) for b in roots[i + 1:])
 
 
+REMOTE = 0.5                 # 1007.1.1's separation without sprinklers throughout: the most it asks (EBCNYS 804.5.1.1)
+
+
+def _separate(story, reached) -> dict:
+    """The separate exits a room reaches for EBCNYS 804.5.1.1 (work_area.STORY_EXITS): {"count": n} only where it
+    reaches two (_exits_reached), its story has a door to outside (on a story with none, a stair or passageway counts as
+    an exit on the sleeping rooms' reading, but whether it reaches the exit discharge isn't shown here: BCNYS 1006.3.3,
+    the required number of exits "maintained until arrival at the exit discharge or a public way"; review of 804.5.1.1:
+    a building with no door to outside passed), and its exits are at least half the story's diagonal apart (1007.1.1's
+    separation without sprinklers, the most it asks: a third with sprinklers isn't read here; review of 804.5.1.1: exits
+    3 ft apart passed as two); else {"why": ...}."""
+    if not reached.get("two"):
+        return {"why": reached.get("why")}
+    halls = {rid for rid, r in story.rooms.items() if r is not None and r.use == "corridor"}
+    if any(len(set(d.sides)) == 2 and set(d.sides) <= halls and not d.exit_kind for d in story.doors.values()) or             any(a != b and {a, b} <= halls for a, b, _ in story.passages):
+        # a door or an opening between two corridor rooms may lead into a tenant's own corridor, and the building's
+        # fact (no corridor within a dwelling unit) says nothing of tenant spaces: BCNYS 1016.2.1, "without passing
+        # through adjacent tenant spaces" (a skeptic on 804.5.1.1: an office reached its second exit through another
+        # tenant's; round 3: through an opening, no door, the same)
+        return {"why": "a door or opening between corridor rooms on the story may lead into another tenant's own "
+                       "corridor, so which exits it reaches without passing through an adjacent tenant space isn't "
+                       "shown (BCNYS 1016.2.1)"}
+    if not any(OUTSIDE in d.sides for d in story.doors.values()):
+        return {"why": "no door on the story leads outside, so whether its stairs or passageways reach the exit discharge "
+                       "isn't shown on it (BCNYS 1006.3.3)"}
+    ratio = reached.get("remoteness_ratio")
+    if not isinstance(ratio, (int, float)) or ratio < REMOTE:
+        return {"why": f"the exits it reaches are {math.floor(ratio * 100) / 100:.2f} of the story's diagonal apart "
+                       "(under half), not shown to be separate "
+                       "(BCNYS 1007.1.1: half the diagonal, a third with sprinklers throughout)"
+                if isinstance(ratio, (int, float)) else "how far apart the exits it reaches are isn't measured"}
+    return {"count": reached["separate"]}
+
+
 def _exits_reached(story, routes, room, access, figure, building=None, discharging=None) -> dict:
     """Whether the sleeping room's occupants have access to two or more separate and distinct exits (BCNYS 1031.2 item
     1: "access to only one exit"; 1006.3: "access to the required number of separate and distinct exits"; 202 COMMON
@@ -1091,15 +1128,15 @@ def _exits_reached(story, routes, room, access, figure, building=None, dischargi
                            + ("" if within is False else " (a corridor is crossed only where the building states none "
                                                          "is within a dwelling unit)")
                            + "".join(f"; not counted, {doubt[e]}" for e in sorted(set(doubt) - got))}
-    apart, ratio = _apart(story, exits, links, reached, discharging if not outside_doors else None)
+    apart, ratio, separate = _apart(story, exits, links, reached, discharging if not outside_doors else None)
     if apart is not None:
         return {"two": False, "doors": reached, "why": f"{room.name}: {apart}"}
-    return {"two": True, "doors": reached, "remoteness_ratio": ratio}
+    return {"two": True, "doors": reached, "remoteness_ratio": ratio, "separate": separate}
 
 
 def _apart(story, exits, links, reached, discharging=None) -> tuple:
-    """(why not, None) where the exits a door of the room reaches aren't two separate and distinct ones, else (None,
-    the room's remoteness ratio) (merge review of #240). Exit rooms joined to each other by a door or passage, or
+    """(why not, None, None) where the exits a door of the room reaches aren't two separate and distinct ones, else
+    (None, the room's remoteness ratio, the fewest separate exits any of its doors reaches) (merge review of #240). Exit rooms joined to each other by a door or passage, or
     whose floors lie within a wall's thickness of each other (a scissor or interlocking stair drawn as two rooms), are
     one exit: BCNYS 1007.1.1 (p.318) "Interlocking or scissor stairways shall be counted as one exit stairway". The
     ratio is 1007.1.1's figure for the exits this room reaches, as straight.py measures the story's: for each of its
@@ -1130,13 +1167,13 @@ def _apart(story, exits, links, reached, discharging=None) -> tuple:
         if len({one(e) for e in got}) < 2:
             return (f"the exits its door {did} reaches ({', '.join(got)}) are exit rooms joined to or adjoining each "
                     "other, one exit (BCNYS 1007.1.1: interlocking or scissor stairways are counted as one exit "
-                    "stairway)"), None
+                    "stairway)"), None, None
     try:
         across = straight.diagonal(story).length
         straight.held(story)       # the outlines hold the story, as the story's own ratio needs (merge with #281)
     except Stop as s:
         return ("the story's diagonal isn't measured, so how far apart the exits it reaches are (BCNYS 1007.1.1) "
-                f"isn't known ({s.reason})"), None   # a short or inside-face outline would make close exits look apart
+                f"isn't known ({s.reason})"), None, None   # a short or inside-face outline would make close exits look
     doors_of = straight._exits(story)
     members = {}                                         # each exit, or group of joined exit rooms, and its doors
     for e, ds in doors_of.items():
@@ -1149,7 +1186,7 @@ def _apart(story, exits, links, reached, discharging=None) -> tuple:
                 best = max(best, min(straight.opening(x).distance(straight.opening(y))
                                      for x in members[a] for y in members[b]))
         least = best if least is None else min(least, best)   # every door of the room must reach two apart
-    return None, (least or 0.0) / across
+    return None, (least or 0.0) / across, min(len({one(e) for e in got}) for got in reached.values())
 
 
 ADJOINING = 12.0             # in: exit rooms this close (a wall between) are one stair drawn as two (1007.1.1)
