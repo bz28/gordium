@@ -499,23 +499,28 @@ def _area_exits(story) -> list:
     openings lead into (an opening into an exit room too, a skeptic), joined exit rooms as one."""
     entered = {d.exit_id for d in story.doors.values() if d.exit_kind in ENTERED_EXITS and d.exit_id in d.sides}
     out = []
-    for rooms in getattr(story, "exit_areas", None) or []:
+    for rooms, ends in getattr(story, "exit_areas", None) or []:
         got = {story.exit_alias.get(d.exit_id, d.exit_id) for d in story.exits() if set(d.sides) & rooms}
         got |= {story.exit_alias.get(x, x) for a, b, _ in story.passages for x in (a, b)
                 if x in entered and {a, b} & rooms}
-        out.append((rooms, got))
+        unsure = sorted(story.rooms[r].name for r in ends if not story.rooms[r].end_only_stated
+                        and any(d.exit_kind for d in story.doors.values() if r in d.sides))
+        out.append((rooms, got, unsure))
     return out
 
 
 def _story_routes(sp, story, routes, uses, items, access) -> dict:
     m, more = sp["measures"], sp["more"]
     areas = _area_exits(story)                    # each area's own exits (1006.3.3: "all spaces ... shall have
-    apart = len({frozenset(x) for _, x in areas}) > 1   # access"): where areas reach different exits (an office behind
-    if apart:                                     # a stair, two tenants, a room with no way in), whether each
-        fewest = min(areas, key=lambda a: (len(a[1]), sorted(a[0])))   # reaches enough is per space (1006.2.1 may
-        sp["not_measured"]["story_exit_count"] = Stop(   # allow one exit): a person's check, never the story's count
-            "exits_by_area_count", rooms=", ".join(sorted(story.rooms[r].name for r in fewest[0])),
-            n=len(fewest[1])).reason
+    apart = len({frozenset(x) for _, x, _ in areas}) > 1   # access"): where areas reach different numbers (an office
+    unsure = sorted({n for _, _, u in areas for n in u})   # behind a stair, a room with no way in), whether each
+    if unsure:                                    # reaches enough is per space (1006.2.1 may allow one exit): a
+        sp["not_measured"]["story_exit_count"] = Stop("exits_end_room_unknown", rooms=", ".join(unsure)).reason
+    elif len({len(x) for _, x, _ in areas}) > 1:  # person's check, never the story's count; a room beside an area
+        fewest = min(areas, key=lambda a: (len(a[1]), sorted(a[0])))   # holding an exit, whether routes may cross
+        sp["not_measured"]["story_exit_count"] = Stop(   # it not stated: not known (a skeptic: a lobby with the front
+            "exits_by_area_count", rooms=", ".join(sorted(story.rooms[r].name for r in fewest[0])),   # door, its
+            n=len(fewest[1])).reason              # pass-through left out, read 1)
     else:
         m["story_exit_count"] = len(areas[0][1]) if areas else len({story.exit_alias.get(e, e) for e in routes.exits})
     travel = _try(sp, "egress_travel_distance", lambda: farthest(routes))

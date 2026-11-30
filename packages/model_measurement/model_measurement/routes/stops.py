@@ -121,6 +121,9 @@ STOPS = {
     "exits_by_area_count": "the story's areas reach different exits ({rooms} reach {n}, through no other room's): "
                            "whether each space reaches enough is a person's check (BCNYS 1006.3.3, all spaces; "
                            "1006.2.1's spaces with one exit), so the story's exit count isn't worked out",
+    "exits_end_room_unknown": "{rooms}: rooms holding an exit door beside the story's corridors, whether a route may "
+                              "cross them not stated (pass_through, lockable or use): which exits the story's areas "
+                              "reach isn't known",
     "exits_by_area": "the story's areas reach different exits (a room with a door out of its own opening inside only "
                      "into an exit, two tenants sharing a stair): how far apart each area's exits are isn't worked "
                      "out",

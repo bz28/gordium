@@ -340,33 +340,51 @@ def _vestibules(story, entered, top=lambda e: e) -> tuple:
 
 def _areas(story, entered, near, behind) -> list:
     """The story's areas: rooms joined through rooms a route may cross (decision 1a), never through an exit room, a
-    vestibule behind one, or outside (a skeptic: a bedroom with its own door out joined the corridor's areas, its door
-    counted the corridor's). A room no route crosses is an end of the area beside it, its own doors out none of that
-    area's; one beside none is an area of its own. Closets and rooms nobody occupies are no area of their own."""
+    vestibule behind one, or outside (a skeptic: a bedroom with its own door out joined the corridor's area, its door
+    counted the corridor's). Rooms no route crosses, alone or in a chain (an en-suite bath behind a bedroom, a bedroom
+    in a unit drawn as one room), are ends of the area they open toward, their own doors out none of its; a chain
+    touching no crossable room is an area of its own, its doors out its exits. Every room of the story counts (one
+    with no door at all is an area reaching nothing); closets and rooms nobody occupies are no area of their own.
+    Returns [(rooms, ends)]: each area's rooms routes cross (or the chain), and its end rooms."""
     def own(r):
-        room = story.rooms.get(r)
-        return room is not None and r not in entered and r not in behind
+        return story.rooms.get(r) is not None and r not in entered and r not in behind
 
-    crossable = {r for r in near if own(r) and story.rooms[r].crossable}
-    out, seen = [], set()
-    for start in sorted(crossable):
-        if start in seen:
-            continue
+    every = {r for r in story.rooms if own(r)}
+    crossable = {r for r in every if story.rooms[r].crossable}
+
+    def flood(start, inside):
         rooms, todo = set(), [start]
         while todo:
             r = todo.pop()
             if r in rooms:
                 continue
             rooms.add(r)
-            todo += [q for q in near.get(r, ()) if q in crossable and q not in rooms]
-        seen |= rooms
-        out.append(rooms)
-    beside = {q for rooms in out for r in rooms for q in near.get(r, ())}
-    for r in sorted(x for x in near if own(x) and x not in crossable and x not in beside):
-        room = story.rooms[r]
-        if room.not_occupied or room.use == "closet":
+            todo += [q for q in near.get(r, ()) if q in inside and q not in rooms]
+        return rooms
+
+    out, seen = [], set()
+    ends_of = {}
+    for start in sorted(crossable):
+        if start in seen:
             continue
-        out.append({r})
+        rooms = flood(start, crossable)
+        seen |= rooms
+        ends = set()
+        for r in rooms:                                  # the end rooms beside it, and those behind them
+            for q in near.get(r, ()):
+                if q in every and q not in crossable and q not in ends:
+                    ends |= flood(q, every - crossable)
+        out.append((rooms, ends))
+        for q in ends:
+            ends_of.setdefault(q, []).append(len(out) - 1)
+    for r in sorted(every - crossable - set(ends_of)):
+        if r in seen:
+            continue
+        chain = flood(r, every - crossable)
+        seen |= chain
+        if all(story.rooms[q].not_occupied or story.rooms[q].use == "closet" for q in chain):
+            continue
+        out.append((chain, set()))
     return out
 
 
