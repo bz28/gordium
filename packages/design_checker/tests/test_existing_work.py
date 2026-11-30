@@ -183,7 +183,7 @@ def test_the_house_walk_covers_every_residential_code_rule_once():
         assert r["why"].strip() and r["quote"].strip(), r["id"]
         assert bool(r["bo"]) == (r["verdict"] == "stricter"), r["id"]
     found = {s for v in existing_work.house_tightened().values() for s in v}
-    assert found == {"BO105.9", "BO105.10.2", "BO105.10.3", "BO105.10.4", "BO105.10.7", "BO108.4"}
+    assert found == {"BO105.9", "BO105.10.2", "BO105.10.3", "BO105.10.4", "BO105.10.7", "BO107.2.3", "BO108.4"}
     stairs = {"general.r318_7_2_stair_headroom", "general.r318_7_5_1_stair_riser_height_max",
               "general.r318_7_5_2_stair_tread_depth_min", "general.r318_7_6_top_landing_width",
               "general.r321_1_1_guard_required_open_side"}

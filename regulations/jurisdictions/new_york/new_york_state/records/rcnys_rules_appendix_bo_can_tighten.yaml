@@ -27,7 +27,7 @@
 #   pass.
 # Walked by hand in a Claude Code session (claude-opus-5-5, 2026-11-30) from the book's own words (kept outside the
 # repo: only short quotes here; Appendix BO is on PDF pages 964 to 975). Drafts: approval is deferred.
-# Walk of the 93 measured RCNYS rules: 26 stricter.
+# Walk of the 93 measured RCNYS rules: 27 stricter.
 rules:
 - id: general.r318_2_egress_door_per_dwelling_unit
   verdict: not_stricter
@@ -187,6 +187,7 @@ rules:
   verdict: stricter
   bo:
   - BO105.9
+  - BO107.2.3
   quote: Where a habitable attic or habitable space is created in an existing building, ceiling heights shall be not less
     than 6 feet 8 inches (2032 mm). (BO105.9)
   why: 'When unsure, stricter: a sleeping loft is a space for sleeping (R202 HABITABLE SPACE), and BO105.9 asks 6 ft 8 in
@@ -211,10 +212,12 @@ rules:
     building official. (BO105.10.7)'
   why: 'In a work area the building official may require a guard where an existing guard is dangerous (item 2), where R321.1.1
     needs none (a drop of 30 in or less), so the rule''s not applicable can be wrong as well as its pass (turns: not_applicable
-    too). The official''s judgment isn''t in the model.'
+    too, where a guard is there or not known: turns_unless_false guard_present). The official''s judgment isn''t in the
+    model.'
   turns:
   - pass
   - not_applicable
+  turns_unless_false: guard_present
 - id: general.r319_4_1_area_well_min_area
   verdict: not_stricter
   bo: []
@@ -355,12 +358,19 @@ rules:
   why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
     (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
 - id: general.r319_1_loft_room_escape_opening_operable
-  verdict: not_stricter
-  bo: []
-  quote: Emergency escape and rescue openings complying with Section R319 shall be provided in existing basements undergoing
-    a reconfiguration of space to create habitable space or new sleeping rooms. (BO105.11)
-  why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
-    (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
+  verdict: stricter
+  bo:
+  - BO108.4
+  quote: 'Means of egress shall include at least one of the following alternatives: 1. A limited area sprinkler system ...
+    protecting all interior stairs serving as a means of egress. 2. An exterior stair ... providing a second means of egress
+    from all above grade stories or levels. 3. An opening for emergency use conforming to the requirements of Section R319
+    within each bedroom for transient use, such opening to have a sill not more than 14 feet above level grade directly
+    below and, as permanent equipment, a portable escape ladder that attaches securely to such sill. (BO108.4)'
+  why: 'A one-family house converted to a bed and breakfast dwelling needs, besides R319, one of BO108.4''s three: a limited-area
+    sprinkler system over the interior stairs, an exterior second stair, or in each transient bedroom an escape opening
+    whose sill is not more than 14 ft above the grade below, with a portable escape ladder. A guest bedroom whose window
+    sill is 40 in above its floor and 15 ft above grade, with neither of the others, passes R319.1 and R319.2.3 and fails
+    BO108.4.'
 - id: general.r319_1_escape_opening_opens_to_public_way_or_yard
   verdict: not_stricter
   bo: []

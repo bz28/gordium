@@ -105,11 +105,11 @@ def test_the_before_and_after_in_numbers():
 GUARD = "general.r321_1_1_guard_required_open_side"
 
 
-def _guard_rows(drop, given, interior=None):
-    """R321.1.1 on one open side, run on the real rule, then the guard."""
+def _guard_rows(drop, given, interior=None, guard=True, sides=None):
+    """R321.1.1 on one open side (guard: an existing guard there, or not), run on the real rule, then the guard."""
     rule = next(r for r in RC["rules"] if r["id"] == GUARD)
-    side = {"id": "o1", "name": "Platform edge", "measures": {"open_side_drop": drop, "guard_present": False}}
-    got = each_part.check_parts([copy.deepcopy(rule)], {rule["for_each"]: [side]}, {}, {})
+    side = {"id": "o1", "name": "Platform edge", "measures": {"open_side_drop": drop, "guard_present": guard}}
+    got = each_part.check_parts([copy.deepcopy(rule)], {rule["for_each"]: [side] if sides is None else sides}, {}, {})
     own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
     out = existing_work.apply(LAW, got["items"], got["rows"], got["results"], given, own, None, interior)
     return out, got["results"]
@@ -126,7 +126,24 @@ def test_a_guard_none_required_is_not_the_answer_for_an_existing_house():
         row = next(i for i in out if i.get("rule") == GUARD)
         assert row["status"] == present.REVIEW and results[GUARD] == "needs_review", given
         assert "BO105.10.7" in row["reason"] and "doesn't ask it here" in row["reason"]
+        # made as every rule item is (review round 2): the part's own name and key, and the law's decoration
+        assert row["name"] == "Platform edge" and row["part"]["id"] == "o1" and row["element"] == "Platform edge"
+        assert row["id"] == f"{GUARD}@-/o1"
+    rule = next(r for r in RC["rules"] if r["id"] == GUARD)
+    side = {"id": "o1", "name": "Platform edge", "measures": {"open_side_drop": 24, "guard_present": True}}
+    got = each_part.check_parts([copy.deepcopy(rule)], {"open_side": [side]}, {}, {})
+    own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
+    out = existing_work.apply(LAW, got["items"], got["rows"], got["results"], {"existing_building_work": True}, own,
+                              None, None, lambda i: {**i, "code": {"section": "R321.1.1"}})
+    assert next(i for i in out if i.get("rule") == GUARD)["code"] == {"section": "R321.1.1"}
     assert existing_work.house_turns()[GUARD] == ("pass", "not_applicable")
+    # review round 2: no existing guard there (guard_present no), or no open side at all: nothing for BO105.10.7
+    # item 2 ("where the existing guards are deemed dangerous") to reach, so not applicable stands
+    for given in ({"existing_building_work": True}, {}):
+        out, results = _guard_rows(24, given, guard=False)
+        assert results[GUARD] == "not_applicable" and not [i for i in out if i.get("rule") == GUARD], given
+        out, results = _guard_rows(24, given, sides=[])
+        assert results[GUARD] == "not_applicable" and not [i for i in out if i.get("rule") == GUARD], given
 
 
 @pytest.mark.parametrize("work", [{"alteration_level": "level_2"}, {"change_of_occupancy": True},
@@ -161,7 +178,8 @@ def test_the_walk_holds_the_skeptics_stricter_verdicts():
     assert walked["general.r319_1_sleeping_room_escape_opening_operable"] == ["BO108.4"]
     assert walked["general.r318_3_exterior_door_landing_width"] == ["BO105.10.3"]
     assert walked["general.r318_3_exterior_door_landing_depth"] == ["BO105.10.3"]
-    assert walked["general.r315_3_sleeping_loft_ceiling_height"] == ["BO105.9"]
+    assert walked["general.r315_3_sleeping_loft_ceiling_height"] == ["BO105.9", "BO107.2.3"]
+    assert walked["general.r319_1_loft_room_escape_opening_operable"] == ["BO108.4"]
 
 
 def test_end_to_end_a_house_check_carries_the_guard():
