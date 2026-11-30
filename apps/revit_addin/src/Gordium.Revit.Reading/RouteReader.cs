@@ -488,8 +488,8 @@ public static class RouteReader
                                                    .Select(model.InternalToShared.Apply).Select(q => new P2(q.X, q.Y)).ToList()))
             .OfType<List<P2>>().ToList();
 
-    /// <summary>A flat face read exactly in plan: every edge a line, or a curve sent with points along it (at most an inch
-    /// apart: its outline within a hair of the curve's).</summary>
+    /// <summary>A flat face read exactly in plan: every edge a line, or an arc sent with points along it (its outline holds
+    /// the arc, within 1/16 in of it).</summary>
     private static bool Exact(SurfaceRecord f) => f.Loops.All(l => l.All(c => c.IsLine || c.Along is { Count: > 0 }));
 
     /// <summary>The loops not within another (the footprints), a loop given twice kept once.</summary>
@@ -502,8 +502,9 @@ public static class RouteReader
         loops.Where((l, i) => loops.Where((o, j) => j != i && Within(l, o) && !Within(o, l)).Any())
              .Where(l => l.Max(q => q.X) - l.Min(q => q.X) >= Stand - slack - 1e-9 && l.Max(q => q.Y) - l.Min(q => q.Y) >= Stand - slack - 1e-9).ToList();
 
-    /// <summary>A curved hole's outline by its points along the curve lies within the curve (a chord short of its widest
-    /// by up to 1/(8r) in): judged 1/8 in larger (its review: a 24 in round hole turned 30 degrees read 23.99 in).</summary>
+    /// <summary>A curved hole is judged 1/8 in larger (its review: a 24 in round hole turned 30 degrees, read by points on
+    /// the arc, came to 23.99 in; points set out to the chords' touching hold the arc, the allowance the cautious side
+    /// still).</summary>
     private const double CurveSlack = 1.0 / 96;
 
     /// <summary>The least hole a person may stand in, both ways (ft): 24 in clear, the narrowest a person occupies (the

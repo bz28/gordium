@@ -1669,14 +1669,20 @@ internal static class RevitInterior
         return unreadable ? (null, true) : (faces, failed);
     }
 
-    /// <summary>Points along a curve between its ends, at most an inch apart and, along an arc, 2 degrees apart (so a
-    /// chord misses the arc by under 1/64 in at a 1 ft radius; at most 512 of them): a curved edge's bulge, which its
-    /// start never shows (the arc-points PR).</summary>
-    private static List<Xyz> Along(Curve c)
+    /// <summary>Points along an arc between its ends, as few as keep each chord within 1/16 in of the arc (its review: a
+    /// point every 2 degrees made hundreds of route corners on a round table), each set out from the centre so the chords
+    /// touch the arc and the outline holds it, never cuts inside it (at most 512). Null for any other curve (an ellipse,
+    /// a spline: their points by parameter aren't spaced by length, so their faces keep the reading without points).</summary>
+    private static List<Xyz>? Along(Curve c)
     {
-        var byAngle = c is Arc a && a.Radius > 0 ? Math.Ceiling(c.Length / a.Radius * 90 / Math.PI) : 0;
-        var n = (int)Math.Clamp(Math.Max(Math.Ceiling(c.Length * 12), byAngle), 2, 512);
-        return Enumerable.Range(1, n - 1).Select(i => P(c.Evaluate(i / (double)n, true))).ToList();
+        if (c is not Arc a || a.Radius <= 0)
+            return null;
+        var sweep = c.Length / a.Radius;
+        var step = 2 * Math.Acos(Math.Max(-1, 1 - (1.0 / 192) / a.Radius));       // the angle whose chord sags 1/16 in
+        var n = (int)Math.Clamp(Math.Ceiling(sweep / step), 2, 512);
+        var grow = 1 / Math.Cos(sweep / n / 2);                                  // out to where the chords touch the arc
+        return Enumerable.Range(1, n - 1).Select(i => c.Evaluate(i / (double)n, true))
+            .Select(q => P(a.Center + (q - a.Center) * grow)).ToList();
     }
 
     /// <summary>A face as the reader's record, or null when Revit can't give its edges or its triangles.</summary>
@@ -1687,7 +1693,7 @@ internal static class RevitInterior
             if (f.GetEdgesAsCurveLoops() is not { } edges)
                 return null;
             var loops = edges
-                .Select(l => (IReadOnlyList<LoopCurve>)l.Select(c => new LoopCurve(P(c.GetEndPoint(0)), c is Line, c is Line ? null : Along(c))).ToList()).ToList();
+                .Select(l => (IReadOnlyList<LoopCurve>)l.Select(c => new LoopCurve(P(c.GetEndPoint(0)), c is Line, Along(c))).ToList()).ToList();
             ReadSteps.Count("inside.faces");
             if (f is PlanarFace pf)
                 return new SurfaceRecord(true, P(pf.FaceNormal), loops,
