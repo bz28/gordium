@@ -2,7 +2,7 @@
 State 1016.2, egress through intervening spaces: the needs-review audit's class 2, docs/audits/2026-11-29_needs_review_audit.md),
 from the story's measured routes (decision 2 of docs/decisions/2026-11-20_route_measurement.md):
 
-    passed(story, rid, access, uses) -> ({measure: count}, {measure: why not})
+    passed(story, rid, access, uses, items) -> ({measure: count}, {measure: why not})
 
 the five counts parts.yaml gives a `space` (`space_egress_through_locked_room`, `..._other_room`,
 `..._electrically_locked_lobby`, `..._kitchen_storage`, `space_egress_sleeping_through_sleeping_or_toilet`).
@@ -16,7 +16,8 @@ shall not pass through kitchens, storage rooms, closets or spaces used for simil
 
 A space that may be a whole dwelling or sleeping unit drawn as one room (any function but one dwelling_units.py lists
 as no dwelling's, NOT_DWELLING: a residential, dormitory or institutional sleeping one, none, one misspelt or not a
-word; not a room stated a sleeping room, which is one room) measures nothing: its
+word; a room marked sleeping too: a hotel or dormitory room is a whole sleeping unit, its bathroom not drawn) measures
+nothing: its
 bedrooms, bathrooms and closets aren't drawn, and item 5 is about what a unit's sleeping areas' egress passes. A space
 that is itself an exit (an exit stair's enclosure, an exit passageway) passes through nothing on its way to an exit:
 it is one (1016.2 governs the exit access).
@@ -31,7 +32,8 @@ the space may take. Of those rooms, every one not marked `corridor` is an interv
 person's judgment whether they are accessory); a `lobby` among them may be an elevator lobby whose door is
 electrically locked (item 4, parts.yaml's own words: an enclosed elevator lobby is counted with the rooms that can be
 locked), so neither of those two counts is measured; none can be locked, a kitchen or storage room, a sleeping room or a
-toilet (each is end-only), so those counts are 0.
+toilet (each is end-only), so those counts are 0. A lobby is known by its stated use: an enclosed elevator lobby the architect marks a
+corridor, not lockable, is taken as the corridor it is said to be (the architect's statement).
 
 Measured only where the space's way out is all the routes show: every door of the space is an exit's, its exit
 access door (a route from it reaches an exit), a door to the outside (no room), or a door into a closet, storeroom or
@@ -53,10 +55,18 @@ LOBBY = "space_egress_through_electrically_locked_lobby"
 KITCHEN = "space_egress_through_kitchen_storage"
 SLEEPING = "space_egress_sleeping_through_sleeping_or_toilet"
 MEASURES = (LOCKED, OTHER, LOBBY, KITCHEN, SLEEPING)
-# Table 1004.5's functions of a dwelling or sleeping unit's rooms (docs/interior/interior_description_format.md): a
-# space stating one, or none, may be a whole unit drawn as one room, its bedrooms, bathrooms and closets not drawn
-UNIT_FUNCTIONS = ("residential", "dormitory", "institutional_sleeping")
 ENTERED = ("exit_enclosure", "exit_passageway")         # exits entered as rooms (routes._is_exit's)
+OUT = ("exterior_at_discharge", "exterior_stair_or_ramp")  # exits that lead outside
+
+
+def _placed(d) -> bool:
+    """Whether an exit door is where its kind says: one entering a room joins that room, one leading out has the
+    outside on a side (a horizontal exit joins two rooms). An exit door not so placed is no end the routes can trust."""
+    if d.exit_kind in ENTERED:
+        return d.exit_id in d.sides
+    if d.exit_kind in OUT:
+        return OUTSIDE in d.sides
+    return True
 
 
 def passed(story, rid, access, uses, items=None) -> tuple:
@@ -76,11 +86,11 @@ def passed(story, rid, access, uses, items=None) -> tuple:
         return none(Stop("passed_served_through", name=name, room=story.rooms[story.served_by[rid]].name).reason)
     entered = [d for d in story.doors.values() if rid in d.sides and d.exit_kind in ENTERED]
     is_exit = any(d.exit_id == rid for d in entered)
-    if not is_exit and any(d.exit_id not in d.sides for d in entered):
+    if not is_exit and any(not _placed(d) for d in story.doors.values() if rid in d.sides and d.exit_kind):
         return none(Stop("passed_exit_unclear", name=name).reason)      # an exit door the routes can't place
     item = (items or {}).get(rid) or {}
     fn = item.get("function")
-    if not is_exit and item.get("sleeping") is not True and not (isinstance(fn, str) and fn in NOT_DWELLING):
+    if not is_exit and not (isinstance(fn, str) and fn in NOT_DWELLING):
         # a dwelling or sleeping unit drawn as one room (or a room that may be one): its bedrooms, bathrooms and
         # closets, which its sleeping areas' egress may pass through (items 4 to 6), aren't drawn
         return none(Stop("passed_unit_inside", name=name).reason)
@@ -117,6 +127,8 @@ def passed(story, rid, access, uses, items=None) -> tuple:
         seen.append(zone)
         for did in zone.doors:
             d = story.doors.get(did)
+            if d is not None and d.exit_kind and not _placed(d):
+                return none(Stop("passed_exit_unclear", name=name).reason)  # an end the routes can't trust
             if d is None or d.exit_kind:
                 continue                                 # an exit: an end, never passed through
             for s in d.sides:

@@ -80,8 +80,8 @@ def test_a_unit_drawn_as_one_room_measures_nothing(function):
         desc["rooms"][0]["function"] = function
     got, why = counts(desc, "r")
     assert got == {} and why[SLEEPING] == STOPS["passed_unit_inside"].format(name="r")
-    desc["rooms"][0]["sleeping"] = True                    # a bedroom drawn as its own room is all of it
-    assert counts(desc, "r") == (ZERO, {})
+    desc["rooms"][0]["sleeping"] = True       # a hotel or dormitory room is a whole sleeping unit: still nothing
+    assert counts(desc, "r")[0] == {}
 
 
 def test_an_exit_door_whose_room_is_neither_side_measures_nothing():
@@ -256,3 +256,24 @@ def test_a_room_not_read_on_a_read_story_says_why():
     assert not set(MEASURES) & set(p["measures"])
     assert all("not_measured_yet" not in w and w != STOPS["not_measured_yet"] for m, w in p["not_measured"].items()
                if m in MEASURES), p["not_measured"]
+
+
+@pytest.mark.parametrize("kind", ["exterior_at_discharge", "exterior_stair_or_ramp"])
+def test_an_exterior_exit_door_into_a_room_is_no_end(kind):
+    """Review round 3: a door marked an exterior exit that joins two rooms (a store room beyond it, with its own door
+    out): the routes stop at it, but the real way out runs through the store room (item 6), so nothing is measured;
+    the same where such a door is met on the way, off a corridor."""
+    desc = room_on_corridor()
+    desc["doors"] = [d for d in desc["doors"] if d["id"] != "d"]
+    desc["rooms"].append(room("s", rect(20.5, 0, 30, 15), use="accessory_storage"))
+    desc["doors"].append(door("rs", (20.25, 7), (0, 1), ("r", "s"), exit_id="R", kind=kind))
+    desc["doors"].append(door("so", (30.25, 7), (0, 1), ("s", "outside"), exit_id="S"))
+    got, why = counts(desc, "r")
+    # (an exterior stair or ramp's door stops the story's routes itself: decision 4)
+    assert got == {} and (kind != "exterior_at_discharge" or why[KITCHEN] == STOPS["passed_exit_unclear"].format(name="r"))
+    desc = room_on_corridor()
+    desc["rooms"].append(room("s", rect(-20, 24, 0, 34), use="accessory_storage"))
+    desc["doors"] = [d for d in desc["doors"] if d["id"] != "w"]
+    desc["doors"].append(door("cs", (-10, 23.75), (1, 0), ("c", "s"), exit_id="A", kind=kind))
+    got, why = counts(desc, "r")
+    assert got == {} and (kind != "exterior_at_discharge" or why[KITCHEN] == STOPS["passed_exit_unclear"].format(name="r"))
