@@ -369,18 +369,18 @@ area need review.
    mouth (point C's: the mouth is where its walk last leaves a corridor's own stretch, and there is none where point
    C lies in one, such as an exit door in a corridor's wall, the whole run then its own). There a cut across the leg
    would end in open floor, so each corner, crossing or opening it passes through, and its mouth, counts by its true
-   gap: the shortest chain of free gaps from the walls on one side of the walk to the walls on the other, through
+   gap, and so does each of its own stretches beside its cut across (review round 3: casework staggered on its two
+   walls leaves a diagonal gap narrower than either cut): the shortest chain of free gaps from the walls on one side of the walk to the walls on the other, through
    the obstructions near it, the gaps added as a straight cut's clear pieces are (so a table in a crossing it passes
    straight through narrows it only by what it leaves between the walls, casework at a corner's inner corner by its
    gap to the outer walls, and an opening narrower than the dead end, such as a room offset from the corridor it
    opens onto, by the opening's width). Where the two sides can't be told apart (a door between corridors or a
    branch behind its closed end near the place, its walk along a wall line or through a wall's corner), the cut
-   across the leg is kept: never wider. A door between corridors it passes through counts by its clear width
+   across the leg alone is kept, as before the gap was measured. A door between corridors it passes through counts by its clear width
    (Gordium's reading, the stricter one, until the architects answer docs/questions_for_architects.md 4.8: ICC
    interpretation 68-23 divides a dead end only at a door that doesn't swing with egress travel and has no exit
-   sign, which the model doesn't show); two side by side between the same places, by the narrower. An alcove at a loop's far point shallower than 3 ft is read as a widening of the corridor it opens off (the
-   dead end runs to its centre line, about half its depth longer), deeper as a branch (to its back wall): the
-   length jumps there, as the legs' 12 in rule and the centre lines make it. A corridor that isn't made of straight legs
+   sign, which the model doesn't show); two side by side between the same places, or at its end where it is left only through doors, by the narrower. A
+   corridor that isn't made of straight legs
    meeting at right angles (at any rotation) needs review in this first version.
    **Corridors that jog, widen, step or have alcoves** (amended 2026-11-22; until then each needed review, the
    Children's Odyssey corridor among them). *What the books and practice say* (read 2026-11-22). NFPA 101 2012
