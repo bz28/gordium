@@ -26400,12 +26400,21 @@ rules:
   applies_when: space_is_exit or space_holds_stairs
   check: space_enclosure_rating_hours >= 2 and space_enclosure_walls_complete
   review_when:
-  - when: space_enclosure_rating_hours < 2 and not space_enclosure_rating_most_hours < 1
+  - when: space_enclosure_rating_hours < 2 and space_enclosure_rating_hours >= 1 and stories_connected_most < 4
+    reason: 'Rated 1 hour or more by the walls'' Fire Ratings as typed in Revit, all 1023.2 asks of an enclosure
+      connecting fewer than four stories (the building''s stated stories above grade plane, with no basement); but
+      1023.2 also asks it to be rated not less than the floor assembly it passes through (up to 2 hours), and the
+      floors'' ratings aren''t read yet: a person checks. (The enclosure is built as fire barriers per Section 707 or
+      horizontal assemblies per Section 711; 1023.2''s exceptions, Group I-3''s 408.3.8, an atrium''s 404.6 and 510.2''s
+      separation, and 1024.3''s exit passageways, as the flags beside it give them.)'
+  - when: space_enclosure_rating_hours < 2 and not space_enclosure_rating_most_hours < 1 and not (space_enclosure_rating_hours
+      >= 1 and stories_connected_most < 4)
     reason: 'A wall rated under 2 hours by the walls'' Fire Ratings as typed in Revit, not every wall under 1: an
       exterior wall may be unrated (1023.7: an exit stairway''s exterior walls per 705), and an interior exit stairway
-      or ramp enclosure is rated 2 hours where it connects four stories or more (basements counted, not mezzanines), and
-      never less than the floor assembly it penetrates (up to 2 hours); neither the stories it connects nor the floors''
-      ratings are read yet: a person checks. (The enclosure is built as fire barriers per Section 707 or horizontal
+      or ramp enclosure is rated 2 hours where it connects four stories or more (basements counted, not mezzanines: the
+      stories above grade plane where the building states it has no basement, Gordium: This building has no basements),
+      and never less than the floor assembly it penetrates (up to 2 hours); the stories it connects aren''t shown to be
+      fewer than four, and the floors'' ratings aren''t read yet: a person checks. (The enclosure is built as fire barriers per Section 707 or horizontal
       assemblies per Section 711; 1023.2''s exceptions, Group I-3''s 408.3.8, an atrium''s 404.6 and 510.2''s
       separation, and 1024.3''s exit passageways, as the flags beside it give them.)'
   - when: space_enclosure_rating_most_hours < 1 and (occupancy_group in ["I-3", "mixed"] or building_has_atrium)
@@ -26445,6 +26454,44 @@ rules:
       shall be constructed as fire barri- ers in accordance with Section 707 or horizontal assemblies constructed in accordance
       with Section 711, or both.
   examples:
+  - given:
+      occupancy_group: R-2
+      building_has_atrium: false
+      stories_connected_most: 3
+    parts:
+      space:
+      - id: p1
+        name: Stair 1
+        measures:
+          space_is_exit: true
+          space_enclosure_rating_hours: 1
+          space_enclosure_rating_most_hours: 1
+          space_enclosure_walls_complete: true
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Three stories above grade plane and no basement: 1 hour is all the stories ask (1023.2), but the floor
+      assembly it passes through may be rated more (up to 2 hours), which isn''t read: a person checks, never a pass at
+      1 hour yet.'
+  - given:
+      occupancy_group: R-2
+      building_has_atrium: false
+    parts:
+      space:
+      - id: p1
+        name: Stair 1
+        measures:
+          space_is_exit: true
+          space_enclosure_rating_hours: 1
+          space_enclosure_rating_most_hours: 1
+          space_enclosure_walls_complete: true
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Rated 1 hour, the stories it connects not shown to be fewer than four (a basement not ruled out may be the
+      fourth): never a pass at 1 hour.'
   - given:
       occupancy_group: B
       building_has_atrium: false
@@ -26495,11 +26542,10 @@ rules:
     expect: needs_review
     note: 'A wall rated under 2 hours by the walls'' Fire Ratings as typed in Revit, not every wall under 1: an exterior
       wall may be unrated (1023.7: an exit stairway''s exterior walls per 705), and an interior exit stairway or ramp
-      enclosure is rated 2 hours where it connects four stories or more (basements counted, not mezzanines), and never
-      less than the floor assembly it penetrates (up to 2 hours); neither the stories it connects nor the floors''
-      ratings are read yet: a person checks. (The enclosure is built as fire barriers per Section 707 or horizontal
-      assemblies per Section 711; 1023.2''s exceptions, Group I-3''s 408.3.8, an atrium''s 404.6 and 510.2''s
-      separation, and 1024.3''s exit passageways, as the flags beside it give them.)'
+      enclosure is rated 2 hours where it connects four stories or more (basements counted, not mezzanines: the stories
+      above grade plane where the building states it has no basement), and never less than the floor assembly it
+      penetrates (up to 2 hours); the stories it connects aren''t shown to be fewer than four, and the floors'' ratings
+      aren''t read yet: a person checks.'
   - given:
       occupancy_group: B
       building_has_atrium: false
@@ -26517,11 +26563,10 @@ rules:
     expect: needs_review
     note: 'A wall rated under 2 hours by the walls'' Fire Ratings as typed in Revit, not every wall under 1: an exterior
       wall may be unrated (1023.7: an exit stairway''s exterior walls per 705), and an interior exit stairway or ramp
-      enclosure is rated 2 hours where it connects four stories or more (basements counted, not mezzanines), and never
-      less than the floor assembly it penetrates (up to 2 hours); neither the stories it connects nor the floors''
-      ratings are read yet: a person checks. (The enclosure is built as fire barriers per Section 707 or horizontal
-      assemblies per Section 711; 1023.2''s exceptions, Group I-3''s 408.3.8, an atrium''s 404.6 and 510.2''s
-      separation, and 1024.3''s exit passageways, as the flags beside it give them.)'
+      enclosure is rated 2 hours where it connects four stories or more (basements counted, not mezzanines: the stories
+      above grade plane where the building states it has no basement), and never less than the floor assembly it
+      penetrates (up to 2 hours); the stories it connects aren''t shown to be fewer than four, and the floors'' ratings
+      aren''t read yet: a person checks.'
   - given:
       occupancy_group: B
       building_has_atrium: false

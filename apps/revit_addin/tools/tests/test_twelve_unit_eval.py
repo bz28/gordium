@@ -173,6 +173,35 @@ def test_once_the_stair_rooms_are_read_the_planted_mistakes_fail_with_the_hand_w
         assert got[0] <= c["hand_worked"] + 1, room
 
 
+def _enclosure_rows(answer: dict) -> list:
+    return [r for r in answer["egress"]["rows"] if r["rule"] == "general.bc_1023_2_exit_enclosure_walls_rating"
+            and any(f"({k})" in r["name"] for k in ("S1-1", "S1-2", "S1-3", "S2-1", "S2-2", "S2-3"))]
+
+
+NO_BASEMENT = [{"kind": "basement", "source": "Gordium: This building has no basements", "reading": False}]
+
+
+@pytest.mark.parametrize("stated", ["as sent", "no basement", "no basement, four stories"])
+def test_1023_2_asks_one_hour_of_a_three_story_enclosure_only_once_no_basement_may_be_a_fourth(stated):
+    """README finding 8: 1023.2 asks 2 hours only of an enclosure connecting four stories or more, basements counted.
+    As sent (3 stories above grade plane, a basement not ruled out) the stories connected aren't known; stated no
+    basement, three stories connect at most, so the 1 hr walls meet what the stories ask, and only the floors' ratings
+    (not read) and the walls' completeness are left; with four stories stated, four may connect. Never a pass at 1 hr:
+    every enclosure row needs review whichever is stated."""
+    request = copy.deepcopy(_with_stair_rooms_read(REQUEST))
+    if stated != "as sent":
+        request["interior"]["has_none"] = NO_BASEMENT
+    if stated.endswith("four stories"):
+        request["interior"]["building"]["stories_above_grade_plane"] = 4
+    rows = _enclosure_rows(_answer(request))
+    assert len(rows) == 6 and {r["outcome"] for r in rows} == {"needs_review"}
+    # the rated ones (Level 3's and Level 1's Stair 2 carry no ratings: README finding 8)
+    rated = [r for r in rows if r["values"].get("space_enclosure_rating_hours") is not None]
+    assert rated and {r["values"]["space_enclosure_rating_hours"] for r in rated} == {1.0}
+    unknown = ["stories connected most not measured" in r["line"] for r in rated]
+    assert all(unknown) if stated == "as sent" else not any(unknown), stated
+
+
 def test_the_hand_work_is_its_own_arithmetic():
     h = EXPECTED["hand_work"]
     assert h["diagonal"] == pytest.approx((73.5 ** 2 + 59 ** 2) ** 0.5, abs=5e-5)

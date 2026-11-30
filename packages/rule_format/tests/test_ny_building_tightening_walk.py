@@ -54,7 +54,10 @@ DERIVED = ("occupancy_group", "occupancy_group_i4", "other_occupancy_present", "
            "separate_means_of_egress",
            # the building facts' marks, PR B: the standpipe system's class, read only by 905.3.1's rule and 905.3.7's
            # and 905.4's flags (their own walk is test_ny_building_chapter_9.py's)
-           "standpipe_any_class", "standpipe_class_i_connections", "standpipe_class_iii", "standpipe_class_i")
+           "standpipe_any_class", "standpipe_class_i_connections", "standpipe_class_iii", "standpipe_class_i",
+           # the stories an exit stairway may connect, read only by 1023.2's walls rule (no affected measure; its own
+           # check is test_twelve_unit_eval.py's and the rule's worked examples)
+           "stories_connected_most")
 
 
 def _given(group, sprinkler, facts):

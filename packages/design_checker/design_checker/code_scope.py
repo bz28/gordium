@@ -431,7 +431,32 @@ def building_measures(building: dict | None, interior=None) -> dict:
         out["assembly_spaces"] = True
     elif seen == ASSEMBLY_MAYBE and out.get("assembly_spaces") is False:
         del out["assembly_spaces"]
+    connected = stories_connected_most(facts, interior)
+    if connected is not None:
+        out["stories_connected_most"] = connected
     return out
+
+
+def stories_connected_most(facts: dict, interior) -> int | None:
+    """The most stories an interior exit stairway or ramp can connect (1023.2: "shall include any basements, but not any
+    mezzanines"): the stated stories above grade plane, only where the interior description states the building has
+    no basement (`has_none` basement, Revit's Gordium: This building has no basements). None (not known) otherwise: a
+    basement not ruled out may be one more story connected, so 1023.2's four-story line is never taken as not
+    reached on the stories above grade alone."""
+    stories = facts.get("stories_above_grade_plane")
+    if isinstance(stories, bool) or not isinstance(stories, (int, float)) or stories != stories or stories < 1:
+        return None
+    if not isinstance(interior, dict):
+        return None
+    from model_measurement.interior.has_none import read as has_none
+    try:
+        claims, _ = has_none(interior)
+    except (TypeError, AttributeError, KeyError, ValueError):
+        return None
+    claim = claims.get("basement")
+    if not claim or claim.get("reading") is not False:
+        return None
+    return int(stories) if float(stories).is_integer() else None
 
 
 # 903.3.1.2 item 1 (p.274 line 17): "Four stories or fewer above grade plane"
@@ -614,6 +639,9 @@ def field_of(measure: str, values: dict | None = None) -> str | None:
         if values["group_r_alone"] is not True or values.get("high_rise_building") is True:
             return None
         return next((f"building.{f}" for f in NFPA_13R_LIMIT_FACTS[1:] if f not in values), None)
+    if measure == "stories_connected_most":          # 1023.2: the stories above grade, and that there's no basement
+        stated = isinstance(values, dict) and values.get("stories_above_grade_plane") is not None
+        return "has_none: basement" if stated else "building.stories_above_grade_plane"
     return f"building.{DERIVED[measure][0]}" if measure in DERIVED else None
 
 
