@@ -26405,7 +26405,7 @@ rules:
       connecting fewer than four stories (its levels holding rooms, or the stated stories above grade plane with no
       basement and no habitable attic); but
       1023.2 also asks it to be rated not less than the floor assembly it passes through (up to 2 hours), and the
-      floors'' ratings aren''t read yet: a person checks. (The enclosure is built as fire barriers per Section 707 or
+      floors'' ratings aren''t read yet (nor that its walls are every wall round it): a person checks. (The enclosure is built as fire barriers per Section 707 or
       horizontal assemblies per Section 711; 1023.2''s exceptions, Group I-3''s 408.3.8, an atrium''s 404.6 and 510.2''s
       separation, and 1024.3''s exit passageways, as the flags beside it give them.)'
   - when: space_enclosure_rating_hours < 2 and not space_enclosure_rating_most_hours < 1 and not (space_enclosure_rating_hours
@@ -26415,9 +26415,9 @@ rules:
       or ramp enclosure is rated 2 hours where it connects four stories or more (basements counted, a cellar too, not
       mezzanines: the model''s levels holding rooms, each level holding rooms or marked Gordium: Not a story, or the
       stories above grade plane with Gordium: This house has no basements and Gordium: This house has no habitable
-      attics),
-      and never less than the floor assembly it penetrates (up to 2 hours); the stories it connects aren''t shown to be
-      fewer than four, and the floors'' ratings aren''t read yet: a person checks. (The enclosure is built as fire barriers per Section 707 or horizontal
+      attics), and never less than the floor assembly it penetrates (up to 2 hours); here a wall is under 1 hour, or the
+      stories it connects aren''t shown to be fewer than four, and the floors'' ratings aren''t read yet: a person
+      checks. (The enclosure is built as fire barriers per Section 707 or horizontal
       assemblies per Section 711; 1023.2''s exceptions, Group I-3''s 408.3.8, an atrium''s 404.6 and 510.2''s
       separation, and 1024.3''s exit passageways, as the flags beside it give them.)'
   - when: space_enclosure_rating_most_hours < 1 and (occupancy_group in ["I-3", "mixed"] or building_has_atrium)

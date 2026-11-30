@@ -245,4 +245,24 @@ def test_1023_2_stories_connected_from_the_levels_or_the_stated_facts():
     for n, want in ((3, (True, False)), (4, (False, True))):
         values = {**base, "stories_connected_most": n}
         assert (formula.evaluate(fewer, values, kinds), formula.evaluate(other, values, kinds)) == want, n
+    # review round 2: the levels' count refuses what story_place refuses (a room on no listed level, one level's
+    # floors more than 4 ft apart, an enclosed space with no room)
+    whole = copy.deepcopy(REQUEST["interior"])
+    whole["all_levels"][-1]["not_a_story"] = True
+    for spoil in ("room off the levels", "floors apart", "unknown space"):
+        bad = copy.deepcopy(whole)
+        if spoil == "room off the levels":
+            bad["rooms"][0]["level"] = "nowhere"
+        elif spoil == "floors apart":
+            bad["rooms"][0]["floor_elevation"] = bad["rooms"][0].get("floor_elevation", 0) + 30
+        else:
+            bad["unknown_spaces"] = [{"id": "u", "name": "void", "level": bad["levels"][0]["id"]}]
+        assert code_scope.levels_with_rooms(bad) is None, spoil
+    # and the panel's ask is the tick still waiting
+    one = copy.deepcopy(REQUEST["interior"])
+    one["has_none"] = NO_BASEMENT[:1]
+    known = code_scope.building_measures({"stories_above_grade_plane": 3}, one)
+    assert code_scope.field_of("stories_connected_most", known) == "has_none: habitable_attic"
+    known = code_scope.building_measures({"stories_above_grade_plane": 3}, REQUEST["interior"])
+    assert code_scope.field_of("stories_connected_most", known) == "has_none: basement"
 

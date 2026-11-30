@@ -434,6 +434,8 @@ def building_measures(building: dict | None, interior=None) -> dict:
     connected = stories_connected_most(facts, interior)
     if connected is not None:
         out["stories_connected_most"] = connected
+    elif isinstance(interior, dict) and interior.get("has_none") and (ask := stories_connected_ask(interior)):
+        out["stories_connected_ask"] = ask        # one tick stated, the other not: the panel asks the one left
     return out
 
 
@@ -456,14 +458,30 @@ def levels_with_rooms(interior) -> int | None:
     if not isinstance(interior, dict) or not isinstance(interior.get("all_levels"), list):
         return None
     rooms = interior.get("rooms")
-    if not isinstance(rooms, list) or not rooms:
+    if not isinstance(rooms, list) or not rooms or interior.get("unknown_spaces"):
+        return None                              # an enclosed space with no room drawn may be a story's
+    ids = {lv.get("id") for lv in interior["all_levels"] if isinstance(lv, dict)}
+    floors = {}
+    from model_measurement.interior.read import Reader
+    from model_measurement.interior.rooms import floor_elevation
+    try:
+        reader = Reader(interior["units"])
+        for r in rooms:
+            if not isinstance(r, dict) or r.get("level") not in ids:
+                return None                      # a room on no listed level: the levels aren't the whole of it
+            try:
+                floors.setdefault(r["level"], []).append(floor_elevation(r, reader))
+            except Exception:                    # a room whose floor isn't read: on its level all the same
+                floors.setdefault(r["level"], [])
+    except Exception:
         return None
-    holding = {r.get("level") for r in rooms if isinstance(r, dict)}
+    if any(z and max(z) - min(z) > 48.0 for z in floors.values()):
+        return None                              # one level's floors more than 4 ft apart: two stories, maybe
     count = 0
     for lv in interior["all_levels"]:
         if not isinstance(lv, dict) or not isinstance(lv.get("id"), str):
             return None
-        if lv["id"] in holding:
+        if lv["id"] in floors:
             count += 1
         elif lv.get("not_a_story") is not True:
             return None
@@ -679,7 +697,7 @@ def field_of(measure: str, values: dict | None = None) -> str | None:
     if measure == "stories_connected_most":          # 1023.2: the stories, then no basement (and no habitable attic:
         if not isinstance(values, dict) or values.get("stories_above_grade_plane") is None:     # the ask's words say)
             return "building.stories_above_grade_plane"
-        return "has_none: basement"
+        return values.get("stories_connected_ask") or "has_none: basement"
     return f"building.{DERIVED[measure][0]}" if measure in DERIVED else None
 
 

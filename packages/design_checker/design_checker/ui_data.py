@@ -56,8 +56,8 @@ KINDS = (MARK, FIX_MODEL, SURVEY, DECIDE, MEASURE, OPEN_QUESTION, CONFIRM)
 # the headline of a project question, by the field that answers it
 HIGH_RISE_FIELD = "building.high_rise_building"      # the fact the model's figure hints at (high_rise_hint.py)
 FIELD_HEADLINES = {
-    "has_none: basement": "Say whether the building has a basement (a cellar counts)",
-    "has_none: habitable_attic": "Say whether the building has a habitable attic",
+    "has_none: basement": "Tick “This building has no basements” if it has none (a cellar counts as one)",
+    "has_none: habitable_attic": "Tick “This building has no habitable attics” if it has none",
     "building.occupancy_groups": "Set the occupancy group",
     "building.sprinkler_system": "Set the sprinkler system",
     "building.egress_balcony_increase_taken": "Say whether the design takes the egress balcony travel increase",
