@@ -535,17 +535,22 @@ def _with_stairs(desc):
     read leave the building's level facts unmeasured."""
     desc["stairs"] = [{"bottom_elevation": 0, "nosings": [[[x, 13, 0.6], [x + 3, 13, 0.6]], [[x, 17, 10], [x + 3, 17, 10]]]}
                       for x in (1, 52)]
+    desc.update(ramps=[], alternating_tread_devices=[], ships_ladders=[])    # said none, as the reader's ticks say
     return desc
+
+
+FLAT = {"flat": 0.0}      # the eval's ground, flat at Level 1's floor (apartment.yaml: "flat ground at 0")
 
 
 def test_nothing_below_its_level_of_exit_discharge_sets_three_flags_aside(got, laws):
     """The needs-review audit's nothing-below-exit-discharge fix: every level of the model listed (Level 1 and Level 2,
     as the Revit reader sends them), the stairs' doors out on Level 1 at its floor, its stairs drawn. 1005.6 (no level
     with stories above and below), 1009.2.1 (no story three above another) and 1023.8 (nothing below the level of exit
-    discharge) don't apply, each saying how the model's levels showed it, Gordium's reading with it. As the eval
-    building is (no stairs drawn), or with every level not listed (a model that may hold only some floors), each is
+    discharge) don't apply, each saying how the model's levels showed it, Gordium's reading with it (the ground stated
+    flat at 0, its ramps, alternating tread devices and ship's ladders said none). As the eval building is (no stairs
+    drawn, no ground stated), or with every level not listed (a model that may hold only some floors), each is
     a person's check saying why, and nothing else moves; never a pass."""
-    now = egress.check(laws, _with_stairs(build.interior_of()), VALUES, ALLOWED)
+    now = egress.check(laws, _with_stairs(build.interior_of()), VALUES, ALLOWED, ground=FLAT)
     items = {i.get("rule"): i for i in now["items"]}
     for rid in LEVEL_FLAGS:
         assert now["results"][rid] == "not_applicable", rid
@@ -557,10 +562,10 @@ def test_nothing_below_its_level_of_exit_discharge_sets_three_flags_aside(got, l
     old = {i.get("rule"): i for i in got["items"]}
     for rid in LEVEL_FLAGS:                       # the eval building as it is: no stairs drawn, so not settled
         assert got["results"][rid] == "needs_review"
-        assert "Gordium couldn't settle whether this applies from the model's levels: the model's stairs aren't read"             in old[rid]["reason"], old[rid]["reason"]
+        assert "Gordium couldn't settle whether this applies from the model's levels: " in old[rid]["reason"],             old[rid]["reason"]
     for desc in (build.interior_of(), _with_stairs(build.interior_of())):
         desc.pop("all_levels")
-        after = egress.check(laws, desc, VALUES, ALLOWED)["results"]
+        after = egress.check(laws, desc, VALUES, ALLOWED, ground=FLAT)["results"]
         moved = {k: (now["results"][k], after[k]) for k in now["results"] if now["results"][k] != after[k]}
         assert moved == {rid: ("not_applicable", "needs_review") for rid in LEVEL_FLAGS}
 

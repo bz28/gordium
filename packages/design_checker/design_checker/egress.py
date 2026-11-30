@@ -624,7 +624,7 @@ def _measured_words(names, measured_building) -> str:
                               for k in MEASURED_WORDS[n] if isinstance(more.get(k), str)))
     if not said:
         return ""
-    return "; ".join(said) + ". " + str(more.get("levels_reading") or "")
+    return "; ".join(said) + ". " + str(more.get("levels_reading") or "").rstrip(".") + "."
 
 
 def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, results: dict,

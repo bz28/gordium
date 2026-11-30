@@ -110,9 +110,10 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         out["building"] = story_place.building(description, None, {}, ground, floor.stops)
         return out
     # the building's own level facts (the most stories it can have, nothing below its level of exit discharge)
-    out["building"] = story_place.building(description, Reader(description["units"]), floor.stories, ground,
-                                           floor.stops, _stories_of(description, stated_stories))
     stairs = _stair_points(description, stated_stories, ground)
+    out["building"] = story_place.building(description, Reader(description["units"]), floor.stories, ground,
+                                           floor.stops, _stories_of(description, stated_stories),
+                                           ways_unread=any(s is ANYWHERE for s in stairs))
     placed = story_place.places(description, Reader(description["units"]),
                                 {lid: s.name for lid, s in floor.stories.items()}, floor.stories, ground,
                                 floor.stops)

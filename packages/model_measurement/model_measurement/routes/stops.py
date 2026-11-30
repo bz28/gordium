@@ -224,8 +224,10 @@ STOPS = {
     "levels_no_door_outside": "no door leads outside from the model: its level of exit discharge isn't known",
     "levels_under_ground": "the highest level is {gap} below the highest ground stated: stories with no level of "
                            "their own may stand above it (the model may hold only a basement)",
-    "levels_stairs_not_read": "the model's stairs aren't read, so whether one goes below the lowest level or above "
-                              "the highest isn't known",
+    "levels_stairs_not_read": "a stair, ramp or ladder may be anywhere (the stairs aren't read, or none is drawn "
+                              "beside two or more levels, or the ramps, alternating tread devices or ship's ladders "
+                              "aren't said none), so whether one goes below the lowest level or above the highest "
+                              "isn't known",
     "levels_door_raised": "the door {name} leads outside, but its bottom isn't at the lowest level's floor (a split "
                           "entry between two stories), or isn't read: the level of exit discharge may be between two "
                           "stories",

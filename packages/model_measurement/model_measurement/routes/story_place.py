@@ -230,16 +230,16 @@ BUILDING_READING = ("Gordium's reading: a story stands only where the model has 
                     "drawn on it counted as one, unless the architect marks it Gordium: Not a story)")
 COUNT_WORDS = ("every level of the model is listed ({levels}{set_aside}); counting each as a story, the building has "
                "at most {n} {stories}, so {above}")
-BELOW_WORDS = ("nothing lies below {lowest} (no level{set_aside}, room floor or stair foot, every stair read), and "
-               "every door to the outside ({doors}) is on it at its floor, so it is the building's only level of exit "
-               "discharge, with nothing below it")
-SET_ASIDE = "; {names} set aside as no story, as the architect marks {them} (Gordium: Not a story)"
+BELOW_WORDS = ("nothing lies below {lowest} (no level, room floor or stair foot, every stair read and no ramp or "
+               "ladder{set_aside}), and every door to the outside ({doors}) is on it at its floor, so it is the "
+               "building's only level of exit discharge, with nothing below it")
+SET_ASIDE = "; {names} set aside as no story, as the architect marks {them} with Gordium: Not a story"
 INTERMEDIATE_WORDS = {1: "with one story, no level has stories both above and below it",
                       2: "with at most two stories and every door to the outside at the lowest one's floor, no level "
                          "has stories both above and below it"}
 
 
-def building(description, reader, stories, ground, problems=(), stated=None) -> dict:
+def building(description, reader, stories, ground, problems=(), stated=None, ways_unread=True) -> dict:
     """The building's level facts the flags of BCNYS 1005.6, 1009.2.1 and 1023.8 read, from the model's levels
     (rule_format's proposed measures): {"measures": {...}, "not_measured": {fact: why}, "more": {words, levels...}}.
 
@@ -270,7 +270,11 @@ def building(description, reader, stories, ground, problems=(), stated=None) -> 
     than 6 ft below the highest (a basement drawn alone), the stairs aren't read (`stairs` left out or not a list:
     "not read", never none; `[]` is none) or one goes below the lowest level or above the highest (a floor with no
     level of its own), or the check gives the building more stories than the model has levels (`stated`: (count,
-    words), routes._stories_of: a model holding only some floors)."""
+    words), routes._stories_of: a model holding only some floors). And none where no finished ground is stated (flat
+    ground or spot grades: routes.story_place.ground_of's; the story places need it too), so a model of some upper
+    floors, or of a basement alone, is never taken for the whole building; nor where a way to another floor may be
+    anywhere (`ways_unread`, the routes' own _stair_points: the stairs not read, "no stairs" beside two or more
+    levels, or a ramp, alternating tread device or ship's ladder not said none: 1023.8 names stairways and ramps)."""
     out = {"measures": {}, "not_measured": {}, "more": {}}
 
     def none(reason, facts=BUILDING_FACTS):
@@ -299,6 +303,11 @@ def building(description, reader, stories, ground, problems=(), stated=None) -> 
     lows, why = _ground_ends(ground, description, reader)
     if why:
         return none(why)
+    if not isinstance(ground, dict) or not ({"flat", "spots"} & set(ground)):     # no finished ground: never placed
+        return none((ground or {}).get("none") if isinstance(ground, dict) and isinstance(ground.get("none"), str)
+                    else Stop("no_ground").reason)
+    if ways_unread:                                      # a stair, ramp or ladder that may go anywhere
+        return none(Stop("levels_stairs_not_read").reason)
     if lows and low > lows[0] + 6 * FT + SAME:          # an undercroft with no level may be under it
         return none(Stop("place_under_lowest", gap=f"{(low - lows[0]) / FT:g} ft").reason)
     if lows and high < lows[1] - 6 * FT - SAME:          # a basement drawn alone: stories with no level above it
@@ -336,7 +345,7 @@ def building(description, reader, stories, ground, problems=(), stated=None) -> 
         shown["lowest_story"] = " and ".join(names[lid] for lid in lowest)
         shown["doors_to_outside"] = doors
         shown["below_words"] = BELOW_WORDS.format(lowest=shown["lowest_story"], doors=", ".join(doors),
-                                                  set_aside=f" ({set_aside[2:]})" if set_aside else "")
+                                                  set_aside=set_aside)
     if count == 1 or count == 2 and out["measures"].get(NONE_BELOW) is True:
         out["measures"][NO_INTERMEDIATE] = True
         shown["intermediate_words"] = INTERMEDIATE_WORDS[count]
@@ -409,7 +418,7 @@ def _ground_ends(ground, description, reader) -> tuple:
         zs.append(ground["flat"] * FT)
     elif "spots" in ground:
         spots = ground.get("spots") or []
-        if not all(isinstance(p, (list, tuple)) and len(p) == 3 and all(_number(v) for v in p) for p in spots):
+        if not isinstance(spots, (list, tuple)) or not all(isinstance(p, (list, tuple)) and len(p) == 3 and all(_number(v) for v in p) for p in spots):
             return (), Stop("ground_spots_not_read").reason
         zs += [p[2] * FT for p in spots]
     stated = _stated_ground(description, reader)
