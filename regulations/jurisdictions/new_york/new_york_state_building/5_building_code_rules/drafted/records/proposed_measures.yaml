@@ -30,6 +30,8 @@ sprinklered_903_3_1_1:
   - general.bc_1009_3_2_stairway_width
   - general.bc_1009_3_3_area_of_refuge_at_stairways
   - general.bc_1009_4_2_elevator_area_of_refuge
+  - general.bc_1009_6_2_area_of_refuge_stairway_or_elevator_access
+  - general.bc_1009_6_areas_of_refuge
   - general.bc_1009_7_2_assisted_rescue_separation
   - general.bc_1009_7_4_assisted_rescue_stairways
   - general.bc_1011_2_stair_width
@@ -144,6 +146,8 @@ sprinklered_903_3_1_2:
   - general.bc_1009_3_2_stairway_width
   - general.bc_1009_3_3_area_of_refuge_at_stairways
   - general.bc_1009_4_2_elevator_area_of_refuge
+  - general.bc_1009_6_2_area_of_refuge_stairway_or_elevator_access
+  - general.bc_1009_6_areas_of_refuge
   - general.bc_1009_7_2_assisted_rescue_separation
   - general.bc_1009_7_4_assisted_rescue_stairways
   - general.bc_1011_2_stair_width
@@ -298,6 +302,8 @@ occupancy_group:
   - general.bc_1009_3_2_stairway_width
   - general.bc_1009_3_3_area_of_refuge_at_stairways
   - general.bc_1009_4_2_elevator_area_of_refuge
+  - general.bc_1009_6_2_area_of_refuge_stairway_or_elevator_access
+  - general.bc_1009_6_areas_of_refuge
   - general.bc_1009_7_2_assisted_rescue_separation
   - general.bc_1009_7_4_assisted_rescue_stairways
   - general.bc_1009_8_two_way_communication

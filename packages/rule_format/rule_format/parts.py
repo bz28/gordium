@@ -417,9 +417,9 @@ def rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
         known = {**values, **mine}
         result, unknown, reason = part_outcome(rule, known, allowed), None, None
         combos = _combinations(rule, part, own, mine)
-        hoped = None
+        hoped, waits, question_first = None, [], False
         if combos is not None:                   # measures given as named readings: every combination decides
-            result, reason = _under_readings(rule, known, allowed, combos)
+            result, reason, waits, question_first = _under_readings(rule, known, allowed, combos)
         elif result == "needs_review" and (unknown := fails_whatever(rule, known, allowed)):
             result = "fail"                      # fails whatever the measures not given are (2026-10-21)
         elif result == "needs_review" and (got := under_bounds(rule, part, own, known, allowed)) is not None:
@@ -434,6 +434,10 @@ def rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
         row = _row(rule, result, part, within, reason=reason, values=shown, unknown=unknown)
         if hoped:
             row["bound_facts"] = hoped
+        if waits:                                # what it waits on beside its open question (words only: WAITS_ON)
+            row[WAITS_ON] = waits
+            if question_first:
+                row[QUESTION_FIRST] = True
         confirm = _confirm(part, mine, shown) if result != "not_applicable" else []
         confirm = list(dict.fromkeys(confirm))
         if confirm and result == "pass":         # a pass that stands on a reading to confirm: never a pass on it
@@ -612,20 +616,134 @@ def is_reading_words(text) -> bool:
 
 def _under_readings(rule: dict, known: dict, allowed: dict, combos: list) -> tuple:
     """The rule under every combination of readings: pass only if it passes under every one, fail only if it fails
-    under every one, else needs review naming, in words, the open question and the readings it fails (or can't be
-    told) under."""
+    under every one, else needs review naming, in words, what decides it. (result, reason, waits, question_first):
+    `waits` the measures with no value it waits on beside the open question (_waits), said first, before the
+    question, unless `question_first` (the question decides it whatever they are). Where the question changes
+    nothing once they are given, it isn't said at all: the reason is None, as for any row waiting on a missing value,
+    and `waits` names them (the 2026-11-30 fix: a story's rows said only their occupant load question though a
+    building fact not stated decided them under either answer). Words only: the result is the same in every case."""
     if not combos:
-        return "needs_review", "its measures' readings can't be combined"
+        return "needs_review", "its measures' readings can't be combined", [], False
     got = [(answer, part_outcome(rule, {**known, **values}, allowed)) for answer, values in combos]
     results = {r for _, r in got}
     if results in ({"pass"}, {"fail"}, {"not_applicable"}):
-        return results.pop(), None
+        return results.pop(), None, [], False
     if results == {"needs_review"} and (own := _own_reviews(rule, known, allowed, combos)):
-        return "needs_review", "; ".join(own)    # the rule's own review holds whatever the answers: its reason, never
-    #                                              the question (check.py's _why does the same for a site's rows)
+        return "needs_review", "; ".join(own), [], False   # the rule's own review holds whatever the answers: its
+    #                                     reason, never the question (check.py's _why does the same for a site's rows)
+    waits, matters, first, each = _waits(rule, known, allowed, combos)
+    if waits and not matters:                    # the facts decide it, whatever the answers: the question isn't said
+        return "needs_review", None, waits, False
+    if each is not None:                         # the question alone decides it, whatever the facts: they aren't said,
+        waits = []                               # and each answer's result is the one every setting of them gives
+        got = [(answer, r) for (answer, _), r in zip(got, each)]   # (review round 2: never "can't be told" for it)
     bad = [a for a, r in got if r != "pass"]
     good = [a for a, r in got if r == "pass"]
-    return "needs_review", reading_words([a for a, _ in got], good, bad)
+    return "needs_review", reading_words([a for a, _ in got], good, bad), waits, bool(waits) and first
+
+
+# A row's field naming the measures (the building's facts or the part's own) with no value that a row decided under
+# an open question's readings waits on beside the question, in the order they are reached (parts._waits); with
+# QUESTION_FIRST where the question decides it whatever they turn out to be. Words only (design_checker/each_part.line
+# says them, before the question or after it): never a result.
+WAITS_ON, QUESTION_FIRST = "waits_on", "question_first"
+MAX_WAIT_TRIALS = 512    # more evaluations than this trying the facts' settings: not all tried (the question is said)
+MAX_TEXT_SETTINGS = 12   # a text fact with more allowed values than this isn't tried value by value
+
+
+UNREADABLE = "<unreadable>"   # _stop: a formula that can't be worked out on these values (never a measure's name)
+
+
+def _stop(rule: dict, values: dict, kinds: dict) -> tuple:
+    """(the measure outcome() stops at for want of a value, UNREADABLE where a formula can't be worked out, or None;
+    the outcome), in part_outcome's own order: applies_when, a flag, each review_when until one holds, the check."""
+    from .rulebook import _condition
+    try:
+        if "applies_when" in rule and not _condition(rule["applies_when"], values, kinds):
+            return None, "not_applicable"
+        if rule.get("kind") == "flag":
+            return None, "needs_review"
+        if any(_condition(r["when"], values, kinds) for r in rule.get("review_when", [])):
+            return None, "needs_review"
+        return None, "pass" if _condition(rule["check"], values, kinds) else "fail"
+    except MissingMeasure as e:
+        return e.name, "needs_review"
+    except (EvaluationError, FormulaError, ArithmeticError):
+        return UNREADABLE, "needs_review"
+
+
+def _settings(kind):
+    """Every value a missing fact of this kind can be stated as, or None where they can't all be tried (a number)."""
+    if kind == "boolean":
+        return (False, True)
+    if isinstance(kind, frozenset) and 0 < len(kind) <= MAX_TEXT_SETTINGS and all(isinstance(v, str) for v in kind):
+        return tuple(sorted(kind))
+    return None
+
+
+def _samples(rule: dict) -> tuple:
+    """Values to try a number fact at only to find the facts the rule reads past it (never to settle anything): 0,
+    and each number the rule's formulas hold and one more."""
+    import ast
+    found = {0}
+    for text in [rule.get("applies_when"), rule.get("check")] + [r.get("when") for r in rule.get("review_when") or []
+                                                                 if isinstance(r, dict)]:
+        try:
+            tree = ast.parse(text, mode="eval") if isinstance(text, str) else None
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree) if tree else ():
+            if isinstance(node, ast.Constant) and type(node.value) in (int, float) and node.value >= 0:
+                found |= {node.value, node.value + 1}
+    return tuple(sorted(found))
+
+
+def _waits(rule: dict, known: dict, allowed: dict, combos: list) -> tuple:
+    """What a row needing review under an open question's readings waits on besides the question: (the measures with
+    no value outcome() stops at under some combination, each then tried at every value it can be stated as to find
+    the next, in the order reached; whether the question may still change the result; whether it decides it whatever
+    they are; each combination's result where they change nothing, else None).
+
+    The walk is complete where every fact reached is yes/no or a listed text, under MAX_WAIT_TRIALS evaluations, and
+    every formula could be worked out (an if-else is worked out both ways while its test is unknown, so a branch a
+    fact would set aside can fail to be worked out until that fact is stated). Its settings with every combination
+    settled decide: the question changes nothing only where, complete, every combination gives the same result in
+    each; it decides it whatever the facts where combinations differ already with no fact set, or, complete, in every
+    one; the facts change nothing where, complete, each combination gives one result in all of them. A walk not
+    complete leaves the question said and the facts named (a number fact is tried at a few values, _samples, only to
+    find the facts past it)."""
+    from .rulebook import _kinds
+    kinds = _kinds(allowed, measure_kinds(rule.get("for_each")))
+    facts, settled, queue, tried = [], [], [{}], 0
+    complete, first, samples = True, False, None
+    while queue:
+        if tried + len(combos) > MAX_WAIT_TRIALS:
+            complete = False
+            break
+        given = queue.pop(0)
+        tried += len(combos)
+        got = [_stop(rule, {**known, **values, **given}, kinds) for _, values in combos]
+        unreadable = any(n == UNREADABLE for n, _ in got)
+        complete = complete and not unreadable
+        if not given and not unreadable and len({o for n, o in got if n is None}) > 1:
+            first = True                         # two combinations differ already: no setting changes that
+        stopped = [n for n, _ in got if n not in (None, UNREADABLE)]
+        facts += [n for n in dict.fromkeys(stopped) if n not in facts]
+        if not stopped:
+            if not unreadable:                   # (read only where the walk ends complete: every one then is)
+                settled.append([o for _, o in got])
+            continue
+        ways = _settings(kinds.get(stopped[0]))
+        if ways is None:                         # not every value can be tried: some, only to find the facts past it
+            complete = False
+            samples = _samples(rule) if samples is None else samples
+            ways = samples if kinds.get(stopped[0]) == "number" else ()
+        queue += [{**given, stopped[0]: v} for v in ways]
+    differ = [len(set(s)) > 1 for s in settled]
+    matters = not complete or first or any(differ)
+    first = first or (complete and bool(settled) and all(differ))
+    changes = not complete or not settled or any(len({s[i] for s in settled}) > 1 for i in range(len(combos)))
+    return facts, matters, first, None if changes else settled[0]
 
 
 def _own_reviews(rule: dict, known: dict, allowed: dict, combos: list) -> list:
