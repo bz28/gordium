@@ -1149,7 +1149,7 @@ def _mouth_point(legs, g, walked, floors, floor_of, start_node):
 
 
 def _least_width(legs, g, walked, floors, floor_of, start_floor, start, start_node=None, extra=(),
-                 exits=None) -> float:
+                 exits=None, whole=False) -> float:
     """A dead end's least width (one function, review round 5): the narrowest cross-section of the clear floor within
     the dead end's band, over its own stretches from its closed end (recess included) to its mouth, each leg with
     its own floor; the true gap along its own stretches, through each corner, crossing or opening it passes
@@ -1167,7 +1167,7 @@ def _least_width(legs, g, walked, floors, floor_of, start_floor, start, start_no
         nodes.append(v if u == nodes[-1] else u if v == nodes[-1] else None)
     if None in nodes:
         nodes = None
-    final, mouth = _mouth(legs, g, walked, nodes)
+    final, mouth = (set(), None) if whole else _mouth(legs, g, walked, nodes)   # whole: no mouth, the walk all its own
 
     def run(i):
         """The walk's points on edge i's floor (in its frame), up to its mouth, and what is cut past each end."""
@@ -1466,9 +1466,14 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
             length, walked = _to_point_c(g, legs, leaf, length, walked, att[reading])
             length, line = _to_gone_lines(g, legs, leaf, length, walked, _walked_line(g, leaf, walked))
             de.length[reading] = length
-            de.width[reading], de.door[reading] = _least_width(legs, g, walked, floors, floor_of, key,
-                                                               floor.frame.to(start), leaf,
-                                                               [k for k in other if k not in walked], att[reading])
+            args = (legs, g, walked, floors, floor_of, key, floor.frame.to(start), leaf,
+                    [k for k in other if k not in walked], att[reading])
+            cut, whole = _least_width(*args), _least_width(*args, whole=True)
+            # never wider than the walk read whole to point C (a skeptic on the throat fix, fuzz seed 52867: a
+            # widening of the crossing corridor drawn in the dead end's own room, its casework past the mouth, read
+            # 7 ft; 3.25 on main, 3.90 true): the mouth only spares a crossing's obstructions where that is no wider
+            de.width[reading], de.door[reading] = min(cut, whole, key=lambda r: (r[0] is None, r[0] if r[0] is not None
+                                                                                 else 0.0))
             de.line[reading] = line
             de.mouth[reading] = _mouth_point(legs, g, walked, floors, floor_of, leaf)
         out[room].dead_ends.append(de)
