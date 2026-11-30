@@ -750,3 +750,19 @@ def test_an_error_cutting_a_dead_ends_floor_leaves_it_unknown_never_a_crash(monk
         at_point(routes(dead_end(), clearance=0.0), at(50, -20.5))
     assert stop.value.key == "common_path_dead_ends_unknown"
 
+
+
+def test_a_dead_end_turning_onto_a_branch_to_point_c_keeps_its_own_hall_in_its_floor():
+    """Review of the merge with main's dead-end widths (#343's layout, test_routes_dead_ends.py: m x 0 to 80, y 0 to
+    10, an exit at each end; a 4 ft opening x 32 to 36 in a 6 in wall; a hall v x 10 to 60, y 10.5 to 20.5, closed at
+    both ends; a branch s x 28 to 40 north to y 33.5). The dead end from v's west end walks v, turns down s's centre
+    line and ends at point C in m: 34.5 ft. The cut carrying s's walls on to point C started at s's own stretch and
+    sliced v at x 28, so the floor stopped 16.5 ft short and the common path from (11, 15.5) read 22.02 ft. Carried
+    on only from where the walk joined s, v stays in its floor: the routes part only past the opening, 30.19 ft."""
+    poly = [(0, 0), (80, 0), (80, 10), (36, 10), (36, 10.5), (60, 10.5), (60, 20.5), (40, 20.5), (40, 33.5),
+            (28, 33.5), (28, 20.5), (10, 20.5), (10, 10.5), (32, 10.5), (32, 10), (0, 10)]
+    got = routes(description([room("c", poly)], [door("a", (-0.25, 5), (0, 1), ("c", "outside"), exit_id="A"),
+                                                 door("b", (80.25, 5), (0, 1), ("c", "outside"), exit_id="B")]))
+    floors, unknown = common_path.dead_end_floors(got)
+    assert not unknown and len(floors) == 3
+    assert ft(at_point(got, at(11, 15.5)).length) == pytest.approx(30.19, abs=0.05)

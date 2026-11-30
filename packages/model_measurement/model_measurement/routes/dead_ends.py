@@ -1576,7 +1576,11 @@ def _dead_end_floor(story, legs, line, walked_legs, whole, doors=()) -> tuple:
         backs = [q if way > 0 else p for p, q in leg.proper if (q <= u if way > 0 else p >= u)]
         if not backs:
             return None, None
-        wall_end = max(backs) if way > 0 else min(backs)
+        # the walls carried on only from where the walk joined this leg: a dead end that turned onto it from
+        # another corridor never has that corridor cut away (its floor runs on to point C: review of the merge with
+        # main's dead-end widths, a hall and an opening between a dead end and point C)
+        joined = leg.along(before)
+        wall_end = max(max(backs), joined) if way > 0 else min(min(backs), joined)
         cuts = [LineString([at(u, w0), at(u, w1)]),
                 LineString([at(wall_end, w0), at(u + way * SAME, w0)]),
                 LineString([at(wall_end, w1), at(u + way * SAME, w1)])]
@@ -1595,6 +1599,10 @@ def _dead_end_floor(story, legs, line, walked_legs, whole, doors=()) -> tuple:
     past = Point(at(u + way * 4 * SAME, leg.line))
     if floor.buffer(SAME).covers(past):
         return None, None                      # the cut doesn't close it off: never a guess at where it ends
+    # the centre line walked on the corridors' floor lies on its floor: one cut short of it would end the common path
+    # early (toward a false pass), so it can't be drawn (needs review); an end alcove off the corridors' floor aside
+    if LineString(line).intersection(whole).difference(floor.buffer(SAME)).length > SAME:
+        return None, None
     open_edge = floor.boundary.intersection(cut.buffer(2 * SAME))
     ids = {m for m in story.rooms if story.rooms[m] is not None and story.rooms[m].outline.intersects(floor)}
     return _with_exit_halves(story, floor, ids), open_edge
