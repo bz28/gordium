@@ -264,16 +264,20 @@ def _same_exit(story) -> None:
             story.doors[k] = replace(d, exit_id=room)
 
 
+VESTIBULE_USES = ("corridor", "lobby", "closet")   # the uses a room behind an exit may have: a way through, or a closet
+
+
 def _vestibules(story, entered) -> tuple:
     """The rooms behind exit rooms, each with the exit room its doors out belong to, and the exit rooms read as one.
-    The story's other rooms fall into groups joined by doors and openings, never through an exit room or outside.
-    A group is behind its exit rooms where none of its doors into them is marked as entering one (people come into
-    it out of the exits, not into the exits from it): an outside door of it is reached from the rest of the story only
-    through those exit rooms, so it is no second exit (BCNYS 1006.3.3: the number is kept until arrival at the exit
-    discharge), it is theirs. Exit rooms with no door out of their own that discharge through one such group with a
-    door out meet before the discharge: one exit. With no door out, a group between exit rooms one of which is an
-    exit passageway (a stair through a vestibule into one) joins them. A group with a door marked as entering an exit
-    (a corridor, a lobby, a shared vestibule) is never behind it. Returns ({room: exit room}, [exit rooms as one])."""
+    The story's other rooms fall into groups joined by doors and openings, never through an exit room or outside. A
+    group is behind its exit rooms where every room of it is a way through or a closet (use corridor, lobby or
+    closet: no room anyone occupies) and the story's other rooms reach one of those exit rooms too: its outside door
+    is reached from the rest of the story only through those exit rooms, so it is no second exit (BCNYS 1006.3.3: the
+    number is kept until arrival at the exit discharge), it is theirs. Exit rooms with no door out of their own that
+    discharge through one such group with a door out meet before the discharge: one exit. With no door out, such a
+    group between exit rooms one of which is an exit passageway (a stair through a vestibule into one) joins them.
+    Never read from the doors' marks (round 4, a skeptic: the format marks every door into a stair, the vestibule's
+    too). Returns ({room: exit room}, [exit rooms as one])."""
     near = {}
     for d in story.doors.values():
         a, b = (tuple(d.sides) + (None, None))[:2]
@@ -291,7 +295,7 @@ def _vestibules(story, entered) -> tuple:
     def free(r):
         return r not in entered and r != OUTSIDE and story.rooms.get(r) is not None
 
-    seen, found, joined = set(), {}, []
+    groups, seen = [], set()
     for start in sorted(r for r in near if free(r)):
         if start in seen:
             continue
@@ -303,27 +307,25 @@ def _vestibules(story, entered) -> tuple:
             rooms.add(r)
             todo += [q for q in near.get(r, ()) if free(q) and q not in rooms]
         seen |= rooms
-        if any(q != OUTSIDE and q not in entered and story.rooms.get(q) is None
-               for r in rooms for q in near.get(r, ())):
+        groups.append((rooms, {q for r in rooms for q in near.get(r, ()) if q in entered}))
+    found, joined = {}, []
+    for i, (rooms, exits_) in enumerate(groups):
+        if not exits_ or any(q != OUTSIDE and q not in entered and story.rooms.get(q) is None
+                             for r in rooms for q in near.get(r, ())):
             continue                                     # a room not read beside it: not known
-        exits_ = {q for r in rooms for q in near.get(r, ()) if q in entered}
-        if not exits_:
-            continue
-        into = [d for d in story.doors.values() if set(d.sides) & rooms and set(d.sides) & exits_]
-        marked = [d for d in into if d.exit_kind in ("exit_enclosure", "exit_passageway") and d.exit_id in d.sides]
-        door_out = any(outs(r) for r in rooms)
-        if not door_out and len(exits_) >= 2 and exits_ & passageways and len(marked) < len(into) + sum(
-                1 for x, y, _ in story.passages if {x, y} & rooms and {x, y} & exits_):
-            joined.append(frozenset(exits_))             # an exit opening (unmarked) into it, it into a passageway
-            continue
-        if marked:
-            continue                                     # a door into an exit marked from it: people enter there
-        if door_out:
+        if any(story.rooms[r].use not in VESTIBULE_USES or story.rooms[r].end_only_why == "a sleeping room"
+               for r in rooms):
+            continue                                     # a room someone occupies: the story's own
+        if any(outs(r) for r in rooms):
+            if not any(exits_ & other for j, (_, other) in enumerate(groups) if j != i):
+                continue                                 # no other rooms reach its exits: it is the story's own way
             own = sorted(e for e in exits_ if outs(e))
             for r in rooms:
                 found[r] = own[0] if own else min(exits_)
             if not own and len(exits_) >= 2:
                 joined.append(frozenset(exits_))
+        elif len(exits_) >= 2 and exits_ & passageways:
+            joined.append(frozenset(exits_))
     return found, joined
 
 
