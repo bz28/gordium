@@ -744,8 +744,8 @@ public static class StairReader
                     if (Clip(p0, far, s0, s1, a0, a1) is not { } seg)
                         continue;
                     double A(double at) => p0.Y + (at - p0.X) / (far.X - p0.X) * (far.Y - p0.Y);
-                    var sz = f.Loops.Select(l => l.Select(c => _t.Apply(c.Start)).Select(q => new P2(S(new P2(q.X, q.Y)), q.Z)).ToList())
-                        .OrderByDescending(PlanGeometry.Area).First();
+                    var szLoops = f.Loops.Select(l => l.Select(c => _t.Apply(c.Start)).Select(q => new P2(S(new P2(q.X, q.Y)), q.Z)).ToList()).ToList();
+                    var sz = Outline(szLoops);
                     double zLo = pts.Min(q => q.Z) - 1, zHi = pts.Max(q => q.Z) + 1;
                     var cut = PlanGeometry.Clean(sz) is { } clean && PlanGeometry.IsSimple(clean)
                         ? PlanGeometry.Overlap(clean, Rect(Math.Min(seg.Sa, seg.Sb), Math.Max(seg.Sa, seg.Sb), zLo, zHi)) : null;
@@ -763,9 +763,7 @@ public static class StairReader
                     continue;
                 }
                 var loops = f.Loops.Select(l => l.Select(c => Local(Plan(c.Start))).ToList()).OrderByDescending(PlanGeometry.Area).ToList();
-                var over = PlanGeometry.Overlap(rect, loops[0]);
-                foreach (var hole in loops.Skip(1))
-                    over = over is null ? null : PlanGeometry.Subtract(over, hole);
+                var over = PlanGeometry.Over(rect, loops);          // every region, less its holes
                 if (over is null)
                     return null;
                 var n2 = Local(new P2(_o.X + n.X, _o.Y + n.Y));
@@ -911,9 +909,7 @@ public static class StairReader
                         var loops = f.Loops.Select(l => l.Select(c => Local(Plan(c.Start))).ToList()).OrderByDescending(PlanGeometry.Area).ToList();
                         // within the same 1/16 in margins as above (review round 3: a wall face a hair inside the side
                         // line, its top and bottom meeting in a sliver of the landing, isn't on it)
-                        var over = PlanGeometry.Overlap(inset, loops[0]);
-                        foreach (var hole in loops.Skip(1))
-                            over = over is null ? null : PlanGeometry.Subtract(over, hole);
+                        var over = PlanGeometry.Over(inset, loops);          // every region, less its holes
                         if (over is null)
                             return $"a face of {Named(e)} in front of its first riser isn't a simple outline";
                         if (over.Count > 0)
@@ -1016,7 +1012,7 @@ public static class StairReader
                     continue;
                 if (pts.Max(p => p.Z) - pts.Min(p => p.Z) > Sixteenth)
                     return "a tread's top slopes";
-                var loop = f.Loops[0].Select(c => Local(Plan(c.Start))).ToList();
+                var loop = f.Loops.Select(l => l.Select(c => Local(Plan(c.Start))).ToList()).OrderByDescending(PlanGeometry.Area).First();
                 if (n.Z > 0)
                     up.Add((pts.Average(p => p.Z), loop, pts));
                 else
@@ -1196,7 +1192,7 @@ public static class StairReader
                     }
                     if (nz <= 1e-9)
                         continue;
-                    var over = PlanGeometry.Overlap(strip, loops[0]);
+                    var over = PlanGeometry.Over(strip, loops);       // every region of the face, less its holes
                     if (over is null)
                     {
                         found.Add((0, pts.Min(p => p.Z), pts.Max(p => p.Z), loops, Named(e), e.UniqueId, $"a top face of {Named(e)} there isn't a simple outline"));
@@ -1337,9 +1333,7 @@ public static class StairReader
                     }
                     // the outer loop less its holes (an upper floor's stairwell opening, its edge at the riser line)
                     var loops = f.Loops.Select(l => l.Select(c => Local(Plan(c.Start))).ToList()).OrderByDescending(PlanGeometry.Area).ToList();
-                    var over = PlanGeometry.Overlap(tread, loops[0]);
-                    foreach (var hole in loops.Skip(1))
-                        over = over is null ? null : PlanGeometry.Subtract(over, hole);
+                    var over = PlanGeometry.Over(tread, loops);          // every region, less its holes
                     if (over is null)
                         return Refused(e);
                     if (over.Sum(PlanGeometry.Area) <= area * 1e-9)
@@ -1438,9 +1432,7 @@ public static class StairReader
                         continue;
                     }
                     var loops = f.Loops.Select(l => l.Select(c => Local(Plan(c.Start))).ToList()).OrderByDescending(PlanGeometry.Area).ToList();
-                    var over = PlanGeometry.Overlap(ahead, loops[0]);
-                    foreach (var hole in loops.Skip(1))
-                        over = over is null ? null : PlanGeometry.Subtract(over, hole);
+                    var over = PlanGeometry.Over(ahead, loops);          // every region, less its holes
                     if (over is null)
                         return $"a face of {Named(e)} over the last tread isn't a simple outline";
                     if (over.Sum(PlanGeometry.Area) <= area * 1e-9)
@@ -1640,9 +1632,7 @@ public static class StairReader
                 var loops = f.Loops.Select(l => l.Select(c => Local(Plan(c.Start))).ToList()).OrderByDescending(PlanGeometry.Area).ToList();
                 if (loops.Count == 0)
                     continue;
-                var over = PlanGeometry.Overlap(rect, loops[0]);
-                foreach (var hole in loops.Skip(1))
-                    over = over is null ? null : PlanGeometry.Subtract(over, hole);
+                var over = PlanGeometry.Over(rect, loops);          // every region, less its holes
                 if (over is null)
                     return true;                                    // not a simple outline: the cautious side
                 var q0 = Local(new P2(pts[0].X, pts[0].Y));
@@ -1673,8 +1663,7 @@ public static class StairReader
         private bool SideFaceInBand(SurfaceRecord f, double sa, double sb, List<double> breaks)
         {
             List<P2> Up(IEnumerable<Xyz> pts) => pts.Select(_t.Apply).Select(p => new P2(S(new P2(p.X, p.Y)), p.Z)).ToList();
-            var sz = f.Loops.Count == 0 ? Up(f.Points)
-                : f.Loops.Select(l => Up(l.Select(c => c.Start))).OrderByDescending(PlanGeometry.Area).First();
+            var sz = f.Loops.Count == 0 ? Up(f.Points) : Outline(f.Loops.Select(l => Up(l.Select(c => c.Start))).ToList());
             if (sz.Count == 0)
                 return false;
             if (sz.Max(p => p.X) - sz.Min(p => p.X) < 1e-9)
@@ -1690,6 +1679,20 @@ public static class StairReader
             var face = PlanGeometry.Clean(sz) is { } clean && PlanGeometry.IsSimple(clean) ? clean
                 : [new(sz.Min(p => p.X), sz.Min(p => p.Y)), new(sz.Max(p => p.X), sz.Min(p => p.Y)), new(sz.Max(p => p.X), sz.Max(p => p.Y)), new(sz.Min(p => p.X), sz.Max(p => p.Y))];
             return PlanGeometry.OverlapArea(band, face) is not { } a || a > 1e-12;
+        }
+
+        /// <summary>A face's outline up the run (s, z): its outer loop, or, given as several regions (a wall's face cut in
+        /// two by a door: the loops sweep), the box round them all, only ever bigger.</summary>
+        private static List<P2> Outline(List<List<P2>> loops)
+        {
+            var clean = loops.Select(l => PlanGeometry.Clean(l)).OfType<List<P2>>().ToList();
+            if (clean.Count == 0)
+                return loops.OrderByDescending(PlanGeometry.Area).First();
+            if (PlanGeometry.Regions(clean).Count <= 1)
+                return clean.OrderByDescending(PlanGeometry.Area).First();
+            var all = loops.SelectMany(l => l).ToList();
+            return [new(all.Min(p => p.X), all.Min(p => p.Y)), new(all.Max(p => p.X), all.Min(p => p.Y)),
+                    new(all.Max(p => p.X), all.Max(p => p.Y)), new(all.Min(p => p.X), all.Max(p => p.Y))];
         }
 
         /// <summary>A plan segment clipped to the box s0..s1, a0..a1 (Liang–Barsky): the s range of what is inside, or
@@ -1877,9 +1880,7 @@ public static class StairReader
                     if (Math.Abs(n.Z) <= 1e-9 || f.Loops.Count == 0)
                         continue;                                   // a side: no area seen from above
                     var loops = f.Loops.Select(l => l.Select(c => Local(Plan(c.Start))).ToList()).OrderByDescending(PlanGeometry.Area).ToList();
-                    var over = PlanGeometry.Overlap(plan, loops[0]);
-                    foreach (var hole in loops.Skip(1))
-                        over = over is null ? null : PlanGeometry.Subtract(over, hole);
+                    var over = PlanGeometry.Over(plan, loops);          // every region, less its holes
                     if (over is null)
                     {
                         why = $"an underside of {Named(e)} over it isn't a simple outline";

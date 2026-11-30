@@ -746,7 +746,7 @@ public static class InteriorReader
                 if (Turned(model, f.Normal).Z <= 1e-9)
                     continue;                                   // a side or an underside
                 var loops = PlanLoops(model, f, origin);
-                var overlap = PlanGeometry.OverlapArea(room, loops[0]);
+                var overlap = PlanGeometry.Over(room, loops) is { } on ? on.Sum(PlanGeometry.Area) : (double?)null;   // every region
                 if (overlap is null)
                     return $"a top face of {Named(e)} under it isn't a simple outline";
                 if (overlap <= roomArea * 1e-9)
@@ -793,10 +793,8 @@ public static class InteriorReader
         var uncovered = PlanGeometry.Overlap(room, room);
         foreach (var loops in tops)
         {
-            if (uncovered is null || PlanGeometry.Overlap(room, loops[0]) is not { } on)
+            if (uncovered is null || PlanGeometry.Over(room, loops) is not { } on)    // every region, less its holes
                 return null;
-            foreach (var hole in loops.Skip(1))
-                on = on is null ? null : PlanGeometry.Subtract(on, hole);
             if (on is null)
                 return null;
             foreach (var piece in on)
@@ -881,7 +879,9 @@ public static class InteriorReader
                 if (n.Z >= -1e-9)
                     continue;                                // faces up, or a side
                 var loops = PlanLoops(model, f, origin);
-                var overlap = PlanGeometry.Overlap(room, loops[0]);
+                // every region of the underside less its holes (the loops sweep: an underside Revit gives as two
+                // outlines, the smaller over the room, was beside it; an opening in it is no ceiling)
+                var overlap = PlanGeometry.Over(room, loops);
                 if (overlap is null)
                 {
                     why = $"an underside of {Named(e)} over it isn't a simple outline";
