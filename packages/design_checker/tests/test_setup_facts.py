@@ -207,3 +207,25 @@ def test_a_fact_the_greatest_story_load_reads_is_asked(monkeypatch):
         assert setup_facts._loads_move(measured, {"rooms": []}, world, {**world, fact: False}), fact
     # and with every one stated no, the measure is the same either way of an unrelated fact
     assert not setup_facts._loads_move(measured, {"rooms": []}, others, {**others, "building_has_atrium": True})
+
+
+def test_the_greatest_story_loads_facts_all_blank_are_each_asked(monkeypatch):
+    """Review of the merge train 2026-11-30: with every one of the greatest story load's facts blank, none moves it
+    alone (the others still keep it unmeasured), but each does beside the others answered no: all of them are asked,
+    so 1007.1.2's three-exits row (set aside on the measure) can be settled from the form."""
+    from design_checker import occupant_load
+    from rule_format.rulebook import REPO as _r, Context, load
+    monkeypatch.setattr(occupant_load, "apply", lambda *a, **k: None)          # the parts' loads stay as given
+    rules = [r for r in load(_r / "regulations/jurisdictions/new_york/new_york_state_building/5_building_code_rules/"
+                                  "drafted/general.yaml")["rules"] if r["id"] == "general.bc_1007_1_2_three_or_more_exits"]
+    assert rules and "story_occupant_loads_at_most" in rules[0]["applies_when"]
+    allowed = Context.for_jurisdiction(_r / "regulations/jurisdictions/new_york/new_york_state_building").allowed()
+    parts = {"story": [{"id": "L1", "name": "Level 1", "measures": {"story_occupant_load": 30}}]}
+    levels = {"measures": {"stories_above_lowest_at_most": 0}, "not_measured": {},
+              "more": {"level_ids": ["L1"], "levels": ["Level 1"], "level_floors_ft": [[0, 0]]}}
+    measured = {"routes_parts": parts, "load_factors": {}, "building": levels, "parts": {}}
+    stated = {"occupancy_groups": ["B"], "sprinkler_system": "nfpa_13r", "stories_above_grade_plane": 1,
+              "existing_building_work": False, "high_rise_building": False}
+    got = setup_facts.settling({"rules": rules}, measured, {"occupancy_group": "B", "high_rise_building": False},
+                               allowed, stated, {"rooms": []}, None)
+    assert set(occupant_load.GREATEST_FACTS) <= got, set(occupant_load.GREATEST_FACTS) - got

@@ -58,6 +58,9 @@ LOAD_FACTS = tuple(dict.fromkeys((*occupant_load.NO_FACTS, "occupant_load_increa
                                    # and the greatest story load's (occupant_load.greatest_story_load, 1007.1.2's flag:
                                    # measured only where the building states each of these no)
                                    *occupant_load.GREATEST_FACTS, "assembly_fixed_seating")))
+# the greatest story load's own facts: it is measured only where each is stated no, so one of them moves it only beside
+# the others answered (tried in both worlds, as the formulas are: review of the merge train 2026-11-30)
+GREATEST_FACTS = (*occupant_load.GREATEST_FACTS, "assembly_fixed_seating")
 # facts the routes' own measuring reads (model_measurement/routes: which corridors are shared, which spaces exit
 # straight outside), measured once per check: never left out (measuring the routes again per answer is too slow)
 MEASURED_FROM = ("corridors_within_dwelling_units",)
@@ -193,6 +196,9 @@ def _settles(fact, world, as_stated, law, measured, values, allowed, interior, d
             return True
         if as_stated and fact in LOAD_FACTS and _loads_move(measured, interior, world, alt_facts):
             return True
+        if not as_stated and fact in GREATEST_FACTS and _loads_move(measured, interior, world, alt_facts,
+                                                                     greatest_only=True):
+            return True
         if not changed:
             continue
         alt_values = {k: v for k, v in here.items() if k not in changed}
@@ -239,10 +245,11 @@ def _moves(formulas, changed, values, alt_values, parts, kinds, allowed=None) ->
     return False
 
 
-def _loads_move(measured, interior, stated, alt_facts) -> bool:
+def _loads_move(measured, interior, stated, alt_facts, greatest_only=False) -> bool:
     """Whether the occupant loads come out otherwise with the fact stated (occupant_load.apply on copies of the routes'
     parts, as the check runs it: the description's block, and every stated fact), or the most occupants any story can
-    hold (occupant_load.greatest_story_load over the routes' level facts, as egress._measured works it out)."""
+    hold (occupant_load.greatest_story_load over the routes' level facts, as egress._measured works it out);
+    `greatest_only`: that measure alone (the world with the other blank facts answered no)."""
     raw = (measured or {}).get("routes_parts")
     factors = (measured or {}).get("load_factors")
     if raw is None or factors is None or not isinstance(interior, dict):
@@ -256,6 +263,8 @@ def _loads_move(measured, interior, stated, alt_facts) -> bool:
         mine = {**block, **{k: v for k, v in facts.items() if k in occupant_load.NO_FACTS + LOAD_FACTS}}
         occupant_load.apply(parts, rooms, factors, mine, facts)
         most = occupant_load.greatest_story_load(parts, (measured or {}).get("building"), facts)
+        if greatest_only:
+            return most["measures"]
         return {k: [(p.get("id"), p.get("measures"), p.get("readings"), p.get("bounds"))
                     for p in parts.get(k) or []] for k in ("story", "space", "corridor")} | {
             "greatest": most["measures"]}
