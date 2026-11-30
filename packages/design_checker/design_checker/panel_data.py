@@ -681,8 +681,14 @@ def _unasked(rule: dict, base: dict, kinds: dict, allowed: dict, blank: list, li
                     held.append(" ".join(str(w.get("reason") or REVIEW_WHEN_WORDS).split()))
             except Exception:
                 continue
-        if not held and not question:       # (`question`: the row's reason is its open question, its own card
-            return none                      # whatever the facts: review round 1)
+        # (`question`: the row's reason is its open question, its own card whatever the facts, where some answer
+        # to it moves the row: review rounds 1 and 3; one no answer moves is no cause to act on)
+        try:                                 # (the answer is the search's last setting: can it change the row?)
+            moves = question and not held and len(combos) > 1 and _can_change(len(tried), live_ways, at)
+        except _TooMany:
+            return none
+        if not held and not moves:
+            return none
     return out, held, [m for m in blank if m not in out]
 
 

@@ -597,6 +597,7 @@ def test_an_open_questions_row_names_in_its_grouped_title_the_facts_its_cards_as
     assert asked(item) == ["sprinklered_9_7", "sprinkler_supervised_9_7"], item["causes"]
     assert sorted(w.split(" not measured")[0] for w in item["open"]["inputs"]) == [
         "sprinkler supervised 9 7", "sprinklered 9 7"], item["open"]
+    assert sorted(item["open"]["measures"]) == ["sprinkler supervised 9 7", "sprinklered 9 7"], item["open"]
 
 
 def test_an_open_question_that_decides_whatever_the_facts_is_the_rows_one_card(maine):
@@ -717,3 +718,30 @@ def test_two_flags_whose_formulas_read_alike_in_other_places_are_worked_out_each
     panel_data._WORKED.clear()
     assert panel_data.unasked(applies, {"f": True}, kinds, kinds, part, set())[0] == {"g"}
     assert panel_data.unasked(check, {"f": True}, kinds, kinds, part, set()) == (set(), [], ["g"])
+
+
+def test_an_open_question_no_answer_moves_never_stands_alone(maine):
+    """Review round 3: 30 ft or 40 ft, past 20 ft a person's check either way (the fire marshal's sprinklered, the
+    owner's unsprinklered): no answer to the question moves the row, so its card alone would be nothing to act on.
+    The sprinklers, which pick whose check it is, are asked, as before."""
+    rule, allowed = maine
+    rule = copy.deepcopy(rule) | {"check": "corridor_dead_end_length <= 10", "review_when": [
+        {"when": "sprinklered_9_7 and corridor_dead_end_length > 20", "reason": "Sprinklered: the fire marshal's."},
+        {"when": "not sprinklered_9_7 and corridor_dead_end_length > 20", "reason": "Unsprinklered: the owner's."}]}
+    item = item_of(rule, readings_of((30.0, "with_door"), (40.0, "without_door")), DAY_CARE, allowed)
+    assert item["status"] == present.REVIEW
+    assert "sprinklered_9_7" in asked(item), item["causes"]
+
+
+def test_a_hidden_measure_gordium_doesnt_measure_isnt_named_in_the_title(maine):
+    """Review round 3: the corridor's smoke partitions, a measure Gordium doesn't measure yet, can't change the row
+    (10 ft is within 20 ft whatever they are); the sprinklers' review can. The grouped title's "not read yet" doesn't
+    name the partitions, as no card asks them."""
+    rule, allowed = maine
+    rule = copy.deepcopy(rule) | {"check": "corridor_dead_end_length <= 20 or corridor_walls_smoke_partitions",
+                                  "review_when": [{"when": "sprinklered_9_7", "reason": "Sprinklered."}]}
+    given = {"corridor": [{"id": "c", "name": "Corridor 1", "measures": {"corridor_dead_end_length": 10.0},
+                           "not_measured": {"corridor_walls_smoke_partitions": each_part.STOPS["not_measured_yet"]}}]}
+    item = item_of(rule, given, DAY_CARE, allowed)
+    assert item["status"] == present.REVIEW and asked(item) == ["sprinklered_9_7"], item["causes"]
+    assert item["open"]["gordium"] is None and not item["open"]["gaps"], item["open"]
