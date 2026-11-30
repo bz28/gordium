@@ -648,9 +648,12 @@ MAX_WAIT_TRIALS = 512    # more evaluations than this trying the facts' settings
 MAX_TEXT_SETTINGS = 12   # a text fact with more allowed values than this isn't tried value by value
 
 
+UNREADABLE = "<unreadable>"   # _stop: a formula that can't be worked out on these values (never a measure's name)
+
+
 def _stop(rule: dict, values: dict, kinds: dict) -> tuple:
-    """(the measure outcome() stops at for want of a value, or None; the outcome), in part_outcome's own order:
-    applies_when, a flag, each review_when until one holds, the check."""
+    """(the measure outcome() stops at for want of a value, UNREADABLE where a formula can't be worked out, or None;
+    the outcome), in part_outcome's own order: applies_when, a flag, each review_when until one holds, the check."""
     from .rulebook import _condition
     try:
         if "applies_when" in rule and not _condition(rule["applies_when"], values, kinds):
@@ -663,7 +666,7 @@ def _stop(rule: dict, values: dict, kinds: dict) -> tuple:
     except MissingMeasure as e:
         return e.name, "needs_review"
     except (EvaluationError, FormulaError, ArithmeticError):
-        return None, "needs_review"
+        return UNREADABLE, "needs_review"
 
 
 def _settings(kind):
@@ -681,7 +684,9 @@ def _waits(rule: dict, known: dict, allowed: dict, combos: list) -> tuple:
     find the next, in the order reached; whether the question may still change the result; whether it decides it
     whatever they are). The question is found to change nothing only where every setting of every fact reached was
     tried and gave every combination the same result; a number (not every value can be tried), or more trials than
-    MAX_WAIT_TRIALS, leaves it said. It decides it whatever they are where two combinations already differ."""
+    MAX_WAIT_TRIALS, or a formula that can't be worked out at some setting (an if-else's branch a fact would set
+    aside is worked out too while its test is unknown), leaves it said. It decides it whatever they are where two
+    combinations already differ with no fact set and every formula worked out."""
     from .rulebook import _kinds
     kinds = _kinds(allowed, measure_kinds(rule.get("for_each")))
     facts, matters, first, queue, tried = [], False, False, [{}], 0
@@ -691,10 +696,14 @@ def _waits(rule: dict, known: dict, allowed: dict, combos: list) -> tuple:
         given = queue.pop(0)
         tried += len(combos)
         got = [_stop(rule, {**known, **values, **given}, kinds) for _, values in combos]
+        unreadable = any(n == UNREADABLE for n, _ in got)
+        if unreadable:                           # an if-else's branch a fact not set yet would set aside can fail to be
+            matters = True                       # worked out (both are while its test is unknown): not settled, so
+        #                                          the question may still decide it (round 1 of the review)
         if len({o for n, o in got if n is None}) > 1:   # two combinations differ already: no setting changes that
             matters = True
-            first = first or not given
-        stopped = [n for n, _ in got if n is not None]
+            first = first or not (given or unreadable)
+        stopped = [n for n, _ in got if n not in (None, UNREADABLE)]
         facts += [n for n in dict.fromkeys(stopped) if n not in facts]
         if not stopped:
             continue

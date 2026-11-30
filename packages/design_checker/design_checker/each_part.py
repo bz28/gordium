@@ -291,7 +291,13 @@ def unsettled(row: dict, rule: dict, given, values: dict, allowed: dict, why_not
     if row.get("outcome") != "needs_review":
         return None
     unread = _unread(rule, given)
-    if row.get("reason"):
+    # a row decided under an open question's readings, waiting on facts beside it (parts._under_readings): the facts
+    # are what it waits on, never the measure given as readings nor a fact its formulas never reach; the question, if
+    # it may still decide it, is said too (review round 1: the grouped title said only the question, or asked for the
+    # readings' measure)
+    waits = [m for m in row.get(parts.WAITS_ON) or [] if isinstance(m, str)]
+    question = row["reason"] if waits and parts.is_reading_words(row.get("reason")) else None
+    if row.get("reason") and not question:
         if unread and row["reason"] == f"the {' and the '.join(parts._plural(k) for k in unread)} aren't read yet":
             drawn = [k for k in unread if k in READ_KINDS]
             stood = _stand_ins(rule, unread, given, allowed)
@@ -311,18 +317,21 @@ def unsettled(row: dict, rule: dict, given, values: dict, allowed: dict, why_not
         kinds = _kinds(allowed, parts.measure_kinds(rule.get("for_each")))
         known = {**parts.building_values(values), **(row.get("values") or {})}
         missing = [m for m in sorted(parts.formula_names(rule)) if not _usable(known.get(m), kinds.get(m))]
+        if waits:
+            missing = [m for m in waits if m in missing]
         worked = {m: v for m, v in (more or {}).items() if m in missing and _usable(v, kinds.get(m))}
         concern = _first_failing(rule, {**known, **worked}, allowed, if_it_applies=True) \
             if isinstance(rule.get("check"), str) else None
     except Exception:            # never a crash, never a fold: shown to the architect as it is
-        return {"gordium": None, "measures": [], "gaps": [], "inputs": [], "decide": True}
+        return {"gordium": None, "measures": [], "gaps": [], "inputs": [], "decide": True,
+                **({"notes": [question]} if question else {})}
     own = row.get("values") or {}
     gaps = [m for m in missing if m in own and why_not.get(m) in GORDIUM_GAPS]
     measured = [m for m, v in own.items() if _usable(v, kinds.get(m))] + list(worked)
     # a reason the measuring gave about this part that is not Gordium's gap ("this door is sliding") is a fact found
     # about it: its rules stay with the architect, never folded as unread (review round 1 on #111)
     found = [r for r in why_not.values() if r not in GORDIUM_GAPS + NOT_ASKED]
-    if missing and len(gaps) == len(missing) and not measured and not concern and not found:
+    if missing and len(gaps) == len(missing) and not measured and not concern and not found and not waits:
         return {"gordium": NOT_MEASURED, "kind": rule.get("for_each"), "measures": [_words(rule, m) for m in gaps]}
     out = {"gordium": None, "measures": [_words(rule, m) for m in missing],
            "gaps": [_words(rule, m) for m in gaps if m not in worked],
@@ -332,6 +341,8 @@ def unsettled(row: dict, rule: dict, given, values: dict, allowed: dict, why_not
            "decide": not missing}       # every measure known, still needs review: a person's judgment (review_when, a flag)
     if concern:
         out["concern"] = concern
+    if question:
+        out["notes"] = [question]
     return out
 
 

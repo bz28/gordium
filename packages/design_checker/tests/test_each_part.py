@@ -291,3 +291,47 @@ def test_a_fact_and_the_question_both_deciding_it_are_said_facts_first():
     item = _dead_end_rows(30.0, 5.0, values={"nfpa_day_care_occupancy": True, "day_care_existing": False,
                                               "sprinklered_9_7": False, "sprinkler_supervised_9_7": False})
     assert item["reason"].startswith("Corridor 1: " + QUESTION_7 + ": under one reading it complies")
+
+
+def _review_title(item):
+    from design_checker import grouping
+    got = grouping.lines([{**item, "group": present.LAW_GROUP}])
+    (line,) = got[grouping.REVIEW_T]
+    return line["title"]
+
+
+def test_the_grouped_title_says_what_the_line_says_never_the_readings_measure():
+    """Review round 1: the results' grouped title (grouping._review_title, from each_part.unsettled) said, for a row
+    the question changes nothing on, "to give: given as two readings for open question 7, existing change of use
+    ..." (the readings' measure, and a fact the rule never reaches); for one both decide, only the question. Now:
+    the facts the row waits on, and the question where it may still decide it."""
+    title = _review_title(_dead_end_rows(30.0, 25.0))
+    assert title == ("Corridor 1: 1 needs review: to give: sprinklered 9 7 not measured (or not usable), "
+                     "sprinkler supervised 9 7 not measured (or not usable)")
+    title = _review_title(_dead_end_rows(30.0, 5.0))
+    assert title.startswith("Corridor 1: 1 needs review: " + QUESTION_7 + ": under either reading")
+    assert title.endswith(" · to give: sprinklered 9 7 not measured (or not usable), sprinkler supervised 9 7 not "
+                          "measured (or not usable)")
+
+
+def test_the_question_is_said_first_where_it_decides_it_whatever_the_facts():
+    """Two open questions: one combination complies, one fails whatever the sprinkler fact, so the questions decide
+    it however the fact turns out: the line says them first, the fact after (parts.QUESTION_FIRST)."""
+    from rule_format.rulebook import REPO, Context, load
+    maine = REPO / "regulations/jurisdictions/maine/maine_state"
+    rule = {r["id"]: r for r in load(maine / "5_building_code_rules/drafted/general.yaml")["rules"]}[
+        "general.nfpa_16_2_5_2_dead_end"]
+    rule = copy.deepcopy(rule) | {
+        "check": "corridor_dead_end_length <= 20 or (corridor_dead_end_length <= 25 and sprinklered_9_7)",
+        "review_when": []}
+    given = {"corridor": [{"id": "c", "name": "Corridor 1", "measures": {}, "readings": {"corridor_dead_end_length": [
+        {"value": v, "named": {"door_ends_dead_end": a, "q_other": b}} for v, a, b in
+        ((10.0, "with_door", "x"), (30.0, "with_door", "y"), (22.0, "without_door", "x"),
+         (22.0, "without_door", "y"))]}}]}
+    got = each_part.check_parts([rule], given, {"nfpa_day_care_occupancy": True, "day_care_existing": False},
+                                Context.for_jurisdiction(maine).allowed())
+    (item,) = got["items"]
+    assert item["status"] == present.REVIEW
+    assert item["reason"].startswith("Corridor 1: whether a door into a room with another way out ends a dead end "
+                                     "and “q other” are open questions (question 7): ")
+    assert item["reason"].endswith("; and sprinklered 9 7 not measured (or not usable)")

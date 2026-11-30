@@ -345,3 +345,22 @@ def test_the_walk_stops_where_the_rules_own_outcome_does(maine):
             missing, got = parts._stop(rule, values, kinds)
             assert got == parts.part_outcome(rule, values, allowed)
             assert (missing is None) == (got != "needs_review" or facts.get("sprinkler_supervised_9_7") is True)
+
+
+def test_a_formula_that_cant_be_worked_out_at_a_setting_never_drops_the_question(maine):
+    """Review round 1: an if-else is worked out both ways while its test is unknown, so a branch a fact would set
+    aside (a division by a width of 0) can fail to be worked out only until that fact is stated. Such a setting is
+    never taken as settled: the question is still said (stated, both facts no, the question decides it)."""
+    rules, allowed = maine
+    rule = copy.deepcopy(rules["general.nfpa_16_2_5_2_dead_end"]) | {
+        "applies_when": "nfpa_day_care_occupancy", "review_when": [{"when": "sprinklered_9_7", "reason": "r"}],
+        "check": "corridor_dead_end_length <= ((corridor_dead_end_least_width / corridor_width) "
+                 "if sprinkler_supervised_9_7 else 20)"}
+    given = dead_end(30.0, 5.0)
+    given["corridor"][0]["measures"] = {"corridor_width": 0.0, "corridor_dead_end_least_width": 4.0}
+    row = row_under(rule, given, DAY_CARE_UNSTATED, allowed)
+    assert row["outcome"] == "needs_review" and parts.is_reading_words(row["reason"]), row
+    assert row[parts.WAITS_ON] == ["sprinklered_9_7"] and parts.QUESTION_FIRST not in row
+    stated = row_under(rule, given, {**DAY_CARE_UNSTATED, "sprinklered_9_7": False,
+                                     "sprinkler_supervised_9_7": False}, allowed)
+    assert parts.is_reading_words(stated["reason"]) and "under one reading it complies" in stated["reason"]
