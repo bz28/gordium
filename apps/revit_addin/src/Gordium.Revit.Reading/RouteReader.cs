@@ -733,20 +733,12 @@ public static class RouteReader
                         continue;                            // a side: no footprint of its own
                     if (f.Loops.Any(l => l.Any(c => !c.IsLine)))
                     {
-                        // an arc edge: its hull; a round ring's hole may be floor it shuts in, which the hull fills
-                        // (review round 4: a round reception desk, staff inside). Its arcs are given by their starts
-                        // alone (a circle of two half arcs: two points), so any loop but the face's widest refuses
-                        var raw = f.Loops.Select(l => l.Select(c => model.InternalToShared.Apply(c.Start)).Select(q => new P2(q.X, q.Y)).ToList()).ToList();
-                        static double Wide(List<P2> l) => l.Count == 0 ? 0 : (l.Max(q => q.X) - l.Min(q => q.X)) * (l.Max(q => q.Y) - l.Min(q => q.Y)) + l.Max(q => q.X) - l.Min(q => q.X) + l.Max(q => q.Y) - l.Min(q => q.Y);
-                        var widest = raw.OrderByDescending(Wide).FirstOrDefault();
-                        // any loop but its widest is a hole (or a piece) whose size its arc starts never tell (a circle
-                        // of one closed arc is one point, a 350 degree arc two points 2 in apart: the fourth skeptic):
-                        // it may be floor the element shuts in, never filled by the hull, so it refuses
-                        // a loop besides its widest: a hole (or a piece) whose size and place its arc starts never tell
-                        // (a circle of one arc is one point; a 350 degree arc's starts are 2 in apart; a turned desk's
-                        // starts' box misjudges both: its skeptics). Until the add-in sends points along arcs (a to-do),
-                        // any such face refuses, small round cutouts too
-                        if (raw.Any(l => !ReferenceEquals(l, widest)))
+                        // an arc edge: its hull. A loop besides its outline is a hole (or a piece) whose size and place
+                        // its arcs' starts never tell (a circle of one arc is one point; a 350 degree arc's starts are 2 in
+                        // apart; a turned desk's starts' box misjudges both: review round 4 and its skeptics), and the hull
+                        // would fill it: until the add-in sends points along arcs (a to-do), such a face refuses, small
+                        // round cutouts too
+                        if (f.Loops.Count > 1)
                             arcHole = true;
                         outlines = Hull(InteriorReader.Shared(model, f.Points).Select(q => new P2(q.X, q.Y))) is { } arc ? new() { arc } : new();
                     }
