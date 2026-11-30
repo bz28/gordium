@@ -306,7 +306,8 @@ def _status(rule: dict, values: dict, allowed: dict, combos: list) -> str:
     return got.pop() if len(got) == 1 and not got & {"needs_review"} else "needs_review"
 
 
-def unasked(rule: dict, known: dict, kinds: dict, allowed: dict, part: dict | None, own: set) -> tuple:
+def unasked(rule: dict, known: dict, kinds: dict, allowed: dict, part: dict | None, own: set,
+            question: bool = False) -> tuple:
     """(the measures a row in review has no value for that no answer can change its status: never asked; the
     reasons of its review_when entries that hold whatever they are, where it then asks for none; the others, each of
     which some answer can change it by: asked, or None where they weren't worked out). Ben's rule: ask the architect
@@ -327,7 +328,10 @@ def unasked(rule: dict, known: dict, kinds: dict, allowed: dict, part: dict | No
 
     A flag is worked out the same way: parts.rows gives it needs review wherever its applies_when isn't false, so a
     figure no answer to which can set it aside is left unasked, and all of them may be (its own card, FLAG_WORDS,
-    always remains: the person decides with the law's words; Ben's rule, under his standing autonomy)."""
+    always remains: the person decides with the law's words; Ben's rule, under his standing autonomy). So may every
+    fact of a row whose reason is its open question (`question`): the question's card remains. A figure its
+    check or a review condition reads is always asked: it is what the person decides with, though Gordium's status
+    doesn't turn on it."""
     from design_checker.each_part import _usable
     none = set(), [], None
     if not isinstance(part, dict):
@@ -368,7 +372,13 @@ def unasked(rule: dict, known: dict, kinds: dict, allowed: dict, part: dict | No
             out.add(m)
     held = []
     if rule.get("kind") == "flag":           # a flag: a person decides wherever it applies, its own card (FLAG_WORDS)
-        return out, held, [m for m in blank if m not in out]      # always shown, so its figures may all be left out
+        # always shown, so its figures may all be left out; but a figure its check or a review condition reads is
+        # what the person decides with (Maine's flags write the test out: 1016.1's travel distance), so it is asked
+        decides = {n for t in [rule.get("check")] + [w.get("when") for w in rule.get("review_when") or []
+                                                      if isinstance(w, dict)] if isinstance(t, str)
+                   for n in formula.names(t)}
+        out = {m for m in out if m not in decides}
+        return out, held, [m for m in blank if m not in out]
     if len(out) == len(blank):               # nothing it reads changes it: the law's own review, if one holds at every
         from rule_format.rulebook import _condition   # setting, is its reason (else every fact is asked, as before)
         for w in rule.get("review_when") or []:
@@ -380,8 +390,8 @@ def unasked(rule: dict, known: dict, kinds: dict, allowed: dict, part: dict | No
                     held.append(" ".join(str(w.get("reason") or REVIEW_WHEN_WORDS).split()))
             except Exception:
                 continue
-        if not held:
-            return none
+        if not held and not question:       # (`question`: the row's reason is its open question, its own card
+            return none                      # whatever the facts: review round 1)
     return out, held, [m for m in blank if m not in out]
 
 
@@ -420,7 +430,7 @@ def worked_out(rule: dict, row: dict, part: dict | None, building: dict, allowed
         missing = needed(rule, known, kinds, readings=readings)
     if not missing:
         return NOT_WORKED
-    return unasked(rule, known, kinds, allowed, part, own)
+    return unasked(rule, known, kinds, allowed, part, own, question=parts.is_reading_words(said))
 
 
 def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: dict | None, why_not: dict | None,
@@ -464,7 +474,13 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             missing = []
     readings = (part or {}).get("readings") if isinstance((part or {}).get("readings"), dict) else {}
     if not flag:                   # a rule: only what its formulas reach on these values (needed), past its readings
-        missing = needed(rule, known, kinds, readings=readings)
+        try:
+            missing = needed(rule, known, kinds, readings=readings)
+        except Exception:             # never a crash that loses the asks (_panel's one bare card): every figure, as a
+            try:                      # flag's (review round 1)
+                missing = [m for m in sorted(parts.formula_names(rule)) if not _usable(known.get(m), kinds.get(m))]
+            except (formula.FormulaError, AttributeError, TypeError):
+                missing = []
     always = []
     if o.get("gordium") not in ("not_read", "not_measured"):   # (Gordium's gap: its own card says what isn't read)
         # and only what some answer to can change its status, where the row is worked out (worked_out)

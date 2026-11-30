@@ -117,10 +117,6 @@ def test_a_problem_working_it_out_asks_every_fact_in_the_cards_the_line_and_the_
     for name in ("worked_out", "unasked", "needed"):
         with monkeypatch.context() as m:
             m.setattr(panel_data, name, boom)
-            if name == "needed":                       # the walk itself failing: every formula name in the line
-                item = item_of(ny_rule, story, {}, ny_allowed)
-                assert item["reason"].count(",") >= 4 and item["causes"], item
-                continue
             item = item_of(ny_rule, story, {}, ny_allowed)
             assert len(asked(item)) == 5, (name, item["causes"])
             assert item["reason"].count(",") >= 4 and len(item["open"]["inputs"]) >= 5, (name, item["reason"])
@@ -129,10 +125,10 @@ def test_a_problem_working_it_out_asks_every_fact_in_the_cards_the_line_and_the_
 
 def test_gordiums_own_gap_names_every_measure_as_before(maine):
     """A row whose every missing measure is one Gordium doesn't measure yet is Gordium's gap: its line and its card
-    name each, as before, though none could change it (a flag that applies whatever they are)."""
+    name each, as before, though none could change it (a flag that applies whatever they are: a day care, stated)."""
     rule, allowed = maine
-    rule = flag_of(rule, None, "corridor_walls_smoke_partitions")
-    rule.pop("applies_when")
+    rule = flag_of(rule, "nfpa_day_care_occupancy or corridor_walls_smoke_partitions")
+    rule.pop("check")
     gap = each_part.STOPS["not_measured_yet"]
     given = {"corridor": [{"id": "c", "name": "Corridor 1", "measures": {},
                            "not_measured": {"corridor_walls_smoke_partitions": gap}}]}
@@ -202,32 +198,37 @@ def flag_of(rule, applies_when, check="corridor_dead_end_length <= (50 if sprink
     return copy.deepcopy(rule) | {"kind": "flag", "review_when": [], "applies_when": applies_when, "check": check}
 
 
-def test_a_flag_asks_only_the_figures_that_can_set_it_aside(maine):
-    """A flag needs review wherever it applies (parts.rows), so a figure only its check reads can't change it: not
-    asked (its card, a person decides, stays); a fact that can make it not apply is asked. Brute force: every setting
-    of the three, blank or stated, through the checker."""
+def test_a_flag_asks_the_figures_that_can_set_it_aside_and_those_its_person_decides_with(maine):
+    """A flag needs review wherever it applies (parts.rows). Whether it is a day care can set it aside: asked. The
+    change of use can't (the building isn't an existing day care, so the flag applies whatever it is): not asked.
+    The sprinklers its check reads can't change Gordium's status either, but they are what the person decides with:
+    asked. Brute force: every setting of the three, blank or stated, through the checker."""
     rule, allowed = maine
     flag = flag_of(rule, "nfpa_day_care_occupancy and (not day_care_existing or existing_change_of_use)")
-    item = item_of(flag, corridor(), {"nfpa_day_care_occupancy": True, "day_care_existing": True}, allowed)
+    building = {"day_care_existing": False}
+    item = item_of(flag, corridor(), building, allowed)
     assert item["status"] == present.REVIEW
-    assert asked(item) == ["existing_change_of_use"], item["causes"]
+    assert asked(item) == ["nfpa_day_care_occupancy", "sprinklered_9_7"], item["causes"]
     assert [c["words"] for c in item["causes"] if c["kind"] == panel_data.DECIDE] == [panel_data.FLAG_WORDS]
-    got = statuses(flag, corridor(), {"nfpa_day_care_occupancy": True, "day_care_existing": True}, allowed,
-                   ["existing_change_of_use", "sprinklered_9_7"])
-    assert {got[(a, None)] for a in (None, False, True)} != {got[(None, None)]}       # the one asked changes it
-    assert all(got[(a, None)] == got[(a, s)] for a in (None, False, True) for s in (False, True))   # the other can't
-    # its line and its grouped title name the same one fact
-    assert "change of use" in item["reason"] and "sprinkler" not in item["reason"], item["reason"]
-    assert item["open"]["inputs"] == ["existing change of use not measured (or not usable)"], item["open"]
+    got = statuses(flag, corridor(), building, allowed,
+                   ["nfpa_day_care_occupancy", "existing_change_of_use", "sprinklered_9_7"])
+    assert {got[(d, None, None)] for d in (None, False, True)} != {got[(None, None, None)]}   # the day care can
+    assert all(got[(d, None, s)] == got[(d, c, s)] for d in (None, False, True) for c in (False, True)
+               for s in (None, False, True))                                                # the change of use can't
+    # its line and its grouped title name the same facts as its cards
+    assert "change of use" not in item["reason"] and "nfpa day care occupancy" in item["reason"], item["reason"]
+    assert [w.split(" not measured")[0] for w in item["open"]["inputs"]] == ["nfpa day care occupancy",
+                                                                            "sprinklered 9 7"], item["open"]
 
 
 def test_a_flag_whose_figures_none_can_set_aside_keeps_its_own_card_alone(maine):
-    """A flag that applies whatever is stated (no applies_when): no figure is asked, its own card (a person decides)
-    is the row's cause, and its line and grouped title name none of them."""
+    """A flag that applies whatever is still blank (a day care, stated; the change of use can't set it aside), its
+    check reading only what is measured: no figure is asked, its own card (a person decides) is the row's cause, and
+    its line and grouped title name none of them."""
     rule, allowed = maine
-    flag = flag_of(rule, None) | {"title": "Dead ends"}
-    flag.pop("applies_when")
-    item = item_of(flag, corridor(), DAY_CARE, allowed)
+    flag = flag_of(rule, "nfpa_day_care_occupancy or existing_change_of_use", "corridor_dead_end_length <= 20") | {
+        "title": "Dead ends"}
+    item = item_of(flag, corridor(), {"nfpa_day_care_occupancy": True}, allowed)
     assert item["status"] == present.REVIEW
     assert [(c["kind"], c["words"]) for c in item["causes"]] == [(panel_data.DECIDE, panel_data.FLAG_WORDS)]
     assert item["reason"] == "Corridor 1: Dead ends: needs review"
@@ -428,3 +429,49 @@ def test_a_rows_own_review_with_a_semicolon_in_it_is_still_the_rules_own(maine):
     item = item_of(rule, readings_30_25(), DAY_CARE, allowed)
     assert item["status"] == present.REVIEW
     assert [c["words"] for c in item["causes"]] == ["Over 20 ft; a person checks."], item["causes"]
+
+
+def readings_of(*pairs):
+    return {"corridor": [{"id": "c", "name": "Corridor 1", "measures": {}, "readings": {"corridor_dead_end_length": [
+        {"value": v, "named": {"door_ends_dead_end": n}} for v, n in pairs]}}]}
+
+
+def test_an_open_questions_row_names_in_its_grouped_title_the_facts_its_cards_ask(maine):
+    """Review round 1: a row whose reason is an open question (30 ft or 25 ft), its cards asking the sprinklers and
+    their supervision beside the question: its grouped title lists those two to give, as the cards ask them (its
+    line stays the question, its reason)."""
+    rule, allowed = maine
+    rule = copy.deepcopy(rule) | {"review_when": []}
+    item = item_of(rule, readings_of((30.0, "without_door"), (25.0, "with_door")), DAY_CARE, allowed)
+    assert item["status"] == present.REVIEW and "open question" in item["reason"]
+    assert asked(item) == ["sprinklered_9_7", "sprinkler_supervised_9_7"], item["causes"]
+    assert sorted(w.split(" not measured")[0] for w in item["open"]["inputs"]) == [
+        "sprinkler supervised 9 7", "sprinklered 9 7"], item["open"]
+
+
+def test_an_open_question_that_decides_whatever_the_facts_is_the_rows_one_card(maine):
+    """Review round 1: 30 ft or 15 ft: at 15 ft it complies and at 30 ft it doesn't (or needs review) whatever the
+    sprinklers are, so only the open question can change the row. It is the one card; the sprinklers, which before
+    were asked as a fallback (no review of the rule's own holds), aren't, and the line and title name no fact."""
+    rule, allowed = maine
+    given = readings_of((30.0, "with_door"), (15.0, "without_door"))
+    item = item_of(rule, given, DAY_CARE, allowed)
+    assert item["status"] == present.REVIEW and "open question" in item["reason"]
+    assert [c["key"].split(":")[0] for c in item["causes"]] == ["question"] and not asked(item), item["causes"]
+    assert not item["open"]["inputs"] and "sprinkler" not in item["reason"], item["open"]
+    got = statuses(rule, given, DAY_CARE, allowed, ["sprinklered_9_7", "sprinkler_supervised_9_7"])
+    assert set(got.values()) == {"needs_review"}
+
+
+def test_an_open_question_no_answer_moves_beside_a_review_that_holds_is_said_as_that_review(maine):
+    """Review round 1: 30 ft or 40 ft, the rule's own review holding at either whatever the sprinklers: its one card
+    is that review (no answer to the question moves the row), and its line and grouped title say the same review,
+    never the question."""
+    rule, allowed = maine
+    rule = copy.deepcopy(rule) | {"check": "corridor_dead_end_length <= (50 if sprinklered_9_7 else 20)",
+                                  "review_when": [{"when": "(sprinklered_9_7 and corridor_dead_end_length > 20) or "
+                                                           "(not sprinklered_9_7 and corridor_dead_end_length > 10)",
+                                                   "reason": "Held."}]}
+    item = item_of(rule, readings_of((30.0, "with_door"), (40.0, "without_door")), DAY_CARE, allowed)
+    assert [c["words"] for c in item["causes"]] == ["Held."], item["causes"]
+    assert item["reason"] == "Corridor 1: Held." and item["open"]["notes"] == ["Held."], (item["reason"], item["open"])
