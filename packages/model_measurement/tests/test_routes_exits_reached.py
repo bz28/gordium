@@ -856,3 +856,31 @@ def test_round_4_merged_stairs_withhold_the_common_path():
     (l1,) = [s for s in out["parts"]["story"] if s["id"] == "L1"]
     assert "common_path_of_travel" not in l1["measures"]
     assert all("space_common_path" not in p["measures"] for p in out["parts"]["space"] if p["id"].startswith("b"))
+
+
+def test_a_stairs_door_onto_a_porch_room_is_never_derived_as_its_door_out():
+    """Merge train 2 (a skeptic on #357 meeting #340): a door from the stair's room onto a room whose function is
+    porch is read as a door to the outside (outdoor.indoors), and #357 derived it as the stair's door out, tracing the
+    stair, where #357 alone (the porch an indoor room) traced nothing. A door out is derived only from a door the model
+    sends as leading outside: the four-unit eval with its doors out unmarked and the west one onto a porch keeps its
+    exit count withheld, as on #357's own branch."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "apps/revit_addin/tools/evals"))
+    import make_ny_build_data as build
+    d = build.interior_of()
+    for x in d["doors"]:
+        if x["id"] in ("L1WO", "L1EO"):
+            x.pop("exit_kind", None), x.pop("exit_id", None)
+    w = next(x for x in d["doors"] if x["id"] == "L1WO")
+    sw = next(r for r in d["rooms"] if r["id"] == "L1SW")
+    cx, cy = w["plan"]["centre"]
+    d["rooms"].append({**sw, "id": "PORCH", "name": "Porch", "function": "porch", "use": "other",
+                       "floor": [[cx - 8, cy - 4], [cx - 0.25, cy - 4], [cx - 0.25, cy + 4], [cx - 8, cy + 4]]})
+    w["sides"] = ["L1SW" if s == "L1SW" else "PORCH" for s in w["sides"]]
+    stories = measure(d, ground={"flat": 0})["parts"]["story"]
+    assert stories and all("story_exit_count" not in s["measures"] for s in stories), \
+        [(s["id"], s["measures"].get("story_exit_count")) for s in stories]
+    plain = build.interior_of()                                 # the same door straight outside: derived, 2 exits
+    for x in plain["doors"]:
+        if x["id"] in ("L1WO", "L1EO"):
+            x.pop("exit_kind", None), x.pop("exit_id", None)
+    assert [s["measures"].get("story_exit_count") for s in measure(plain, ground={"flat": 0})["parts"]["story"]] == [2, 2]

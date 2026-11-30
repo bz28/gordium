@@ -138,7 +138,9 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     unknown = [u for u in _listed(description, "unknown_spaces") if isinstance(u, dict)]
     parts = {k: [] for k in KINDS}
     toward = {}                                     # door id -> the side egress travel goes into, or why not known
-    discharging = _discharging(floor.stories, description, ground)
+    # (a stair's door out derived only from a door the model sends as leading outside, never one onto a room read as
+    # outdoors: merge train 2, a skeptic on #357 with #340)
+    discharging = _discharging(floor.stories, description, ground, _sent_outside(whole))
     serves = {}                                     # door id -> whose egress passes through it (serves.py), or why not
     holding = stair_rooms.rooms_holding_stairs(description)   # the rooms a flight stands in (None: not known)
     elevations = _level_elevations(description)
@@ -877,7 +879,14 @@ def _own_doors_out(stories: dict) -> dict:
     return out
 
 
-def _discharging(stories: dict, description, ground: dict | None = None) -> dict:
+def _sent_outside(description) -> set:
+    """The ids of the doors the description itself sends as leading outside (a side `outside`), before
+    outdoor.indoors reads a door onto a porch, balcony, deck or terrace room as one (merge train 2)."""
+    return {d["id"] for d in _listed(description, "doors") if isinstance(d, dict) and isinstance(d.get("id"), str)
+            and isinstance(d.get("sides"), list) and OUTSIDE in d["sides"]}
+
+
+def _discharging(stories: dict, description, ground: dict | None = None, sent_outside: set | None = None) -> dict:
     """{(level, exit room id): the rooms with a door out it discharges by, {(level, room id)}}: the exit enclosures and
     passageways (a room a door marked one enters, by `exit_id`) that surely lead their occupants out: one with an
     exterior exit door at the level of exit discharge of its own on its story (it discharges by itself, and with the
@@ -980,6 +989,7 @@ def _discharging(stories: dict, description, ground: dict | None = None) -> dict
             if story.outer is None:                      # round 3: no outline read, the door's far side unknown
                 continue
             if any(set(d.sides) == {e, OUTSIDE} and not d.exit_kind and _past_the_outline(story, d, e)
+                   and (sent_outside is None or d.id in sent_outside)   # (merge train 2: never onto a porch room)
                    for d in story.doors.values()):
                 own.add((lowest, e))
                 out[(lowest, e)] = {(lowest, canon[lowest][e])}
