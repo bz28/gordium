@@ -515,7 +515,7 @@ public static class StairReader
             // a floor found whole there, below the first tread or above the last, and at the head nothing of the run's
             // own standing above it (a riser board proud of the floor would be the real top nosing, unread)
             double? bottom = null, headZ = null;
-            if (TopAt(foot, baseZ, out var footWhy) is { } fz)
+            if (TopAt(foot, baseZ, out var footWhy, underSlab: true) is { } fz)
             {
                 _ev["foot"] = fz;
                 if (fz >= first.Z - Sixteenth)
@@ -540,14 +540,25 @@ public static class StairReader
                     headWhy = reachesBack;
                 else
                 {
-                    headZ = hz;
                     if (edge is { } e)
                     {
-                        // the top nosing is the floor's front edge reaching back over the last tread: the flight ends there
-                        _ev["head_nosing"] = e;
-                        _ev["head_reaches_back"] = _back - e;
-                        _back = e;
+                        // the top nosing is the floor's front edge reaching back over the last tread: the flight ends
+                        // there, and the floor from that edge back past the riser line is the one floor read at the head,
+                        // nothing standing on it higher (review round 1 of the first-flights PR: a kerb on the strip the
+                        // landing reaches back over was read by nothing)
+                        if (TopAt(Rect(e, _back + Strip, last.Right, last.Left), topZ, out var edgeWhy) is not { } ez || Math.Abs(ez - hz) > Sixteenth)
+                            headWhy = "the floor at its head reaches back over the last tread, and from its edge back past the riser line " +
+                                      (edgeWhy ?? $"its top is {In(ez!.Value - hz)} from the floor's");
+                        else
+                        {
+                            headZ = hz;
+                            _ev["head_nosing"] = e;
+                            _ev["head_reaches_back"] = _back - e;
+                            _back = e;
+                        }
                     }
+                    else
+                        headZ = hz;
                 }
             }
             if (headZ is { } h)
@@ -968,11 +979,13 @@ public static class StairReader
 
         /// <summary>The top of the one floor or landing covering the whole strip (in the frame's own plan), within a
         /// foot of <paramref name="claimed"/>; null with why when none, several at different heights, a sloped or curved
-        /// one, or one covering only part of it. A top lying wholly under a slab (another element's flat underside and
-        /// flat top each covering the whole strip, the top higher) is under that slab, never a floor anyone stands on:
-        /// set aside (the twelve-unit building's Level 1: the Toposolid's top, 6 in down, under the floor slab at the
-        /// foot of each first flight, Revit 2027.4).</summary>
-        private double? TopAt(List<P2> strip, double claimed, out string? why)
+        /// one, or one covering only part of it. At the foot (<paramref name="underSlab"/>), a top lying wholly under a
+        /// slab (another element's flat underside and flat top each covering the whole strip, the top higher) is under
+        /// that slab, never a floor anyone stands on: set aside (the twelve-unit building's Level 1: the Toposolid's top,
+        /// 6 in down, under the floor slab at the foot of each first flight, Revit 2027.4). Never at the head (review
+        /// round 1 of the first-flights PR): there a slab under a finish floor may reach on past it over the last tread,
+        /// a ledge under the top nosing that nothing else reads.</summary>
+        private double? TopAt(List<P2> strip, double claimed, out string? why, bool underSlab = false)
         {
             why = null;
             var area = PlanGeometry.Area(strip);
@@ -1047,7 +1060,7 @@ public static class StairReader
             }
             // a slab over the strip: an element's flat top and flat underside each over all of it, the top the higher;
             // whatever of another element lies at or under that underside is under the slab
-            var slabs = undersides.Where(u => found.Any(x => x.Id == u.Id && x.Problem is null && x.Z > u.Z + Sixteenth && Whole(x.Loops))).ToList();
+            var slabs = !underSlab ? [] : undersides.Where(u => found.Any(x => x.Id == u.Id && x.Problem is null && x.Z > u.Z + Sixteenth && Whole(x.Loops))).ToList();
             var hidden = found.Where(x => slabs.Any(u => u.Id != x.Id && x.Hi <= u.Z + Sixteenth)).ToList();
             if (hidden.Count > 0)
                 _ev["tops_under_a_slab"] = new JsonArray(hidden.Select(x => (JsonNode)$"{x.By} at {In(x.Hi - claimed)} from the run").Distinct().ToArray());
@@ -1096,7 +1109,9 @@ public static class StairReader
         /// horizontally between the vertical planes of the foremost projection of adjacent treads"), read only where it
         /// is exact: flat tops at the head's height over the whole width of the tread from one straight edge square
         /// across the run back to the riser line, and nothing else at the head's height over the tread but what lies
-        /// under them (the nosing's own underside, a sloped riser below it). <paramref name="edge"/> is that edge along
+        /// under them and behind their edge (a sloped riser rising to the nosing's underside); a flat underside at the
+        /// head's height is something resting on the floor, and refuses. The caller then reads the floor from that edge
+        /// back past the riser line as the one floor at the head. <paramref name="edge"/> is that edge along
         /// the run, null when nothing reaches back. Null when the head can be read; else why. The twelve-unit
         /// building's landings (Revit 2027.4, the run type "3/4 in Nosing"): each landing's top reaches 3/4 in back over
         /// the last tread, where the run's sloped riser meets it, so the top nosing is 11 in from the last tread's, as
@@ -1119,8 +1134,8 @@ public static class StairReader
             foreach (var e in run.Near!)
             {
                 // a railing is no floor: its posts standing at the landing's edge (the twelve-unit building's, 3/8 in
-                // over the last tread, Revit 2027.4) are read with the sides, the handrails and the headroom, never as
-                // the floor at the head
+                // over the last tread, Revit 2027.4) are never the floor at the head; past the flight's end, they stand
+                // on the landing, beyond what its sides and headroom read
                 if (!InDesign(e) || Own(e) || NotPhysical(e) || OwnStairNothingOfItsOwn(e) || Railings.Contains(e.BuiltInCategory))
                     continue;
                 // what can't be read (a mesh, a geometry Revit refused) at the head's height over the last tread refuses
@@ -1172,6 +1187,8 @@ public static class StairReader
                         continue;
                     if (n.Z >= 1 - 1e-9 && zs.All(z => Math.Abs(z - headZ) <= Sixteenth))
                         tops.AddRange(over);                        // a top at the head's height: the floor's nosing
+                    else if (n.Z <= -(1 - 1e-9))
+                        return Refused(e);                          // a flat underside at the head's height: something on the floor
                     else if (zs.All(z => z <= headZ + Sixteenth))
                     {
                         under.AddRange(over);                       // under the head's height: under its nosing, or not

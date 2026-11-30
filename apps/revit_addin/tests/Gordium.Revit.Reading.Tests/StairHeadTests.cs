@@ -60,7 +60,8 @@ public sealed class StairHeadTests
     [Fact]
     public void A_floor_reaching_back_over_part_of_the_last_treads_width_or_above_the_head_isnt_read()
     {
-        // only over its left half: no one straight edge across the run
+        // the floor at the head full width on the riser line, and a lip of the same floor reaching back over the last
+        // tread's left half only: no one straight edge across the run
         var house = UnderTheNosing();
         var st = house.StairDrawing("s1");
         house.SetRun("s1", r => r with
@@ -86,6 +87,63 @@ public sealed class StairHeadTests
         read = Read(house);
         Assert.Null(Flight(read)["nosings"]);
         Assert.Contains("reaches back over the last tread", Note(read, "nosings"));
+    }
+
+    [Fact]
+    public void Something_on_the_strip_the_landing_reaches_back_over_or_a_ledge_under_it_refuses()
+    {
+        // review round 1: a kerb 1/2 in deep and 3/4 in tall on the landing between its edge and the riser line
+        var house = UnderTheNosing();
+        var st = house.StairDrawing("s1");
+        house.AddNear("s1", new NearbyElement("kerb", "OST_GenericModel", "Kerb", Faces: house.StairBox(st, 12.52, 12.56, -1.5, 1.5, 10, 10 + 0.75 / 12)));
+        var read = Read(house);
+        Assert.Null(Flight(read)["nosings"]);
+        Assert.Contains("from its edge back past the riser line", Note(read, "nosings"));
+
+        // something resting on the floor at the head over the last tread (its underside at the head's height)
+        house = UnderTheNosing();
+        house.AddNear("s1", new NearbyElement("mat", "OST_GenericModel", "Mat", Faces: house.StairBox(st, 12.4, 12.6, -1.5, 1.5, 10, 10 + 0.25 / 12)));
+        Assert.Null(Flight(Read(house))["nosings"]);
+
+        // a structural slab 1 in under a finish floor at the head reaching 1 1/2 in on past it over the last tread: at
+        // the head the slab's top is never set aside as under the finish (house 2 plain, its riser line at 12.5)
+        house = FakeHouse.Draw(Two);
+        house.SetRun("s1", r => r with
+        {
+            Near = [.. r.Near!.Where(e => e.UniqueId != "head-s1"),
+                    FakeHouse.Boxed(new("finish", "OST_Floors", "Finish", Faces: house.StairBox(st, 12.5, 15.5, -1.5, 1.5, 10 - 1.0 / 12, 10))),
+                    FakeHouse.Boxed(new("slab", "OST_Floors", "Slab", Faces: house.StairBox(st, 12.5 - 1.5 / 12, 15.5, -1.5, 1.5, 9, 10 - 1.0 / 12)))],
+        });
+        read = Read(house);
+        Assert.Null(Flight(read)["nosings"]);
+        Assert.Contains("at different heights", Note(read, "nosings"));
+    }
+
+    [Fact]
+    public void Something_below_the_heads_height_ahead_of_the_floors_edge_or_with_no_floor_over_it_refuses()
+    {
+        // a chamfer sloping up to the head's height ahead of the landing's edge (s 12.3 to 12.5, rising 9.9 to 10 ft)
+        var house = UnderTheNosing();
+        var st = house.StairDrawing("s1");
+        var c = new List<(double X, double Y, double Z)>();
+        foreach (var up in new[] { false, true })
+            foreach (var (s, a) in new[] { (12.3, -1.5), (12.5, -1.5), (12.5, 1.5), (12.3, 1.5) })
+            {
+                var (x, y) = FakeHouse.StairAt(st, s, a);
+                c.Add((x, y, up ? 9.9 + (s - 12.3) / 0.2 * 0.1 : 9.8));
+            }
+        house.AddNear("s1", new NearbyElement("chamfer", "OST_GenericModel", "Chamfer", Faces: house.Hexahedron(c)));
+        var read = Read(house);
+        Assert.Null(Flight(read)["nosings"]);
+        Assert.Contains("ahead of the floor's edge", Note(read, "nosings"));
+
+        // the same chamfer over the last tread of the plain house (the floor at its head on the riser line): something
+        // at the head's height over the last tread with no floor top over it
+        house = FakeHouse.Draw(Two);
+        house.AddNear("s1", new NearbyElement("chamfer", "OST_GenericModel", "Chamfer", Faces: house.Hexahedron(c)));
+        read = Read(house);
+        Assert.Null(Flight(read)["nosings"]);
+        Assert.Contains("with no floor top over it", Note(read, "nosings"));
     }
 
     [Fact]
