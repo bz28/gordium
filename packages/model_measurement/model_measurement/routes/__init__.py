@@ -519,6 +519,9 @@ def _story_routes(sp, story, routes, uses, items, access, untraced=frozenset(), 
     left_out = sorted(k for k, v in story.rooms.items() if v is not None and v.not_occupied)
     _occupied(sp, story, routes, uses, figures, left_out)
     got = _try(sp, "exit_remoteness_ratio", lambda: straight.ratio(story))
+    if got is not None and _distinct_exits(story.level, routes.exits, discharging) < len(routes.exits):
+        sp["not_measured"]["exit_remoteness_ratio"] = Stop("exits_merge_below").reason   # round 2: the farthest pair
+        got = None                                                                         # may be one exit
     if got is not None:
         far, across, ratio = got
         m["exit_remoteness_ratio"] = float(ratio)
@@ -772,16 +775,17 @@ EXITS_REACHED = "exits_reached"
 SHAFT = 0.5                  # an exit room overlapping one on the next story by this share of the smaller: one shaft
 
 
+AT_GRADE = 72.0              # in: a floor at most this above the ground is at it (BCNYS 202 STORY ABOVE GRADE PLANE's 6 ft)
+
+
 def _lowest_grade(ground) -> float | None:
-    """The stated ground's lowest elevation, in inches (story_place.ground_of's: flat, or finished spot grades), or
-    None where none is stated."""
+    """The stated flat ground's elevation, in inches (story_place.ground_of's), or None: none stated, or spot grades
+    (round 2: the lowest spot anywhere isn't the ground at the door; nothing derived from them)."""
     if not isinstance(ground, dict):
         return None
     if isinstance(ground.get("flat"), (int, float)):
         return float(ground["flat"]) * 12
-    spots = [p[2] for p in ground.get("spots") or [] if isinstance(p, (list, tuple)) and len(p) == 3
-             and isinstance(p[2], (int, float))]
-    return min(spots) * 12 if spots else None
+    return None
 
 
 def _own_doors_out(stories: dict) -> dict:
@@ -878,10 +882,16 @@ def _discharging(stories: dict, description, ground: dict | None = None) -> dict
     grade = _lowest_grade(ground)                       # as possible): an unmarked door from its room straight
     floor_at = _inches(description, seen[lowest]) if lowest is not None else None   # outside, only on the lowest
     story = stories.get(lowest) if lowest is not None else None   # level listed, its floor not below the stated
-    if story is not None and grade is not None and floor_at is not None and floor_at >= grade - SAME:   # ground (a
-        for e in stairs[lowest]:                         # skeptic: a podium's, a balcony's, an areaway's door, a
-            if (lowest, e) in own:                       # level not drawn below, runs only upward: none derived; no
-                continue                                 # ground stated, none)
+    floors_of = {r["id"]: r.get("floor_elevation") for r in description.get("rooms") or []
+                 if isinstance(r, dict) and isinstance(r.get("id"), str)}
+    if story is not None and grade is not None and floor_at is not None:   # (a skeptic: a podium's, a balcony's, an
+        for e in stairs[lowest]:                         # areaway's door, a level not drawn below, runs only upward:
+            if (lowest, e) in own:                       # none derived; no ground stated, none)
+                continue
+            own_floor = floors_of.get(e)                 # round 2: the stair room's own floor (a sunk one), at the
+            at = _inches(description, own_floor) if isinstance(own_floor, (int, float)) else floor_at   # ground: not
+            if at is None or not grade - SAME <= at <= grade + AT_GRADE:   # below it, nor over 6 ft above (a deck
+                continue                                                   # far up: STORY ABOVE GRADE PLANE's 6 ft)
             if any(set(d.sides) == {e, OUTSIDE} and not d.exit_kind for d in story.doors.values()):
                 own.add((lowest, e))
                 out[(lowest, e)] = {(lowest, canon[lowest][e])}

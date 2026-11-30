@@ -119,6 +119,8 @@ STOPS = {
                         "story to story) to an exterior exit door at the level of exit discharge of their own, so they "
                         "may not be exits: how many exits the story has, and how far its routes run to them, isn't "
                         "known",
+    "exits_merge_below": "two of the story's exits are traced to one door out below (they merge before discharge, "
+                         "1006.3.3), so which of them are separate exits, and how far apart, isn't worked out",
     "dead_end_unbounded": "from one of its closed ends no point of the corridors has routes along them to two "
                           "distinct exits: where its dead end ends isn't defined",
     # remoteness and the diagonal (straight.py)

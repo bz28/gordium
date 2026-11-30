@@ -707,6 +707,18 @@ def test_a_stairs_door_straight_outside_at_its_foot_is_its_door_out_unmarked():
     roof["rooms"].append(_r0("SE_0", rect(36, -6.5, 44.5, -0.5)))   # and a door straight outside from SE upstairs
     roof["doors"].append(door("seo", (44.75, -3.5), (0, 1), ("SE", "outside")))
     assert ("L1", "SE") not in _discharging(read(roof).stories, roof, {"flat": -10})
+    # round 2 (a skeptic): far above the ground (a deck: the level 20 ft over it), spot grades (the lowest spot isn't
+    # the ground at the door), a stair room sunk below the ground: none derived
+    assert ("L1", "L1SW") not in _discharging(read(d).stories, d, {"flat": -20})
+    assert ("L1", "L1SW") not in _discharging(read(d).stories, d, {"spots": [[0, 0, 0], [60, 30, -12]]})
+    sunk = build.interior_of()
+    for x in sunk["doors"]:
+        if x["id"] in ("L1WO", "L1EO"):
+            x.pop("exit_kind", None), x.pop("exit_id", None)
+    for r in sunk["rooms"]:
+        if r["id"] == "L1SW":
+            r["floor_elevation"] = -10
+    assert ("L1", "L1SW") not in _discharging(read(sunk).stories, sunk, {"flat": 0})
 def test_an_untraced_stair_named_by_another_id_or_standing_in_a_corridor_is_never_passed_on():
     """Skeptic B on the untraced-stair fix: a stair door whose exit_id isn't its room's (the decision doc allows the
     stair's own id) was never untraced, so it counted; and a dead end measured as if an untraced stair weren't there
@@ -738,3 +750,7 @@ def test_stairs_merging_below_are_one_exit_on_every_story(balcony):
     assert reached(m)["b0"]["two"] is False
     upper = [s for s in measure(m)["parts"]["story"] if s["id"] == "L1"][0]
     assert upper["measures"]["story_exit_count"] == 1
+    m["doors"].append(door("F", (10, -6.75), (1, 0), ("c", "outside"), exit_id="F"))   # round 2: a door straight out
+    m["story_outlines"] = [outline(-9.5, -7, 45, 18.5)]                               # too: the merged pair's ratio
+    upper = [s for s in measure(m)["parts"]["story"] if s["id"] == "L1"][0]           # (0.59) is never its separation
+    assert upper["measures"]["story_exit_count"] == 2 and "exit_remoteness_ratio" not in upper["measures"]
