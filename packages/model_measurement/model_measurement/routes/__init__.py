@@ -1244,7 +1244,8 @@ def _corridor_parts(rid, name, story, found, room, item=None) -> list:
     _corridor_stated(p, item)
     if room is None or found is None:
         why = Stop("room_not_measured", name=name, reason="its story's routes need review").reason
-        for m in ("corridor_width", "corridor_dead_end_length", "corridor_dead_end_least_width"):
+        for m in ("corridor_width", "corridor_dead_end_length", "corridor_dead_end_least_width",
+                  "corridor_dead_end_through_door"):
             p["not_measured"][m] = why
         return [p]
     if found.width is not None:
@@ -1253,15 +1254,16 @@ def _corridor_parts(rid, name, story, found, room, item=None) -> list:
         p["not_measured"]["corridor_width"] = found.width_stop
     p["more"]["centre_lines"] = [[_xy(a), _xy(b)] for a, b in found.centre_lines]
     if found.stop is not None:
-        for m in ("corridor_dead_end_length", "corridor_dead_end_least_width"):
+        for m in ("corridor_dead_end_length", "corridor_dead_end_least_width", "corridor_dead_end_through_door"):
             p["not_measured"][m] = found.stop
         return [p]
     mine = sorted((d for d in found.dead_ends if d.room == rid), key=lambda d: -d.length[dead_ends.WITHOUT])
     if found.width is None and not mine:
-        for m in ("corridor_dead_end_length", "corridor_dead_end_least_width"):
+        for m in ("corridor_dead_end_length", "corridor_dead_end_least_width", "corridor_dead_end_through_door"):
             p["not_measured"][m] = found.width_stop
         return [p]
     if not mine:                                         # no dead end: 0, with the corridor's own width
+        p["measures"]["corridor_dead_end_through_door"] = False
         p["measures"]["corridor_dead_end_length"] = 0.0
         p["measures"]["corridor_dead_end_least_width"] = _feet(found.width)
         return [p]
@@ -1274,6 +1276,9 @@ def _corridor_parts(rid, name, story, found, room, item=None) -> list:
                                  "least_width": {k: _feet(v) for k, v in d.width.items()},
                                  "centre_line": {k: [_xy(x) for x in v] for k, v in d.line.items()},
                                  "rooms": _dead_end_rooms(d, story)}
+        crossed = set(q["more"]["dead_end"]["rooms"])
+        q["measures"]["corridor_dead_end_through_door"] = any(
+            len(set(door.sides)) == 2 and set(door.sides) <= crossed for door in story.doors.values())
         pairs = {r: (d.length[r], d.width[r]) for r in (dead_ends.WITHOUT, dead_ends.WITH)}
         if pairs[dead_ends.WITHOUT] == pairs[dead_ends.WITH]:
             q["measures"]["corridor_dead_end_length"] = _feet(d.length[dead_ends.WITHOUT])

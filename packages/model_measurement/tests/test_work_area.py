@@ -118,8 +118,15 @@ def test_a_corridor_carries_its_storys_occupant_load_readings_standing_and_asks(
     assert "corridor_story_occupant_load" not in c3["measures"] and "its story isn't read" in \
         c3["not_measured"]["corridor_story_occupant_load"]
     parts["story"][1]["measures"]["story_occupant_load"] = 40          # run again: the story's figure as it is now
+    for key in ("confirm", "more", "readings"):                       # and L1's standing, asks and readings gone
+        parts["story"][0].pop(key)
+    parts["story"][0]["measures"]["story_occupant_load"] = 70
     work_area.corridor_story_figures(parts)
     assert c2["measures"]["corridor_story_occupant_load"] == 40
+    assert c1["measures"]["corridor_story_occupant_load"] == 70
+    assert "corridor_story_occupant_load" not in (c1.get("readings") or {})
+    assert "corridor_story_occupant_load" not in (c1.get("more") or {})
+    assert "corridor_story_rooms_exit_directly_outside" not in (c1.get("confirm") or {})
 
 
 _SPLIT = {}
