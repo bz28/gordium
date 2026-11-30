@@ -174,6 +174,36 @@ def test_once_the_stair_rooms_are_read_the_planted_mistakes_fail_with_the_hand_w
         assert c["hand_worked"] - 0.5 <= got[0] <= c["hand_worked"] + max(2.0, 0.02 * c["hand_worked"]), room
 
 
+def _enclosure_rows(answer: dict) -> list:
+    return [r for r in answer["egress"]["rows"] if r["rule"] == "general.bc_1023_2_exit_enclosure_walls_rating"
+            and any(f"({k})" in r["name"] for k in ("S1-1", "S1-2", "S1-3", "S2-1", "S2-2", "S2-3"))]
+
+
+NO_BASEMENT = [{"kind": "basement", "source": "Gordium: This house has no basements", "reading": False},
+               {"kind": "habitable_attic", "source": "Gordium: This house has no habitable attics", "reading": False}]
+
+
+@pytest.mark.parametrize("stated", ["as sent", "no basement", "no basement, four stories"])
+def test_1023_2_asks_one_hour_of_a_three_story_enclosure_only_once_no_basement_may_be_a_fourth(stated):
+    """README finding 8: 1023.2 asks 2 hours only of an enclosure connecting four stories or more, basements counted.
+    As sent (3 stories above grade plane, a basement not ruled out) the stories connected aren't known; stated no
+    basement, three stories connect at most, so the 1 hr walls meet what the stories ask, and only the floors' ratings
+    (not read) and the walls' completeness are left; with four stories stated, four may connect. Never a pass at 1 hr:
+    every enclosure row needs review whichever is stated."""
+    request = copy.deepcopy(_with_stair_rooms_read(REQUEST))
+    if stated != "as sent":
+        request["interior"]["has_none"] = NO_BASEMENT
+    if stated.endswith("four stories"):
+        request["interior"]["building"]["stories_above_grade_plane"] = 4
+    rows = _enclosure_rows(_answer(request))
+    assert len(rows) == 6 and {r["outcome"] for r in rows} == {"needs_review"}
+    # the rated ones (Level 3's and Level 1's Stair 2 carry no ratings: README finding 8)
+    rated = [r for r in rows if r["values"].get("space_enclosure_rating_hours") is not None]
+    assert rated and {r["values"]["space_enclosure_rating_hours"] for r in rated} == {1.0}
+    unknown = ["stories an exit stairway may connect" in r["line"] for r in rated]
+    assert all(unknown) if stated == "as sent" else not any(unknown), stated
+
+
 def _faces_split(request: dict) -> dict:
     """The request with each building face's loops split as the reader now sends them (ElementReader.Regions): a loop
     inside an even number of the face's others is its own face's outline, a loop inside an odd number a hole of the
@@ -246,3 +276,74 @@ def test_the_hand_work_is_its_own_arithmetic():
         assert s["ratio"] == pytest.approx(s["apart"] / h["diagonal"], abs=5e-6)
         assert s["ratio"] > 1 / 3
         assert h["dead_end_east"][level] == pytest.approx(72.5 - 41.75) and h["dead_end_east"][level] > h["dead_end_east"]["limit"]
+
+
+def test_1023_2_stories_connected_from_the_levels_or_the_stated_facts():
+    """The model's levels (every one holding rooms or marked not a story) or the stated stories with no basement and
+    no habitable attic bound the stories an exit stairway connects; the four-story line is the rule's own: three
+    stories ask 1 hr of the stories (only the floors' ratings left), four don't say so."""
+    from design_checker import code_scope
+    from rule_format import formula, parts
+    assert code_scope.levels_with_rooms(REQUEST["interior"]) is None          # its stair rooms' floors unread
+    interior = copy.deepcopy(_with_stair_rooms_read(REQUEST)["interior"])
+    assert code_scope.levels_with_rooms(interior) is None                      # the Roof level: nothing on it
+    interior["all_levels"][-1]["not_a_story"] = True
+    assert code_scope.levels_with_rooms(interior) == 4                         # 3, and one may stand under the lowest
+    assert code_scope.stories_connected_most({}, interior) == 4
+    del interior["all_levels"][-1]["not_a_story"]
+    assert code_scope.stories_connected_most({"stories_above_grade_plane": 3}, interior) is None
+    interior["has_none"] = NO_BASEMENT[:1]                                    # a habitable attic not ruled out
+    assert code_scope.stories_connected_most({"stories_above_grade_plane": 3}, interior) is None
+    assert code_scope.stories_connected_ask(interior) == "has_none: habitable_attic"
+    interior["has_none"] = NO_BASEMENT
+    assert code_scope.stories_connected_most({"stories_above_grade_plane": 3}, interior) == 3
+    from rule_format.rulebook import load
+    rule = next(r for r in load(REPO / "regulations/jurisdictions/new_york/new_york_state_building/"
+                                       "5_building_code_rules/drafted/general/chapter_10.yaml")["rules"]
+                if r["id"] == "general.bc_1023_2_exit_enclosure_walls_rating")
+    kinds = parts.measure_kinds("space") | {"stories_connected_most": "number"}
+    base = {"space_enclosure_rating_hours": 1, "space_enclosure_rating_most_hours": 1}
+    fewer, other = rule["review_when"][0]["when"], rule["review_when"][1]["when"]
+    for n, want in ((3, (True, False)), (4, (False, True))):
+        values = {**base, "stories_connected_most": n}
+        assert (formula.evaluate(fewer, values, kinds), formula.evaluate(other, values, kinds)) == want, n
+    # review round 2: the levels' count refuses what story_place refuses (a room on no listed level, one level's
+    # floors more than 4 ft apart, an enclosed space with no room)
+    whole = copy.deepcopy(_with_stair_rooms_read(REQUEST)["interior"])
+    whole["all_levels"][-1]["not_a_story"] = True
+    assert code_scope.levels_with_rooms(whole) == 4
+    top = whole["levels"][-1]["id"]
+    for spoil in ("room off the levels", "floors apart", "unknown space", "floor not read", "level's rooms all up",
+                  "an id not text"):
+        bad = copy.deepcopy(whole)
+        if spoil == "room off the levels":
+            bad["rooms"][0]["level"] = "nowhere"
+        elif spoil == "floors apart":
+            bad["rooms"][0]["floor_elevation"] = bad["rooms"][0].get("floor_elevation", 0) + 30
+        elif spoil == "unknown space":
+            bad["unknown_spaces"] = [{"id": "u", "name": "void", "level": bad["levels"][0]["id"]}]
+        elif spoil == "floor not read":
+            bad["rooms"].append({**copy.deepcopy(next(r for r in bad["rooms"] if r["level"] == top)), "id": "x"})
+            bad["rooms"][-1].pop("floor_elevation", None)
+        elif spoil == "level's rooms all up":
+            for r in bad["rooms"]:
+                if r["level"] == top:
+                    r["floor_elevation"] = 30            # the level at 20 ft, its rooms a story up
+        else:
+            bad["all_levels"][0]["id"] = ["x"]
+        assert code_scope.levels_with_rooms(bad) is None, spoil
+    # and the panel's ask is the tick still waiting
+    one = copy.deepcopy(REQUEST["interior"])
+    one["has_none"] = NO_BASEMENT[:1]
+    known = code_scope.building_measures({"stories_above_grade_plane": 3}, one)
+    assert code_scope.field_of("stories_connected_most", known) == "has_none: habitable_attic"
+    known = code_scope.building_measures({"stories_above_grade_plane": 3}, REQUEST["interior"])
+    assert code_scope.field_of("stories_connected_most", known) == "has_none: basement"
+    # a tick stated but not taken (an enclosed space with no room may be a basement): never asked again
+    refused = copy.deepcopy(REQUEST["interior"])
+    refused["has_none"] = NO_BASEMENT
+    refused["unknown_spaces"] = [{"id": "u", "name": "void", "level": refused["levels"][0]["id"]}]
+    known = code_scope.building_measures({"stories_above_grade_plane": 3}, refused)
+    if "stories_connected_most" not in known:
+        assert code_scope.field_of("stories_connected_most", known) is None
+

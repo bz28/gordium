@@ -151,7 +151,7 @@ results:
       "(S2-2)": complies
       "(S2-3)": complies
     gordium: {needs_review: 57}
-    why: "the rule reads 2 hr and leaves a 1 hr enclosure to a person (the stories it connects aren't read); for the other rooms, whether a room holds a stair needs every flight's nosings (finding 3)"
+    why: "a 1 hr enclosure: the stories it connects aren't shown to be under four (a basement isn't ruled out), and the floors' ratings 1023.2 also asks it to match aren't read; for the other rooms, whether a room holds a stair needs every flight's nosings (finding 3)"
   general.bc_903_2_8_group_r_sprinklers:
     truth: complies
     gordium: {met_as_stated: 3}
