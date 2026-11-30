@@ -772,6 +772,23 @@ EXITS_REACHED = "exits_reached"
 SHAFT = 0.5                  # an exit room overlapping one on the next story by this share of the smaller: one shaft
 
 
+def _own_doors_out(stories: dict) -> dict:
+    """Where the levels can't be ordered (no all_levels, an entry not read): no stair traced story to story, but each
+    exit room with its own door marked an exterior exit door at the level of exit discharge on its story still
+    discharges by itself (the sleeping rooms' reach reads the trace on every story: a one-story model kept its marked
+    stairs)."""
+    from model_measurement.routes.floor import OUTSIDE
+    out = {}
+    for lid, story in stories.items():
+        for d in story.doors.values():
+            if OUTSIDE in d.sides and d.exit_kind == "exterior_at_discharge":
+                for s in d.sides:
+                    if s != OUTSIDE and any(x.exit_kind in ENTERED_EXITS and x.exit_id == s and s in x.sides
+                                            for x in story.doors.values()):
+                        out[(lid, s)] = {(lid, s)}
+    return out
+
+
 def _discharging(stories: dict, description) -> dict:
     """{(level, exit room id): the rooms with a door out it discharges by, {(level, room id)}}: the exit enclosures and
     passageways (a room a door marked one enters, by `exit_id`) that surely lead their occupants out: one with an
@@ -793,19 +810,19 @@ def _discharging(stories: dict, description) -> dict:
     from model_measurement.routes.floor import OUTSIDE
     every = description.get("all_levels")             # every level of the model (round 3: without it, a level drawn
     if not isinstance(every, list) or not every:       # with nothing on it can't be told from none; as story_place)
-        return {}
+        return _own_doors_out(stories)
     listed = every + list(description.get("levels") or [])   # round 3: a level left out of all_levels
     if any(not isinstance(lv, dict) or not isinstance(lv.get("id"), str) for lv in listed):
-        return {}                                       # round 4: an entry not read (skipped, two levels looked next
+        return _own_doors_out(stories)                                       # round 4: an entry not read (skipped, two levels looked next
     seen = {}                                          # to each other; an id not text crashed)
     try:
         for lv in listed:
             h = float(lv.get("elevation"))
             if not math.isfinite(h) or seen.get(lv["id"], h) != h:
-                return {}                               # not a number, or one level at two heights: nothing traced
+                return _own_doors_out(stories)                               # not a number, or one level at two heights: nothing traced
             seen[lv["id"]] = h
     except (TypeError, ValueError, OverflowError):
-        return {}
+        return _own_doors_out(stories)
     order = sorted(seen, key=seen.get)
     runs = _nosings(description)                       # [[(x, y, z) in], ...]: each stair run's nosings' midpoints
     rooms, stairs, own, doors_out = {}, {}, set(), {}  # level -> {exit room id: outline}, {exit enclosures}; rooms
