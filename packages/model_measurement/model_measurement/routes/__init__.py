@@ -129,8 +129,10 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         access = _story_parts(story, uses, items, here, parts, clearance, description.get("building"), stairs,
                               _links_listed(description))
         toward.update(_egress_sides(story, access))
-        serves.update(door_serves(story, access, holding, any(not st.get("points") for st in stairs), _is_exit, here,
-                                  _may_discharge(story, _marked_below(level, marked, elevations))))
+        anywhere = any(not st.get("points") for st in stairs)
+        reached = holding is None or anywhere or bool(set(story.rooms) & holding)
+        serves.update(door_serves(story, access, holding, anywhere, _is_exit, here,
+                                  _may_discharge(story, _marked_below(level, marked, elevations), reached)))
     for sp in parts["story"]:                            # where each story sits against the grade plane
         got = placed[sp["id"]]
         sp["measures"].update(got["measures"])
@@ -1086,15 +1088,19 @@ def _room_name(story, rid) -> str:
     return room.name if room is not None else rid
 
 
-def _may_discharge(story, marked_below) -> bool:
+def _may_discharge(story, marked_below, reached) -> bool:
     """Whether an exit stair may discharge through this story's rooms (routes/serves.py): a story with a door marked
-    an exterior exit door at discharge; any other story with a door to outside unless a story lower down has one so
-    marked (an unmarked front door may be the real discharge, whatever is marked on another wing or a basement; a
-    balcony's door above a marked front door never is)."""
+    an exterior exit door at discharge; any other story with a door to outside, unless no flight reaches it
+    (`reached`: a flight stands in one of its rooms, or where they stand isn't known) and a story lower down has a
+    door so marked. Where a flight reaches it, another story's occupants may come to it and out its door whatever is
+    marked lower down: a marked door in a walk-out basement or a second building down the slope that the stair never
+    reaches (review of round 4: they hid the front door, a false pass), or a basement's occupants coming up its stair
+    to an unmarked front door. Marks can't tell a balcony's door from a front door, so a story a flight reaches is
+    never set aside by them (its doors then carry another story's occupants, not worked out: a review)."""
     out = [d for d in story.doors.values() if OUTSIDE in d.sides]
     if any(d.exit_kind == "exterior_at_discharge" for d in out):
         return True
-    return bool(out) and not marked_below
+    return bool(out) and (reached or not marked_below)
 
 
 def _level_elevations(description) -> dict:

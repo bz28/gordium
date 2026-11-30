@@ -652,15 +652,30 @@ def test_an_exit_open_to_a_room_by_a_passage_may_discharge_through_it():
     assert _why(got["F"], "moe_door_occupant_load").startswith("another story's occupants may pass")
 
 
-def test_a_balcony_door_never_makes_an_upper_story_a_stairs_discharge():
-    """_two_stories with an unmarked door from Level 2's room to outside (a balcony's): no exit at discharge is on
-    Level 2, so the stair doesn't discharge there; the room's door carries the room (and, the balcony a way out, the
-    corridor's people may pass through to it)."""
+def test_a_balcony_door_on_a_story_a_flight_reaches_may_be_a_discharge():
+    """_two_stories with an unmarked door from Level 2's room to outside (a balcony's). Round 2 read it as no
+    discharge, Level 1's front door being marked; the confirming skeptic of round 4 showed marks can't tell it from a
+    front door above a walk-out basement's marked one, so a story a flight reaches with a door to outside may be a
+    stair's discharge whatever is marked lower down: Level 2's doors after the stair carry another story's occupants
+    (not worked out, a review), and the stair's door out on Level 1 still carries Level 2's."""
     desc = _two_stories()
     desc["doors"].append(door("bal", (20.25, 16), (0, 1), ("kL2", "outside"), level="L2"))
     got = _parts(desc)
+    for k in ("dL2", "eL2"):
+        assert _why(got[k], "moe_door_occupant_load").startswith("another story's occupants may pass"), k
+    assert _why(got["out"], "moe_door_occupant_load").startswith("another story's occupants may pass")
+    assert _through(got["dL1"]) == (["kL1"], ["kL1"])
+
+
+def test_a_balcony_door_on_a_story_no_flight_reaches_is_no_discharge_below_a_marked_exit():
+    """A story with an unmarked door out that no flight reaches (Level 2 of _two_stories, its flight cut to rise to 5
+    ft only, so it stands in Level 1's stair room alone): no other story's occupants come to it, so a
+    marked exit door lower down leaves it no discharge, and its room's door carries its own rooms."""
+    desc = _two_stories()
+    desc["stairs"][0]["nosings"] = desc["stairs"][0]["nosings"][:8]          # it rises to 5 ft: Level 2 not reached
+    desc["doors"].append(door("bal", (20.25, 16), (0, 1), ("kL2", "outside"), level="L2"))
+    got = _parts(desc)
     assert _through(got["dL2"]) == (["cL2", "kL2"], [])
-    assert got["dL2"]["more"]["egress_through"]["outside"] == ["kL2"]
 
 
 def test_a_flight_arriving_over_no_room_of_its_level_leaves_every_door_unmeasured():
@@ -732,3 +747,22 @@ def test_an_unmarked_front_door_is_a_discharge_whatever_is_marked_elsewhere_not_
     for k in ("w", "eL1"):
         assert _why(got[k], "moe_door_occupant_load").startswith("another story's occupants may pass"), (elsewhere, k)
 
+
+# --- the confirming skeptic of round 4 (PR #329) --------------------------------------------------------------------
+
+@pytest.mark.parametrize("below", ["a walk-out basement the stair never reaches", "a second building down the slope"])
+def test_a_marked_exit_lower_down_the_stair_never_reaches_never_hides_the_front_door(below):
+    """_unmarked_front with an exterior exit door at discharge marked on a story lower down that the stair (Level 1
+    to Level 2) never reaches: a walk-out basement B at -10 ft, or a second building's story at -4 ft. Level 2's
+    occupants still come down to Level 1 and out its corridor: its doors carry another story's occupants (round 4's
+    code read Level 1's rooms alone, about 26.7 where about 53 pass: a false pass of 1010.1.2.1)."""
+    desc = _unmarked_front()
+    z = -10 if below.startswith("a walk-out") else -4
+    desc["levels"].append({"id": "B", "name": "B", "elevation": z})
+    x0 = 0 if below.startswith("a walk-out") else 100
+    desc["rooms"].append(room("b", rect(x0, 0, x0 + 20, 10), use="other", lockable=False, level="B",
+                              floor_elevation=z))
+    desc["doors"].append(door("bx", (x0 + 20.25, 5), (0, 1), ("b", "outside"), exit_id="BX", level="B"))
+    got = _parts(desc)
+    for k in ("w", "eL1"):
+        assert _why(got[k], "moe_door_occupant_load").startswith("another story's occupants may pass"), (below, k)
