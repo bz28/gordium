@@ -104,7 +104,8 @@ public static class ResultViewList
     {
         FixKind.Fails => PanelStatus.Fails,
         FixKind.NotChecked => PanelStatus.NotChecked,
-        FixKind.Done => rows.Count > 0 && rows.All(r => r.Verdict == Gordium.Worker.Verdict.Complies) ? PanelStatus.Complies : PanelStatus.NotApplicable,
+        FixKind.Done => rows.Count > 0 && rows.All(r => r.Verdict == Gordium.Worker.Verdict.Complies) ? PanelStatus.Complies
+                      : rows.Any(r => r.Verdict == Gordium.Worker.Verdict.MetAsStated) ? PanelStatus.MetAsStated : PanelStatus.NotApplicable,
         _ => PanelStatus.Review,
     };
 
@@ -116,6 +117,7 @@ public static class ResultViewList
         CodeState.Review => PanelStatus.Review,
         CodeState.NotCheckedYet => PanelStatus.NotChecked,
         CodeState.Complies => PanelStatus.Complies,
+        CodeState.MetAsStated => PanelStatus.MetAsStated,
         _ => PanelStatus.NotApplicable,
     };
 

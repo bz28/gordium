@@ -45,7 +45,8 @@ def test_a_building_measure_is_answered_by_the_fact_it_is_worked_out_from():
                                           "smokeproof_enclosures": False,                    # the marks' PR C
                                           # the Existing Building Code's part c2: the work's facts
                                           "existing_building_method": "work_area", "alteration_level": "level_2",
-                                          "change_of_occupancy": False, "shared_exits_or_corridors": True})
+                                          "change_of_occupancy": False, "shared_exits_or_corridors": True,
+                                          "care_facility": False})                           # 308.5's (the audit)
     assert set(given) == set(code_scope.DERIVED)
     assert given["occupancy_group_i4"] is False and given["other_occupancy_present"] is True
     assert given["sprinklered_903_3_1_1"] is True and given["sprinklered_903_3_1_2"] is False
@@ -503,16 +504,9 @@ def test_every_rule_row_has_its_check_set_and_the_view_lists_them(apartment):
         "schematic_design", "design_development", "construction_documents"]
 
 
-TWELVE = REPO / "test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/revit_check_site_request.json"
-
-
-def test_the_twelve_unit_apartments_rows_have_their_check_sets():
-    """The twelve-unit test building (#311), checked from its own Revit request: every rule row carries the set
-    `python -m rule_format` validates for its rule, and the view lists the sets."""
-    from design_checker.__main__ import answer
-    got = answer(json.loads(TWELVE.read_text(encoding="utf-8")))
-    assert got["ok"], got.get("error")
-    _check_sets_hold(got["result"])
+# the twelve-unit test building's rows carry their check sets too: test_twelve_unit_eval.py's
+# test_the_rows_have_their_check_sets, on that module's one check of it (merge train 2026-11-30: since its stair rooms
+# are read, a check of its own here took 219 s on CI)
 
 
 def _check_sets_hold(result):

@@ -108,6 +108,7 @@ internal static class DetailView
             if (why is not null)
                 inside.Children.Add(why);
             var status = d.Status is PanelStatus.Fails ? (PanelTokens.StatusFailFill, PanelTokens.StatusFail)
+                : d.Status is PanelStatus.MetAsStated ? (PanelTokens.MarkedFill, PanelTokens.Marked)
                 : d.Status is PanelStatus.Stale or PanelStatus.NotChecked or PanelStatus.NotApplicable ? (PanelTokens.BgSurface, PanelTokens.Line)
                 : (PanelTokens.StatusReviewFill, PanelTokens.StatusReview);
             var callout = new C.Border

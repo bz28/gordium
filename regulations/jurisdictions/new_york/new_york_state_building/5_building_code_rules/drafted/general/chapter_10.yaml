@@ -8220,6 +8220,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: A story with three or more exits (BCNYS 1007.1.2)
+  applies_when: story_occupant_loads_at_most >= 501 or not (occupancy_group == "R-2" or not high_rise_building)
   sources:
   - file: gov.ny.building.2025.pdf
     page: 318
@@ -8230,6 +8231,37 @@ rules:
       than two exit or exit access doorways shall be arranged in accordance with the provisions of Section 1007.1.1. Additional
       required exit or exit access doorways shall be arranged a reasonable distance apart so that if one becomes blocked,
       the others will be available.
+  - file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 48
+    - 50
+    quote: 1006.3.3 Egress based on occupant load. Each story and occupiable roof shall have the minimum number of separate
+      and distinct exits, or access to exits, as specified in Table 1006.3.3. A single exit or access to a single exit shall
+      be permitted in accor- dance with Section 1006.3.4. The required number of exits, or exit access stairways or ramps
+      providing access to exits, from any
+  - file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 55
+    - 57
+    quote: 1-500 2 501-1,000 3 More than 1,000 4
+  - file: gov.ny.building.2025.pdf
+    page: 90
+    lines:
+    - 48
+    - 50
+    quote: '[BE] 403.5.2 Additional interior exit stairway. For buildings other than Group R-2 and their ancillary spaces
+      that are more than 420 feet (128 m) in building height, one additional interior exit stairway meeting the requirements
+      of Sections 1011 and 1023 shall be provided in addition to the minimum number of exits required by Section 1006.3.'
+  - file: gov.ny.building.2025.pdf
+    page: 315
+    lines:
+    - 45
+    - 47
+    quote: 1006.2.1.1 Three or more exits or exit access doorways. Three exits or exit access doorways shall be provided from
+      any space with an occupant load of 501 to 1,000. Four exits or exit access doorways shall be provided from any space
+      with an occu- pant load greater than 1,000.
   examples:
   - given: {}
     expect: needs_review
@@ -8237,7 +8269,42 @@ rules:
       (Table 1006.3.3) and the distance between its farthest pair the rule “Two exits at least 1/2 the diagonal apart, 1/3
       sprinklered (BCNYS 1007.1.1)”''s; whether the others are a reasonable distance apart is a person''s judgment. Each space''s
       own are the rule “A space needing three exits: two arranged per 1007.1.1 (BCNYS 1007.1.2)”.'
-  notes: Hand-drafted in a Claude Code session (2026-11-21).
+  - given:
+      story_occupant_loads_at_most: 360
+      occupancy_group: R-2
+    expect: not_applicable
+    note: 'No story can hold more than 360 occupants: Table 1006.3.3''s 1-500 row asks two exits, and no space holds more than
+      its story (1006.2.1.1''s three are from 501), so three are required nowhere.'
+  - given:
+      story_occupant_loads_at_most: 500
+      occupancy_group: B
+      high_rise_building: false
+    expect: not_applicable
+    note: 'Five hundred at most: still the 1-500 row.'
+  - given:
+      story_occupant_loads_at_most: 501
+    expect: needs_review
+    note: 'A story may hold 501: Table 1006.3.3''s 501-1,000 row asks three exits, so a person checks how they are arranged.'
+  - given:
+      story_occupant_loads_at_most: 360
+      occupancy_group: B
+      high_rise_building: true
+    expect: needs_review
+    note: 'A Group B high-rise: one more than 420 ft high takes an additional interior exit stairway (403.5.2), so three exits
+      may be required with every story under 500: a person checks.'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-21). Set aside (2026-11-29, the needs-review audit''s three-or-more-exits
+    fix) where no story of the building can hold more than 500 occupants (Gordium''s working
+    out of the most each story can hold, whole persons: its load from its rooms'' functions, its larger reading where it has two, else its floor-area ceiling
+    where the building states what that ceiling needs, rounded up, so 501 or more is the 501-1,000 row; only where every level of the model
+    is drawn with rooms, no two levels closer than 7 ft 6 in, and the building states no occupied outdoor areas, no
+    mezzanine, no area counted by seats, lanes or actual load and no special egress space, isn''t stated to have fixed
+    seating, and isn''t stated a high-rise or underground). Access to three or more exits
+    is required by Table 1006.3.3 (a story or occupiable roof of 501 or more), 1006.2.1.1 (a space of 501 or more, its load
+    part of its story''s, 1004.2.1) and 403.5.2 (one interior exit stairway more than 1006.3 asks in a building other than
+    Group R-2 more than 420 ft high: so set aside only where the building is Group R-2 or stated not a high-rise); a search
+    of the whole book for three or more exits, and for exits in addition to the minimum, finds no other (1030.3''s additional
+    means of egress for assembly over 300 set a capacity, not a count). The ceiling only
+    ever sets this flag aside, never fails a rule.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1007_1_1_space_remoteness
@@ -15073,6 +15140,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Converging stairways' capacity added (BCNYS 1005.6)
+  applies_when: not no_intermediate_level
   sources:
   - file: gov.ny.building.2025.pdf
     page: 314
@@ -15088,8 +15156,19 @@ rules:
     note: 'Where egress from the stories above and below meets at an intermediate level, the capacity from there on is the
       larger of the widest minimum or the two stories'' stairways'' or ramps'' required capacities added: the stairways aren''t
       measured, so a person''s check.'
+  - given:
+      no_intermediate_level: true
+    expect: not_applicable
+    note: 'No level has stories both above and below it (at most two stories, nothing below the lowest, which holds every
+      door to the outside from a room at its own floor): no egress converges at an intermediate level.'
   notes: 'Hand-drafted in a Claude Code session (2026-11-25), section group 5b. The routes measure each story on its own (1004.2.3
-    adds no other story''s load but at a convergence: this section''s).'
+    adds no other story''s load but at a convergence: this section''s). Set aside (2026-11-29, the needs-review audit''s
+    nothing-below-exit-discharge fix) only where Gordium''s measuring of the model''s levels shows no level with stories both
+    above and below it: one level that may be a story, or two (every level of the model listed, each counted as a story but
+    those the architect states are none) with every door to the outside on the lowest, its bottom and its room''s floor at
+    that level''s floor (no raised or split entry between the two stories, where their egress would meet), every stair
+    read, and nothing below it. Gordium''s reading
+    of the levels, shown with the row: a story stands where the model has a level for it.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1005_7_1_door_encroachment
@@ -25095,6 +25174,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: An elevator in the accessible means of egress where required (BCNYS 1009.2.1)
+  applies_when: stories_above_lowest_at_most >= 3
   sources:
   - file: gov.ny.building.2025.pdf
     page: 319
@@ -25124,10 +25204,25 @@ rules:
       an elevator complying with 1009.4; in a building sprinklered throughout per 903.3.1.1 or 903.3.1.2 the elevator isn''t
       required on floors with a horizontal exit at or above the levels of exit discharge, or on floors or occupiable roofs
       with a ramp complying with 1012: which floors must be accessible isn''t in the model, so a person''s check.'
+  - given:
+      stories_above_lowest_at_most: 2
+    expect: not_applicable
+    note: 'At most three stories, so no story is more than two above another: no floor is four or more stories above or below
+      any level of exit discharge, and no story is three or more above one, so no roof is above such a story.'
+  - given:
+      stories_above_lowest_at_most: 3
+    expect: needs_review
+    note: 'Four stories: the top one is three above the lowest, so an accessible occupiable roof over it would need the elevator:
+      a person checks.'
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
     must be accessible) and ICC A117.1 aren't brought in; how Gordium will read A117.1 isn't settled yet. Accessible
     means of egress, areas of refuge, elevators and two-way communication aren't in the model, so each requirement of 1009
-    is a person's check, never a pass or a fail.
+    is a person's check, never a pass or a fail. Set aside (2026-11-29, the needs-review audit's nothing-below-exit-discharge
+    fix) where Gordium's measuring of the model's levels shows at most three stories, so no story more than two above another
+    (every level of the model listed and counted as a story but those the architect states are none), wherever its levels of exit
+    discharge are (a level of exit discharge is a story, 202), so no floor is four stories from one, and no story three
+    above one (the roof clause's limit, stricter than the floors', since a fourth story is three above the first). Gordium's
+    reading of the levels, shown with the row, is that a story stands where the model has a level for it.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1009_2_2_doors
@@ -26469,12 +26564,24 @@ rules:
   applies_when: space_is_exit or space_holds_stairs
   check: space_enclosure_rating_hours >= 2 and space_enclosure_walls_complete
   review_when:
-  - when: space_enclosure_rating_hours < 2 and not space_enclosure_rating_most_hours < 1
+  - when: space_enclosure_rating_hours < 2 and space_enclosure_rating_hours >= 1 and stories_connected_most < 4
+    reason: 'Rated 1 hour or more by the walls'' Fire Ratings as typed in Revit, all 1023.2 asks of an enclosure
+      connecting fewer than four stories (its levels holding rooms, or the stated stories above grade plane with no
+      basement and no habitable attic); but
+      1023.2 also asks it to be rated not less than the floor assembly it passes through (up to 2 hours), and the
+      floors'' ratings aren''t read yet (nor that its walls are every wall round it): a person checks. (The enclosure is built as fire barriers per Section 707 or
+      horizontal assemblies per Section 711; 1023.2''s exceptions, Group I-3''s 408.3.8, an atrium''s 404.6 and 510.2''s
+      separation, and 1024.3''s exit passageways, as the flags beside it give them.)'
+  - when: space_enclosure_rating_hours < 2 and not space_enclosure_rating_most_hours < 1 and not (space_enclosure_rating_hours
+      >= 1 and stories_connected_most < 4)
     reason: 'A wall rated under 2 hours by the walls'' Fire Ratings as typed in Revit, not every wall under 1: an
       exterior wall may be unrated (1023.7: an exit stairway''s exterior walls per 705), and an interior exit stairway
-      or ramp enclosure is rated 2 hours where it connects four stories or more (basements counted, not mezzanines), and
-      never less than the floor assembly it penetrates (up to 2 hours); neither the stories it connects nor the floors''
-      ratings are read yet: a person checks. (The enclosure is built as fire barriers per Section 707 or horizontal
+      or ramp enclosure is rated 2 hours where it connects four stories or more (basements counted, a cellar too, not
+      mezzanines: the model''s levels holding rooms, each level holding rooms or marked Gordium: Not a story, or the
+      stories above grade plane with Gordium: This house has no basements and Gordium: This house has no habitable
+      attics), and never less than the floor assembly it penetrates (up to 2 hours); here a wall is under 1 hour, or the
+      stories it connects aren''t shown to be fewer than four, and the floors'' ratings aren''t read yet: a person
+      checks. (The enclosure is built as fire barriers per Section 707 or horizontal
       assemblies per Section 711; 1023.2''s exceptions, Group I-3''s 408.3.8, an atrium''s 404.6 and 510.2''s
       separation, and 1024.3''s exit passageways, as the flags beside it give them.)'
   - when: space_enclosure_rating_most_hours < 1 and (occupancy_group in ["I-3", "mixed"] or building_has_atrium)
@@ -26514,6 +26621,44 @@ rules:
       shall be constructed as fire barri- ers in accordance with Section 707 or horizontal assemblies constructed in accordance
       with Section 711, or both.
   examples:
+  - given:
+      occupancy_group: R-2
+      building_has_atrium: false
+      stories_connected_most: 3
+    parts:
+      space:
+      - id: p1
+        name: Stair 1
+        measures:
+          space_is_exit: true
+          space_enclosure_rating_hours: 1
+          space_enclosure_rating_most_hours: 1
+          space_enclosure_walls_complete: true
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Three stories above grade plane and no basement: 1 hour is all the stories ask (1023.2), but the floor
+      assembly it passes through may be rated more (up to 2 hours), which isn''t read: a person checks, never a pass at
+      1 hour yet.'
+  - given:
+      occupancy_group: R-2
+      building_has_atrium: false
+    parts:
+      space:
+      - id: p1
+        name: Stair 1
+        measures:
+          space_is_exit: true
+          space_enclosure_rating_hours: 1
+          space_enclosure_rating_most_hours: 1
+          space_enclosure_walls_complete: true
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Rated 1 hour, the stories it connects not shown to be fewer than four (a basement not ruled out may be the
+      fourth): never a pass at 1 hour.'
   - given:
       occupancy_group: B
       building_has_atrium: false
@@ -26564,11 +26709,10 @@ rules:
     expect: needs_review
     note: 'A wall rated under 2 hours by the walls'' Fire Ratings as typed in Revit, not every wall under 1: an exterior
       wall may be unrated (1023.7: an exit stairway''s exterior walls per 705), and an interior exit stairway or ramp
-      enclosure is rated 2 hours where it connects four stories or more (basements counted, not mezzanines), and never
-      less than the floor assembly it penetrates (up to 2 hours); neither the stories it connects nor the floors''
-      ratings are read yet: a person checks. (The enclosure is built as fire barriers per Section 707 or horizontal
-      assemblies per Section 711; 1023.2''s exceptions, Group I-3''s 408.3.8, an atrium''s 404.6 and 510.2''s
-      separation, and 1024.3''s exit passageways, as the flags beside it give them.)'
+      enclosure is rated 2 hours where it connects four stories or more (basements counted, a cellar too, not
+      mezzanines), and never less than the floor assembly it
+      penetrates (up to 2 hours); the stories it connects aren''t shown to be fewer than four, and the floors'' ratings
+      aren''t read yet: a person checks.'
   - given:
       occupancy_group: B
       building_has_atrium: false
@@ -26586,11 +26730,10 @@ rules:
     expect: needs_review
     note: 'A wall rated under 2 hours by the walls'' Fire Ratings as typed in Revit, not every wall under 1: an exterior
       wall may be unrated (1023.7: an exit stairway''s exterior walls per 705), and an interior exit stairway or ramp
-      enclosure is rated 2 hours where it connects four stories or more (basements counted, not mezzanines), and never
-      less than the floor assembly it penetrates (up to 2 hours); neither the stories it connects nor the floors''
-      ratings are read yet: a person checks. (The enclosure is built as fire barriers per Section 707 or horizontal
-      assemblies per Section 711; 1023.2''s exceptions, Group I-3''s 408.3.8, an atrium''s 404.6 and 510.2''s
-      separation, and 1024.3''s exit passageways, as the flags beside it give them.)'
+      enclosure is rated 2 hours where it connects four stories or more (basements counted, a cellar too, not
+      mezzanines), and never less than the floor assembly it
+      penetrates (up to 2 hours); the stories it connects aren''t shown to be fewer than four, and the floors'' ratings
+      aren''t read yet: a person checks.'
   - given:
       occupancy_group: B
       building_has_atrium: false
@@ -26941,6 +27084,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: A barrier where an exit stairway goes below its discharge level (BCNYS 1023.8)
+  applies_when: not no_level_below_exit_discharge
   sources:
   - file: gov.ny.building.2025.pdf
     page: 347
@@ -26956,7 +27100,18 @@ rules:
     note: 'An interior exit stairway or ramp continues below its level of exit discharge only with an approved barrier at
       that level to keep people from going on to the levels below, with directional exit signs per 1013: whether a stairway
       continues below is not in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9e.
+  - given:
+      no_level_below_exit_discharge: true
+    expect: not_applicable
+    note: 'Nothing lies below the lowest story, and every door to the outside is on it: it is every stairway''s level of exit
+      discharge, and no stairway can continue below it.'
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9e. Set aside (2026-11-29, the needs-review audit's
+    nothing-below-exit-discharge fix) where the model's levels show nothing below the lowest story (every level of the model
+    listed; no level, room floor or stair foot below it, every stair read) and every door to the outside on it, its bottom
+    and its room's floor at the level's own floor (Gordium's measuring of the model's levels), so every exit terminates on it and it is every stairway's level of exit discharge (202 LEVEL OF EXIT DISCHARGE),
+    and no stairway or ramp can go below it. A door out from an upper story (a hillside's second level of exit discharge,
+    or a balcony's) keeps it a person's check. Gordium's reading of the levels, shown with the row, is that a story stands
+    where the model has a level for it.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1023_9_stairway_identification_signs
@@ -27064,7 +27219,8 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Smokeproof enclosures where required (BCNYS 1023.12)
-  applies_when: (high_rise_building or underground_building or aircraft_related_occupancy) and not smokeproof_enclosures
+  applies_when: high_rise_building or underground_building or aircraft_related_occupancy
+  met_when: smokeproof_enclosures
   sources:
   - file: gov.ny.building.2025.pdf
     page: 347
@@ -27081,9 +27237,9 @@ rules:
       the model, so a person''s check.'
   - given:
       smokeproof_enclosures: true
-    expect: not_applicable
+    expect: met_as_stated
     note: 'The architect states every interior exit stairway and ramp is a smokeproof enclosure per 909.20 and 1023.12:
-      this requirement is met as stated and set aside (909.20''s details, 1023.12.1 and 1023.12.2 stay a person''s
+      this requirement is met as stated (909.20''s details, 1023.12.1 and 1023.12.2 stay a person''s
       check).'
   - given:
       high_rise_building: false
@@ -27108,15 +27264,24 @@ rules:
   - given:
       high_rise_building: true
       smokeproof_enclosures: true
-    expect: not_applicable
+    expect: met_as_stated
     note: 'A high-rise whose every interior exit stairway and ramp is stated a smokeproof enclosure: the requirement is met
       as stated.'
+  - given:
+      high_rise_building: false
+      underground_building: false
+      aircraft_related_occupancy: false
+      smokeproof_enclosures: true
+    expect: not_applicable
+    note: 'Not a high-rise, not underground and no airport traffic control tower: 1023.12 doesn''t reach the building,
+      whatever its stairways are.'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 403.5.4 and 405.7.2 are flags of Chapter
     4 part b, 412.2.2.1 of part f; 909.20 is, with its parts, brought in as Chapter 9 part e''s flags. Set aside where the
     building is stated not a high-rise, not underground and not aircraft-related (the three sections 1023.12 sends to
-    can''t apply: the needs-review audit, 2026-11-29), or stated to have every interior exit stairway and ramp a
-    smokeproof enclosure (the building facts'' marks, PR C: Gordium: Smokeproof enclosures, a stated fact, never the
-    model''s rooms). 909.20''s details and 1023.12.1 and 1023.12.2 are rules of their own.'
+    can''t apply: the needs-review audit, 2026-11-29). Met as stated where the architect states every interior exit
+    stairway and ramp a smokeproof enclosure (the building facts'' marks, PR C: Gordium: Smokeproof enclosures, a stated
+    fact, never the model''s rooms; 2026-11-30): shown "Met (as you stated)", quoting the statement, never a pass.
+    909.20''s details and 1023.12.1 and 1023.12.2 are rules of their own.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1023_12_1_smokeproof_termination

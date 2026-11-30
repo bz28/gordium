@@ -9,6 +9,7 @@ A corridor with an exit at each end and bedrooms off it: every bedroom reaches b
 corridor, or a bedroom whose way out reaches one exit only, or one with a passage out, or a door of its own that is
 an exit: not two. A wrong "two" sets aside the escape opening 1031.2 asks, so every doubt is "not two"."""
 
+import copy
 import itertools
 import sys
 from pathlib import Path
@@ -59,6 +60,23 @@ def corridor(split=False, exits=("x", "y"), bedroom_exit=False, served=False, pa
     if within is not None:                               # the building states whether a corridor is within a unit
         desc["building"] = {"corridors_within_dwelling_units": within}
     return desc
+
+
+def discharged(d, stairs):
+    """The stairs `stairs` (room ids) drawn on a story below too (L0), each with its own exterior exit door at the
+    level of exit discharge there: the upper story's stairs traced to their doors out (routes _discharging)."""
+    d["levels"] = d["levels"] + [{"id": "L0", "name": "Level 0", "elevation": -10}]
+    for r in [r for r in d["rooms"] if r["id"] in stairs]:
+        d["rooms"].append({**r, "id": r["id"] + "_0", "name": r["id"] + "_0", "level": "L0"})
+        x0, y0 = min(p[0] for p in r["floor"]), min(p[1] for p in r["floor"])
+        y1 = max(p[1] for p in r["floor"])
+        d["doors"].append(door(r["id"] + "_out", (x0 - 0.25, (y0 + y1) / 2), (0, 1), (r["id"] + "_0", "outside"),
+                               exit_id=r["id"] + "_0", width=2.0, level="L0"))
+        x1 = max(p[0] for p in r["floor"])                 # its run between the two levels, in its room on both
+        d.setdefault("stairs", []).append({"id": r["id"] + "_run", "name": r["id"] + " run", "nosings": [
+            [[x0 + 1, y0 + 1, -10 + 0.6 * k], [x1 - 1, y0 + 1, -10 + 0.6 * k]] for k in range(1, 16)]})
+    d["all_levels"] = [dict(lv) for lv in d["levels"]]   # every level of the model, as Revit sends it
+    return d
 
 
 def outline(x0, y0, x1, y1) -> dict:
@@ -138,7 +156,11 @@ def test_an_exit_reached_only_through_another_units_room_never_counts():
     story = out["parts"]["story"][0]
     assert story["measures"]["egress_travel_distance"] > 0           # the routes walk through nb (they reach y)
     got = {p["id"]: p["more"].get(EXITS_REACHED) for p in out["parts"]["space"]}
-    assert got["b0"]["two"] is False and got["b0"]["doors"] == {"e0": ["x"]}, got["b0"]
+    assert got["b0"]["two"] is False, got["b0"]
+    # its own common path needs review (its half of the corridor reaches one exit along it, so whether it is one dead
+    # end isn't known: common_path.py, decision 5 amended 2026-11-29), so whether every point reaches a door out isn't
+    # known either: still one exit, never two
+    assert "whose dead ends aren't worked out" in got["b0"]["why"], got["b0"]
     # a lock-off: b0 and b1 joined by a door, each with its own door to the whole corridor
     desc = corridor()
     desc["doors"].append(door("j", (11.75, 5), (0, 1), ("b0", "b1")))
@@ -246,7 +268,7 @@ def test_two_exit_stair_rooms_joined_to_each_other_are_one_exit(join):
     elif join == "door":
         d["doors"].append(door("d12", (40, -3.5), (1, 0), ("S1", "S2"), thickness=0.2))
     # adjoining: a wall between them and no way through, a scissor stair drawn as two rooms
-    for b, got in reached(d).items():
+    for b, got in reached(discharged(d, ("S1", "S2"))).items():
         if got is None:
             continue
         assert got["two"] is False and "one exit" in got["why"], (b, got)
@@ -264,7 +286,7 @@ def test_a_scissor_stair_and_a_third_exit_are_measured_from_the_stairs_nearest_d
                    door("d2", (33, -6.75), (1, 0), ("c", "S2"), exit_id="S2", kind="exit_enclosure", width=2.5),
                    door("dX", (-0.25, -2), (0, 1), ("c", "X"), exit_id="X", kind="exit_enclosure", width=2.5)]
     d["story_outlines"] = [outline(-9.5, -15.5, 36, 18.5)]
-    for got in (g for g in reached(d).values() if g is not None):
+    for got in (g for g in reached(discharged(d, ("S1", "S2", "X"))).values() if g is not None):
         assert got["two"] is True and got["remoteness_ratio"] < 0.1, got
 
 
@@ -327,7 +349,312 @@ def test_an_outline_at_the_walls_inside_faces_never_shows_the_rooms_exits_apart(
     (straight.held). Its two stairs are 0.496 of the true diagonal apart (under 1007.1.1's half); an outer outline drawn
     at the walls' inside faces holds every room and stair door but is a wall short at each end, which made it 0.506 and
     the room "two" (so 1031.2 item 1 asked no escape opening of it, a false pass): now not two, with the story's reason."""
-    true = reached(upper_story_bedroom(rect(-0.5, -0.5, 60.5, 28.5)))["b"]
+    true = reached(discharged(upper_story_bedroom(rect(-0.5, -0.5, 60.5, 28.5)), ("S1", "S2")))["b"]
     assert true["two"] is True and true["remoteness_ratio"] < 0.5, true
-    got = reached(upper_story_bedroom(rect(0, 0, 60, 28)))["b"]
+    got = reached(discharged(upper_story_bedroom(rect(0, 0, 60, 28)), ("S1", "S2")))["b"]
     assert got["two"] is False and "isn't at least 3.5 in outside its inner one" in got["why"], got
+
+
+
+def test_a_stair_on_a_story_with_no_door_to_outside_counts_only_traced_to_its_door_out():
+    """A false-pass risk on main (the coordinator, after 804.5.1.1's review): on a story with no door to outside, every
+    stair counted as an exit, so a building with no door out at all, or a stair that stops on this story, gave its
+    bedrooms two exits and set aside 1031.2's escape opening. Two stairs at the corridor's ends: drawn on the story
+    below with their own exterior exit doors, they count (two); with one stair missing below, one exit; with none, no
+    exit (BCNYS 1006.3.3: the required exits "maintained until arrival at the exit discharge or a public way")."""
+    def upper():
+        d = corridor(exits=())
+        d["story_outlines"] = [outline(-9.5, -7, 45, 18.5)]
+        d["rooms"] += [room("SW", rect(-9, -6.5, -0.5, -0.5), use="other", lockable=True),
+                       room("SE", rect(36, -6.5, 44.5, -0.5), use="other", lockable=True)]
+        d["doors"] += [door("dW", (-0.25, -3.5), (0, 1), ("c", "SW"), exit_id="SW", kind="exit_enclosure", width=2.5),
+                       door("dE", (35.75, -3.5), (0, 1), ("c", "SE"), exit_id="SE", kind="exit_enclosure", width=2.5)]
+        return d
+    both = reached(discharged(upper(), ("SW", "SE")))
+    assert both["b0"]["two"] is True and both["b0"]["doors"] == {"e0": ["SE", "SW"]}, both["b0"]
+    one = reached(discharged(upper(), ("SW",)))
+    assert one["b0"]["two"] is False and "not traced" in one["b0"]["why"], one["b0"]
+    none = reached(upper())
+    assert none["b0"]["two"] is False and "reaches no exit" in none["b0"]["why"], none["b0"]
+
+
+def _upper_two_stairs():
+    d = corridor(exits=())
+    d["story_outlines"] = [outline(-9.5, -7, 45, 18.5)]
+    d["rooms"] += [room("SW", rect(-9, -6.5, -0.5, -0.5), use="other", lockable=True),
+                   room("SE", rect(36, -6.5, 44.5, -0.5), use="other", lockable=True)]
+    d["doors"] += [door("dW", (-0.25, -3.5), (0, 1), ("c", "SW"), exit_id="SW", kind="exit_enclosure", width=2.5),
+                   door("dE", (35.75, -3.5), (0, 1), ("c", "SE"), exit_id="SE", kind="exit_enclosure", width=2.5)]
+    return d
+
+
+def _below(d, rooms, doors):
+    d["levels"] = d["levels"] + [{"id": "L0", "name": "L0", "elevation": -10}]
+    for rid, shape, use in rooms:
+        r = room(rid, shape, use=use, lockable=True)
+        r["level"] = "L0"
+        d["rooms"].append(r)
+    d["doors"] += [door(did, c, along, sides, width=2.0, level="L0", **k) for did, c, along, sides, k in doors]
+    d["all_levels"] = [dict(lv) for lv in d["levels"]]
+    return d
+
+
+def test_two_stairs_merging_before_discharge_or_landing_in_lobbies_are_never_two_exits():
+    """A skeptic on the stair trace (each the same on main, where every stair counted): both stairs landing in one exit
+    passageway with one door out are one exit (BCNYS 1006.3.3: the exits "maintained until arrival at the exit
+    discharge"); lobbies (or corridors) shaped like the stairs, with doors out, are never the stairs' rooms (they may
+    discharge through them, 1028.1); and a stair is never traced across a level with nothing drawn on it."""
+    merged = _below(_upper_two_stairs(), [("P", rect(-9, -6.5, 44.5, -0.5), "other"),
+                                          ("h0", rect(-9, 0, 44.5, 6), "corridor")],
+                    [("hp", (10, -0.25), (1, 0), ("h0", "P"), {"exit_id": "P", "kind": "exit_passageway"}),
+                     ("pout", (-9.25, -3.5), (0, 1), ("P", "outside"), {"exit_id": "P"})])
+    merged["stairs"] = [{"id": f"run{k}", "name": "run", "nosings": [[[x, -6, -10 + 0.6 * n], [x + 6, -6, -10 + 0.6 * n]]
+                                                                for n in range(1, 16)]} for k, x in ((0, -8), (1, 37))]
+    got = reached(merged)["b0"]                              # (their runs into the passageway, round 4)
+    assert got["two"] is False and "same door out" in got["why"], got
+    for use in ("lobby", "corridor"):
+        lobbies = _below(_upper_two_stairs(), [("LW", rect(-9, -6.5, -0.5, -0.5), use),
+                                               ("LE", rect(36, -6.5, 44.5, -0.5), use)],
+                         [("lwo", (-9.25, -3.5), (0, 1), ("LW", "outside"), {"exit_id": "LW"}),
+                          ("leo", (44.75, -3.5), (0, 1), ("LE", "outside"), {"exit_id": "LE"})])
+        assert reached(lobbies)["b0"]["two"] is False, use
+    import copy
+    skipped = discharged(_upper_two_stairs(), ("SW", "SE"))
+    skipped["levels"][-1]["elevation"] = -20
+    skipped["all_levels"] = copy.deepcopy(skipped["levels"]) + [{"id": "Lmid", "name": "Lmid", "elevation": -10}]
+    assert reached(skipped)["b0"]["two"] is False
+    assert reached(discharged(_upper_two_stairs(), ("SW", "SE")))["b0"]["two"] is True     # drawn: traced
+
+
+def test_round_2_stairs_merging_above_two_doors_out_and_rooms_under_a_stair_that_arent_its_own():
+    """Skeptic round 2 on the stair trace (each the same on main, where every stair counted). Both stairs landing in one
+    exit enclosure M, which has its own door out and a second room with a door out below it, are one exit however many
+    doors out M reaches (BCNYS 1006.3.3). And under the east stair on the discharge story, a closet, a kitchen, a
+    bedroom or a room with no use given, each with an exterior exit door, isn't the stair's room: only the west stair
+    is traced, one exit."""
+    d = _below(_upper_two_stairs(), [("P", rect(-9, -6.5, 44.5, -0.5), "other"),
+                                     ("h0", rect(-9, 0, 44.5, 6), "corridor")],
+               [("hp", (10, -0.25), (1, 0), ("h0", "P"), {"exit_id": "P", "kind": "exit_passageway"}),
+                ("pout", (-9.25, -3.5), (0, 1), ("P", "outside"), {"exit_id": "P"})])
+    d["levels"] = d["levels"] + [{"id": "Lb", "name": "Lb", "elevation": -20}]
+    pb = room("Pb", rect(-9, -6.5, 44.5, -0.5), use="other", lockable=True)
+    pb["level"] = "Lb"
+    d["rooms"].append(pb)
+    d["doors"].append(door("pbo", (-9.25, -3.5), (0, 1), ("Pb", "outside"), width=2.0, level="Lb", exit_id="Pb"))
+    got = reached(d)["b0"]
+    assert got["two"] is False, got
+    for use, more in (("closet", {}), ("kitchen", {}), ("other", {"sleeping": True}), (None, {})):
+        under = discharged(_upper_two_stairs(), ("SW",))
+        r = room("UE", rect(36, -6.5, 44.5, -0.5), use=use, lockable=True)
+        r.update(more)
+        r["level"] = "L0"
+        under["rooms"].append(r)
+        under["doors"].append(door("ueo", (44.75, -3.5), (0, 1), ("UE", "outside"), width=2.0, level="L0",
+                                   exit_id="UE"))
+        assert reached(under)["b0"]["two"] is False, (use, more)
+
+
+def _r0(rid, shape, use="other", level="L0"):
+    r = room(rid, shape, use=use, lockable=True)
+    r["level"] = level
+    return r
+
+
+def _d0(did, c, along, sides, level="L0", **k):
+    return door(did, c, along, sides, width=2.0, level=level, **k)
+
+
+def test_round_3_a_third_stair_beside_two_merging_and_the_traces_edges():
+    """Skeptic round 3 on the stair trace (each the same on main, where every stair counted).
+
+    - SW and SE merge into one enclosure M below (one door out), a third stair C has its own: SW and SE are one exit,
+      so the ratio is C's to the merged pair's nearest door (0.064), not SW's to SE's (0.553, read as apart).
+    - An elevation too big for a number crashed the model; one left out of `all_levels` was skipped; with no
+      `all_levels`, a level drawn with nothing on it can't be told from none: nothing is traced.
+    - A stair over its own enclosure with no door out isn't traced through a plain room beside that enclosure; an exit
+      passageway (level) isn't traced as a stair; a stair isn't traced up to a plain room with a door out."""
+    import copy
+    d = _upper_two_stairs()
+    d["story_outlines"] = [outline(-9.5, -15.5, 45, 18.5)]
+    d["rooms"].append(room("C", rect(2, -15, 10, -7), use="other", lockable=True))
+    d["doors"].append(door("dC", (5, -6.75), (1, 0), ("c", "C"), exit_id="C", kind="exit_enclosure", width=2.5))
+    d = _below(d, [("C_0", rect(2, -15, 10, -7), "other"), ("h0", rect(-9, 0, 44.5, 6), "corridor"),
+                   ("M", rect(-9, -6.5, 44.5, -0.5), "other")],
+               [("cout", (10.25, -11), (0, 1), ("C_0", "outside"), {"exit_id": "C_0"}),
+                ("hm", (10, -0.25), (1, 0), ("h0", "M"), {"exit_id": "M", "kind": "exit_enclosure"}),
+                ("mout", (-9.25, -3.5), (0, 1), ("M", "outside"), {"exit_id": "M"})])
+    got = reached(d)["b0"]
+    assert got["two"] is False or got["remoteness_ratio"] < 0.1, got
+    huge = discharged(_upper_two_stairs(), ("SW", "SE"))
+    huge["all_levels"] += [{"id": "Lx", "name": "Lx", "elevation": 10 ** 400}]
+    assert reached(huge)["b0"]["two"] is False
+    gap = discharged(_upper_two_stairs(), ("SW", "SE"))
+    gap["levels"][-1]["elevation"] = -20
+    gap["levels"] = gap["levels"] + [{"id": "Lm", "name": "Lm", "elevation": -10}]
+    gap["rooms"].append(_r0("junk", rect(10, 0, 20, 6), level="Lm"))
+    gap["all_levels"] = [lv for lv in copy.deepcopy(gap["levels"]) if lv["id"] != "Lm"]
+    assert reached(gap)["b0"]["two"] is False
+    bare = discharged(_upper_two_stairs(), ("SW", "SE"))
+    bare.pop("all_levels")
+    assert reached(bare)["b0"]["two"] is False
+    wide = _upper_two_stairs()
+    for r in wide["rooms"]:
+        if r["id"] == "SW":
+            r["floor"] = [list(p) for p in rect(-9, -12.5, -0.5, -0.5)]
+    wide["story_outlines"] = [outline(-9.5, -13, 45, 18.5)]
+    wide = discharged(wide, ("SE",))
+    wide["rooms"] += [_r0("SW_0", rect(-9, -6.5, -0.5, -0.5)), _r0("h1", rect(0, -6.5, 30, -0.5), use="corridor"),
+                      _r0("U", rect(-9, -12.5, -0.5, -6.5))]
+    wide["doors"] += [_d0("w0", (-0.25, -3.5), (0, 1), ("h1", "SW_0"), exit_id="SW_0", kind="exit_enclosure"),
+                      _d0("uo", (-9.25, -9.5), (0, 1), ("U", "outside"), exit_id="U")]
+    assert reached(wide)["b0"]["two"] is False
+    level = _upper_two_stairs()
+    for r in level["rooms"]:
+        if r["id"] == "SE":
+            r["floor"] = [list(p) for p in rect(36, -6.5, 60, -0.5)]
+    for x in level["doors"]:
+        if x["id"] == "dE":
+            x["exit_kind"] = "exit_passageway"
+    level["story_outlines"] = [outline(-9.5, -7, 60.5, 18.5)]
+    level = discharged(level, ("SW",))
+    level["rooms"] += [_r0("P0", rect(36, -6.5, 60, -0.5)), _r0("h1", rect(0, -6.5, 35.5, -0.5), use="corridor")]
+    level["doors"] += [_d0("hp", (35.75, -3.5), (0, 1), ("h1", "P0"), exit_id="P0", kind="exit_passageway"),
+                       _d0("po", (60.25, -3.5), (0, 1), ("P0", "outside"), exit_id="P0")]
+    assert reached(level)["b0"]["two"] is False
+    up = discharged(_upper_two_stairs(), ("SW",))
+    up["levels"] = up["levels"] + [{"id": "L2", "name": "L2", "elevation": 10}]
+    up["all_levels"] = [dict(lv) for lv in up["levels"]]
+    up["rooms"].append(_r0("R2", rect(36, -6.5, 44.5, -0.5), level="L2"))
+    up["doors"].append(_d0("r2o", (44.75, -3.5), (0, 1), ("R2", "outside"), level="L2", exit_id="R2"))
+    assert reached(up)["b0"]["two"] is False
+
+
+def test_round_4_a_room_under_a_stair_needs_its_run_and_joined_doors_out_are_one():
+    """Skeptic round 4 on the stair trace (each the same on main, where every stair counted). SE stops on this story:
+
+    - a unit's living room under it with its front door (an exterior exit door at discharge) was read as its room;
+    - so was an exit passageway serving the story below alone, running under it.
+
+    A room under a stair that isn't an exit enclosure is its room only where a stair run the model gives (its nosings)
+    stands in both, between the two levels. Two stairs whose rooms below are joined (a door, a passage, a wall apart)
+    are one exit, as the story below reads them. An entry of `all_levels` not read stops the trace (a number for an
+    id: two levels looked next to each other; a list: a crash)."""
+    living = discharged(_upper_two_stairs(), ("SW",))
+    living["rooms"].append(_r0("LR", rect(36, -6.5, 44.5, -0.5)))                  # the stair's size
+    living["doors"].append(_d0("lro", (44.75, -3.5), (0, 1), ("LR", "outside"), exit_id="LR"))
+    assert reached(living)["b0"]["two"] is False
+    ran = copy.deepcopy(living)                                   # the stair's own run in it: its room after all
+    ran["stairs"].append({"id": "se_run", "name": "SE run", "nosings": [[[37, -5.5, -10 + 0.6 * k], [43, -5.5,
+                                                                         -10 + 0.6 * k]] for k in range(1, 16)]})
+    assert reached(ran)["b0"]["two"] is True
+    under = discharged(_upper_two_stairs(), ("SW",))
+    under["rooms"] += [_r0("XP", rect(30, -6.5, 50, -0.5)), _r0("h1", rect(0, -6.5, 29.5, -0.5), use="corridor")]
+    under["doors"] += [_d0("hx", (29.75, -3.5), (0, 1), ("h1", "XP"), exit_id="XP", kind="exit_passageway"),
+                       _d0("xo", (50.25, -3.5), (0, 1), ("XP", "outside"), exit_id="XP")]
+    assert reached(under)["b0"]["two"] is False
+    from model_measurement.routes.floor import read
+    assert not read(under).stories["L0"].stops                     # (round 5: the door sat in no wall, a pin of nothing)
+    joined = _upper_two_stairs()                             # each stair its own enclosure below with its own door
+    joined["levels"] = joined["levels"] + [{"id": "L0", "name": "L0", "elevation": -10}]   # out, joined by an exit
+    joined["all_levels"] = [dict(x) for x in joined["levels"]]                           # passageway P0
+    joined["rooms"] += [_r0("SW_0", rect(-9, -6.5, -0.5, 6)), _r0("SE_0", rect(36, -6.5, 44.5, 6)),
+                        _r0("h0", rect(0, 0, 35.5, 6), use="corridor"), _r0("P0", rect(0, -6.5, 35.5, -0.5))]
+    joined["doors"] += [_d0("hw", (-0.25, 3), (0, 1), ("h0", "SW_0"), exit_id="SW_0", kind="exit_enclosure"),
+                        _d0("he", (35.75, 3), (0, 1), ("h0", "SE_0"), exit_id="SE_0", kind="exit_enclosure"),
+                        _d0("wo", (-9.25, 0), (0, 1), ("SW_0", "outside"), exit_id="SW_0"),
+                        _d0("eo", (44.75, 0), (0, 1), ("SE_0", "outside"), exit_id="SE_0"),
+                        _d0("wp", (-0.25, -3.5), (0, 1), ("SW_0", "P0"), exit_id="P0", kind="exit_passageway"),
+                        _d0("pe", (35.75, -3.5), (0, 1), ("P0", "SE_0"), exit_id="P0", kind="exit_passageway")]
+    for r in joined["rooms"]:
+        if r["id"] == "h0":
+            r["pass_through"] = True
+    assert reached(joined)["b0"]["two"] is False
+    for bad in (7, ["L0"]):
+        broken = discharged(_upper_two_stairs(), ("SW", "SE"))
+        broken["all_levels"] = broken["all_levels"] + [{"id": bad, "name": "x", "elevation": -5}]
+        assert reached(broken)["b0"]["two"] is False, bad
+
+
+def test_round_5_a_flight_reaching_the_stair_and_stairs_joined_on_any_story():
+    """Skeptic round 5 on the stair trace (each the same on main, but for the crash). Under SE, which stops on this
+    story, a room the stair's size with its door out and a single step, a grade change's few steps, or a passageway
+    with steps was SE's room: the proof is now a flight arriving at the upper level inside SE and standing in the room
+    below. Stair rooms below drawn as plain rooms, joined by an exit passageway, and stairs joined on a story between,
+    are one exit. A `stairs` or `nosings` not a list crashed."""
+    def living(steps):
+        d = discharged(_upper_two_stairs(), ("SW",))
+        d["rooms"].append(_r0("LR", rect(36, -6.5, 44.5, -0.5)))
+        d["doors"].append(_d0("lro", (44.75, -3.5), (0, 1), ("LR", "outside"), exit_id="LR"))
+        d["stairs"].append({"id": "x", "name": "steps", "nosings": [[[38, -6 + 0.3 * k, z], [42, -6 + 0.3 * k, z]]
+                                                                   for k, z in enumerate(steps)]})
+        return d
+    for steps in ([-9.4], [-9.4, -8.8, -8.2]):
+        assert reached(living(steps))["b0"]["two"] is False, steps
+    assert reached(living([-10 + 0.6 * k for k in range(1, 17)]))["b0"]["two"] is True     # a flight to L1 in SE
+    for bad in (5, True):
+        d = discharged(_upper_two_stairs(), ("SW", "SE"))
+        d["stairs"] = bad
+        assert reached(d)["b0"]["two"] is False
+        d = discharged(_upper_two_stairs(), ("SW", "SE"))
+        d["stairs"][0]["nosings"] = bad
+        reached(d)
+    plain = discharged(_upper_two_stairs(), ("SW", "SE"))
+    plain["rooms"].append(_r0("P0", rect(0, -6.5, 35.5, -0.5)))
+    for dr in plain["doors"]:
+        if dr["id"] == "SE_out":
+            dr.update(_d0("SE_out", (44.75, -3.5), (0, 1), ("SE_0", "outside"), exit_id="SE_0"))
+    plain["doors"] += [_d0("wp", (-0.25, -3.5), (0, 1), ("SW_0", "P0"), exit_id="P0", kind="exit_passageway"),
+                       _d0("pe", (35.75, -3.5), (0, 1), ("P0", "SE_0"), exit_id="P0", kind="exit_passageway")]
+    assert reached(plain)["b0"]["two"] is False
+    mid = _upper_two_stairs()                                    # bedrooms on L2; on L1 the stairs joined by P1
+    for x in mid["rooms"] + mid["doors"] + mid["story_outlines"]:
+        x["level"] = "L2"
+    mid["levels"] = [{"id": "L2", "name": "L2", "elevation": 10}, {"id": "L1", "name": "L1", "elevation": 0},
+                     {"id": "L0", "name": "L0", "elevation": -10}]
+    mid["all_levels"] = [dict(x) for x in mid["levels"]]
+    west, east = rect(-9, -6.5, -0.5, -0.5), rect(36, -6.5, 44.5, -0.5)
+    mid["rooms"] += [_r0("SW_1", west, level="L1"), _r0("SE_1", east, level="L1"),
+                     _r0("P1", rect(0, -6.5, 35.5, -0.5), level="L1"),
+                     _r0("h1", rect(-9, 0, 44.5, 6), use="corridor", level="L1"), _r0("SW_0", west), _r0("SE_0", east)]
+    mid["doors"] += [_d0("hw1", (-5, -0.25), (1, 0), ("h1", "SW_1"), level="L1", exit_id="SW_1", kind="exit_enclosure"),
+                     _d0("he1", (40, -0.25), (1, 0), ("h1", "SE_1"), level="L1", exit_id="SE_1", kind="exit_enclosure"),
+                     _d0("w1", (-0.25, -3.5), (0, 1), ("SW_1", "P1"), level="L1", exit_id="P1", kind="exit_passageway"),
+                     _d0("ee1", (35.75, -3.5), (0, 1), ("P1", "SE_1"), level="L1", exit_id="P1", kind="exit_passageway"),
+                     _d0("wo", (-9.25, -3.5), (0, 1), ("SW_0", "outside"), exit_id="SW_0"),
+                     _d0("eo", (44.75, -3.5), (0, 1), ("SE_0", "outside"), exit_id="SE_0")]
+    mid["stairs"] = [{"id": f"s{k}{lo}", "name": "s", "nosings": [[[x0, -6 + 0.3 * n, lo + 0.6 * n],
+                                                                   [x1, -6 + 0.3 * n, lo + 0.6 * n]] for n in range(1, 16)]}
+                     for k, (x0, x1) in enumerate(((-8, -1.5), (37, 43.5))) for lo in (-10, 0)]
+    assert reached(mid)["b0"]["two"] is False
+
+
+def test_round_6_a_stair_beyond_the_wall_is_no_proof():
+    """Skeptic round 6 on the stair trace (the same on main): SE stops on this story; under it, X (its footprint, or
+    wider) with its own door out; a neighbour's stair Y on the far side of SE's wall, its nosings' ends 4.5 in from SE.
+    They lay within the 6 in tolerance, and one nosing could prove both the flight's top and its standing in both rooms.
+    Now one run's nosings, by their middles, strictly inside: Y is no proof."""
+    def y_stair():
+        return {"id": "Y", "name": "unit stair", "nosings": [
+            [[37 + 0.55 * k, -6.875, -10 + 0.625 * k], [37 + 0.55 * k, -10.5, -10 + 0.625 * k]] for k in range(1, 16)]}
+    for x_room, more in ((rect(36, -6.5, 44.5, -0.5), [_r0("N", rect(36, -11, 44.5, -6.875))]),
+                         (rect(36, -11, 44.5, -0.5), [])):
+        d = discharged(_upper_two_stairs(), ("SW",))
+        d["story_outlines"] = [outline(-9.5, -15.5, 45, 18.5)]
+        d["rooms"] += [_r0("X", x_room)] + more
+        d["doors"].append(_d0("xo", (44.75, -3.5), (0, 1), ("X", "outside"), exit_id="X"))
+        d["stairs"].append(y_stair())
+        assert reached(d)["b0"]["two"] is False
+
+
+def test_round_7_a_stair_rising_from_elsewhere_over_the_room_under_it_is_no_proof():
+    """Skeptic round 7 on the stair trace (the same on main): SE stops on this story; its real stair rises north from a
+    hall N0 (no door out) and its top flight passes over LR (SE's footprint below, its own door out; LR's outline runs
+    under the flight, a soffit above the 4 ft line). The flight arrived in SE and stood in both rooms, so LR read as
+    SE's room. Now the stair's foot (within 24 in of the lower level) must stand in both too: it stands in N0."""
+    d = discharged(_upper_two_stairs(), ("SW",))
+    d["story_outlines"] = [outline(-9.5, -25.5, 45, 18.5)]
+    d["rooms"] += [_r0("LR", rect(36, -6.5, 44.5, -0.5)), _r0("N0", rect(36, -22, 44.5, -7))]
+    d["doors"].append(_d0("lro", (44.75, -3.5), (0, 1), ("LR", "outside"), exit_id="LR"))
+    d["stairs"].append({"id": "T", "name": "SE's stair", "nosings": [
+        [[37, -16 + 0.9167 * k, -10 + 0.625 * k], [43.5, -16 + 0.9167 * k, -10 + 0.625 * k]] for k in range(1, 17)]})
+    assert reached(d)["b0"]["two"] is False

@@ -67,7 +67,7 @@ public sealed record FixGroup(FixKind Kind, string Title, string? Sub, IReadOnly
 /// yet (a row Gordium didn't check, or a part of the document it has no rules for), then complies only when every row
 /// inside complies and nothing inside is unchecked; doesn't apply when every row inside doesn't; nothing to check
 /// (a definitions chapter, no rows) last.</summary>
-public enum CodeState { Fails, Review, NotCheckedYet, Complies, NotApplicable, NothingToCheck }
+public enum CodeState { Fails, Review, NotCheckedYet, Complies, NotApplicable, NothingToCheck, MetAsStated }
 
 /// <summary>What a node of "By code" is.</summary>
 public enum CodeLevel { Document, Chapter, Section, Rule, Others }
@@ -438,6 +438,7 @@ public static class ResultViews
         (Verdict.NeedsReview, "needs review", "need review"),
         (Verdict.NotChecked, "not checked yet", "not checked yet"),
         (Verdict.Complies, "complies", "comply"),
+        (Verdict.MetAsStated, "met (as you stated)", "met (as you stated)"),
         (Verdict.NotApplicable, "doesn't apply", "don't apply"),
     ];
 
@@ -457,6 +458,7 @@ public static class ResultViews
         (Verdict.NeedsReview, "needed review", "needed review"),
         (Verdict.NotChecked, "wasn't checked yet", "weren't checked yet"),
         (Verdict.Complies, "complied", "complied"),
+        (Verdict.MetAsStated, "was met (as you stated)", "were met (as you stated)"),
         (Verdict.NotApplicable, "didn't apply", "didn't apply"),
     ];
 
@@ -599,7 +601,7 @@ public static class ResultViews
                 case Verdict.NotChecked:
                     Add(FixKind.NotChecked, "not_checked", "Not checked yet by Gordium", null, null, [], row);
                     continue;
-                case Verdict.Complies or Verdict.NotApplicable:
+                case Verdict.Complies or Verdict.MetAsStated or Verdict.NotApplicable:
                     Add(FixKind.Done, "done", "Complies or doesn't apply", null, null, [], row);
                     continue;
             }
@@ -682,6 +684,9 @@ public static class ResultViews
             FixKind.OpenQuestion => ($"{n} open {S(n, "question", "questions")} about the law", "The law reads more than one way here, so these can't pass yet."),
             FixKind.Confirm => ($"Check the design against {n} code {S(n, "section", "sections")}", "What Gordium doesn't decide (labels, ratings, how things are installed…): read the code's words and check the design meets them."),
             FixKind.NotChecked => ("Not checked yet by Gordium", $"{Results(rows)} Gordium has no rules for yet. Check these by hand."),
+            // met as stated among them: named, and what it means said once (never read as Gordium's "complies")
+            _ when cards.Any(c => c.Rows.Any(r => r.Verdict == Verdict.MetAsStated)) =>
+                ($"Complies, met (as you stated) or doesn't apply · {rows}", PaneWords.MetAsStatedMeans),
             _ => ($"Complies or doesn't apply · {rows}", null),
         };
     }
@@ -969,6 +974,8 @@ public static class ResultViews
             return CodeState.Review;
         if (anythingUnchecked || verdicts.Contains(Verdict.NotChecked))
             return CodeState.NotCheckedYet;
+        if (verdicts.Contains(Verdict.MetAsStated))          // the architect's word alone: never green
+            return CodeState.MetAsStated;
         if (verdicts.Contains(Verdict.Complies))
             return CodeState.Complies;
         return verdicts.Count > 0 ? CodeState.NotApplicable : CodeState.NothingToCheck;

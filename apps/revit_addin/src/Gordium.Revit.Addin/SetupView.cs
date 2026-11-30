@@ -74,8 +74,17 @@ internal sealed class SetupView : C.StackPanel
         var steps = _screen.Steps;
         if (steps.Count > 0)
         {
-            card.Children.Add(Words(SetupSteps.Progress(steps), Caption, semibold: true, top: 8));
-            card.Children.Add(ProgressBar(steps.Count(s => s.Done), steps.Count));
+            // "0 of 7 set" and its bar on one line, so every numbered step fits above the fold of a docked pane
+            var progress = new C.DockPanel { Margin = new W.Thickness(0, 8, 0, 0) };
+            var count = Words(SetupSteps.Progress(steps), Caption, semibold: true);
+            count.Margin = new W.Thickness(0, 0, 8, 0);
+            count.VerticalAlignment = W.VerticalAlignment.Center;
+            C.DockPanel.SetDock(count, C.Dock.Left);
+            progress.Children.Add(count);
+            var bar = ProgressBar(steps.Count(s => s.Done), steps.Count);
+            bar.VerticalAlignment = W.VerticalAlignment.Center;
+            progress.Children.Add(bar);
+            card.Children.Add(progress);
         }
         foreach (var p in _screen.FixFirst)
             card.Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview, Words(p, Caption, wrap: true), bottom: 0, top: 8));
@@ -83,9 +92,9 @@ internal sealed class SetupView : C.StackPanel
     }
 
     /// <summary>"4 of 6 set" as a bar of segments, one per step, the set ones in the marked colour (never the pass green).</summary>
-    private static W.UIElement ProgressBar(int done, int total)
+    private static C.Grid ProgressBar(int done, int total)
     {
-        var grid = new C.Grid { Margin = new W.Thickness(0, 4, 0, 0), Height = 5 };
+        var grid = new C.Grid { Height = 5 };
         for (var i = 0; i < total; i++)
         {
             grid.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(1, W.GridUnitType.Star) });
@@ -105,7 +114,7 @@ internal sealed class SetupView : C.StackPanel
         var n = 0;
         foreach (var section in _screen.Steps.GroupBy(s => s.Section))
         {
-            Children.Add(Overline(section.Key, top: 14));
+            Children.Add(Overline(section.Key, top: 10));
             if (section.Key == SetupSteps.Building && SetupSteps.BuildingNote(_screen) is { } note)
                 Children.Add(Muted(note, top: 0, bottom: 2));
             foreach (var step in section)
@@ -136,7 +145,7 @@ internal sealed class SetupView : C.StackPanel
             FieldBody(body, f);
         else if (step.Line is { } l)
             LineBody(body, l);
-        var row = new C.DockPanel { Margin = new W.Thickness(0, 9, 0, 0), Tag = StepTag };
+        var row = new C.DockPanel { Margin = new W.Thickness(0, 6, 0, 0), Tag = StepTag };
         var circle = Circle(number, step.Done);
         C.DockPanel.SetDock(circle, C.Dock.Left);
         row.Children.Add(circle);
@@ -335,16 +344,17 @@ internal sealed class SetupView : C.StackPanel
         if (l.Suggestions.Count > 0)
         {
             var all = Button($"Accept {l.Suggestions.Count} {(l.Suggestions.Count == 1 ? "suggestion" : "suggestions")}", primary: false,
-                             "Writes every suggestion as one undo step: Why? lists what each is based on");
+                             (SetupSteps.SuggestsLine(l) is { } what ? what + " " : "") + "Writes every suggestion as one undo step: Why? lists what each is based on");
             all.Click += (_, _) => _do.Accept(l.Suggestions);
             all.Margin = new W.Thickness(0, 0, 8, 0);
             actions.Children.Add(all);
         }
         if (actions.Children.Count > 0)
             box.Children.Add(actions);
-        // the count, what Gordium suggests, and "Why?" at its end (the reasons and each suggestion's basis on demand)
+        // the count and "Why?" at its end, on one line where it fits (every numbered step above the fold of a docked
+        // pane): what Gordium suggests is on Accept's hover and first under Why?, with each suggestion's basis
         var whyKey = "why:" + l.Key;
-        var count = Muted(SetupSteps.LineCount(l) + (SetupSteps.SuggestsLine(l) is { } s ? " " + s : "") + " ", top: 3, wrap: true);
+        var count = Muted(SetupSteps.LineCount(l) + " ", top: 3, wrap: true);
         var why = new W.Documents.Hyperlink(new W.Documents.Run(_open.Contains(whyKey) ? "Hide why" : "Why?"));
         why.SetResourceReference(W.Documents.TextElement.ForegroundProperty, PanelTokens.Accent);
         why.Click += (_, _) => Toggle(whyKey);
@@ -356,6 +366,8 @@ internal sealed class SetupView : C.StackPanel
         more.Children.Add(Muted(l.WhyAsked, wrap: true));
         if (!l.Done)
             more.Children.Add(Muted(l.IfBlank, top: 3, wrap: true));
+        if (SetupSteps.SuggestsLine(l) is { } suggests)
+            more.Children.Add(Muted(suggests, top: 3, wrap: true));
         foreach (var sug in l.Suggestions)
             more.Children.Add(SuggestionRow(sug));
         foreach (var n in l.Notes)
@@ -535,7 +547,7 @@ internal sealed class SetupView : C.StackPanel
         var b = new C.Border
         {
             Child = content, BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(6),
-            Padding = new W.Thickness(12, 10, 12, 12), Margin = new W.Thickness(0, top, 0, 0),
+            Padding = new W.Thickness(12, 8, 12, 10), Margin = new W.Thickness(0, top, 0, 0),
         };
         b.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSurface);
         b.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);

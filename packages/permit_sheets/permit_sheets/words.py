@@ -16,12 +16,15 @@ from rule_format.rulebook import _kinds
 # the four results a sheet prints, word for word, never shortened (plan: "Never a false pass")
 # (and NOT APPLICABLE: rules the interior description sets aside by saying the house has none of a kind, printed so
 # they are never hidden; never a pass)
+# (and MET (STATED BY THE ARCHITECT): a requirement a fact the architect states meets, which Gordium didn't verify:
+# docs/decisions/2026-11-30_met_as_stated.md; never a pass)
 RESULT = {present.COMPLIES: "COMPLIES", present.FAILS: "DOES NOT COMPLY", present.REVIEW: "NEEDS REVIEW",
-          present.NOT_APPLICABLE: "NOT APPLICABLE"}
+          present.NOT_APPLICABLE: "NOT APPLICABLE", present.MET: "MET (STATED BY THE ARCHITECT)"}
 WAITING = "WAITING"
 # most cautious first: what a window's or a sheet's one result is, over several (not applicable is the least: it
 # never makes a result kinder than one it sits beside, and a law with nothing else is needs review, egress.py)
-CAUTION = [present.FAILS, present.REVIEW, present.NOT_CHECKED, present.COMPLIES, present.NOT_APPLICABLE]
+# (met as stated before complies: the architect's word alone is never kinder than what Gordium checked)
+CAUTION = [present.FAILS, present.REVIEW, present.NOT_CHECKED, present.MET, present.COMPLIES, present.NOT_APPLICABLE]
 SIGN = {ast.GtE: "min", ast.Gt: "more than", ast.LtE: "max", ast.Lt: "less than"}
 MIRROR = {ast.GtE: ast.LtE, ast.Gt: ast.Lt, ast.LtE: ast.GtE, ast.Lt: ast.Gt}
 NOT_MEASURED = "not measured"
@@ -32,7 +35,7 @@ class Refused(ValueError):
 
 
 def result_words(status: str, waiting: str | None = None) -> str:
-    """COMPLIES, DOES NOT COMPLY, NEEDS REVIEW, NOT APPLICABLE, or WAITING: <the check's own reason, in capitals>.
+    """COMPLIES, DOES NOT COMPLY, NEEDS REVIEW, NOT APPLICABLE, MET (STATED BY THE ARCHITECT), or WAITING: <the check's own reason, in capitals>.
     Anything else is refused, never printed as something kinder."""
     if status in RESULT:
         return RESULT[status]

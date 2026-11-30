@@ -297,7 +297,9 @@ def test_the_report_never_shows_pass_for_a_rule_the_panel_says_needs_review(surv
 # ---- J: symbols and words ------------------------------------------------------------------------------------------
 
 def test_every_status_has_its_own_shape_and_the_codes_words(tax_map):
-    assert len(set(present.MARK.values())) == 4 and present.SETUP_MARK not in present.MARK.values()
+    # five marks: met as stated its own (☑), never complies' ✓ (docs/decisions/2026-11-30_met_as_stated.md)
+    assert len(set(present.MARK.values())) == 5 and present.SETUP_MARK not in present.MARK.values()
+    assert present.MARK[present.MET] != present.MARK[present.COMPLIES]
     names = {i["name"] for i in tax_map["view"]["items"]}
     assert {"Front yard", "Rear yard", "Lot coverage", "Building height", "Stories"} <= names
     assert not any(re.search(r"\bsetback\b", n, re.I) for n in names)

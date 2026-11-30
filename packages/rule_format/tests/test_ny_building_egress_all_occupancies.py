@@ -1766,6 +1766,10 @@ HIDDEN_WHERE = {
     "general.bc_1023_12_smokeproof_enclosures": lambda g, s: False,
     "general.bc_1023_12_1_smokeproof_termination": lambda g, s: False,
     "general.bc_1023_12_2_smokeproof_access": lambda g, s: False,
+    # the needs-review audit's nothing-below-exit-discharge fix: set aside only by the model's level facts, never by a
+    # group or a sprinkler system (their own walk: test_ny_building_levels_flags.py)
+    "general.bc_1009_2_1_elevators_required": lambda g, s: False,
+    "general.bc_1023_8_barrier_at_exit_discharge": lambda g, s: False,
 }
 GROUPS_9 = ["A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "H-1", "H-2", "H-3", "H-4", "H-5", "I-1", "I-2",
             "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U", "mixed", None]
@@ -1779,7 +1783,7 @@ SPRINKLERS_9 = {"none": {"sprinklered_903_3_1_1": False, "sprinklered_903_3_1_2"
 
 def test_each_section_group_9_flag_with_a_condition_hides_only_where_the_law_spares_the_building(ctx, rules):
     from rule_format.rulebook import outcome
-    conditioned = {rid for rid, r in rules.items() if r.get("kind") == "flag" and r.get("applies_when")
+    conditioned = {rid for rid, r in rules.items() if r.get("kind") == "flag" and (r.get("applies_when") or r.get("met_when"))
                    and rid.removeprefix("general.bc_").split("_")[0] in GROUP_9_SECTIONS}
     conditioned -= {"general.bc_1018_4_merchandise_pads"}       # round 1's (2026-11-23), walked with Table 1006.2.1
     conditioned -= set(HIDDEN_1030)                             # Section 1030's, walked with its own facts below
@@ -1798,11 +1802,12 @@ def test_each_section_group_9_flag_without_a_condition_shows_for_every_building(
     later fails here unless HIDDEN_WHERE gives it an oracle from the law. Section group 9e's 26 flags had none: whether
     a building has an egress balcony, an interior exit stairway or standpipes isn't a fact Gordium is given, and no
     exception of 1021 to 1023 spares a whole building; the building facts' marks, PR C, gave 1023.12's three the stated
-    smokeproof enclosures fact (23 left)."""
+    smokeproof enclosures fact (23 left), and the needs-review audit's fix 1023.8 the model's level facts (22 left)."""
     from rule_format.rulebook import outcome
     plain = sorted(rid for rid, r in rules.items() if r.get("kind") == "flag" and not r.get("applies_when")
+                   and not r.get("met_when")
                    and rid.removeprefix("general.bc_").split("_")[0] in GROUP_9_SECTIONS)
-    assert sum(rid.startswith(("general.bc_1021_", "general.bc_1022_", "general.bc_1023_")) for rid in plain) == 23
+    assert sum(rid.startswith(("general.bc_1021_", "general.bc_1022_", "general.bc_1023_")) for rid in plain) == 22
     for rid in plain:
         for g in GROUPS_9:
             for s, facts in SPRINKLERS_9.items():

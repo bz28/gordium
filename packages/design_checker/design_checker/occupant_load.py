@@ -462,3 +462,114 @@ def _give(part: dict, name: str, low: float, high: float | None, no_share: str) 
                                   f"up by the story's corridors, stairs and walls, or at one occupant per 7 sq ft "
                                   f"where 1004.5.1's increase isn't ruled out): a rule reading it complies only if it "
                                   f"complies under both, fails only if it fails under both")
+
+
+# ---- the building's greatest story occupant load (the needs-review audit's three-or-more-exits fix) ----------------
+# 1007.1.2 ("Where access to three or more exits is required") is a flag: three are required from a story or
+# occupiable roof of more than 500 (Table 1006.3.3: "1-500 2 501-1,000 3") or a space of 501 or more (1006.2.1.1), and
+# a space's load is part of its story's (1004.2.1). So where no story can hold more than 500, it doesn't apply.
+GREATEST = "story_occupant_loads_at_most"
+CLOSE_FT = 7.5           # 1208.2's least ceiling height: two levels closer than this may be one story (a split level)
+GREATEST_WORDS = ("no story holds more than {n:,} occupants ({each}), every level of the model drawn with rooms and the "
+                  "building stating no occupied outdoor areas (an occupiable roof's own count, 1006.3.3), no "
+                  "mezzanine (1004.2.2), no area counted by seats, lanes or actual load and no special egress space "
+                  "(402.8.2), no fixed seating and not underground or a high-rise, no two levels' floors closer than "
+                  "7 ft 6 in; and the building is Group R-2 or stated not a high-rise, so 403.5.2's additional "
+                  "stairway isn't asked")
+GREATEST_NOT = {
+    "levels": "every level of the model isn't known to be drawn (a story with nothing drawn may hold occupants): {why}",
+    "level_empty": "{name} has no rooms drawn: a story whose occupants aren't counted may be on it",
+    "levels_close": "{a}'s and {b}'s floors are only {gap} apart (under 1208.2's least ceiling height, 7 ft 6 in): "
+                    "they may be one story (a split level), whose occupants are both levels' together",
+    "fixed_seats": "the building states it has fixed assembly seating: fixed seats count by the seat (1004.6), never by "
+                   "a room's area, so a story's count may miss occupants",
+    "fact": "Gordium needs the building to state {what} (it is blank, or stated otherwise): a story's count may "
+            "otherwise miss occupants it serves",
+    "story": "the occupant load of {name} isn't worked out, nor bounded by its floor area: {why}",
+}
+GREATEST_FACTS = {OUTDOOR: "that its occupants use no outdoor areas (Gordium: Occupied outdoor areas: an occupiable "
+                           "roof has its own exits, 1006.3.3)",
+                  MEZZANINES: "that it has no mezzanine (Gordium: Mezzanines: a mezzanine's occupants add to a room "
+                              "on an adjacent level, 1004.2.2)",
+                  # whatever path a story's load took: a mall's own load is its gross leasable area's (402.8.2.1), fixed
+                  # seats count by the seat (1004.6), never its rooms' functions
+                  NOT_BY_AREA: "that it has no area counted by seats, lanes or actual load (Gordium: Loads not by area: "
+                               "fixed seats, 1004.6; bowling lanes; concentrated business use, 1004.8; a mall, 402.8.2)",
+                  "special_egress_spaces": "that it has no space with exits or a travel limit of its own (Gordium: "
+                                           "Special egress spaces: a covered or open mall's load is its own, 402.8.2)"}
+
+
+def greatest_story_load(parts: dict, levels: dict | None, building: dict | None) -> dict:
+    """The most occupants any story of the building can hold, over every reading of each story's load, as a building
+    measure ({"measures": {GREATEST: n}, "not_measured", "more"}): each story's load worked out from its rooms'
+    functions (its upper reading where it has two), else its floor-area ceiling where that is proven (_bounds: the
+    building states no area counted by seats, lanes or actual load, no occupied outdoor areas, no mezzanine; never a
+    ceiling only stating facts would prove), rounded up to a whole person (500.4 is 501 people). Measured only where
+    every level of the model that may be a story is one with rooms (`levels`: the routes' building level facts,
+    story_place.building, whose count is measured only where every level is listed), and the building states, whatever
+    the path, no occupied outdoor areas (an occupiable roof, 1006.3.3's "each story and occupiable roof"), no mezzanine
+    (1004.2.2 adds a mezzanine's occupants to a room on an adjacent level), no area counted by seats, lanes or actual
+    load and no special egress space (a mall's load is its own, 402.8.2.1): a story's count may otherwise miss
+    occupants it serves. An upper bound only: the flag it feeds is set aside on it, never failed."""
+    out = {"measures": {}, "not_measured": {}, "more": {}}
+
+    def none(why):
+        out["not_measured"][GREATEST] = why
+        return out
+
+    b = building if isinstance(building, dict) else {}
+    lv = levels if isinstance(levels, dict) else {}
+    above = (lv.get("measures") or {}).get("stories_above_lowest_at_most")
+    ids = (lv.get("more") or {}).get("level_ids")
+    if not isinstance(above, int) or isinstance(above, bool) or not isinstance(ids, list) or len(ids) != above + 1:
+        why = next(iter((lv.get("not_measured") or {}).values()), "the model's levels aren't read")
+        return none(GREATEST_NOT["levels"].format(why=why))
+    for fact, what in GREATEST_FACTS.items():
+        if b.get(fact) is not False:
+            return none(GREATEST_NOT["fact"].format(what=what))
+    if b.get("assembly_fixed_seating") is True:          # fixed seats count by the seat (1004.6), never by the area
+        return none(GREATEST_NOT["fixed_seats"])
+    stories = {s.get("id"): s for s in parts.get("story") or [] if isinstance(s, dict)}
+    names = dict(zip(ids, (lv.get("more") or {}).get("levels") or ids))
+    spans = (lv.get("more") or {}).get("level_floors_ft")
+    ok = lambda z: isinstance(z, (int, float)) and not isinstance(z, bool)
+    if not isinstance(spans, list) or len(spans) != len(ids) or \
+            not all(isinstance(f, list) and len(f) == 2 and all(ok(z) for z in f) for f in spans):
+        return none(GREATEST_NOT["levels"].format(why="the levels' floors aren't given"))
+    for (a, fa), (b, fb) in zip(zip(ids, spans), zip(ids[1:], spans[1:])):
+        gap = fb[0] - fa[1]                              # the next level's lowest floor over this one's highest
+        if gap < CLOSE_FT:                               # two levels that may be one story: its load is both's
+            return none(GREATEST_NOT["levels_close"].format(a=names.get(a, a), b=names.get(b, b), gap=f"{gap:g} ft"))
+    each, most = [], 0.0
+    for lid in ids:
+        story = stories.get(lid)
+        if story is None:
+            return none(GREATEST_NOT["level_empty"].format(name=names.get(lid, lid)))
+        name = story.get("name") or lid
+        got, how = _story_most(story)
+        if got is None:
+            why = (story.get("not_measured") or {}).get("story_occupant_load") or "not worked out"
+            return none(GREATEST_NOT["story"].format(name=name, why=why))
+        each.append(f"{name}: {how}")
+        most = max(most, got)
+    n = math.ceil(most - 1e-9)
+    out["measures"][GREATEST] = n
+    out["more"]["greatest_words"] = GREATEST_WORDS.format(n=n, each="; ".join(each))
+    return out
+
+
+def _story_most(story: dict) -> tuple:
+    """(the most occupants the story can hold, how that is known) or (None, None): its load, its upper reading, or its
+    proven floor-area ceiling."""
+    ok = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and 0 <= v < float("inf")
+    v = (story.get("measures") or {}).get("story_occupant_load")
+    if ok(v) and "story_occupant_load" not in (story.get("not_measured") or {}):
+        return v, f"{v:,.1f} from its rooms' functions"
+    readings = (story.get("readings") or {}).get("story_occupant_load")
+    if isinstance(readings, list) and readings and all(isinstance(r, dict) and ok(r.get("value")) for r in readings):
+        top = max(r["value"] for r in readings)
+        return top, f"at most {top:,.1f} from its rooms' functions and areas (the larger of its readings)"
+    bound = ((story.get("bounds") or {}).get("story_occupant_load") or {}).get(BOUND)
+    if ok(bound) and not isinstance(bound, bool):
+        return bound, f"at most {bound:,} by its floor area (one occupant per 5 sq ft, Table 1004.5's densest)"
+    return None, None

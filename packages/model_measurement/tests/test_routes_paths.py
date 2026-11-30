@@ -401,7 +401,9 @@ LATER_KEYS = {"corridor_not_legs", "corridor_end_only", "door_off_legs", "dead_e
               "exit_access_unclear", "passage_in_ring", "no_room_doors", "no_exit_access",   # test_routes_parts.py
               "no_route_host_blocked", "no_route_via_host",                          # test_routes_served.py
               "not_occupied_refused", "none_occupied",                               # test_routes_not_occupied.py
-              "exit_side_unclear"}                                                   # test_routes_space_is_exit.py
+              "exit_side_unclear",                                                   # test_routes_space_is_exit.py
+              "common_path_dead_ends_unknown",                                       # test_routes_common_path.py
+              "floor_unconfirmed"}                                                   # test_routes_floor_unconfirmed.py
 
 
 def test_every_reason_has_a_case():
@@ -411,9 +413,10 @@ def test_every_reason_has_a_case():
     from test_routes_dwelling_units import UNITS_KEYS                        # test_routes_dwelling_units.py
     from test_routes_stair_rooms import STAIR_KEYS                           # test_routes_stair_rooms.py (group 7c)
     from test_routes_story_place import PLACE_KEYS                           # test_routes_story_place.py
+    from test_routes_levels import LEVELS_KEYS                               # test_routes_levels.py
     from test_routes_intervening import INTERVENING_KEYS                     # test_routes_intervening.py
     from test_fire_ratings import FIRE_KEYS                                  # test_fire_ratings.py (marks' PR D)
-    keys = set(FLOOR_CASES) | PATH_KEYS | LATER_KEYS | DOOR_KEYS | STAIR_KEYS | PLACE_KEYS | OUTSIDE_KEYS | UNITS_KEYS |         FIRE_KEYS | INTERVENING_KEYS
+    keys = set(FLOOR_CASES) | PATH_KEYS | LATER_KEYS | DOOR_KEYS | STAIR_KEYS | PLACE_KEYS | OUTSIDE_KEYS | UNITS_KEYS |         FIRE_KEYS | LEVELS_KEYS | INTERVENING_KEYS
     assert keys == set(STOPS)
 
 
