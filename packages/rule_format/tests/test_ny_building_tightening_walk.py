@@ -54,7 +54,10 @@ DERIVED = ("occupancy_group", "occupancy_group_i4", "other_occupancy_present", "
            "separate_means_of_egress",
            # the building facts' marks, PR B: the standpipe system's class, read only by 905.3.1's rule and 905.3.7's
            # and 905.4's flags (their own walk is test_ny_building_chapter_9.py's)
-           "standpipe_any_class", "standpipe_class_i_connections", "standpipe_class_iii", "standpipe_class_i")
+           "standpipe_any_class", "standpipe_class_i_connections", "standpipe_class_iii", "standpipe_class_i",
+           # the model's level facts (the needs-review audit's fix), measured, read only by 1005.6's, 1009.2.1's and
+           # 1023.8's flags (their own walk: test_ny_building_levels_flags.py)
+           "stories_above_lowest_at_most", "no_level_below_exit_discharge", "no_intermediate_level")
 
 
 def _given(group, sprinkler, facts):
