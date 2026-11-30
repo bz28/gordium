@@ -865,6 +865,7 @@ public static class StairReader
             double s0 = landing.Min(p => p.X) + Edge, s1 = landing.Max(p => p.X) - Edge;
             double a0 = landing.Min(p => p.Y) + Edge, a1 = landing.Max(p => p.Y) - Edge;
             double z0 = fz + Sixteenth, z1 = fz + InteriorReader.SlabBand;
+            var inset = Rect(s0, s1, a0, a1);
             bool Within(double ps0, double ps1, double pa0, double pa1, double pz0, double pz1) =>
                 ps0 < s1 && ps1 > s0 && pa0 < a1 && pa1 > a0 && pz0 < z1 && pz1 > z0;
             var tops = new List<List<List<P2>>>();
@@ -903,12 +904,14 @@ public static class StairReader
                     if (Within(loc.Min(p => p.X), loc.Max(p => p.X), loc.Min(p => p.Y), loc.Max(p => p.Y), pts.Min(p => p.Z), pts.Max(p => p.Z))
                         || (curved && e.Box is { } cb && Hull(cb) is var ch && Within(ch.S0, ch.S1, ch.A0, ch.A1, ch.Z0, ch.Z1)))
                         return $"{Named(e)} stands on the floor in front of its first riser, within a landing's depth (36 in): " +
-                               "a step there is a riser the flight doesn't count";
+                               "a step there, or anything standing on it, may be a riser the flight doesn't count";
                     var n = TurnedNormal(f.Normal);
                     if (!curved && Math.Abs(n.Z) > 1e-9 && f.Loops.Count > 0)
                     {
                         var loops = f.Loops.Select(l => l.Select(c => Local(Plan(c.Start))).ToList()).OrderByDescending(PlanGeometry.Area).ToList();
-                        var over = PlanGeometry.Overlap(landing, loops[0]);
+                        // within the same 1/16 in margins as above (review round 3: a wall face a hair inside the side
+                        // line, its top and bottom meeting in a sliver of the landing, isn't on it)
+                        var over = PlanGeometry.Overlap(inset, loops[0]);
                         foreach (var hole in loops.Skip(1))
                             over = over is null ? null : PlanGeometry.Subtract(over, hole);
                         if (over is null)
@@ -930,7 +933,7 @@ public static class StairReader
                 }
                 if (above.Any(u => below.Any(d => u.Any(pu => d.Any(pd => PlanGeometry.OverlapArea(pu, pd) is not (null or <= 1e-9))))))
                     return $"{Named(e)} stands on the floor in front of its first riser, within a landing's depth (36 in), from the floor " +
-                           "to more than a foot up: a step there is a riser the flight doesn't count";
+                           "to more than a foot up: a step there may be a riser the flight doesn't count";
             }
             // the floor at its height over the whole landing: whatever of it is left uncovered is a drop, an edge or an opening
             if (PlanGeometry.Triangulate(landing) is not { } tris)

@@ -69,6 +69,15 @@ public sealed class StairFootTests
     }
 
     [Fact]
+    public void A_wall_a_hair_inside_the_side_line_is_beside_the_landing_not_on_it()
+    {
+        // review round 3: a wall carrying on past the first riser, its face 1/32 in inside the tread ends' line (a = 1.5):
+        // within the 1/16 in margin, its top and bottom meeting in a sliver of the landing, it stands beside it
+        var read = With((h, st) => FakeHouse.Boxed(new("wall", "OST_Walls", "Wall", Faces: h.StairBox(st, -3, -0.1, 1.5 - 1.0 / 32 / 12, 2, 0, 9))));
+        Assert.Equal(0.0, Flight(read)["bottom_elevation"]!.GetValue<double>(), 9);
+    }
+
+    [Fact]
     public void A_drop_within_a_landings_depth_refuses_the_first_riser()
     {
         // the floor at the foot only 2 ft deep, a floor 7 1/2 in lower beyond it: a riser 2 ft out
