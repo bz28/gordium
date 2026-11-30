@@ -88,6 +88,25 @@ Validation checks: file shape; required fields; no duplicate YAML keys; known me
 
 Architect approval is deferred for now (decided 2026-10-19): rules stay `status: draft` and are used once every other check passes. The approval checks above apply when approval is switched on.
 
+## Check sets
+
+Every rule is in one **check set**, a topic an architect recognises (Zoning, Travel distance, Stairs, ramps and doors,
+Door hardware and labels...), and each set is in one **phase preset** (schematic design, design development,
+construction documents), so the results pane can show what matters in the phase a project is in. A set only sorts
+what the pane shows first: it never reads or changes a status, and the checker runs every rule whatever is on.
+
+The set is worked out, never written on the rule: [`check_sets.yaml`](rule_format/check_sets.yaml) maps each book's
+chapters and sections to sets, with a few explicit exceptions, and `check_sets.py` places every rule by where its
+first quote is in its book (the same piece the "By code" view files it under). A place's own rules are all Zoning.
+Validation refuses a rule nothing places (naming its book, section and chapter), an unknown set, a set in no preset
+or in two, more than 15 sets, a book no `sources.yaml` lists, and an exception that names no rule or changes nothing.
+
+```bash
+python -m rule_format sets    # each set, its preset, and how many rules of each law folder are in it
+```
+
+Why and what was rejected: [docs/decisions/2026-11-29_check_sets.md](../../docs/decisions/2026-11-29_check_sets.md).
+
 ## How quotes are matched
 
 The page text and the quote are both split into **tokens** with one rule (`rulebook.tokenize`): a footnote marker (`[fn11]`), a whole word or number (`rear`, `2.5`, `1,500`, `3/2`, `.5`), or a single other character (`%`, `(`, `§`). `.`, `,` and `/` join only digit to digit (`3/35`, `2.5`), and a leading `.` only starts a number (`.5`); so `minimum/maximum` is three tokens. A quote matches only as a run of **whole tokens**, so `5` can never match inside `25`, `2.5` or `1/2`, `R-1` never inside `R-1b`, and a quote may end on a number before a sentence's period. Spaces and line breaks between words don't matter; inside a number (`2.5`, `1,500`, `3/35`), or around a `.` before a digit (`A.5` is not `A .5`), the quote must match the page exactly. Case, curly quotes and dash styles are unified.
