@@ -60,7 +60,8 @@ public static class StairReader
     public const double Landing = 3.0;
 
     /// <summary>How far round a run its surroundings are gathered in plan (ft, the add-in's RevitInterior.RunOf): the
-    /// landing's depth in front of its first riser, and a foot more (the run's box starts at its first riser).</summary>
+    /// landing's depth in front of its first nosing (where the run's box starts, its first tread's front), and a foot
+    /// more; a run turned in plan moves each axis of its box less than that.</summary>
     public const double Around = Landing + 1.0;
 
     /// <summary>The deepest a riser board's top may be along the run (ft): 2 in, a fifth of the shallowest tread
@@ -846,7 +847,9 @@ public static class StairReader
         }
 
         /// <summary>Why the floor in front of the first riser isn't one landing a landing's depth deep (null when it
-        /// is): over <paramref name="landing"/> (36 in in front of the first riser, the flight's width) the floor's flat
+        /// is): over <paramref name="landing"/> (36 in in front of the first nosing, the flight's width: Gordium's reading
+        /// takes the depth from the nosing, the farther, so a landing just 36 in from the riser may be refused, never
+        /// passed short) the floor's flat
         /// tops at <paramref name="fz"/> must cover it all (a drop there, a step down 2 ft out, is a riser the flight
         /// doesn't count), and nothing whatever its category (furniture, casework, specialty equipment, a generic model
         /// drawn as a step) may stand on it from 1/16 in to a foot over it (a step on it is a riser the flight doesn't
@@ -941,7 +944,9 @@ public static class StairReader
         private bool Reaches(RevitBox box)
         {
             var (s0, s1, a0, a1, _, _) = Hull(box);
-            return s0 < _back + Strip && s1 > _treads[0].S - Strip && a0 < _treads.Max(x => x.Left) && a1 > _treads.Min(x => x.Right);
+            // the landing in front of its first riser too (review round 1 of the foot's landing PR: a linked model
+            // over the landing alone, a platform in it, was neither refused nor read)
+            return s0 < _back + Strip && s1 > _treads[0].S - Landing && a0 < _treads.Max(x => x.Left) && a1 > _treads.Min(x => x.Right);
         }
 
         /// <summary>A box's extent in the flight's frame (s, a) and in height, from its 8 corners: only ever bigger

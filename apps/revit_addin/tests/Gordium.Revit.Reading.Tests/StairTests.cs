@@ -427,8 +427,9 @@ public sealed class StairTests
     {
         var house = FakeHouse.Draw(Two);
         var st = house.StairDrawing("s1");
-        // looking up the stair, its right is a < -1.5 ft: a wall face 2 in inside the right tread ends
-        house.AddNear("s1", new("partition", "OST_Walls", "Partition", Faces: house.StairBox(st, -1, 13.5, -1.5 - 0.5, -1.5 + 2.0 / 12, 0, 17)));
+        // looking up the stair, its right is a < -1.5 ft: a wall face 2 in inside the right tread ends, from the first
+        // riser up (a wall standing on the landing in front would refuse the first riser: the foot's landing PR)
+        house.AddNear("s1", new("partition", "OST_Walls", "Partition", Faces: house.StairBox(st, 0, 13.5, -1.5 - 0.5, -1.5 + 2.0 / 12, 0, 17)));
         Assert.Contains(InteriorTests.Problems(house, Read(house)), p => p.Contains("s1 stair_clear_width = 34.0, expected 36.0"));
     }
 

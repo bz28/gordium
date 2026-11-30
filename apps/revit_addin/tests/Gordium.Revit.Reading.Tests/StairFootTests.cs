@@ -80,6 +80,17 @@ public sealed class StairFootTests
     }
 
     [Fact]
+    public void A_linked_model_over_the_landing_alone_leaves_the_flight_out()
+    {
+        // review round 1: a loaded link whose box covers only the floor 1 to 3 ft in front of the first riser
+        var house = FakeHouse.Draw(Two);
+        var st = house.StairDrawing("s1");
+        var box = FakeHouse.Boxed(new("x", "OST_GenericModel", "X", Faces: house.StairBox(st, -3, -1, -1.5, 1.5, 0, 0.5))).Box!;
+        house.Links.Add(new InteriorLink("link-1", "Casework.rvt", true, box, 0, 0, false));
+        Assert.Contains("linked model \"Casework.rvt\" reaches over this flight", Note(Read(house), "bottom_elevation"));
+    }
+
+    [Fact]
     public void Something_unreadable_on_the_landing_refuses_the_first_riser()
     {
         var read = With((h, st) => FakeHouse.Boxed(new("box", "OST_GenericModel", "Block", Faces: h.StairBox(st, -2.5, -2, -1, 1, 0, 0.5))) with
@@ -87,11 +98,12 @@ public sealed class StairFootTests
             Faces = null, GeometryFailed = true,
         });
         Assert.Contains("couldn't be read", Note(read, "bottom_elevation"));
-        // a curved face standing there, whatever its points say
+        // a curved face standing there, by its box whatever its points say (each kept only at its lowest point, on the
+        // floor: review round 1, the box alone refuses it)
         read = With((h, st) =>
         {
             var e = FakeHouse.Boxed(new("planter", "OST_GenericModel", "Planter", Faces: h.StairBox(st, -2.5, -2, -1, 1, 0, 0.5)));
-            return e with { Faces = [.. e.Faces!.Select(f => f with { Planar = false, Points = [f.Points[0]] })] };
+            return e with { Faces = [.. e.Faces!.Select(f => f with { Planar = false, Points = [f.Points.MinBy(p => p.Z)!] })] };
         });
         Assert.Contains("stands on the floor in front of its first riser", Note(read, "bottom_elevation"));
     }

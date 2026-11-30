@@ -296,16 +296,20 @@ public sealed class UStairTests
         var pts = Flight(read, "s1")["overhead"]!.AsArray().SelectMany(piece => piece!.AsArray())
             .Select(p => FakeHouse.StairFrame(st, p![0]!.GetValue<double>(), p[1]!.GetValue<double>()).S).ToList();
         Assert.True(pts.Min() < -10.0 / 12 + 1e-9, $"overhead reaches back to s {pts.Min()}");   // a tread depth (10 in) and more
-        // a bar floating in that stretch, under the first tread's height but above the line carried down to the floor
-        // (s -0.8 to -0.7 ft: the line there 0.025 to 0.1 ft up): it is overhead (review round 1: judged against the
-        // first tread's height it was under the line and dropped)
+        // a bar floating in that stretch, above the line carried down to the floor (s -0.8 to -0.7 ft: the line there
+        // 0.025 to 0.1 ft up) and more than a foot over the floor: it is overhead
         var bar = FakeHouse.Draw(Two);
+        bar.AddNear("s1", new NearbyElement("bar", "OST_GenericModel", "Bar", Faces: bar.StairBox(st, -0.8, -0.7, -1, 1, 1.5, 1.6)));
+        Assert.Contains(Flight(Read(bar), "s1")["overhead"]!.AsArray(), piece => piece!.AsArray().All(p => Math.Abs(p![2]!.GetValue<double>() - 1.5) < 1e-9));
+        // one under the first tread's height (review round 1: judged against that height it was under the line and
+        // dropped), or something standing in that stretch from the floor up, stands on the landing in front of the first
+        // riser (the foot's landing PR): the first riser is refused, and with it the stretch
+        bar = FakeHouse.Draw(Two);
         bar.AddNear("s1", new NearbyElement("bar", "OST_GenericModel", "Bar", Faces: bar.StairBox(st, -0.8, -0.7, -1, 1, 0.15, 0.3)));
-        Assert.Contains(Flight(Read(bar), "s1")["overhead"]!.AsArray(), piece => piece!.AsArray().All(p => Math.Abs(p![2]!.GetValue<double>() - 0.15) < 1e-9));
-        // something standing in that stretch, from the floor up past the line, refuses it
+        Assert.Contains("stands on the floor in front of its first riser", Note(Read(bar), "s1", "bottom_elevation"));
         house.AddNear("s1", new NearbyElement("post", "OST_Columns", "Post", Faces: house.StairBox(st, -0.5, -0.3, -1, -0.8, 0, 9)));
         read = Read(house);
-        Assert.Null(Flight(read, "s1")["overhead"]);
-        Assert.Contains("stretch one tread depth past its bottom riser", Note(read, "s1", "overhead"));
+        Assert.Null(Flight(read, "s1")["bottom_elevation"]);
+        Assert.Contains("Columns \"Post\" stands on the floor in front of its first riser", Note(read, "s1", "bottom_elevation"));
     }
 }
