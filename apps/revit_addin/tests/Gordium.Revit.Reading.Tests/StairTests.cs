@@ -487,7 +487,8 @@ public sealed class StairTests
         });
         var read = Read(house);
         Assert.Null(Flight(read, "s1")!["nosings"]);
-        Assert.Contains("Floors \"Landing\") reaches back over the last tread", Note(read, "s1", "nosings"));
+        // read to the floor's edge (its foremost projection), the last tread is drawn 8.5 in, the typed 10: refused
+        Assert.Contains("is drawn 8.5 in deep", Note(read, "s1", "nosings"));
         Assert.Contains(InteriorTests.Problems(house, read), p => p.Contains("s1 stair_tread_depth not measured"));
     }
 
@@ -510,7 +511,7 @@ public sealed class StairTests
         {
             Near = [.. r.Near!.Where(e => e.UniqueId != "head-s1"), FakeHouse.Boxed(new("short", "OST_Floors", "Upper floor", Faces: house.PrismWithHole(outer, hole, 9, 10)))],
         });
-        Assert.Contains("reaches back over the last tread", Note(Read(house), "s1", "nosings"));
+        Assert.Contains("is drawn 8.5 in deep", Note(Read(house), "s1", "nosings"));
     }
 
     public static TheoryData<string> Unreadable() => ["mesh with a box", "failed with no box", "a face with points and no loops"];
