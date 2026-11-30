@@ -160,8 +160,8 @@ def _separated(facts) -> str:
     if v is True:
         return ""
     if v is False:
-        return f"the level of exit discharge is stated not separated from the areas below ({MARKS[SEPARATED]})"
-    return f"whether the level of exit discharge is separated from the areas below isn't stated ({MARKS[SEPARATED]})"
+        return f"the level of exit discharge is stated not separated from the areas below (the mark {MARKS[SEPARATED]})"
+    return f"whether the level of exit discharge is separated from the areas below isn't stated (the mark {MARKS[SEPARATED]})"
 
 
 def _areas(story, e, links, exits, facts, access_feet) -> Credit:
@@ -196,9 +196,9 @@ def _sprinklered(facts) -> str:
     if facts.get("sprinklered_903_3_1_1") is False and facts.get("sprinklered_903_3_1_2") is not True and \
             facts.get("nfpa_13r_stated") is not True:
         return (f"the building is stated with no NFPA 13 or 13R sprinkler system (1.3: the egress path is to be "
-                f"sprinklered; {MARKS['sprinkler_system']})")
+                f"sprinklered; the mark {MARKS['sprinkler_system']})")
     return (f"whether the egress path is sprinklered per 903.3.1.1 or 903.3.1.2 isn't known (1.3; "
-            f"{MARKS['sprinkler_system']})")
+            f"the mark {MARKS['sprinkler_system']})")
 
 
 def _access_stairs(story, e, links, rooms, near) -> str:
@@ -241,7 +241,7 @@ def _vestibule(story, e, v, exits, facts) -> Credit:
     if facts.get(PARTITION) is not True:
         missing.append(f"whether {room.name} is separated from the rest of the level by a fire partition (708) "
                        f"{'is stated not so' if facts.get(PARTITION) is False else 'is not stated'} "
-                       f"({MARKS[PARTITION]})")
+                       f"(the mark {MARKS[PARTITION]})")
     if missing:
         return Credit(False, f"{name} through the vestibule {room.name} (1028.2 exception 2): " + "; ".join(missing))
     return Credit(True, reading=READING_SEEN.format(stair=name, n=2, how=VESTIBULE_HOW.format(
