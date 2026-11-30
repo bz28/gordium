@@ -1083,6 +1083,10 @@ public static class StairReader
                     var n2 = Local(new P2(_o.X + n.X, _o.Y + n.Y));
                     var q0 = Local(new P2(pts[0].X, pts[0].Y));
                     var zs = over.SelectMany(piece => piece).Select(q => pts[0].Z - (n2.X * (q.X - q0.X) + n2.Y * (q.Y - q0.Y)) / n.Z).ToList();
+                    // a sloping face whose part over the strip is wholly more than a foot from the floor (a railing's top
+                    // rail rising past the head, over the strip the head's edge re-read takes back over the last tread)
+                    if (zs.Min() > claimed + InteriorReader.SlabBand || zs.Max() < claimed - InteriorReader.SlabBand)
+                        continue;
                     var problem = pts.Max(p => p.Z) - pts.Min(p => p.Z) > Sixteenth ? $"the top of {Named(e)} there slopes"
                         : f.Loops.Any(l => l.Any(c => !c.IsLine)) ? $"the top of {Named(e)} there has a curved edge, which isn't read exactly"
                         : null;
