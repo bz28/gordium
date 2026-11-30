@@ -64,8 +64,18 @@ internal static class SetupRun
     private static readonly Dictionary<string, (IReadOnlySet<string>? Facts, string Basis)> Settles = new(StringComparer.Ordinal);
 
     /// <summary>Keeps a check's setup_facts for its project with the facts they rest on (null: every fact asked again).</summary>
-    internal static void Checked(Document doc, IReadOnlySet<string>? settles) =>
-        Settles[Key(doc)] = (settles, SetupSettles.Basis(RevitMarks.Model(doc)));
+    internal static void Checked(Document doc, IReadOnlySet<string>? settles)
+    {
+        try
+        {
+            Settles[Key(doc)] = (settles, SetupSettles.Basis(RevitMarks.Model(doc)));
+        }
+        catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
+        {
+            Settles.Remove(Key(doc));                     // the marks not read: every fact asked, the results still shown
+            Trial.Log("answers", new Dictionary<string, object?> { ["setup_facts"] = $"{e.GetType().Name}: {e.Message}" });
+        }
+    }
 
     /// <summary>The kept list, only while the core facts and the use are as they were when it was made; else none
     /// (every fact shown until the next check).</summary>

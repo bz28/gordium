@@ -158,3 +158,16 @@ def test_a_fact_that_changes_the_code_choice_is_asked():
     assert "separate_means_of_egress" in got
     assert "separate_means_of_egress" not in setup_facts.settling(law, {"parts": {}}, {}, {}, dict(CORE),
                                                                    {"rooms": []}, lambda facts: "building_code")
+
+
+def test_facts_together_on_a_rule_over_parts_are_tried_with_the_parts_kinds():
+    """Review round 4: a rule over corridors reading two blank facts beside a corridor's width is settled only with
+    the corridor's measure kinds (as the check gives them): both facts are asked."""
+    from rule_format.rulebook import Context
+    allowed = Context.for_jurisdiction(REPO / "regulations/jurisdictions/new_york/new_york_state_building").allowed()
+    rule = {"id": "t", "kind": "rule", "for_each": "corridor", "applies_when": "not (assembly_spaces or building_has_atrium)",
+            "check": "corridor_width >= 44"}
+    parts = {"corridor": [{"id": "c", "measures": {"corridor_width": 40}}]}
+    got = setup_facts._together(setup_facts._formulas([rule]), ["assembly_spaces", "building_has_atrium"], {}, allowed,
+                                parts, {}, {"rooms": []})
+    assert got == {"assembly_spaces", "building_has_atrium"}
