@@ -593,6 +593,15 @@ public sealed class RouteTests
             [.. big.Select(q => floor.Fake.Place(q.X, q.Y, 3)), floor.Fake.Place(12, 6, 3)]);
         floor.AddOver("A", new NearbyElement("one", "OST_Casework", "Counter", Faces: [one]) { Banded = [one] });
         Assert.Contains("or its size not read", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
+        // the confirming skeptic: a round desk whose outer circle is a 350 degree arc and a 10 degree one (its two starts
+        // close together, (15.5, 6) and (15.454, 5.479)), round a straight 2 by 2 ft staff well: refused
+        floor = new FakeFloor();
+        LoopCurve Line(double x, double y) => new(floor.Fake.Place(x, y, 3), true);
+        var longArc = new SurfaceRecord(true, floor.Fake.Place(0, 0, 1) - floor.Fake.Place(0, 0, 0),
+            [[Arc(15.5, 6), Arc(15.454, 5.479)], [Line(11.5, 5), Line(11.5, 7), Line(13.5, 7), Line(13.5, 5)]],
+            [floor.Fake.Place(15.5, 6, 3), floor.Fake.Place(15.454, 5.479, 3), floor.Fake.Place(11.5, 5, 3), floor.Fake.Place(11.5, 7, 3), floor.Fake.Place(13.5, 7, 3), floor.Fake.Place(13.5, 5, 3)]);
+        floor.AddOver("A", new NearbyElement("round6", "OST_Casework", "Round desk", Faces: [longArc]) { Banded = [longArc] });
+        Assert.Contains("has a hole with a curved edge", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
         // a desk with a round grommet (3 in, two half arcs): too small to stand in, filled
         floor = new FakeFloor();
         var grommeted = new SurfaceRecord(true, floor.Fake.Place(0, 0, 1) - floor.Fake.Place(0, 0, 0),
