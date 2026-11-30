@@ -333,7 +333,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
     if not story.stops:
         routes = StoryRoutes(story, r)
         access = _exit_access(story, routes, uses)
-        figures = _story_routes(sp, story, routes, uses, items, access, _untraced(story, discharging))
+        figures = _story_routes(sp, story, routes, uses, items, access, _untraced(story, discharging), discharging)
         if story.served_by:                                  # Gordium's reading reaches these figures: said so
             words = READING.format(rooms="; ".join(
                 f"{story.rooms[k].name} through {story.rooms[h].name}" for k, h in sorted(story.served_by.items())))
@@ -494,12 +494,12 @@ def _try(part, name, work):
         return None
 
 
-def _story_routes(sp, story, routes, uses, items, access, untraced=frozenset()) -> dict:
+def _story_routes(sp, story, routes, uses, items, access, untraced=frozenset(), discharging=None) -> dict:
     m, more = sp["measures"], sp["more"]
     if untraced:                                 # a stair not traced to its door out may not be an exit at all
         sp["not_measured"]["story_exit_count"] = Stop("exits_not_traced", names=", ".join(sorted(untraced))).reason
     else:
-        m["story_exit_count"] = len(routes.exits)
+        m["story_exit_count"] = _distinct_exits(story.level, routes.exits, discharging)
     travel = _try(sp, "egress_travel_distance", lambda: farthest(routes))
     if travel is not None:
         m["egress_travel_distance"] = _feet(travel.figure)
@@ -993,6 +993,23 @@ def _untraced(story, discharging) -> set:
             and (d.exit_id not in d.sides or (story.level, d.exit_id) not in traced)}
 
 
+def _distinct_exits(level, exits, discharging) -> int:
+    """How many separate exits: those traced to a shared door-out room are one (stairs merging below, 1006.3.3: the
+    exits "maintained until arrival at the exit discharge"; a skeptic: the story counted them two); a door straight
+    out is its own."""
+    roots = {e: (discharging or {}).get((level, e)) or {(level, "door " + e)} for e in exits}
+    group = {e: e for e in roots}
+
+    def top(e):
+        while group[e] != e:
+            e = group[e]
+        return e
+    for a, b in itertools.combinations(sorted(roots), 2):
+        if roots[a] & roots[b] and top(a) != top(b):
+            group[top(a)] = top(b)
+    return len({top(e) for e in roots})
+
+
 def _two_ways_out(level, exits, discharging) -> bool:
     """Whether two of the exits, traced to their doors out (_discharging), discharge by rooms they share none of: two
     stairs merging into one enclosure are one exit (BCNYS 1006.3.3), however many doors out it leads to below (a
@@ -1105,7 +1122,10 @@ def _exits_reached(story, routes, room, access, figure, building=None, dischargi
                         doubt[story.doors[u].exit_id] = why_doubt(story.doors[u])
                 else:
                     todo.append(u)
-        if not outside_doors and len(got) >= 2 and not _two_ways_out(story.level, got, discharging or {}):
+        roots = dict(discharging or {})               # (a skeptic: on a story with a door outside too: a balcony
+        for e in got:                                  # door switched the merge check off; a door straight out is
+            roots.setdefault((story.level, e), {(story.level, "door " + e)})   # its own way out)
+        if len(got) >= 2 and not _two_ways_out(story.level, got, roots):
             doubt.update({e: f"{e}: traced to the same door out as the others reached (they merge before discharge, "
                              "BCNYS 1006.3.3)" for e in sorted(got)[1:]})
             got = set(sorted(got)[:1])
@@ -1118,7 +1138,10 @@ def _exits_reached(story, routes, room, access, figure, building=None, dischargi
                            + ("" if within is False else " (a corridor is crossed only where the building states none "
                                                          "is within a dwelling unit)")
                            + "".join(f"; not counted, {doubt[e]}" for e in sorted(set(doubt) - got))}
-    apart, ratio = _apart(story, exits, links, reached, discharging if not outside_doors else None)
+    roots = dict(discharging or {})
+    for e in exits | {e for got in reached.values() for e in got}:
+        roots.setdefault((story.level, e), {(story.level, "door " + e)})
+    apart, ratio = _apart(story, exits, links, reached, roots)
     if apart is not None:
         return {"two": False, "doors": reached, "why": f"{room.name}: {apart}"}
     return {"two": True, "doors": reached, "remoteness_ratio": ratio}

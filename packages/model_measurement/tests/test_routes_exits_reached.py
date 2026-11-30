@@ -721,3 +721,20 @@ def test_an_untraced_stair_named_by_another_id_or_standing_in_a_corridor_is_neve
     one = measure(discharged(_upper_two_stairs(), ("SW",)))
     (c,) = [p for p in one["parts"]["corridor"] if p["id"] == "c"]
     assert "aren't traced" in c["not_measured"]["corridor_dead_end_length"]
+
+
+@pytest.mark.parametrize("balcony", [False, True])
+def test_stairs_merging_below_are_one_exit_on_every_story(balcony):
+    """Skeptic B on the derive PR: two stairs merging into one passageway with one door out below were one exit for the
+    sleeping rooms' reach only on a story with no door outside: a bedroom's balcony door switched the check off, and
+    the story's exit count read them two either way (on main too). One exit, every story."""
+    m = _below(_upper_two_stairs(), [("P", rect(-9, -6.5, 44.5, -0.5), "other"), ("h0", rect(-9, 0, 44.5, 6), "corridor")],
+               [("hp", (10, -0.25), (1, 0), ("h0", "P"), {"exit_id": "P", "kind": "exit_passageway"}),
+                ("pout", (-9.25, -3.5), (0, 1), ("P", "outside"), {"exit_id": "P"})])
+    m["stairs"] = [{"id": f"run{k}", "name": "run", "nosings": [[[x, -6, -10 + 0.6 * n], [x + 6, -6, -10 + 0.6 * n]]
+                                                              for n in range(1, 16)]} for k, x in ((0, -8), (1, 37))]
+    if balcony:
+        m["doors"].append(door("bal", (30, 10.25), (1, 0), ("b2", "outside")))
+    assert reached(m)["b0"]["two"] is False
+    upper = [s for s in measure(m)["parts"]["story"] if s["id"] == "L1"][0]
+    assert upper["measures"]["story_exit_count"] == 1
