@@ -696,7 +696,11 @@ def test_casework_in_a_corners_outer_quarter_narrows_the_turn_to_its_gap():
 def test_an_obstruction_in_the_crossing_before_point_c_is_the_crossing_corridors():
     """Review round 1 (three reviewers): the last stretch, from the branch's own walls to point C on m's centre line,
     lies on m's floor; a 2 ft column there (x 39 to 41, y 6 to 8) narrowed the branch's dead end to 8 ft (a false
-    fail at 23 ft). It is m's floor: the branch keeps its 10 ft."""
+    fail at 23 ft). It is m's floor, and round 1 kept the branch's 10 ft; but sparing the crossing's obstructions read
+    wider than main where the crossing is a widening drawn in the dead end's own room (a skeptic on the throat fix,
+    seed 52867, below), so the dead end is never read wider than its walk read whole to point C: the column's two
+    diagonal gaps to the branch's wall ends, 2 x sqrt(4^2 + 2^2) = 8.94 ft (main reads 10; a false fail at worst,
+    never a pass)."""
     m = room("m", rect(0, 0, 80, 10))
     m["obstructions"] = [_casework(rect(39, 6, 41, 8))]
     found = measure(description([m, room("s", rect(35, 10, 45, 28))],
@@ -704,7 +708,25 @@ def test_an_obstruction_in_the_crossing_before_point_c_is_the_crossing_corridors
                                  door("b", (80.25, 5), (0, 1), ("m", "outside"), exit_id="B")],
                                 passages=[(("m", "s"), [(35, 10), (45, 10)])]))
     (de,) = found["s"].dead_ends
-    assert ft(de.length[WITHOUT]) == pytest.approx(23, abs=0.1) and ft(de.width[WITHOUT]) == pytest.approx(10)
+    assert ft(de.length[WITHOUT]) == pytest.approx(23, abs=0.1) and ft(de.width[WITHOUT]) == pytest.approx(2 * math.hypot(4, 2), abs=0.01)
+
+
+def test_casework_in_a_widening_drawn_in_the_dead_ends_room_is_never_read_past():
+    """A skeptic on the throat fix (focused fuzz seed 52867; main 3.25 ft, #343 7.0, true 3.90): s's lower part (x 15
+    to 28.75, y 6 to 12) is joined to m (y 0 to 6) by a passage its whole width, so the corridors read it as m's
+    widening, point C on its centre line (y 6), the mouth at its top (y 12, the 7 ft throat into s's upper part).
+    Casework in it (x 24.5 to 28.25, y 7 to 10) was past the mouth, so left out: 7 ft, though the length runs through
+    it. Never wider than the walk read whole: at most main's 3.25 ft."""
+    s = room("s", [(28.75, 6.0), (28.75, 12.0), (35.5, 12.0), (35.5, 31.25), (21.75, 31.25), (21.75, 12.0),
+                   (15.0, 12.0), (15.0, 6.0)])
+    s["obstructions"] = [_casework(rect(16.25, 6.0, 19.0, 6.75)), _casework(rect(15.0, 6.0, 16.0, 7.75)),
+                         _casework(rect(24.5, 7.0, 28.25, 10.0))]
+    found = measure(description([room("m", rect(0, 0, 80, 6)), s],
+                                [door("a", (-0.25, 3), (0, 1), ("m", "outside"), exit_id="A"),
+                                 door("b", (80.25, 3), (0, 1), ("m", "outside"), exit_id="B")],
+                                passages=[(("m", "s"), [(15, 6), (28.75, 6)])]))
+    (de,) = found["s"].dead_ends
+    assert ft(de.width[WITHOUT]) <= 3.25 + 0.01
 
 
 # ---- review round 2 (2026-11-29): the true gap through a corner, crossing or mouth; two doors side by side ----------

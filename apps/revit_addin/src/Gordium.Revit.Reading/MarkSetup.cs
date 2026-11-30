@@ -34,6 +34,10 @@ public static class MarkSetup
     public static IReadOnlyList<MarkSetupStep> Plan(IReadOnlyList<BoundParameter> bound) =>
         Marks.All.Select(m => Step(m, bound)).ToList();
 
+    /// <summary>The step for one mark, as <see cref="Plan"/> decides it for each of Gordium's marks (a mark kept
+    /// apart from them, such as <see cref="Marks.CheckSets"/>, is added the same way when first used).</summary>
+    public static MarkSetupStep StepFor(MarkDefinition mark, IReadOnlyList<BoundParameter> bound) => Step(mark, bound);
+
     private static MarkSetupStep Step(MarkDefinition m, IReadOnlyList<BoundParameter> bound)
     {
         var mine = bound.Where(b => b.Guid == m.Guid).ToList();
