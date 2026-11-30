@@ -654,6 +654,15 @@ public sealed class RouteTests
         floor.AddOver("A", new NearbyElement("ring", "OST_Casework", "Round desk", Faces: [ring]) { Banded = [ring] });
         Assert.Contains("has a hole a person may stand in", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
 
+        // its review: a hole exactly 24 in across, its arcs starting 30 degrees round (no point at its widest): its points
+        // lie within the curve, so it is judged 1/8 in larger, and refuses
+        floor = new FakeFloor();
+        List<LoopCurve> Turned(double cx, double cy, double r, double z) =>
+            [.. Arc(cx, cy, r, z, Math.PI / 6 + Math.PI, Math.PI / 6, true), .. Arc(cx, cy, r, z, Math.PI / 6 + 2 * Math.PI, Math.PI / 6 + Math.PI, true)];
+        var exact = Top(3, Circle(12, 5, 2.5, 3), Turned(12, 5, 1, 3));
+        floor.AddOver("A", new NearbyElement("ring24", "OST_Casework", "Round desk", Faces: [exact]) { Banded = [exact] });
+        Assert.Contains("has a hole a person may stand in", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
+
         // a round grommet 3 in across in a round table 4 ft across: filled
         floor = new FakeFloor();
         var table = Top(2.5, Circle(12, 5, 2, 2.5), Circle(12, 5, 0.125, 2.5, reverse: true));
