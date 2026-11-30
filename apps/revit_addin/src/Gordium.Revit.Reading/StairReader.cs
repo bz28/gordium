@@ -64,6 +64,13 @@ public static class StairReader
     /// more; a run turned in plan moves each axis of its box less than that.</summary>
     public const double Around = Landing + 1.0;
 
+    /// <summary>The categories whose top may be the landing's floor in front of a first riser: a floor, a structural
+    /// foundation's slab, a roof, a stair's landing, the ground.</summary>
+    private static readonly HashSet<string> LandingFloor = new(StringComparer.Ordinal)
+    {
+        "OST_Floors", "OST_StructuralFoundation", "OST_Roofs", "OST_StairsLandings", "OST_Toposolid", "OST_Topography",
+    };
+
     /// <summary>The deepest a riser board's top may be along the run (ft): 2 in, a fifth of the shallowest tread
     /// the code allows (10 in), and four times Revit's default riser (1/2 in).</summary>
     public const double RiserBoard = 2.0 / 12;
@@ -924,10 +931,10 @@ public static class StairReader
                         }
                     }
                     // the floor's flat tops at its height (within 1/16 in), for the drop
-                    // (review round 4: never furniture, casework or the like, as the floor search has it, nor a floor
-                    // divided into parts, whose excluded part leaves a hole its own faces don't show)
+                    // (review round 4 and its skeptic: a floor's category only, never furniture, casework, a mass or a
+                    // part, nor an element divided into parts, whose excluded part leaves a hole its own faces don't show)
                     if (!curved && TurnedNormal(f.Normal).Z > 1 - 1e-9 && f.Loops.Count > 0 && pts.All(p => Math.Abs(p.Z - fz) <= Sixteenth)
-                        && !InteriorReader.NotBuilding.Contains(e.BuiltInCategory) && !e.HasParts)
+                        && LandingFloor.Contains(e.BuiltInCategory) && !e.HasParts)
                         tops.Add(f.Loops.Select(l => l.Select(c => Local(Plan(c.Start))).ToList()).OrderByDescending(PlanGeometry.Area).ToList());
                 }
                 if (above.Any(u => below.Any(d => u.Any(pu => d.Any(pd => PlanGeometry.OverlapArea(pu, pd) is not (null or <= 1e-9))))))
