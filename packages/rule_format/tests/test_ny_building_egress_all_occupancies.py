@@ -1759,8 +1759,8 @@ HIDDEN_WHERE = {
     "general.bc_1025_3_uniformity": LUMINOUS_HIDDEN,
     "general.bc_1025_4_self_luminous_photoluminescent": LUMINOUS_HIDDEN,
     "general.bc_1025_5_illumination": LUMINOUS_HIDDEN,
-    # the building facts' marks, PR C: set aside only by the smokeproof enclosures fact, never by a group or a
-    # sprinkler system (their own walk: test_ny_building_smokeproof.py)
+    # the building facts' marks, PR C: set aside by the smokeproof enclosures fact and the high-rise, underground and
+    # aircraft-related facts (the needs-review audit), never by a group or a sprinkler system (their own walk: test_ny_building_smokeproof.py)
     "general.bc_1023_12_smokeproof_enclosures": lambda g, s: False,
     "general.bc_1023_12_1_smokeproof_termination": lambda g, s: False,
     "general.bc_1023_12_2_smokeproof_access": lambda g, s: False,

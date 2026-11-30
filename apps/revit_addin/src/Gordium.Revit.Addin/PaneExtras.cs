@@ -282,7 +282,7 @@ public sealed class SaveSummaryCommand : IExternalCommand
             Autodesk.Revit.UI.TaskDialog.Show("Gordium", state.SummaryRefusal ?? "Nothing to summarise.");
             return Result.Succeeded;
         }
-        var path = Ask(check.Project, check.When);
+        var path = Ask(check.Project, check.When, check.Model?.Views?.Sets);
         if (path is null)
             return Result.Cancelled;
         try
@@ -300,12 +300,12 @@ public sealed class SaveSummaryCommand : IExternalCommand
         }
     }
 
-    private static string? Ask(string project, DateTime when)
+    private static string? Ask(string project, DateTime when, CheckSetsShown? sets)
     {
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
             Title = "Save the compliance summary",
-            FileName = ComplianceSummary.FileName(project, when),
+            FileName = ComplianceSummary.FileName(project, when, sets),
             DefaultExt = ".html",
             Filter = "Web page, printable (*.html)|*.html",
             InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),

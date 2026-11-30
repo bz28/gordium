@@ -403,6 +403,7 @@ public sealed class CheckProjectCommand : IExternalCommand
         ResultsPane.Show(ui, doc, new PanelContent(doc.Title, when, model,
                                                    StreetEdges.MissingAsShown(run.Prepared.Missing, ask), marksAdded, labels, files,
                                                    ClearWords: clear, Ids: ids, Key: DocKeys.Of(doc), Questions: questions,
+                                                   Sets: model?.Views?.Sets is not null ? CheckSetsMark.Read(doc) : null,
                                                    NotStated: run.Prepared.NotStated.Select(m => SetupWords.SentWithout(m, SetupWords.Noun(
                                                        run.Prepared.Request?.Facts["use"]?.GetValue<string>()), LengthUnits.Of(doc.GetUnits()
                                                        .GetFormatOptions(SpecTypeId.Length).GetUnitTypeId().TypeId).Symbol,

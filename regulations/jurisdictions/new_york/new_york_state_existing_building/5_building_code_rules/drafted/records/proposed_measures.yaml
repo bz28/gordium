@@ -35,6 +35,7 @@ work_area_method:
   - general.ebc_804_14_2_design
   - general.ebc_804_3_group_i_2
   - general.ebc_804_4_refuge_areas
+  - general.ebc_804_5_1_1_single_exit_buildings
   - general.ebc_804_5_1_2_1_fire_escape_access_details
   - general.ebc_804_5_1_2_2_construction
   - general.ebc_804_5_1_2_3_dimensions
@@ -42,8 +43,10 @@ work_area_method:
   - general.ebc_804_5_1_minimum_number
   - general.ebc_804_5_2_mezzanines
   - general.ebc_804_5_3_main_entrance_group
+  - general.ebc_804_6_1_1_two_egress_doorways
   - general.ebc_804_6_1_2_group_i_2
   - general.ebc_804_6_2_1_supplemental_requirements_door_swing
+  - general.ebc_804_6_2_door_swing
   - general.ebc_804_6_3_1_supplemental_requirements_door_closing
   - general.ebc_804_6_3_door_closing
   - general.ebc_804_6_4_1_supplemental_requirements_panic_hardware
@@ -55,6 +58,7 @@ work_area_method:
   - general.ebc_804_7_3_other_corridor_openings
   - general.ebc_804_7_4_supplemental_requirements_corridor_openings
   - general.ebc_804_7_openings_corridor_walls
+  - general.ebc_804_8_dead_end_corridors
   - general.ebc_804_9_1_artificial_lighting_required
   - general.ebc_804_9_2_supplemental_requirements_means_egress
   - general.ebc_table_804_5_1_1_1__single_exit_b_s2_m
@@ -83,6 +87,7 @@ alteration_level_2_or_3:
   - general.ebc_804_14_2_design
   - general.ebc_804_3_group_i_2
   - general.ebc_804_4_refuge_areas
+  - general.ebc_804_5_1_1_single_exit_buildings
   - general.ebc_804_5_1_2_1_fire_escape_access_details
   - general.ebc_804_5_1_2_2_construction
   - general.ebc_804_5_1_2_3_dimensions
@@ -90,8 +95,10 @@ alteration_level_2_or_3:
   - general.ebc_804_5_1_minimum_number
   - general.ebc_804_5_2_mezzanines
   - general.ebc_804_5_3_main_entrance_group
+  - general.ebc_804_6_1_1_two_egress_doorways
   - general.ebc_804_6_1_2_group_i_2
   - general.ebc_804_6_2_1_supplemental_requirements_door_swing
+  - general.ebc_804_6_2_door_swing
   - general.ebc_804_6_3_1_supplemental_requirements_door_closing
   - general.ebc_804_6_3_door_closing
   - general.ebc_804_6_4_1_supplemental_requirements_panic_hardware
@@ -103,6 +110,7 @@ alteration_level_2_or_3:
   - general.ebc_804_7_3_other_corridor_openings
   - general.ebc_804_7_4_supplemental_requirements_corridor_openings
   - general.ebc_804_7_openings_corridor_walls
+  - general.ebc_804_8_dead_end_corridors
   - general.ebc_804_9_1_artificial_lighting_required
   - general.ebc_804_9_2_supplemental_requirements_means_egress
   - general.ebc_table_804_5_1_1_1__single_exit_b_s2_m
@@ -131,6 +139,7 @@ change_of_occupancy:
   - general.ebc_804_14_2_design
   - general.ebc_804_3_group_i_2
   - general.ebc_804_4_refuge_areas
+  - general.ebc_804_5_1_1_single_exit_buildings
   - general.ebc_804_5_1_2_1_fire_escape_access_details
   - general.ebc_804_5_1_2_2_construction
   - general.ebc_804_5_1_2_3_dimensions
@@ -138,8 +147,10 @@ change_of_occupancy:
   - general.ebc_804_5_1_minimum_number
   - general.ebc_804_5_2_mezzanines
   - general.ebc_804_5_3_main_entrance_group
+  - general.ebc_804_6_1_1_two_egress_doorways
   - general.ebc_804_6_1_2_group_i_2
   - general.ebc_804_6_2_1_supplemental_requirements_door_swing
+  - general.ebc_804_6_2_door_swing
   - general.ebc_804_6_3_1_supplemental_requirements_door_closing
   - general.ebc_804_6_3_door_closing
   - general.ebc_804_6_4_1_supplemental_requirements_panic_hardware
@@ -151,6 +162,7 @@ change_of_occupancy:
   - general.ebc_804_7_3_other_corridor_openings
   - general.ebc_804_7_4_supplemental_requirements_corridor_openings
   - general.ebc_804_7_openings_corridor_walls
+  - general.ebc_804_8_dead_end_corridors
   - general.ebc_804_9_1_artificial_lighting_required
   - general.ebc_804_9_2_supplemental_requirements_means_egress
   - general.ebc_table_804_5_1_1_1__single_exit_b_s2_m
@@ -168,6 +180,7 @@ alteration_level_3:
   - general.ebc_804_14_2_design
   - general.ebc_804_3_group_i_2
   - general.ebc_804_4_refuge_areas
+  - general.ebc_804_5_1_1_single_exit_buildings
   - general.ebc_804_5_1_2_1_fire_escape_access_details
   - general.ebc_804_5_1_2_2_construction
   - general.ebc_804_5_1_2_3_dimensions
@@ -175,8 +188,10 @@ alteration_level_3:
   - general.ebc_804_5_1_minimum_number
   - general.ebc_804_5_2_mezzanines
   - general.ebc_804_5_3_main_entrance_group
+  - general.ebc_804_6_1_1_two_egress_doorways
   - general.ebc_804_6_1_2_group_i_2
   - general.ebc_804_6_2_1_supplemental_requirements_door_swing
+  - general.ebc_804_6_2_door_swing
   - general.ebc_804_6_3_1_supplemental_requirements_door_closing
   - general.ebc_804_6_3_door_closing
   - general.ebc_804_6_4_1_supplemental_requirements_panic_hardware
@@ -205,6 +220,7 @@ shared_exits_or_corridors:
   - general.ebc_804_14_2_design
   - general.ebc_804_3_group_i_2
   - general.ebc_804_4_refuge_areas
+  - general.ebc_804_5_1_1_single_exit_buildings
   - general.ebc_804_5_1_2_1_fire_escape_access_details
   - general.ebc_804_5_1_2_2_construction
   - general.ebc_804_5_1_2_3_dimensions
@@ -212,8 +228,10 @@ shared_exits_or_corridors:
   - general.ebc_804_5_1_minimum_number
   - general.ebc_804_5_2_mezzanines
   - general.ebc_804_5_3_main_entrance_group
+  - general.ebc_804_6_1_1_two_egress_doorways
   - general.ebc_804_6_1_2_group_i_2
   - general.ebc_804_6_2_1_supplemental_requirements_door_swing
+  - general.ebc_804_6_2_door_swing
   - general.ebc_804_6_3_1_supplemental_requirements_door_closing
   - general.ebc_804_6_3_door_closing
   - general.ebc_804_6_4_1_supplemental_requirements_panic_hardware
@@ -229,3 +247,9 @@ shared_exits_or_corridors:
   - general.ebc_804_9_2_supplemental_requirements_means_egress
   - general.ebc_table_804_5_1_1_1__single_exit_b_s2_m
   - general.ebc_table_804_5_1_1_2__single_exit_r2_r3
+occupied_outdoor_areas:
+  meaning: 'The building has outdoor areas accessible to and usable by its occupants (2025 BCNYS 1004.7: yards, patios, occupiable
+    roofs, courts and similar), as the architect states it'
+  unit: yes_no
+  needed_by:
+  - general.ebc_804_6_2_door_swing

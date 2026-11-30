@@ -1211,14 +1211,15 @@ def _ebc(got):
 def test_the_existing_building_code_runs_only_for_stated_existing_work(routes, got):
     """Stated a new building (the eval's) or left blank, no line of the Existing Building Code's law; stated work on an
     existing building, its section with its flags, each a person's check where the work's stated facts don't rule its
-    chapter out, never a pass, and the four rule pieces not checked yet until part c3."""
+    chapter out, never a pass."""
     assert EBC not in [s["key"] for s in got["sections"]] and not _ebc(got)
     assert not _ebc(_work(routes))
     old = _work(routes, existing_building_work=True)
     assert EBC in [s["key"] for s in old["sections"]]
     mine = _ebc(old)
     assert mine and {i["status"] for i in mine} == {present.REVIEW}
-    assert any(i["id"].endswith("not_checked_yet") or "Not checked yet" in i["name"] for i in mine)
+    # since part c3 every piece has its rule or flag: no "not checked yet" line, and no row of the law passes here
+    assert not any(i["id"].endswith("not_checked_yet") or "Not checked yet" in i["name"] for i in mine)
 
 
 def test_the_work_stated_rules_chapters_out_never_in(routes):
@@ -1277,3 +1278,66 @@ def test_a_work_fact_the_block_and_values_state_two_ways_is_read_as_neither(rout
                            {**VALUES, "change_of_occupancy": True}, ALLOWED)
     mine = {i.get("rule"): i["status"] for i in _ebc(got) if i.get("rule")}
     assert mine["general.ebc_802_4_interior_finish"] == present.REVIEW
+
+
+def test_the_existing_building_codes_measured_rules_run_on_the_work_area(routes):
+    """Part c3: 804.6.1.1 and 804.6.2 run on the rooms and doors marked in the work area. Stated Level 3 under the work
+    area method with every room marked: the exit enclosures pass 804.6.1.1 (they are exits); the rooms whose occupant
+    load isn't worked out need review, never a pass. With no room marked, no row of either passes."""
+    def rows(mark):
+        desc = build.interior_of()
+        desc["rooms"] = [{**r, **({"in_work_area": True} if mark else {})} for r in desc["rooms"]]
+        desc["building"] = {**{k: v for k, v in desc["building"].items() if k != "existing_building_work"},
+                            "existing_building_work": True, "existing_building_method": "work_area",
+                            "alteration_level": "level_3", "change_of_occupancy": False}
+        got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
+        return {(r["rule"], r["id"]): r["outcome"] for r in got["rows"] if r["rule"] in (
+            "general.ebc_804_6_1_1_two_egress_doorways", "general.ebc_804_6_2_door_swing")}
+    marked = rows(True)
+    assert marked[("general.ebc_804_6_1_1_two_egress_doorways", "L1SE")] == "pass"
+    for room in ("L1N", "L1S"):                       # their occupant loads not worked out: never a pass
+        assert marked[("general.ebc_804_6_1_1_two_egress_doorways", room)] == "needs_review", room
+    assert {o for (rule, _), o in marked.items() if rule == "general.ebc_804_6_2_door_swing"} == {"needs_review"}
+    unmarked = rows(False)
+    assert unmarked and "pass" not in set(unmarked.values())
+
+
+def test_a_doors_work_area_ask_opens_its_rooms_never_the_door(routes):
+    """Review rounds 2 and 3 of part c3: a door whose rooms aren't marked asked the architect to mark the door, which
+    can't hold Gordium: Work area: the ask names the rooms not marked, and the field is the room's."""
+    from design_checker import ui_data
+    desc = build.interior_of()
+    desc["rooms"] = [{**r, **({"in_work_area": True} if r["level"] == "L1" else {})} for r in desc["rooms"]]
+    desc["building"] = {**{k: v for k, v in desc["building"].items() if k != "existing_building_work"},
+                        "existing_building_work": True, "existing_building_method": "work_area",
+                        "alteration_level": "level_3", "change_of_occupancy": False}
+    got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
+    level2 = {r["id"] for r in desc["rooms"] if r["level"] == "L2"}
+    asks = [c for i in got["items"] if i.get("rule") == "general.ebc_804_6_2_door_swing" and "L2" in i["id"]
+            for c in i.get("causes") or [] if c.get("measure") == "moe_door_in_work_area"]
+    assert asks and all(set(c["elements"]) <= level2 and c.get("field") == "rooms[].in_work_area" for c in asks)
+
+
+def test_smokeproof_enclosures_are_required_only_where_a_section_requires_them(no_mall, laws):
+    """The needs-review audit (docs/audits/2026-11-29_needs_review_audit.md, class 1): 1023.12 requires smokeproof
+    enclosures only "Where required by Section 403.5.4, 405.7.2 or 412.2.2.1" (high-rise buildings, underground
+    buildings, airport traffic control towers). The apartment stated none of the three sets it aside; any one left
+    blank keeps it. Nothing else moves but what each fact already sets aside alone."""
+    rid = "general.bc_1023_12_smokeproof_enclosures"
+    assert no_mall["results"][rid] == "needs_review"
+
+    def moved(building):
+        interior = build.interior_of()
+        interior["building"] = {**interior["building"], **NO_MALL, **building}
+        now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+        return {k: (no_mall["results"][k], now[k]) for k in no_mall["results"] if no_mall["results"][k] != now[k]}
+
+    three = {"high_rise_building": False, "underground_building": False, "aircraft_related_occupancy": False}
+    all3 = moved(three)
+    assert all3.pop(rid) == ("needs_review", "not_applicable")
+    alone = [moved({k: v}) for k, v in three.items()]
+    assert all(rid not in got for got in alone)
+    # what the three move together, but for 1023.12 and the two smokeproof flags PR C sets aside on None with the
+    # three, is what each moves alone
+    assert {k: v for k, v in all3.items() if not k.startswith("general.bc_1023_12_")} == \
+        {k: v for got in alone for k, v in got.items()}
