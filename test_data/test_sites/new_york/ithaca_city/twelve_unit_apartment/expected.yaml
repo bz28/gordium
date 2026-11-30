@@ -93,7 +93,7 @@ results:
   general.bc_table_1006_2_1_r2:
     truth: complies                  # every space: 5 or fewer occupants, its common path about 45 ft or less
     gordium: {pass: 19, needs_review: 38}
-    why: "each toilet, closet, room others pass through and room a story's assembly may hold has its occupant load left to a person (not measured); Level 1's two stair rooms' common paths aren't measured (*level1)"
+    why: "each toilet, closet, room others pass through and room a story's assembly may hold has its occupant load left to a person (not measured); Level 1's two stair rooms' common paths aren't measured (the 3 in slot behind each landing, as for 1017.2)"
   general.bc_table_1020_2_r:
     truth: complies                  # corridor walls 1 hr (typed), 1/2 hr needed for Group R with a sprinkler system
     gordium: {pass: 5}
@@ -113,28 +113,24 @@ results:
     except:                          # PLANTED: Stair 2, Level 2 to Level 3, 7.5 in risers (both its flights)
       7c40392f-02f3-40e2-b590-04a828ceea02-0005ba81: does_not_comply
       7c40392f-02f3-40e2-b590-04a828ceea02-0005ba83: does_not_comply
-    gordium: {pass: 3, fail: 1, needs_review: 4}
-    why: "each stair's first flight isn't read (its landing's nosing reaches back over its last tread; Level 1's also has the Toposolid under its foot: finding 3), the planted Stair 2's first among them"
+    gordium: {pass: 6, fail: 2}
   general.bc_1011_5_2_tread_depth:
     truth: complies
-    gordium: {pass: 4, needs_review: 4}
-    why: "each stair's first flight isn't read (finding 3)"
+    gordium: {pass: 8}
   general.bc_1011_5_4_riser_uniformity:
     truth: complies
-    gordium: {pass: 4, needs_review: 4}
-    why: "each stair's first flight isn't read (finding 3)"
+    gordium: {pass: 8}
   general.bc_1011_5_4_tread_uniformity:
     truth: complies
     gordium: {needs_review: 8}
-    why: "Gordium works the variation out but doesn't give it to the rule yet; the first flights aren't read (finding 3)"
+    why: "Gordium works the variation out but doesn't give it to the rule yet"
   general.bc_1011_2_stair_width:
     truth: complies                  # 45 in
-    gordium: {needs_review: 8}
-    why: "a stair drawn with a landing (every U stair) has its sides and overhead left out: its runs and landing can't be told apart (finding 2)"
+    gordium: {pass: 8}
   general.bc_1011_3_stair_headroom:
     truth: complies                  # 8.4 ft or more (the floor's edge over each first flight's first riser)
-    gordium: {needs_review: 8}
-    why: "as stair width (finding 2)"
+    gordium: {pass: 4, needs_review: 4}
+    why: "each first flight's stretch one tread depth past its bottom riser holds the frame of the stair's door, 1 in proud of the wall face and 3 in into the stretch, from the floor up: something standing there across the line is never read as overhead"
   general.bc_1031_2_escape_opening_where_required:
     truth: complies                  # R-2 with two exits on every story: 1031.2 doesn't ask for one (and each bedroom has a casement anyway)
     gordium: {pass: 21}
@@ -147,8 +143,8 @@ results:
       "(S2-1)": complies
       "(S2-2)": complies
       "(S2-3)": complies
-    gordium: {needs_review: 57}
-    why: "the rule reads 2 hr and leaves a 1 hr enclosure to a person (the stories it connects aren't read); for the other rooms, whether a room holds a stair needs every flight's nosings (finding 3)"
+    gordium: {not_applicable: 51, needs_review: 6}
+    why: "the rule reads 2 hr and leaves a 1 hr enclosure to a person (the stories it connects aren't read)"
   general.bc_903_2_8_group_r_sprinklers:
     truth: complies
     gordium: {pass: 3}
@@ -211,4 +207,5 @@ planted:
     - {rule: general.bc_1020_5_dead_end_other_groups, part: "CORRIDOR (C-2)", figure: {corridor_dead_end_length: 30.75}}
     - {rule: general.bc_1020_5_dead_end_other_groups, part: "CORRIDOR (C-3)", figure: {corridor_dead_end_length: 30.75}}
     - {rule: general.bc_1010_1_1_door_width, part: "(D47)", figure: {moe_door_clear_width: 29.5}}
+    - {rule: general.bc_1011_5_2_riser_height, part: 7c40392f-02f3-40e2-b590-04a828ceea02-0005ba81, figure: {stair_riser_height: 7.5}}
     - {rule: general.bc_1011_5_2_riser_height, part: 7c40392f-02f3-40e2-b590-04a828ceea02-0005ba83, figure: {stair_riser_height: 7.5}}

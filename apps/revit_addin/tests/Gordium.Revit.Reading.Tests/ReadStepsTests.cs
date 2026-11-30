@@ -186,7 +186,9 @@ public sealed class ReadStepsTests
         Assert.Contains("log[\"read_steps\"] = steps.ToLog();\n            throw;", source.Replace("\r\n", "\n"));
         // the request sent is the one prepared, as before: never with the steps
         // (sent off Revit's thread by CheckFlow.Send for the panel; on this thread for a check asked for by file)
-        Assert.Contains("ProjectCheck.SendAsync(await Trial.WorkerAsync().ConfigureAwait(false), request)", source);
+        Assert.Contains("ProjectCheck.SendAsync(await Trial.WorkerAsync().ConfigureAwait(false), request,", source);
+        // timed as the pane's Check: stopped only on the checker's silence (PR #319: three stories' routes take minutes)
+        Assert.Contains("silence: CheckFailures.FirstSilence", source);
         Assert.Contains("ResultsPane.AfterInput(() => check.Send(request));", source);
         Assert.Contains("[\"site\"] = request.Site.DeepClone(), [\"facts\"] = request.Facts.DeepClone(), [\"interior\"] = request.Interior.DeepClone(),", source);
     }
