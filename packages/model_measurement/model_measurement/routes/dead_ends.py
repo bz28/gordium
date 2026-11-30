@@ -1473,14 +1473,15 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
             de.line[reading] = line
             de.mouth[reading] = _mouth_point(legs, g, walked, floors, floor_of, leaf)
         if leaf in opened:                             # a room open onto it: its length isn't known (a skeptic on
-            out[room].stop = out[room].stop or Stop("dead_end_open_room", name=opened[leaf]).reason   # #344: read as
+            out[room].stop = out[room].stop or Stop("dead_end_open_room", via=opened[leaf][0],      # #344: read as
+                                                    name=opened[leaf][1]).reason
             continue                                   # a wall, a lobby beyond its closed end, 20 ft, went unmeasured)
         out[room].dead_ends.append(de)
     return out
 
 
 def _open_rooms(story, g, legs, att, corridor_rooms) -> dict:
-    """{node: the name of a room open onto its dead end}: for each passage (a room separation line: no wall, no door)
+    """{node: (the corridor's name, the name of a room open onto it) along its dead end}: for each passage (a room separation line: no wall, no door)
     between the corridors' floor and a room outside it (a lobby, any room not marked corridor, a corridor that can't be
     crossed), where it lies on a stretch of the centre lines from which a dead end can't end (no routes to two distinct
     exits, under the reading without the rooms' own exits: the most dead), within half that stretch's width plus 12 in
@@ -1504,10 +1505,10 @@ def _open_rooms(story, g, legs, att, corridor_rooms) -> dict:
         if g.xy[u] != g.xy[v]:                             # width from its node)
             near.append(LineString([g.xy[u], g.xy[v]]).buffer(reach, cap_style=2))
         floor = unary_union(near)
-        hit = next((b if a in corridor_rooms else a for a, b, seg in lines if seg.intersects(floor)), None)
+        hit = next(((a, b) if a in corridor_rooms else (b, a) for a, b, seg in lines if seg.intersects(floor)), None)
         if hit is None:
             continue
-        name = story.rooms[hit].name if story.rooms.get(hit) is not None else hit
+        name = tuple(story.rooms[r].name if story.rooms.get(r) is not None else r for r in hit)   # (corridor, room)
         stack, seen = [u, v], {u, v}                       # the dead stretch: dead edges, never past a live node
         while stack:
             n = stack.pop()

@@ -1273,6 +1273,7 @@ def test_a_room_open_onto_a_loops_far_half_or_a_corridor_beyond_a_door_leaves_it
         got = measure(_beyond_a_door(split))
         first = "m1" if split else "m2"
         assert got[first].stop is not None and "opens onto L" in got[first].stop and not got[first].dead_ends, split
+        assert "the corridor m2 opens onto L" in got[first].stop       # the corridor the opening is on (round 2)
 
 
 @pytest.mark.parametrize("width, opening, wall, south", [(20, 5.0, "west", 20), (12, 2.0, "north", 15)])
