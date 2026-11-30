@@ -298,9 +298,11 @@ _BLANK = object()
 # a number not stated is tried at each value the rule compares it with and between and beyond them (_number_values):
 # the settings of the facts a compared value reads tried to find its values (more: every fact asked), the largest
 # value worked with (a number past it: every fact asked), and the least gap between two values (closer: every fact
-# asked, never two limits mistaken for one inside the formula language's at-limit band, formula.AT_LIMIT_*)
+# asked). Together they keep each limit's at-limit band (formula.AT_LIMIT_*: a millionth, or a billionth of the
+# number, so at most a ten-thousandth up to MAX_THRESHOLD) well apart from the next limit's and from the values tried
+# between them: no two limits are ever mistaken for one (a band of a millionth of a million reached the next limit)
 MAX_THRESHOLD_SETTINGS = 64
-MAX_THRESHOLD = 10 ** 6
+MAX_THRESHOLD = 10 ** 5
 MIN_THRESHOLD_GAP = 1e-3
 NEAR = 5e-7               # half the least at-limit band: a value this near a limit compares as at it, yet isn't equal
 

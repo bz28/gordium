@@ -565,3 +565,16 @@ def test_a_rows_own_review_with_a_semicolon_in_it_is_still_the_rules_own(maine):
     item = item_of(rule, readings_30_25(), DAY_CARE, allowed)
     assert item["status"] == present.REVIEW
     assert [c["words"] for c in item["causes"]] == ["Over 20 ft; a person checks."], item["causes"]
+
+
+def test_limits_too_close_or_too_large_to_tell_apart_keep_every_fact_asked():
+    """Past MAX_THRESHOLD, a limit's at-limit band (a billionth of the number) can reach the next limit's, and two
+    limits closer than MIN_THRESHOLD_GAP can share one: the number isn't worked out, so every fact is asked. In
+    reach, each limit, one between each two and one beyond are tried."""
+    kinds = {"stories": "number"}
+    assert panel_data._number_values({"check": "stories <= 999999 or stories >= 999999.0015"}, "stories", {}, kinds,
+                                     {}, [{}]) is None
+    assert panel_data._number_values({"check": "stories <= 2 or stories >= 2.0001"}, "stories", {}, kinds, {},
+                                     [{}]) is None
+    assert panel_data._number_values({"check": "stories <= 2 or stories > 100"}, "stories", {}, kinds, {},
+                                     [{}]) == (0.0, 1.0, 2.0, 51.0, 100.0, 101.0)
