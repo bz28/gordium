@@ -741,11 +741,13 @@ public static class RouteReader
                                 why = $"{InteriorReader.Named(e)} has a hole in it, a round one whose size isn't read, which may be floor it shuts in";
                                 return null;
                             }
-                            double x0 = l.Min(q => q.X), x1 = l.Max(q => q.X), y0 = l.Min(q => q.Y), y1 = l.Max(q => q.Y);
-                            List<P2> box = [new(x0, y0), new(x1, y0), new(x1, Math.Max(y1, y0 + 1e-3)), new(x0, Math.Max(y1, y0 + 1e-3))];
-                            faceHoles.Add(box);
-                            if (x1 - x0 >= 0.5 || y1 - y0 >= 0.5)
-                                big.Add((k, box));
+                            // a round hole 6 in or more across (by its arc starts, never more than it is): no other face's
+                            // cover is judged exactly against it (the third skeptic), so it refuses as it is
+                            if (l.Max(q => q.X) - l.Min(q => q.X) >= 0.5 || l.Max(q => q.Y) - l.Min(q => q.Y) >= 0.5)
+                            {
+                                why = $"{InteriorReader.Named(e)} has a hole a foot or more across in it, which may be floor it shuts in";
+                                return null;
+                            }
                         }
                         outlines = Hull(InteriorReader.Shared(model, f.Points).Select(q => new P2(q.X, q.Y))) is { } arc ? new() { arc } : new();
                     }
@@ -774,7 +776,9 @@ public static class RouteReader
                 }
                 else
                     outlines = Hull(InteriorReader.Shared(model, f.Points).Select(q => new P2(q.X, q.Y))) is { } hull ? new() { hull } : new();
-                faces.Add((k, f.Planar ? outlines : new(), faceHoles));   // a curved face's hull covers nothing exactly
+                // only a flat face of straight edges covers a hole: its outlines exact (a curved face's hull, or an arc-
+                // edged face's, may reach over floor it doesn't cover: the third skeptic)
+                faces.Add((k, f.Planar && !f.Loops.Any(l => l.Any(c => !c.IsLine)) ? outlines : new(), faceHoles));
                 foreach (var shape in outlines)                  // none: a face with no area in plan
                 {
                     if (AreaIn(shape) is not { } a)

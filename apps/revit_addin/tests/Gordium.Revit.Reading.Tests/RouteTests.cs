@@ -574,6 +574,20 @@ public sealed class RouteTests
         var basin = Face(2, 1, inside);
         floor.AddOver("A", new NearbyElement("sink", "OST_Casework", "Counter with sink", Faces: [rim, basin]) { Banded = [rim, basin] });
         Assert.Equal(3, Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray().Count);   // the desk, the rim, the basin
+        // the third skeptic: a square ring with a rounded C-shaped shelf over three of its sides (its hull reaching over
+        // the ring's inside): the shelf covers nothing exactly, the ring still refuses; and a round hole of one closed arc
+        floor = new FakeFloor();
+        var top = Face(2.5, 1, big, inside);
+        var shelf = Face(3.5, 1, [(10, 4), (15, 4), (15, 8), (10, 8), (10, 7), (14, 7), (14, 5), (10, 5)]);
+        shelf = shelf with { Loops = [shelf.Loops[0].Select((c, i) => i == 1 ? c with { IsLine = false } : c).ToList()] };
+        floor.AddOver("A", new NearbyElement("ringc", "OST_Casework", "Ring counter", Faces: [top, shelf]) { Banded = [top, shelf] });
+        Assert.Contains("has a hole a foot or more across", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
+        floor = new FakeFloor();
+        var one = new SurfaceRecord(true, floor.Fake.Place(0, 0, 1) - floor.Fake.Place(0, 0, 0),
+            [big.Select(q => new LoopCurve(floor.Fake.Place(q.X, q.Y, 3), true)).ToList(), [Arc(12, 6)]],
+            [.. big.Select(q => floor.Fake.Place(q.X, q.Y, 3)), floor.Fake.Place(12, 6, 3)]);
+        floor.AddOver("A", new NearbyElement("one", "OST_Casework", "Counter", Faces: [one]) { Banded = [one] });
+        Assert.Contains("a round one whose size isn't read", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
         // a desk with a round grommet (3 in, two half arcs) is read
         floor = new FakeFloor();
         var grommeted = new SurfaceRecord(true, floor.Fake.Place(0, 0, 1) - floor.Fake.Place(0, 0, 0),
