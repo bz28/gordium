@@ -433,8 +433,17 @@ def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | No
 
     def gone(m: str) -> str:
         return f"{_words(rule, m)} (not measured: {why_not[m]})" if m in why_not else _words(rule, m)
+    # what a row decided under an open question's readings waits on beside the question (parts._under_readings), in
+    # the order to act on: the facts first, then the question, unless the question decides it whatever they are
+    waits = row.get(parts.WAITS_ON) or []
+    if waits and parts.is_reading_words(row["reason"]):
+        if row.get(parts.QUESTION_FIRST):
+            return f"{head}: {row['reason']}; and {_missing_words(rule, waits, why_not)}"
+        return f"{head}: {_missing_words(rule, waits, why_not)}; then {row['reason']}"
     if row["reason"]:
         return f"{head}: {row['reason']}"
+    if row["outcome"] == "needs_review" and waits:     # they decide it whatever the answer: only they are said
+        return f"{head}: {_missing_words(rule, waits, why_not)}"
     if row["outcome"] == "fail":
         known = {**parts.building_values(values), **row["values"]}
         if row.get("unknown"):           # proven (parts.fails_whatever): it fails whatever the measures not given are
@@ -450,13 +459,18 @@ def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | No
         known = {**parts.building_values(values), **row["values"]}
         # the part's measures and the building's the rule reads (stories, use…): each one missing or unusable
         missing = [m for m in sorted(parts.formula_names(rule)) if not _usable(known.get(m), kinds.get(m))]
-        if missing and any(m in why_not for m in missing):
-            return f"{head}: " + "; ".join(f"{_words(rule, m)} not measured: {why_not[m]}" if m in why_not
-                                          else f"{_words(rule, m)} not measured (or not usable)" for m in missing)
         if missing:
-            return f"{head}: {', '.join(_words(rule, m) for m in missing)} not measured (or not usable)"
+            return f"{head}: {_missing_words(rule, missing, why_not)}"
         return f"{head}: {_title(rule)}: needs review"
     return f"{head}: {_title(rule)}" + (": complies" if row["outcome"] == "pass" else ": not applicable")
+
+
+def _missing_words(rule: dict, missing: list, why_not: dict) -> str:
+    """The measures a row has no value for, in words, with the measuring's reason for each it gives one for."""
+    if any(m in why_not for m in missing):
+        return "; ".join(f"{_words(rule, m)} not measured: {why_not[m]}" if m in why_not
+                         else f"{_words(rule, m)} not measured (or not usable)" for m in missing)
+    return f"{', '.join(_words(rule, m) for m in missing)} not measured (or not usable)"
 
 
 def _usable(v, kind) -> bool:

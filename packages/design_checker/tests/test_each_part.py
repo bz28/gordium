@@ -239,3 +239,55 @@ def test_a_row_on_the_architects_not_occupied_mark_says_which_rooms_it_left_out_
         assert got["results"][nfpa["id"]] == outcome
         ibc, = check_parts([rules["general.ibc_1016_1_travel_distance"]], given, values, allowed)["rows"]
         assert words not in ibc["line"]
+
+
+# --- what decides a row under an open question's readings when a fact isn't stated (2026-11-30) ----------------------
+
+def _dead_end_rows(*lengths, values=None, rule=None):
+    """Maine's Table 16 dead-end rule (16.2.5.2) on one corridor whose dead end is given as question 7's readings."""
+    from rule_format.rulebook import REPO, Context, load
+    maine = REPO / "regulations/jurisdictions/maine/maine_state"
+    rule = rule or {r["id"]: r for r in load(maine / "5_building_code_rules/drafted/general.yaml")["rules"]}[
+        "general.nfpa_16_2_5_2_dead_end"]
+    given = {"corridor": [{"id": "c", "name": "Corridor 1", "measures": {}, "readings": {"corridor_dead_end_length": [
+        {"value": v, "named": {"door_ends_dead_end": a}} for v, a in zip(lengths, ("without_door", "with_door"))]},
+        "not_measured": {"corridor_dead_end_length": "given as two readings for open question 7"}}]}
+    got = each_part.check_parts([copy.deepcopy(rule)], given,
+                                values or {"nfpa_day_care_occupancy": True, "day_care_existing": False},
+                                Context.for_jurisdiction(maine).allowed())
+    assert len(got["items"]) == 1
+    return got["items"][0]
+
+
+QUESTION_7 = "whether a door into a room with another way out ends a dead end is an open question (question 7)"
+
+
+def test_a_fact_that_decides_it_whatever_the_answer_is_what_the_line_and_the_panel_say():
+    """30 or 25 ft, the sprinkler facts not stated: the answer to question 7 changes nothing, so the line names the
+    facts alone and the panel asks no question (it said only the question before: the architect answered the wrong
+    one). The status is the same: needs review."""
+    item = _dead_end_rows(30.0, 25.0)
+    assert item["status"] == present.REVIEW
+    # (the same words as any row waiting on these facts: each_part._missing_words, its line's own)
+    assert item["reason"] == "Corridor 1: sprinklered 9 7, sprinkler supervised 9 7 not measured (or not usable)"
+    assert not [c for c in item.get("causes") or [] if c["key"].startswith("question:")]
+    assert [c["measure"] for c in item["causes"] if c.get("measure")] == ["sprinklered_9_7",
+                                                                          "sprinkler_supervised_9_7"]
+
+
+def test_a_fact_and_the_question_both_deciding_it_are_said_facts_first():
+    """30 or 5 ft: once the sprinkler facts are stated the question may still decide it: the line says the facts,
+    then the question; the panel keeps its question card, after the facts' cards."""
+    item = _dead_end_rows(30.0, 5.0)
+    assert item["status"] == present.REVIEW
+    head, _, question = item["reason"].partition("; then ")
+    assert head.startswith("Corridor 1: ") and "not measured" in head and QUESTION_7 not in head
+    assert question.startswith(QUESTION_7 + ": under either reading"), item["reason"]
+    keys = [c["key"] for c in item["causes"]]
+    assert any(k.startswith("question:") for k in keys)
+    assert max(i for i, k in enumerate(keys) if k.startswith("fact:")) < keys.index(
+        next(k for k in keys if k.startswith("question:")))
+    # every fact stated: the question alone, as before
+    item = _dead_end_rows(30.0, 5.0, values={"nfpa_day_care_occupancy": True, "day_care_existing": False,
+                                              "sprinklered_9_7": False, "sprinkler_supervised_9_7": False})
+    assert item["reason"].startswith("Corridor 1: " + QUESTION_7 + ": under one reading it complies")

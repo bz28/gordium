@@ -253,3 +253,95 @@ def test_the_rules_own_review_is_said_only_where_it_holds_under_every_reading(ma
     both = each + [{"when": "corridor_dead_end_length > 1", "reason": "Held whatever the answer."}]
     assert outcome({**rule, "review_when": both}, dead_end(30.0, 25.0), NEW_DAY_CARE, allowed) == \
         ("needs_review", "Held whatever the answer.")
+
+
+# --- what decides a row under the readings when a fact isn't stated (2026-11-30) -------------------------------------
+# A row waiting on a missing fact as well as an open question said only the question ("under either reading it
+# doesn't comply or can't be told"), so the architect was sent to answer a question that changes nothing. Day care,
+# new, its sprinkler facts not stated: Table 16's dead-end limit is 20 ft, or 50 ft sprinklered and supervised.
+DAY_CARE_UNSTATED = {"nfpa_day_care_occupancy": True, "day_care_existing": False}
+SPRINKLER_FACTS = ["sprinklered_9_7", "sprinkler_supervised_9_7"]
+
+
+def row_under(rule, given, values, allowed):
+    got = parts.rows(rule, given, values, allowed)
+    assert len(got) == 1
+    return got[0]
+
+
+def test_a_fact_that_decides_it_whatever_the_answer_is_said_never_the_question(maine):
+    """30 ft or 25 ft: both over 20, both within 50, so the answer to question 7 changes nothing; the sprinkler facts
+    decide (unsprinklered fails, sprinklered and supervised needs review under 16-219's flat 20 ft). The row says
+    them, never the question: reason None (a row waiting on missing values, said by each_part.line from `waits_on`),
+    the facts in the order the rule reads them. Its result is the same as before: needs review."""
+    rules, allowed = maine
+    rule = rules["general.nfpa_16_2_5_2_dead_end"]
+    row = row_under(rule, dead_end(30.0, 25.0), DAY_CARE_UNSTATED, allowed)
+    assert (row["outcome"], row["reason"]) == ("needs_review", None)
+    assert row[parts.WAITS_ON] == SPRINKLER_FACTS and parts.QUESTION_FIRST not in row
+    # and they do decide it: stated, the row is settled the same way under either answer
+    assert row_under(rule, dead_end(30.0, 25.0), {**DAY_CARE_UNSTATED, "sprinklered_9_7": False},
+                     allowed)["outcome"] == "fail"
+
+
+def test_a_fact_and_the_question_both_deciding_it_are_both_said(maine):
+    """30 ft or 5 ft: 5 complies whatever the sprinklers, 30 fails unsprinklered: once the facts are stated the
+    question may still decide it, so both are said (each_part.line: the facts first, then the question)."""
+    rules, allowed = maine
+    row = row_under(rules["general.nfpa_16_2_5_2_dead_end"], dead_end(30.0, 5.0), DAY_CARE_UNSTATED, allowed)
+    assert row["outcome"] == "needs_review" and parts.is_reading_words(row["reason"])
+    assert row[parts.WAITS_ON] == SPRINKLER_FACTS and parts.QUESTION_FIRST not in row
+    # with every fact stated it is the question alone, said as before
+    row = row_under(rules["general.nfpa_16_2_5_2_dead_end"], dead_end(30.0, 5.0), NEW_DAY_CARE, allowed)
+    assert parts.is_reading_words(row["reason"]) and parts.WAITS_ON not in row
+
+
+def test_the_question_is_said_to_change_nothing_only_where_every_setting_was_tried(maine):
+    """A number not stated can't be tried at every value, so the question is never left out on it, even where it
+    changes nothing in fact (30 or 25 ft against a limit that is the same either way): words, never a guess."""
+    rules, allowed = maine
+    rule = copy.deepcopy(rules["general.nfpa_16_2_5_2_dead_end"]) | {
+        "check": "corridor_dead_end_length <= 20 or stories > 2", "review_when": []}
+    row = row_under(rule, dead_end(30.0, 25.0), NEW_DAY_CARE, allowed)
+    assert row["outcome"] == "needs_review" and parts.is_reading_words(row["reason"])
+    assert row[parts.WAITS_ON] == ["stories"]
+    # a cap on the trials, reached, leaves the question said too
+    import rule_format.parts as module
+    old, module.MAX_WAIT_TRIALS = module.MAX_WAIT_TRIALS, 2
+    try:
+        row = row_under(rules["general.nfpa_16_2_5_2_dead_end"], dead_end(30.0, 25.0), DAY_CARE_UNSTATED, allowed)
+    finally:
+        module.MAX_WAIT_TRIALS = old
+    assert parts.is_reading_words(row["reason"]) and row[parts.WAITS_ON] == ["sprinklered_9_7"]
+
+
+def test_the_question_comes_first_where_it_decides_it_whatever_the_facts(maine):
+    """Two open questions, four combinations: one complies (10 ft), one fails (30 ft) whatever the facts, so the
+    questions decide it however they turn out: said first, the fact after it (QUESTION_FIRST)."""
+    rules, allowed = maine
+    rule = copy.deepcopy(rules["general.nfpa_16_2_5_2_dead_end"]) | {
+        "check": "corridor_dead_end_length <= 20 or (corridor_dead_end_length <= 25 and sprinklered_9_7)",
+        "review_when": []}
+    given = {"corridor": [{"id": "c", "measures": {}, "readings": {"corridor_dead_end_length": [
+        {"value": v, "named": {Q7: a, "q_other": b}} for v, a, b in
+        ((10.0, "with_door", "x"), (30.0, "with_door", "y"), (22.0, "without_door", "x"), (22.0, "without_door", "y"))
+    ]}}]}
+    row = row_under(rule, given, DAY_CARE_UNSTATED, allowed)
+    assert row["outcome"] == "needs_review" and parts.is_reading_words(row["reason"])
+    assert row[parts.WAITS_ON] == ["sprinklered_9_7"] and row[parts.QUESTION_FIRST] is True
+
+
+def test_the_walk_stops_where_the_rules_own_outcome_does(maine):
+    """parts._stop gives part_outcome's own result wherever it stops at no missing value (one order of reading the
+    rule for both: a fact the outcome never reads is never said)."""
+    rules, allowed = maine
+    from rule_format.rulebook import _kinds
+    rule = rules["general.nfpa_16_2_5_2_dead_end"]
+    kinds = _kinds(allowed, parts.measure_kinds("corridor"))
+    for length in (5.0, 25.0, 30.0, 60.0):
+        for facts in ({}, {"sprinklered_9_7": False}, {"sprinklered_9_7": True},
+                      {"sprinklered_9_7": True, "sprinkler_supervised_9_7": True}):
+            values = {**DAY_CARE_UNSTATED, **facts, "corridor_dead_end_length": length}
+            missing, got = parts._stop(rule, values, kinds)
+            assert got == parts.part_outcome(rule, values, allowed)
+            assert (missing is None) == (got != "needs_review" or facts.get("sprinkler_supervised_9_7") is True)
