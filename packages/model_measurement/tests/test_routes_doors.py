@@ -958,3 +958,24 @@ def test_a_room_off_a_wide_landing_near_the_next_flights_foot_leaves_every_door_
     b = [[[8, 3.5 - 0.5 * n, 5 + 0.625 * (n + 1)], [12, 3.5 - 0.5 * n, 5 + 0.625 * (n + 1)]] for n in range(8)]
     desc["stairs"] = [{"id": "A", "nosings": a}, {"id": "B", "nosings": b}]
     assert _why(_parts(desc)["mx"], "moe_door_occupant_load").startswith("another story's occupants may pass")
+
+
+def test_a_mezzanine_drawn_along_a_flights_side_is_no_room_the_flight_stands_over():
+    """Skeptic F: skeptic E's U stair with the mezzanine m at the landing's height drawn along flight A's west side
+    (its edge on A's nosing ends, its floor above them): it covered those nosing points in plan, so it was left out as
+    the flights' own room, and its door read m alone. A room counts as one the flights stand over only at or below a
+    nosing."""
+    rooms = [room("h1", rect(0, -1, 12.25, 8), use="other", level="L1", floor_elevation=0),
+             room("m", rect(-6, -2, 0, 3.4), use="other", level="L1", floor_elevation=5),
+             room("h2", rect(-7, -3, 40, 40), use="other", level="L2", floor_elevation=10)]
+    doors = [door("hx", (-0.25, 6), (0, 1), ("h1", "outside"), exit_id="HX", level="L1"),
+             door("mx", (-6.25, 0), (0, 1), ("m", "outside"), exit_id="MX", level="L1"),
+             door("h2x", (-7.25, 14), (0, 1), ("h2", "outside"), exit_id="H2", level="L2")]
+    desc = description(rooms, doors)
+    desc["levels"] = [{"id": "L1", "name": "Level 1", "elevation": 0}, {"id": "L2", "name": "Level 2", "elevation": 10}]
+    desc.update(NONE_BETWEEN)
+    desc["building"] = {"stories_above_grade_plane": 2}
+    a = [[[0, 0.5 * n, 0.625 * (n + 1)], [4, 0.5 * n, 0.625 * (n + 1)]] for n in range(8)]
+    b = [[[8, 3.5 - 0.5 * n, 5 + 0.625 * (n + 1)], [12, 3.5 - 0.5 * n, 5 + 0.625 * (n + 1)]] for n in range(8)]
+    desc["stairs"] = [{"id": "A", "nosings": a}, {"id": "B", "nosings": b}]
+    assert _why(_parts(desc)["mx"], "moe_door_occupant_load").startswith("another story's occupants may pass")
