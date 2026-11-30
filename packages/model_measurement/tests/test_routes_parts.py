@@ -126,10 +126,13 @@ def test_the_corridor_part_has_no_dead_end_and_its_width(plain):
 
 
 def test_7_one_stair_two_doors_one_exit_and_its_common_path_is_its_travel():
-    d = outlined(description([room("c", rect(0, 0, 90, 8))],
-                             [door("s1", (5, 8.25), (1, 0), ("c", "outside"), exit_id="S", kind="exit_enclosure"),
-                              door("s2", (85, 8.25), (1, 0), ("c", "outside"), exit_id="S", kind="exit_enclosure")]),
-                 90, 8)
+    # the stair's room drawn (S, its own door out marked): an enclosure door onto no room of its own is a stair not
+    # traced to a door out, its figures withheld (fix/untraced-stair-exits)
+    d = outlined(description([room("c", rect(0, 0, 90, 8)), room("S", rect(0, 8.5, 90, 14), use="other", lockable=True)],
+                             [door("s1", (5, 8.25), (1, 0), ("c", "S"), exit_id="S", kind="exit_enclosure"),
+                              door("s2", (85, 8.25), (1, 0), ("c", "S"), exit_id="S", kind="exit_enclosure"),
+                              door("so", (45, 14.25), (1, 0), ("S", "outside"), exit_id="S")]),
+                 90, 14)
     story, = measure(d)["parts"]["story"]
     assert story["measures"]["story_exit_count"] == 1
     assert "remoteness needs two" in story["not_measured"]["exit_remoteness_ratio"]
