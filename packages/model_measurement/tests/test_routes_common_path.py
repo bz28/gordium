@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from model_measurement.routes import common_path
+from model_measurement.routes import common_path, dead_ends
 from model_measurement.routes.common_path import at_point, shared, story_figure
 from model_measurement.routes.paths import Route, Tied
 from model_measurement.routes.remote import farthest
@@ -429,11 +429,12 @@ def branch_with_room():
 def test_a_dead_end_branch_runs_the_common_path_on_to_the_crossing_corridor():
     """From (20, 34.5): to the door (24, 24.25), sqrt(4^2 + 10.25^2) = 11.003; down the branch to its corner on the
     crossing corridor's wall, (20, 8) for A and (28, 8) for B, sqrt(4^2 + 16.25^2) = 16.735 each: 27.738. There the
-    two turn apart into the crossing corridor (its own floor, not the branch's): two ways. Before: 11.003, the door."""
+    two turn apart into the crossing corridor (its own floor, not the branch's): two ways. Before: 11.003, the door.
+    (Leaving across the cut, the cut's own width, 1/16 in, is added back: 27.738 to 27.75.)"""
     got = routes(branch_with_room(), clearance=0.0)
     assert _parted(got, at(20, 34.5)) == pytest.approx(math.hypot(4, 10.25), abs=TOL)
-    here = at_point(got, at(20, 34.5))
-    assert ft(here.length) == pytest.approx(math.hypot(4, 10.25) + math.hypot(4, 16.25), abs=TOL)
+    here = ft(at_point(got, at(20, 34.5)).length)
+    assert math.hypot(4, 10.25) + math.hypot(4, 16.25) <= here <= math.hypot(4, 10.25) + math.hypot(4, 16.25) + 0.012
 
 
 def one_way_corridor():
@@ -450,16 +451,17 @@ def one_way_corridor():
          door("d", (15, -0.25), (1, 0), ("u", "c"))])
 
 
-def test_a_corridor_with_no_two_ways_anywhere_is_one_dead_end():
-    """No point of the corridor has routes along it in two directions to two exits (its dead end is unbounded; a door
-    into a room with another way out never ends one, open question 7's defined reading): all of it is one dead end.
-    From (20, -10.5): to the door (15, -0.25), sqrt(5^2 + 10.25^2) = 11.404; to A, sqrt(15.25^2 + 2.75^2) = 15.496:
-    26.900; to B through q, 20.743 + 10.5. Both in the corridor until A's exit: 26.900, the shorter route (before:
-    11.404, the door)."""
+def test_a_corridor_with_no_two_ways_anywhere_needs_review():
+    """No point of the corridor has routes along it in two directions to two exits (its dead end is unbounded: the
+    dead-end rule itself leaves it to a person, a door into a room with another way out never ending one by its
+    defined reading). From (20, -10.5) the routes part at the door, 11.404, one west to A, one east through q to B:
+    whether the corridor is one dead end isn't known, so the common path stops (review round 2: taken as one dead
+    end, the common path was the shorter route, 26.900, where the two may well be two ways)."""
     got = routes(one_way_corridor(), clearance=0.0)
     assert _parted(got, at(20, -10.5)) == pytest.approx(math.hypot(5, 10.25), abs=TOL)
-    here = at_point(got, at(20, -10.5))
-    assert ft(here.length) == pytest.approx(math.hypot(5, 10.25) + math.hypot(15.25, 2.75), abs=TOL)
+    with pytest.raises(Stop) as stop:
+        at_point(got, at(20, -10.5))
+    assert stop.value.key == "common_path_dead_ends_unknown" and "no point of the corridors" in stop.value.reason
 
 
 def test_a_dead_end_through_a_door_between_two_corridors_is_one_dead_end():
@@ -485,9 +487,9 @@ def test_the_outer_corner_of_a_dead_ends_turn_is_in_it():
     """Review round 1: an L corridor, (0, 0) (41, 0) (41, 40) (33, 40) (33, 8) (0, 8); exit A in its north leg's west
     wall (centre (32.75, 20)), exit B at its north end ((37, 40.25)): the dead end runs from the west end round the
     turn to A. A room 31 to 41 by -20.5 to -0.5 opens into the turn's outer corner at (39, -0.25): from (41, -20.5),
-    sqrt(2^2 + 20.25^2) = 20.349 to its door; on to A's door, round the turn's inside corner (33, 8): sqrt(6^2 +
-    8.25^2) = 10.201, then 12 up the wall to (33, 20) and 0.25 across: 42.800... worked by the coordinates below.
-    Before: 20.349 (the corner square was in neither leg's band, so the routes came in across "open floor")."""
+    sqrt(2^2 + 20.25^2) = 20.349 to its door; on to A's door centre straight (it crosses y 8 at x 36.45 and x 33 at
+    y 19.19, in A's opening: clear), sqrt(6.25^2 + 20.25^2) = 21.193: 41.541. Before: 20.349 (the corner square was
+    in neither leg's band, so the routes came in across "open floor")."""
     desc = description(
         [room("c", [(0, 0), (41, 0), (41, 40), (33, 40), (33, 8), (0, 8)]),
          room("u", rect(31, -20.5, 41, -0.5), use="day_care")],
@@ -496,16 +498,14 @@ def test_the_outer_corner_of_a_dead_ends_turn_is_in_it():
          door("d", (39, -0.25), (1, 0), ("u", "c"))])
     got = routes(desc, clearance=0.0)
     p = at(41, -20.5)
-    to_a = ft(got.route(p, ["A"]).length)
     assert _parted(got, p) == pytest.approx(math.hypot(2, 20.25), abs=TOL)
-    assert ft(at_point(got, p).length) == pytest.approx(min(to_a, ft(got.route(p, ["B"]).length)), abs=TOL)
-    assert to_a > 40
+    assert ft(at_point(got, p).length) == pytest.approx(math.hypot(2, 20.25) + math.hypot(6.25, 20.25), abs=TOL)
 
 
-def test_two_one_exit_wings_are_two_dead_ends_never_one():
+def test_two_one_exit_wings_are_each_their_own_never_one():
     """Review round 1: two corridor wings, each with its one exit at its far end and no point with two ways (each
-    wholly a dead end), joined only through a lobby that isn't a corridor: each wing is its own dead end, so from the
-    lobby the routes into the two wings part at the start (0), never "both in one dead end"."""
+    unbounded), joined only through a lobby that isn't a corridor: each wing is held apart, so from the lobby the
+    routes into the two wings part at the start (0), never "both in one dead end" nor a review."""
     desc = description(
         [room("w", rect(0, 0, 40, 5)), room("e", rect(60.5, 0, 100, 5)),
          room("l", rect(40.5, -5, 60, 10), use="other", lockable=False, pass_through=True)],
@@ -513,8 +513,8 @@ def test_two_one_exit_wings_are_two_dead_ends_never_one():
          door("b", (100.25, 2.5), (0, 1), ("e", "outside"), exit_id="B"),
          door("lw", (40.25, 2.5), (0, 1), ("w", "l")), door("le", (60.25, 2.5), (0, 1), ("l", "e"))])
     got = routes(desc, clearance=0.0)
-    floors = common_path.dead_end_floors(got)[0]
-    assert len(floors) == 2                                        # one lane per wing
+    unknown = common_path.dead_end_floors(got)[1]
+    assert sorted(names for names, _, _ in unknown) == ["e", "w"]      # each wing on its own
     assert at_point(got, at(50, 2.5)).length == pytest.approx(0.0, abs=1e-9)
 
 
@@ -570,3 +570,108 @@ def test_near_the_limit_the_r2_row_fails_where_the_routes_parting_gave_a_pass():
               "space_assembly_seating_possible": False}
     assert parts.part_outcome(rule, {**values, "space_common_path": parted}, allowed) == "pass"     # the false pass
     assert parts.part_outcome(rule, {**values, "space_common_path": figure}, allowed) == "fail"
+
+
+# --- review round 2 -------------------------------------------------------------------------------------------------
+
+def _turned(desc, degrees):
+    """The layout turned about the origin (rooms, holes, door centres and their along-vectors)."""
+    c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    turn = lambda p: [p[0] * c - p[1] * s, p[0] * s + p[1] * c]
+    for r in desc["rooms"]:
+        r["floor"] = [turn(p) for p in r["floor"]]
+        r["holes"] = [[turn(p) for p in h] for h in r.get("holes") or []]
+    for d in desc["doors"]:
+        d["plan"]["centre"] = turn(d["plan"]["centre"])
+        d["plan"]["along"] = turn(d["plan"]["along"])
+    return desc
+
+
+@pytest.mark.parametrize("degrees", [0, 17, 30, 45, 137, 251])
+def test_a_plan_drawn_at_any_angle_runs_on_through_its_dead_end(degrees):
+    """Review round 2: dead_end turned. A stretch of a route of no length (a sliver cut at a jamb's corner) once
+    matched itself as "the route going on", so at 17, 30 and 137 degrees the routes weren't taken as coming in from
+    the closed side: 22.585, the door. Every angle: 43.327."""
+    got = routes(_turned(dead_end(), degrees), clearance=0.0)
+    c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    p = at(50 * c + 20.5 * s, 50 * s - 20.5 * c)
+    assert ft(at_point(got, p).length) == pytest.approx(math.hypot(10, 20.25) + math.hypot(20, 5.5), abs=TOL)
+
+
+@pytest.mark.parametrize("degrees", [0, 17, 30])
+def test_a_branch_drawn_at_an_angle_is_cut_off_at_the_crossing_corridor(degrees):
+    """Review round 2: branch_with_room turned 17 and 30 degrees once left a sliver at the corner of the branch's wall
+    and the crossing corridor, so its floor wasn't cut off and the common path needed review: 27.738 at every angle
+    (never under: the cut's own width is added back)."""
+    got = routes(_turned(branch_with_room(), degrees), clearance=0.0)
+    c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    p = at(20 * c - 34.5 * s, 20 * s + 34.5 * c)
+    here, want = ft(at_point(got, p).length), math.hypot(4, 10.25) + math.hypot(4, 16.25)
+    assert want <= here <= want + 0.012
+
+
+def test_a_dead_end_ending_where_its_corridor_widens_is_never_cut_at_a_door_behind_it():
+    """Review round 2: c1 0 to 30 by 0 to 5, closed west, opens through a door (centre (30.25, 2.5)) into c2, 30.5
+    to 55 by 0 to 5 widening to 55 to 80 by 0 to 9; exit A in the south wall at (55, -0.25), where it widens; exit B
+    at its east end (80.25, 4.5); a room 40 to 50 by -10.5 to -0.5, its door at (45, -0.25). The dead end runs from
+    x 0 to A's door, ending on the widening's step; the step was taken for a door and the floor cut at the door
+    behind (c1 alone). From (50, -10.5): sqrt(5^2 + 10.25^2) = 11.404 to the door; round its east jamb (46.5, 0),
+    sqrt(1.5^2 + 0.25^2) = 1.521, along the wall 7 to A's west jamb (53.5, 0), 1.521 into A's centre: 21.446."""
+    poly = [(30.5, 0), (80, 0), (80, 9), (55, 9), (55, 5), (30.5, 5)]
+    desc = description(
+        [room("c1", rect(0, 0, 30, 5)), room("c2", poly), room("u", rect(40, -10.5, 50, -0.5), use="day_care")],
+        [door("x", (30.25, 2.5), (0, 1), ("c1", "c2")),
+         door("a", (55, -0.25), (1, 0), ("c2", "outside"), exit_id="A"),
+         door("b", (80.25, 4.5), (0, 1), ("c2", "outside"), exit_id="B"),
+         door("d", (45, -0.25), (1, 0), ("u", "c2"))])
+    got = routes(desc, clearance=0.0)
+    want = math.hypot(5, 10.25) + 2 * math.hypot(1.5, 0.25) + 7
+    assert ft(got.route(at(50, -10.5), ["A"]).length) == pytest.approx(want, abs=TOL)
+    assert ft(at_point(got, at(50, -10.5)).length) == pytest.approx(want, abs=TOL)
+
+
+def test_a_dead_end_ending_at_a_door_into_a_side_corridor_is_cut_across_that_door():
+    """Review round 2: c1 0 to 60 by 0 to 5, exit A at its east end (60.25, 2.5); a door in its north wall (centre
+    (40, 5.25)) into c2, 38 to 42 by 5.5 to 40, exit B at c2's north end (40, 40.25); a room 25 to 35 by -10.5 to
+    -0.5, its door at (30, -0.25) into the dead end west of the side door. The dead end ends at that door's node, and
+    is cut across it (else its floor would run on into c2 and need review): from (25, -10.5), sqrt(5^2 + 10.25^2) =
+    11.404 to the door, then straight to the side door's centre, sqrt(10^2 + 5.5^2) = 11.413: 22.817... the route as
+    measured (it rounds the room door's jamb), within 0.01 ft."""
+    desc = description(
+        [room("c1", rect(0, 0, 60, 5)), room("c2", rect(38, 5.5, 42, 40)),
+         room("u", rect(25, -10.5, 35, -0.5), use="day_care")],
+        [door("s", (40, 5.25), (1, 0), ("c1", "c2")),
+         door("a", (60.25, 2.5), (0, 1), ("c1", "outside"), exit_id="A"),
+         door("b", (40, 40.25), (1, 0), ("c2", "outside"), exit_id="B"),
+         door("d", (30, -0.25), (1, 0), ("u", "c1"))])
+    got = routes(desc, clearance=0.0)
+    (de,) = [d for c in common_path.corridors_of(got).values() for d in c.dead_ends if d.length[dead_ends.WITHOUT] > 0]
+    assert de.floor[dead_ends.WITHOUT] is not None                 # cut off across the side door
+    p = at(25, -10.5)
+    side = math.hypot(5, 10.25) + math.hypot(10, 5.5)
+    assert ft(at_point(got, p).length) == pytest.approx(side, abs=0.02)
+
+
+def test_a_dead_end_whose_floor_cant_be_cut_off_needs_review(monkeypatch):
+    """A dead end whose floor can't be cut off where it ends: its corridors are unknown, so routes going on along them
+    stop (never the routes' parting point)."""
+    monkeypatch.setattr(dead_ends, "_dead_end_floor", lambda *a, **k: (None, None))
+    got = routes(dead_end(), clearance=0.0)
+    with pytest.raises(Stop) as stop:
+        at_point(got, at(50, -20.5))
+    assert stop.value.key == "common_path_dead_ends_unknown"
+
+
+def test_two_corridors_not_worked_out_are_held_apart():
+    """Review round 2: two corridors round islands (their dead ends need review), each with its own exit, joined only
+    through a lobby: from the lobby the routes go into different corridors, so neither holds both: 0, not a review."""
+    desc = description(
+        [room("w", rect(0, 0, 40, 12), holes=[rect(10, 4, 30, 8)]),
+         room("e", rect(60.5, 0, 100, 12), holes=[rect(70, 4, 90, 8)]),
+         room("l", rect(40.5, 0, 60, 12), use="other", lockable=False, pass_through=True)],
+        [door("a", (-0.25, 6), (0, 1), ("w", "outside"), exit_id="A"),
+         door("b", (100.25, 6), (0, 1), ("e", "outside"), exit_id="B"),
+         door("lw", (40.25, 6), (0, 1), ("w", "l")), door("le", (60.25, 6), (0, 1), ("l", "e"))])
+    got = routes(desc, clearance=0.0)
+    assert at_point(got, at(50, 6)).length == pytest.approx(0.0, abs=1e-9)
+

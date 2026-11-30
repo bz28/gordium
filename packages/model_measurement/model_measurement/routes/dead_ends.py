@@ -100,9 +100,9 @@ class Corridor:
     width_stop: str | None = None
     dead_ends: list = field(default_factory=list)
     stop: str | None = None                # why its dead ends aren't worked out
-    # where that is because no point of it has routes along the corridors in two directions to two distinct exits
-    # (dead_end_unbounded): its corridors' whole floor, the exit doors' halves in, all of it one dead end (plan)
-    lane: object = None
+    # the corridors joined with it (by passages, or through doors between corridors): room ids; the common path
+    # holds a corridor whose dead ends aren't worked out together with these (common_path.dead_end_floors)
+    group: frozenset = frozenset()
     centre_lines: list = field(default_factory=list)     # [((x, y), (x, y)), ...] plan, in
 
     def longest(self, reading) -> tuple:
@@ -564,6 +564,7 @@ class _Graph:
     def __init__(self):
         self.xy, self.edges, self.adj = [], [], []     # edges: (u, v, length, leg index or None, (a, b) along)
         self.steps = {}                                # edge id -> (leg i, leg j, along): a step between two legs
+        self.doors = {}                                # edge id -> the id of the door between two corridors it crosses
 
     def node(self, p) -> int:
         for k, q in enumerate(self.xy):
@@ -792,9 +793,9 @@ def corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
             logging.getLogger(__name__).exception("dead ends not worked out")
             why = Stop("corridor_not_legs", why=f"working them out failed: {type(e).__name__}: {e}").reason
         out = {}
-        for k, r in story.rooms.items():
-            if r is not None and uses.get(k) == "corridor":
-                out[k] = Corridor(k, stop=why, width_stop=why)
+        every = frozenset(k for k, r in story.rooms.items() if r is not None and uses.get(k) == "corridor")
+        for k in every:                                    # nothing worked out: every corridor held together
+            out[k] = Corridor(k, stop=why, width_stop=why, group=every)
         return out
 
 
@@ -809,6 +810,7 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
         why = Stop("story_not_measured", reasons="; ".join(story.stops)).reason
         for c in out.values():
             c.stop = c.width_stop = why
+            c.group = frozenset(rooms)
         return out
     top = {k: k for k in rooms}
 
@@ -845,6 +847,7 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
             for li in floor.legs:
                 floor_of[li] = key
     if not floors or routes is None:
+        _groups(out, groups, g, {}, floors, {})
         return out
     in_floor = {m: key for key, f in floors.items() for m in f.rooms}
     try:
@@ -852,6 +855,7 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
     except Stop as s:
         for m in in_floor:
             out[m].stop = out[m].stop or s.reason
+        _groups(out, groups, g, {}, floors, {})
         return out
     att = {WITHOUT: {}, WITH: {}}
     for door in story.doors.values():
@@ -867,7 +871,8 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
             for reading in att.values():
                 reading.setdefault(nodes[0], []).append({door.exit_id})
         elif len(nodes) == 2:                            # a door between two corridors: straight across it
-            g.edge(nodes[0], nodes[1], None, (0.0, 0.0))
+            if g.edge(nodes[0], nodes[1], None, (0.0, 0.0)):
+                g.doors[len(g.edges) - 1] = door.id
         else:
             other = next((s for s in door.sides if s not in in_floor), None)
             ways = ways_out.get((door.id, other), set())
@@ -899,12 +904,6 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
                 if owner[n] is not None:
                     for m in floors[owner[n]].rooms:
                         out[m].stop = out[m].stop or why
-            if got is None and out[room or near].stop == why:   # no point of these corridors has two ways: all
-                comp = {m for n in g.component(leaf) if owner[n] is not None for m in floors[owner[n]].rooms}
-                lane = _with_exit_halves(story, _component_floor(story, rooms, comp), comp)   # of them one dead end
-                for m in comp:
-                    if out[m].stop == why and out[m].lane is None:
-                        out[m].lane = lane
             continue
         de = DeadEnd(start, room, {}, {}, {})
         for reading in (WITHOUT, WITH):
@@ -918,9 +917,28 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
             de.corridors_floor = de.corridors_floor or _component_floor(story, rooms, comp)
             de.floor[reading], de.open_edge[reading] = _dead_end_floor(
                 story, legs, line, [g.edges[k][3] for k in walked if g.edges[k][3] is not None and k not in g.steps],
-                de.corridors_floor, _doors_on(story, g, leaf, walked, line, comp))
+                de.corridors_floor, _doors_on(story, g, leaf, walked, line))
         out[room].dead_ends.append(de)
+    _groups(out, groups, g, owner, floors, in_floor)
     return out
+
+
+def _groups(out, groups, g, owner, floors, in_floor) -> None:
+    """Each corridor's `group`: the corridors of its floor (joined by passages) and of every floor its centre lines
+    reach through a door between corridors."""
+    for members in groups.values():
+        for m in members:
+            out[m].group = frozenset(members)
+    seen = set()
+    for n in range(len(g.xy)):
+        if n in seen or owner.get(n) is None:
+            continue
+        comp = g.component(n)
+        seen |= comp
+        rooms = frozenset(m for k in comp if owner.get(k) is not None for m in floors[owner[k]].rooms)
+        for m in rooms:
+            if m in in_floor:
+                out[m].group = out[m].group | rooms
 
 
 def _component_floor(story, rooms, ids) -> object:
@@ -932,7 +950,7 @@ def _component_floor(story, rooms, ids) -> object:
     return unary_union([rooms[m].outline for m in ids] + lines + halves).buffer(0)
 
 
-def _doors_on(story, g, leaf, walked, line, ids) -> list:
+def _doors_on(story, g, leaf, walked, line) -> list:
     """The doors between two corridors that the centre lines cross at the dead end's end (its end a node with an edge
     across a door: a way on from there), each to be cut across where the end is."""
     if not walked or len(line) != len(walked) + 1:
@@ -941,17 +959,7 @@ def _doors_on(story, g, leaf, walked, line, ids) -> list:
     for k in walked:
         u, v = g.edges[k][:2]
         n = v if u == n else u
-    out = []
-    for k in g.adj[n]:
-        u, v, _, li, _ = g.edges[k]
-        if li is not None or k in walked or u == v:
-            continue
-        a, b = g.xy[u], g.xy[v]
-        mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
-        near = [d for d in story.doors.values() if not d.exit_kind and all(s in ids for s in d.sides)]
-        if near:
-            out.append(min(near, key=lambda d: math.dist(d.centre, mid)))
-    return out
+    return [story.doors[g.doors[k]] for k in g.adj[n] if k in g.doors and k not in walked]
 
 
 def _dead_end_floor(story, legs, line, walked_legs, whole, doors=()) -> tuple:
@@ -991,7 +999,7 @@ def _dead_end_floor(story, legs, line, walked_legs, whole, doors=()) -> tuple:
     for d in doors:                            # a way on across a door between corridors there: cut it too
         (cx, cy), (ax, ay), w = d.centre, d.along, d.width / 2 + SHALLOW
         cuts.append(LineString([(cx - ax * w, cy - ay * w), (cx + ax * w, cy + ay * w)]))
-    cut = unary_union([c.buffer(SAME / 2, cap_style="flat") for c in cuts])
+    cut = unary_union([c.buffer(SAME / 2, cap_style="square") for c in cuts])   # square: corners closed, any turn
     pieces = whole.difference(cut)
     pieces = [p for p in getattr(pieces, "geoms", [pieces]) if p.area > 0]
     if not pieces:
@@ -1001,7 +1009,7 @@ def _dead_end_floor(story, legs, line, walked_legs, whole, doors=()) -> tuple:
     if floor.distance(start) > SHALLOW + 2 * SAME:
         return None, None
     past = Point(at(u + way * 4 * SAME, leg.line))
-    if floor.buffer(SAME).covers(past) or floor.area >= whole.area - 1e-6:
+    if floor.buffer(SAME).covers(past):
         return None, None                      # the cut doesn't close it off: never a guess at where it ends
     open_edge = floor.boundary.intersection(cut.buffer(2 * SAME))
     ids = {m for m in story.rooms if story.rooms[m] is not None and story.rooms[m].outline.intersects(floor)}

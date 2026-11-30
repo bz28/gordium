@@ -595,15 +595,17 @@ class _DeadEndFloor:
 
 
 def dead_end_floors(routes: StoryRoutes) -> tuple:
-    """The story's dead ends' floors, and the corridors whose dead ends aren't worked out ([(name, why, outline)]),
-    from dead_ends.corridors (worked once per story's routes, and read again by routes/__init__)."""
+    """The story's dead ends' floors, and what isn't worked out: [(the corridors' names, why, their floor prepared)],
+    one entry per group of corridors joined together (dead_ends.Corridor.group) holding a corridor whose dead ends
+    aren't worked out (dead_end_unbounded among them: a corridor none of whose points has routes along it in two
+    directions, which the dead-end rule itself leaves to a person), or a dead end whose floor can't be cut off. From
+    dead_ends.corridors, worked once per story's routes (routes/__init__ reads it too)."""
     got = routes.__dict__.get("_dead_end_floors")
     if got is None:
         found = corridors_of(routes)
         story = routes.story
         halves = [d.half(k) for d in story.doors.values() if d.exit_kind for k in d.face if k in story.rooms]
-        floors, unknown = [], []
-        lanes = set()
+        floors, open_groups = [], {}
 
         def add(name, f, open_edge):
             near = [h for h in halves if h.intersects(f)]
@@ -612,23 +614,22 @@ def dead_end_floors(routes: StoryRoutes) -> tuple:
         for c in found.values():
             room = story.rooms.get(c.room)
             name = room.name if room is not None else c.room
-            if c.lane is not None:                       # no point of it has two ways: all of it is one dead end
-                if id(c.lane) not in lanes:
-                    lanes.add(id(c.lane))
-                    add(name, c.lane, None)
-            elif c.stop and room is not None:
-                unknown.append((name, c.stop, room.outline))
+            group = c.group or frozenset([c.room])
+            if c.stop and room is not None:
+                open_groups.setdefault(group, c.stop)
             for d in c.dead_ends:
                 f = d.floor.get(READING)
                 if f is not None and not f.is_empty:
                     add(name, f, d.open_edge.get(READING))
-                elif d.length.get(READING, 0.0) > 0 and room is not None:   # its floor can't be cut off: unknown
-                    unknown.append((name, DEAD_END_FLOOR_UNKNOWN, d.corridors_floor or room.outline))
-        # every corridor floor not worked out, as one: two routes going on along any of them stop (a corridor joined
-        # to another by a door is the same dead end's, never told apart room by room)
-        if unknown:
-            whole = shapely.prepared.prep(unary_union([f for _, _, f in unknown]).buffer(SAME))
-            unknown = [(", ".join(dict.fromkeys(n for n, _, _ in unknown)), unknown[0][1], whole)]
+                elif d.length.get(READING, 0.0) > 0:     # its floor can't be cut off: its corridors unknown
+                    open_groups.setdefault(group, DEAD_END_FLOOR_UNKNOWN)
+        unknown = []
+        for group, why in open_groups.items():
+            shapes = [story.rooms[m].outline for m in group if story.rooms.get(m) is not None]
+            shapes += [d.half(k) for d in story.doors.values() if not d.exit_kind and all(x in group for x in d.sides)
+                       for k in d.sides]
+            names = ", ".join(sorted(story.rooms[m].name for m in group if story.rooms.get(m) is not None))
+            unknown.append((names, why, shapely.prepared.prep(unary_union(shapes).buffer(SAME))))
         got = routes.__dict__["_dead_end_floors"] = (floors, unknown)
     return got
 
@@ -660,7 +661,7 @@ def _past_dead_ends(routes, p, a: Tied, b: Tied, length) -> tuple | None:
         if not all(ins) or not all(_from_closed_side(p, f, got) for got in ins):
             continue
         top = max((max(ins[0], key=lambda s: s[2]), max(ins[1], key=lambda s: s[2])), key=lambda s: s[2])
-        end, at = top[2], top[3]
+        end, at = top[2] + 2 * SAME, top[3]          # the cut's width (1/16 in) and the chords' reading: never short
         short = min(a.length, b.length)
         if end > short:
             one = (a if a.length <= b.length else b).one
@@ -690,12 +691,11 @@ def _from_closed_side(p, f: _DeadEndFloor, got) -> bool:
     there begins on the floor's edge away from where it opens on (through a door in its walls). A stretch going on
     from where another ended (the next piece of the route) is no way in, nor is one begun on an exit door's half (the
     route reaching its exit from outside the dead end)."""
-    ends = [(d1, q1) for _, _, d1, q1 in got]
-    for d0, q0, _, _ in got:
+    for i, (d0, q0, _, _) in enumerate(got):
         if d0 <= TOL:
             return True
-        if any(abs(d1 - d0) <= SLACK and math.dist(q1, q0) <= SLACK for d1, q1 in ends):
-            continue                                     # the route going on, piece to piece
+        if any(j != i and abs(d1 - d0) <= SLACK and math.dist(q1, q0) <= SLACK for j, (_, _, d1, q1) in enumerate(got)):
+            continue                                     # the route going on, piece to piece (never itself)
         where = Point(q0)
         if f.exits is not None and f.exits.distance(where) <= 2 * SAME:
             continue

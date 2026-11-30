@@ -348,13 +348,17 @@ area need review.
    common path runs on to the farther of the two points where they leave it (or reach their exit), never past the
    shorter route's exit; the least over the pairs as before. A dead end's floor is the corridors' floor its centre
    lines reach (across a door between two corridors, round turns and jogs, every recess and branch on its closed
-   side) cut off where it ends: across the last leg (and 12 in beyond its walls), and, where it ends at point C in a
-   crossing corridor, along that leg's walls carried on to it, so the crossing corridor's floor beside it is never
-   the dead end's; with its exit doors' halves (`dead_ends.DeadEnd.floor`). One the cut doesn't close off is
-   unknown (needs review). A corridor none of whose points has routes along it in
-   two directions to two exits ("unbounded") is all one dead end. Where both routes go on along a corridor whose dead
-   ends aren't worked out (decision 6's reasons), the common path needs review: whether they are still in one dead
-   end isn't known. The bound still holds: the law's figure at a point in a dead end is at most the walk out of it,
+   side) cut off where it ends: across the last leg (12 in beyond its walls where it ends inside the leg's own
+   stretch; where it ends at point C in a crossing corridor, across the leg's width and along its walls carried on
+   to it, so the crossing corridor's floor beside it is never the dead end's), and across any door between corridors
+   its centre lines cross there; with its exit doors' halves (`dead_ends.DeadEnd.floor`). Leaving across the cut,
+   its own width (1/16 in) is added back, so the figure is never short by it. One the cut doesn't close off is
+   unknown. Where both routes go on along one group of joined corridors (by passages or doors between corridors)
+   holding a corridor whose dead ends aren't worked out (decision 6's reasons, "unbounded" among them: a corridor
+   none of whose points has routes along it in two directions to two exits, which the dead-end rule itself leaves
+   to a person), or a dead end that can't be cut off, the common path needs review: whether they are still in one
+   dead end isn't known (review round 2: taken as one dead end, two wings of one exit each joined by a lobby gave a
+   unit's routes going opposite ways the shorter route). The bound still holds: the law's figure at a point in a dead end is at most the walk out of it,
    which each route's figure here is at least. *Rejected:* the nearer of the two leaving points (the law's own figure
    in a straight dead end, but short of the hand-worked "to the stair door" by the corridor's width, and short where
    the two leave it far apart); a reading per open question 7 (twice the work for a rare case: the defined reading
@@ -763,13 +767,17 @@ these hand figures as written in the test file, never taken from the code under 
     corner (60, 0): **40.343** (sqrt(40^2 + 5.25^2), before 0). (d) Test 3's branch with a room beyond its end wall
     (door centre (24, 24.25)): from (20, 34.5), 11.003 to the door and 16.735 down the branch to its corner on the
     crossing corridor: **27.738** (before 11.003). (e) A corridor whose only exit along it is A, the other reached
-    through a room off it: all of it one dead end; from a room off it, the shorter route, **26.900**. (f) Round an
+    through a room off it (its dead end unbounded): needs review. (f) Round an
     island (its dead ends need review): needs review. (g) **Near the limit:** a room 30 to 40 by -115.5 to -0.5 off
     (a)'s dead end (corridor 0 to 40): the routes part at its door, 115.358, and Table 1006.2.1's R-2 row (125 ft,
     a 13R system) passed; on to B's door, **131.335**, and it fails. (h) Review round 1: a dead end through a door
     between two corridors, **32.633** (before 25.200); round an L's outer corner, the route to A (before 20.349);
-    two one-exit wings joined by a lobby, two dead ends, **0** from the lobby. Each but (b) fails on revert; (b)
-    guards against running on too far (`tests/test_routes_common_path.py`).
+    two one-exit wings joined by a lobby, each held apart, **0** from the lobby. (i) Review round 2: (a) turned
+    17, 30, 45, 137 and 251 degrees, **43.327** each (a stretch of no length once matched itself); (d) turned 17 and
+    30 degrees, cut off (a sliver at the wall's corner once leaked); a dead end ending where its corridor widens is
+    never cut at a door behind it, **21.446** (before 12.925); one ending at a door into a side corridor is cut
+    across it; two corridors round islands joined by a lobby are held apart, **0** from the lobby. Each but (b)
+    fails on revert; (b) guards against running on too far (`tests/test_routes_common_path.py`).
 
 21. **A space marked not occupied** (decision 1b). A corridor 0 to 40 by 0 to 6, its exit in the south wall centred
     at (20, -0.25); north of it an office (`other`, not crossable) 15 to 25 by 6.5 to 16.5, its door to the corridor
