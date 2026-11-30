@@ -306,10 +306,20 @@ def test_a_porch_drawn_as_a_room_is_read_in_the_building_area_and_out_of_it():
                           {"id": "p", "name": "Porch", "level": "L1", "floor": _sq(35, 0, 43, 20), "in_work_area": porch}],
                 "levels": [{"id": "L1", "name": "Level 1"}]}
     why = existing_work.level_contradiction({"alteration_level": "level_2"}, rooms(True, False, False))
-    assert why and "57 percent" in why and "leaving out the rooms drawn as outdoors" in why, why
+    assert why and "57 percent" in why and "leaving out rooms drawn as outdoors" in why, why
     # the other way: the porch marked, counted it carries the share over half (Level 3 read), left out it doesn't
     why = existing_work.level_contradiction({"alteration_level": "level_3"}, rooms(False, True, True))
     assert why and "43 percent" in why, why
+    # one that may be a porch is read each way too (review round 2: "Front porch" was read with it alone)
+    maybe = rooms(True, False, False)
+    maybe["rooms"][2]["name"] = "Front porch"
+    why = existing_work.level_contradiction({"alteration_level": "level_2"}, maybe)
+    assert why and "57 percent" in why, why
+    # more rooms that may be outdoors than are read each way: the level isn't read, saying why
+    many = rooms(True, False, False)
+    many["rooms"] += [{"id": f"p{i}", "name": "Porch", "level": "L1", "floor": _sq(0, 20 + i, 1, 21 + i)}
+                      for i in range(existing_work.OUTDOOR_MOST)]
+    assert "rooms drawn may be outdoors" in existing_work.level_contradiction({"alteration_level": "level_2"}, many)
     # a porch named otherwise is an indoor room as before: one reading, 46.5 percent, Level 2 read
     plain = rooms(True, False, False)
     plain["rooms"][2]["name"] = "Sunroom"

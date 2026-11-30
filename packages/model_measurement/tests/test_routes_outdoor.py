@@ -50,6 +50,7 @@ def _spaces(desc):
     ({"id": "a", "name": "Porch", "function": "residential"}, False),
     ({"id": "a", "name": "Deck", "function": "pool_deck"}, False),
     ({"id": "a", "name": "Bedroom"}, False), ({"id": "a"}, False), ({"id": "a", "name": "Porch", "function": None}, True),
+    ({"id": "a", "name": "Porch", "function": " "}, True), ({"id": "a", "name": "Front porch", "function": ""}, ("name", "porch")),
     # a function none of Table 1004.5's rows, holding no outdoor word: indoors as before (its load is refused)
     ({"id": "a", "name": "Office", "function": "office"}, False), ({"id": "a", "name": "Porch", "function": 3}, False),
     # can't be told: a word among others, a plural, a rink's deck, a word run into others (review round 1); a function
@@ -261,3 +262,54 @@ def test_a_deck_level_alone_still_counts_against_no_stairs_for_the_ways_up():
                           "floor_elevation": 10})
     sp = _story(desc)
     assert "story_dwelling_units" not in sp["measures"], sp["measures"].get("story_dwelling_units")
+
+
+
+@pytest.mark.parametrize("mark, words", [({"sleeping": True}, "is marked a sleeping room"),
+                                         ({"use": "day_care"}, "is marked a day care")])
+def test_a_porch_marked_slept_in_or_a_day_care_is_kept_and_its_story_needs_review(mark, words):
+    """Review round 2: taken out, a 70 ft sleeping porch's travel read 0 and a 50 ft limit passed. The marks and the
+    function disagree, so it is read as neither: kept, its story at needs review."""
+    desc = house(east=mark, outer_door=False)
+    desc["rooms"][1]["floor"] = [list(p) for p in rect(20.5, 0, 90.5, 20)]
+    sp = _story(desc)
+    assert "egress_travel_in_sleeping_room" not in sp["measures"] and "story_exit_count" not in sp["measures"]
+    assert words in sp["not_measured"]["story_exit_count"]
+    assert _spaces(desc) == {"liv", "e"}
+
+
+def test_a_door_beyond_the_building_naming_a_porch_as_its_exit_is_refused_never_a_crash():
+    """Review round 2: a door with the outside on both sides, naming the porch as the exit it enters, crashed."""
+    desc = house(outer_door=False)
+    desc["doors"].append(door("x", (28.75, 10), (0, 1), ("outside", "outside"), exit_id="e", kind="exit_enclosure"))
+    sp = _story(desc)
+    assert "story_exit_count" not in sp["measures"]
+    assert "entering Porch, which is outdoors" in sp["not_measured"]["story_exit_count"]
+
+
+@pytest.mark.parametrize("rooms", [["e"], ["e", "e"]])
+def test_a_malformed_passage_onto_a_porch_is_refused_as_before(rooms):
+    """Review round 2: a passage naming only the porch was dropped unsaid, and the story measured."""
+    desc = house(outer_door=False)
+    desc["passages"] = [{"rooms": rooms, "line": [[20.25, 2], [20.25, 6]]}]
+    sp = _story(desc)
+    assert "story_exit_count" not in sp["measures"]
+    assert "passage #1 isn't read" in sp["not_measured"]["story_exit_count"]
+
+
+def test_a_porch_marked_in_the_work_area_is_in_it_and_so_is_its_door():
+    """Review round 2: read without the outdoor rooms, a porch marked in the work area left its door, and its story,
+    read as out of it."""
+    desc = house(outer_door=False)
+    desc["rooms"][0]["in_work_area"] = False
+    desc["rooms"][1]["in_work_area"] = True
+    got = measure(desc)
+    assert got["parts"]["story"][0]["measures"]["story_has_work_area"] is True
+    door_in = next(d for d in got["parts"]["means_of_egress_door"] if d["id"] == "in")
+    assert door_in["measures"]["moe_door_in_work_area"] is True
+
+
+def test_the_ids_taken_out_and_those_that_may_be_outdoors():
+    desc = house()
+    desc["rooms"].append(room("f", rect(0, 20.5, 20, 26), use="other", name="Front porch"))
+    assert outdoor.outdoor_ids(desc) == {"e"} and outdoor.outdoor_ids(desc, unclear=True) == {"e", "f"}

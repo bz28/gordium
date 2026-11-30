@@ -184,7 +184,9 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         for u in unknown:
             if not isinstance(u.get("level"), str) or u.get("level") not in floor.stories:
                 _maybe_parts(u, None, parts)
-    work_area.annotate(parts, description)            # the work area of work on an existing building (EBCNYS)
+    # the work area of work on an existing building (EBCNYS), read from every room marked: a porch marked in it is in
+    # it, its door too (review round 2: read without the outdoor rooms, a porch's door read as no door of it)
+    work_area.annotate(parts, whole)
     _not_measured_yet(parts)
     out["parts"] = parts
     return out

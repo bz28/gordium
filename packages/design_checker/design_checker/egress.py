@@ -459,7 +459,10 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
             if stairs:
                 # each flight's room (in an exit stair enclosure, so no dwelling-unit exception reaches it) and its
                 # risers, for the Building Code's stair rules alone (section group 7c)
-                stair_rooms.apply(inside[0]["parts"].get("stair"), interior, got["parts"].get("space"))
+                # (a room read as outdoors is no space of the routes, and never an exit enclosure: review round 2)
+                spaces = list(got["parts"].get("space") or []) + [
+                    {"id": rid, "measures": {"space_is_exit": False}} for rid in sorted(outdoor.outdoor_ids(interior))]
+                stair_rooms.apply(inside[0]["parts"].get("stair"), interior, spaces)
             inside += [_escape_openings(interior)] if escape else []
             problems = [str(p) for p in got["problems"]]
             parts = dict(got["parts"])

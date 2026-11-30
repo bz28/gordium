@@ -27,6 +27,7 @@ Only the Building Code's law is guarded (state.yaml scope building_code); a hous
 from __future__ import annotations
 
 import functools
+import itertools
 import re
 
 from model_measurement.routes import outdoor
@@ -254,8 +255,12 @@ LEVEL_1_MARKED = ("a work area (202: all reconfigured spaces), which a Level 1 a
 LEVEL_1_OVER = "; over 50 percent, it is Level 3 (604.1)"
 # the share read with the rooms drawn as outdoors left out (model_measurement/routes/outdoor.py): an open porch or deck
 # is no building area (202 AREA, BUILDING), a covered one may be, so either reading contradicting the level counts
-OUTDOOR_LEFT_OUT = (", leaving out the rooms drawn as outdoors (a porch, balcony, deck or terrace: no building area "
-                    "unless under the roof or floor above, 202)")
+OUTDOOR_MOST = 8                    # the rooms that may be outdoors read each in and out: 2^8 readings at most
+LEVEL_UNREAD = ("Stated alteration {level}, but {n} rooms drawn may be outdoors (a porch, balcony, deck or terrace), "
+                "each building area or not (202), so the work area's share of the building area isn't worked out and the "
+                "stated level isn't read: the rows that rest on it need review. State each room's function")
+OUTDOOR_LEFT_OUT = (", leaving out rooms drawn as outdoors or that may be (a porch, balcony, deck or terrace: no "
+                    "building area unless under the roof or floor above, 202)")
 
 
 def _percent(share: float) -> str:
@@ -329,15 +334,22 @@ def level_contradiction(building, interior, values=None) -> str | None:
     # not (202 AREA, BUILDING: an area with no surrounding walls counts where it is under the roof or floor above), so
     # the share is read both ways, and either contradicting the level takes it away (review round 1 of the outdoor
     # rooms PR: counted, a porch hid a Level 2 over 50 percent)
-    readings = [work_area_share(interior)]
-    indoor = outdoor.indoors(interior)[0]
-    if indoor is not interior:
-        readings.append(work_area_share(indoor))
-    got = next((g for g in readings if g is not None
+    # (and every room that may be one, each in and out: review round 2)
+    maybe = sorted(outdoor.outdoor_ids(interior, unclear=True))
+    if len(maybe) > OUTDOOR_MOST:
+        return LEVEL_UNREAD.format(level=LEVEL_WORDS[level], n=len(maybe)) if work_area_share(interior) else None
+    rooms = interior.get("rooms") if isinstance(interior, dict) else None
+    readings = []
+    for k in range(len(maybe) + 1):
+        for out in itertools.combinations(maybe, k):
+            kept = interior if not out else {**interior, "rooms": [
+                r for r in rooms if not (isinstance(r, dict) and r.get("id") in out)]}
+            readings.append((bool(out), work_area_share(kept)))
+    got = next(((o, g) for o, g in readings if g is not None
                 and (level == "level_1" or (level == "level_2") == (g["share"] > 0.5))), None)
     if got is None:
         return None
-    left_out = OUTDOOR_LEFT_OUT if got is not readings[0] else ""
+    left_out, got = OUTDOOR_LEFT_OUT if got[0] else "", got[1]
     over = got["share"] > 0.5
     pct = _percent(got["share"])
     floors = (f" ({', '.join(got['floors'])}" if got["floors"] else " (") + (
