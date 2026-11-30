@@ -184,7 +184,7 @@ def test_window_openings(ctx, rules, where):
             high = None                     # 75 ft up at one point and less at another: the law doesn't say which
         # item 1.1 (item 1, below 75 ft): its opening stops a 4 in sphere and it isn't required for escape; item 2.2 has
         # no proviso. Only a window marked no escape opening, in a room stated no sleeping room and no basement, is
-        # window is surely not; a marked, sleeping room's or basement's window may or may not be (1031.2's question)
+        # surely not required; a marked, sleeping room's or basement's window may or may not be (1031.2's question)
         not_required = True if (esc is False and sleeping is False and basement is False) else None
         sphere_ok = _all(_not(_known(sphere)), _either(not_required, high))
         fall = None if dev is UNSTATED else dev == "f2090_fall"
@@ -197,7 +197,9 @@ def test_window_openings(ctx, rules, where):
                                  "window_sill_above_floor": floor, "window_sill_above_grade": grade,
                                  "window_sill_above_grade_least": least, "window_passes_4_in_sphere": sphere,
                                  **_devices(dev)}, group, ctx)
-        wrong = (got == "pass" and not (reach is True and complies is True)) or                 (got == "fail" and not (reach is True and surely_not)) or                 (got == "not_applicable" and reach is not False) or (reach is False and got != "not_applicable")
+        wrong = ((got == "pass" and not (reach is True and complies is True))
+                 or (got == "fail" and not (reach is True and surely_not))
+                 or (got == "not_applicable" and reach is not False) or (reach is False and got != "not_applicable"))
         if wrong:
             bad.append((where, op, esc, sleeping, basement, floor, grade, least, sphere, dev, got))
     assert not bad, f"{len(bad)} wrong, e.g. {bad[:5]}"

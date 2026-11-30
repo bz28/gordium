@@ -102,10 +102,20 @@ def measure_windows(description) -> dict:
 
 
 def stair_points(description, reader):
-    """Every plan point of every flight's nosings, or None where they can't be read (any stair may stand anywhere)."""
+    """Every plan point of every flight's nosings, or None where a stair or ramp may stand anywhere: the nosings can't be
+    read, "no stairs" is said beside floors at different heights (as the interior measuring refuses it, review round
+    3), or the ramps aren't said to be none (a ramp in the room puts the walking surface below a window above its
+    floor: Gordium's reading, as the stairs')."""
     stairs = description.get("stairs")
-    if not isinstance(stairs, list):
+    if not isinstance(stairs, list) or description.get("ramps") != []:
         return None
+    if not stairs:
+        from model_measurement.interior import _stairs_against_floors
+        try:
+            if _stairs_against_floors(description, reader):
+                return None
+        except Exception:                             # never a crash, never a guess
+            return None
     out = []
     try:
         for st in stairs:

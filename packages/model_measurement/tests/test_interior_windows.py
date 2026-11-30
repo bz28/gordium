@@ -21,7 +21,8 @@ def desc(**kw):
     return {"format": "gordium.interior/1", "units": "in",
             "rooms": [{"id": "r", "name": "Living", "sleeping": False, "floor": [[0, 0], [120, 0], [120, 120], [0, 120]],
                        "floor_elevation": 120, "ceiling_height": 96}],
-            "openings": [w], "openings_complete": True, "stairs": []}
+            "openings": [w], "openings_complete": True, "ramps": [],
+            "stairs": [{"id": "far", "nosings": [[[500, 0, 7], [500, 36, 7]], [[510, 0, 14], [510, 36, 14]]]}]}   # a stair away from the room (an upper floor has one)
 
 
 def one(d):
@@ -195,3 +196,17 @@ def test_no_openings_at_all_needs_no_statement_that_they_are_every_window():
     d["openings"] = []
     del d["openings_complete"]
     assert measure_windows(d) == {"parts": [], "problems": []}
+
+
+def test_no_stairs_beside_floors_at_different_heights_or_ramps_not_said_none_leave_the_sill_unknown():
+    """Review round 3 (P2): a stair hall at 0 and a bedroom at 120 in with "no stairs": the interior measuring refuses
+    the claim, so the windows can't take it either (the sill read from the room's floor, 1015.8 not applicable); and
+    with the ramps not said to be none, a ramp may stand under the window."""
+    d = desc()
+    d["stairs"] = []
+    d["rooms"].append({"id": "h", "name": "Hall", "sleeping": False, "floor": [[200, 0], [300, 0], [300, 100], [200, 100]],
+                       "floor_elevation": 0, "ceiling_height": 96})
+    assert one(d)["not_measured"]["window_sill_above_floor"] == STAIR_IN_ROOM
+    d = desc()
+    del d["ramps"]
+    assert one(d)["not_measured"]["window_sill_above_floor"] == STAIR_IN_ROOM
