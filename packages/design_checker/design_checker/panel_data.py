@@ -393,8 +393,11 @@ def unasked(rule: dict, known: dict, kinds: dict, allowed: dict, part: dict | No
                     held.append(" ".join(str(w.get("reason") or REVIEW_WHEN_WORDS).split()))
             except Exception:
                 continue
-        if not held and not question:       # (`question`: the row's reason is its open question, its own card
-            return none                      # whatever the facts: review round 1)
+        # (`question`: the row's reason is its open question, its own card whatever the facts, where some answer
+        # to it moves the row: review rounds 1 and 3; one no answer moves is no cause to act on)
+        moves = len(answers) > 1 and any(status[p] != status[p[:-1] + (_BLANK,)] for p in status)
+        if not held and not (question and moves):
+            return none
     return out, held, [m for m in blank if m not in out]
 
 
