@@ -5,7 +5,9 @@ against an oracle written from the sections' words: it only ever sets a flag asi
 
 - 1023.12 ("Where required by Section 403.5.4, 405.7.2 or 412.2.2.1, interior exit stairways and ramps shall be
   smokeproof enclosures in accordance with Section 909.20") and 403.5.4 ("Every required interior exit stairway serving
-  floors more than 75 feet ..."): met where every interior exit stairway and ramp is one (All).
+  floors more than 75 feet ..."): met where every interior exit stairway and ramp is one (All). 1023.12 is set aside
+  too where the building is stated not a high-rise, not underground and not aircraft-related: none of the three
+  sections it sends to can then require one (the needs-review audit, 2026-11-29).
 - 405.7.2 ("Every required stairway serving floor levels more than 30 feet ... below") never reads it: a required
   exterior or exit access stairway isn't an interior exit stairway, so All doesn't speak for it (review round 1).
 - 1023.12.1 ("A smokeproof enclosure shall terminate at an exit discharge or a public way") and 1023.12.2 ("Access to
@@ -48,6 +50,9 @@ def _law(rid, smokeproof, fact, underground=None, aircraft=None):
         return "not_applicable" if spared else "needs_review"
     if REQUIRED[rid] is not None and fact is False:
         return "not_applicable"                 # not a high-rise, as stated
+    if (rid == "general.bc_1023_12_smokeproof_enclosures" and fact is False and underground is False
+            and aircraft is False):
+        return "not_applicable"                 # none of 403.5.4, 405.7.2, 412.2.2.1 can require one (the audit)
     return "not_applicable" if smokeproof is True else "needs_review"
 
 

@@ -203,6 +203,66 @@ def test_1023_2_asks_one_hour_of_a_three_story_enclosure_only_once_no_basement_m
     assert all(unknown) if stated == "as sent" else not any(unknown), stated
 
 
+def _faces_split(request: dict) -> dict:
+    """The request with each building face's loops split as the reader now sends them (ElementReader.Regions): a loop
+    inside an even number of the face's others is its own face's outline, a loop inside an odd number a hole of the
+    smallest holding it (README finding 9). Worked in the face's plane, seen along its thinnest axis."""
+    from shapely.geometry import Polygon
+    out = copy.deepcopy(request)
+    for b in out["site"]["buildings"]:
+        faces = []
+        for f in b.get("faces") or []:
+            loops = [f["points"], *(f.get("holes") or [])]
+            if len(loops) == 1:
+                faces.append(f)
+                continue
+            spans = [max(p[i] for p in f["points"]) - min(p[i] for p in f["points"]) for i in range(3)]
+            drop = spans.index(min(spans))
+            flat = [Polygon([tuple(p[i] for i in range(3) if i != drop) for p in loop]) for loop in loops]
+            depth = [[j for j in range(len(loops)) if j != i and flat[j].buffer(1e-6).contains(flat[i])]
+                     for i in range(len(loops))]
+            for i in range(len(loops)):
+                if len(depth[i]) % 2 == 0:
+                    holes = [loops[k] for k in range(len(loops)) if len(depth[k]) == len(depth[i]) + 1
+                             and i in depth[k]]
+                    faces.append({"points": loops[i], **({"holes": holes} if holes else {})})
+        if b.get("faces"):
+            b["faces"] = faces
+    return out
+
+
+def _zoning(answer: dict) -> dict:
+    return {r["Rule id"]: r for r in answer["rows"]}
+
+
+def test_as_sent_the_walls_cut_by_openings_arent_closed_solids_so_zonings_building_rows_need_review(result):
+    rows = _zoning(result)
+    for rid in EXPECTED["zoning"]["closed_solid_rows"]:
+        assert rows[rid]["Error"] == "NEEDS REVIEW", rid
+    assert any("closed solid" in str(r.get("Why")) for r in rows.values())
+
+
+def test_with_each_faces_loops_split_the_yards_pass_with_the_hand_worked_figures():
+    """README finding 9: once a face cut in two is two faces, every wall is a closed solid, and the yards and the
+    building's area are measured as worked by hand from lot.yaml; what still needs review does so for its own reason
+    (the survey, the grade plane), never the outline."""
+    got = _answer(_faces_split(REQUEST))
+    rows, measured = _zoning(got), got["measurements"]
+    want = EXPECTED["zoning"]["if_faces_split"]
+    for rid, figures in want["passes"].items():
+        assert rows[rid]["Error"] == "PASS", (rid, rows[rid].get("Why"))
+        for k, v in figures.items():
+            assert measured[k]["value"] == pytest.approx(v, abs=0.002), (rid, k)
+    for rid in want["needs_review"]:
+        assert rows[rid]["Error"] == "NEEDS REVIEW", rid
+        assert "closed solid" not in str(rows[rid].get("Why")), rid
+    assert not any("closed solid" in str(r.get("Why")) for r in rows.values())
+    shown = {r["Rule id"]: r["Error"] for r in got["not_applicable"]}
+    for rid in want["not_applicable"]:                                       # said not to apply, never dropped
+        assert rid not in rows and shown.get(rid) == "NOT APPLICABLE", rid
+    assert measured["building_area"]["value"] == pytest.approx(want["building_area"], abs=0.01)
+
+
 def test_the_hand_work_is_its_own_arithmetic():
     h = EXPECTED["hand_work"]
     assert h["diagonal"] == pytest.approx((73.5 ** 2 + 59 ** 2) ** 0.5, abs=5e-5)

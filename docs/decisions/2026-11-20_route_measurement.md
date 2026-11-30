@@ -343,8 +343,13 @@ area need review.
    that is end-only, never counts (test 16). A point on the centre line is in a dead end when, cut
    there, one side reaches no exit. The dead end runs along the centre line from the closed end wall to the first
    point from which **routes in two different directions each reach a distinct exit** (by `exit_id`), without coming
-   back: a crossing whose two ways both lead to exits, or an exit door in the corridor itself. A crossing whose other
-   ways are closed doesn't end it (test 11). A door into a room with another way out never ends it (that room would
+   back and without meeting (two routes that share no point; amended 2026-11-29, below), a crossing whose two ways
+   both so lead to exits, or an exit door in the corridor itself. A crossing whose other
+   ways are closed doesn't end it (test 11). **Amended 2026-11-29 (review round 2 of EBCNYS 804.8, the
+   "lollipop"):** routes round a loop of corridors that both leave it by one stretch are one way, not two, so
+   a loop reached by one corridor is a dead end with that corridor, from its farthest point along the centre lines
+   (a closed end beyond it, or the middle of the loop) to point C; before, every point of the loop counted as two
+   ways and the dead end was read as none (`routes/dead_ends.py` `_apart`, `_farthest_points`). A door into a room with another way out never ends it (that room would
    be an intervening room, 1014.2 item 1 and 7.5.1.6). Where such a door would end it sooner, the length is given
    as two named readings for open question 7 (without the door, the defined value; with it), the way the checker
    already takes readings (`design_checker/check.py`, `readings_of` and `named_result`): the row complies only if it
