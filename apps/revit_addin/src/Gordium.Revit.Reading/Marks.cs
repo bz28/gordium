@@ -1007,6 +1007,19 @@ public static class Marks
         "floor's word (Gordium: Site slab is), not read here. Blank: one standing apart from the house keeps the yards " +
         "needing review.");
 
+    /// <summary>The check sets the team chose to see first (docs/decisions/2026-11-29_check_sets.md): the words of
+    /// <see cref="CheckSetChoice.Words"/>, kept on Project Information so everyone on the project sees the same view.
+    /// Never a fact: it is not in <see cref="All"/>, never sent to the checker, and never changes what is checked; the
+    /// pane adds it the first time a choice is saved.</summary>
+    public static readonly MarkDefinition CheckSets = new(
+        "Gordium: Check sets", new("546e4846-6ba7-4e65-9db3-4d009ba8c09e"), MarkValueKind.Text,
+        MarkBinding.Instance, [ProjectInformation], "",
+        "What Gordium's pane lists first, as chosen in the pane: preset=schematic_design, design_development, construction_documents or all; " +
+        "or off= the sets turned off, by key (off=zoning,travel_distance); then names= your firm's names for the phases " +
+        "(names=schematic_design:SD,design_development:DD). Gordium still checks every rule: a set turned off is only left out of the list, every " +
+        "fail is still shown, and the pane's headline and the printed summary never say complies unless every set is on (a summary of part of " +
+        "the check is stamped Partial check; the state at the top of the pane is the whole check's). Blank, or words Gordium can't read: every set is on.");
+
     /// <summary>Every mark, in the design note's order.</summary>
     public static readonly IReadOnlyList<MarkDefinition> All =
     [

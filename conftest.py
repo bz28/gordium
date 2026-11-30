@@ -86,6 +86,10 @@ def pytest_collection_modifyitems(config, items):
 # vary a lot run to run (#203, 2026-11-25: a test recorded under a second, so not in the list, took 12 s), and a test
 # under 30 s barely moves a part's ~20 minutes; the list still keeps every test of a second or more when recorded.
 TOO_SLOW = 30.0
+# A part fails only for an unlisted test of FAIL_SLOW or more; one between TOO_SLOW and FAIL_SLOW is named in the log,
+# for recording, and fails nothing (2026-11-29: four PRs in a day stopped for a single unlisted 31 to 47 s test,
+# though a test that short moves a ~20 minute part by a few percent and no result depends on the list).
+FAIL_SLOW = 120.0
 # The list balances the parts by Linux's times, and only a Linux part fails for an unlisted slow test: CI's Windows
 # machines take about twice as long (#192, 2026-11-25: two 5 s tests took 11 and 12 s there and failed two Windows
 # parts though every test passed), so there the same tests are named but never fail the part.
@@ -125,8 +129,10 @@ def pytest_sessionfinish(session, exitstatus):
               "(record them with `python tests/check_shards.py record`):")
         for s, i in slow[:20]:
             print(f"  {s} s  {i}")
-        if guard_fails():
+        if guard_fails() and slow[0][0] >= FAIL_SLOW:
             session.exitstatus = pytest.ExitCode.TESTS_FAILED
+        elif guard_fails():
+            print(f"(named only: none takes {FAIL_SLOW:g} s or more; record them when convenient)")
         else:
             print(f"(named only: on {sys.platform} a slow test fails no part; the Linux parts decide)")
 
