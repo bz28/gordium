@@ -501,6 +501,36 @@ public sealed class RouteTests
     }
 
     [Fact]
+    public void Every_outline_of_a_face_is_a_footprint_never_its_largest_alone()
+    {
+        // a counter whose top and bottom Revit gives as one face of two outlines (a top cut in two by a gap, x 10 to 12
+        // and 14 to 15): both stand in a route's way (the smaller was lost: floor a route crossed where something stands);
+        // and a ring-shaped one (x 10 to 14, y 5 to 8, a hole 11 to 13 by 6 to 7): its outline whole, never the hole
+        var floor = new FakeFloor();
+        SurfaceRecord Face(double z, int up, params List<(double X, double Y)>[] loops) =>
+            new(true, floor.Fake.Place(0, 0, up) - floor.Fake.Place(0, 0, 0),
+                loops.Select(l => l.Select(q => new LoopCurve(floor.Fake.Place(q.X, q.Y, z), true)).ToList()).ToList(),
+                loops.SelectMany(l => l.Select(q => floor.Fake.Place(q.X, q.Y, z))).ToList());
+        List<(double X, double Y)> a = [(10, 1), (12, 1), (12, 2), (10, 2)], b = [(14, 1), (15, 1), (15, 2), (14, 2)];
+        List<(double X, double Y)> ring = [(10, 5), (14, 5), (14, 8), (10, 8)], hole = [(11, 6), (11, 7), (13, 7), (13, 6)];
+        floor.AddOver("A", new NearbyElement("two", "OST_Casework", "Counter", Faces: [Face(3, 1, a, b), Face(0, -1, a, b)])
+        {
+            Banded = [Face(3, 1, a, b), Face(InteriorReader.Sixteenth, -1, a, b)],
+        });
+        floor.AddOver("A", new NearbyElement("ring", "OST_Casework", "Ring counter", Faces: [Face(3, 1, ring, hole), Face(0, -1, ring, hole)])
+        {
+            Banded = [Face(3, 1, ring, hole), Face(InteriorReader.Sixteenth, -1, ring, hole)],
+        });
+        var outlines = Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray()
+            .Select(o => o!["outline"]!.AsArray().Select(p => (p![0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList()).ToList();
+        Assert.Equal(4, outlines.Count);                                                    // the desk, the two pieces, the ring
+        Assert.Contains(outlines, o => o.Contains((15.0, 2.0)));                            // the smaller piece
+        Assert.Contains(outlines, o => o.Contains((12.0, 2.0)));
+        Assert.Contains(outlines, o => o.Contains((14.0, 8.0)));
+        Assert.DoesNotContain(outlines, o => o.Contains((13.0, 7.0)));                      // no hole as a footprint
+    }
+
+    [Fact]
     public void A_piece_crossing_the_floor_or_drawn_in_2D_alone_is_never_dropped()
     {
         // review round 1, P0: a wall standing in the room from 1 ft under its floor to 10 ft up has no flat face in the

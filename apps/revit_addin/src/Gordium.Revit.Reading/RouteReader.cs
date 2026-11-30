@@ -482,6 +482,51 @@ public static class RouteReader
             notes.Add(new("model", "levels", "the model's levels weren't read: no story's escape routes are measured"));
     }
 
+    /// <summary>Whether loop <paramref name="a"/> lies within loop <paramref name="b"/> (a face's loops never cross):
+    /// none of its corners outside b, and one inside it, or, every corner on b's edge, an edge's middle inside.</summary>
+    internal static bool Within(List<P2> a, List<P2> b)
+    {
+        var inside = false;
+        foreach (var p in a)
+        {
+            var at = Side(p, b);
+            if (at < 0)
+                return false;
+            inside |= at > 0;
+        }
+        if (inside)
+            return true;
+        for (var i = 0; i < a.Count; i++)
+        {
+            var (p, q) = (a[i], a[(i + 1) % a.Count]);
+            var at = Side(new P2((p.X + q.X) / 2, (p.Y + q.Y) / 2), b);
+            if (at != 0)
+                return at > 0;
+        }
+        return true;                                              // the same loop twice
+    }
+
+    /// <summary>1 strictly inside the ring, 0 on its edge (within 1e-9 ft), -1 outside (even-odd).</summary>
+    private static int Side(P2 p, List<P2> ring)
+    {
+        var inside = false;
+        for (int i = 0, j = ring.Count - 1; i < ring.Count; j = i++)
+        {
+            var (a, b) = (ring[i], ring[j]);
+            double dx = b.X - a.X, dy = b.Y - a.Y, len2 = dx * dx + dy * dy;
+            if (len2 > 0)
+            {
+                var t = Math.Clamp(((p.X - a.X) * dx + (p.Y - a.Y) * dy) / len2, 0, 1);
+                double fx = a.X + t * dx - p.X, fy = a.Y + t * dy - p.Y;
+                if (Math.Sqrt(fx * fx + fy * fy) <= 1e-9)
+                    return 0;
+            }
+            if ((a.Y > p.Y) != (b.Y > p.Y) && p.X < (b.X - a.X) * (p.Y - a.Y) / (b.Y - a.Y) + a.X)
+                inside = !inside;
+        }
+        return inside ? 1 : -1;
+    }
+
     private static JsonArray Outline(List<P2> p) => new(p.Select(q => (JsonNode)new JsonArray(q.X, q.Y)).ToArray());
 
     /// <summary>One story's outlines (<see cref="StoryOutlines"/>) from Revit's gross building area of its level.</summary>
@@ -655,32 +700,42 @@ public static class RouteReader
             var meets = false;
             foreach (var f in e.Banded)
             {
-                List<P2>? shape;
+                List<List<P2>> outlines;
                 if (f.Planar)
                 {
                     if (Math.Abs(InteriorReader.Turned(model, f.Normal).Z) <= 1e-9)
                         continue;                            // a side: no footprint of its own
-                    shape = f.Loops.Any(l => l.Any(c => !c.IsLine))
-                        ? Hull(InteriorReader.Shared(model, f.Points).Select(q => new P2(q.X, q.Y)))   // an arc edge: its hull
-                        : f.Loops.Select(l => PlanGeometry.Clean(l.Select(c => model.InternalToShared.Apply(c.Start)).Select(q => new P2(q.X, q.Y)).ToList()))
-                            .OfType<List<P2>>().OrderByDescending(PlanGeometry.Area).FirstOrDefault();
-                    if (shape is not null && !PlanGeometry.IsSimple(shape))
+                    if (f.Loops.Any(l => l.Any(c => !c.IsLine)))
+                        outlines = Hull(InteriorReader.Shared(model, f.Points).Select(q => new P2(q.X, q.Y))) is { } arc ? new() { arc } : new();   // an arc edge: its hull
+                    else
                     {
-                        why = $"a face of {InteriorReader.Named(e)} in it isn't a simple outline in plan";
-                        return null;
+                        // every outline of the face, none only its largest (a face in two pieces, a top cut in two by a
+                        // gap, is two footprints: the smaller one lost was floor a route crossed where something stands);
+                        // a hole in it is still stood on (the footprint is whole, the cautious side)
+                        var loops = f.Loops.Select(l => PlanGeometry.Clean(l.Select(c => model.InternalToShared.Apply(c.Start)).Select(q => new P2(q.X, q.Y)).ToList()))
+                            .OfType<List<P2>>().ToList();
+                        if (loops.FirstOrDefault(l => !PlanGeometry.IsSimple(l)) is not null)
+                        {
+                            why = $"a face of {InteriorReader.Named(e)} in it isn't a simple outline in plan";
+                            return null;
+                        }
+                        // a loop within another is a hole (or an island in one): the outer footprint holds it; of a loop
+                        // drawn twice, the first kept
+                        outlines = loops.Where((l, i) => !loops.Where((o, j) => j != i && Within(l, o) && (j < i || !Within(o, l))).Any()).ToList();
                     }
                 }
                 else
-                    shape = Hull(InteriorReader.Shared(model, f.Points).Select(q => new P2(q.X, q.Y)));
-                if (shape is null)
-                    continue;                                // a face with no area in plan
-                if (AreaIn(shape) is not { } a)
+                    outlines = Hull(InteriorReader.Shared(model, f.Points).Select(q => new P2(q.X, q.Y))) is { } hull ? new() { hull } : new();
+                foreach (var shape in outlines)                  // none: a face with no area in plan
                 {
-                    why = $"a face of {InteriorReader.Named(e)} in it couldn't be read in plan";
-                    return null;
+                    if (AreaIn(shape) is not { } a)
+                    {
+                        why = $"a face of {InteriorReader.Named(e)} in it couldn't be read in plan";
+                        return null;
+                    }
+                    meets |= a > roomArea * 1e-9;
+                    shapes.Add(shape);
                 }
-                meets |= a > roomArea * 1e-9;
-                shapes.Add(shape);
             }
             if (!meets)
                 continue;                                    // beside the room, or above the headroom
