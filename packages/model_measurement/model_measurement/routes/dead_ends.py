@@ -1193,6 +1193,12 @@ def _least_width(legs, g, walked, floors, floor_of, start_floor, start, start_no
         first_leg = g.edges[walked[0]][3]
         start_cut = (legs[first_leg].across if lo == 0 and first_leg is not None and len(g.adj[nodes[0]]) == 1
                      else None)                        # a closed end: its end wall across its leg
+        fl = floors[key].floor
+        if start_cut is not None and len(pts) >= 2 and fl is not None and not fl.buffer(SAME).contains(Point(pts[0])):
+            inside = LineString(pts[:2]).intersection(fl)   # a closed end in the wall (the deepest of recesses one in
+            ends = [c for s in getattr(inside, "geoms", [inside]) if not s.is_empty for c in s.coords]   # another,
+            if ends:                                   # off the centre line): the walk from where it is on floor (a
+                pts[0] = min(ends, key=lambda c: math.dist(c, pts[0]))   # skeptic: through the wall, the gap gave up)
         if not at_c and walked[hi + 1] in g.doors:     # it leaves this floor by a door between corridors: on along
             a, b = pts[-1], frame.to(g.xy[nodes[hi + 2]])   # the door's line to the floor's edge (its wall's face),
             d = (b[0] - a[0], b[1] - a[1])

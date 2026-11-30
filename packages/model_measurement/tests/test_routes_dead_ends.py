@@ -1289,3 +1289,22 @@ def test_recesses_one_in_another_at_a_closed_end_are_all_the_dead_ends(recesses,
     got = measure(description([room("m", poly)], [door("a", (60.25, 3), (0, 1), ("m", "outside"), exit_id="A"),
                                                   door("s", (30, -0.25), (1, 0), ("m", "outside"), exit_id="S")]))
     assert ft(only(got, "m").longest(WITHOUT)[0]) == pytest.approx(true, abs=0.02)
+
+
+def test_a_closed_end_in_the_wall_after_nested_recesses_still_finds_the_gap():
+    """A skeptic on the recess fix: m (x 0 to 60, 10 ft; exit A at its east end, S at x 30) with recesses one in another
+    at its west end, the deepest (x -1.9, y 1.5 to 4.5) off the centre line, so the closed end (on the centre line, x
+    -1.9) lay in the wall; casework staggered on the two walls (x 3 to 6 from the north, 6.6 to 9 from the south) leaves
+    a 1.99 ft diagonal gap. The walk ran through the wall, the gap gave up, and 3.0 ft was read. The walk now starts
+    where it is on floor: no wider than the gap, the length still to the deepest recess (31.9 ft)."""
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    floor = unary_union([Polygon(rect(0, 0, 60, 10))] + [Polygon(rect(*r)) for r in
+                        ((-0.95, 1, 0, 9), (-1.2, 4.6, -0.95, 5.4), (-1.9, 1.5, -0.95, 4.5))])
+    m = room("m", [(round(x, 6), round(y, 6)) for x, y in list(floor.exterior.coords)[:-1]])
+    m["obstructions"] = [_casework(rect(3, 6.5, 6, 10)), _casework(rect(6.6, 0, 9, 4.6))]
+    got = measure(description([m], [door("a", (60.25, 5), (0, 1), ("m", "outside"), exit_id="A"),
+                                    door("s", (30, -0.25), (1, 0), ("m", "outside"), exit_id="S")]))
+    (de,) = only(got, "m").dead_ends
+    assert ft(de.length[WITHOUT]) == pytest.approx(31.9, abs=0.02)
+    assert ft(de.width[WITHOUT]) <= math.hypot(0.6, 1.9) + 0.01
