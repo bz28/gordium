@@ -1697,8 +1697,8 @@ public static class StairReader
         private static List<P2> Outline(List<List<P2>> loops)
         {
             var clean = loops.Select(l => PlanGeometry.Clean(l)).OfType<List<P2>>().ToList();
-            if (clean.Count == 0)
-                return loops.OrderByDescending(PlanGeometry.Area).First();
+            if (clean.Count == 0)                           // square across the run: every loop's points (round 2)
+                return loops.SelectMany(l => l).ToList();
             if (PlanGeometry.Regions(clean).Count <= 1)
                 return clean.OrderByDescending(PlanGeometry.Area).First();
             var all = loops.SelectMany(l => l).ToList();

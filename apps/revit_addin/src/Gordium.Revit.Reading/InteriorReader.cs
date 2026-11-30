@@ -817,8 +817,8 @@ public static class InteriorReader
         // every uncovered part in an opening a stair passes through
         var rest = uncovered;
         var wells = new List<List<P2>>();
-        // each top's holes by nesting (the loops sweep's review: a second outline, or an island in an opening, is floor,
-        // never an opening whose part of the room is a void)
+        // each top's holes by nesting (the loops sweep's review: a second outline, or an island in an opening, is no
+        // opening of its own; an island within an opening is still in that opening's void, the cautious side)
         foreach (var hole in tops.SelectMany(l => PlanGeometry.Regions(l).SelectMany(r => r.Holes)))
         {
             if (!stairs.Any(h => PlanGeometry.OverlapArea(hole, h) is > 0))
