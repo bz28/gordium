@@ -381,3 +381,66 @@ def test_the_level_line_never_rounds_across_50_percent_or_to_nothing():
              {"level": "L1", "floor": _sq(10, 0, 100, 10)}]
     why = existing_work.level_contradiction({"alteration_level": "level_1"}, {"rooms": rooms})
     assert "10 percent" in why and "Level 3" not in why
+
+
+def test_a_porch_drawn_as_a_room_is_read_in_the_building_area_and_out_of_it():
+    """Review round 1 of the outdoor rooms PR: a porch drawn as a room (model_measurement/routes/outdoor.py) may be
+    building area or not (202 AREA, BUILDING: an area with no surrounding walls counts under the roof or floor above),
+    so the share is read with it and without it, and either contradicting the stated level takes the level away. A
+    living room of 400 sq ft marked in the work area, a bedroom of 300 not, a porch of 160 not: 46.5 percent with the
+    porch (Level 2 read), 57 percent without it (Level 2 isn't read)."""
+    def rooms(liv, bed, porch):
+        return {"rooms": [{"id": "liv", "level": "L1", "floor": _sq(0, 0, 20, 20), "in_work_area": liv},
+                          {"id": "bed", "level": "L1", "floor": _sq(20, 0, 35, 20), "in_work_area": bed},
+                          {"id": "p", "name": "Porch", "level": "L1", "floor": _sq(35, 0, 43, 20), "in_work_area": porch}],
+                "levels": [{"id": "L1", "name": "Level 1"}]}
+    why = existing_work.level_contradiction({"alteration_level": "level_2"}, rooms(True, False, False))
+    assert why and "57 percent" in why and "leaving out Porch, drawn as outdoors" in why, why
+    # the other way: the porch marked, counted it carries the share over half (Level 3 read), left out it doesn't
+    why = existing_work.level_contradiction({"alteration_level": "level_3"}, rooms(False, True, True))
+    assert why and "43 percent" in why, why
+    # one that may be a porch is read each way too (review round 2: "Front porch" was read with it alone)
+    maybe = rooms(True, False, False)
+    maybe["rooms"][2]["name"] = "Front porch"
+    why = existing_work.level_contradiction({"alteration_level": "level_2"}, maybe)
+    assert why and "57 percent" in why, why
+    # one the floor refuses (no level, a level not listed, an id another room shares) is read each way too (round 3)
+    for odd in ({"level": None}, {"level": "L9"}, {"id": "bed"}):
+        refused = rooms(True, False, False)
+        refused["rooms"][2].update(odd)
+        why = existing_work.level_contradiction({"alteration_level": "level_2"}, refused)
+        assert why and "57 percent" in why, (odd, why)
+    # the rooms a reading leaves out are named, never "the rooms" as if all (review round 4): 500/900 is the porch
+    # kept and the deck left out
+    two = {"rooms": [{"id": "liv", "level": "L1", "floor": _sq(0, 0, 20, 20), "in_work_area": True},
+                     {"id": "bed", "level": "L1", "floor": _sq(20, 0, 40, 20), "in_work_area": False},
+                     {"id": "p", "name": "Porch", "level": "L1", "floor": _sq(40, 0, 45, 20), "in_work_area": True},
+                     {"id": "d", "name": "Deck", "level": "L1", "floor": _sq(45, 0, 60, 20), "in_work_area": False}],
+           "levels": [{"id": "L1", "name": "Level 1"}]}
+    why = existing_work.level_contradiction({"alteration_level": "level_2"}, two)
+    assert "56 percent" in why and "leaving out Deck, drawn" in why, why
+    # more rooms that may be outdoors than are read each way: the level isn't read, saying why
+    many = rooms(True, False, False)
+    many["rooms"] += [{"id": f"p{i}", "name": "Porch", "level": "L1", "floor": _sq(0, 20 + i, 1, 21 + i)}
+                      for i in range(existing_work.OUTDOOR_MOST)]
+    assert "rooms drawn may be outdoors" in existing_work.level_contradiction({"alteration_level": "level_2"}, many)
+    # a porch named otherwise is an indoor room as before: one reading, 46.5 percent, Level 2 read
+    plain = rooms(True, False, False)
+    plain["rooms"][2]["name"] = "Sunroom"
+    assert existing_work.level_contradiction({"alteration_level": "level_2"}, plain) is None
+
+
+def test_a_house_pass_met_as_stated_is_guarded_as_the_pass_it_is():
+    """Main's met as stated (a rule's pass resting on the architect's statement, each_part._met) merged in: on a rule
+    Appendix BO can make stricter it needs review for an existing house, as a pass does; stated new, it stands."""
+    def run(given):
+        items = [{**_item(HEADROOM, present.MET)}]
+        rows = [{"rule": HEADROOM, "outcome": present.MET, "reason": "r", "line": "l"}]
+        results = {HEADROOM: present.MET}
+        own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
+        return existing_work.apply(HOUSE_LAW, items, rows, results, given, own), rows, results
+    out, rows, results = run({"existing_building_work": True})
+    assert _status(out, HEADROOM) == [present.REVIEW] and results[HEADROOM] == "needs_review"
+    assert rows[0]["outcome"] == "needs_review"
+    out, rows, results = run({"existing_building_work": False})
+    assert _status(out, HEADROOM) == [present.MET] and results[HEADROOM] == present.MET

@@ -138,6 +138,34 @@ public sealed class FakeWorkerTests
     }
 
     [Fact]
+    public async Task A_requirement_met_as_stated_is_shown_with_its_statement_folded_never_counted()
+    {
+        using var client = await Start("met_as_stated");
+        var result = await client.CheckSiteAsync(Site, Facts);
+        var met = Assert.Single(result.Items, i => i.Id == "bc.907_2_9_1");
+        Assert.Equal(Verdict.MetAsStated, met.Status);
+        Assert.Equal("met_as_stated", met.StatusWord);
+        Assert.Contains("You stated: Manual fire alarm system = Yes.", met.Reason, StringComparison.Ordinal);
+        var group = Assert.Single(result.Groups, g => g.Items.Contains("bc.907_2_9_1"));
+        Assert.Equal("irc:complies", group.Key);
+        Assert.True(group.Folded);
+        Assert.Equal(Verdict.MetAsStated, LineOf(result, "bc.907_2_9_1").Status);
+        // the design complies on the rows that comply (zoning's height, egress's stair), never on the statement
+        Assert.Equal(Verdict.Complies, result.State);
+    }
+
+    [Fact]
+    public async Task A_requirement_met_without_its_statement_needs_review()
+    {
+        using var client = await Start("met_without_reason");
+        var result = await client.CheckSiteAsync(Site, Facts);
+        var met = Assert.Single(result.Items, i => i.Id == "bc.907_2_9_1");
+        Assert.Equal(Verdict.NeedsReview, met.Status);
+        Assert.Equal("met_as_stated", met.StatusWord);
+        Assert.Equal(Verdict.NeedsReview, LineOf(result, "bc.907_2_9_1").Status);     // its line no kinder than it
+    }
+
+    [Fact]
     public async Task A_rule_set_aside_without_saying_why_needs_review()
     {
         using var client = await Start("not_applicable_without_reason");
@@ -229,6 +257,7 @@ public sealed class FakeWorkerTests
     [Theory]
     [InlineData("state_unknown")]
     [InlineData("state_not_applicable")]       // a row's status, never a design's
+    [InlineData("state_met_as_stated")]        // likewise
     public async Task An_overall_state_this_add_in_doesnt_know_is_needs_review(string mode)
     {
         using var client = await Start(mode);
@@ -373,6 +402,8 @@ public sealed class FakeWorkerTests
     [InlineData("complies_with_nothing_complying", "none of its rows complies")]
     [InlineData("complies_with_only_not_applicable", "none of its rows complies")]
     [InlineData("complies_beside_not_applicable_without_reason", "is not_applicable without saying why")]
+    [InlineData("complies_with_only_met", "none of its rows complies")]
+    [InlineData("complies_beside_met_without_reason", "is met_as_stated without saying why")]
     [InlineData("unknown_status", "is passes, a status this add-in doesn't know")]
     [InlineData("complies_beside_an_unknown_status", "is set_aside, a status this add-in doesn't know")]
     [InlineData("missing_groups", "has no \"groups\"")]

@@ -9,13 +9,15 @@ present.state's, the same as the zoning rows'. Design: docs/decisions/2026-11-12
 import ast
 
 from rule_format import formula, parts
+from rule_format.formula import names as formula_names
 from rule_format.parts import part_outcome
+from rule_format.rulebook import MET
 
-from design_checker import present
+from design_checker import code_scope, present
 from model_measurement.interior import KINDS as INTERIOR_KINDS
 from model_measurement.interior.stops import STOPS
 
-STATUS = {"pass": present.COMPLIES, "fail": present.FAILS, "needs_review": present.REVIEW}
+STATUS = {"pass": present.COMPLIES, "fail": present.FAILS, "needs_review": present.REVIEW, MET: present.MET}
 UNIT_WORDS = {"sf": "sq ft", "count": "", "yes_no": "", "text": ""}
 SIGNS = {ast.GtE: "≥", ast.Gt: ">", ast.LtE: "≤", ast.Lt: "<"}
 MIRROR = {ast.GtE: ast.LtE, ast.Gt: ast.Lt, ast.LtE: ast.GtE, ast.Lt: ast.Gt}
@@ -71,6 +73,7 @@ def check_parts(rules: list[dict], given, values: dict, allowed: dict, has_none:
                 row["has_none"] = claim
                 if _key(rule, n) not in set_aside[claim]:
                     set_aside[claim].append(_key(rule, n))
+            _met(rule, row, values, allowed)
             row["line"] = line(row, rule, values, allowed, why_not.get((row["part"], row["id"])))
             open_[id(row)] = unsettled(row, rule, given, values, allowed, why_not.get((row["part"], row["id"])),
                                        more.get((row["part"], row["id"])), refused)
@@ -89,6 +92,43 @@ def check_parts(rules: list[dict], given, values: dict, allowed: dict, has_none:
             items[-1].update({k: v for k, v in got.items() if k != "sources"})
             items[-1]["detail"]["sources"] = got.get("sources") or []
     return {"rows": out, "results": results, "items": items, "set_aside": set_aside}
+
+
+def _met(rule: dict, row: dict, values: dict, allowed: dict) -> None:
+    """A part's pass that rests only on what the architect states: met as stated, quoting the statement, never
+    "complies" ("Complies" means Gordium checked it from the model; docs/decisions/2026-11-30_met_as_stated.md). It
+    does where the rule's check holds on the stated facts alone (code_scope.STATED: the sprinkler system, a standpipe
+    class, a voice/alarm system, the groups...), every measured value and every other fact left unknown (three-valued:
+    true whatever they are). A pass that needs anything measured stays a pass, and so does one that holds without a
+    provided fact (code_scope.PROVIDED: a system, a feature, a rating the architect says the building has): one the
+    model proves on its own, or one a classification (what kind of building it is) settles. Only a pass is relabelled, and only with its
+    statement: one that can't be quoted stays as it was, so nothing moves between needs review and settled."""
+    if row["outcome"] != "pass" or rule.get("kind") != "rule" or not isinstance(rule.get("check"), str):
+        return
+    from rule_format.formula import EvaluationError, FormulaError, MissingMeasure, evaluate
+    from rule_format.rulebook import _kinds
+    building = parts.building_values(values or {})
+    stated = {k: v for k, v in building.items() if k in code_scope.STATED}
+    try:
+        alone = evaluate(rule["check"], stated, _kinds(allowed or {}, parts.measure_kinds(rule.get("for_each"))))
+    except (MissingMeasure, EvaluationError, FormulaError, ArithmeticError):
+        return
+    if alone is not True:
+        return
+    # a pass that holds without what the architect says is provided (the part's measured values, the facts not
+    # stated, and what kind of building it is: its groups) is Gordium's own, "complies": the model proves it (review
+    # round 2), or a classification settles it, which decides whether a rule reaches the building and never meets it
+    # (1010.2.8's panic hardware isn't asked of Group R-2: the code's own words; the coordinator, 2026-11-30)
+    measured = {**{k: v for k, v in building.items() if k not in code_scope.PROVIDED}, **(row.get("values") or {})}
+    try:
+        if evaluate(rule["check"], measured, _kinds(allowed or {}, parts.measure_kinds(rule.get("for_each")))) is True:
+            return
+    except (MissingMeasure, EvaluationError, FormulaError, ArithmeticError):
+        pass
+    said =code_scope.stated_words(formula_names(rule["check"]) & code_scope.STATED, building)
+    if said:
+        row["outcome"] = MET
+        row["reason"] = present.MET_WHY.format(stated="; ".join(said))
 
 
 def _panel(rule, row, open_, given, values, allowed, more, why_not) -> dict:
@@ -531,12 +571,14 @@ MEASURE_NAMES = {
     "group_h_present": "occupancy group (whether any group is H-1 to H-5)",
     "group_i1_i2_i3_present": "occupancy group (whether any group is I-1, I-2 or I-3)",
     "stories_above_grade_plane": "stories above grade plane (the building's, as the architect counts them)",
+    "stories_connected_most": "stories an exit stairway may connect (basements, a cellar and a habitable attic counted)",
     "townhouse_units": "townhouse units (whether every unit is a townhouse unit)",
     "separate_means_of_egress": "separate means of egress (whether every unit has its own)",
     "assembly_spaces": "assembly spaces (whether any room or space is used for assembly purposes, whatever its group)",
     "mezzanines": "mezzanines (whether the building has any, per 505.2)",
     "loads_not_by_area": "loads not by area (whether any area is counted by its seats, lanes or actual load)",
     "high_rise_building": "high-rise (whether the building is one, or more than 420 ft high, per 403)",
+    "care_facility": "care facility (whether people other than the household receive care or day care here, per 308.5)",
     "underground_building": "underground building (whether a floor used for human occupancy is more than 30 ft below the lowest level of exit discharge, per 405.1)",
     "nfpa_13r_heights_within": "NFPA 13R heights (whether the building is within 903.3.1.2's heights of fire department access)",
     "group_r_alone": "occupancy group (whether every group is a Group R)",
@@ -555,6 +597,11 @@ MEASURE_NAMES = {
     "standpipe_class_i_connections": "standpipe system (whether it has Class I hose connections: Class I or III)",
     "standpipe_class_iii": "standpipe system (whether it is Class III)",
     "standpipe_class_i": "standpipe system (whether it is Class I)",
+    # the model's levels (model_measurement/routes/story_place.py building): measured, never stated
+    "stories_above_lowest_at_most": "stories above the lowest (the most any story can stand above another, as every level of the model shows)",
+    "no_intermediate_level": "no level with stories both above and below it (as the model's levels show)",
+    "story_occupant_loads_at_most": "most occupants any story can hold (from its rooms' functions, or its floor area)",
+    "no_level_below_exit_discharge": "nothing below the level of exit discharge (as the model's levels show it)",
     "space_is_exit": "exit status (whether the space is itself an exit)",
     "story_assembly_seating_possible": "assembly seating on the story (whether a room on it may seat people served by aisles)",
     "space_assembly_seating_possible": "assembly seating on the space's story (whether a room on it may seat people served by aisles)",

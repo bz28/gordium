@@ -57,7 +57,8 @@ public static class RibbonBadge
         var fails = placed.Count(r => r.Section == ListSection.Fails);
         var review = placed.Count(r => r.Section is ListSection.Review or ListSection.ByHand);
         var complies = placed.Count(r => r.Section == ListSection.Complies && r.Row.Tone == Tone.Complies);
-        var aside = placed.Count(r => r.Section == ListSection.Complies && r.Row.Tone != Tone.Complies);
+        var met = placed.Count(r => r.Section == ListSection.Complies && r.Row.Tone == Tone.Met);
+        var aside = placed.Count(r => r.Section == ListSection.Complies && r.Row.Tone is not (Tone.Complies or Tone.Met));
         var said = new List<string>();
         if (fails > 0)
             said.Add($"{fails} fail{(fails == 1 ? "s" : "")}");
@@ -65,6 +66,8 @@ public static class RibbonBadge
             said.Add($"{review} need{(review == 1 ? "s" : "")} review");
         if (complies > 0)
             said.Add($"{complies} compl{(complies == 1 ? "ies" : "y")}");
+        if (met > 0)
+            said.Add($"{met} met (as you stated)");
         if (aside > 0)
             said.Add($"{aside} not applicable");
         var words = said.Count == 0 ? "no results" : string.Join(", ", said);

@@ -77,6 +77,12 @@ STATED_FIELDS = {**{m: ("doors[].hardware", "a door's hardware mark")
                  **WELL_FIELDS}
 
 
+# 1023.2's count (code_scope.stories_connected_most): the ask's words, whichever fact it waits on
+STORIES_CONNECTED_WORDS = ("stories an exit stairway may connect: not worked out (1023.2 counts basements, a cellar "
+                           "among them, and every story, a habitable attic too): the model's levels, each holding rooms "
+                           "or marked Gordium: Not a story, settle it; or state the stories above grade plane and that "
+                           "the building has no basement and no habitable attic")
+
 def field_of_why(measure: str, why: str) -> str | None:
     """The description's field a host's mark answers for this measure's reason, or None (MEASURE_FIELDS always;
     STATED_FIELDS only where the reason names its mark)."""
@@ -368,6 +374,10 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
                      "elements": [], "measure": m, "field": field})
             else:
                 add({"kind": DECIDE, "key": f"decide:{m}", "words": code_scope.NFPA_13R_BY_HAND, "elements": own_id})
+        elif m == "stories_connected_most":          # 1023.2: worked out from the stated facts it waits on
+            from design_checker import code_scope
+            add({"kind": MARK, "key": f"fact:{m}", "words": STORIES_CONNECTED_WORDS, "elements": [], "measure": m,
+                 "field": code_scope.field_of(m, known)})
         elif m not in own:                            # the building's: a fact the architect states for the project
             add({"kind": MARK, "key": f"fact:{m}", "words": f"{_words(rule, m)}: not stated for the project",
                  "elements": [], "measure": m, "field": f"facts.{m}"})

@@ -24,7 +24,8 @@ To build it again (Revit closed, `revit.lock` taken): the Building Code eval's s
 `$n = "twelve_unit_apartment"`. The build draws 93 walls, 60 doors (each swinging as the data says), 33 windows, 4
 floors, 4 stairs, 60 rooms all enclosed, with nothing failed (rebuilt in Revit 2027.4 at review round 3 with the
 build's later checks: each floor's area with its stairwell openings exact, each stair's widths, landings and warnings,
-the Toposolid's top). The committed check request is from the first build; the rebuild's data differs only in three
+the Toposolid's top). The committed check request is from a check of the first build's marked model (again since the
+stair rooms are read: "What the pane showed"); the rebuild's data differs only in three
 lot corners left out of the Toposolid (each within 1 ft of the line between its neighbours; the build's check of the Toposolid's top caught Revit dropping one,
 the rear jog, the highest; it checks only the top), far from the building and outside every place Gordium reads the ground.
 
@@ -63,7 +64,15 @@ railing). Nothing a careful architect wouldn't know.
 
 ## What the pane showed
 
-From the checker's answer to the request (the pane's own code, `tools/pane_renders --audit`):
+**Since the stair rooms are read** (finding 1, fixed; the model checked again in Revit 2027.4 on 2026-11-29, the
+committed request that check's): the check's summary line reads **Egress: 4 do not comply · 565 to review · 403
+comply** (Zoning unchanged: 13 need review · 3 comply · 1 not checked in this release). The four that don't comply are
+the three planted mistakes (the dead end on Levels 2 and 3, the 29.5 in door, the 7.5 in risers of the planted flight's
+second run), each with its hand-worked figure. Each story's exit separation is measured (0.389 and 0.391 of the
+diagonal on Levels 2 and 3, as hand-worked), and so is the travel on Levels 2 and 3 (57.6 ft). The check took about 3
+minutes on the trial laptop, every silence of the checker 15 s.
+
+Before (the first build's request), from the checker's answer (the pane's own code, `tools/pane_renders --audit`):
 **0 fail · 1052 need review (582 need something from you, 470 for you to confirm against the code) · 8 not checked
 yet · 199 comply · 353 don't apply.** Its groups: answer 2 questions; mark 10 kinds of element (164 results); fix 274
 things in the model (345); get a survey (1); measure 8 things by hand (406); 48 decisions the code leaves to you
@@ -78,38 +87,71 @@ for profit (zoning facts an architect knows), it asked 9.
 The Building Code governs (Group R-2); 903.2.8 (sprinklers) complies; corridor ratings (Table 1020.2) comply from each corridor's
 Corridor rating minutes mark (60; the walls are typed 1 hr too, but the rule reads the mark); 59 door widths and all 60
 door heights comply from the stamped clear openings; three of the four stairs' second flights read their 6 2/3 in
-risers and comply (the planted one reads 7.5 in and needs review until its room is read), and all four read their
-11 in treads and comply. **No false pass** among the 18 measured egress rules and
+risers and comply (the planted one reads 7.5 in and fails), and all four read their 11 in treads and comply; and since
+the stair rooms are read, each story's exit count and exit separation (1007.1.1), Levels 2 and 3's travel (1017.2) and
+single-exit limits (1006.3.4.1), the dead ends but the two planted ones (1020.5), 19 spaces' common paths (Table
+1006.2.1), 7 doors' swings (1010.1.2.1) and Level 1's 7 bedrooms' escape opening rule (1031.2) comply (Levels 2 and
+3's 14: finding 12). **No false pass**
+among the 18 measured egress rules and
 the 1005.7.1 flag worked by hand in `expected.yaml` (the answer's other rows weren't worked by hand; the reviewers'
 spot checks of its other passes, panic hardware and the zoning rows, found them right).
 
 ## What it failed to read (each with what would have told it)
 
-1. **A room with a stair in it isn't read** (`InteriorReader`: "something stands inside its outline without bounding
-   it (Stairs)"). Every stair enclosure holds its stair, so the six stair rooms are unread, so **no story's escape
-   routes are measured**: exit count, exit separation, travel distance, common path, dead ends, door swing, escape
-   openings all need review, and so do the planted dead end, the planted door (whether it opens to a closet under 10
-   sq ft needs that room) and the planted riser (whether the stair is in an exit enclosure needs that room). Nothing
-   passes that shouldn't, but **none of the three planted mistakes is caught**. Revit holds what's needed: the stair is
-   a component stair inside the room, which could be read as an obstruction (as a wall standing in a room already
-   is). With the stair rooms' floors given (`expected.yaml`, `if_stair_rooms_read`), Gordium fails all three planted
-   mistakes on Levels 2 and 3 with the hand-worked figures (dead end 30.75 ft, 29.5 in, 7.5 in; separation 0.389 and
-   0.391 of the diagonal; travel 57.6 ft by Gordium, about 55 by hand). Level 1 stays unmeasured: Stair 1's outside door's sides weren't sent.
-2. **A stair with a landing has its sides and headroom left out** ("its runs, landings and supports together can't be
-   told apart"): every U stair, so stair width, headroom and handrails need review on all 8 flights. Revit gives each
-   run and landing as its own element (`GetStairsRuns`, `GetStairsLandings`).
-3. **Each stair's first flight isn't read**: the landing's 3/4 in nosing (Revit's default run type) reaches back over
-   the flight's last tread; on Level 1 the Toposolid under the slab is also read as a second floor at the foot. So
-   risers and treads are read on 4 of 8 flights, and the planted stair's first flight is unread.
-4. **A Toposolid's box over the rooms** (the lot slopes up behind the building) leaves the ceilings of 36 rooms unread
-   ("Toposolid is over it, in a category Gordium doesn't read"), though the ground is below every floor.
+1. **Fixed: a room with a stair in it is read.** It wasn't (`InteriorReader`: "something stands inside its outline
+   without bounding it (Stairs)"), so the six stair rooms were unread, no story's escape routes were measured, and
+   none of the three planted mistakes was caught. Now a Revit stair, and the railings on it, standing in a room that
+   isn't a sleeping room is the room's own stair: its footprint in the room's 80 in band a fixed obstruction (as a
+   wall standing in a room is), the opening in an upper floor the stair comes up through confirmed as a stairwell and
+   taken out of the floor, the room's ceilings left out (a flight's underside is no room's ceiling). All three planted
+   mistakes fail with the hand-worked figures (dead end 30.75 ft, 29.5 in, 7.5 in; separation 0.389 and 0.391 of the
+   diagonal; travel 57.6 ft by Gordium, about 55 by hand), the figures the stand-in (the six floors given by hand)
+   gave before. Level 1's travel figure still isn't measured: behind each stair's landing (3 ft 9 in deep, Revit's
+   automatic landing) a 3 in slot runs down to the floor, closed in by the landing and the walls, and no walk reaches
+   it (the route code's `walk_shut`); so 1017.2 and 1006.3.4.1 need review on Level 1, and so does Stair 2's Level 1
+   room's common path (S2-1, not itself an exit: Stair 2 discharges through the corridor; S1-1, an exit enclosure,
+   complies as one with its common path not measured).
+2. **Fixed: a stair with a landing has its sides and headroom read.** They were left out ("its runs, landings and
+   supports together can't be told apart") on every U stair. Revit gives each run and landing as its own element, and
+   the stair element's geometry is exactly theirs, face for face (87 faces: its runs' 36 and 35 and its landing's 16),
+   so each part is now read as itself. With that, a side is the wall faces of one plane together (the enclosure's walls
+   stand one a story), the railing along the well is the flight's handrail on its open side (so the guards stay
+   unread: it may be a guard), a railing Revit runs round the landing and up the next flight is judged over this
+   flight's plan alone, the next stair's railing over a flight is read as any solid, and so is the Toposolid whose box
+   reaches over it; 1011.3's stretch one tread depth past the bottom riser is read overhead too. Each second flight's
+   width (45 in) and headroom (8 ft 6 3/4 in to 9 ft) comply. The handrails still aren't sent: Top rail is handrail
+   isn't set on the railing type (the trial's marks request can't reach a railing type); the sides are read all the
+   same, since the railings stand wholly at or under handrail height.
+3. **Fixed: each stair's first flight is read.** The landing's top reaches 3/4 in back over the flight's last tread
+   (Revit's run type "3/4 in Nosing": the run's sloped riser meets the landing's top there), which left the top nosing
+   unread; now the landing's front edge, the foremost projection 1011.5.2 measures to, is the top nosing where it is
+   exact (flat, square across the run, over the tread's whole width), and the drawn treads are still checked against
+   the typed depth: every tread reads 11 in. On Level 1 the Toposolid's top, 6 in down, meets the floor slab's
+   underside: a top wholly under a slab is under it, never a second floor at the foot. Risers and treads are read on
+   all 8 flights (the planted stair's first flight fails at 7.5 in, as hand-worked), the first flights' widths too,
+   and every flight's nosings let each room's "holds a stair" be read, so 1023.2 is not applicable in the 51 rooms
+   holding none. The first flights' headroom still needs review: the stair door's frame stands 1 in proud of the wall
+   face and 3 in into the stretch one tread depth past the bottom riser, from the floor up, and something standing
+   across the line there is never read as overhead.
+4. **Fixed: a Toposolid's box over the rooms no longer leaves their ceilings unread.** The lot slopes up behind the
+   building, so the ground's box was over 36 rooms ("Toposolid is over it, in a category Gordium doesn't read"),
+   though the ground is below every floor. The ground is now passed over where its top over the room's plan is at or
+   under the floor (then nothing of it is over the floor); ground over the floor anywhere there, or a curved top over
+   the room, still leaves the ceilings out. Each room's ceilings are read but the six stair rooms' (a flight's
+   underside is no room's ceiling: finding 1).
 5. **Fixed in this PR:** Gordium's own spot-grade markers (Generic Models) stopped every stair being read; and the
    trial's marks request couldn't write a whole-number mark (Corridor rating minutes, Leaves).
 6. **Asked a stated fact again** (the second check, before Rooms let for profit was set): the lot-area row asked
    for the dwelling units and whether it is a conversion, both stated, beside the rooms let for profit it lacked. With
    all three set (the committed request) it asks nothing more.
-7. **A door's occupant load isn't measured**, so 1010.1.2.1 needs review on all 60 doors although none serves 50.
-8. **1023.2** reads 2 hr and leaves a 1 hr enclosure (all a building under four stories needs) to a person; and while
+7. **A door's occupant load isn't measured**, so 1010.1.2.1 needs review on 53 of the 60 doors although none serves 50
+   (all 60 before the stair rooms were read).
+8. **1023.2** read 2 hr and left a 1 hr enclosure (all a building under four stories needs) to a person (fixed since:
+   it asks 2 hr only where four stories or more may connect, `stories_connected_most`: the model's levels holding
+   rooms where every level holds rooms or is marked Gordium: Not a story, or the stated stories above grade plane with
+   Gordium: This house has no basements and ... no habitable attics ticked. Here the Roof level holds nothing and
+   isn't marked, and neither tick is set, so the stories connected aren't known; and even once they are, the floors'
+   ratings, which 1023.2 also asks the enclosure to match, aren't read: never a pass at 1 hr yet; `test_1023_2_asks_one_hour...`); and while
    any flight's nosings are unread it reviews every room of the building (57 rows) as possibly holding a stair. The
    top story's stair rooms and corridor (and Level 1's Stair 2) carry no wall ratings at all: the reader can't tell
    the roof from a ceiling's level, so 1023.2 can't be settled on Level 3 even once the stair rooms are read.
@@ -125,15 +167,24 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
    still waits on a survey of the lot, and height, stories and eaves on the grade plane; the eighth, accessory
    buildings, doesn't apply (the lot has none). The committed request is
    re-recorded at the next Revit build.
-10. **The common path stops short inside a dead end** (a measuring bug in merged code, for its own PR): unit x02's
+10. **The common path stopped short inside a dead end** (fixed since: decision 5 of
+   `docs/decisions/2026-11-20_route_measurement.md`, amended 2026-11-29, "a dead end is one path"): unit x02's
    entry is in the dead end east of Stair 2 on the corridor's south wall, so its routes to the two stairs part a few
-   degrees apart just inside the corridor, and Gordium ends the common path there (decision 5 of
-   `docs/decisions/2026-11-20_route_measurement.md`): 34.7 ft for its bedroom 1, where the law (202, "separate and
-   distinct access to two exits") runs it to Stair 2's door, about 45 ft. x03, whose entry is in the north wall,
-   gets the right 44. No false pass here (125 ft), but a unit across a long dead end near the limit could pass.
+   degrees apart just inside the corridor, and Gordium ended the common path there: 34.7 ft for its bedroom 1, where
+   the law (202, "separate and distinct access to two exits") runs it to Stair 2's door, about 45 ft. It now gives
+   45.5 (x03's 46.0), its routes 12 in clear of every corner. No false pass here (125 ft), but a unit across a long
+   dead end near the limit could have passed.
 11. **Wording:** the four Stair rows read "Gordium stair 6.667" x 11" (run 1 of 2)" (the stair type's name): which
-   stair isn't said; the cause card "Mark the exit count in the model (102 results)" asks for a mark that doesn't
-   exist (the cause is finding 1).
+   stair isn't said; before the stair rooms were read, the cause card "Mark the exit count in the model (102 results)"
+   asked for a mark that doesn't exist (the cause was finding 1).
+12. **Levels 2 and 3's bedrooms' escape opening rule (1031.2) needs review** (since PR #345 met the stair rooms read,
+   merge train 2026-11-30): on a story with no door outside, a stair counts as an exit only where it is traced, story
+   by story, to its own exterior exit door at the level of exit discharge. Stair 1's door out on Level 1 (D22) isn't
+   marked an exterior exit door (Gordium: Exit), and Stair 2 discharges through the corridor (1028.2 allows it for
+   half the interior exit stairways, but a corridor is never traced as a stair's own), so neither stair is traced and
+   the 14 upper bedrooms' reach to two exits isn't worked out (it read "two exits" before; now not measured, the only
+   value that moved). With D22 marked, Stair 1 traces and Stair 2 still doesn't, so the rows stay at needs review
+   (checked). Cautious, never a pass; each bedroom has a casement, but the escape openings aren't read yet.
 
 Among the rules worked by hand, no answer was wrong in the sense of a false pass or a false failure; every difference
 from the truth is Gordium being more cautious, for the reasons above.

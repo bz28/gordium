@@ -470,7 +470,8 @@ def test_the_manual_fire_alarm_mark_stated_on_the_apartment(no_mall, laws):
         interior["building"] = {**interior["building"], "manual_fire_alarm_system": value, **NO_MALL}
         now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
         moved[value] = {k: (no_mall["results"][k], now[k]) for k in no_mall["results"] if no_mall["results"][k] != now[k]}
-    assert moved[True] == {"general.bc_907_2_9_1_group_r2_fire_alarm": ("needs_review", "not_applicable")}
+    # met as stated (docs/decisions/2026-11-30_met_as_stated.md): the requirement applies and the architect states it met
+    assert moved[True] == {"general.bc_907_2_9_1_group_r2_fire_alarm": ("needs_review", "met_as_stated")}
     assert moved[False] == {}
 
 
@@ -490,7 +491,8 @@ def test_the_standpipe_mark_stated_on_the_apartment(no_mall, laws):
     assert moved(standpipe_system="class_ii") == {k: ("needs_review", "not_applicable") for k in aside[1:3]}
     assert moved(standpipe_system="class_i") == moved(standpipe_system="class_iii") == {}
     stated = moved(standpipe_system="class_iii", townhouse_units=False)
-    assert stated.get("general.bc_905_3_1_class_iii_by_height") == ("needs_review", "pass")
+    # its pass rests only on the stated class, a provided system: met as stated (docs/decisions/2026-11-30_met_as_stated.md)
+    assert stated.get("general.bc_905_3_1_class_iii_by_height") == ("needs_review", "met_as_stated")
 
 
 def test_the_smokeproof_mark_stated_on_the_apartment(no_mall, laws):
@@ -507,7 +509,7 @@ def test_the_smokeproof_mark_stated_on_the_apartment(no_mall, laws):
         interior["building"] = {**interior["building"], "smokeproof_enclosures": value, **NO_MALL}
         now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
         moved[value] = {k: (no_mall["results"][k], now[k]) for k in no_mall["results"] if no_mall["results"][k] != now[k]}
-    assert moved[True] == {rid: ("needs_review", "not_applicable") for rid in (
+    assert moved[True] == {rid: ("needs_review", "met_as_stated") for rid in (
         "general.bc_1023_12_smokeproof_enclosures", "general.bc_403_5_4_smokeproof_enclosures")}
     assert moved[False] == {}
     # stated not underground, not a high-rise and not aircraft-related too, None sets aside a smokeproof enclosure's
@@ -523,6 +525,64 @@ def test_the_smokeproof_mark_stated_on_the_apartment(no_mall, laws):
         rid: ("needs_review", "not_applicable") for rid in (
             "general.bc_1023_12_1_smokeproof_termination", "general.bc_1023_12_2_smokeproof_access")}
     assert "pass" not in {v[1] for m in moved.values() for v in m.values()}
+
+
+LEVEL_FLAGS = ("general.bc_1005_6_convergence", "general.bc_1009_2_1_elevators_required",
+               "general.bc_1023_8_barrier_at_exit_discharge")
+
+
+def _with_stairs(desc):
+    """The apartment with its two stairs drawn (each a straight flight from Level 1's floor to Level 2's, in its
+    enclosure), as the test model will draw them: the eval building draws none (the audit's class 6), and stairs not
+    read leave the building's level facts unmeasured."""
+    desc["stairs"] = [{"bottom_elevation": 0, "nosings": [[[x, 13, 0.6], [x + 3, 13, 0.6]], [[x, 17, 10], [x + 3, 17, 10]]]}
+                      for x in (1, 52)]
+    desc.update(ramps=[], alternating_tread_devices=[], ships_ladders=[])    # said none, as the reader's ticks say
+    return desc
+
+
+FLAT = {"flat": 0.0}      # the eval's ground, flat at Level 1's floor (apartment.yaml: "flat ground at 0")
+
+
+def test_nothing_below_its_level_of_exit_discharge_sets_three_flags_aside(got, laws):
+    """The needs-review audit's nothing-below-exit-discharge fix: every level of the model listed (Level 1 and Level 2,
+    as the Revit reader sends them), the stairs' doors out on Level 1 at its floor, its stairs drawn. 1005.6 (no level
+    with stories above and below), 1009.2.1 (no story three above another) and 1023.8 (nothing below the level of exit
+    discharge) don't apply, each saying how the model's levels showed it, Gordium's reading with it (the ground stated
+    flat at 0, its ramps, alternating tread devices and ship's ladders said none). As the eval building is (no stairs
+    drawn, no ground stated), or with every level not listed (a model that may hold only some floors), each is
+    a person's check saying why, and nothing else moves; never a pass."""
+    now = egress.check(laws, _with_stairs(build.interior_of()), VALUES, ALLOWED, ground=FLAT)
+    items = {i.get("rule"): i for i in now["items"]}
+    for rid in LEVEL_FLAGS:
+        assert now["results"][rid] == "not_applicable", rid
+        why = items[rid]["reason"]
+        assert why.startswith("Not applicable, as the model's levels show: ") and "is not so" not in why, why
+        assert "a story stands only where the model has a level for it" in why, why
+    assert "nothing lies below Level 1" in items["general.bc_1023_8_barrier_at_exit_discharge"]["reason"]
+    assert "at most 2 stories" in items["general.bc_1009_2_1_elevators_required"]["reason"]
+    old = {i.get("rule"): i for i in got["items"]}
+    for rid in LEVEL_FLAGS:                       # the eval building as it is: no stairs drawn, so not settled
+        assert got["results"][rid] == "needs_review"
+        assert "Gordium couldn't settle whether this applies from the model's levels: " in old[rid]["reason"],             old[rid]["reason"]
+    for desc in (build.interior_of(), _with_stairs(build.interior_of())):
+        desc.pop("all_levels")
+        after = egress.check(laws, desc, VALUES, ALLOWED, ground=FLAT)["results"]
+        moved = {k: (now["results"][k], after[k]) for k in now["results"] if now["results"][k] != after[k]}
+        assert moved == {rid: ("not_applicable", "needs_review") for rid in LEVEL_FLAGS}
+
+
+@pytest.mark.parametrize("fact, kept", [("underground_building", ()), ("high_rise_building", ())])
+def test_a_stated_underground_or_high_rise_building_outranks_the_models_levels(laws, fact, kept):
+    """The architect states what the model's two levels can't hold: a floor more than 30 ft below the level of exit
+    discharge (405.1), or one more than 75 ft up (202). The levels' facts it speaks to are left out, so their flags are
+    a person's check again, all three (an underground building's deep floors are stories the levels don't hold:
+    review round 4)."""
+    desc = _with_stairs(build.interior_of())
+    desc["building"] = {**desc["building"], fact: True}
+    got = egress.check(laws, desc, VALUES, ALLOWED, ground=FLAT)["results"]
+    for rid in LEVEL_FLAGS:
+        assert got[rid] == ("not_applicable" if rid in kept else "needs_review"), (fact, rid, got[rid])
 
 
 # ---- the corridor's facts and asks (2026-11-26: the egress UI audit's finding 5) ----------------------------------------
@@ -794,7 +854,7 @@ def test_903_2_8_fails_the_apartment_as_stated_and_follows_each_sprinkler_system
     only with a 13R system, 903.3.1.3's only with a 13D one; nothing outside Chapter 9 is compared here."""
     rows = [r for r in got["rows"] if r["rule"] == R_RULE]
     assert len(rows) == 2 and {r["outcome"] for r in rows} == {"fail"} and got["results"][R_RULE] == "fail"
-    cases = [({"sprinkler_system": "nfpa_13"}, "pass"),
+    cases = [({"sprinkler_system": "nfpa_13"}, "met_as_stated"),       # a pass on the stated system alone
              ({"sprinkler_system": "nfpa_13r", "stories_above_grade_plane": 2}, "needs_review"),
              ({"sprinkler_system": "nfpa_13r", "stories_above_grade_plane": 5}, "fail"),
              ({"sprinkler_system": "nfpa_13r"}, "needs_review"),
@@ -845,7 +905,8 @@ PANIC = "general.bc_1010_2_8_panic_hardware"
 
 def test_panic_hardware_as_sent_and_with_each_doors_hardware_stated(got):
     """Before: 1010.2.8 complies on every door, its hardware not stated: it asks panic or fire exit hardware only in
-    Groups A, E and H, and the building is one group, R-2. After, every door stated latched by an ordinary latch:
+    Groups A, E and H, and the building is one group, R-2 (a classification settles it, the code's own words: never
+    "met as stated", the coordinator's decision of 2026-11-30). After, every door stated latched by an ordinary latch:
     still every door complies, and nothing else changes; 1010.2.8.1's refrigeration rooms need review (special egress
     spaces not stated), and 1010.2.13's controlled egress (Groups I-1 and I-2) doesn't apply."""
     assert got["results"][PANIC] == "pass"
@@ -1220,6 +1281,66 @@ def test_a_work_fact_the_block_and_values_state_two_ways_is_read_as_neither(rout
                            {**VALUES, "change_of_occupancy": True}, ALLOWED)
     mine = {i.get("rule"): i["status"] for i in _ebc(got) if i.get("rule")}
     assert mine["general.ebc_802_4_interior_finish"] == present.REVIEW
+
+
+def test_stated_facts_set_aside_the_day_care_and_fire_command_center_flags(no_mall, laws):
+    """The needs-review audit (docs/audits/2026-11-29_needs_review_audit.md, class 1): facts the architect already
+    states settle flags that didn't read them. No care facility (no one outside the household receives care or day
+    care) sets aside 308.5's five classification flags, each about a place of care; stated yes, or stated Group I-4,
+    they stay, and so does a room, a group or a use that shows care. Not a high-rise, no aircraft-related occupancy, no
+    assembly spaces and no fixed seating, in a building stated Group R-2, sets aside 911.1's fire command center
+    (403.4.6, 412.2.3.2 and 909.16 are the only sections requiring one; A, F-1 and S-1 aren't stated); any one alone,
+    or a building of two groups, keeps it. Nothing else moves."""
+    care = [k for k in no_mall["results"] if k.startswith("general.bc_308_5")]
+    assert len(care) == 5 and all(no_mall["results"][k] == "needs_review" for k in care)
+    fcc = "general.bc_911_1_fire_command_center"
+    assert no_mall["results"][fcc] == "needs_review"
+
+    def moved(building, groups=None):
+        interior = build.interior_of()
+        interior["building"] = {**interior["building"], **NO_MALL, **building}
+        if groups:
+            interior["building"]["occupancy_groups"] = groups
+        now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+        return {k: (no_mall["results"][k], now[k]) for k in no_mall["results"] if no_mall["results"][k] != now[k]}
+
+    assert moved({"care_facility": False}) == {k: ("needs_review", "not_applicable") for k in care}
+    assert {k: v for k, v in moved({"care_facility": True}).items() if k in care} == {}
+    assert {k: v for k, v in moved({"care_facility": False}, ["I-4"]).items() if k in care} == {}
+    # review round 4: a building use of care (Gordium: Use: day care, a nursing home, a hospital) outranks a stated No
+    for use in code_scope.CARE_LOT_USES:
+        interior = build.interior_of()
+        interior["building"] = {**interior["building"], **NO_MALL, "care_facility": False, "occupancy_groups": ["E"]}
+        now = egress.check(laws, interior, {**VALUES, "use": use}, ALLOWED)["results"]
+        assert {k: now[k] for k in care} == {k: "needs_review" for k in care}, use
+    # review round 3: a stated group of care (I-1, I-2, R-4; beside R-2 too) outranks a stated No
+    for groups in (["I-1"], ["I-2"], ["R-4"], ["R-2", "I-1"]):
+        assert {k: v for k, v in moved({"care_facility": False}, groups).items() if k in care} == {}, groups
+    # review round 2: a room of care (Gordium: Function or Use) outranks a stated No: the flags stay
+    for room in ({"function": "day_care"}, {"use": "day_care"}, {"function": "inpatient_treatment"},
+                 {"function": "outpatient"}, {"function": "institutional_sleeping"}):
+        assert code_scope.building_measures({"occupancy_groups": ["R-2"], "care_facility": False},
+                                            {"rooms": [room]})["care_facility"] is True, room
+    interior = build.interior_of()
+    interior["building"] = {**interior["building"], **NO_MALL, "care_facility": False}
+    interior["rooms"][0]["function"] = "day_care"
+    now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+    assert {k: now[k] for k in care} == {k: "needs_review" for k in care}
+    four = {"high_rise_building": False, "aircraft_related_occupancy": False, "assembly_spaces": False,
+             "assembly_fixed_seating": False}
+    all4 = moved(four)
+    assert all4.pop(fcc) == ("needs_review", "not_applicable")
+    alone = [moved({k: v}) for k, v in four.items()]
+    assert all(fcc not in got for got in alone)
+    # what the four facts move together, but for 911.1, is what the high-rise and aircraft facts move alone and the
+    # two assembly facts together (1030's flags read both)
+    parts = [moved({"high_rise_building": False}), moved({"aircraft_related_occupancy": False}),
+             moved({"assembly_spaces": False, "assembly_fixed_seating": False})]
+    assert fcc not in parts[2]
+    assert all4 == {k: v for got in parts for k, v in got.items()}
+    # review round 1: 909.16 puts smoke-protected assembly seating's smoke control panel in a fire command center
+    assert fcc not in moved({**four, "assembly_spaces": True})
+    assert fcc not in moved(four, ["R-2", "B"])
 
 
 def test_the_existing_building_codes_measured_rules_run_on_the_work_area(routes):

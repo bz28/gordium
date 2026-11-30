@@ -145,7 +145,7 @@ public sealed class ReadSpeedTests
         Assert.Contains("return new NearbyElement(e.UniqueId, cat.ToString(), e.Name, (e as FamilyInstance)?.Host?.UniqueId,\n" +
                         "                                             faces, failed, BoxOf(e), Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id))\n", body);
         // and, kept with it, whether a floor or roof is divided into parts (the enclosure's floor-above proof, PR E)
-        Assert.Contains("HasParts = cat is BuiltInCategory.OST_Floors or BuiltInCategory.OST_Roofs && PartUtils.HasAssociatedParts(doc, e.Id),", body);
+        Assert.Contains("HasParts = PartUtils.HasAssociatedParts(doc, e.Id),", body);   // any element so divided (the foot's landing PR)
         // the band is still cut per box, on the record kept
         Assert.Contains("near = near with { Banded = banded, BandFailed = bandFailed, OpenShells = openShells };", body);
         Assert.Contains("ReadMemo<GeometryKey, NearbyElement> NearKept = new();", source);

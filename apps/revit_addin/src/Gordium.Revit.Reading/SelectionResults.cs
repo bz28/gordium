@@ -129,7 +129,8 @@ public sealed class SelectionMap
         var fails = rows.Count(r => r.Section == ListSection.Fails);
         var review = rows.Count(r => r.Section is ListSection.Review or ListSection.ByHand);
         var complies = rows.Count(r => r.Section == ListSection.Complies && r.Row.Tone == Tone.Complies);
-        var aside = rows.Count(r => r.Section == ListSection.Complies && r.Row.Tone != Tone.Complies);
+        var met = rows.Count(r => r.Section == ListSection.Complies && r.Row.Tone == Tone.Met);
+        var aside = rows.Count(r => r.Section == ListSection.Complies && r.Row.Tone is not (Tone.Complies or Tone.Met));
         var said = new List<string>();
         if (fails > 0)
             said.Add($"{fails} {(fails == 1 ? "does" : "do")} not comply");
@@ -137,6 +138,8 @@ public sealed class SelectionMap
             said.Add($"{review} need{(review == 1 ? "s" : "")} review");
         if (complies > 0)
             said.Add($"{complies} compl{(complies == 1 ? "ies" : "y")}");
+        if (met > 0)
+            said.Add($"{met} met (as you stated)");
         if (aside > 0)
             said.Add($"{aside} not applicable");
         return string.Join(", ", said);

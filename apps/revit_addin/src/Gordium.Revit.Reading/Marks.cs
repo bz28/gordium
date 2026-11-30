@@ -322,9 +322,11 @@ public static class Marks
     public static readonly MarkDefinition RoomFunction = new(
         "Gordium: Function", new("de595662-5386-4cab-9245-600eefb9462d"), MarkValueKind.Text, MarkBinding.Instance,
         [Rooms], "rooms[].function",
-        "The room's function as the 2025 Building Code of New York State's Table 1004.5 lists them (its occupant load factor is read from it), one of: " +
+        "The room's function as the 2025 Building Code of New York State's Table 1004.5 lists them (its occupant load factor is read from it), " +
+        "or Porch, Balcony, Deck or Terrace for a room that is outdoors (its area is then no indoor floor area, and a door into it a door to the outside), one of: " +
         RoomFunctions.Listed + ". Leave it blank on an exit stair enclosure or exit passageway and on a room whose Gordium: Use is Corridor, Closet or Toilet. " +
-        "Blank on any other room, or a word not in the list (sent as typed, and said): the room's occupant load and its story's need review.");
+        "Blank on any other room, or a word not in the list (sent as typed, and said): the room's occupant load and its story's need review " +
+        "(a room named just Porch, Balcony, Deck or Terrace is read as outdoors; one whose name only holds such a word leaves its story's escape routes at review).");
 
     /// <summary>The dwelling unit a room belongs to (<c>rooms[].unit</c>), the architect's name for it ("1A", "Apt 2"):
     /// where any room of a story has one, the story's dwelling units (BCNYS Table 1006.3.4(1)) are counted from the
@@ -411,7 +413,7 @@ public static class Marks
     public static readonly MarkDefinition CareFacility = new(
         "Gordium: Care facility", new("58d76f42-7618-4c1c-8765-3af6c45b31d2"), MarkValueKind.YesNo,
         MarkBinding.Instance, [ProjectInformation], "building.care_facility",
-        "Yes when people outside the household receive custodial, medical or personal care, or day care, in the building (BCNYS 308.2.4, 310.4.1: five or fewer in a dwelling may stay under the Residential Code with a sprinkler system). Yes: which code governs needs review. Blank or No: none.");
+        "Yes when people outside the household receive custodial, medical or personal care, or day care, in the building (BCNYS 308.2.4, 310.4.1: five or fewer in a dwelling may stay under the Residential Code with a sprinkler system). Yes: which code governs needs review, and 308.5's day care classification is a person's check. No (the building not Group I-4, I-1, I-2 or R-4, its Gordium: Use no day care, nursing home or hospital use, and no room's Gordium: Function or Use a day care, inpatient, outpatient or institutional sleeping area): 308.5's classification flags set aside. Blank: they stay a person's check.");
 
     /// <summary>The building's occupancy groups (BCNYS Chapter 3), comma separated (<c>building.occupancy_groups</c>).</summary>
     public static readonly MarkDefinition OccupancyGroups = new(
@@ -621,7 +623,7 @@ public static class Marks
         "Gordium: Manual fire alarm system", new("3c5000c1-8c14-497b-bea7-94c8f5397204"), MarkValueKind.YesNo,
         MarkBinding.Instance, [ProjectInformation], "building.manual_fire_alarm_system",
         "Yes when the building is equipped throughout with a manual fire alarm system that activates the occupant notification system in accordance with BCNYS Section 907.5 (manual fire alarm boxes, to NFPA 72). " +
-        "Yes: the sections that require only that system are met and set aside: Group A (907.2.1, in a building stated as one group: with two or more, Group E's assembly portions have Group E's system, a person's check), Group B (907.2.2), Group F (907.2.4), Group M (907.2.7.1), Group R-1 (907.2.8.1), Group R-2 (907.2.9.1) and Group S public and self-storage (907.2.10.1). " +
+        "Yes: the sections that require only that system show as Met (as you stated): Group A (907.2.1, in a building stated as one group: with two or more, Group E's assembly portions have Group E's system, a person's check), Group B (907.2.2), Group F (907.2.4), Group M (907.2.7.1), Group R-1 (907.2.8.1), Group R-2 (907.2.9.1) and Group S public and self-storage (907.2.10.1). " +
         "Groups E, H and I's sections ask more (a voice/alarm system, smoke detection) and stay a person's check. A system in only part of the building, or one whose boxes an exception leaves out: leave it blank. " +
         "No: there is none; each of those sections is a person's check (where it applies turns on floors, loads and units the model may not hold). Blank: as for No.");
 
@@ -656,7 +658,7 @@ public static class Marks
         "Gordium: Smokeproof enclosures", new("6a1d8f3e-2b47-4c59-9e0a-7d3c5b81f2a4"), MarkValueKind.Text,
         MarkBinding.Instance, [ProjectInformation], "building.smokeproof_enclosures",
         "Which of the building's interior exit stairways and ramps are smokeproof enclosures in accordance with BCNYS Sections 909.20 and 1023.12 (a vestibule or an open exterior balcony, or the pressurization alternative of 909.20.4), one of: " + SmokeproofWords.Table.Listed + ". " +
-        "All: the requirement that interior exit stairways and ramps be smokeproof enclosures is met as stated and set aside (1023.12; 403.5.4 in a high-rise); 909.20's details, 1023.12.1's termination and 1023.12.2's access stay a person's check, and so do 405.7.2 (it asks every required stairway, not only interior exit ones) and 412.2.2.1 (it also asks Section 1011). " +
+        "All: the requirement that interior exit stairways and ramps be smokeproof enclosures shows as Met (as you stated) (1023.12; 403.5.4 in a high-rise); 909.20's details, 1023.12.1's termination and 1023.12.2's access stay a person's check, and so do 405.7.2 (it asks every required stairway, not only interior exit ones) and 412.2.2.1 (it also asks Section 1011). " +
         "None: 1023.12.1's termination and 1023.12.2's access, a smokeproof enclosure's own, are set aside where no section can require one: the building stated not an underground building, not a high-rise and not an aircraft-related occupancy (405.7.2, 403.5.4 and 412.2.2.1 hold their stairways to 1023.12's requirements), while 909.20's checks all stay (909.6.3 holds every pressurized stairway to them, smokeproof or not) and so do the requirements to provide them (1023.12, 403.5.4, 405.7.2, 412.2.2.1). " +
         "Some: every check shows. Blank: every check shows.");
 
@@ -1167,7 +1169,9 @@ public static class RoomUses
 
 /// <summary>A room's function (<c>Gordium: Function</c> on a Room) → <c>rooms[].function</c>: BCNYS Table 1004.5's rows
 /// in its order (the BCNYS rulebook's records/occupant_load_factors.yaml <c>functions</c>, each with its factor), each
-/// in words close to the table's own.</summary>
+/// in words close to the table's own, then the four words for a room that is outdoors (<see cref="Outdoor"/>: a porch,
+/// a balcony, a deck or a terrace drawn as a room, no indoor floor area and no indoor route room:
+/// model_measurement/routes/outdoor.py).</summary>
 public static class RoomFunctions
 {
     public static WordTable Table { get; } = new(
@@ -1188,7 +1192,12 @@ public static class RoomFunctions
         ("Library stack area", "library_stack"), ("Locker room", "locker_room"), ("Mall building (covered or open)", "mall"),
         ("Mercantile", "mercantile"), ("Storage, stock or shipping area", "storage_stock_shipping"),
         ("Parking garage", "parking_garage"), ("Residential", "residential"), ("Rink or pool", "rink_pool"),
-        ("Rink or pool deck", "pool_deck"), ("Stage or platform", "stage_platform"), ("Warehouse", "warehouse"));
+        ("Rink or pool deck", "pool_deck"), ("Stage or platform", "stage_platform"), ("Warehouse", "warehouse"),
+        ("Porch", "porch"), ("Balcony", "balcony"), ("Deck", "deck"), ("Terrace", "terrace"));
+
+    /// <summary>The words for a room that is outdoors, none of Table 1004.5's rows: such a room holds no occupant load
+    /// of the table's and is read as the outside (the coordinator's decision, 2026-11-29).</summary>
+    public static IReadOnlyList<string> Outdoor { get; } = ["porch", "balcony", "deck", "terrace"];
 
     public static IReadOnlyList<string> Words => Table.Words;
 

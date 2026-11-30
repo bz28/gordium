@@ -48,9 +48,12 @@ TOOL = "apps/revit_addin/tools/evals/compare_check_result.py"
 # one word per verdict, whoever gives it: the checker's rows (pass...), its statuses (complies...), the hand-check,
 # the architects' spreadsheet (PASS, FAIL)
 WORDS = {"pass": "complies", "complies": "complies", "fail": "does_not_comply", "does_not_comply": "does_not_comply",
-         "needs_review": "needs_review", "not_applicable": "not_applicable", "not_checked": "not_checked"}
-# how far each verdict goes toward a pass: a verdict kinder than the truth's is a false pass
-KINDNESS = {"does_not_comply": 0, "needs_review": 1, "not_checked": 1, "not_applicable": 2, "complies": 2}
+         "needs_review": "needs_review", "not_applicable": "not_applicable", "not_checked": "not_checked",
+         "met_as_stated": "met_as_stated"}
+# how far each verdict goes toward a pass: a verdict kinder than the truth's is a false pass (met as stated: settled
+# by the architect's word, as far as not applicable)
+KINDNESS = {"does_not_comply": 0, "needs_review": 1, "not_checked": 1, "not_applicable": 2, "met_as_stated": 2,
+            "complies": 2}
 WHY = {"D": "the drawings give no stair geometry, so the description has no stairs (evaluation.md, D)",
        "F": "the format can't yet say the house has a basement (evaluation.md, F)",
        "G": "the guard rules read open sides, which nothing produces yet (evaluation.md, G)",
@@ -109,7 +112,9 @@ def result_of(path: Path, model: str | None = None) -> dict:
 def false_pass(gordium: str, truth: str) -> bool:
     """A verdict kinder than the truth's: a pass the truth doesn't give, a rule set aside the truth doesn't set aside,
     or anything nearer a pass than the truth (not checked where the truth fails)."""
-    return (gordium == "complies" and truth != "complies") or (gordium == "not_applicable" and truth != "not_applicable")         or KINDNESS[gordium] > KINDNESS[truth]
+    return (gordium == "complies" and truth != "complies") or (gordium == "not_applicable" and truth != "not_applicable") \
+        or (gordium == "met_as_stated" and truth not in ("met_as_stated", "complies")) \
+        or KINDNESS[gordium] > KINDNESS[truth]
 
 
 def reason_as_expected(expected: dict, reason) -> bool:

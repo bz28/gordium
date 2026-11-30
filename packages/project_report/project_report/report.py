@@ -48,9 +48,10 @@ OUTPUT_SHOWN = ["Why it needs review", "Citation", "City's exact words", "Link"]
 TRACE_TAB = "Rule trace"
 TRACE_HEADERS = ["Requirement", "Rule id", "Formula", "Rulebook"]
 
-RESULT = {"pass": "PASS", "fail": "FAIL", "needs_review": "NEEDS REVIEW", "not_applicable": "NOT APPLICABLE"}
+RESULT = {"pass": "PASS", "fail": "FAIL", "needs_review": "NEEDS REVIEW", "not_applicable": "NOT APPLICABLE",
+          "met_as_stated": "MET (STATED BY THE ARCHITECT)"}
 COMPARISON = {"pass": "Within table limit", "fail": "Outside table limit", "needs_review": "Needs review",
-              "not_applicable": "Not applicable"}
+              "not_applicable": "Not applicable", "met_as_stated": "Met as the architect states it"}
 INPUT_FILL = "FFFFF1BF"                # the architects' yellow for values typed in
 OURS_FILL = "FFDDEBF7"                 # light blue on the headers of the columns we add; not a color in their
                                        # key (there yellow = typed in, grey = worked out by formula)
