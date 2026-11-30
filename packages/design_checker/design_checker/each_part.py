@@ -446,7 +446,7 @@ def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | No
         return f"{_words(rule, m)} (not measured: {why_not[m]})" if m in why_not else _words(rule, m)
     # what a row decided under an open question's readings waits on beside the question (parts._under_readings), in
     # the order to act on: the facts first, then the question, unless the question decides it whatever they are
-    waits = row.get(parts.WAITS_ON) or []
+    waits = [m for m in row.get(parts.WAITS_ON) or [] if isinstance(m, str)]
     if waits and parts.is_reading_words(row["reason"]):
         if row.get(parts.QUESTION_FIRST):
             return f"{head}: {row['reason']}; and {_missing_words(rule, waits, why_not)}"

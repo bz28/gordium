@@ -276,9 +276,9 @@ def test_a_fact_that_decides_it_whatever_the_answer_is_what_the_line_and_the_pan
 
 
 def test_a_fact_and_the_question_both_deciding_it_are_said_facts_first():
-    """30 or 5 ft: once the sprinkler facts are stated the question may still decide it: the line says the facts,
+    """60 or 30 ft: unsprinklered both fail, sprinklered and supervised the question decides: the line says the facts,
     then the question; the panel keeps its question card, after the facts' cards."""
-    item = _dead_end_rows(30.0, 5.0)
+    item = _dead_end_rows(60.0, 30.0)
     assert item["status"] == present.REVIEW
     head, _, question = item["reason"].partition("; then ")
     assert head.startswith("Corridor 1: ") and "not measured" in head and QUESTION_7 not in head
@@ -300,7 +300,7 @@ def _review_title(item):
     return line["title"]
 
 
-def test_the_grouped_title_says_what_the_line_says_never_the_readings_measure():
+def test_the_grouped_title_names_the_facts_and_the_question_never_the_readings_measure():
     """Review round 1: the results' grouped title (grouping._review_title, from each_part.unsettled) said, for a row
     the question changes nothing on, "to give: given as two readings for open question 7, existing change of use
     ..." (the readings' measure, and a fact the rule never reaches); for one both decide, only the question. Now:
@@ -338,3 +338,30 @@ def test_the_question_is_said_first_where_it_decides_it_whatever_the_facts():
     # the pane's cards in the same order: the question's first, the fact's after it (review round 1)
     keys = [c["key"] for c in item["causes"]]
     assert keys[0].startswith("question:") and "fact:sprinklered_9_7" in keys[1:], keys
+
+
+def test_a_row_waiting_beside_an_open_question_is_never_folded_into_gordiums_gaps():
+    """Review round 2: a row decided under an open question's readings whose only missing fact is one Gordium doesn't
+    measure yet stays with the architect (its question with it), never folded into the measure-by-hand line, even
+    where its readings come with no words of their own (each_part.unsettled's `not waits`)."""
+    from rule_format.rulebook import REPO, Context, load
+    maine = REPO / "regulations/jurisdictions/maine/maine_state"
+    rule = {r["id"]: r for r in load(maine / "5_building_code_rules/drafted/general.yaml")["rules"]}[
+        "general.nfpa_16_2_5_2_dead_end"]
+    rule = copy.deepcopy(rule) | {"check": "corridor_dead_end_length <= 20 or corridor_width >= 100", "review_when": []}
+    given = {"corridor": [{"id": "c", "name": "Corridor 1", "measures": {}, "readings": {"corridor_dead_end_length": [
+        {"value": v, "named": {"door_ends_dead_end": a}} for v, a in ((30.0, "without_door"), (5.0, "with_door"))]},
+        "not_measured": {"corridor_width": each_part.GORDIUM_GAPS[0]}}]}
+    got = each_part.check_parts([rule], given, {"nfpa_day_care_occupancy": True, "day_care_existing": False},
+                                Context.for_jurisdiction(maine).allowed())
+    (item,) = got["items"]
+    assert item["status"] == present.REVIEW and item["open"]["gordium"] is None, item["open"]
+    assert item["open"]["notes"][0].startswith(QUESTION_7)
+
+
+def test_a_line_never_crashes_on_a_waits_on_that_isnt_names():
+    """Review round 2: a row's waits_on read as names only (as unsettled reads it), never a crash on anything else."""
+    row = {"rule": "r", "part": "corridor", "id": "c", "name": "Corridor 1", "within": None, "outcome": "needs_review",
+           "reason": None, "values": {}, "none": False, "unknown": [], "waits_on": [1, "sprinklered_9_7"]}
+    assert each_part.line(row, {"id": "r", "for_each": "corridor", "check": "sprinklered_9_7"}, {}, {}) == \
+        "Corridor 1: sprinklered 9 7 not measured (or not usable)"

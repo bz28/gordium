@@ -285,15 +285,33 @@ def test_a_fact_that_decides_it_whatever_the_answer_is_said_never_the_question(m
 
 
 def test_a_fact_and_the_question_both_deciding_it_are_both_said(maine):
-    """30 ft or 5 ft: 5 complies whatever the sprinklers, 30 fails unsprinklered: once the facts are stated the
-    question may still decide it, so both are said (each_part.line: the facts first, then the question)."""
+    """60 ft or 30 ft: unsprinklered both fail (the question changes nothing), sprinklered and supervised 30 needs
+    review and 60 fails (it does): the facts are said first, the question after them (each_part.line)."""
     rules, allowed = maine
-    row = row_under(rules["general.nfpa_16_2_5_2_dead_end"], dead_end(30.0, 5.0), DAY_CARE_UNSTATED, allowed)
+    rule = rules["general.nfpa_16_2_5_2_dead_end"]
+    row = row_under(rule, dead_end(60.0, 30.0), DAY_CARE_UNSTATED, allowed)
     assert row["outcome"] == "needs_review" and parts.is_reading_words(row["reason"])
     assert row[parts.WAITS_ON] == SPRINKLER_FACTS and parts.QUESTION_FIRST not in row
     # with every fact stated it is the question alone, said as before
-    row = row_under(rules["general.nfpa_16_2_5_2_dead_end"], dead_end(30.0, 5.0), NEW_DAY_CARE, allowed)
+    row = row_under(rule, dead_end(30.0, 5.0), NEW_DAY_CARE, allowed)
     assert parts.is_reading_words(row["reason"]) and parts.WAITS_ON not in row
+
+
+def test_the_question_first_where_it_decides_it_whatever_the_facts_and_alone_where_they_change_nothing(maine):
+    """Review round 2. 30 ft or 5 ft: 5 complies at every sprinkler setting, 30 never does, so the question decides
+    it whatever the facts: said first (QUESTION_FIRST), the facts after it (30 fails or needs review on them).
+    60 ft or 5 ft: 5 complies and 60 fails at every setting, so the facts change nothing: the question alone, as
+    before this fix (the formula can't be read at the root, `5 <= (50 if ... else 20)` being unknown there, so only
+    the settings tell)."""
+    rules, allowed = maine
+    rule = rules["general.nfpa_16_2_5_2_dead_end"]
+    row = row_under(rule, dead_end(30.0, 5.0), DAY_CARE_UNSTATED, allowed)
+    assert parts.is_reading_words(row["reason"]) and row[parts.WAITS_ON] == SPRINKLER_FACTS
+    assert row[parts.QUESTION_FIRST] is True
+    row = row_under(rule, dead_end(60.0, 5.0), DAY_CARE_UNSTATED, allowed)
+    assert row["outcome"] == "needs_review" and parts.is_reading_words(row["reason"])
+    assert parts.WAITS_ON not in row and parts.QUESTION_FIRST not in row
+    assert row["reason"] == row_under(rule, dead_end(60.0, 5.0), NEW_DAY_CARE, allowed)["reason"]
 
 
 def test_the_question_is_said_to_change_nothing_only_where_every_setting_was_tried(maine):
@@ -364,3 +382,18 @@ def test_a_formula_that_cant_be_worked_out_at_a_setting_never_drops_the_question
     stated = row_under(rule, given, {**DAY_CARE_UNSTATED, "sprinklered_9_7": False,
                                      "sprinkler_supervised_9_7": False}, allowed)
     assert parts.is_reading_words(stated["reason"]) and "under one reading it complies" in stated["reason"]
+
+
+def test_the_facts_past_a_number_not_stated_are_named_too(maine):
+    """Review round 2: a number fact can't be tried at every value, so the walk stopped there and the fact the rule
+    reads past it went unnamed (here `existing_change_of_use`, which decides it once there are 3 stories). It is
+    tried at a few values only to find those facts (parts._samples: 0, the formulas' numbers and one more); the
+    question is still said (a walk past a number is never complete)."""
+    rules, allowed = maine
+    rule = copy.deepcopy(rules["general.nfpa_16_2_5_2_dead_end"]) | {
+        "review_when": [{"when": "stories > 2 and not existing_change_of_use", "reason": "r"}]}
+    sprinklered = {**DAY_CARE_UNSTATED, "sprinklered_9_7": True, "sprinkler_supervised_9_7": True}
+    row = row_under(rule, dead_end(60.0, 30.0), sprinklered, allowed)
+    assert row["outcome"] == "needs_review" and parts.is_reading_words(row["reason"])
+    assert row[parts.WAITS_ON] == ["stories", "existing_change_of_use"]
+    assert parts._samples(rule)[:3] == (0, 2, 3)
