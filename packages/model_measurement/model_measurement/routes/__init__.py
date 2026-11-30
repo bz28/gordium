@@ -56,7 +56,7 @@ from model_measurement.routes.common_path import _TravelOnly, at_point, story_fi
 from model_measurement import fire_rating
 from model_measurement.routes import stair_rooms, work_area
 from model_measurement.routes.doors import door_parts, enclosure_sides
-from model_measurement.routes.floor import CLEARANCE, OUTSIDE, READING, read, region
+from model_measurement.routes.floor import CLEARANCE, OUTSIDE, READING, SAME, read, region
 from model_measurement.routes.paths import FOOT, StoryRoutes, _Leg
 from model_measurement.routes.remote import farthest
 from model_measurement.routes.stops import Stop
@@ -772,6 +772,23 @@ EXITS_REACHED = "exits_reached"
 SHAFT = 0.5                  # an exit room overlapping one on the next story by this share of the smaller: one shaft
 
 
+def _own_doors_out(stories: dict) -> dict:
+    """Where the levels can't be ordered (no all_levels, an entry not read): no stair traced story to story, but each
+    exit room with its own door marked an exterior exit door at the level of exit discharge on its story still
+    discharges by itself (the sleeping rooms' reach reads the trace on every story: a one-story model kept its marked
+    stairs)."""
+    from model_measurement.routes.floor import OUTSIDE
+    out = {}
+    for lid, story in stories.items():
+        for d in story.doors.values():
+            if OUTSIDE in d.sides and d.exit_kind == "exterior_at_discharge":
+                for s in d.sides:
+                    if s != OUTSIDE and any(x.exit_kind in ENTERED_EXITS and x.exit_id == s and s in x.sides
+                                            for x in story.doors.values()):
+                        out[(lid, s)] = {(lid, s)}
+    return out
+
+
 def _discharging(stories: dict, description) -> dict:
     """{(level, exit room id): the rooms with a door out it discharges by, {(level, room id)}}: the exit enclosures and
     passageways (a room a door marked one enters, by `exit_id`) that surely lead their occupants out: one with an
@@ -793,23 +810,23 @@ def _discharging(stories: dict, description) -> dict:
     from model_measurement.routes.floor import OUTSIDE
     every = description.get("all_levels")             # every level of the model (round 3: without it, a level drawn
     if not isinstance(every, list) or not every:       # with nothing on it can't be told from none; as story_place)
-        return {}
+        return _own_doors_out(stories)
     listed = every + list(description.get("levels") or [])   # round 3: a level left out of all_levels
     if any(not isinstance(lv, dict) or not isinstance(lv.get("id"), str) for lv in listed):
-        return {}                                       # round 4: an entry not read (skipped, two levels looked next
+        return _own_doors_out(stories)                                       # round 4: an entry not read (skipped, two levels looked next
     seen = {}                                          # to each other; an id not text crashed)
     try:
         for lv in listed:
             h = float(lv.get("elevation"))
             if not math.isfinite(h) or seen.get(lv["id"], h) != h:
-                return {}                               # not a number, or one level at two heights: nothing traced
+                return _own_doors_out(stories)                               # not a number, or one level at two heights: nothing traced
             seen[lv["id"]] = h
     except (TypeError, ValueError, OverflowError):
-        return {}
+        return _own_doors_out(stories)
     order = sorted(seen, key=seen.get)
     runs = _nosings(description)                       # [[(x, y, z) in], ...]: each stair run's nosings' midpoints
     rooms, stairs, own, doors_out = {}, {}, set(), {}  # level -> {exit room id: outline}, {exit enclosures}; rooms
-    out, canon = {}, {}                                # with a door out of their own; {plain room with one: outline};
+    out, canon, derived = {}, {}, set()               # with a door out of their own; {plain room with one: outline};
                                                        # level -> {room: its joined group's room}
     for lid in order:
         story = stories.get(lid)
@@ -845,6 +862,29 @@ def _discharging(stories: dict, description) -> dict:
         for e in rooms[lid]:
             if (lid, e) in own:
                 out[(lid, e)] = {(lid, canon[lid][e])}
+    for i, lid in enumerate(order):                    # a stair's door out, derived (the coordinator: as few marks as
+        story = stories.get(lid)                       # possible): at the stair's foot, the lowest story its shaft is
+        if story is None:                              # drawn on, a door from its room straight to outside not marked
+            continue                                   # otherwise; never at a story with its shaft below (a roof's
+        under = stories.get(order[i - 1]) if i > 0 else None  # or a balcony's door, at the top or on the way up)
+        below = [r.outline for r in under.rooms.values() if r is not None] if under is not None else []
+        here = _inches(description, seen[lid])
+        low = _inches(description, seen[order[i - 1]]) if i > 0 else None
+        for e in stairs[lid]:
+            if (lid, e) in own:
+                continue
+            shape = rooms[lid][e]
+            inside = lambda x, y, shape=shape: shape.contains(Point(x, y))
+            points = [q for run_ in runs for q in run_]
+            if any(shape.intersection(o).area > SAME * SAME for o in below):   # a room under it (the stair may run on
+                if here is None or low is None or not (                         # down): only where the model's runs
+                        any(here < z <= here + TOP_STEP and inside(x, y) for x, y, z in points) and   # start here
+                        not any(low < z < here and inside(x, y) for x, y, z in points)):            # and none below
+                    continue
+            if any(set(d.sides) == {e, OUTSIDE} and not d.exit_kind for d in story.doors.values()):
+                own.add((lid, e))
+                out[(lid, e)] = {(lid, canon[lid][e])}
+                derived.add((lid, e))
     changed = True
     while changed:                                     # story by story, either way, between stories drawn next to
         changed = False                                # each other
@@ -1008,10 +1048,8 @@ def _exits_reached(story, routes, room, access, figure, building=None, dischargi
     def leads_out(d):                                    # an exit this story's occupants surely leave by
         if OUTSIDE in d.sides:
             return d.exit_kind == "exterior_at_discharge"
-        if d.exit_kind in ENTERED_EXITS and d.exit_id in d.sides:
-            if not outside_doors:                        # traced story by story to its door out (_discharging)
-                return discharging is not None and (story.level, d.exit_id) in discharging
-            return any(d.exit_id in o.sides and o.exit_kind == "exterior_at_discharge" for o in outside_doors)
+        if d.exit_kind in ENTERED_EXITS and d.exit_id in d.sides:   # traced to its door out, its own (marked or
+            return discharging is not None and (story.level, d.exit_id) in discharging   # derived) or story by story
         return False                                     # a horizontal exit, an exterior stair or ramp: not here
 
     def why_doubt(d):                                    # why an exit reached isn't counted, in its own words
@@ -1019,8 +1057,9 @@ def _exits_reached(story, routes, room, access, figure, building=None, dischargi
             return (f"{d.exit_id}: a stair or passageway on a story with no door to outside, not traced (its rooms "
                     "overlapping story to story) to an exterior exit door at the level of exit discharge")
         if d.exit_kind in ENTERED_EXITS and d.exit_id in d.sides:
-            return (f"{d.exit_id}: a stair or passageway on a story with a door to outside, with no door out of its "
-                    "own marked an exterior exit door (it may discharge back through this story, 1028.1)")
+            return (f"{d.exit_id}: a stair or passageway with no door out of its own (marked an exterior exit door, or "
+                    "straight outside from its room at the stair's foot) nor traced to one story by story (it may "
+                    "discharge back through this story, 1028.1)")
         if d.exit_kind == "horizontal_exit":
             return f"{d.exit_id}: a horizontal exit, not counted here"
         if OUTSIDE in d.sides:

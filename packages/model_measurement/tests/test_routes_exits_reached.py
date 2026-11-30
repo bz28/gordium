@@ -201,7 +201,7 @@ def test_a_stair_entered_on_the_level_it_discharges_is_no_second_exit_unless_its
     if how == "door_out_marked":
         assert got["b0"]["two"] is True and got["b0"]["doors"] == {"e0": ["S", "x"]}, got["b0"]
     else:
-        assert got["b0"]["two"] is False and "no door out of its own marked an exterior exit door" in got["b0"]["why"]
+        assert got["b0"]["two"] is False and "no door out of its own (marked an exterior exit door" in got["b0"]["why"]
 
 
 def test_an_exit_not_counted_says_its_own_reason():
@@ -684,3 +684,25 @@ def test_an_untraced_stair_withholds_the_storys_routed_figures_even_beside_a_doo
     balcony["doors"].append(door("bal", (-0.25, 5), (0, 1), ("b0", "outside")))
     (story,) = [s for s in measure(balcony)["parts"]["story"] if s["id"] == "L1"]
     assert "story_exit_count" not in story["measures"] and "aren't traced" in story["not_measured"]["story_exit_count"]
+
+
+def test_a_stairs_door_straight_outside_at_its_foot_is_its_door_out_unmarked():
+    """The coordinator: as few marks as possible. A door from a stair's room straight outside, not marked, at the
+    stair's foot (the lowest story its shaft is drawn on) is its exterior exit door at discharge, derived: the four-unit
+    eval with its stairs' doors out unmarked traces both stairs, and each story keeps its 2 exits. Never at a story with
+    the shaft below: a door from the stair's room outside on an upper story (a roof's or balcony's) proves nothing."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "apps/revit_addin/tools/evals"))
+    import make_ny_build_data as build
+    from model_measurement.routes import _discharging
+    from model_measurement.routes.floor import read
+    d = build.interior_of()
+    for x in d["doors"]:
+        if x["id"] in ("L1WO", "L1EO"):
+            x.pop("exit_kind", None), x.pop("exit_id", None)
+    traced = _discharging(read(d).stories, d)
+    assert traced[("L2", "L2SW")] == {("L1", "L1SW")} and traced[("L2", "L2SE")] == {("L1", "L1SE")}
+    assert [s["measures"].get("story_exit_count") for s in measure(d)["parts"]["story"]] == [2, 2]
+    roof = discharged(_upper_two_stairs(), ("SW",))                # SE drawn below too, with no door out there,
+    roof["rooms"].append(_r0("SE_0", rect(36, -6.5, 44.5, -0.5)))   # and a door straight outside from SE upstairs
+    roof["doors"].append(door("seo", (44.75, -3.5), (0, 1), ("SE", "outside")))
+    assert ("L1", "SE") not in _discharging(read(roof).stories, roof)
