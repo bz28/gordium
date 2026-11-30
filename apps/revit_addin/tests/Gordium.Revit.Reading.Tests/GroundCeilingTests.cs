@@ -66,5 +66,16 @@ public sealed class GroundCeilingTests
         read = InteriorReader.Read(floor.Model());
         Assert.Null(Room(read, "A")["ceilings"]);
         Assert.Contains("(the ground) rises 3 in above its floor", FakeFloor.Note(read, "A", "ceilings"));
+
+        // review round 2: a raised top beside the room (x 24 to 60, 3 ft up) with one arc edge, whose bulge may reach over
+        // the room though its corners don't: the ground's box reaches over the room above its floor, so it refuses
+        floor = new FakeFloor();
+        var top = floor.Face(new(0, 0, 1), [(24, -20, 3), (60, -20, 3), (60, 30, 3), (24, 30, 3)]);
+        top = top with { Loops = [top.Loops[0].Select((c, k) => k == 3 ? c with { IsLine = false } : c).ToList()] };
+        var bottom = floor.Face(new(0, 0, -1), [(15, -20, 2), (15, 30, 2), (60, 30, 2), (60, -20, 2)]);
+        floor.AddOver("A", FakeHouse.Boxed(new NearbyElement("topo", "OST_Toposolid", "Grassland", Faces: [top, bottom])));
+        read = InteriorReader.Read(floor.Model());
+        Assert.Null(Room(read, "A")["ceilings"]);
+        Assert.Contains("has a curved edge", FakeFloor.Note(read, "A", "ceilings"));
     }
 }

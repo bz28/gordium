@@ -838,6 +838,13 @@ public static class InteriorReader
     private static string? GroundInRoom(RevitModel model, NearbyElement e, List<P2> room, P2 origin, double floor)
     {
         var roomArea = PlanGeometry.Area(room);
+        var plan = room.Select(p => p + origin).ToList();
+        // an arc edge on a face facing up: its bulge between its ends is among no face's points (review round 2), so
+        // wherever the ground's box reaches over the room's and above its floor, it isn't read exactly
+        var box = e.Box is { } b ? Box3.Turned(b.Min, b.Max, b.Transform is { } own ? model.InternalToShared.After(own) : model.InternalToShared) : (Box3?)null;
+        if ((e.Faces ?? []).Any(f => f.Loops.Any(l => l.Any(c => !c.IsLine)) && Turned(model, f.Normal).Z > 1e-9)
+            && (box is not { } bx || (bx.Max.Z > floor + Sixteenth && Reaches(model, e.Box!, plan))))
+            return $"a top face of {Named(e)} (the ground) has a curved edge, and its box reaches over it above its floor: its height there isn't read exactly";
         foreach (var f in e.Faces ?? [])
         {
             var pts = Shared(model, f.Points);
@@ -852,9 +859,6 @@ public static class InteriorReader
             var n = Turned(model, f.Normal);
             if (n.Z <= 1e-9 || f.Loops.Count == 0)
                 continue;                                    // a side, or an underside (read as any solid's)
-            // an arc edge: its bulge between its ends isn't among the face's points, so its height isn't read exactly
-            if (f.Loops.Any(l => l.Any(c => !c.IsLine)) && PlanBoxesOverlap(pts, room.Select(p => p + origin).ToList()))
-                return $"a top face of {Named(e)} (the ground) over it has a curved edge, which isn't read exactly";
             var loops = PlanLoops(model, f, origin);
             var over = PlanGeometry.Overlap(room, loops[0]);
             foreach (var hole in loops.Skip(1))
