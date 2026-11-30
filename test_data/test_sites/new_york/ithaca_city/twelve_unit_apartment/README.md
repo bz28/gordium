@@ -144,8 +144,13 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
 6. **Asked a stated fact again** (the second check, before Rooms let for profit was set): the lot-area row asked
    for the dwelling units and whether it is a conversion, both stated, beside the rooms let for profit it lacked. With
    all three set (the committed request) it asks nothing more.
-7. **A door's occupant load isn't measured**, so 1010.1.2.1 needs review on 53 of the 60 doors although none serves 50
-   (all 60 before the stair rooms were read).
+7. **A door's occupant load wasn't measured** (fixed since: `routes/serves.py` finds the rooms whose egress may, and
+   must, pass through each door, and `design_checker/occupant_load.py` adds their loads), so 1010.1.2.1 needed
+   review on 53 of the 60 doors (all 60 before the stair rooms were read) although none serves 50. Those 53 still
+   need review, for a stated reason: ramps, alternating tread devices and ship's ladders aren't ruled out, so one may
+   stand in any room and another story's occupants may pass through every door (the 7 doors that swing with egress
+   comply whatever their load). With them ruled out, each door's load is the rooms' it serves, none 50
+   (`test_with_every_flight_read_each_doors_load_is_its_rooms_and_none_serves_50`).
 8. **1023.2** read 2 hr and left a 1 hr enclosure (all a building under four stories needs) to a person (fixed since:
    it asks 2 hr only where four stories or more may connect, `stories_connected_most`: the model's levels holding
    rooms where every level holds rooms or is marked Gordium: Not a story, or the stated stories above grade plane with

@@ -337,3 +337,28 @@ def test_1023_2_stories_connected_from_the_levels_or_the_stated_facts():
     if "stories_connected_most" not in known:
         assert code_scope.field_of("stories_connected_most", known) is None
 
+
+def test_with_every_flight_read_each_doors_load_is_its_rooms_and_none_serves_50():
+    """README finding 7 (PR #329): the stair rooms read and, as if every flight were read, the four first flights
+    (no nosings today, finding 3) left out and no ramps, alternating tread devices or ship's ladders stated: each
+    Level 2 and 3 door's occupant load is its rooms' (a unit's entry door about 4 to 5.5, the hand-worked 5 a unit
+    or fewer; a stair door at most the story's 22), none 50, so 1010.1.2.1 asks none to swing with egress and passes
+    each one whose sides are read."""
+    request = copy.deepcopy(REQUEST)                  # its stair rooms read (#319)
+    interior = request["interior"]
+    interior["stairs"] = [st for st in interior["stairs"] if st.get("nosings")]
+    interior.update(ramps=[], alternating_tread_devices=[], ships_ladders=[])
+    got = _answer(request)
+    doors = [d for d in got["egress"]["interior"]["parts"]["means_of_egress_door"]
+             if d.get("within") in {lv["id"] for lv in interior["levels"] if lv["name"] in ("Level 2", "Level 3")}]
+    loads = {}
+    for d in doors:
+        values = ([d["measures"]["moe_door_occupant_load"]] if "moe_door_occupant_load" in d["measures"] else
+                  [r["value"] for r in (d.get("readings") or {}).get("moe_door_occupant_load") or []])
+        loads[d["name"]] = values
+    assert loads and all(v for v in loads.values()), {k: v for k, v in loads.items() if not v}
+    assert max(max(v) for v in loads.values()) <= EXPECTED["hand_work"]["story_occupant_load"]
+    rows = [r for r in got["egress"]["rows"] if r["rule"] == "general.bc_1010_1_2_1_direction_of_swing"
+            and any(r["name"].endswith(f"({d['name'].split('(')[-1]}") for d in doors)]
+    assert rows and not [r for r in rows if r["outcome"] == "fail"]
+
