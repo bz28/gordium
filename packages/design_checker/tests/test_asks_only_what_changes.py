@@ -46,6 +46,18 @@ def asked(item):
     return [c["measure"] for c in item.get("causes") or [] if c.get("measure")]
 
 
+def can_change(rule, given, values, allowed):
+    """The facts panel_data.unasked finds can change the row (asked now, or once the walk's are answered)."""
+    (part,) = next(iter(given.values()))
+    kind = rule["for_each"]
+    own = set(parts.measure_kinds(kind))
+    kinds = panel_data._kinds(allowed, parts.measure_kinds(kind))
+    known = {**parts.building_values(values), **{m: (part.get("measures") or {}).get(m)
+                                                 for m in parts.formula_names(rule) & own}}
+    panel_data._WORKED.clear()
+    return sorted(panel_data.unasked(rule, known, kinds, allowed, part, own)[2] or [])
+
+
 def statuses(rule, given, values, allowed, facts):
     """The row's status at every setting of `facts` (yes/no), each blank or stated: {setting: status}."""
     out = {}
@@ -154,7 +166,10 @@ def test_a_fact_that_settles_the_row_alone_from_where_it_stands_is_asked(maine):
                                                              "(not sprinklered_9_7 or not sprinkler_supervised_9_7)"}
     item = item_of(rule, corridor(), DAY_CARE, allowed)
     assert item["status"] == present.REVIEW
-    assert asked(item) == ["sprinklered_9_7", "sprinkler_supervised_9_7"]
+    # neither is hidden (each can change the row); the walk reaches the sprinklers first, and either answer to them
+    # settles the row, so their supervision waits (#350: a fact the walk never reached is asked next, not now)
+    assert can_change(rule, corridor(), DAY_CARE, allowed) == ["sprinkler_supervised_9_7", "sprinklered_9_7"]
+    assert asked(item) == ["sprinklered_9_7"]
     # the round's own shape: a change of use, or the walls' marking, each settles a 10 ft dead end alone
     walls = copy.deepcopy(rule) | {"check": "existing_change_of_use or corridor_dead_end_length <= "
                                             "(50 if corridor_walls_smoke_partitions else 20)"}
@@ -248,7 +263,8 @@ def test_a_number_compared_for_equality_is_tried_beside_each_value(maine):
     rule = copy.deepcopy(rule) | {"review_when": [], "check": "stories == 3 or (sprinklered_9_7 and stories >= 3 and "
                                                              "stories <= 3)"}
     item = item_of(rule, corridor(), DAY_CARE, allowed)
-    assert sorted(asked(item)) == ["sprinklered_9_7", "stories"], item["causes"]
+    assert can_change(rule, corridor(), DAY_CARE, allowed) == ["sprinklered_9_7", "stories"]
+    assert asked(item) == ["stories"], item["causes"]        # (the walk reaches `stories` first: the sprinklers next)
     assert changes_by_sampling(rule, corridor(), DAY_CARE, allowed, "sprinklered_9_7", ["stories"],
                                numbers=("stories",))
 
@@ -405,7 +421,9 @@ def test_facts_that_settle_it_only_together_beside_one_asked_are_never_hidden(ma
     rule = copy.deepcopy(rule) | {"review_when": [], "check": "existing_change_of_use and ((sprinklered_9_7 or "
                                   "sprinkler_supervised_9_7) or (not sprinklered_9_7 or not sprinkler_supervised_9_7))"}
     item = item_of(rule, corridor(), DAY_CARE, allowed)
-    assert asked(item) == ["existing_change_of_use", "sprinklered_9_7", "sprinkler_supervised_9_7"]
+    assert can_change(rule, corridor(), DAY_CARE, allowed) == ["existing_change_of_use", "sprinkler_supervised_9_7",
+                                                               "sprinklered_9_7"]
+    assert asked(item) == ["existing_change_of_use", "sprinklered_9_7"]     # (the walk's: the supervision next)
 
 
 def test_a_fact_the_walk_never_reaches_is_asked_where_it_settles_the_row(maine):
@@ -855,3 +873,22 @@ def test_the_search_stops_at_its_budget(monkeypatch):
     assert stair_unasked(rule, {}, allowed)[2] is None
     monkeypatch.setattr(panel_data, "MAX_ASK_TRIALS", 4096)
     assert stair_unasked(rule, {}, allowed) == (set("bcdefg"), [], ["a"])
+
+
+def test_a_fact_the_walk_never_reached_is_asked_once_the_walks_are_answered(maine):
+    """#350, the coordinator's decision under Ben's standing autonomy: as few questions as possible. The walk stops
+    at the first fact a formula lacks: `stories` here. The sprinklers can change the row too (within 3's at-limit
+    band), but the walk never reached them, so they wait: asked once `stories` is stated and the row still waits on
+    them. The row stays in review meanwhile (it can't pass early), and is never left asking nothing: answered at 3
+    it complies; just past 3 it asks the sprinklers; where the walk reaches nothing, the facts that can change it are
+    asked at once (test_a_fact_the_walk_never_reaches_is_asked_where_it_settles_the_row)."""
+    rule, allowed = maine
+    rule = copy.deepcopy(rule) | {"review_when": [], "check": "stories == 3 or (sprinklered_9_7 and stories >= 3 and "
+                                                             "stories <= 3)"}
+    item = item_of(rule, corridor(), DAY_CARE, allowed)
+    assert item["status"] == present.REVIEW and asked(item) == ["stories"], item["causes"]
+    assert item["reason"] == "Corridor 1: stories not measured (or not usable)", item["reason"]
+    assert [w.split(" not measured")[0] for w in item["open"]["inputs"]] == ["stories"], item["open"]
+    after = item_of(rule, corridor(), {**DAY_CARE, "stories": 3.0000005}, allowed)
+    assert after["status"] == present.REVIEW and asked(after) == ["sprinklered_9_7"], after["causes"]
+    assert item_of(rule, corridor(), {**DAY_CARE, "stories": 3.0}, allowed)["status"] == present.COMPLIES

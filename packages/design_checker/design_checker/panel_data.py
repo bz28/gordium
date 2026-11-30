@@ -727,7 +727,18 @@ def worked_out(rule: dict, row: dict, part: dict | None, building: dict, allowed
         missing = needed(rule, known, kinds, readings=readings)
     if not missing:
         return NOT_WORKED
-    return unasked(rule, known, kinds, allowed, part, own, question=parts.is_reading_words(said))
+    got = unasked(rule, known, kinds, allowed, part, own, question=parts.is_reading_words(said))
+    mute, held, kept = got
+    if kept is None:
+        return got
+    # the facts the walk reaches first (it stops at the first a formula lacks): asked now. One that can change the row
+    # but the walk never reached waits until they are answered (the pane asks it next: the row stays in review, never
+    # passing early), unless the walk reaches none, when it is asked now: never a row waiting on a fact with none
+    # asked (the coordinator's decision on #350, under Ben's standing autonomy: as few questions as possible)
+    reached = [m for m in kept if m in missing]
+    if reached and len(reached) < len(kept):
+        return set(mute) | {m for m in kept if m not in reached}, held, reached
+    return got
 
 
 def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: dict | None, why_not: dict | None,
