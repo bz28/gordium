@@ -1504,6 +1504,23 @@ def _open_rooms(story, g, legs, att, corridor_rooms) -> dict:
     live = [k for k, e in enumerate(g.edges) if e[0] != e[1]]   # (an edge split for a door is left as u == v)
     degree = [sum(1 for k in g.adj[n] if g.edges[k][0] != g.edges[k][1]) for n in range(len(g.xy))]
 
+    def flood(k, hit):
+        """Every node of the dead stretch holding edge k: dead edges, never past a live node."""
+        name = tuple(story.rooms[r].name if story.rooms.get(r) is not None else r for r in hit)   # (corridor, room)
+        stack, seen = list(g.edges[k][:2]), set(g.edges[k][:2])
+        while stack:
+            n = stack.pop()
+            out.setdefault(n, name)
+            if node_end[n]:
+                continue
+            for k2 in g.adj[n]:
+                if edge_end[k2]:
+                    continue
+                for m in g.edges[k2][:2]:
+                    if m not in seen:
+                        seen.add(m)
+                        stack.append(m)
+
     def half(k):
         return (legs[g.edges[k][3]].across[1] - legs[g.edges[k][3]].across[0]) / 2
     for k in live:
@@ -1522,22 +1539,15 @@ def _open_rooms(story, g, legs, att, corridor_rooms) -> dict:
             near.append(LineString([g.xy[u], g.xy[v]]).buffer(reach, cap_style=2))
         floor = unary_union(near)
         hit = next(((a, b) if a in corridor_rooms else (b, a) for a, b, seg in lines if seg.intersects(floor)), None)
-        if hit is None:
-            continue
-        name = tuple(story.rooms[r].name if story.rooms.get(r) is not None else r for r in hit)   # (corridor, room)
-        stack, seen = [u, v], {u, v}                       # the dead stretch: dead edges, never past a live node
-        while stack:
-            n = stack.pop()
-            out.setdefault(n, name)
-            if node_end[n]:
-                continue
-            for k2 in g.adj[n]:
-                if edge_end[k2]:
-                    continue
-                for m in g.edges[k2][:2]:
-                    if m not in seen:
-                        seen.add(m)
-                        stack.append(m)
+        if hit is not None:
+            flood(k, hit)
+    stretch = {k: LineString([g.xy[g.edges[k][0]], g.xy[g.edges[k][1]]]) for k in live if g.edges[k][3] is not None
+               and g.xy[g.edges[k][0]] != g.xy[g.edges[k][1]]}
+    for a, b, seg in lines:                                # round 4: and each passage's nearest stretch, however far
+        if stretch:                                        # (shallow recesses filled one in another, deeper than 12 in)
+            k = min(stretch, key=lambda k: seg.distance(stretch[k]))
+            if not edge_end[k]:
+                flood(k, (a, b) if a in corridor_rooms else (b, a))
     return out
 
 

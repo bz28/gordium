@@ -1333,3 +1333,22 @@ def test_a_room_open_past_the_dead_end_is_no_reason_whatever_corridors_are_elsew
              door("wb", (100.25, 50), (0, 1), ("W", "outside"), exit_id="B")]
     got = measure(description(rooms, doors, passages=[(("m", "L"), [(32, 0), (34, 0)])]))
     assert [round(ft(v), 2) for v in only(got, "m").longest(WITHOUT)][0] == 30.0
+
+
+def test_a_room_open_behind_nested_shallow_recesses_leaves_the_dead_end_unknown():
+    """Review round 4 (a skeptic): m (x 0 to 60, 12 ft; exit A at its east end, S at x 30 in its south wall) has a
+    0.9 ft recess in its north wall (x 5 to 13) and, in it, another 0.9 ft one (x 7 to 11); a lobby L opens at the inner
+    one's back, 1.8 ft beyond the wall line. Each recess is under 12 in and filled, but together they reach past the
+    band of half the width plus 12 in: no stop, the dead end measured. Each passage's nearest stretch is now tested too."""
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    w = 12
+    floor = unary_union([Polygon(rect(0, 0, 60, w)), Polygon(rect(5, w, 13, w + 0.9)),
+                         Polygon(rect(7, w + 0.9 - 0.01, 11, w + 1.8))])
+    poly = [(round(x, 4), round(y, 4)) for x, y in list(floor.exterior.coords)[:-1]]
+    back = w + 1.8
+    got = measure(description([room("m", poly), room("L", rect(8, back, 10, back + 8), use="lobby")],
+                              [door("a", (60.25, w / 2), (0, 1), ("m", "outside"), exit_id="A"),
+                               door("s", (30, -0.25), (1, 0), ("m", "outside"), exit_id="S")],
+                              passages=[(("m", "L"), [(8, back), (10, back)])]))
+    assert got["m"].stop is not None and "opens onto L" in got["m"].stop and not got["m"].dead_ends
