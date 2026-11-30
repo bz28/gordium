@@ -147,3 +147,14 @@ def test_a_part_that_isnt_one_is_never_a_crash():
                                           "for_each": "story", "when_none": "needs_review"}]},
                                {"parts": {"story": ["bad", {"measures": 5}]}}, {}, {}, {}, {"rooms": []}, None)
     assert isinstance(got, set)
+
+
+def test_a_fact_that_changes_the_code_choice_is_asked():
+    """The code choice is tried too: a fact whose answer changes which book governs is asked, whatever the rules
+    read (a stand-in decide, as egress.check passes code_scope.decide)."""
+    law = {"rules": []}
+    decide = lambda facts: "residential_code" if facts.get("separate_means_of_egress") is True else "building_code"
+    got = setup_facts.settling(law, {"parts": {}}, {}, {}, dict(CORE), {"rooms": []}, decide)
+    assert "separate_means_of_egress" in got
+    assert "separate_means_of_egress" not in setup_facts.settling(law, {"parts": {}}, {}, {}, dict(CORE),
+                                                                   {"rooms": []}, lambda facts: "building_code")

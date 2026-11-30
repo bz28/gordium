@@ -1,6 +1,6 @@
 """Which of the Setup form's building facts can still settle a row of this check (the needs-review audit,
-docs/audits/2026-11-29_needs_review_audit.md: for the four-unit apartment, ten Setup yes/nos settle nothing, yet the
-form asks every one). Plain code, no AI: the check's own formulas, evaluated again.
+docs/audits/2026-11-29_needs_review_audit.md: for the four-unit apartment, many Setup yes/nos settle nothing, yet
+the form asks every one). Plain code, no AI: the check's own formulas, evaluated again.
 
     settling(law, measured, values, allowed, block, interior, decide) -> set of facts
 
@@ -11,8 +11,9 @@ left unknown (three-valued: an unknown fact that no stating can change leaves th
 answer can change: a flag is a person's check whatever applies, so only its applies_when coming out false counts
 (the row then doesn't apply); a rule's row counts where its answer, needs review with the fact blank, is another
 with it stated (rule_format's own outcome). Every value of
-the fact is tried (yes and no; each sprinkler system, standpipe class, compliance method, alteration level; each
-occupancy group alone and two together), so a fact is never dropped because one answer settles nothing.
+the fact is tried (yes and no; each standpipe class, compliance method, alteration level; the core facts, groups,
+stories and sprinkler system, are always asked and never tried), so a fact is never dropped because one answer
+settles nothing.
 
 Each fact is tried with the other blank facts left blank, and with every other blank yes/no answered no (the usual
 answer, and the one a fact often needs beside it: assembly spaces settle Section 1030's flags only once fixed seating
@@ -25,7 +26,7 @@ units beside a corridor's width) is found as the check finds it. A fact the rout
 
 A fact read by more than formulas is tried there too, and kept wherever that reading moves: the code choice
 (code_scope.decide: which book governs), and the occupant loads (occupant_load.apply: the floor-area ceiling's facts,
-the 1004.5.1 increase, the corridors other levels reach), measured again on a copy with the fact stated each way. So
+the 1004.5.1 increase, the corridors other levels reach), measured again on a copy with the fact stated each way (beside the facts as stated). So
 a fact is left out only where no answer to it, alone or beside the other blank facts answered no, changes a row's
 answer, the governing code or any occupant load, and it shares no formula of a rule in review with another blank
 fact (facts a row needs answered together are all asked).
@@ -145,9 +146,14 @@ def _together(formulas, blank, values, allowed, parts, stated=None, interior=Non
             continue
         kind = rule.get("for_each")
         whole = {k: v for k, v in rule.items() if k not in ("for_each", "within", "when_none")}
+        try:                                         # each part measure's kind, as the check's part_outcome gives it
+            from rule_format.parts import measure_kinds
+            extra = measure_kinds(kind) if isinstance(kind, str) else None
+        except (KeyError, ValueError, OSError):
+            extra = None
         contexts = [{}] if not isinstance(kind, str) else \
             [p["measures"] for p in parts.get(kind) or [] if isinstance(p, dict) and isinstance(p.get("measures"), dict)]
-        here = [own for own in contexts if _outcome(whole, {**values, **own}, allowed or {}) == "needs_review"]
+        here = [own for own in contexts if _outcome(whole, {**values, **own}, allowed or {}, extra) == "needs_review"]
         if not here:
             continue
         order = sorted(facts)
@@ -158,7 +164,7 @@ def _together(formulas, blank, values, allowed, parts, stated=None, interior=Non
         base = {k: v for k, v in values.items() if k not in code_scope.DERIVED}
         for combo in combos:
             alt = {**base, **code_scope.building_measures({**(stated or {}), **dict(zip(order, combo))}, interior)}
-            if any(_outcome(whole, {**alt, **own}, allowed or {}) != "needs_review" for own in here):
+            if any(_outcome(whole, {**alt, **own}, allowed or {}, extra) != "needs_review" for own in here):
                 out |= facts
                 break
     return out

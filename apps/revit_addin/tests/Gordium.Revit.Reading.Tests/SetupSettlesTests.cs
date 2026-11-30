@@ -40,6 +40,17 @@ public sealed class SetupSettlesTests
         var core = new SetupDraft();
         core.Choose(Marks.SprinklerSystem, "NFPA 13R");
         Assert.Contains(Marks.CareFacility, Shown(settles, draft: core));
+        var use = new SetupDraft();                        // the use chosen may change which code governs
+        use.Choose(Marks.Use, "Multiple family");
+        Assert.Contains(Marks.CareFacility, Shown(settles, draft: use));
+    }
+
+    [Fact]
+    public void The_lists_basis_changes_with_a_core_fact_or_the_use_and_nothing_else()
+    {
+        var before = SetupSettles.Basis(Model([]));
+        Assert.Equal(before, SetupSettles.Basis(Model(new() { [Marks.CareFacility.Guid] = new(true, 1) })));
+        Assert.NotEqual(before, SetupSettles.Basis(Model(new() { [Marks.ProjectWork.Guid] = new(true, Text: "Existing building") })));
     }
 
     [Fact]

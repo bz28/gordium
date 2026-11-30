@@ -61,12 +61,16 @@ internal static class SetupRun
 
     /// <summary>The building facts each project's last check said can still settle a row (its answer's setup_facts),
     /// by project: the form asks only those, its always-asked facts and what is set. None kept: every fact.</summary>
-    private static readonly Dictionary<string, IReadOnlySet<string>?> Settles = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, (IReadOnlySet<string>? Facts, string Basis)> Settles = new(StringComparer.Ordinal);
 
-    /// <summary>Keeps a check's setup_facts for its project (null: every fact asked again).</summary>
-    internal static void Checked(Document doc, IReadOnlySet<string>? settles) => Settles[Key(doc)] = settles;
+    /// <summary>Keeps a check's setup_facts for its project with the facts they rest on (null: every fact asked again).</summary>
+    internal static void Checked(Document doc, IReadOnlySet<string>? settles) =>
+        Settles[Key(doc)] = (settles, SetupSettles.Basis(RevitMarks.Model(doc)));
 
-    private static IReadOnlySet<string>? Settled(Document doc) => Settles.TryGetValue(Key(doc), out var s) ? s : null;
+    /// <summary>The kept list, only while the core facts and the use are as they were when it was made; else none
+    /// (every fact shown until the next check).</summary>
+    private static IReadOnlySet<string>? Settled(Document doc) =>
+        Settles.TryGetValue(Key(doc), out var s) && _model is not null && s.Basis == SetupSettles.Basis(_model) ? s.Facts : null;
 
     /// <summary>The project's facts as the Setup form's fields (Revit's thread, when a check's answer is shown): what
     /// "Answer N questions about the project" asks with in the results (UI polish changes 22, 23), read now from the
