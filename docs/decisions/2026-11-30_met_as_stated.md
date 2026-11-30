@@ -38,7 +38,9 @@ and 403.5.4 aside. That reads as if Gordium ignored the rule. The requirement do
      13R, its stated limits), `standpipe_class_i` and `standpipe_class_iii` (from the stated standpipe system), and
      `occupancy_group` (from the stated groups). None is one the rooms can set (`assembly_spaces`,
      `stages_or_platforms`… are not marked, and a test keeps it so).
-   - on a flag with no worked example that is met and none that needs review.
+   - on a flag with no worked example that is met and none that needs review;
+   - that reads no provided fact, or that holds on a classification alone (a group setting with every provided fact
+     unknown).
 5. **Outcome order** (`rulebook.outcome`): applies_when false → not applicable; met_when true → met as stated; a flag →
    needs review; and so on as before. If applies_when can't be worked out but met_when is true, the result is met:
    the old set-aside "applies and not met" was false there too, so nothing moves between needs review and settled. A
@@ -106,8 +108,8 @@ stated fact stays "Complies", with the stated fact in its reasons.
     - The model proves the pass on its own: the part's measured values and the facts not stated settle it. For
       example, the I-4 row with NFPA 13 stated and a measured 1-hour rating (review round 2).
 
-  First review round: deciding by rule ("a check that reads only stated facts") missed Table 1020.2's mixed rows and
-  1010.2.8, which pass on the statement alone in some designs.
+  First review round: deciding by rule ("a check that reads only stated facts") missed Table 1020.2's mixed rows, which
+  pass on the stated sprinkler system alone in some designs.
 - **Only a pass is relabelled,** never a fail or a needs review, and only with its statement. The rule's applies_when
   and review_when come first, exactly as before. A met part shows no "how far" figure, because no measurement decided
   it. An NFPA 13R system's pass quotes the limits it counts within too: the stories above grade plane, and "13R
@@ -125,7 +127,7 @@ stated fact stays "Complies", with the stated fact in its reasons.
     bounded: at most 12 names per rule and 81 settings per group (measured at about 6 minutes and 200 MB,
     2026-11-29; it was run under an outside memory and time guard, which the test itself doesn't have).
   - Every row and every rule answer is the same, but for a pass. A pass becomes met exactly where the check holds on
-    the stated facts alone, the model doesn't prove it on its own, and the statement is quoted.
+    the stated facts alone, doesn't hold without the provided ones, and the statement is quoted.
   - It also pins the I-4 row both ways, the 13R quote, a met part's words, and the existing-building guard.
 
 ## What else is unchanged

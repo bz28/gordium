@@ -154,8 +154,8 @@ def test_each_stated_fact_is_provided_or_a_classification(ctx, tmp_path):
     """A stated fact says which kind it is: provided (a system, a feature, a rating the architect says the building
     has), which can meet a requirement; or a classification (what kind of building it is), which never does. A
     met_when must read a provided fact (the coordinator, 2026-11-30)."""
-    from rule_format.rulebook import stated_problems
-    assert stated_problems(PROPOSED) == []
+    from rule_format.rulebook import MEASURES_FILE, stated_problems
+    assert stated_problems(PROPOSED) == [] and stated_problems(MEASURES_FILE) == []      # measures.yaml's too
     assert ctx.provided() == ctx.stated() - {"occupancy_group"}
     bad = tmp_path / "p.yaml"
     bad.write_text("a:\n  unit: yes_no\n  stated: true\nb:\n  unit: yes_no\n  fact: provided\n", encoding="utf-8")
@@ -164,6 +164,11 @@ def test_each_stated_fact_is_provided_or_a_classification(ctx, tmp_path):
     assert any(p.startswith("b: only a stated fact") for p in got)
     flag = {"id": "general.x", "kind": "flag", "met_when": 'occupancy_group in ["R-2"]'}
     assert any("reads no provided fact" in p for p in _met_when_problems(flag, ctx))
+    # a provided fact read beside a group that could meet it alone: refused (the skeptic of the coordinator's change)
+    either = dict(flag, met_when='manual_fire_alarm_system or occupancy_group in ["R-2"]')
+    assert any("holds on a classification alone" in p for p in _met_when_problems(either, ctx))
+    narrowed = dict(flag, met_when='manual_fire_alarm_system and not occupancy_group in ["mixed"]')   # 907.2.1's
+    assert not any("classification" in p for p in _met_when_problems(narrowed, ctx))
 
 
 def test_a_drafted_check_never_gives_met(ctx):

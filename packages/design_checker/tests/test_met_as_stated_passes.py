@@ -8,7 +8,8 @@ anything measured stays "complies".
 The walk: every rule whose check reads a stated fact, through the checker's own path (each_part.check_parts), with
 and without the stated facts' list (code_scope.STATED), over the facts it reads and its part's measures: every row and
 the rule's one answer are the same but for a pass, which is met as stated exactly where the check holds on the stated
-facts alone, the model doesn't prove it on its own, and the statement is quoted. No row moves between needs review and settled."""
+facts alone, doesn't hold without the provided ones (a system, a feature, a rating: the model and the classifications
+alone don't settle it), and the statement is quoted. No row moves between needs review and settled."""
 
 import itertools
 import random

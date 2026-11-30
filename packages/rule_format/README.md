@@ -59,7 +59,7 @@ Everyday math notation, read by a strict parser that rejects anything else: numb
 ## Outcomes (never a false pass)
 
 1. `applies_when` false → **not applicable**
-2. `met_when` true → **met as stated** ("Met (as you stated)": a flag whose requirement a fact the architect states meets; never a pass, counted apart, quoting the statement. Only on a flag for the whole building with no check, reading only measures whose record says `stated: true`, with worked examples met and needing review; where whether it applies isn't known but met_when is true, met. [docs/decisions/2026-11-30_met_as_stated.md](../../docs/decisions/2026-11-30_met_as_stated.md))
+2. `met_when` true → **met as stated** ("Met (as you stated)": a flag whose requirement a fact the architect states meets; never a pass, counted apart, quoting the statement. Only on a flag for the whole building with no check, reading only measures whose record says `stated: true`, at least one of them provided (`fact: provided`) and never met by a classification alone, with worked examples met and needing review; where whether it applies isn't known but met_when is true, met. [docs/decisions/2026-11-30_met_as_stated.md](../../docs/decisions/2026-11-30_met_as_stated.md))
 3. `kind: flag` → **needs review**
 4. any `review_when` true → **needs review**
 5. `check` true / false → **pass** / **fail** (a part's pass whose check holds on the `stated: true` facts alone, and not without the provided ones (`fact: provided`: a system, a feature, a rating), is shown **met as stated**, never "complies": it rests on the statement alone; a classification (`fact: classification`: the groups) never meets a requirement; `design_checker/each_part._met`)
