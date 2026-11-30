@@ -1,0 +1,89 @@
+"""The work area of work on an existing building on the route parts (model_measurement/routes/work_area.py; part c3 of
+docs/decisions/2026-11-29_ny_existing_building_code.md): each room's, corridor's, door's and story's measure as the
+architect marks the rooms, a room not marked never known, and each space's story figures copied as its own."""
+
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO / "apps/revit_addin/tools/evals"))
+
+import make_ny_build_data as build  # noqa: E402
+
+from model_measurement.routes import measure, work_area  # noqa: E402
+
+
+def _parts(mark):
+    desc = build.interior_of()
+    desc["rooms"] = [{**r, **({"in_work_area": mark(r)} if mark(r) is not None else {})} for r in desc["rooms"]]
+    return measure(desc)["parts"]
+
+
+def test_each_part_reads_the_rooms_marks_and_a_room_not_marked_is_never_known():
+    parts = _parts(lambda r: True if r["id"].startswith("L1") else None)
+    for p in parts["space"]:
+        if p["id"].startswith("L1"):
+            assert p["measures"]["space_in_work_area"] is True, p["id"]
+        else:
+            assert "space_in_work_area" not in p["measures"] and "Gordium: Work area" in \
+                p["not_measured"]["space_in_work_area"], p["id"]
+    story = {s["id"]: s for s in parts["story"]}
+    assert story["L1"]["measures"]["story_has_work_area"] is True
+    assert "story_has_work_area" not in story["L2"]["measures"]          # no room on it marked: not known
+    for d in parts["means_of_egress_door"]:
+        if d["within"] == "L1":
+            assert d["measures"]["moe_door_in_work_area"] is True, d["id"]
+
+
+def test_marked_not_in_it_everywhere_is_no_and_a_space_carries_its_storys_figures():
+    parts = _parts(lambda r: False)
+    assert all(s["measures"]["story_has_work_area"] is False for s in parts["story"])
+    assert all(d["measures"]["moe_door_in_work_area"] is False for d in parts["means_of_egress_door"])
+    assert all(c["measures"]["corridor_in_work_area"] is False for c in parts["corridor"])
+    story = {s["id"]: s for s in parts["story"]}
+    for p in parts["space"]:
+        own = story[p["within"]]["measures"]
+        assert p["measures"]["space_story_travel_distance"] == own["egress_travel_distance"], p["id"]
+        assert p["measures"]["space_story_exit_count"] == own["story_exit_count"], p["id"]
+
+
+def test_a_door_to_outside_reads_its_one_room():
+    parts = {"space": [], "corridor": [], "story": [],
+             "means_of_egress_door": [{"id": "d", "name": "Front", "measures": {}, "not_measured": {}}]}
+    desc = {"rooms": [{"id": "a", "in_work_area": False}], "doors": [{"id": "d", "sides": ["a", None]}]}
+    work_area.annotate(parts, desc)
+    assert parts["means_of_egress_door"][0]["measures"]["moe_door_in_work_area"] is False
+
+
+def test_a_story_figures_standing_comes_with_it_and_odd_sides_never_crash():
+    """Review round 1 of part c3: a story figure resting on Gordium's reading (a closet served through its room) was
+    copied as a plain number, so 804.6.1.1 passed on it; its `confirm` (and any architect_stated, rests_on) now
+    comes along under the space's name. A door whose `sides` isn't a list of room ids crashed the measuring."""
+    story = {"id": "L1", "name": "Level 1", "measures": {"egress_travel_distance": 21.3, "story_exit_count": 2},
+             "not_measured": {}, "confirm": {"egress_travel_distance": "Gordium's reading: the closet leaves through"}}
+    space = {"id": "k", "name": "Kitchen", "within": "L1", "measures": {}, "not_measured": {}}
+    doors = [{"id": d, "name": d, "measures": {}, "not_measured": {}} for d in ("n", "l")]
+    parts = {"story": [story], "space": [space], "corridor": [], "means_of_egress_door": doors}
+    desc = {"rooms": [{"id": "k", "level": "L1", "in_work_area": True}],
+            "doors": [{"id": "n", "sides": 5}, {"id": "l", "sides": [["k"], None]}]}
+    work_area.annotate(parts, desc)
+    assert space["confirm"] == {"space_story_travel_distance": "Gordium's reading: the closet leaves through"}
+    assert "space_story_exit_count" not in space["confirm"]
+    assert all("moe_door_in_work_area" in d["not_measured"] for d in doors)
+
+
+def test_a_door_not_known_names_its_unmarked_rooms_never_itself():
+    """Review round 2 of part c3: a door's 'not marked' reason pointed the architect at the door, which can't hold the
+    mark (Gordium: Work area is a room's): it names the rooms either side not marked."""
+    parts = {"space": [], "corridor": [], "story": [],
+             "means_of_egress_door": [{"id": "d", "name": "Door 1", "measures": {}, "not_measured": {}}]}
+    desc = {"rooms": [{"id": "a", "name": "Office"}, {"id": "b", "name": "Hall", "in_work_area": False}],
+            "doors": [{"id": "d", "sides": ["a", "b"]}]}
+    work_area.annotate(parts, desc)
+    why = parts["means_of_egress_door"][0]["not_measured"]["moe_door_in_work_area"]
+    assert "Office isn't marked" in why and "on each room" in why and "Hall" not in why
+    assert parts["means_of_egress_door"][0]["more"]["moe_door_in_work_area"] == {work_area.UNMARKED: ["a"]}
+    desc["rooms"][1].pop("in_work_area")                      # both unmarked: plural (review round 3 of part c3)
+    parts["means_of_egress_door"][0]["not_measured"].clear()
+    work_area.annotate(parts, desc)
+    assert "Office and Hall aren't marked" in parts["means_of_egress_door"][0]["not_measured"]["moe_door_in_work_area"]

@@ -149,11 +149,18 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
    any flight's nosings are unread it reviews every room of the building (57 rows) as possibly holding a stair. The
    top story's stair rooms and corridor (and Level 1's Stair 2) carry no wall ratings at all: the reader can't tell
    the roof from a ceiling's level, so 1023.2 can't be settled on Level 3 even once the stair rooms are read.
-9. **The building's outline isn't read for zoning:** every zoning row that measures the building (stories, height,
-   coverage, front, side and rear yards, eaves into yards, accessory buildings: 8 rows) needs review because "a
-   building isn't a closed solid" for the two wall types: the walls, read one by one with their door and window
-   openings and joins to the floors, don't close into a solid. The coverage and yards in this README are our hand
-   work, not Gordium's.
+9. **The building's outline wasn't read for zoning** (a reader bug, fixed since in `ElementReader.Regions`): every
+   zoning row that measures the building (stories, height, coverage, front, side and rear yards, eaves into yards,
+   accessory buildings: 8 rows) needs review because "a building isn't a closed solid" for 32 walls of the two wall
+   types. Where a door's opening cuts a wall's foot in two, Revit gives that face as one face of two loops side by
+   side; the reader sent the larger as the outline and the other as its hole (a hole outside its outline), so the
+   wall's foot lost a piece and enclosed no volume. The model was right; the reader was wrong. It now sends each such
+   loop as its own face. With the request's faces split so (`expected.yaml`, `zoning`), the front, side and rear yards
+   pass at the hand-worked 12.08, 7.77 and 155.42, and 34.93 ft, and the building's area is 4,337.375 sq ft (its
+   exterior doors' frames stand 1 in out of the walls); coverage
+   still waits on a survey of the lot, and height, stories and eaves on the grade plane; the eighth, accessory
+   buildings, doesn't apply (the lot has none). The committed request is
+   re-recorded at the next Revit build.
 10. **The common path stops short inside a dead end** (a measuring bug in merged code, for its own PR): unit x02's
    entry is in the dead end east of Stair 2 on the corridor's south wall, so its routes to the two stairs part a few
    degrees apart just inside the corridor, and Gordium ends the common path there (decision 5 of
