@@ -34,6 +34,8 @@ code, no AI.
 from dataclasses import dataclass, field
 
 from model_measurement.routes.floor import OUTSIDE
+
+ENTERED = ("exit_enclosure", "exit_passageway")    # an exit door these kinds name enters its exit_id as a room
 from model_measurement.routes.stops import Stop
 
 OUT = "\0outside"             # the outside as a node of the graph: an exit, never walked on from
@@ -72,15 +74,18 @@ class _Graph:
     def __init__(self, story, exits, holding, anywhere):
         self.story, self.rooms, self.exits = story, story.rooms, exits
         rooms = self.rooms
-        outdoors = any(OUTSIDE in d.sides for d in story.doors.values())
+        # a story an exit stair may discharge on: one with a door marked an exterior exit door at discharge (a balcony's
+        # or patio's door, not marked, is no level of exit discharge: exits are marked, never guessed)
+        outdoors = any(OUTSIDE in d.sides and d.exit_kind == "exterior_at_discharge" for d in story.doors.values())
         own_out = {x for x in exits for d in story.doors.values()
                    if x in d.sides and OUTSIDE in d.sides and d.exit_kind == "exterior_at_discharge"}
+        passaged = {x for a, b, _ in story.passages for x in (a, b) if x in exits}
         # an exit whose occupants (another story's, coming down it) leave it through this story's rooms
         self.discharging = set()
         for x in exits:
             doors = [d for d in story.doors.values() if x in d.sides]
-            if any(not (d.exit_kind and d.exit_id == x) and OUTSIDE not in d.sides for d in doors):
-                self.discharging.add(x)                 # a door of its own out of it into a room
+            if any(not _enters(d, x) and OUTSIDE not in d.sides for d in doors) or x in passaged:
+                self.discharging.add(x)                 # a door of its own out of it into a room, or open to one
             elif outdoors and x not in own_out:
                 self.discharging.add(x)                 # its way out may be back through a door into it (1028.1)
         stairs = set(rooms) if holding is None or anywhere else {r for r in rooms if r in holding}
@@ -158,9 +163,16 @@ class _Graph:
                         must |= here
             may -= self.sinks
             for x in (a, b):                        # a door out of an exit room carries that exit's occupants
-                if x in self.exits and not (d.exit_kind and d.exit_id == x):
+                if x in self.exits and not _enters(d, x):
                     may.add(x)
             must &= may
             result[d.id] = Serves(sorted(may), sorted(must), sorted(may & (self.sources | self.exits)),
                                   sorted(may & self.outside_rooms))
         return result
+
+
+def _enters(d, x) -> bool:
+    """Whether door d is a way into exit room x (an exit enclosure's or passageway's door naming it), not out of it:
+    a stair's own door to outside naming the stair is a way out of it."""
+    return d.exit_kind in ENTERED and d.exit_id == x and OUTSIDE not in d.sides
+

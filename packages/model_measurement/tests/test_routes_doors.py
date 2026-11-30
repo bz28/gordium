@@ -628,3 +628,48 @@ def test_a_rooms_door_to_outside_that_isnt_an_exit_is_said():
     assert got["x"]["more"]["egress_through"]["outside"] == ["k2"]
     assert got["d1"]["more"]["egress_through"]["outside"] == []
 
+
+# --- review round 2 (PR #329) ---------------------------------------------------------------------------------------
+
+def test_a_stairs_door_to_outside_naming_the_stair_is_a_way_out_of_it():
+    """The format lets an exterior exit door name the exit it serves: _two_stories' door out of the stair naming the
+    stair (exit_id sL1) is still the way out of it, carrying Level 2's occupants (it read 0)."""
+    desc = _two_stories()
+    next(d for d in desc["doors"] if d["id"] == "out")["exit_id"] = "sL1"
+    got = _parts(desc)
+    assert _why(got["out"], "moe_door_occupant_load").startswith("another story's occupants may pass")
+
+
+def test_an_exit_open_to_a_room_by_a_passage_may_discharge_through_it():
+    """_two_stories with a lobby LB (40 to 50 by -10.5 to -0.5) open to the stair by a passage on x 40, its own exit
+    door F (50.25, -5): Level 2's occupants may come down and out through the lobby, so F carries another story's."""
+    desc = _two_stories()
+    desc["rooms"].append(room("LB", rect(40, -10.5, 50, -0.5), use="other", lockable=False, level="L1",
+                              floor_elevation=0))
+    desc["doors"].append(door("F", (50.25, -5), (0, 1), ("LB", "outside"), exit_id="F", level="L1"))
+    desc["passages"] = [{"rooms": ["sL1", "LB"], "line": [[40, -10.5], [40, -0.5]]}]
+    got = _parts(desc)
+    assert _why(got["F"], "moe_door_occupant_load").startswith("another story's occupants may pass")
+
+
+def test_a_balcony_door_never_makes_an_upper_story_a_stairs_discharge():
+    """_two_stories with an unmarked door from Level 2's room to outside (a balcony's): no exit at discharge is on
+    Level 2, so the stair doesn't discharge there; the room's door carries the room (and, the balcony a way out, the
+    corridor's people may pass through to it)."""
+    desc = _two_stories()
+    desc["doors"].append(door("bal", (20.25, 16), (0, 1), ("kL2", "outside"), level="L2"))
+    got = _parts(desc)
+    assert _through(got["dL2"]) == (["cL2", "kL2"], [])
+    assert got["dL2"]["more"]["egress_through"]["outside"] == ["kL2"]
+
+
+def test_a_flight_arriving_over_no_room_of_its_level_leaves_every_door_unmeasured():
+    """A flight rising to Level 2 whose top nosing lies over no Level 2 room (an opening to below left out of the
+    hall's outline: Level 2's stair room 36 to 40 wide only, its door at x 38): where it arrives isn't known, so another
+    story's occupants may pass any door."""
+    desc = _two_stories()
+    next(r for r in desc["rooms"] if r["id"] == "sL2")["floor"] = [list(q) for q in rect(36, -10.5, 40, -0.5)]
+    next(d for d in desc["doors"] if d["id"] == "eL2")["plan"]["centre"] = [38, -0.25]
+    got = _parts(desc)
+    assert _why(got["dL2"], "moe_door_occupant_load").startswith("another story's occupants may pass")
+

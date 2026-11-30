@@ -50,6 +50,7 @@ from shapely.geometry import Point
 
 from model_measurement.interior.openings import IS_DOOR
 from model_measurement.interior.read import Reader, name_of
+from model_measurement.interior.rooms import floor_elevation
 from model_measurement.interior.stops import Stop as InteriorStop
 from model_measurement.routes import areas, dead_ends, dwelling_units, spaces, story_place, straight
 from model_measurement.routes.common_path import _TravelOnly, at_point, story_figure
@@ -117,6 +118,8 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     holding = stair_rooms.rooms_holding_stairs(description)   # the rooms a flight stands in (None: not known)
     if description.get("stairs") == [] and len(_levels_listed(description)) > 1:
         holding = None                                # "no stairs" where there may be another story isn't taken
+    if holding is not None and _flight_lands_unroomed(description):
+        holding = None                                # where it arrives isn't known: it may stand anywhere there
     for level, story in floor.stories.items():
         uses = {rid: (items.get(rid) or {}).get("use") for rid in story.rooms}
         here = [u for u in unknown if u.get("level") == level]
@@ -1077,6 +1080,27 @@ def links_read_here(story, listed, prefix: str) -> None:
 def _room_name(story, rid) -> str:
     room = story.rooms.get(rid)
     return room.name if room is not None else rid
+
+
+def _flight_lands_unroomed(description) -> bool:
+    """Whether a flight's nosing lies at a listed level's floor (within 1 in) where no room of that level covers it
+    (an opening to below left out of a hall's outline): the room it arrives in isn't known, so a door's load can't
+    leave that story's stair out (routes/serves.py). Anything unreadable: True (not known)."""
+    try:
+        reader = Reader(description["units"])
+        levels = [reader.length(lv["elevation"], "a level's elevation") for lv in _listed(description, "levels")
+                  if isinstance(lv, dict)]
+        rooms = [(reader.outline(r.get("floor"), "the room's floor").buffer(1 / 16), floor_elevation(r, reader))
+                 for r in _listed(description, "rooms") if isinstance(r, dict) and r.get("floor") is not None]
+        for st in description.get("stairs") or []:
+            for n, nosing in enumerate((st.get("nosings") or []) if isinstance(st, dict) else [], 1):
+                for x, y, z in reader.points(nosing, 3, f"nosing {n}", 2):
+                    at = [lv for lv in levels if abs(lv - z) <= 1.0]
+                    if at and not any(abs(level - z) <= 1.0 and floor.covers(Point(x, y)) for floor, level in rooms):
+                        return True
+        return False
+    except Exception:                                     # never a crash, never a guess
+        return True
 
 
 def _stair_in(stair, group, story) -> bool:

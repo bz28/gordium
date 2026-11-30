@@ -340,6 +340,7 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
         loads, open_, lacking = [], [], []
         plan = []
         own = {}                  # room id -> (its own load's lower reading, its upper or None): the doors' sums
+        raw = {}                  # room id -> (its area, its factor, whether the factor is gross)
         odd = [CORRIDOR_FUNCTION.format(name=c.get("name") or cid, f=rooms[cid]["function"])   # never dropped
                for cid, c in corridors.items() if c.get("within") == story["id"]
                and (rooms.get(cid) or {}).get("function") is not None]
@@ -396,6 +397,7 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
             if high is not None and not increase_ruled_out:
                 high = max(high, a / cap)
             own[p["id"]] = (low, high)
+            raw[p["id"]] = (a, e["factor"], e["area"] == "gross")
             room = rooms.get(p["id"]) or {}
             if room.get("pass_through") or p["id"] in served:
                 names = served.get(p["id"]) or []
@@ -432,12 +434,15 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                 own[cid] = (0.0, 0.0)
         names = {x["id"]: x.get("name") or x["id"] for x in mine + list(corridors.values())}
         why_of = {x["id"]: (x.get("not_measured") or {}).get("space_occupant_load") for x in mine}
-        _door_loads([d for d in doors if d.get("within") == story["id"]], own, names, no_share, building, why_of)
+        rest = (gross - net_area - gross_area) if share is not None else None    # the area outside every room
+        gross_share = {"raw": raw, "rest": rest, "cap": None if increase_ruled_out else cap}
+        _door_loads([d for d in doors if d.get("within") == story["id"]], own, names, no_share, building, why_of,
+                    gross_share)
     return parts
 
 
 def _door_loads(doors: list, own: dict, names: dict, no_share: str, building: dict | None = None,
-                why_of: dict | None = None) -> None:
+                why_of: dict | None = None, gross_share: dict | None = None) -> None:
     """Each door's occupant load (`moe_door_occupant_load`, 1004.2, 1010.1.2.1) from the rooms whose egress passes
     through it (the routes' `egress_through`, model_measurement/routes/serves.py) and their own loads: two readings,
     each a sound bound, the rooms whose every way out passes through it at their lower loads (the least it serves) and
@@ -448,7 +453,10 @@ def _door_loads(doors: list, own: dict, names: dict, no_share: str, building: di
     one that is the architect's to work out, for the load by hand; else (its area, a function no table row has) the
     model's fix, each as a story's reason does. Not worked out either where a mezzanine's occupants (1004.2.2) or an
     occupied outdoor area's (1004.7, through a room's door to outside that isn't an exit) may add theirs, unless the
-    building states it has neither (`mezzanines`, `occupied_outdoor_areas`: no)."""
+    building states it has neither (`mezzanines`, `occupied_outdoor_areas`: no). The most: where the door's rooms
+    leave out a room of a gross factor, the story's area outside every room (its corridors, stairs and walls, which a
+    gross factor counts) may all be its rooms' share, so it is added at the smallest gross factor among them (the
+    increase's 7 sq ft where 1004.5.1 isn't ruled out), never spread over rooms that never use the door."""
     name = "moe_door_occupant_load"
     b = building if isinstance(building, dict) else {}
     why_of = why_of or {}
@@ -478,6 +486,18 @@ def _door_loads(doors: list, own: dict, names: dict, no_share: str, building: di
             d["not_measured"][name] = no_share
             continue
         high = sum(highs)
+        g = gross_share or {}
+        raw = g.get("raw") or {}
+        mine = [raw[r] for r in may if r in raw and raw[r][2]]
+        if mine and any(v[2] and r not in may for r, v in raw.items()):
+            if g.get("rest") is None:
+                d["not_measured"][name] = no_share
+                continue
+            low_f = min(f for _, f, _ in mine)
+            if g.get("cap"):
+                low_f = min(low_f, g["cap"])
+            high = sum((max(a / f, a / g["cap"]) if g.get("cap") else a / f) if gr else own[r][1]
+                       for r in may for a, f, gr in [raw.get(r, (0.0, 1.0, False))]) + max(g["rest"], 0.0) / low_f
         d["not_measured"].pop(name, None)
         if abs(high - low) < 1e-9:
             d["measures"][name] = low

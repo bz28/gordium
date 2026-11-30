@@ -1095,3 +1095,27 @@ def test_a_mezzanine_or_an_outdoor_area_not_ruled_out_leaves_a_doors_load_unmeas
     got = _door_loads(desc)                         # none occupied: the door out a way out, the corridor's may cross k2
     assert _values(got["d2"], "moe_door_occupant_load") == pytest.approx([0, 39.5])
 
+
+def test_a_doors_most_takes_the_storys_area_outside_its_rooms_where_it_leaves_a_gross_room_out():
+    """Review round 2 (PR #329): a corridor c 0 to 100 by 0 to 45 (4,500 sq ft) with the exit x; k1 3,000 sq ft of
+    business (150 gross) opening into it; k2 2,970 sq ft of business with its own exit, no door to c; the story's
+    gross 10,550 (its outline). The corridor's and walls' area (10,550 - 3,000 - 2,970 - 4,500 = 80 beside the
+    corridor, and the corridor's 4,500: what no room's function holds) may all be k1's share: the exit's most at
+    least (3,000 + 4,500 + 80) / 150 = 50.5, never the 35.3 a share spread over k2 too gave."""
+    desc = description(
+        [room("c", rect(0, 0, 100, 45)), room("k1", rect(0, 45.5, 60, 95.5), use="other", lockable=False,
+                                              function="business"),
+         room("k2", rect(60.5, 45.5, 100, 120.69), use="other", lockable=False, function="business")],
+        [door("x", (50, -0.25), (1, 0), ("c", "outside"), exit_id="A"),
+         door("d1", (30, 45.25), (1, 0), ("k1", "c")),
+         door("y", (100.25, 80), (0, 1), ("k2", "outside"), exit_id="B")])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[],
+                building={"stories_above_grade_plane": 1})
+    desc["story_outlines"] = [{"level": "L1", "outer": [[-0.5, -0.5], [100.5, -0.5], [100.5, 121.19], [-0.5, 121.19]],
+                               "inner": [[0, 0], [100, 0], [100, 120.69], [0, 120.69]]}]
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, NO_MEZZANINE_OR_OUTDOORS)
+    x = next(d for d in parts["means_of_egress_door"] if d["id"] == "x")
+    got = _values(x, "moe_door_occupant_load")
+    assert got and max(got) >= 50.5 - 0.5, (got, x["not_measured"].get("moe_door_occupant_load"))
+
