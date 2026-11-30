@@ -51,11 +51,19 @@ stretches give it, rather than its alcoves, isn't worked out). Each dead end is 
 its length with its own least width: routes/__init__ gives the corridor one part per dead end until the branch's
 `dead_end` part kind exists. A closed end is the farthest point of the real floor across the leg's whole width
 (a recess filled to find the legs never moves it; walls only, so an obstruction never shortens a dead end). A dead
-end's least width is one figure: the narrowest cross-section of the clear floor (the real floor less every
-obstruction and hole, opened by 1/16 in so a hairline is no floor) across its legs' whole width, over its own
-stretches and any recess at its closed end, cut at both ends of every slice between corner places (so a slanted
-or rotated obstruction is measured at its widest), and at each step it walks, across the widths its two legs share
-there (a jog's throat).
+end's least width is one figure, the least of: the narrowest cross-section of the clear floor (the real floor less
+every obstruction and hole, opened by 1/16 in so a hairline is no floor) across its legs' whole width, over its own
+stretches and any recess at its closed end, cut at both ends of every slice between corner places (so a slanted or
+rotated obstruction is measured at its widest); along its own stretches, at each corner, crossing or opening it
+passes through, and at its mouth (where its walk last leaves a leg's own stretch before point C: none where point C
+lies in one, an exit door in a corridor's wall), the true gap there: the shortest chain of free gaps from the walls
+on one side of its walk to the walls on the other through the obstructions near it, the gaps added as a cut's clear
+pieces are (so casework staggered on its two walls counts by the diagonal gap between; at a corner or crossing a cut
+across the leg would end in open floor; never the crossing beyond its mouth, whose floor is the crossing
+corridor's; where the two sides can't be told apart, the cut across the leg alone, as before this gap was
+measured); at each step it walks, across the widths its two legs share there (a jog's throat); and the clear width
+of each door between corridors it passes through, or by which alone it is left at its end (Gordium's reading,
+docs/questions_for_architects.md 4.8; two side by side between the same places, or at its end, the narrower).
 Lengths in inches.
 """
 
@@ -68,13 +76,14 @@ import numpy as np
 import shapely
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.geometry.polygon import orient
-from shapely.ops import polygonize, unary_union
+from shapely.ops import polygonize, split, unary_union
 
 from model_measurement.routes.floor import SAME, Story, region
 from model_measurement.routes.paths import StoryRoutes, _Leg
 from model_measurement.routes.stops import Stop
 
 SHALLOW = 12.0                 # in: a recess (or a bump) shallower than this is ignored in finding the legs
+MOUTH = 0.5                    # in: a dead end's gates keep the walls this far past point C's cut (its mouth's sides)
 QUESTION = "door_ends_dead_end"    # open question 7: does a door into a room with another way out end a dead end?
 WITHOUT, WITH = "without_door", "with_door"
 
@@ -94,6 +103,10 @@ class DeadEnd:
     open_edge: dict = field(default_factory=dict)
     # the corridors' whole floor its centre lines reach (plan): the floor its own is cut from (_dead_end_floor)
     corridors_floor: object = None
+    mouth: dict = field(default_factory=dict)   # reading -> where its own stretch opens onto point C's crossing
+    # (plan, in), or None where it has none (point C in a corridor's own stretch): beyond, the crossing corridor's
+    door: dict = field(default_factory=dict)    # reading -> whether a door between corridors' clear width is its
+    # least width (Gordium's reading, docs/questions_for_architects.md 4.8: a rule failing on it needs review)
 
 
 @dataclass
@@ -567,7 +580,9 @@ class _Graph:
     def __init__(self):
         self.xy, self.edges, self.adj = [], [], []     # edges: (u, v, length, leg index or None, (a, b) along)
         self.steps = {}                                # edge id -> (leg i, leg j, along): a step between two legs
-        self.doors = {}                                # edge id -> the id of the door between two corridors it crosses
+        self.doors = {}                                # edge id -> clear width (in): a door between two corridors
+        self.door_mid = {}                             # edge id -> the door's centre (plan, in)
+        self.door_ids = {}                             # edge id -> [ids of the doors between two corridors it crosses]
 
     def node(self, p) -> int:
         for k, q in enumerate(self.xy):
@@ -896,8 +911,8 @@ def _section_width(clear, leg, a, b) -> float:
 
 
 def _dead_end_stretches(leg, a, b) -> list:
-    """The along ranges of a walked edge that are the dead end's own: the leg's own stretch (both walls walls), and
-    any part beyond the leg's rectangle (a recess at the closed end); never a crossing's floor."""
+    """The along ranges of a walked edge measured by a cut across the leg's width: the leg's own stretch (both walls
+    walls), and any part beyond the leg's rectangle (a recess at the closed end)."""
     lo, hi = min(a, b), max(a, b)
     out = [(max(lo, p), min(hi, q)) for p, q in leg.proper]
     s0, s1 = leg.span
@@ -905,24 +920,391 @@ def _dead_end_stretches(leg, a, b) -> list:
     return [(p, q) for p, q in out if q - p > 1e-9]
 
 
-def _least_width(legs, g, walked, floors, floor_of, start_floor, start) -> float:
-    """A dead end's least width (one function, review round 5): the narrowest cross-section of the clear floor
-    within the dead end's band, over its own stretches from its closed end (recess included) to its far end, each
-    leg with its own floor. A dead end of no length (or walked only in crossings): the leg it starts in."""
-    widths = []
+def _open_parts(leg, a, b) -> list:
+    """The along ranges of a walked edge inside the leg's rectangle where a wall of it is missing: a corner, a crossing
+    or an opening the dead end passes through (casework standing there narrows it, review round 1 of 2026-11-29),
+    measured by _gate: a cut across the leg's width there ends in open floor, not at a wall (review round 2: a table in
+    a crossing the dead end passes through narrowed it by its own width, a false fail)."""
+    lo, hi = max(min(a, b), leg.span[0]), min(max(a, b), leg.span[1])
+    return _less([(lo, hi)], leg.proper) if hi - lo > SAME else []
+
+
+def _beyond(end, way, across, length):
+    """The floor past `end` the way `way` (a unit vector along x or y in the frame) for `length`: across `across` (a
+    band: lo, hi), or everything (None)."""
+    horizontal = abs(way[0]) > 0.5
+    t, c = (end[0], end[1]) if horizontal else (end[1], end[0])
+    a, b = sorted((t, t + (way[0] if horizontal else way[1]) * length))
+    lo, hi = across if across is not None else (c - length, c + length)
+    return box(a, lo, b, hi) if horizontal else box(lo, a, hi, b)
+
+
+def _gate(floor, leg, p, q, path, ends) -> float | None:
+    """_gate_of, its geometry's errors (a GEOS overlay that can't be worked out) as None: the cut across instead."""
+    try:
+        return _gate_of(floor, leg, p, q, path, ends)
+    except shapely.errors.GEOSException:
+        return None
+
+
+def _gate_of(floor, leg, p, q, path, ends) -> float | None:
+    """The true gap through a corner, crossing or opening a dead end walks through (along p to q of its leg, review
+    round 2 of 2026-11-29, and along its own stretches, round 3): the shortest chain of free gaps from the walls
+    on one side of its walk to the walls on the other, through the obstructions and holes near it (each gap
+    straight across clear floor, the gaps added as a cut's clear pieces are). The walls are the real floor's,
+    within the leg's width of the place (and of each obstruction there); the walk (`path`, its points on this
+    floor in order, in the frame) tells the two sides apart. `ends`: what lies past each end of the path, cut
+    away so that neither side runs round it: at a closed end, its end wall (the across band of its leg, beyond it
+    no floor but a recess's); at point C (the path cut where the last leg's own stretch ends, or point C itself
+    in a corridor's own stretch), everything beyond: the dead end's floor ends there; "door" where it leaves this
+    floor by a door between corridors (the path run on along the door's line to the floor's edge, cut there: the
+    door's wall is on neither side); None elsewhere (a loop's far point: nothing cut). None where the sides can't
+    be told apart there (such an end near the place, the walk running through a wall or a wall's corner, turning
+    back past a cut, or a branch behind a closed end): the caller keeps the cut across the leg's width alone (as
+    before the gap was measured: it can read wider than the gap where casework is staggered, review round 3)."""
+    w = leg.across[1] - leg.across[0]
+    x0, x1, y0, y1 = (p, q, *leg.across) if leg.horizontal else (*leg.across, p, q)
+    place = box(x0, y0, x1, y1)
+    near = place.buffer(w, join_style=2)
+    blocked = floor.floor.difference(floor.clear)
+    obs = [o for o in getattr(blocked, "geoms", [blocked])
+           if not o.is_empty and o.area > SAME * SAME and o.intersects(near)]
+    window = unary_union([near] + [o.buffer(w, join_style=2) for o in obs])
+    if window.geom_type != "Polygon":
+        return None
+    pts = []
+    for c in path:
+        if not pts or math.dist(pts[-1], c) > SAME:
+            pts.append(tuple(c))
+    # its floor here: the window's floor the walk is on; floor the window can't reach from it (a hall behind the
+    # closed end's wall, round 4) lies beyond a wall, and is wall here
+    route = LineString(pts) if len(pts) >= 2 else Point(pts[0]) if pts else None
+    pieces = floor.floor.intersection(window)
+    grown = pieces.buffer(SAME, join_style=2)          # (a hairline crack, float noise, never parts its floor)
+    mine = unary_union([f for f in getattr(grown, "geoms", [grown]) if route is not None and f.intersects(route)])
+    parted = [f for f in getattr(pieces, "geoms", [pieces]) if not f.is_empty]
+    here = unary_union([f for f in parted if not mine.is_empty and f.intersects(mine)])
+    away = unary_union([f for f in parted if mine.is_empty or not f.intersects(mine)])
+    if here.is_empty:
+        return None
+    pts = []
+    for c in path:
+        if not pts or math.dist(pts[-1], c) > SAME:
+            pts.append(tuple(c))
+    if len(pts) < 2:
+        return None
+    bx0, by0, bx1, by1 = window.bounds
+    reach = 2 * (bx1 - bx0 + by1 - by0)
+    line, cuts = list(pts), []
+    for first, (end, prev, cut) in ((True, (pts[0], pts[1], ends[0])), (False, (pts[-1], pts[-2], ends[1]))):
+        d = (end[0] - prev[0], end[1] - prev[1])
+        n = math.hypot(*d)
+        way = (d[0] / n, d[1] / n)
+        if min(abs(way[0]), abs(way[1])) > 1e-6:          # the walk's ends run along a leg: square in the frame
+            return None
+        if cut is None:
+            if window.distance(Point(end)) <= SAME:      # it leaves this floor (a door) at the place
+                return None
+        else:                                          # past point C: from just beyond it (the walls meeting the
+            # past point C from just beyond it (the walls meeting the mouth line kept); a closed end's and a door's
+            # from a hair inside the floor (round 4: float noise left a hairline of wall across the end, joining the
+            # two sides, and the gap gave up)
+            at = ((end[0] + way[0] * MOUTH, end[1] + way[1] * MOUTH) if cut == "all"
+                  else (end[0] - way[0] * SAME, end[1] - way[1] * SAME))
+            gone = _beyond(at, way, None if cut == "all" else cut, reach)
+            inner = gone.buffer(-2 * SAME)
+            if any(inner.contains(Point(c)) for c in pts) or inner.intersection(place).area > SAME * SAME:
+                return None                              # the walk turns back past the cut, or the place runs past it
+            if cut != "all":                             # a closed end, a door: past its wall (and a recess), no floor
+                deep = (end[0] + way[0] * (SHALLOW + SAME), end[1] + way[1] * (SHALLOW + SAME))
+                if _beyond(deep, way, cut, reach).intersection(window).intersection(here).area > SAME * SAME:
+                    return None
+            cuts.append(gone)
+        far = (end[0] + way[0] * reach, end[1] + way[1] * reach)
+        if first:
+            line.insert(0, far)
+        else:
+            line.append(far)
+    for gone in cuts:
+        window = window.difference(gone)
+    if window.geom_type != "Polygon":
+        return None
+    walk = LineString(line)
+    walls = window.difference(floor.floor)             # (the floor unclipped: no hairline left at the window's edge)
+    if not away.is_empty:                              # (cut as the window is)
+        walls = unary_union([walls, away.intersection(window)])
+    if walk.intersection(walls).length > SAME:          # its centre lines run through a wall
+        return None
+    parts = [g for g in getattr(split(window, walk), "geoms", []) if g.area > SAME * SAME]
+    if len(parts) != 2:
+        return None
+    sides = [walls.intersection(part) for part in parts]
+    if any(s.is_empty or s.area <= SAME * SAME for s in sides) or sides[0].distance(sides[1]) <= SAME:
+        return None                                    # one side has no wall, or the walk runs through a corner
+    pieces = sides + [o for o in (o.intersection(window) for o in obs) if not o.is_empty]
+    best, done, heap = {0: 0.0}, set(), [(0.0, 0)]
+    while heap:
+        d, i = heapq.heappop(heap)
+        if i in done:
+            continue
+        if i == 1:
+            return d
+        done.add(i)
+        for j in range(len(pieces)):
+            if j not in done:
+                nd = d + pieces[i].distance(pieces[j])
+                if nd < best.get(j, math.inf):
+                    best[j] = nd
+                    heapq.heappush(heap, (nd, j))
+    return None
+
+
+def _turn_gap(la, lb, g, nodes, next_edge, clear) -> float:
+    """Where a dead end turns from leg la into leg lb (at right angles, one frame): the gap from the corner square's
+    inner corner (the one between the two legs' ways on) to the nearest obstruction or hole in the square (review
+    round 1: casework in a corner's outer quarter, past both centre lines, was in no cut); inf where there is none,
+    or the legs aren't at right angles in one frame. Kept only where a gate couldn't be worked out (_gate: None)."""
+    if la.horizontal == lb.horizontal or la.frame is not lb.frame:
+        return math.inf
+    xa, ya = (lb.across, la.across) if la.horizontal else (la.across, lb.across)
+    square = box(xa[0], ya[0], xa[1], ya[1])
+    blocked = square.difference(clear).buffer(-SAME / 2, join_style=2).buffer(SAME / 2, join_style=2)
+    if blocked.is_empty or blocked.area <= 1e-6:       # (a hairline sliver is no obstruction: round 4)
+        return math.inf
+    came, turn = nodes
+    u, v = g.edges[next_edge][:2]
+    on = v if u == turn else u
+    pa, pb = la.frame.to(g.xy[came]), la.frame.to(g.xy[on])
+    corners = [(xa[i], ya[j]) for i in (0, 1) for j in (0, 1)]
+    inner = min(corners, key=lambda c: math.dist(c, pa) + math.dist(c, pb))
+    return Point(inner).distance(blocked)
+
+
+def _floor_of_edge(g, k, floor_of):
+    """The floor an edge lies on: its leg's, a step's first leg's; None for a door between corridors."""
+    li = g.edges[k][3]
+    if li is not None:
+        return floor_of.get(li)
+    if k in g.steps:
+        return floor_of.get(g.steps[k][0])
+    return None
+
+
+def _mouth(legs, g, walked, nodes) -> tuple:
+    """(the edges past the mouth, the mouth: (index in walked, leg, along, toward), (index, None, None, None) where
+    the walk enters point C's corridor through a door, or None). The mouth is where the walk enters the corridor
+    point C lies in, the crossing corridor (round 1 of the least width: its floor is that corridor's, an obstruction
+    there no narrowing of the dead end): the rectangles of the legs at right angles to the walk's last that cross
+    there (and those stepping from them), or, where the walk runs along that corridor to point C, of its own last leg
+    (round 2). None where point C lies in the last leg's own stretch with nothing crossing there (an exit door in a
+    corridor's wall, a point of its centre line): the whole run its own (round 2: a run along a corridor to an exit
+    door in its wall was left out). Everything the walk passes before it is the dead end's own, a hall it crosses and
+    an opening on the way included (round 4: the floor from the last own stretch to point C was all left out)."""
+    if nodes is None or not walked:
+        return set(), None
+    li_last = g.edges[walked[-1]][3]
+    if li_last is None:                                # it ends through a door: nothing past it but the door's
+        return set(), (len(walked) - 1, None, None, None) if walked[-1] in g.doors else None
+    leg_c = legs[li_last]
+    end = leg_c.frame.to(g.xy[nodes[-1]])
+    families = _crosses_at(g, legs, nodes[-1], li_last)
+    if not families:                                   # nothing crosses at point C (an exit door, a door into a
+        return set(), None                             # corridor): no mouth, all of the walk its own (a skeptic after
+        # round 4: taking its last leg as point C's corridor dropped its own walk along it, a false pass)
+    rects = [box(x0, y0, x1, y1) for x0, x1, y0, y1 in
+             (lg.rect for lg in legs if lg.family in families and lg.frame is leg_c.frame)]
+    if not rects:
+        return set(), None
+    inside = unary_union(rects).buffer(SAME, join_style=2)
+    final = set()
+    for j in range(len(walked) - 1, -1, -1):
+        k = walked[j]
+        li = g.edges[k][3]
+        if li is None:                                 # a door or a step
+            if k in g.steps:
+                p0 = leg_c.frame.to(g.xy[nodes[j]])
+                if inside.covers(Point(p0)):
+                    final.add(k)
+                    continue
+            return final, (j, None, None, None)        # the corridor entered by it: up to it, the door counted
+        leg = legs[li]
+        if leg.frame is not leg_c.frame:
+            return final, (j, None, None, None)
+        p0, p1 = (leg.frame.to(g.xy[n]) for n in (nodes[j], nodes[j + 1]))
+        if inside.covers(Point(p0)):
+            final.add(k)
+            continue
+        a0, a1 = leg.along(p0), leg.along(p1)
+        toward = 1 if a1 >= a0 else -1
+        part = LineString([p0, p1]).intersection(inside)
+        pieces = [s for s in getattr(part, "geoms", [part]) if s.geom_type == "LineString" and s.length > SAME]
+        if not pieces:
+            return final, (j, li, a1, toward)
+        m = min((leg.along(c) for s in pieces for c in s.coords), key=lambda v: toward * v)
+        return final, (j, li, m, toward)
+    return set(), None                                 # all of it inside the corridor: no mouth, all its own
+
+
+def _mouth_point(legs, g, walked, floors, floor_of, start_node):
+    """Where the dead end's own stretch opens onto point C's crossing (_mouth), in plan; None where it has none."""
+    nodes = [start_node]
     for k in walked:
-        _, _, _, li, (a, b) = g.edges[k]
+        u, v = g.edges[k][:2]
+        nodes.append(v if u == nodes[-1] else u if v == nodes[-1] else None)
+    _, mouth = _mouth(legs, g, walked, None if None in nodes else nodes)
+    if mouth is None:
+        return None
+    j, li, m, _ = mouth
+    if li is None:                                     # through a door: where the walk reaches it, on its own floor
+        return g.xy[nodes[j]]
+    return floors[floor_of[li]].frame.back(legs[li].point(m))
+
+
+def _least_width(legs, g, walked, floors, floor_of, start_floor, start, start_node=None, extra=(),
+                 exits=None, whole=False) -> float:
+    """A dead end's least width (one function, review round 5): the narrowest cross-section of the clear floor within
+    the dead end's band, over its own stretches from its closed end (recess included) to its mouth, each leg with
+    its own floor; the true gap along its own stretches, through each corner, crossing or opening it passes
+    through and through its mouth (_gate), never the crossing beyond its mouth (point C's); the clear width of
+    each door between corridors it passes through. Its mouth: where its walk last leaves a leg's own stretch,
+    before point C (none where point C lies in one: an exit door in a corridor's wall, a point of its centre
+    line). `walked`: its edges in order from `start_node`; `extra`: edges off that walk whose floor is its too (a
+    loop's every other way back from its far point), each cut across its leg's whole width. A dead end of no
+    length (or walked only in crossings): the leg it starts in. Returns it, and whether a door between corridors'
+    clear width is it."""
+    widths, exits, doors = [], exits or {}, []
+    nodes = [start_node]                               # the walk's nodes, in order
+    for k in walked:
+        u, v = g.edges[k][:2]
+        nodes.append(v if u == nodes[-1] else u if v == nodes[-1] else None)
+    if None in nodes:
+        nodes = None
+    final, mouth = (set(), None) if whole else _mouth(legs, g, walked, nodes)   # whole: no mouth, the walk all its own
+
+    def run(i):
+        """The walk's points on edge i's floor (in its frame), up to its mouth, and what is cut past each end."""
+        key = _floor_of_edge(g, walked[i], floor_of)
+        lo = i
+        while lo > 0 and _floor_of_edge(g, walked[lo - 1], floor_of) == key:
+            lo -= 1
+        hi = i
+        while hi + 1 < len(walked) and _floor_of_edge(g, walked[hi + 1], floor_of) == key:
+            hi += 1
+        frame = floors[key].frame
+        at_c = hi == len(walked) - 1
+        if mouth is not None and mouth[1] is not None and mouth[0] <= hi:   # the run ends at the mouth
+            j, li, m, _ = mouth
+            pts = [frame.to(g.xy[n]) for n in nodes[lo:j + 1]] + [legs[li].point(m)]
+            at_c = True
+        else:
+            pts = [frame.to(g.xy[n]) for n in nodes[lo:hi + 2]]
+        first_leg = g.edges[walked[0]][3]
+        start_cut = (legs[first_leg].across if lo == 0 and first_leg is not None and len(g.adj[nodes[0]]) == 1
+                     else None)                        # a closed end: its end wall across its leg
+        if not at_c and walked[hi + 1] in g.doors:     # it leaves this floor by a door between corridors: on along
+            a, b = pts[-1], frame.to(g.xy[nodes[hi + 2]])   # the door's line to the floor's edge (its wall's face),
+            d = (b[0] - a[0], b[1] - a[1])
+            slant = min(abs(d[0]), abs(d[1])) > SAME   # joined to it slantwise (a door off its centre line)
+            out = LineString([a, b]).intersection(floors[key].floor)   # cut there: past it the door's wall and the
+            piece = next((s for s in getattr(out, "geoms", [out])          # next corridor (review round 3)
+                          if s.geom_type == "LineString" and Point(a).distance(s) <= SAME), None)
+            if piece is not None:                      # (none: the door's node is on the wall's face already)
+                far = max(piece.coords, key=lambda c: math.dist(c, a))
+                if math.dist(far, a) > SAME:
+                    if slant:                          # a slant through the floor: the sides not told apart
+                        return pts, (start_cut, None)
+                    pts.append(tuple(far))
+            if slant and len(pts) >= 2:                # on the wall's face: on along its last stretch, into the door
+                d = (pts[-1][0] - pts[-2][0], pts[-1][1] - pts[-2][1])
+            k = walked[hi + 1]                         # across the door's own clear width only, where it stands
+            half = g.doors[k] / 2                      # (round 4: the whole side wall cut away left one side with no
+            mid = frame.to(g.door_mid[k]) if k in g.door_mid else pts[-1]   # wall)
+            across = 0 if abs(d[1]) >= abs(d[0]) else 1
+            if abs(mid[across] - pts[-1][across]) > half:   # the walk's line misses the doorway: not told apart
+                return pts, (start_cut, None)
+            return pts, (start_cut, (mid[across] - half, mid[across] + half))
+        return pts, (start_cut, "all" if at_c else None)
+
+    fell_back, turns = False, []
+    for i, k in enumerate(walked):
+        if k in final:                                 # past the mouth: the crossing corridor's floor
+            continue
+        u, v, _, li, (a, b) = g.edges[k]
+        if nodes is not None and li is not None and k not in g.steps and i + 1 < len(walked):
+            nxt = g.edges[walked[i + 1]][3]
+            if nxt is not None and nxt != li and walked[i + 1] not in g.steps:
+                turns.append(_turn_gap(legs[li], legs[nxt], g, (nodes[i], nodes[i + 1]), walked[i + 1],
+                                       floors[floor_of[li]].clear))
+        if li is None and k in g.doors:                # a door between two corridors: its clear width (Gordium's
+            widths.append(g.doors[k])                  # reading, docs/questions_for_architects.md 4.8)
+            doors.append(g.doors[k])
+            continue
         if k in g.steps:                                 # a step walked: the part of the two widths they share there
-            i, j, u = g.steps[k]
-            w0, w1 = max(legs[i].across[0], legs[j].across[0]), min(legs[i].across[1], legs[j].across[1])
-            throat = _LegShape(legs[i].rect, legs[i].horizontal, [])
-            throat.rect = (u - SAME, u + SAME, w0, w1) if legs[i].horizontal else (w0, w1, u - SAME, u + SAME)
-            widths.append(_section_width(floors[floor_of[i]].clear, throat, u - SAME, u + SAME))
+            widths.append(_throat(legs, floors, floor_of, g.steps[k]))
             continue
         if li is None:
             continue
-        leg, clear = legs[li], floors[floor_of[li]].clear
-        widths += [_section_width(clear, leg, p, q) for p, q in _dead_end_stretches(leg, a, b)]
+        leg, floor = legs[li], floors[floor_of[li]]
+        if mouth is not None and mouth[1] is not None and i == mouth[0]:   # the mouth's edge: up to the mouth
+            m, toward = mouth[2], mouth[3]
+            lo, hi = min(a, b), max(a, b)
+            lo, hi = (lo, min(hi, m)) if toward > 0 else (max(lo, m), hi)
+            if hi - lo <= 1e-9:
+                continue
+            a, b = lo, hi
+        own = _dead_end_stretches(leg, a, b)
+        opened = _open_parts(leg, a, b)
+        here = run(i) if nodes is not None and floor.floor is not None else None
+        for p, q in own:                               # its own stretch: the cut across, and the gap there too (review
+            widths.append(_section_width(floor.clear, leg, p, q))   # round 3: casework staggered on its two walls
+            gate = _gate(floor, leg, p, q, *here) if here is not None else None   # leaves a diagonal gap narrower
+            if gate is not None:                       # than either cut), whichever is narrower
+                widths.append(gate)
+        for p, q in opened:
+            gate = _gate(floor, leg, p, q, *here) if here is not None else None
+            if gate is None:                           # the sides not told apart: the cut across the leg's width
+                fell_back = True
+                gate = _section_width(floor.clear, leg, p, q)
+            widths.append(gate)
+    if fell_back or nodes is None:
+        widths += turns
+    if nodes is not None and walked:                   # left only through doors between corridors past its end
+        region, todo, out = {nodes[-1]}, [nodes[-1]], set()   # (rounds 3 and 4: two doors onto one corridor, side
+        while todo:                                    # by side or along its wall, ended it at its wall, no door
+            n = todo.pop()                             # counted): what its end reaches without a door holds no exit,
+            for k in g.adj[n]:                         # so every way out passes one: the narrower door (as for two
+                if k == walked[-1]:                    # doors side by side: stricter, never a false pass)
+                    continue
+                if k in g.doors:
+                    out.add(k)
+                    continue
+                u, v = g.edges[k][:2]
+                w = v if u == n else u
+                if w not in region:
+                    region.add(w)
+                    todo.append(w)
+        if out and not any(exits.get(n) for n in region):
+            widths.append(min(g.doors[k] for k in out))
+            doors.append(widths[-1])
+    if mouth is not None and mouth[1] is not None:     # the opening at the mouth (review round 2: a dead end wider
+        j, li, m, toward = mouth                       # than the opening it leaves by was read at its own width)
+        leg, floor = legs[li], floors[floor_of[li]]
+        here = run(j) if floor.floor is not None else None
+        p, q = sorted((m, m - toward * MOUTH))
+        gate = _gate(floor, leg, p, q, *here) if here is not None else None
+        if gate is None:                               # the sides not told apart: its leg cut on to the walk's end
+            end = leg.along(leg.frame.to(g.xy[nodes[-1]]))
+            gate = _section_width(floor.clear, leg, *sorted((m, end))) if abs(end - m) > 1e-9 else math.inf
+        widths.append(gate)
+    for k in extra:                                    # off the walk: each edge cut across its leg's whole width
+        u, v, _, li, (a, b) = g.edges[k]
+        if li is None and k in g.doors:
+            widths.append(g.doors[k])
+            doors.append(g.doors[k])
+        elif k in g.steps:
+            widths.append(_throat(legs, floors, floor_of, g.steps[k]))
+        elif li is not None and abs(b - a) > 1e-9:
+            widths.append(_section_width(floors[floor_of[li]].clear, legs[li], min(a, b), max(a, b)))
     if not widths:
         floor = floors[start_floor]
         for li in floor.legs:
@@ -931,7 +1313,17 @@ def _least_width(legs, g, walked, floors, floor_of, start_floor, start) -> float
             if x0 - SAME <= start[0] <= x1 + SAME and y0 - SAME <= start[1] <= y1 + SAME:
                 widths += [_section_width(floor.clear, leg, p, q) for p, q in leg.proper]
     widths = [w for w in widths if math.isfinite(w)]
-    return min(widths) if widths else 0.0
+    least = min(widths) if widths else 0.0
+    return least, any(d <= least + SAME for d in doors)
+
+
+def _throat(legs, floors, floor_of, step) -> float:
+    """A step walked (a jog, a widening): the part of its two legs' widths they share there."""
+    i0, j0, s = step
+    w0, w1 = max(legs[i0].across[0], legs[j0].across[0]), min(legs[i0].across[1], legs[j0].across[1])
+    throat = _LegShape(legs[i0].rect, legs[i0].horizontal, [])
+    throat.rect = (s - SAME, s + SAME, w0, w1) if legs[i0].horizontal else (w0, w1, s - SAME, s + SAME)
+    return _section_width(floors[floor_of[i0]].clear, throat, s - SAME, s + SAME)
 
 
 # --- the whole story -------------------------------------------------------------------------------------------------
@@ -945,6 +1337,7 @@ class _Floor:
     blocks: list               # (x0, y0, x1, y1) in the frame: what narrows its width (the corridor's width)
     clear: object = None       # the real floor less every obstruction and hole, in the frame (the dead ends' width)
     plain: bool = True         # straight legs at right angles only (no step, no group of legs, no centre line run on)
+    floor: object = None       # the real floor, in the frame (its walls: what bounds a dead end's gates)
 
 
 def corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
@@ -1037,8 +1430,16 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
             for reading in att.values():
                 reading.setdefault(nodes[0], []).append({door.exit_id})
         elif len(nodes) == 2:                            # a door between two corridors: straight across it
+            k = len(g.edges)
             if g.edge(nodes[0], nodes[1], None, (0.0, 0.0)):
-                g.doors[len(g.edges) - 1] = door.id
+                g.doors[k] = door.width                  # its clear width: the dead end's least width there
+                g.door_mid[k] = door.centre
+                g.door_ids[k] = [door.id]                # the dead end's floor is cut across it (_doors_on)
+            elif nodes[0] != nodes[1]:                   # two doors side by side between the same two places: one
+                k = next((e for e in g.adj[nodes[0]] if nodes[1] in g.edges[e][:2]), None)   # edge, the narrower
+                if k in g.doors:                         # door's width (stricter: never a false pass, round 2)
+                    g.doors[k] = min(g.doors[k], door.width)
+                    g.door_ids[k].append(door.id)        # and both doors cut across (_doors_on)
         else:
             other = next((s for s in door.sides if s not in in_floor), None)
             ways = ways_out.get((door.id, other), set())
@@ -1082,9 +1483,16 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
             length, walked = _to_point_c(g, legs, leaf, length, walked, att[reading])
             length, line = _to_gone_lines(g, legs, leaf, length, walked, _walked_line(g, leaf, walked))
             de.length[reading] = length
-            both = list(walked) + [k for k in other if k not in walked]
-            de.width[reading] = _least_width(legs, g, both, floors, floor_of, key, floor.frame.to(start))
+            args = (legs, g, walked, floors, floor_of, key, floor.frame.to(start), leaf,
+                    [k for k in other if k not in walked], att[reading])
+            cut, whole = _least_width(*args), _least_width(*args, whole=True)
+            # never wider than the walk read whole to point C (a skeptic on the throat fix, fuzz seed 52867: a
+            # widening of the crossing corridor drawn in the dead end's own room, its casework past the mouth, read
+            # 7 ft; 3.25 on main, 3.90 true): the mouth only spares a crossing's obstructions where that is no wider
+            de.width[reading], de.door[reading] = min(cut, whole, key=lambda r: (r[0] is None, r[0] if r[0] is not None
+                                                                                 else 0.0))
             de.line[reading] = line
+            de.mouth[reading] = _mouth_point(legs, g, walked, floors, floor_of, leaf)
             comp = {m for n in g.component(leaf) if owner[n] is not None for m in floors[owner[n]].rooms}
             de.corridors_floor = de.corridors_floor or _component_floor(story, rooms, comp)
             try:                                           # an error cutting one: that one's floor unknown only
@@ -1135,7 +1543,7 @@ def _doors_on(story, g, leaf, walked, line) -> list:
     for k in walked:
         u, v = g.edges[k][:2]
         n = v if u == n else u
-    return [story.doors[g.doors[k]] for k in g.adj[n] if k in g.doors and k not in walked]
+    return [story.doors[d] for k in g.adj[n] if k in g.door_ids and k not in walked for d in g.door_ids[k]]
 
 
 def _dead_end_floor(story, legs, line, walked_legs, whole, doors=()) -> tuple:
@@ -1518,7 +1926,7 @@ def _group_on(story, members, g, legs_all) -> _Floor:
     # opened by 1/16 in as the walls were: a hairline between an obstruction and a wall is no floor (opening only
     # removes floor, so a width can only come out narrower)
     clear = clear.buffer(-SAME / 2, join_style=2).buffer(SAME / 2, join_style=2).intersection(square)
-    return _Floor(sorted(ids), frame, list(range(base, base + len(legs))), blocks, clear, plain)
+    return _Floor(sorted(ids), frame, list(range(base, base + len(legs))), blocks, clear, plain, square)
 
 
 def _walled(filled, leg, u, way) -> bool:
