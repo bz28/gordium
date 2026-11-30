@@ -606,12 +606,14 @@ def readings_of(*pairs):
 
 def test_an_open_questions_row_names_in_its_grouped_title_the_facts_its_cards_ask(maine):
     """Review round 1: a row whose reason is an open question (30 ft or 25 ft), its cards asking the sprinklers and
-    their supervision beside the question: its grouped title lists those two to give, as the cards ask them (its
-    line stays the question, its reason)."""
+    their supervision beside the question: its grouped title lists those two to give, as the cards ask them. (Merge
+    train 2: both readings fail 20 ft, so no answer to the question changes the row and, since main's 2026-11-30 fix
+    (parts._under_readings), the question isn't said: its line names the two facts.)"""
     rule, allowed = maine
     rule = copy.deepcopy(rule) | {"review_when": []}
     item = item_of(rule, readings_of((30.0, "without_door"), (25.0, "with_door")), DAY_CARE, allowed)
-    assert item["status"] == present.REVIEW and "open question" in item["reason"]
+    assert item["status"] == present.REVIEW and "open question" not in item["reason"]
+    assert item["reason"] == ("Corridor 1: sprinklered 9 7, sprinkler supervised 9 7 not measured (or not usable)")
     assert asked(item) == ["sprinklered_9_7", "sprinkler_supervised_9_7"], item["causes"]
     assert sorted(w.split(" not measured")[0] for w in item["open"]["inputs"]) == [
         "sprinkler supervised 9 7", "sprinklered 9 7"], item["open"]
@@ -768,14 +770,16 @@ def test_a_hidden_measure_gordium_doesnt_measure_isnt_named_in_the_title(maine):
 def test_an_open_questions_row_names_a_measure_gordium_doesnt_measure_as_not_read_yet(maine):
     """Review round 4 (test gap): beside the open question (30 ft or 25 ft), the corridor's smoke partitions decide
     the limit (50 ft or 20 ft) and Gordium doesn't measure them yet: the grouped title names them under "not read
-    yet", never as something to give."""
+    yet", never as something to give. (Merge train 2: both readings comply at 50 ft and fail at 20, so no answer to
+    the question changes the row and, since main's 2026-11-30 fix, the question isn't said: the line names them.)"""
     rule, allowed = maine
     rule = copy.deepcopy(rule) | {"review_when": [], "check": "corridor_dead_end_length <= "
                                                              "(50 if corridor_walls_smoke_partitions else 20)"}
     given = readings_of((30.0, "without_door"), (25.0, "with_door"))
     given["corridor"][0]["not_measured"] = {"corridor_walls_smoke_partitions": each_part.STOPS["not_measured_yet"]}
     item = item_of(rule, given, DAY_CARE, allowed)
-    assert item["status"] == present.REVIEW and "open question" in item["reason"]
+    assert item["status"] == present.REVIEW and "open question" not in item["reason"]
+    assert "corridor walls smoke partitions not measured: Gordium doesn't measure this yet" in item["reason"]
     assert item["open"]["gaps"] == ["corridor walls smoke partitions"] and not item["open"]["inputs"], item["open"]
 
 

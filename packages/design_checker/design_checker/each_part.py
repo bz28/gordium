@@ -369,7 +369,12 @@ def unsettled(row: dict, rule: dict, given, values: dict, allowed: dict, why_not
     waits = [m for m in (row.get(parts.WAITS_ON) if isinstance(row.get(parts.WAITS_ON), list) else [])
              if isinstance(m, str)]
     question = row["reason"] if waits and parts.is_reading_words(row.get("reason")) else None
-    if row.get("reason") and not question:
+    # the facts decide it whatever the question's answers, so the question isn't said (parts._under_readings, main's
+    # 2026-11-30 fix): worked out (panel_data.worked_out), it names what its cards ask, as a question's row does
+    # below, and where none can change it, the review that holds whatever they are (merge train 2: else the readings'
+    # own measure was named as not measured)
+    facts_decide = bool(waits) and not row.get("reason") and bool(asks) and asks[2] is not None
+    if (row.get("reason") and not question) or facts_decide:
         if unread and row["reason"] == f"the {' and the '.join(parts._plural(k) for k in unread)} aren't read yet":
             drawn = [k for k in unread if k in READ_KINDS]
             stood = _stand_ins(rule, unread, given, allowed)
@@ -386,12 +391,14 @@ def unsettled(row: dict, rule: dict, given, values: dict, allowed: dict, why_not
         # stated and no answer to the question moves it, that review, as its card says, in place of the question
         hidden, held = _hidden(asks)
         kept = list(asks[2]) if asks and asks[2] is not None else []
-        said = "; ".join(dict.fromkeys(held)) if held and parts.is_reading_words(row["reason"]) else row["reason"]
+        kept = [m for m in waits if m in kept] + [m for m in kept if m not in waits]   # in the line's order (main)
+        said ="; ".join(dict.fromkeys(held)) if held and (facts_decide or parts.is_reading_words(row["reason"])) \
+            else row["reason"]
         why = why_not or {}
         gone = [m for m in kept if why.get(m) in GORDIUM_GAPS]
         return {"gordium": None, "measures": [_words(rule, m) for m in kept], "gaps": [_words(rule, m) for m in gone],
                 "inputs": [why[m] if m in why else f"{_words(rule, m)} not measured (or not usable)" for m in kept
-                           if m not in gone], "notes": [said], "decide": False}
+                           if m not in gone], "notes": [said] if said else [], "decide": False}
     why_not = why_not or {}
     try:
         from rule_format.rulebook import _kinds
@@ -536,8 +543,9 @@ def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | No
     # the order to act on: the facts first, then the question, unless the question decides it whatever they are; only
     # those some answer to can change the row (the others its cards don't ask: panel_data.worked_out; merge train 2)
     hidden, held = _hidden(asks)
-    waits = [m for m in (row.get(parts.WAITS_ON) if isinstance(row.get(parts.WAITS_ON), list) else [])
-             if isinstance(m, str) and m not in hidden]
+    waits_on = [m for m in (row.get(parts.WAITS_ON) if isinstance(row.get(parts.WAITS_ON), list) else [])
+                if isinstance(m, str)]
+    waits = [m for m in waits_on if m not in hidden]
     if waits and parts.is_reading_words(row["reason"]):
         if row.get(parts.QUESTION_FIRST):
             return f"{head}: {row['reason']}; and {_missing_words(rule, waits, why_not)}"
@@ -546,8 +554,12 @@ def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | No
         # review holding whatever is stated: that review, as its card says)
         return f"{head}: " + ("; ".join(dict.fromkeys(held)) if held and parts.is_reading_words(row["reason"])
                               else row["reason"])
-    if row["outcome"] == "needs_review" and waits:     # they decide it whatever the answer: only they are said
-        return f"{head}: {_missing_words(rule, waits, why_not)}"
+    if row["outcome"] == "needs_review" and waits_on:  # they decide it whatever the answer: only they are said, those
+        if waits:                                       # some answer to can change it; where none can, the review that
+            return f"{head}: {_missing_words(rule, waits, why_not)}"   # holds whatever they are, as its card says,
+        if held:                                        # never the readings' own measure as not measured (merge
+            return f"{head}: " + "; ".join(dict.fromkeys(held))        # train 2)
+        return f"{head}: {_missing_words(rule, waits_on, why_not)}"
     if row["outcome"] == "fail":
         known = {**parts.building_values(values), **row["values"]}
         if row.get("unknown"):           # proven (parts.fails_whatever): it fails whatever the measures not given are
