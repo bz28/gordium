@@ -402,3 +402,31 @@ def test_a_vestibules_door_out_and_a_stair_into_a_passageway_are_no_extra_exits(
     mark["story_outlines"] = [outline(-0.5, -7, 45, 18.5)]
     (story,) = measure(mark)["parts"]["story"]
     assert "story_exit_count" not in story["measures"] and "another exit's" in story["not_measured"]["story_exit_count"]
+
+
+def test_round_2_two_vestibules_two_doors_out_and_a_vestibule_into_a_passageway_are_no_extra_exits():
+    """Overcounts round 2 (a skeptic; each a false pass on main): a stair out through two vestibules in a row, a
+    vestibule with two doors out, and a stair through a vestibule into an exit passageway each counted 3 or 4 exits.
+    Each is one exit with the stair: with the front door x, two on the story."""
+    from model_measurement.routes.floor import read
+
+    def stair_and(rooms, doors):
+        d = corridor(exits=("x",))
+        d["rooms"] += [room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True)] + [
+            room(i, rect(x0, -6.5, x0 + 7.5, -0.5), use="other", lockable=True) for i, x0 in rooms]
+        d["doors"] += [door("dS", (35.75, -3.5), (0, 1), ("c", "S"), exit_id="S", kind="exit_enclosure")] + doors
+        d["story_outlines"] = [outline(-0.5, -7, 61, 18.5)]
+        story = read(d).stories["L1"]
+        assert not story.stops, story.stops
+        return len({story.exit_alias.get(x.exit_id, x.exit_id) for x in story.doors.values() if x.exit_kind})
+    assert stair_and([("V1", 44.5), ("V2", 52.5)],
+                     [door("s1", (44.25, -3.5), (0, 1), ("S", "V1")), door("v12", (52.25, -3.5), (0, 1), ("V1", "V2")),
+                      door("vo", (60.25, -3.5), (0, 1), ("V2", "outside"), exit_id="vo")]) == 2
+    assert stair_and([("V", 44.5)],
+                     [door("s1", (44.25, -3.5), (0, 1), ("S", "V")),
+                      door("o1", (52.25, -2), (0, 1), ("V", "outside"), exit_id="o1"),
+                      door("o2", (52.25, -5), (0, 1), ("V", "outside"), exit_id="o2")]) == 2
+    assert stair_and([("V", 44.5), ("P", 52.5)],
+                     [door("s1", (44.25, -3.5), (0, 1), ("S", "V")),
+                      door("vp", (52.25, -3.5), (0, 1), ("V", "P"), exit_id="P", kind="exit_passageway"),
+                      door("po", (60.25, -3.5), (0, 1), ("P", "outside"), exit_id="po")]) == 2

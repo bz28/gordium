@@ -240,11 +240,17 @@ def _same_exit(story) -> None:
         if x in entered and y in entered and top(x) != top(y):
             a_, b_ = sorted((top(x), top(y)))
             group[b_] = a_
+    vestibule = _vestibules(story, entered)            # round 2 (a skeptic): two vestibules in a row, a vestibule
+    for r, core in vestibule.items():                  # with two doors out, a stair through a vestibule into a
+        for x in core:                                 # passageway: each its exit's, the exits through it one
+            if top(x) != top(min(core)):
+                a_, b_ = sorted((top(x), top(min(core))))
+                group[b_] = a_
     story.exit_alias = {e: top(e) for e in entered if top(e) != e}   # (each entry door keeps its own room's id)
     for k, d in list(story.doors.items()):
         if d.exit_kind == "exterior_at_discharge" and OUTSIDE in d.sides:
             inner = next((s for s in d.sides if s != OUTSIDE), None)
-            room = inner if inner in entered else _vestibule_of(story, inner, k, entered)
+            room = inner if inner in entered else min(vestibule[inner]) if inner in vestibule else None
             if room is None:
                 continue
             mine = top(room)
@@ -258,25 +264,48 @@ def _same_exit(story) -> None:
             story.doors[k] = replace(d, exit_id=room)
 
 
-def _vestibule_of(story, room, door_id, entered):
-    """The exit room a vestibule serves: `room` (not itself an exit room) whose every other door and opening leads
-    into one and the same exit room, and nowhere else (a lobby open to a corridor is no vestibule: the door out is the
-    corridor's exit too). None otherwise."""
-    if room is None or room in entered or story.rooms.get(room) is None:
-        return None
-    others = set()
-    for k, d in story.doors.items():
-        if k != door_id and room in d.sides:
-            others |= set(d.sides) - {room}
+def _vestibules(story, entered) -> dict:
+    """The rooms that are only a way between exit rooms and outside, each with the exit rooms it serves: a room (not
+    itself an exit room) whose every door and opening leads into exit rooms, outside, or a room beyond it that leads
+    only back into it and out by a marked exterior exit door (a second vestibule); with a door out (its own or the
+    room's beyond), or between exit rooms one of which is an exit passageway (a stair through a vestibule into one).
+    A room with a door out beside an exit room with a door out of its own is no vestibule of it (a skeptic: a corridor
+    so read took the front door's id, a false fail); a lobby open to a corridor never is one."""
+    near = {}
+    for d in story.doors.values():
+        a, b = (tuple(d.sides) + (None, None))[:2]
+        if a and b:
+            near.setdefault(a, set()).add(b)
+            near.setdefault(b, set()).add(a)
     for a, b, _ in story.passages:
-        if room in (a, b):
-            others |= {a, b} - {room}
-    if len(others) != 1 or not others <= entered:
-        return None
-    exit_room = next(iter(others))                    # an exit room with a door out of its own: the room beside it is
-    if any(set(d.sides) == {exit_room, OUTSIDE} for d in story.doors.values()):   # no vestibule of it (a skeptic: a
-        return None                                   # corridor so read took the front door's id, a false fail)
-    return exit_room
+        near.setdefault(a, set()).add(b)
+        near.setdefault(b, set()).add(a)
+    passageways = {d.exit_id for d in story.doors.values() if d.exit_kind == "exit_passageway"}
+
+    def outs(r):
+        return [d for d in story.doors.values() if set(d.sides) == {r, OUTSIDE}]
+
+    def free(r):
+        return r not in entered and r != OUTSIDE and story.rooms.get(r) is not None
+
+    found = {}
+    for r in near:
+        if not free(r):
+            continue
+        rooms = near[r] - {OUTSIDE}
+        beyond = {q for q in rooms if free(q) and near.get(q, set()) - {OUTSIDE} == {r}
+                  and any(d.exit_kind == "exterior_at_discharge" for d in outs(q))}
+        core = rooms - beyond
+        if not core or not core <= entered:
+            continue
+        out = bool(outs(r)) or bool(beyond)
+        if out and any(outs(e) for e in core):
+            continue
+        if not out and (len(core) < 2 or not core & passageways):
+            continue
+        for q in (r, *beyond):
+            found[q] = frozenset(core)
+    return found
 
 
 def _finish(stops, stories) -> Floor:
