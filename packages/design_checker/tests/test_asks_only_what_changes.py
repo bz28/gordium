@@ -892,3 +892,16 @@ def test_a_fact_the_walk_never_reached_is_asked_once_the_walks_are_answered(main
     after = item_of(rule, corridor(), {**DAY_CARE, "stories": 3.0000005}, allowed)
     assert after["status"] == present.REVIEW and asked(after) == ["sprinklered_9_7"], after["causes"]
     assert item_of(rule, corridor(), {**DAY_CARE, "stories": 3.0}, allowed)["status"] == present.COMPLIES
+
+
+def test_a_row_waiting_on_a_fact_never_asks_nothing_beside_readings_it_doesnt_use(maine):
+    """Skeptic on #350's deferral: a part giving the dead end both as no value and as readings (which then aren't
+    used: parts.reading_combinations reads only measures with no value given). The walk reaches only that measure,
+    which has no card of its own, so the sprinklers (stated yes, it complies) are asked now, never a bare card."""
+    rule, allowed = maine
+    rule = copy.deepcopy(rule) | {"review_when": [], "check": "corridor_dead_end_length <= 20 or sprinklered_9_7"}
+    given = readings_of((15.0, "with_door"), (18.0, "without_door"))
+    given["corridor"][0]["measures"] = {"corridor_dead_end_length": None}
+    item = item_of(rule, given, DAY_CARE, allowed)
+    assert item["status"] == present.REVIEW
+    assert "sprinklered_9_7" in asked(item), item["causes"]

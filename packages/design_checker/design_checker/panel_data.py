@@ -735,7 +735,9 @@ def worked_out(rule: dict, row: dict, part: dict | None, building: dict, allowed
     # but the walk never reached waits until they are answered (the pane asks it next: the row stays in review, never
     # passing early), unless the walk reaches none, when it is asked now: never a row waiting on a fact with none
     # asked (the coordinator's decision on #350, under Ben's standing autonomy: as few questions as possible)
-    reached = [m for m in kept if m in missing]
+    # (a measure listed in the part's readings has no card of its own in causes: never one that stands for the ask)
+    listed = part.get("readings") if isinstance(part.get("readings"), dict) else {}
+    reached = [m for m in kept if m in missing and m not in listed]
     if reached and len(reached) < len(kept):
         return set(mute) | {m for m in kept if m not in reached}, held, reached
     return got
