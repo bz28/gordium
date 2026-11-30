@@ -1260,6 +1260,31 @@ def test_a_doors_work_area_ask_opens_its_rooms_never_the_door(routes):
     assert asks and all(set(c["elements"]) <= level2 and c.get("field") == "rooms[].in_work_area" for c in asks)
 
 
+def test_smokeproof_enclosures_are_required_only_where_a_section_requires_them(no_mall, laws):
+    """The needs-review audit (docs/audits/2026-11-29_needs_review_audit.md, class 1): 1023.12 requires smokeproof
+    enclosures only "Where required by Section 403.5.4, 405.7.2 or 412.2.2.1" (high-rise buildings, underground
+    buildings, airport traffic control towers). The apartment stated none of the three sets it aside; any one left
+    blank keeps it. Nothing else moves but what each fact already sets aside alone."""
+    rid = "general.bc_1023_12_smokeproof_enclosures"
+    assert no_mall["results"][rid] == "needs_review"
+
+    def moved(building):
+        interior = build.interior_of()
+        interior["building"] = {**interior["building"], **NO_MALL, **building}
+        now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+        return {k: (no_mall["results"][k], now[k]) for k in no_mall["results"] if no_mall["results"][k] != now[k]}
+
+    three = {"high_rise_building": False, "underground_building": False, "aircraft_related_occupancy": False}
+    all3 = moved(three)
+    assert all3.pop(rid) == ("needs_review", "not_applicable")
+    alone = [moved({k: v}) for k, v in three.items()]
+    assert all(rid not in got for got in alone)
+    # what the three move together, but for 1023.12 and the two smokeproof flags PR C sets aside on None with the
+    # three, is what each moves alone
+    assert {k: v for k, v in all3.items() if not k.startswith("general.bc_1023_12_")} == \
+        {k: v for got in alone for k, v in got.items()}
+
+
 def test_a_sprinklered_r2_requires_no_area_of_refuge(no_mall, laws):
     """The needs-review audit (docs/audits/2026-11-29_needs_review_audit.md, class 1): only 1009.3.3 (stairways) and
     1009.4.2 (elevators) require an area of refuge, and each sets them aside in a building sprinklered throughout per

@@ -78,10 +78,12 @@ def test_the_part_itself_fails_on_linux_and_only_names_the_test_on_windows(monke
     listed = tmp_path / "durations.json"
     listed.write_text("{}", encoding="utf-8")
     monkeypatch.setattr(c, "DURATIONS", listed)
-    monkeypatch.setattr(c, "_took", {"a::slow_unlisted": {"call": c.TOO_SLOW}})
-    for platform, failed in (("linux", True), ("win32", False)):
+    for took, platform, failed in ((c.FAIL_SLOW, "linux", True), (c.FAIL_SLOW, "win32", False),
+                                   (c.TOO_SLOW, "linux", False), (c.FAIL_SLOW - 1, "linux", False)):
+        # an unlisted test of TOO_SLOW up to FAIL_SLOW is only named; FAIL_SLOW or more fails a Linux part (2026-11-29)
+        monkeypatch.setattr(c, "_took", {"a::slow_unlisted": {"call": took}})
         monkeypatch.setattr(c.sys, "platform", platform)
         config = types.SimpleNamespace(getoption=lambda name: "1/4")
         session = types.SimpleNamespace(config=config, exitstatus=pytest.ExitCode.OK)
         c.pytest_sessionfinish(session, 0)
-        assert (session.exitstatus == pytest.ExitCode.TESTS_FAILED) is failed, platform
+        assert (session.exitstatus == pytest.ExitCode.TESTS_FAILED) is failed, (took, platform)
