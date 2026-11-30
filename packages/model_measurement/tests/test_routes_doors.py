@@ -905,3 +905,35 @@ def test_two_steps_down_to_a_sunken_room_and_up_to_a_stage_leave_the_doors_measu
     assert _flight_lands_unroomed(desc) is False
     got = _parts(desc)
     assert _through(got["d1"]) == (["cl", "k1"], ["cl", "k1"])
+
+
+def test_a_landing_beside_a_split_level_room_leaves_every_door_unmeasured():
+    """Skeptic D of the arrival checks: a flight from Level 1 to a 5 ft landing and one on from it to Level 2, and a
+    room m on Level 1 drawn 5 ft up (a base offset, not a level of its own) beside the landing, which its outline
+    doesn't cover, with an exit door of its own: people may step from the landing into m, so m's door may carry
+    another story's occupants (it read m alone)."""
+    rooms = [room("h1", rect(0, 0, 20, 8), use="other", level="L1", floor_elevation=0),
+             room("m", rect(0, 8.5, 20, 20), use="other", level="L1", floor_elevation=5),
+             room("h2", rect(0, 0, 20, 20), use="other", level="L2", floor_elevation=10)]
+    doors = [door("hx", (-0.25, 4), (0, 1), ("h1", "outside"), exit_id="HX", level="L1"),
+             door("mx", (-0.25, 14), (0, 1), ("m", "outside"), level="L1"),
+             door("h2x", (-0.25, 14), (0, 1), ("h2", "outside"), exit_id="H2", level="L2")]
+    desc = description(rooms, doors)
+    desc["levels"] = [{"id": "L1", "name": "Level 1", "elevation": 0}, {"id": "L2", "name": "Level 2", "elevation": 10}]
+    desc.update(NONE_BETWEEN)
+    desc["building"] = {"stories_above_grade_plane": 2}
+    a = [[[2, 2 + 0.5 * n, 0.625 * (n + 1)], [5, 2 + 0.5 * n, 0.625 * (n + 1)]] for n in range(8)]
+    b = [[[7, 5.5 - 0.5 * n, 5 + 0.625 * (n + 1)], [10, 5.5 - 0.5 * n, 5 + 0.625 * (n + 1)]] for n in range(8)]
+    desc["stairs"] = [{"id": "A", "nosings": a}, {"id": "B", "nosings": b}]
+    got = _parts(desc)
+    assert _why(got["mx"], "moe_door_occupant_load").startswith("another story's occupants may pass")
+
+
+@pytest.mark.parametrize("datum", [5.0, 5.05, 4.95])
+def test_a_datum_level_a_flight_passes_never_loses_the_door_loads(datum):
+    """Skeptic D: a level marked not a story (a plate height) at about a nosing's height, mid-flight, is no floor the
+    flight lands on: Level 2's room door still carries its room."""
+    desc = _two_stories()
+    desc["all_levels"] = [dict(x) for x in desc["levels"]]
+    desc["all_levels"].append({"id": "TOP", "name": "T.O. Plate", "elevation": datum, "not_a_story": True})
+    assert _through(_parts(desc)["dL2"]) == (["kL2"], ["kL2"])
