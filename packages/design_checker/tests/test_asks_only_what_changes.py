@@ -166,14 +166,150 @@ def test_a_fact_that_settles_the_row_alone_from_where_it_stands_is_asked(maine):
     assert sorted(asked(item)) == ["corridor_walls_smoke_partitions", "existing_change_of_use"]
 
 
-def test_a_number_not_stated_keeps_every_fact_asked(maine):
-    """A number can't be tried at every value: nothing is left unasked on a guess (here the sprinkler fact changes
-    nothing, more than 100 stories being more than 2, but that is never worked out beside `stories` not stated)."""
+DENSE = sorted({x / 2 for x in range(0, 500)} | {c + d for c in (2, 3, 20, 26, 30, 50, 100, 200, 300, 400) for d in
+                                                 (-1e-7, 1e-7, -1e-3, 1e-3, -1, 1)})
+
+
+def changes_by_sampling(rule, given, values, allowed, fact, others, numbers=()):
+    """Whether stating `fact` changes the row from some setting of `others` (each blank or stated; a number in
+    `numbers` at every value in DENSE): parts.rows itself, its proofs included."""
+    def ways(f):
+        return DENSE if f in numbers else (False, True)
+
+    def at(setting):
+        g = copy.deepcopy(given)
+        (p,) = next(iter(g.values()))
+        v = dict(values)
+        for f, x in setting.items():
+            if x is None:
+                continue
+            if f in parts.measure_kinds(rule["for_each"]):
+                p.setdefault("measures", {})[f] = x
+            else:
+                v[f] = x
+        (row,) = parts.rows(rule, g, v, allowed)
+        return row["outcome"]
+    for point in itertools.product(*[(None,) + tuple(ways(o)) for o in others]):
+        st = dict(zip(others, point))
+        now = at({**st, fact: None})
+        if any(at({**st, fact: x}) != now for x in ways(fact)):
+            return True
+    return False
+
+
+def test_a_number_not_stated_is_tried_at_the_values_the_rule_compares_it_with(maine):
+    """`stories` isn't stated: it is tried at 0, 2, 100, between them and beyond (51, 101). The sprinkler fact
+    changes nothing (more than 100 stories is more than 2), so it isn't asked; `stories` is. Checked by sampling
+    `stories` densely (every half to 250, and either side of each limit) with the sprinklers blank or stated."""
     rule, allowed = maine
     rule = copy.deepcopy(rule) | {"review_when": [],
                                   "check": "(sprinklered_9_7 and stories > 100) or stories > 2"}
     item = item_of(rule, corridor(), DAY_CARE, allowed)
-    assert "stories" in asked(item) and "sprinklered_9_7" in asked(item)
+    assert asked(item) == ["stories"], item["causes"]
+    assert item["reason"] == "Corridor 1: stories not measured (or not usable)", item["reason"]
+    assert not changes_by_sampling(rule, corridor(), DAY_CARE, allowed, "sprinklered_9_7", ["stories"],
+                                   numbers=("stories",))
+    assert changes_by_sampling(rule, corridor(), DAY_CARE, allowed, "stories", ["sprinklered_9_7"],
+                               numbers=("stories",))
+
+
+def test_a_real_corridor_rated_0_isnt_asked_its_sprinklers():
+    """New York's Table 1020.2 for Groups H-4 and H-5, on a corridor rated 0 hours whose occupant load isn't
+    measured: 30 people or fewer it complies (or, in a building with special egress spaces, needs review), more it
+    fails; the sprinklers count only beside a rated corridor, so they can't change it and aren't asked. The occupant
+    load, the occupancy group and the special egress spaces can, and are."""
+    ny = REPO / "regulations/jurisdictions/new_york/new_york_state_building"
+    rule = {r["id"]: r for r in load(ny / "5_building_code_rules/drafted/general.yaml")["rules"]}[
+        "general.bc_table_1020_2_h4_h5"]
+    allowed = Context.for_jurisdiction(ny).allowed()
+    given = {"corridor": [{"id": "c", "name": "Corridor 1", "measures": {"corridor_fire_rating_hours": 0.0}}]}
+    item = item_of(rule, given, {}, allowed)
+    assert item["status"] == present.REVIEW
+    assert sorted(asked(item)) == ["corridor_occupant_load", "occupancy_group", "special_egress_spaces"], \
+        item["causes"]
+    for fact in ("sprinklered_903_3_1_1", "sprinklered_903_3_1_2"):
+        others = ["sprinklered_903_3_1_1", "sprinklered_903_3_1_2", "special_egress_spaces"]
+        assert not changes_by_sampling(rule, given, {"occupancy_group": "H-4"}, allowed, fact,
+                                       [o for o in others if o != fact] + ["corridor_occupant_load"],
+                                       numbers=("corridor_occupant_load",))
+
+
+def test_a_number_in_arithmetic_keeps_every_fact_asked(maine):
+    """A number in arithmetic (or beside another number not stated) can't be bounded so: nothing is left unasked on
+    a guess, as before."""
+    rule, allowed = maine
+    for check in ("(sprinklered_9_7 and stories * 2 > 200) or stories * 2 > 4",
+                  "(sprinklered_9_7 and stories > 100) or stories > 2 or stories > corridor_dead_end_least_width"):
+        got = item_of(copy.deepcopy(rule) | {"review_when": [], "check": check}, corridor(), DAY_CARE, allowed)
+        assert "sprinklered_9_7" in asked(got), (check, got["causes"])
+
+
+def test_a_number_compared_for_equality_is_tried_beside_each_value(maine):
+    """`stories == 3` beside `stories >= 3 and stories <= 3`: within the at-limit band of 3 (3.0000001), the second
+    holds and the first doesn't, and only there do the sprinklers decide. A value in that band is tried, so the
+    sprinklers are asked."""
+    rule, allowed = maine
+    rule = copy.deepcopy(rule) | {"review_when": [], "check": "stories == 3 or (sprinklered_9_7 and stories >= 3 and "
+                                                             "stories <= 3)"}
+    item = item_of(rule, corridor(), DAY_CARE, allowed)
+    assert sorted(asked(item)) == ["sprinklered_9_7", "stories"], item["causes"]
+    assert changes_by_sampling(rule, corridor(), DAY_CARE, allowed, "sprinklered_9_7", ["stories"],
+                               numbers=("stories",))
+
+
+def test_a_story_not_measured_whose_review_holds_asks_only_what_can_set_it_aside():
+    """New York's Table 1017.2 for Group B, on a story whose travel distance isn't measured and whose rooms may seat
+    people (its own review then holds wherever it applies): only the occupancy group can change it (B or not), so it
+    is the one fact asked, though the travel distance, the sprinklers and the other reviews' facts are blank. Its
+    line names it alone."""
+    ny = REPO / "regulations/jurisdictions/new_york/new_york_state_building"
+    rule = {r["id"]: r for r in load(ny / "5_building_code_rules/drafted/general.yaml")["rules"]}[
+        "general.bc_table_1017_2_b"]
+    allowed = Context.for_jurisdiction(ny).allowed()
+    story = {"story": [{"id": "L1", "name": "Level 1", "measures": {"story_assembly_seating_possible": True}}]}
+    item = item_of(rule, story, {}, allowed)
+    assert item["status"] == present.REVIEW
+    assert asked(item) == ["occupancy_group"], item["causes"]
+    assert item["reason"] == "Level 1: occupancy group (the building's one group, or mixed) not measured (or not " \
+                             "usable)"
+    assert not changes_by_sampling(rule, story, {"occupancy_group": "B"}, allowed, "egress_travel_distance",
+                                   ["sprinklered_903_3_1_1", "special_egress_spaces", "assembly_fixed_seating"],
+                                   numbers=("egress_travel_distance",))
+
+
+def test_listed_values_the_formulas_dont_tell_apart_are_tried_once():
+    """The occupancy group is tried at one value of each kind the formulas tell apart (an R group, mixed, any
+    other), never at all of them; a group compared otherwise is tried at every value."""
+    rule = {"check": 'occupancy_group in ["R-1", "R-2"] or occupancy_group == "mixed"'}
+    every = ("A-1", "B", "R-1", "R-2", "mixed")
+    assert panel_data._text_values(rule, "occupancy_group", every) == ("A-1", "R-1", "mixed")
+    assert panel_data._text_values({"check": "occupancy_group == use"}, "occupancy_group", every) == every
+
+
+def test_the_outcome_kept_by_its_measures_values_is_the_checkers_own():
+    """panel_data._part_outcome (each formula's answer kept by the values it reads) gives parts.part_outcome's
+    answer on every real rule for each part, at random settings of what it reads (each blank, or a value)."""
+    import random
+    rnd = random.Random(3)
+    for law in ("maine/maine_state", "new_york/new_york_state", "new_york/new_york_state_building"):
+        folder = REPO / "regulations/jurisdictions" / law
+        allowed = Context.for_jurisdiction(folder).allowed()
+        for rule in load(next((folder / "5_building_code_rules/drafted").glob("general.yaml")))["rules"]:
+            if not parts.is_part_rule(rule):
+                continue
+            kinds = panel_data._kinds(allowed, parts.measure_kinds(rule["for_each"]))
+            memo = {}
+            for _ in range(12):
+                values = {}
+                for n in parts.formula_names(rule):
+                    k = kinds.get(n)
+                    pick = rnd.random()
+                    if pick < 0.3:
+                        continue
+                    values[n] = rnd.choice((False, True)) if k == "boolean" else rnd.choice(sorted(k)) if \
+                        isinstance(k, frozenset) and k else rnd.choice((0.0, 1.0, 10.0, 30.0, 50.0, 75.0, 250.0))
+                assert panel_data._part_outcome(rule, values, allowed, memo) == \
+                    parts.part_outcome(rule, values, allowed), (rule["id"], values)
 
 
 def test_a_review_that_holds_whatever_is_stated_is_said_in_place_of_facts_that_change_nothing(maine):
@@ -234,8 +370,9 @@ def test_a_flag_whose_figures_none_can_set_aside_keeps_its_own_card_alone(maine)
     assert item["open"]["decide"] is True and not item["open"]["inputs"], item["open"]
 
 
-def test_a_flag_reading_a_number_not_stated_asks_every_figure(maine):
-    """A number can't be tried at every value: the flag's figures stay asked, as before."""
+def test_a_flag_reading_a_number_not_stated_asks_every_figure_that_can_set_it_aside(maine):
+    """A flag that applies only past 20 ft, sprinklered: the dead end's length and the sprinklers can each set it
+    aside, so both are asked."""
     rule, allowed = maine
     flag = flag_of(rule, "corridor_dead_end_length > 20 and sprinklered_9_7")
     item = item_of(flag, {"corridor": [{"id": "c", "name": "Corridor 1", "measures": {}}]}, DAY_CARE, allowed)
@@ -367,7 +504,7 @@ def test_a_row_with_more_settings_than_the_cap_asks_as_before(new_york, monkeypa
     """Review round 3: past MAX_ASK_TRIALS evaluations nothing is worked out, so every fact the walk reaches is
     asked, as before (here the 1017.2 story's five)."""
     rule, allowed = new_york
-    monkeypatch.setattr(panel_data, "MAX_ASK_TRIALS", 10)
+    monkeypatch.setattr(panel_data, "MAX_ASK_TRIALS", 1)
     story = {"story": [{"id": "L1", "name": "Level 1", "measures": {"egress_travel_distance": 60.0,
                                                                     "story_assembly_seating_possible": True}}]}
     assert len(asked(item_of(rule, story, {}, allowed))) == 5
