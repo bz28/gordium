@@ -1249,3 +1249,21 @@ def test_casework_below_a_jog_in_a_dead_end_left_through_two_doors_counts_by_its
                         door("x1", (30.5, 10.25), (1, 0), ("m", "s"), width=3.25)]
     (de,) = measure(description([room("m", rect(0, 0, 80, 10)), s], ds))["s"].dead_ends
     assert ft(de.width[WITHOUT]) == pytest.approx(math.hypot(0.5, 2.5), abs=0.01)
+
+
+@pytest.mark.parametrize("recesses, true", [([(1, 5, 0.9)], 30.9), ([(1, 5, 0.9), (2, 4, 0.9)], 31.8),
+                                            ([(1, 5, 0.95), (1.5, 4.5, 0.95), (2, 4, 0.95), (2.5, 3.5, 0.95)], 33.8)])
+def test_recesses_one_in_another_at_a_closed_end_are_all_the_dead_ends(recesses, true):
+    """A skeptic (on main, older than #343): m (x 0 to 60, 6 ft; exit A at its east end, S at x 30 in its south wall)
+    with recesses at its west end, each under 12 in and each in the last one's back wall. The closed end was looked for
+    only 12 in past the end wall: two 0.9 ft recesses read 31.0 ft where 31.8 is true, a dead end measured short (a
+    false pass). Each recess is followed from the last one's back: 30 ft to S plus every recess's depth."""
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    deep = [sum(r[2] for r in recesses[:i + 1]) for i in range(len(recesses))]
+    floor = unary_union([Polygon(rect(0, 0, 60, 6))] + [Polygon(rect(-deep[i], y0, 0 if i == 0 else -deep[i - 1], y1))
+                                                        for i, (y0, y1, d) in enumerate(recesses)])
+    poly = [(round(x, 6), round(y, 6)) for x, y in list(floor.exterior.coords)[:-1]]
+    got = measure(description([room("m", poly)], [door("a", (60.25, 3), (0, 1), ("m", "outside"), exit_id="A"),
+                                                  door("s", (30, -0.25), (1, 0), ("m", "outside"), exit_id="S")]))
+    assert ft(only(got, "m").longest(WITHOUT)[0]) == pytest.approx(true, abs=0.02)

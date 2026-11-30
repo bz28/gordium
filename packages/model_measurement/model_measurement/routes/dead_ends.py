@@ -1837,20 +1837,27 @@ def _to_real_end(square, leg, u, way) -> float:
     sliver thinner than 1/16 in is no floor (the floor was opened by 1/16 in)."""
     w0, w1 = leg.across
     reach = SHALLOW + 2 * SAME
-    lo_, hi_ = sorted((u, u + way * reach))
-    band = box(lo_, w0, hi_, w1) if leg.horizontal else box(w0, lo_, w1, hi_)
-    got = band.intersection(square)
     best = u
-    for part in getattr(got, "geoms", [got]):
-        if part.is_empty or part.area <= 0:
-            continue
-        ends = [leg.along(c) for c in part.exterior.coords]
-        if min(abs(e - u) for e in ends) > SAME:              # floor not opening off the end wall
-            continue
-        far = max(ends, key=lambda e: way * e)
-        if way * far > way * best:
-            best = far
+    for _ in range(MOST_RECESSES):                       # recesses filled one in another: each from the last's back
+        start = best                                     # (a skeptic: two nested 0.9 ft recesses read 31.0 where
+        lo_, hi_ = sorted((start, start + way * reach))  # 31.8 is true, a dead end measured short)
+        band = box(lo_, w0, hi_, w1) if leg.horizontal else box(w0, lo_, w1, hi_)
+        got = band.intersection(square)
+        for part in getattr(got, "geoms", [got]):
+            if part.is_empty or part.area <= 0:
+                continue
+            ends = [leg.along(c) for c in part.exterior.coords]
+            if min(abs(e - start) for e in ends) > SAME:      # floor not opening off the end wall
+                continue
+            far = max(ends, key=lambda e: way * e)
+            if way * far > way * best:
+                best = far
+        if way * (best - start) <= SAME:
+            break
     return best
+
+
+MOST_RECESSES = 50           # recesses one in another past a closed end followed (each under 12 in: 50 ft at most)
 
 
 def _attach(g, legs, floor_of, key, frame, door):
