@@ -1643,7 +1643,8 @@ public static class StairReader
                 }
                 if (above && under)
                 {
-                    why = $"{Named(e)} crosses the flight (part of it is under the line of its nosings, part over it)";
+                    why = $"{Named(e)} crosses the flight, or the stretch one tread depth past its bottom riser (part of it is under the line of its " +
+                          "nosings or the floor there, part over it)";
                     return null;
                 }
                 foreach (var piece in mine)
