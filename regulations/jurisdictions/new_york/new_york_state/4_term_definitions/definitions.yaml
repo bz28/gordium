@@ -524,3 +524,31 @@ patio_cover:
   notes: 'Appendix BF''s own definition (Section BF102): it applies in Appendix BF only (BF102.1; R201.1).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+mechanical_system:
+  term: MECHANICAL SYSTEM
+  sources:
+  - file: gov.ny.residential.2025.pdf
+    page: 47
+    lines:
+    - 43
+    - 44
+    quote: '[MP] MECHANICAL SYSTEM. A system specifically addressed and regulated in this code and composed of components,
+      devices, appli- ances and equipment.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+appliance_fuel_burning:
+  term: APPLIANCE, FUEL-BURNING
+  sources:
+  - file: gov.ny.residential.2025.pdf
+    page: 966
+    lines:
+    - 12
+    - 16
+    quote: '[NY] APPLIANCE, FUEL-BURNING. Any appliance, equipment, device, machine, or system that may emit carbon monoxide.
+      Exam- ples of fuel-burning appliances include, but are not limited to, fireplaces, wood stoves, fuel-fired furnaces,
+      fuel-fired boilers, space heaters with pilot lights or open flames, kerosene heaters, stoves, ovens, ranges, gas powered
+      clothes dryers, refrigerators that use gas or liquid fuel, generators, engines, torches, forklifts, compressors, pumps,
+      welding equipment, pressure washers, and fuel- powered tools.'
+  notes: 'Appendix BO''s own definition (Section BO103): it applies in Appendix BO only (BO103.1; R201.1).'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
