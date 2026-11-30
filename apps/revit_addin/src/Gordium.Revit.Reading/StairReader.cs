@@ -546,7 +546,8 @@ public static class StairReader
                         // there, and the floor from that edge back past the riser line is the one floor read at the head,
                         // nothing standing on it higher (review round 1 of the first-flights PR: a kerb on the strip the
                         // landing reaches back over was read by nothing)
-                        if (TopAt(Rect(e, _back + Strip, last.Right, last.Left), topZ, out var edgeWhy) is not { } ez || Math.Abs(ez - hz) > Sixteenth)
+                        var ez = TopAt(Rect(e, _back + Strip, last.Right, last.Left), topZ, out var edgeWhy);
+                        if (ez is not { } z || Math.Abs(z - hz) > Sixteenth)
                             headWhy = "the floor at its head reaches back over the last tread, and from its edge back past the riser line " +
                                       (edgeWhy ?? $"its top is {In(ez!.Value - hz)} from the floor's");
                         else
