@@ -751,16 +751,70 @@ def test_a_loop_meeting_inside_a_door_between_corridors_is_measured_from_its_far
 
 
 def test_a_loop_whose_branch_joins_at_its_meeting_point_still_counts_its_narrow_side():
-    """Review round 2: the ring's two ways back meet where the closed branch t joins, so the ring had no start of its
-    own and its 4 ft side (r4, x 56 to 60) was in no dead end's least width; now the ring's own dead end has it."""
+    """Review rounds 2 and 3: the ring's two ways back meet where the closed branch t joins (r4 narrowed evenly to 4 ft,
+    x 55 to 59, its centre line at x 57 as the 6 ft ring's was, r1 and r2 ending at x 59), so the ring had no start of
+    its own and its 4 ft side was in no dead end's least width; now the ring's own dead end, 116 ft from (40, 85), has
+    it."""
     d = _lollipop(branch=True)
     for r in d["rooms"]:
         if r["id"] == "r4":
-            r["floor"] = [list(p) for p in rect(56, 52, 60, 82)]
+            r["floor"] = [list(p) for p in rect(55, 52, 59, 82)]
+        if r["id"] == "r1":
+            r["floor"] = [list(p) for p in rect(20, 46, 59, 52)]
+        if r["id"] == "r2":
+            r["floor"] = [list(p) for p in rect(20, 82, 59, 88)]
     for pz in d["passages"]:
         if set(pz["rooms"]) == {"r1", "r4"}:
-            pz["line"] = [[56, 52], [60, 52]]
+            pz["line"] = [[55, 52], [59, 52]]
         if set(pz["rooms"]) == {"r4", "r2"}:
-            pz["line"] = [[56, 82], [60, 82]]
-    widths = [ft(dd.width[WITHOUT]) for c in measure(d).values() for dd in c.dead_ends]
-    assert min(widths) == pytest.approx(4, abs=0.1)
+            pz["line"] = [[55, 82], [59, 82]]
+    found = measure(d)
+    (ring,) = found["r2"].dead_ends
+    assert ft(ring.length[WITHOUT]) == pytest.approx(116, abs=0.1) and ft(ring.width[WITHOUT]) == pytest.approx(4, abs=0.1)
+
+
+def _grid(edges, entry, pinch=None, h=3):
+    """A grid of 6 ft corridors (review round 3): a room for each node (a square 2h across) and each edge between two
+    nodes (axis-aligned), joined by passages; a stem s from the corridor m (y -3 to 3, exits at its ends) up to the
+    entry node; `pinch`: the edge narrowed 1 ft by casework at its middle."""
+    nodes = sorted({p for e in edges for p in e} | {entry})
+    nid = {p: f"n{i}" for i, p in enumerate(nodes)}
+    rooms = [room("m", rect(-60, -3, 160, 3))] + [room(nid[p], rect(p[0] - h, p[1] - h, p[0] + h, p[1] + h))
+                                                    for p in nodes]
+    passages = []
+    for i, (a, b) in enumerate(edges):
+        a, b = sorted((a, b))
+        if a[1] == b[1]:
+            r = rect(a[0] + h, a[1] - h, b[0] - h, a[1] + h)
+            obs = [rect((a[0] + b[0]) / 2, a[1] - h, (a[0] + b[0]) / 2 + 1, a[1] - h + 1)] if i == pinch else []
+            passages += [((nid[a], f"e{i}"), [(a[0] + h, a[1] - h), (a[0] + h, a[1] + h)]),
+                         ((f"e{i}", nid[b]), [(b[0] - h, b[1] - h), (b[0] - h, b[1] + h)])]
+        else:
+            r = rect(a[0] - h, a[1] + h, a[0] + h, b[1] - h)
+            obs = [rect(a[0] - h, (a[1] + b[1]) / 2, a[0] - h + 1, (a[1] + b[1]) / 2 + 1)] if i == pinch else []
+            passages += [((nid[a], f"e{i}"), [(a[0] - h, a[1] + h), (a[0] + h, a[1] + h)]),
+                         ((f"e{i}", nid[b]), [(b[0] - h, b[1] - h), (b[0] + h, b[1] - h)])]
+        one = room(f"e{i}", r)
+        one["obstructions"] = [{"outline": [list(q) for q in o], "kind": "casework", "fixed": True} for o in obs]
+        rooms.append(one)
+    rooms.append(room("s", rect(entry[0] - h, 3, entry[0] + h, entry[1] - h)))
+    passages += [(("m", "s"), [(entry[0] - h, 3), (entry[0] + h, 3)]),
+                 (("s", nid[entry]), [(entry[0] - h, entry[1] - h), (entry[0] + h, entry[1] - h)])]
+    return description(rooms, [door("a", (-60.25, 0), (0, 1), ("m", "outside"), exit_id="A"),
+                               door("b", (160.25, 0), (0, 1), ("m", "outside"), exit_id="B")], passages=passages)
+
+
+@pytest.mark.parametrize("pinch", [7, 14])
+def test_where_three_ways_back_meet_each_counts_in_the_least_width(pinch):
+    """Review round 3: a grid of 6 ft corridors (x 0, 20, 50, 80; y 40, 60, 100) entered at (50, 40), whose three
+    shortest ways back meet at (50, 100), 120 ft from the entry each: only the walked way and one other counted in the
+    least width, so a 5 ft stretch on (50, 100)-(80, 100) or (80, 60)-(80, 100) showed in no dead end."""
+    xs, ys = (0, 20, 50, 80), (40, 60, 100)
+    at = lambda i, j: (xs[i], ys[j])
+    edges = [(at(0, 0), at(1, 0)), (at(1, 0), at(2, 0)), (at(2, 0), at(3, 0)), (at(0, 1), at(1, 1)),
+             (at(1, 1), at(2, 1)), (at(2, 1), at(3, 1)), (at(1, 2), at(2, 2)), (at(2, 2), at(3, 2)),
+             (at(0, 0), at(0, 1)), (at(0, 1), at(0, 2)), (at(1, 0), at(1, 1)), (at(1, 1), at(1, 2)),
+             (at(2, 1), at(2, 2)), (at(3, 0), at(3, 1)), (at(3, 1), at(3, 2))]
+    found = measure(_grid(edges, at(2, 0), pinch=pinch))
+    assert not any(c.stop for c in found.values())
+    assert min(ft(d.width[WITHOUT]) for c in found.values() for d in c.dead_ends) == pytest.approx(5, abs=0.1)

@@ -700,33 +700,33 @@ def _farthest_points(g: _Graph, att: dict) -> list:
                     mine.add(y)
                     stack.append(y)
         if not any(len(g.adj[x]) == 1 and not att.get(x) for x in mine):   # no closed end (an exit's is none)
-            out.append(min(mine))
+            out.append((min(mine), 0.0))
     cuts = []
     for k, (u, v, w, *_) in enumerate(g.edges):  # the shortest routes back meet inside it
         if u in dist and v in dist and u != v and abs(dist[u] - dist[v]) < w - SAME and not edge_end[k]:
             cuts.append((k, (dist[u] + dist[v] + w) / 2 - dist[u]))
-    cut_at = {n for k, _ in cuts for n in g.edges[k][:2]}
     for n in dist:                               # the shortest routes back meet at a node: two or more lead back
-        if n in sources or len(g.adj[n]) < 2 or n in cut_at:      # from it, a branch on beyond it or not (round 2)
+        if n in sources or len(g.adj[n]) < 2:   # from it, a branch on beyond it or not (rounds 2 and 3)
             continue
         back = [k for k in g.adj[n] if (m := g.edges[k][1] if g.edges[k][0] == n else g.edges[k][0]) in dist
                 and abs(dist[m] + g.edges[k][2] - dist[n]) <= SAME]
         if len(back) >= 2:
-            out.append(n)
+            out.append((n, 0.0))
     for k, along in cuts:
         u, v, w, leg = g.edges[k][:4]
         if leg is None and k not in g.steps:     # inside a door between two corridors: on no floor; its farther end
-            out.append(u if dist[u] >= dist[v] else v)   # (the cautious one, review round 2)
+            far = u if dist[u] >= dist[v] else v     # (review round 2), with the rest of the way to the door's
+            out.append((far, (dist[u] + dist[v] + w) / 2 - dist[far]))   # middle, the true far point (round 3)
             continue
         t = along / w
         p = tuple(g.xy[u][i] + t * (g.xy[v][i] - g.xy[u][i]) for i in range(2))
-        out.append(_split(g, k, p, t))
+        out.append((_split(g, k, p, t), 0.0))
     return out
 
 
 def _other_way(g: _Graph, start: int, first: int, node_end, edge_end) -> list:
-    """From a loop's far point, the edges of the shortest way back to where a dead end may end that leaves it by
-    another edge than `first` (the walked way's first edge): the loop's other side, [] where there is none."""
+    """From a loop's far point, the edges of the shortest way back to where a dead end may end that leaves it by the
+    edge `first` (and never comes back through it): one side of the loop, [] where there is none (a branch)."""
     ends = {n for n in range(len(g.xy)) if node_end[n]} | {
         n for k, (u, v, *_) in enumerate(g.edges) if edge_end[k] for n in (u, v)}
     dist, came, heap = {start: 0.0}, {start: None}, [(0.0, start)]
@@ -743,7 +743,7 @@ def _other_way(g: _Graph, start: int, first: int, node_end, edge_end) -> list:
                 n = u if v == n else v
             return out
         for k in g.adj[n]:
-            if n == start and k == first:
+            if n == start and k != first:
                 continue
             u, v, w = g.edges[k][:3]
             m = v if u == n else u
@@ -771,10 +771,10 @@ def _split(g: _Graph, k: int, p, t) -> int:
     return n
 
 
-def _dead_ends(g: _Graph, att: dict, starts=()) -> dict:
+def _dead_ends(g: _Graph, att: dict, starts=None) -> dict:
     """{start node: (length, [edge ids walked]) or None (no point from it ends it)} under these attachments: each
     closed end, and each of `starts` (_farthest_points: a loop's farthest point)."""
-    ends = {}
+    ends, starts = {}, starts or {}
     node_end, edge_end = ends_of(g, att)
     for leaf in range(len(g.xy)):
         if leaf not in starts and (len(g.adj[leaf]) != 1 or att.get(leaf)):
@@ -809,10 +809,13 @@ def _dead_ends(g: _Graph, att: dict, starts=()) -> dict:
             walked.append(k)
             u, v = g.edges[k][:2]
             n = u if v == n else v
-        ends[leaf] = (best[0], list(reversed(walked)))
+        ends[leaf] = (best[0] + starts.get(leaf, 0.0), list(reversed(walked)))
         if leaf in starts and len(g.adj[leaf]) >= 2 and walked:
-            # a loop's far point: its other way round too, so the least width is the whole loop's (review round 1)
-            ends[leaf] = ends[leaf] + (_other_way(g, leaf, walked[-1], node_end, edge_end),)
+            # a loop's far point: every other way back from it too, so the least width is the whole loop's (review
+            # rounds 1 and 3: where three ways meet, each)
+            others = [k for first in g.adj[leaf] if first != walked[-1]
+                      for k in _other_way(g, leaf, first, node_end, edge_end)]
+            ends[leaf] = ends[leaf] + (others,)
     return ends
 
 
@@ -1025,7 +1028,9 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
             ways = ways_out.get((door.id, other), set())
             if ways:
                 att[WITH].setdefault(nodes[0], []).append(ways)
-    starts = set(_farthest_points(g, att[WITHOUT]))      # the lollipop's head: measured from its farthest point
+    starts = {}                                          # the lollipop's head: measured from its farthest point
+    for n, extra in _farthest_points(g, att[WITHOUT]):
+        starts[n] = max(starts.get(n, 0.0), extra)
     found = {reading: _dead_ends(g, a, starts) for reading, a in att.items()}
     owner = {n: _owner(g, n, floor_of) for n in range(len(g.xy))}
     for leaf, got in found[WITHOUT].items():
