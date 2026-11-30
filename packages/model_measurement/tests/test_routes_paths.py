@@ -392,6 +392,7 @@ def test_too_many_tied_routes_is_said(monkeypatch):
 PATH_KEYS = {"story_not_measured", "not_on_floor", "no_route", "route_reenters", "too_many_ties", "exit_unknown",
              "inside_ring", "too_narrow", "cluster_shut", "walk_shut", "nothing_to_sample"}   # the last three: test_routes_remote.py
 LATER_KEYS = {"corridor_not_legs", "corridor_end_only", "door_off_legs", "dead_end_unbounded",   # test_routes_dead_ends.py
+              "dead_end_open_room",
               "corridor_width_stepped",
               "too_few_exits", "outline_needed", "outline_short", "outline_not_outer", "area_room_not_read", "area_no_use", "area_unknown_space",
               "area_rooms_overlap",                                                  # test_routes_straight_areas.py
@@ -410,8 +411,9 @@ def test_every_reason_has_a_case():
     from test_routes_dwelling_units import UNITS_KEYS                        # test_routes_dwelling_units.py
     from test_routes_stair_rooms import STAIR_KEYS                           # test_routes_stair_rooms.py (group 7c)
     from test_routes_story_place import PLACE_KEYS                           # test_routes_story_place.py
+    from test_routes_intervening import INTERVENING_KEYS                     # test_routes_intervening.py
     from test_fire_ratings import FIRE_KEYS                                  # test_fire_ratings.py (marks' PR D)
-    keys = set(FLOOR_CASES) | PATH_KEYS | LATER_KEYS | DOOR_KEYS | STAIR_KEYS | PLACE_KEYS | OUTSIDE_KEYS | UNITS_KEYS |         FIRE_KEYS
+    keys = set(FLOOR_CASES) | PATH_KEYS | LATER_KEYS | DOOR_KEYS | STAIR_KEYS | PLACE_KEYS | OUTSIDE_KEYS | UNITS_KEYS |         FIRE_KEYS | INTERVENING_KEYS
     assert keys == set(STOPS)
 
 

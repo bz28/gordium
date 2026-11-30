@@ -117,6 +117,10 @@ STOPS = {
     "door_off_legs": "the door {name} isn't on any of the corridor's legs: where it meets the centre line isn't known",
     "dead_end_unbounded": "from one of its closed ends no point of the corridors has routes along them to two "
                           "distinct exits: where its dead end ends isn't defined",
+    "dead_end_open_room": "the corridor {via} opens onto {name} with no wall or door between (a room separation "
+                          "line) where a dead end runs: how far the dead end reaches through that room isn't "
+                          "worked out, so its length isn't known (a wall or door drawn there, if there is one, lets "
+                          "it be measured)",
     # remoteness and the diagonal (straight.py)
     "too_few_exits": "the story has {count} distinct exit(s) (counted by the exit each exit door leads into): "
                      "remoteness needs two",
@@ -136,6 +140,29 @@ STOPS = {
                 "complies only if it complies under both, fails only if it fails under both, else needs review",
     "room_not_measured": "the room {name} isn't read: {reason}",
     "maybe_kind": "the enclosed space {name} has no room drawn in it: it may be a {kind}",
+    # the rooms a space's routes pass through (intervening.py: 1016.2)
+    "passed_unread": "the room {name} isn't read, so the rooms its egress passes through aren't known",
+    "passed_no_exit_access": "no route from {name} reaches an exit without crossing a room a route may not cross, so the "
+                             "rooms its egress passes through aren't known",
+    "passed_served_through": "{name}'s egress runs through {room}, the room it serves (Gordium's reading): the rooms it "
+                             "passes through are that room's, not measured here",
+    "passed_door_elsewhere": "{door} of {name} opens into {room}, through which no route reaches an exit: its egress "
+                             "may also run that way, so the rooms it passes through aren't known",
+    "passed_exit_unclear": "the door {door}, on {name}'s way out, is marked an exit but isn't where its kind says (an "
+                           "exit entered as a room that is neither side of it, or an exterior exit with no outside "
+                           "side), so its way out isn't known",
+    "passed_exit_behind": "an exit is reached from {name}'s way out only through {room}, a room no route crosses (a "
+                          "store room, a kitchen, a room that can be locked): the rooms its egress passes through "
+                          "aren't known",
+    "passed_function_on_the_way": "a room on {name}'s way out states the function of a kitchen, store room or bedroom "
+                                  "({rooms}): which it is isn't known",
+    "passed_unit_inside": "{name} may be a dwelling or sleeping unit drawn as one room (its function is residential, "
+                          "dormitory or institutional sleeping, or isn't stated as one that is no dwelling's): its "
+                          "bedrooms, bathrooms and closets aren't drawn, so what its egress passes through isn't known",
+    "passed_passage_elsewhere": "{name} is joined with no door to a room through which no route reaches an exit: its "
+                                "egress may also run that way, so the rooms it passes through aren't known",
+    "passed_lobby": "{name}'s egress may pass through the lobby {lobbies}: whether it is an elevator lobby whose exit "
+                    "access door is electrically locked (1016.2 item 4) isn't read",
     "exit_access_unclear": "the room {name} is joined by passages to other rooms a route may cross: which of its doors "
                            "lead out without coming back into it isn't worked out",
     "passage_in_ring": "the passage from the room {name} has its middle within 12 in of a corner: whether a route "

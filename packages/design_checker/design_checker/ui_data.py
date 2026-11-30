@@ -32,7 +32,15 @@ New fields on an item:
   limit_words (C9) on a row whose limit isn't worked out yet ("—"): "Limit depends on dwelling units", naming the
               facts or measures the limit reads that the row has no value for.
 
-New field on the view:
+  check_set   on a row of a rule: the check set it is in (rule_format/check_sets.py: a zoning rule's "zoning", a
+              state law's by where its first quote is in its book), a key of the view's check_sets. Left out for a
+              row of no rule, which the pane always shows. Words only: the pane filters what it lists first by it;
+              nothing reads it for a verdict (docs/decisions/2026-11-29_check_sets.md).
+
+New fields on the view:
+
+  check_sets  the sets and phase presets, in the pane's order: {sets: [{key, name, covers}], presets: [{key, name,
+              sets}]} (rule_format/check_sets.yaml; "All" is every set).
 
   contents    (C7) one entry per law in the answer (zoning first): {key, document, file, title, chapters: [{number,
               title, coverage, sections: [{number, title, coverage, pieces: [{id, title, coverage, rules}]}]}]}, every
@@ -45,7 +53,7 @@ New field on the view:
 import ast
 import re
 
-from rule_format import formula
+from rule_format import check_sets, formula
 
 from design_checker import code_scope, occupant_load, panel_data, present
 
@@ -588,6 +596,17 @@ def limit_words(item: dict, rule: dict | None, values: dict) -> str | None:
     return "Limit depends on " + (said[0] if len(said) == 1 else ", ".join(said[:-1]) + " and " + said[-1])
 
 
+def _check_set(item: dict, rule, law: bool, folders: dict, data) -> str | None:
+    """The check set of a row's rule: zoning for a place's rule, a state law's by where its first quote is in its
+    book (its folder's sections files); None for a row of no rule or a rule nothing places."""
+    if data is None or not item.get("rule") or not isinstance(rule, dict):
+        return None
+    if not law:
+        return check_sets.set_of(rule, True, data=data)
+    folder = folders.get(item.get("law_key"))
+    return check_sets.set_of(rule, False, check_sets.Locator.kept(folder), data) if folder else None
+
+
 # ---- adding them to the view ----------------------------------------------------------------------------------
 
 def add(view: dict, *, rules_by_id: dict, laws: list[dict], site: dict | None, values: dict, place=None,
@@ -609,6 +628,11 @@ def add(view: dict, *, rules_by_id: dict, laws: list[dict], site: dict | None, v
         books = contents_mod.books(laws, place_folder, documents)
     except Exception:
         books = {}
+    folders = {law["key"]: law.get("folder") for law in laws}
+    try:
+        sets_data = check_sets.mapping()
+    except Exception:
+        sets_data = None
     for item in view.get("items") or []:
         law = item.get("group") == present.LAW_GROUP
         rule = law_rules.get((item.get("law_key"), item.get("rule"))) if law else rules_by_id.get(item.get("rule"))
@@ -650,6 +674,17 @@ def add(view: dict, *, rules_by_id: dict, laws: list[dict], site: dict | None, v
             pass
         if where:
             item["in_code"] = where
+        try:                         # the check set the pane sorts it by (never a verdict)
+            got_set = _check_set(item, rule, law, folders, sets_data)
+            if got_set:
+                item["check_set"] = got_set
+        except Exception:
+            pass
+    try:
+        if sets_data is not None:
+            view["check_sets"] = check_sets.catalog(sets_data)
+    except Exception:
+        pass
     by_law = {law["key"]: law.get("rules") or [] for law in laws}
     try:
         view["contents"] = contents_mod.listing(
