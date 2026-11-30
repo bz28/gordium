@@ -94,6 +94,21 @@ public sealed class UStairTests
         }
     }
 
+    [Fact]
+    public void A_sweep_on_a_stacked_wall_standing_into_the_width_leaves_the_side_out()
+    {
+        // review round 2: the upper wall carries a sweep with no flat face toward the stair (curved), 3/4 in proud
+        var house = FakeHouse.Draw(Two);
+        var st = house.StairDrawing("s1");
+        house.SetRun("s1", r => r with { Near = r.Near!.Where(e => e.UniqueId != "wall-s1-left").ToList() });
+        house.AddNear("s1", new NearbyElement("wall-low", "OST_Walls", "Stair wall", Faces: house.StairBox(st, -5.0 / 6, 40.0 / 3, 1.5, 2.0, 0, 9)));
+        var high = house.StairBox(st, -5.0 / 6, 40.0 / 3, 1.5, 2.0, 9, 17);
+        var sweep = house.StairBox(st, -5.0 / 6, 40.0 / 3, 1.5 - 0.75 / 12, 1.5, 9, 9.5)[0] with { Planar = false };
+        house.AddNear("s1", new NearbyElement("wall-high", "OST_Walls", "Stair wall", Faces: [.. high, sweep]));
+        var read = Read(house);
+        Assert.Null(Flight(read, "s1")["sides"]);
+    }
+
     /// <summary>A rail along house 3's flight on its open right side, its top <paramref name="top"/> over the line of
     /// nosings, across the run from <paramref name="a0"/> to <paramref name="a1"/>, from s0 to s1 along it.</summary>
     private static List<SurfaceRecord> Rail(FakeHouse house, JsonObject st, double a0, double a1, double top, double s0 = 0, double s1 = 9.75)
@@ -228,16 +243,28 @@ public sealed class UStairTests
     [Fact]
     public void Another_stairs_railing_over_the_flight_is_read_as_any_solid_is()
     {
-        // the next stair's railing 12 ft up over house 2's flight: its underside is overhead, never a refusal
-        var house = FakeHouse.Draw(Two);
-        var st = house.StairDrawing("s1");
-        house.AddNear("s1", new NearbyElement("next-rail", "OST_StairsRailing", "Next stair's railing", Faces: house.StairBox(st, 8, 12.5, -1, 1, 12, 12.2)));
-        var over = Flight(Read(house), "s1")["overhead"]!.AsArray();
-        Assert.Contains(over, piece => piece!.AsArray().All(p => Math.Abs(p![2]!.GetValue<double>() - 12) < 1e-9));
+        // the next stair's railing 12 ft up over house 2's flight (more than 80 in over its nosings): its underside is
+        // overhead, never a refusal
+        FakeHouse NextRail(double z0, double z1, bool onAStair = true)
+        {
+            var h = FakeHouse.Draw(Two);
+            var faces = h.StairBox(h.StairDrawing("s1"), 8, 12.5, -1, 1, z0, z1);
+            h.AddNear("s1", new NearbyElement("next-rail", "OST_StairsRailing", "Next stair's railing", Faces: faces));
+            if (onAStair)
+            {
+                h.Stairs.Add(new StairRecord { UniqueId = "stair-next", Name = "Next stair", IsByComponent = true, Railings = ["next-rail"] });
+                h.Railings!.Add(new RailingRecord { UniqueId = "next-rail", Name = "Next stair's railing", Host = "stair-next", Parts = [new("next-rail", RailingPartKind.Railing, [faces])] });
+            }
+            return h;
+        }
+        var over = Flight(Read(NextRail(17.5, 17.7)), "s1")["overhead"]!.AsArray();
+        Assert.Contains(over, piece => piece!.AsArray().All(p => Math.Abs(p![2]!.GetValue<double>() - 17.5) < 1e-9));
         // one standing across the line of nosings refuses it
-        house = FakeHouse.Draw(Two);
-        house.AddNear("s1", new NearbyElement("next-rail", "OST_StairsRailing", "Next stair's railing", Faces: house.StairBox(st, 8, 12.5, -1, 1, 1, 12.2)));
-        Assert.Contains("crosses the flight", Note(Read(house), "s1", "overhead"));
+        Assert.Contains("crosses the flight", Note(Read(NextRail(1, 12.2)), "s1", "overhead"));
+        // review round 2: one within 80 in over the nosings (a wall handrail, a guard's top rail overhanging the treads)
+        // is never read as a ceiling: refused; and a railing on no stair Gordium read, the same
+        Assert.Contains("within 80 in over its nosings", Note(Read(NextRail(12, 12.2)), "s1", "overhead"));
+        Assert.Contains("isn't read as its handrail", Note(Read(NextRail(17.5, 17.7, onAStair: false)), "s1", "overhead"));
     }
 
     [Fact]
