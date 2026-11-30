@@ -807,6 +807,7 @@
 "packages/design_checker/tests/test_scenarios.py::test_the_code_comparison_passes_with_only_investigated_disagreements": 45.9,
 "packages/design_checker/tests/test_scenarios.py::test_the_height_detail_has_the_definitions_every_spot_grade_and_a_section": 2.5,
 "packages/design_checker/tests/test_scenarios.py::test_the_tax_map_worst_case_applies_to_the_lot_area_too": 2.6,
+"packages/design_checker/tests/test_setup_facts.py::test_each_fact_left_out_moves_no_row_stated_any_way": 58.3,
 "packages/design_checker/tests/test_side_yards.py::test_the_narrow_lot_gets_one_larger_side_yard_on_the_left_and_both_ways_comply[False]": 32.4,
 "packages/design_checker/tests/test_side_yards.py::test_the_narrow_lot_gets_one_larger_side_yard_on_the_left_and_both_ways_comply[True]": 5.0,
 "packages/design_checker/tests/test_site_json.py::test_a_lot_sent_as_null_with_no_problem_still_leaves_every_lot_measure_needing_review": 4.8,

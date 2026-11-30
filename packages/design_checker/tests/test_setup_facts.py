@@ -31,6 +31,28 @@ SETTLES = ("assembly_fixed_seating", "assembly_spaces", "special_egress_spaces",
            "standpipe_system", "mezzanines", "loads_not_by_area", "r2_sleeping_units", "egress_balcony_increase_taken")
 
 
+_ROUTES = {}
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _routes_once():
+    """The routes measured once per drawing: no building fact the walks below vary changes them (corridors within
+    dwelling units, the one the routes read, is always asked and never varied), so each check reads the same
+    measuring, kept apart per call (a deep copy), and the walk runs in CI's time."""
+    import copy
+    from design_checker import egress
+    real = egress.measure_routes
+
+    def cached(interior, **kw):
+        key = json.dumps({k: v for k, v in (interior or {}).items() if k != "building"}, sort_keys=True, default=str) +             json.dumps(kw, sort_keys=True, default=str)
+        if key not in _ROUTES:
+            _ROUTES[key] = real(interior, **kw)
+        return copy.deepcopy(_ROUTES[key])
+    egress.measure_routes = cached
+    yield
+    egress.measure_routes = real
+
+
 def _ask(building):
     r = json.loads(REQUEST.read_text(encoding="utf-8"))
     r["facts"].update(LOT)
