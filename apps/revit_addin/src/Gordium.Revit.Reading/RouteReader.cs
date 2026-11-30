@@ -62,8 +62,8 @@ public static class RouteReader
     /// 10): the format has no wall kind, so it is sent as a fixed fixture, its footprint taken out of the floor.</summary>
     public static readonly (string Kind, bool Fixed) StandingWall = ("fixture", true);
 
-    /// <summary>A Revit stair or a railing on one, wherever it reaches a room's band (a stair enclosure holds its stair),
-    /// and an opening in a room's floor a stair passes through: sent as a fixed fixture, as a standing wall is.</summary>
+    /// <summary>A Revit stair standing in the room, or a railing on one (a stair enclosure holds its stair), and an
+    /// opening in a room's floor a stair passes through: sent as a fixed fixture, as a standing wall is.</summary>
     public static readonly (string Kind, bool Fixed) StandingStair = ("fixture", true);
 
     // ---- a room's marks ---------------------------------------------------------------------------------------
@@ -600,7 +600,10 @@ public static class RouteReader
             why = "a stair stands in it and its floor isn't confirmed by the slab under it, so an opening in that floor (a stairwell) can't be told";
             return null;
         }
-        var stairElements = InteriorReader.StairElements(model);
+        // the stairs standing in it, their parts and the railings on them: only these are its stairs' footprints
+        var owners = InteriorReader.StairOwners(model);
+        var stairElements = plan.StandingStairs is not { } standing ? new HashSet<string>(StringComparer.Ordinal)
+            : owners.Where(o => o.Value.Overlaps(standing)).Select(o => o.Key).ToHashSet(StringComparer.Ordinal);
         var origin = plan.Outer[0];
         var outer = PlanGeometry.Local(plan.Outer, origin);
         var holes = plan.Holes.Select(h => PlanGeometry.Local(h, origin)).ToList();
