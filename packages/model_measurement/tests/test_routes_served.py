@@ -57,7 +57,10 @@ def test_20_the_closets_door_is_its_exit_access_door_and_the_figures_say_the_rea
             assert name in part["measures"], (name, part["not_measured"].get(name))
             assert "Gordium's reading" in part["confirm"][name] and "cl through k" in part["confirm"][name]
     kitchen = next(p for p in m["parts"]["space"] if p["id"] == "k")
-    assert "confirm" not in kitchen                                               # its own figures stand on the law
+    # its own figures stand on the law; only the story's figures it carries as its own (EBCNYS part c3's
+    # space_story_*: the story's travel rests on the closet's reading) come with the story's standing
+    assert set(kitchen.get("confirm") or {}) <= {"space_story_travel_distance", "space_story_exit_count"}
+    assert "Gordium's reading" in kitchen["confirm"]["space_story_travel_distance"]
 
 
 def test_no_confirm_where_no_room_is_served():

@@ -110,6 +110,26 @@ public sealed class MarksRequestTests
     }
 
     [Fact]
+    public void A_whole_number_mark_is_written_only_from_a_whole_JSON_number()
+    {
+        // the twelve-unit test building's marks (make_twelve_unit_building.py): a corridor's Gordium: Corridor rating
+        // minutes on the room, a door type's Gordium: Leaves on its type; "1", 1.5 and true are never read as a number
+        var floor = new FakeFloor();
+        floor.Marked[floor.MarkedIndex("dA")] = floor.Marked[floor.MarkedIndex("dA")] with { TypeUniqueId = "type-dA" };
+        var plan = MarksRequest.Plan(Entries(
+            new JsonObject { ["room"] = "C", ["mark"] = "Gordium: Corridor rating minutes", ["value"] = 60 },
+            new JsonObject { ["door"] = "dA", ["mark"] = "Gordium: Leaves", ["value"] = 1 },
+            new JsonObject { ["room"] = "A", ["mark"] = "Gordium: Corridor rating minutes", ["value"] = "60" },
+            new JsonObject { ["room"] = "B", ["mark"] = "Gordium: Corridor rating minutes", ["value"] = 1.5 },
+            new JsonObject { ["door"] = "dB", ["mark"] = "Gordium: Leaves", ["value"] = true }),
+            floor.Model(), By, "2026-11-29");
+        Assert.Contains(plan.Writes, w => w.Element == FakeFloor.Uid("C") && w.Mark == Marks.CorridorFireRating && !w.OnType && w.Value.Integer == 60);
+        Assert.Contains(plan.Writes, w => w.Element == "type-dA" && w.Mark == Marks.DoorLeaves && w.OnType && w.Value.Integer == 1);
+        Assert.Equal(2, plan.Writes.Count);
+        Assert.Equal(3, plan.Refused.Count(r => r.Contains("isn't a whole number")));
+    }
+
+    [Fact]
     public void A_window_is_found_by_its_Mark_and_its_type_marked_once()
     {
         // the New York eval (test_data/real_houses/orangetown_ny_80_south_william/eval_marks.yaml): each window's escape

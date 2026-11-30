@@ -296,10 +296,13 @@ public sealed record NearbyElement(string UniqueId, string BuiltInCategory, stri
 /// family instances it is nested in, innermost first (<c>FamilyInstance.SuperComponent</c>, to the top), each with
 /// its category and box; empty when it isn't nested.</param>
 /// <param name="InstanceMarks">Gordium's marks on the element itself (<c>Gordium: Not a stair</c>), by GUID.</param>
+/// <param name="GradeMarker">One of Gordium's own grade markers (a DirectShape whose <c>ApplicationId</c> is
+/// Gordium's and <c>ApplicationDataId</c> a spot or finished grade, <c>RevitRead.Mark</c>): a point in Generic Models
+/// that Gordium placed itself, never a stair.</param>
 public sealed record StairCandidate(string UniqueId, string BuiltInCategory, string? Name, string Kind,
                                     string? PhaseDemolished = null, string? DesignOption = null, RevitBox? Box = null,
                                     IReadOnlyList<NestHost>? NestedIn = null,
-                                    IReadOnlyDictionary<Guid, MarkValue>? InstanceMarks = null);
+                                    IReadOnlyDictionary<Guid, MarkValue>? InstanceMarks = null, bool GradeMarker = false);
 
 /// <summary>A family instance another is nested in (<c>FamilyInstance.SuperComponent</c>).</summary>
 /// <param name="UniqueId"><c>Element.UniqueId</c>.</param>

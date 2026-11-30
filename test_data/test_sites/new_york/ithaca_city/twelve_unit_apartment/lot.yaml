@@ -1,0 +1,98 @@
+# 480 Floral Ave, City of Ithaca NY: the real tax lot for the 12-unit, 3-storey R-2 apartment test model.
+# Found 2026-11-29 with `python -m site_lookup "480 Floral Ave, Ithaca, NY 14850" --json` and the NYS Tax Parcels Public layer
+# (the lookup's own answer is not kept here: the City layers it read are live only, packages/site_lookup/README.md).
+# Every lookup fact came back 'suggested' (no needs_review, no asks). Tax-map outline: approximate +/-2 ft.
+address: "480 Floral Avenue, Ithaca, NY, 14850"
+parcel:
+  id: "500700-99.-1-9"            # SWIS 500700 = City of Ithaca (not the Town)
+  print_key: "99.-1-9"
+  swis_print_key_id: "50070099.-1-9"
+  property_class: "484"            # NYS RPS class 484: one-story small structure (commercial); used as: Light mfg
+  assessor_front_ft: 240
+  assessor_depth_ft: 104
+zoning:                           # (not `zone`: a test site file with a top-level zone is a project_report project)
+  district: R-3a
+  source: "City of Ithaca zoning map (online, informational), last edited 2024-09-26: a suggestion to confirm"
+  one_zone_only: true             # site_lookup's grid found only R-3a; no other district within 30 ft of the lot
+  abuts_r1: false                 # no R-1a/R-1b polygon within 30 ft (so §325-19E does not apply)
+  southside_ord_2025_12: "outside the area it rezoned (lookup note)"
+overlays: []                      # lookup: none found (historic districts, gorge zones, City flags, zoning-map overlays, FEMA: whole lot in Zone X minimal)
+corner_lot: "no"                  # one street: FLORAL AVE
+area_sf: 25152.2                # computed from the ring (lookup: 25152.2)
+ring_epsg2261_us_survey_ft:       # NAD83 / New York Central, exactly as the State's layer returned it (closed; clockwise)
+  - [836162.3300840968, 885534.8446106678]   # State vertex 0
+  - [836120.6423931188, 885488.5947305955]   # State vertex 1
+  - [836087.7742653611, 885452.8106698854]   # State vertex 2
+  - [836000.1423041779, 885357.4066957586]   # State vertex 3
+  - [835922.5174030223, 885420.9696671721]   # State vertex 4
+  - [835944.9472650909, 885447.35680525]   # State vertex 5
+  - [836077.7668930735, 885603.5949644954]   # State vertex 6
+  - [836162.3300840968, 885534.8446106678]   # closing point = vertex 0
+local_frame:
+  units: "international feet (State Plane US survey ft x 1200/3937/0.3048 = x 1.0000020)"
+  origin_state_vertex: 3          # the south-west street corner, State Plane [836000.1423041779, 885357.4066957586] US survey ft
+  x_axis: "along the street line from the origin to the north-east street corner (State vertex 0), 47.571012 deg counter-clockwise from State Plane grid east (bearing N42.4290E grid)"
+  y_axis: "x rotated +90 deg counter-clockwise; into the lot, away from Floral Ave (grid north-west)"
+  transform: "x = k*((E-E0)*cos(a) + (N-N0)*sin(a)); y = k*(-(E-E0)*sin(a) + (N-N0)*cos(a)); k = 1.0000020, a = 0.8302707929 rad"
+  mirroring: "none (pure rotation + translation; ring stays clockwise in x/y as in E/N)"
+ring_local_ft:                    # clockwise (the State order, started at State vertex 3), closed
+  - [0.00, 0.00]   # L0 origin: south-west street corner (State vertex 3)
+  - [-5.45, 100.18]   # L1 rear-left (south-west) corner (State vertex 4)
+  - [29.15, 101.43]   # L2 rear jog (State vertex 5)
+  - [234.09, 108.80]   # L3 rear-right (north-east) corner (State vertex 6)
+  - [240.39, -0.00]   # L4 north-east street corner (State vertex 0)
+  - [178.13, -0.43]   # L5 on street line (0.4 ft kink) (State vertex 1)
+  - [129.54, -0.32]   # L6 on street line (0.3 ft kink) (State vertex 2)
+  - [0.00, 0.00]   # L0 origin: south-west street corner (State vertex 3)
+edges_local:                      # Ln -> Ln+1
+  - {edge: "L0-L1 south-west side lot line", length_ft: 100.33}
+  - {edge: "L1-L2 rear lot line (short segment)", length_ft: 34.63}
+  - {edge: "L2-L3 rear lot line (main)", length_ft: 205.06}
+  - {edge: "L3-L4 north-east side lot line", length_ft: 108.98}
+  - {edge: "L4-L5 street line (Floral Ave)", length_ft: 62.27}
+  - {edge: "L5-L6 street line (Floral Ave)", length_ft: 48.59}
+  - {edge: "L6-L0 street line (Floral Ave)", length_ft: 129.54}
+street_edge:
+  street: FLORAL AVE
+  lookup_edges: [0, 1, 2]          # lookup's edge i runs State vertex i -> i+1: L4-L5-L6-L0 here
+  frontage_ft: 240.4            # lookup (sum of the three street segments)
+  straight_street_line_ft: 240.39  # L0 to L4; the two middle corners sit 0.43 and 0.32 ft off it (inside the +/-2 ft tax-map tolerance), so the local x axis IS the street line
+depth_ft:
+  side_lot_lines_ft: [100.33, 108.98]   # south-west, north-east
+  lot_depth_ithaca: 104.66        # average of the two side lot lines (rear-yard rule; definitions.yaml LOT DEPTH)
+  max_y_ft: 108.80
+  rear_yard_required_ft: 20.93  # max(min(0.2 x 104.66, 50), 20)
+ground_navd88_ft:                 # USGS 3DEP 1 m (2020 LiDAR), today's ground, from the lookup; x/y in the local frame
+  points:
+    - {at: "L4 north-east street corner", x: 240.39, y: -0.00, ft: 409.75}
+    - {at: "L5 on street line (0.4 ft kink)", x: 178.13, y: -0.43, ft: 409.17}
+    - {at: "L6 on street line (0.3 ft kink)", x: 129.54, y: -0.31, ft: 409.74}
+    - {at: "L0 origin: south-west street corner", x: 0.00, y: 0.00, ft: 411.63}
+    - {at: "L1 rear-left (south-west) corner", x: -5.45, y: 100.18, ft: 428.80}
+    - {at: "L2 rear jog", x: 29.16, y: 101.43, ft: 430.52}
+    - {at: "L3 rear-right (north-east) corner", x: 234.09, y: 108.80, ft: 428.06}
+    - {at: "centroid", x: 118.95, y: 52.15, ft: 417.74}
+  min_ft: 409.17
+  max_ft: 430.52
+  spread_ft: 21.35
+  note: >-
+    The street half is nearly flat (409-415 ft); the ground rises to 429-433 ft along the rear of the south-west
+    two-thirds of the lot (a bank). The north-east part (x 150-235, y 0-80) stays within 409-415 ft: see ground_grid
+    sampled 2026-11-29 from the same 3DEP service by the lot search, not kept.
+suggested_building_placement:     # 73 ft along the street x 59 ft deep (outside faces), ~4,310 sf
+  rectangle_local_ft: {x_min: 155.0, x_max: 228.0, y_min: 12.0, y_max: 71.0}
+  yards_ft: {front: 12.09, side_south_west: 155.42, side_north_east: 8.26, rear: 34.93}
+  coverage: 0.1712       # 73 x 59 = 4,307 sf / lot area
+  ground_under_corners_ft: "about 411.9 to 414.7 (sampled at y 10-69; ~3 ft spread)"
+
+# ---- how the twelve-unit test building sits on it (apps/revit_addin/tools/evals/make_twelve_unit_building.py) ----
+# The building's own plan (x along the building, y into the lot, from its exterior walls' inside south-west corner)
+# moved by building_origin into this file's local frame, which is also the Revit model's (internal feet, a new
+# project's shared coordinates): its outside faces x 155 to 228.5, y 12 to 71 (73.5 x 59 ft).
+building_origin: [155.5, 12.5]
+# Level 1's floor at 412.5 ft NAVD88 (elevation 0 in the model); the finished ground graded flat 6 in below it within
+# 6 ft of the building (the pad: GroundReader reads 6 ft out), meeting today's ground at the lot's corners (ground_navd88_ft) beyond
+datum_navd88_ft: 412.5
+pad_ft: 6
+# the street edges (L4-L5, L5-L6, L6-L0) as Gordium: Street edge holds them: "x1 y1 x2 y2" per edge, "; " between
+street_edge_mark: "240.39 0 178.13 -0.43; 178.13 -0.43 129.54 -0.32; 129.54 -0.32 0 0"

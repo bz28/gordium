@@ -190,6 +190,21 @@ public sealed class StairTests
         }
     }
 
+    /// <summary>Gordium's own spot and finished grade markers (DirectShapes in Generic Models) are points it placed,
+    /// never a stair: they don't stop the stairs being read (the twelve-unit test building, 2026-11-29: its four spot
+    /// grades did), while any other DirectShape there still does.</summary>
+    [Fact]
+    public void Gordiums_own_grade_markers_never_stop_the_stairs_being_read()
+    {
+        var house = FakeHouse.Draw(Two);
+        house.StairCandidates.Add(new("spot", "OST_GenericModel", null, "a DirectShape", GradeMarker: true));
+        Assert.NotNull(Read(house).Interior["stairs"]);
+        Assert.Empty(MarkingList.Build(house.Model()).StairBlockers);
+        house.StairCandidates.Add(new("shape", "OST_GenericModel", null, "a DirectShape"));
+        Assert.Null(Read(house).Interior["stairs"]);
+        Assert.Contains(MarkingList.Build(house.Model()).StairBlockers, w => w.Contains("is a DirectShape"));
+    }
+
     // ---- the nosings: drawn, checked against what was typed ---------------------------------------------------
 
     [Fact]
