@@ -19,10 +19,12 @@ RULEBOOK = NY / "5_building_code_rules/drafted/general.yaml"
 PROPOSED = NY / "5_building_code_rules/drafted/records/proposed_measures.yaml"
 
 MFA = "manual_fire_alarm_system"
-# each flag's applies_when before it had a met_when (main at 6bb8941a9), word for word: the met part was "and not ..."
+# each flag's applies_when before it had a met_when (main at 6bb8941a9; 1023.12 as #312 narrowed it, main at
+# 3ffdb9edf), word for word: the met part was "and not ..."
 BEFORE = {
     "general.bc_403_5_4_smokeproof_enclosures": "high_rise_building and not smokeproof_enclosures",
-    "general.bc_1023_12_smokeproof_enclosures": "not smokeproof_enclosures",
+    "general.bc_1023_12_smokeproof_enclosures": "(high_rise_building or underground_building or aircraft_related_occupancy) "
+                                                "and not smokeproof_enclosures",
     "general.bc_907_2_1_group_a_fire_alarm": 'occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "mixed"] and not '
                                              '(manual_fire_alarm_system and not occupancy_group in ["mixed"])',
     "general.bc_907_2_2_group_b_fire_alarm": f'occupancy_group in ["B", "mixed"] and not {MFA}',
@@ -64,7 +66,7 @@ def test_each_flag_settles_what_it_settled_before_only_said_apart(book, ctx, rid
     new, allowed = book[rid], ctx.allowed()
     old = {k: v for k, v in new.items() if k != "met_when"} | {"applies_when": BEFORE[rid]}
     assert set_aside_when(new) is not None
-    names = sorted(formula.names(BEFORE[rid]) | formula.names(new["met_when"]))
+    names = sorted(formula.names(BEFORE[rid]) | formula.names(new["met_when"]) | formula.names(new.get("applies_when") or ""))
     yes_no = [n for n in names if n != "occupancy_group"]
     for group in GROUPS if "occupancy_group" in names else [None]:
         for ways in itertools.product((None, True, False), repeat=len(yes_no)):

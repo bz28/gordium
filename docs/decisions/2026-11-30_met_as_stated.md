@@ -68,7 +68,10 @@ exception spares it.
 - The Existing Building Code's chapter gates on the stated method, level, change of occupancy and shared exits (#302,
   #306). They say which chapters reach the work, not that anything is met.
 - The sprinklered exceptions: Table 803.13's nonsprinklered rows, 705.9.5, 716.2.2.3, 1009.3.2, 1009.3.3, 1009.4.2,
-  1009.7.2, 1009.7.4, 1013.2. A sprinklered building needs none of those things.
+  1009.6 and 1009.6.2 (#308: they bind a required area of refuge, which 1009.3.3 and 1009.4.2's exception 2 require
+  of no sprinklered building), 1009.7.2, 1009.7.4, 1013.2. A sprinklered building needs none of those things.
+- 1023.12 where the building is stated not a high-rise, not underground and not aircraft-related (#312): none of the
+  three sections it sends to can require a smokeproof enclosure. Stated All, it is met as stated otherwise.
 - 903.2.11.1.1: the openings' size matters only to a building relying on openings instead of sprinklers.
 - Every group, ADU, conversion and part-fact gate (who the rule is for).
 
