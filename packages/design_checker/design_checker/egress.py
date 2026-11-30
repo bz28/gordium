@@ -43,6 +43,7 @@ from pathlib import Path
 from model_measurement.interior import measure as measure_interior
 from model_measurement.interior.read import FORMAT as INTERIOR_FORMAT
 from model_measurement.interior.stops import Stop as InteriorStop
+from model_measurement.interior.windows import measure_windows
 import model_measurement.interior as interior_landing
 from model_measurement.routes import measure as measure_routes
 from model_measurement.routes import stair_rooms
@@ -391,7 +392,9 @@ def _stairs_and_guards(interior, stated_stories=None) -> dict:
 # the interior measuring's sleeping rooms and escape openings the Building Code reads (section group 8a: 1031,
 # emergency escape and rescue openings), from the description's own rooms and openings alone, no house claims
 BUILDING_ESCAPE_KINDS = ("sleeping_room", "emergency_escape_opening")
-READS_ESCAPE = ("sleeping_room", "emergency_escape_opening", "basement")
+# and every window of the openings (section group 7f: 1015.8, window openings), measured on its own
+# (model_measurement/interior/windows.py), read with them
+READS_ESCAPE = ("sleeping_room", "emergency_escape_opening", "basement", "window")
 ESCAPE = "escape openings"
 
 
@@ -427,7 +430,12 @@ def _escape_openings(interior) -> dict:
                 part["id"] = f"{part['id']} ({words})"
                 if isinstance(part.get("within"), str):
                     part["within"] = f"{part['within']} (sleeping room)"
-    return {"parts": parts, "problems": got["problems"]}
+    windows = measure_windows(interior)                     # 1015.8: every window, its own kind
+    for part in windows["parts"] or []:
+        part.setdefault("more", {})["described_id"] = part["id"]
+        part["id"] = f"{part['id']} (window)"
+    parts["window"] = windows["parts"]
+    return {"parts": parts, "problems": got["problems"] + [p for p in windows["problems"] if p not in got["problems"]]}
 
 
 def _measured(law: dict, interior, readings: dict, ground: dict | None = None, values: dict | None = None) -> dict:

@@ -1,0 +1,135 @@
+"""Windows for 2025 BCNYS 1015.8 (window openings): every opening whose operation isn't a door's, its sill above the
+floor (the lowest its clear bottom could be) and above the grade or surface below outside (the highest, over the
+lowest ground), whether a 4 in sphere passes, and what the architect states of its fall prevention. Each figure is
+the cautious one for 1015.8, which asks the most of a low sill high above the ground (model_measurement/interior/
+windows.py)."""
+
+import pytest
+
+from model_measurement.interior.windows import FALL_PREVENTION, NOT_A_LIST, NOT_STATED, STATED, measure_windows
+
+
+def desc(**kw):
+    """One room on a floor at 120 in, a casement window 30 by 40 in whose frame's bottom is at 140 in (a 20 in sill),
+    the ground outside at 0 (so 140 in above the grade), in inches."""
+    w = {"id": "w", "name": "Window", "room": "r", "escape": False, "operation": "casement",
+         "frame": {"left": 0, "right": 30, "bottom": 140, "top": 180},
+         "hinged": {"side": "left", "open_angle": 90, "sash_width": 30, "sash_thickness": 2, "hinge_offset": 0},
+         "ground_outside": 0}
+    w.update(kw)
+    return {"format": "gordium.interior/1", "units": "in",
+            "rooms": [{"id": "r", "name": "Living", "sleeping": False, "floor": [[0, 0], [120, 0], [120, 120], [0, 120]],
+                       "floor_elevation": 120, "ceiling_height": 96}],
+            "openings": [w]}
+
+
+def one(d):
+    got = measure_windows(d)
+    assert len(got["parts"]) == 1, got
+    return got["parts"][0]
+
+
+def test_a_low_sill_high_above_the_ground_is_measured():
+    p = one(desc())
+    assert p["measures"]["window_operable"] is True and p["measures"]["window_marked_escape"] is False
+    assert p["measures"]["window_sill_above_floor"] == 20.0
+    assert p["measures"]["window_sill_above_grade"] == 140.0
+    assert p["measures"]["window_passes_4_in_sphere"] is True          # 28 in clear by 40 in, seen straight on
+    assert all(p["not_measured"][m] == NOT_STATED for m in STATED)
+    assert p["more"]["room"] == "r"
+
+
+def test_the_lowest_ground_and_an_area_well_floor_below_it_give_the_drop():
+    p = one(desc(ground_outside=[10, -3, 4]))
+    assert p["measures"]["window_sill_above_grade"] == 143.0
+    p = one(desc(ground_outside=0, area_well={"floor_elevation": -20, "width": 40, "projection": 38}))
+    assert p["measures"]["window_sill_above_grade"] == 160.0
+
+
+def test_the_sill_above_the_floor_is_the_lowest_bottom_and_above_the_grade_the_highest():
+    """The drawn bottom (140) and the maker's (140.05) agree within 1/16 in: the floor's figure reads 140, the
+    ground's 140.05 (each the cautious way: a lower sill and a higher drop bring 1015.8 in)."""
+    d = desc(operation="double_hung", frame={"left": 0, "right": 30, "bottom": 140, "top": 200},
+             sashes=[{"left": 0, "right": 30, "bottom": 170, "top": 200}],
+             stated_clear={"width": 30, "height": 29.95, "bottom": 140.05, "source": "maker"})
+    p = one(d)
+    assert p["measures"]["window_sill_above_floor"] == 20.0
+    assert p["measures"]["window_sill_above_grade"] == 140.05
+
+
+def test_doors_are_no_windows_and_an_undecided_operation_is_one():
+    d = desc()
+    d["openings"] += [dict(d["openings"][0], id="door", operation="side_hinged_door"),
+                      dict(d["openings"][0], id="slider", operation="sliding_door"),
+                      dict(d["openings"][0], id="pivot", operation="pivot",
+                           stated_clear={"width": 20, "height": 30, "bottom": 140, "source": "maker"})]
+    ids = [p["id"] for p in measure_windows(d)["parts"]]
+    assert ids == ["w", "pivot"]
+
+
+def test_a_fixed_window_doesnt_open_and_no_sphere_passes():
+    p = one(desc(operation="fixed", hinged=None))
+    assert p["measures"]["window_operable"] is False
+    assert p["measures"]["window_passes_4_in_sphere"] is False
+    assert "window_sill_above_floor" in p["not_measured"]
+
+
+def test_an_operation_not_read_leaves_operable_unmeasured_never_a_door():
+    p = one(desc(operation="flap"))
+    assert "window_operable" not in p["measures"] and "window_operable" in p["not_measured"]
+
+
+@pytest.mark.parametrize("clear, operation, expect", [
+    (3.5, "horizontal_slider", False),      # a slider's drawn opening is exact: under 4 in, no sphere
+    (3.5, "casement", None),                # a hinged sash seen straight on: a sphere may pass at a slant
+    (4.0, "horizontal_slider", True),
+])
+def test_a_sphere_passes_only_where_the_opening_is_4_in_both_ways(clear, operation, expect):
+    if operation == "casement":
+        d = desc(hinged={"side": "left", "open_angle": 90, "sash_width": 30, "sash_thickness": 30 - clear,
+                         "hinge_offset": 0})
+    else:
+        d = desc(operation=operation, hinged=None, sashes=[{"left": clear, "right": 30, "bottom": 140, "top": 180}])
+    p = one(d)
+    if expect is None:
+        assert "window_passes_4_in_sphere" not in p["measures"]
+        assert "slant" in p["not_measured"]["window_passes_4_in_sphere"]
+    else:
+        assert p["measures"]["window_passes_4_in_sphere"] is expect
+
+
+def test_a_frame_under_4_in_passes_no_sphere_whatever_opens():
+    p = one(desc(frame={"left": 0, "right": 3.5, "bottom": 140, "top": 180},
+                 hinged={"side": "left", "open_angle": 90, "sash_width": 3.5, "sash_thickness": 1, "hinge_offset": 0}))
+    assert p["measures"]["window_passes_4_in_sphere"] is False
+
+
+@pytest.mark.parametrize("stated", sorted(FALL_PREVENTION))
+def test_the_stated_fall_prevention_sets_its_measure_and_no_other(stated):
+    p = one(desc(fall_prevention=stated))
+    assert {m: p["measures"][m] for m in STATED} == {m: m == FALL_PREVENTION[stated] for m in STATED}
+
+
+def test_a_fall_prevention_gordium_doesnt_know_is_no_value():
+    p = one(desc(fall_prevention="bars"))
+    assert not set(STATED) & set(p["measures"]) and "'bars'" in p["not_measured"][STATED[0]]
+
+
+def test_missing_figures_are_no_value_never_a_guess():
+    p = one(desc(ground_outside=None, room="nowhere"))
+    assert "window_sill_above_grade" not in p["measures"] and "window_sill_above_floor" not in p["measures"]
+    d = desc()
+    del d["rooms"]
+    assert "window_sill_above_floor" in one(d)["not_measured"]
+    p = one(desc(frame=None))
+    assert not {"window_sill_above_floor", "window_sill_above_grade", "window_passes_4_in_sphere"} & set(p["measures"])
+
+
+def test_openings_not_a_list_give_no_windows_with_the_reason():
+    d = desc()
+    d["openings"] = {"w": 1}
+    assert measure_windows(d) == {"parts": None, "problems": [NOT_A_LIST]}
+    d = desc()
+    d["openings"].append("x")
+    got = measure_windows(d)
+    assert len(got["parts"]) == 2 and got["problems"] == ["opening 2 isn't a mapping: no window of it is measured"]

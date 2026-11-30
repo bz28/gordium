@@ -312,6 +312,8 @@ occupancy_group:
   - general.bc_1011_5_2_tread_depth
   - general.bc_1013_1_exit_signs_where_required
   - general.bc_1013_2_low_level_exit_signs_group_r1
+  - general.bc_1015_3_guard_height
+  - general.bc_1015_8_window_openings
   - general.bc_1016_2_intervening_spaces_other_groups
   - general.bc_1016_2_other_occupancies
   - general.bc_1017_2_2_f1_s1_increase
