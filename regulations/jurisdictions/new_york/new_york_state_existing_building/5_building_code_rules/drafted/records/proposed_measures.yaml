@@ -203,6 +203,7 @@ alteration_level_3:
   - general.ebc_804_7_3_other_corridor_openings
   - general.ebc_804_7_4_supplemental_requirements_corridor_openings
   - general.ebc_804_7_openings_corridor_walls
+  - general.ebc_804_8_dead_end_corridors
   - general.ebc_804_9_1_artificial_lighting_required
   - general.ebc_804_9_2_supplemental_requirements_means_egress
   - general.ebc_table_804_5_1_1_1__single_exit_b_s2_m
@@ -243,6 +244,7 @@ shared_exits_or_corridors:
   - general.ebc_804_7_3_other_corridor_openings
   - general.ebc_804_7_4_supplemental_requirements_corridor_openings
   - general.ebc_804_7_openings_corridor_walls
+  - general.ebc_804_8_dead_end_corridors
   - general.ebc_804_9_1_artificial_lighting_required
   - general.ebc_804_9_2_supplemental_requirements_means_egress
   - general.ebc_table_804_5_1_1_1__single_exit_b_s2_m
@@ -285,5 +287,20 @@ occupancy_group:
   - S-2
   - U
   - mixed
+  needed_by:
+  - general.ebc_804_8_dead_end_corridors
+service_corridors:
+  meaning: 'The building has a service corridor (2025 BCNYS 202: a fully enclosed passage used for transporting HPM and
+    purposes other than required means of egress), as the architect states it (the Building Code''s own measure, read the
+    same way): in Group H-5, 804.8''s width pass needs review over 35 feet (415.11.3.3: a service corridor''s dead ends at
+    most 4 feet); left unstated, the same'
+  unit: yes_no
+  needed_by:
+  - general.ebc_804_8_dead_end_corridors
+special_egress_spaces:
+  meaning: 'The building holds a space the code gives its own exits or exit access travel limit, as the architect states it
+    (the Building Code''s own measure, read the same way: a covered or open mall, 402.8, among them): 804.8''s width pass
+    needs review over 35 feet and twice its width (402.8.6''s dead-end mall); left unstated, the same'
+  unit: yes_no
   needed_by:
   - general.ebc_804_8_dead_end_corridors

@@ -120,3 +120,46 @@ def test_a_corridor_carries_its_storys_occupant_load_readings_standing_and_asks(
     parts["story"][1]["measures"]["story_occupant_load"] = 40          # run again: the story's figure as it is now
     work_area.corridor_story_figures(parts)
     assert c2["measures"]["corridor_story_occupant_load"] == 40
+
+
+_SPLIT = {}
+
+
+def _split_branch(x_marked, y_marked=True):
+    """A corridor room y (a 60 ft run with an exit at each end, and a branch 40 ft up from it) and a room x holding the
+    branch's last 10 ft, its closed end: one dead end of 54 ft, drawn across two rooms (review round 1 of 804.8). The
+    routes measured once; each marking read over them (work_area.annotate)."""
+    import copy
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    from routes_layouts import description, door, rect, room
+    y = [(0, 0), (60, 0), (60, 8), (28, 8), (28, 48), (20, 48), (20, 8), (0, 8)]
+    doors = [door("a", (-0.25, 4), (0, 1), ("y", "outside"), exit_id="A"),
+             door("b", (60.25, 4), (0, 1), ("y", "outside"), exit_id="B")]
+
+    def desc(xm, ym):
+        marks = lambda v: {} if v is None else {"in_work_area": v}
+        rooms = [room("y", y, **marks(ym)), room("x", rect(20, 48, 28, 58), **marks(xm))]
+        return description(rooms, doors, passages=[(("y", "x"), [(20, 48), (28, 48)])])
+    if "parts" not in _SPLIT:
+        _SPLIT["parts"] = measure(desc(None, None))["parts"]
+    parts = copy.deepcopy(_SPLIT["parts"])
+    work_area.annotate(parts, desc(x_marked, y_marked))
+    return {c["id"]: c for c in parts["corridor"]}
+
+
+def test_a_dead_end_across_two_rooms_is_read_over_both():
+    """Review round 1 of 804.8 (two skeptics): the dead end belongs to the room its closed end is in, so marking that
+    room out of the work area and the other in made it not applicable, and the room in the work area passed with no
+    dead end. Every corridor room it runs through is listed; it is in the work area only where all are marked in, out
+    only where all are marked out, and across the line not known (a person checks)."""
+    parts = _split_branch(False)
+    x = parts["x"]
+    assert x["measures"]["corridor_dead_end_length"] > 35 and x["more"]["dead_end"]["rooms"] == ["x", "y"]
+    assert "corridor_in_work_area" not in x["measures"]
+    assert "marked in it and out of it" in x["not_measured"]["corridor_in_work_area"]
+    assert _split_branch(True)["x"]["measures"]["corridor_in_work_area"] is True
+    assert _split_branch(False, False)["x"]["measures"]["corridor_in_work_area"] is False
+    unmarked = _split_branch(None)["x"]
+    assert "corridor_in_work_area" not in unmarked["measures"]
+    assert unmarked["more"]["corridor_in_work_area"]["room_ids_unmarked"] == ["x"]
+    assert "the rooms its dead end runs through" in unmarked["not_measured"]["corridor_in_work_area"]

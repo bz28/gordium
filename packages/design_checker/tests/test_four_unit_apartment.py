@@ -128,7 +128,8 @@ def test_the_corridor_width_waits_only_on_whether_other_levels_reach_the_corrido
     rule, capacity = "general.bc_table_1020_3_corridor_width", "general.bc_1020_3_corridor_capacity"
     corridors = got["interior"]["parts"]["corridor"]
     assert [c["measures"]["corridor_width"] for c in corridors] == [72.0, 72.0]
-    assert all("corridor_occupant_load" in c["not_measured"] and not (c.get("readings") or {}) for c in corridors)
+    assert all("corridor_occupant_load" in c["not_measured"]          # its own load (its story's is copied: 804.8)
+               and not (c.get("readings") or {}).get("corridor_occupant_load") for c in corridors)
     assert got["results"][rule] == present.REVIEW and got["results"][capacity] == present.REVIEW
     for others, want, cap in ((False, "pass", "pass"), (True, present.REVIEW, present.REVIEW)):
         desc = build.interior_of()

@@ -46,7 +46,7 @@ import copy
 import itertools
 import math
 
-from shapely.geometry import Point
+from shapely.geometry import LineString, Point
 
 from model_measurement.interior.openings import IS_DOOR
 from model_measurement.interior.read import Reader, name_of
@@ -1272,7 +1272,8 @@ def _corridor_parts(rid, name, story, found, room, item=None) -> list:
                               "measures": dict(base[0]), "not_measured": dict(base[1]), "more": {}}
         q["more"]["dead_end"] = {"from": _xy(d.start), "length": {k: _feet(v) for k, v in d.length.items()},
                                  "least_width": {k: _feet(v) for k, v in d.width.items()},
-                                 "centre_line": {k: [_xy(x) for x in v] for k, v in d.line.items()}}
+                                 "centre_line": {k: [_xy(x) for x in v] for k, v in d.line.items()},
+                                 "rooms": _dead_end_rooms(d, story)}
         pairs = {r: (d.length[r], d.width[r]) for r in (dead_ends.WITHOUT, dead_ends.WITH)}
         if pairs[dead_ends.WITHOUT] == pairs[dead_ends.WITH]:
             q["measures"]["corridor_dead_end_length"] = _feet(d.length[dead_ends.WITHOUT])
@@ -1284,6 +1285,21 @@ def _corridor_parts(rid, name, story, found, room, item=None) -> list:
                 _readings(q, measure, [(_feet(pairs[r][k]), dead_ends.QUESTION, r)
                                        for r in (dead_ends.WITHOUT, dead_ends.WITH)], words)
         out.append(q)
+    return out
+
+
+def _dead_end_rooms(d, story) -> list:
+    """Every corridor room a dead end runs through, its own (where its closed end is) first: a dead end drawn across two
+    rooms (a corridor split where a work area ends, EBCNYS 804.8) is in each (more than an inch of its centre line
+    within the room's outline, under either reading)."""
+    out = [d.room]
+    for rid, room in sorted(story.rooms.items()):
+        if rid == d.room or room is None or room.use != "corridor":
+            continue
+        for line in d.line.values():
+            if len(line) >= 2 and LineString(line).intersection(room.outline).length > 1.0:
+                out.append(rid)
+                break
     return out
 
 
