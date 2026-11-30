@@ -492,10 +492,14 @@ public static class RouteReader
         loops.Where((l, i) => !loops.Where((o, j) => j != i && Within(l, o) && (j < i || !Within(o, l))).Any()).ToList();
 
     /// <summary>The holes of the face (a loop strictly within another: a copy of a loop isn't one, review round 4) a foot
-    /// or more across both ways by their plan boxes.</summary>
+    /// or more across both ways by their plan boxes (<see cref="Stand"/>).</summary>
     internal static List<List<P2>> BigHoles(List<List<P2>> loops) =>
         loops.Where((l, i) => loops.Where((o, j) => j != i && Within(l, o) && !Within(o, l)).Any())
-             .Where(l => l.Max(q => q.X) - l.Min(q => q.X) >= 1 && l.Max(q => q.Y) - l.Min(q => q.Y) >= 1).ToList();
+             .Where(l => l.Max(q => q.X) - l.Min(q => q.X) >= Stand && l.Max(q => q.Y) - l.Min(q => q.Y) >= Stand).ToList();
+
+    /// <summary>The least hole a person may stand in, both ways (ft): a slim adult's chest depth, about 8 in (its
+    /// skeptic: a foot let a 10 in slot behind a counter be filled); a grommet, 3 in, is filled.</summary>
+    private const double Stand = 8.0 / 12;
 
     /// <summary>Whether loop <paramref name="a"/> lies within loop <paramref name="b"/> (a face's loops never cross):
     /// none of its corners outside b, and one inside it, or, every corner on b's edge, an edge's middle inside.</summary>
@@ -713,10 +717,11 @@ public static class RouteReader
             }
             var shapes = new List<List<P2>>();
             var meets = false;
-            // each face's footprints and holes, and the holes a foot or more across: one is floor the element shuts in
+            // each face's footprints and holes, and the holes 8 in or more across: one is floor the element shuts in
             // unless another face of it covers it (a basin's floor under a rim's opening: its skeptic)
             var faces = new List<(int Face, List<List<P2>> Outers, List<List<P2>> Holes)>();
             var big = new List<(int Face, List<P2> Hole)>();
+            var arcHole = false;
             foreach (var (f, k) in e.Banded.Select((f, k) => (f, k)))
             {
                 List<List<P2>> outlines;
@@ -737,10 +742,7 @@ public static class RouteReader
                         // of one closed arc is one point, a 350 degree arc two points 2 in apart: the fourth skeptic):
                         // it may be floor the element shuts in, never filled by the hull, so it refuses
                         if (raw.Any(l => !ReferenceEquals(l, widest)))
-                        {
-                            why = $"{InteriorReader.Named(e)} has a hole with a curved edge in it, whose size isn't read, which may be floor it shuts in";
-                            return null;
-                        }
+                            arcHole = true;                     // refused where the element meets the room
                         outlines = Hull(InteriorReader.Shared(model, f.Points).Select(q => new P2(q.X, q.Y))) is { } arc ? new() { arc } : new();
                     }
                     else
@@ -782,17 +784,22 @@ public static class RouteReader
                     shapes.Add(shape);
                 }
             }
+            if (!meets)
+                continue;                                    // beside the room, or above the headroom
+            if (arcHole)
+            {
+                why = $"{InteriorReader.Named(e)} has a hole with a curved edge in it, whose size isn't read, which may be floor it shuts in";
+                return null;
+            }
             // a cover holds the whole hole, by area (the fourth skeptic: a C whose arms hold a hole's corners while its
             // channel runs into the hole has every corner within it)
             if (big.FirstOrDefault(b => !faces.Any(r => r.Face != b.Face
                                                         && r.Outers.Any(o => PlanGeometry.OverlapArea(b.Hole, o) is { } on && on >= PlanGeometry.Area(b.Hole) * (1 - 1e-9))
                                                         && !r.Holes.Any(h => PlanGeometry.OverlapArea(h, b.Hole) is not { } ov || ov > 1e-9))).Hole is not null)
             {
-                why = $"{InteriorReader.Named(e)} has a hole a foot or more across in it, which may be floor it shuts in";
+                why = $"{InteriorReader.Named(e)} has a hole 8 in or more across in it, which may be floor it shuts in";
                 return null;
             }
-            if (!meets)
-                continue;                                    // beside the room, or above the headroom
             if (!known)
             {
                 why = $"{InteriorReader.Named(e)} is lower than {Headroom * 12:0} in over its floor, and only casework, furniture, " +
