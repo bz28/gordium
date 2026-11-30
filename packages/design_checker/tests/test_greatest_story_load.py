@@ -4,7 +4,8 @@ Table 1006.3.3, or a space of 501 or more, 1006.2.1.1, whose load is part of its
 
 Never less than any story can hold: each story's load, its larger reading, or its proven floor-area ceiling, rounded
 up; and nothing where a story's occupants may be missed (a level drawn with no rooms, every level not listed, an
-occupied outdoor area or a mezzanine not stated no). The flag it feeds, walked over every value, is set aside only
+occupied outdoor area, a mezzanine, an area counted by seats, lanes or actual load or a special egress space not
+stated no; fixed seating stated; a stated high-rise or underground building; two levels that may be one story). The flag it feeds, walked over every value, is set aside only
 at 500 or fewer, never failed; and the four-unit apartment's flag is set aside on its 1,800 sq ft stories' ceiling."""
 
 import sys
@@ -23,7 +24,7 @@ FLAG = "general.bc_1007_1_2_three_or_more_exits"
 STATED = {"occupied_outdoor_areas": False, "mezzanines": False, "loads_not_by_area": False,
           "special_egress_spaces": False}
 LEVELS = {"measures": {"stories_above_lowest_at_most": 1}, "not_measured": {},
-          "more": {"levels": ["Level 1", "Level 2"], "level_ids": ["L1", "L2"]}}
+          "more": {"levels": ["Level 1", "Level 2"], "level_ids": ["L1", "L2"], "level_elevations_ft": [0, 10]}}
 
 
 def story(sid, load=None, readings=None, bound=None, if_stated=None):
@@ -74,6 +75,11 @@ def test_the_greatest_of_every_storys_load_reading_and_ceiling_rounded_up():
     # review round 2: fixed seats stated count by the seat (1004.6), whatever loads not by area says
     ("fixed seating stated", [story("L1", load=10), story("L2", load=10)], LEVELS,
      {**STATED, "assembly_fixed_seating": True}),
+    # review round 3: two levels 3 ft apart may be one story (a split level), its load both levels' together
+    ("two levels that may be one story", [story("L1", load=300), story("L2", load=300)],
+     {**LEVELS, "more": {**LEVELS["more"], "level_elevations_ft": [0, 3]}}, STATED),
+    ("the levels' heights not given", [story("L1", load=10), story("L2", load=10)],
+     {**LEVELS, "more": {"levels": ["Level 1", "Level 2"], "level_ids": ["L1", "L2"]}}, STATED),
     ("a reading not a number", [story("L1", load=10), story("L2", readings=[10, "many"])], LEVELS, STATED),
     ("a load not a number", [story("L1", load=True), story("L2", load=10)], LEVELS, STATED),
 ])
@@ -105,7 +111,8 @@ def test_the_value_is_never_under_what_any_story_can_hold():
                 v = rng.randint(0, 1200)
                 parts.append(story(sid, bound=v))
                 top = max(top, v)
-        levels = {"measures": {"stories_above_lowest_at_most": n - 1}, "more": {"levels": ids, "level_ids": ids}}
+        levels = {"measures": {"stories_above_lowest_at_most": n - 1},
+                  "more": {"levels": ids, "level_ids": ids, "level_elevations_ft": [10 * i for i in range(n)]}}
         got = greatest_story_load({"story": parts}, levels, STATED)["measures"][GREATEST]
         assert got >= top and got - top < 1
 

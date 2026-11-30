@@ -469,13 +469,19 @@ def _give(part: dict, name: str, low: float, high: float | None, no_share: str) 
 # occupiable roof of more than 500 (Table 1006.3.3: "1-500 2 501-1,000 3") or a space of 501 or more (1006.2.1.1), and
 # a space's load is part of its story's (1004.2.1). So where no story can hold more than 500, it doesn't apply.
 GREATEST = "story_occupant_loads_at_most"
+CLOSE_FT = 7.5           # 1208.2's least ceiling height: two levels closer than this may be one story (a split level)
 GREATEST_WORDS = ("no story holds more than {n:,} occupants ({each}), every level of the model drawn with rooms and the "
                   "building stating no occupied outdoor areas (an occupiable roof's own count, 1006.3.3), no "
                   "mezzanine (1004.2.2), no area counted by seats, lanes or actual load and no special egress space "
-                  "(402.8.2); 403.5.2's additional stairway is the flag's own (Group R-2, or not a high-rise)")
+                  "(402.8.2); and the building is Group R-2 or stated not a high-rise, so 403.5.2's additional "
+                  "stairway isn't asked")
 GREATEST_NOT = {
     "levels": "every level of the model isn't known to be drawn (a story with nothing drawn may hold occupants): {why}",
     "level_empty": "{name} has no rooms drawn: a story whose occupants aren't counted may be on it",
+    "levels_close": "{a} and {b} are only {gap} apart (under 1208.2's least ceiling height, 7 ft 6 in): they may be one "
+                    "story (a split level), whose occupants are both levels' together",
+    "fixed_seats": "the building states it has fixed assembly seating: fixed seats count by the seat (1004.6), never by "
+                   "a room's area, so a story's count may miss occupants",
     "fact": "Gordium needs the building to state {what} (it is blank, or stated otherwise): a story's count may "
             "otherwise miss occupants it serves",
     "story": "the occupant load of {name} isn't worked out, nor bounded by its floor area: {why}",
@@ -521,9 +527,17 @@ def greatest_story_load(parts: dict, levels: dict | None, building: dict | None)
         if b.get(fact) is not False:
             return none(GREATEST_NOT["fact"].format(what=what))
     if b.get("assembly_fixed_seating") is True:          # fixed seats count by the seat (1004.6), never by the area
-        return none(GREATEST_NOT["fact"].format(what=GREATEST_FACTS[NOT_BY_AREA]))
+        return none(GREATEST_NOT["fixed_seats"])
     stories = {s.get("id"): s for s in parts.get("story") or [] if isinstance(s, dict)}
     names = dict(zip(ids, (lv.get("more") or {}).get("levels") or ids))
+    heights = (lv.get("more") or {}).get("level_elevations_ft")
+    if not isinstance(heights, list) or len(heights) != len(ids) or \
+            not all(isinstance(z, (int, float)) and not isinstance(z, bool) for z in heights):
+        return none(GREATEST_NOT["levels"].format(why="the levels' heights aren't given"))
+    for (a, za), (b, zb) in zip(zip(ids, heights), zip(ids[1:], heights[1:])):
+        if zb - za < CLOSE_FT:                           # two levels that may be one story: its load is both's
+            return none(GREATEST_NOT["levels_close"].format(a=names.get(a, a), b=names.get(b, b),
+                                                            gap=f"{zb - za:g} ft"))
     each, most = [], 0.0
     for lid in ids:
         story = stories.get(lid)

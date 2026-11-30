@@ -8296,7 +8296,9 @@ rules:
     fix) where no story of the building can hold more than 500 occupants (Gordium''s working
     out of the most each story can hold, whole persons: its load from its rooms'' functions, its larger reading where it has two, else its floor-area ceiling
     where the building states what that ceiling needs, rounded up, so 501 or more is the 501-1,000 row; only where every level of the model
-    is drawn with rooms, and the building states no occupied outdoor areas and no mezzanine). Access to three or more exits
+    is drawn with rooms, no two levels closer than 7 ft 6 in, and the building states no occupied outdoor areas, no
+    mezzanine, no area counted by seats, lanes or actual load and no special egress space, isn''t stated to have fixed
+    seating, and isn''t stated a high-rise or underground). Access to three or more exits
     is required by Table 1006.3.3 (a story or occupiable roof of 501 or more), 1006.2.1.1 (a space of 501 or more, its load
     part of its story''s, 1004.2.1) and 403.5.2 (one interior exit stairway more than 1006.3 asks in a building other than
     Group R-2 more than 420 ft high: so set aside only where the building is Group R-2 or stated not a high-rise); a search
