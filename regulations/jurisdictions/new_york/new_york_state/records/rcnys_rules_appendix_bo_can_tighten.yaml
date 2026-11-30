@@ -31,10 +31,11 @@
 # Walked by hand in a Claude Code session (claude-opus-5-5, 2026-11-30) from the book's own words (kept outside the
 # repo: only short quotes here; Appendix BO is on PDF pages 964 to 975). Drafts: approval is deferred.
 # Walk of the 93 measured RCNYS rules: 27 stricter. The finished basement bedroom (2026-11-30) adds one of Appendix BO's
-# own (appendix_bo), and two lifts the guard reads from the rooms marked in the work area: a stair whose rooms are all
-# marked out of it keeps the passes of the stair rules here reached only through BO105.10.2 to BO105.10.4, and R319.1's
-# fail for a sleeping room on a story wholly out of it needs review (BO105.11; docs/decisions/
-# 2026-11-30_finished_basement_bedroom.md).
+# own (appendix_bo), and two lifts the guard reads from the rooms marked in the work area: R319.1's fail for a sleeping
+# room on a story wholly out of it needs review (BO105.11); and a stair whose rooms are all marked out of it would keep
+# the passes of the stair rules here reached only through BO105.10.2 to BO105.10.4, off until question 4.10 of
+# docs/questions_for_architects.md is answered, since those sections reach an altered stair whatever the work area
+# (docs/decisions/2026-11-30_finished_basement_bedroom.md).
 rules:
 - id: general.r318_2_egress_door_per_dwelling_unit
   verdict: not_stricter

@@ -46,6 +46,13 @@ def _check(house, existing=True):
     return egress.check(copy.deepcopy(FOUND), house, values, egress_house.ALLOWED)
 
 
+@pytest.fixture
+def lift_on(monkeypatch):
+    """The stair lift turned on (it is off until question 4.10 is answered: existing_work.STAIR_LIFT), for the tests
+    of what it would do."""
+    monkeypatch.setattr(existing_work, "STAIR_LIFT", True)
+
+
 def _rows(got, rule):
     return [r for r in got["rows"] if r.get("rule") == rule]
 
@@ -61,13 +68,38 @@ def test_the_rooms_in_the_work_area_are_measured_as_worked_by_hand():
 
 
 def test_as_drawn_everything_measurable_passes():
-    """Variant 1: the bedroom's 6 ft 10 in ceiling passes R313.1.2; neither stair is altered, so its stair passes
-    stand, each saying it rests on the marks; the escape windows and the exit door pass; nothing fails. The house's
+    """Variant 1: the bedroom's 6 ft 10 in ceiling passes R313.1.2, saying what 6 ft 8 in rests on (space the work
+    creates); the escape windows and the exit door pass; nothing fails. The stair passes Appendix BO can make stricter
+    need review: the stair lift is off (review round 2: an altered stair can lie outside the work area). The house's
     Appendix BO line and the smoke and carbon monoxide alarms are a person's checks."""
     got = _check(_house())
-    assert [r["outcome"] for r in _rows(got, CEILING)] == ["pass"] and got["results"][CEILING] == "pass"
+    row, = _rows(got, CEILING)
+    assert row["outcome"] == "pass" and got["results"][CEILING] == "pass"
+    assert existing_work.CREATED_NOTE in row["line"]
+    item, = [i for i in got["items"] if i.get("rule") == CEILING]
+    assert item["status"] == present.COMPLIES and existing_work.CREATED_NOTE in item["reason"]
     assert not [r for r in got["rows"] if r["outcome"] == "fail"], [r["rule"] for r in got["rows"]
                                                                    if r["outcome"] == "fail"]
+    for rule in STAIR_RULES:
+        assert {r["outcome"] for r in _rows(got, rule)} == {"needs_review"}, rule
+        assert not any(existing_work.STAIR_KEPT in r["line"] for r in _rows(got, rule))
+    ids = {i["id"] for i in got["items"]}
+    assert existing_work.HOUSE_GOVERNS_ID in ids
+    for flag in (SMOKE, CO):
+        item, = [i for i in got["items"] if i.get("rule") == flag]
+        assert item["status"] == present.REVIEW
+
+
+def test_a_ceiling_of_seven_feet_or_more_passes_with_no_note():
+    got = _check(_house(bbed={"ceiling_height": 84}))
+    row, = _rows(got, CEILING)
+    assert row["outcome"] == "pass" and existing_work.CREATED_NOTE not in row["line"]
+
+
+def test_with_the_lift_on_an_unaltered_stair_keeps_its_passes_saying_what_they_rest_on(lift_on):
+    """What the stair lift does once question 4.10 is answered: every room of both flights marked out of the work area,
+    so their passes stand, each saying it rests on the marks; the house line lists none of them."""
+    got = _check(_house())
     for rule in STAIR_RULES:
         rows = _rows(got, rule)
         assert {r["id"] for r in rows} == {"bs", "ms"} and {r["outcome"] for r in rows} == {"pass"}, rule
@@ -75,12 +107,6 @@ def test_as_drawn_everything_measurable_passes():
         assert got["results"][rule] == "pass", rule
     kept = [i for i in got["items"] if i.get("rule") in STAIR_RULES]
     assert kept and all(i["status"] == present.COMPLIES and existing_work.STAIR_KEPT in i["reason"] for i in kept)
-    assert got["results"][ESCAPE] in ("pass", "needs_review")         # its pass is turned by BO108.4 (the walk)
-    ids = {i["id"] for i in got["items"]}
-    assert existing_work.HOUSE_GOVERNS_ID in ids
-    for flag in (SMOKE, CO):
-        item, = [i for i in got["items"] if i.get("rule") == flag]
-        assert item["status"] == present.REVIEW
 
 
 def test_a_flat_ceiling_under_six_foot_eight_fails():
@@ -175,7 +201,7 @@ def test_a_mark_that_cant_be_read_needs_review():
 @pytest.mark.parametrize("change", [{"hall": {"in_work_area": True}}, {"util": {"in_work_area": True}},
                                    {"util": {"in_work_area": None}}],
                          ids=["head room in the work area", "foot room in the work area", "foot room not marked"])
-def test_a_stair_with_a_room_in_the_work_area_or_not_marked_keeps_the_guard(change):
+def test_a_stair_with_a_room_in_the_work_area_or_not_marked_keeps_the_guard(change, lift_on):
     """Skeptics' cases: the basement stair's head (the hall) or foot (the utility room) in the work area, or not
     marked: the stair may be altered, so its passes Appendix BO can make stricter need review."""
     house = _house(**change)
@@ -199,7 +225,7 @@ def test_a_flight_id_given_twice_is_never_lifted():
     assert "bs" not in work_area.stairs_out_of_work_area(house)
 
 
-def test_the_lift_holds_only_where_the_work_is_stated_existing():
+def test_the_lift_holds_only_where_the_work_is_stated_existing(lift_on):
     got = _check(_house(), existing=None)
     assert not [r for r in got["rows"] if existing_work.STAIR_KEPT in (r.get("line") or "")]
 
@@ -210,6 +236,7 @@ def test_the_revit_mark_says_a_houses_work_area():
     text = (REPO / "apps/revit_addin/src/Gordium.Revit.Reading/Marks.cs").read_text(encoding="utf-8")
     assert ("For a house, Yes when any alteration work is done in this room, a stair standing in it or rising from it "
             "included (Appendix BO, BO103.1).") in text
+    assert "keeps its stair passes" not in text            # the stair lift is off: the mark promises nothing of it
 
 
 # ---- the escape-opening lift: a fail becomes needs review, only for a story wholly out of the work area ---------
@@ -247,7 +274,7 @@ def test_a_new_bedroom_or_a_story_with_work_keeps_the_fail(change, existing):
 # ---- review round 1, each finding pinned ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("gone", ["hall", "uphall"], ids=["basement stair's head room", "main stair's head room"])
-def test_a_head_room_not_drawn_keeps_the_guard(gone):
+def test_a_head_room_not_drawn_keeps_the_guard(gone, lift_on):
     """Finding 1: a point over no room on its own floor never falls through to a room on the story under it (the
     head of the basement stair over the utility room, the main stair's over the hall): the flight isn't lifted."""
     house = _house()
@@ -292,8 +319,74 @@ def test_a_flat_ceiling_under_the_floor_above_is_one_height_and_fails():
     assert [r["outcome"] for r in _rows(got, CEILING)] == ["fail"]
 
 
-def test_the_house_line_never_lists_a_kept_stair_pass_as_needing_review():
+def test_the_house_line_never_lists_a_kept_stair_pass_as_needing_review(lift_on):
     """Finding 4: the stair passes the rooms keep are no rows the Appendix BO line says need review."""
     got = _check(_house())
     line, = [i for i in got["items"] if i["id"] == existing_work.HOUSE_GOVERNS_ID]
     assert "Minimum stairway headroom" not in line["reason"] and "stair riser height" not in line["reason"]
+
+
+
+# ---- review round 2, each finding pinned ---------------------------------------------------------------------------
+
+def test_the_stair_lift_is_off_every_room_marked_out_the_guard_holds():
+    """Both skeptics: BO105.10.2 to BO105.10.4 reach a stair "being altered or modified" whatever the work area, and
+    BO103.1's work area leaves incidental work out (a soffit carrying the new bedroom's duct over the stair, every room
+    rightly marked out): a lowered headroom still over 6 ft 8 in would pass. So the lift is off until question 4.10."""
+    assert existing_work.STAIR_LIFT is False
+    house = _house()
+    house["stairs"][0]["overhead"] = [[[10, -4, 82], [150, -4, 82], [150, 40, 82], [10, 40, 82]]]
+    got = _check(house)
+    bs, = [r for r in _rows(got, "general.r318_7_2_stair_headroom") if r["id"] == "bs"]
+    assert bs["outcome"] == "needs_review" and existing_work.STAIR_KEPT not in bs["line"]
+
+
+def test_a_room_over_the_flight_in_the_work_area_keeps_the_guard(lift_on):
+    """Skeptic 2: a kitchen over the basement stair, in the work area, whose floor is the stair's overhead: the
+    flight's rooms read up to its overhead count, so it isn't lifted."""
+    house = _house()
+    house["rooms"].append({"id": "kit", "name": "Kitchen", "level": "main", "sleeping": False, "in_work_area": True,
+                           "floor": [[0, 0], [60, 0], [60, 50], [0, 50]], "floor_elevation": 0,
+                           "ceiling_height": 96})
+    assert "bs" not in work_area.stairs_out_of_work_area(house)
+
+
+@pytest.mark.parametrize("nbed", [{"floor_elevation": -96}, {"floor_elevation": -110, "level": "lower"}],
+                         ids=["a new bedroom drawn with no level", "a new bedroom on a split level of its own"])
+def test_a_new_bedroom_beside_the_basement_keeps_the_existing_bedrooms_fail(nbed):
+    """Skeptic 1 (B-1, B-2) and the reviewer (F-A): a new basement bedroom in the work area, drawn with no level or on a
+    level id of its own 14 in lower: the basement is being reconfigured (BO105.11), so the existing bedroom's fail
+    stands."""
+    house = _bedroom_without_window(bbed={"in_work_area": False})
+    house["rooms"].append({"id": "nbed", "name": "New bedroom", "sleeping": True, "in_work_area": True,
+                           "floor": [[0, 120], [150, 120], [150, 240], [0, 240]], "ceiling_height": 82, **nbed})
+    assert not work_area.story_out_of_work_area(house, "bbed")
+    got = _check(house)
+    row, = [r for r in _rows(got, ESCAPE) if (r.get("within") or {}).get("id") == "bbed"]
+    assert row["outcome"] == "fail"
+
+
+def test_a_room_that_isnt_a_bedroom_needs_seven_feet_to_pass():
+    """Skeptic 2 (claim 3): a new basement hallway at 6 ft 9 in: a hallway is no habitable space, held as new work to
+    R313.1's 7 ft, and the model can't tell a hall from a family room: needs review, never a pass."""
+    house = _house()
+    house["rooms"].append({"id": "bhall", "name": "Basement hall", "level": "basement", "sleeping": False,
+                           "in_work_area": True, "floor": [[0, 120], [150, 120], [150, 160], [0, 160]],
+                           "floor_elevation": -96, "ceiling_height": 81})
+    got = _check(house)
+    row, = [r for r in _rows(got, CEILING) if r["id"] == "bhall (work area)"]
+    assert row["outcome"] == "needs_review" and got["results"][CEILING] == "needs_review"
+    house["rooms"][-1]["ceiling_height"] = 84
+    row, = [r for r in _rows(_check(house), CEILING) if r["id"] == "bhall (work area)"]
+    assert row["outcome"] == "pass"
+
+
+def test_a_house_stated_new_never_shows_appendix_bos_own_rule():
+    """The reviewer (F-B): a house stated new whose rooms are marked out of the work area, one left blank: Appendix
+    BO's own rule doesn't apply, never a needs-review row."""
+    house = _house(bbed={"in_work_area": False})
+    house["building"]["existing_building_work"] = False
+    next(r for r in house["rooms"] if r["id"] == "util").pop("in_work_area")
+    got = _check(house)
+    assert got["results"][CEILING] == "not_applicable"
+    assert not [i for i in got["items"] if i.get("rule") == CEILING]

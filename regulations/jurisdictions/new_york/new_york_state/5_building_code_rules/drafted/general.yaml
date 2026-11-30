@@ -11020,16 +11020,17 @@ rules:
   kind: rule
   topic: existing_buildings
   title: 'Existing house, room in the work area: ceiling height (R313.1.2, BO105.9)'
-  check: work_area_room_ceiling_height >= 80
+  check: (work_area_room_ceiling_height >= 84) or (work_area_room_sleeping and work_area_room_ceiling_height >= 80)
   review_when:
-  - when: not (work_area_room_ceiling_height >= 80) and not work_area_room_ceiling_flat
-    reason: 'Under 6 ft 8 in somewhere, but what is over the room isn''t one height: a sloped ceiling needs 5 ft over the
-      room''s required floor area and 6 ft 8 in over half of it (exception 1), and beams, girders, ducts or other obstructions
-      may come down to 6 ft 4 in (exception 2). Which parts are which isn''t in the model: a person checks.'
-  - when: not (work_area_room_ceiling_height >= 80) and not work_area_room_sleeping
-    reason: 'Under 6 ft 8 in, and the room isn''t marked a sleeping room: a bathroom, toilet room or laundry room needs 6
-      ft 4 in, and a closet, hall or storage room isn''t habitable space, which these sections reach. What the room is isn''t
-      in the model: a person checks.'
+  - when: not (work_area_room_ceiling_height >= 84) and not (work_area_room_sleeping and work_area_room_ceiling_height
+      >= 80) and not work_area_room_ceiling_flat
+    reason: 'Under 6 ft 8 in somewhere, but what is over the room isn''t one height: a sloped ceiling needs 5 ft over
+      the room''s required floor area and 6 ft 8 in over half of it (exception 1), and beams, girders, ducts or other
+      obstructions may come down to 6 ft 4 in (exception 2). Which parts are which isn''t in the model: a person checks.'
+  - when: not (work_area_room_ceiling_height >= 84) and not work_area_room_sleeping
+    reason: 'Under 7 ft, and the room isn''t marked a sleeping room: habitable space created needs 6 ft 8 in, a bathroom,
+      toilet room or laundry room 6 ft 4 in, and a hallway, as new work, 7 ft (R313.1); a closet or storage room isn''t
+      habitable space. What the room is isn''t in the model: a person checks.'
   for_each: work_area_room
   when_none: not_applicable
   sources:
@@ -11058,7 +11059,30 @@ rules:
       of not less than 5 feet (1524 mm) and not less than 50 percent of the required floor area shall have a ceiling height
       of not less than 6 feet 8 inches (2032 mm). 2. At beams, girders, ducts or other obstructions, the ceiling height shall
       be not less than 6 feet 4 inches (1930 mm) from the finished floor.'
+  - file: gov.ny.residential.2025.pdf
+    page: 97
+    lines:
+    - 9
+    - 11
+    quote: R313.1 Minimum height. Habitable space, hallways and portions of basements containing these spaces shall have
+      a ceiling height of not less than 7 feet (2134 mm). Bathrooms, toilet rooms and laundry rooms shall have a ceiling
+      height of not less than 6 feet 8 inches (2032 mm).
   examples:
+  - given: {}
+    parts:
+      work_area_room:
+      - id: hall
+        name: Basement hall
+        measures:
+          work_area_room_ceiling_height: 81
+          work_area_room_ceiling_flat: true
+          work_area_room_sleeping: false
+    rows:
+    - part: hall
+      outcome: needs_review
+    expect: needs_review
+    note: 'A room that isn''t a bedroom at 6 ft 9 in: a hallway, as new work, needs 7 ft (R313.1); a family room created
+      needs 6 ft 8 in. Which it is isn''t in the model.'
   - given: {}
     parts:
       work_area_room:
