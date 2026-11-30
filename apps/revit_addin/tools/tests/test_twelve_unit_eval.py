@@ -227,7 +227,9 @@ def test_with_each_faces_loops_split_the_yards_pass_with_the_hand_worked_figures
         assert rows[rid]["Error"] == "NEEDS REVIEW", rid
         assert "closed solid" not in str(rows[rid].get("Why")), rid
     assert not any("closed solid" in str(r.get("Why")) for r in rows.values())
-    assert all(rid not in rows for rid in want["not_applicable"])          # no row: it doesn't apply
+    shown = {r["Rule id"]: r["Error"] for r in got["not_applicable"]}
+    for rid in want["not_applicable"]:                                       # said not to apply, never dropped
+        assert rid not in rows and shown.get(rid) == "NOT APPLICABLE", rid
     assert measured["building_area"]["value"] == pytest.approx(want["building_area"], abs=0.01)
 
 
