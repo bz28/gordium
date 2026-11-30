@@ -355,7 +355,6 @@ def test_an_outline_at_the_walls_inside_faces_never_shows_the_rooms_exits_apart(
     assert got["two"] is False and "isn't at least 3.5 in outside its inner one" in got["why"], got
 
 
-
 def test_a_stair_on_a_story_with_no_door_to_outside_counts_only_traced_to_its_door_out():
     """A false-pass risk on main (the coordinator, after 804.5.1.1's review): on a story with no door to outside, every
     stair counted as an exit, so a building with no door out at all, or a stair that stops on this story, gave its
@@ -658,3 +657,32 @@ def test_round_7_a_stair_rising_from_elsewhere_over_the_room_under_it_is_no_proo
     d["stairs"].append({"id": "T", "name": "SE's stair", "nosings": [
         [[37, -16 + 0.9167 * k, -10 + 0.625 * k], [43.5, -16 + 0.9167 * k, -10 + 0.625 * k]] for k in range(1, 17)]})
     assert reached(d)["b0"]["two"] is False
+
+
+def test_a_stairs_door_out_marked_with_its_own_id_is_the_same_exit_as_its_enclosure():
+    """A skeptic on the untraced-stair fix (a false pass on main): the Revit reader gives a marked door out its own exit
+    id, so the four-unit eval's Level 1, its two stairs' doors out marked, counted 4 exits (enclosure and door out each)
+    for the three- and four-exit rules. A stair's door straight outside is its discharge, the same exit: 2."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "apps/revit_addin/tools/evals"))
+    import make_ny_build_data as build
+    d = build.interior_of()
+    for x in d["doors"]:
+        if x["id"] in ("L1WO", "L1EO"):
+            x["exit_kind"], x["exit_id"] = "exterior_at_discharge", x["id"]   # as Revit sends it: the door's own
+    stories = {s["id"]: s for s in measure(d)["parts"]["story"]}
+    assert stories["L1"]["measures"]["story_exit_count"] == 2
+
+    swapped = build.interior_of()                       # marked as the other stair's: the drawing and mark disagree
+    for x in swapped["doors"]:
+        if x["id"] in ("L1WO", "L1EO"):
+            x["exit_kind"], x["exit_id"] = "exterior_at_discharge", "L1SE" if x["id"] == "L1WO" else "L1SW"
+    stories = {s["id"]: s for s in measure(swapped)["parts"]["story"]}
+    assert "story_exit_count" not in stories["L1"]["measures"]
+    assert "another exit's" in stories["L1"]["not_measured"]["story_exit_count"]
+    mark = corridor(exits=("x",))                        # marked as another door's (the front door's, x)
+    mark["rooms"].append(room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True))
+    mark["doors"] += [door("dS", (35.75, -3.5), (0, 1), ("c", "S"), exit_id="S", kind="exit_enclosure"),
+                      door("So", (44.25, -3.5), (0, 1), ("S", "outside"), exit_id="x")]
+    mark["story_outlines"] = [outline(-0.5, -7, 45, 18.5)]
+    (story,) = measure(mark)["parts"]["story"]
+    assert "story_exit_count" not in story["measures"] and "another exit's" in story["not_measured"]["story_exit_count"]

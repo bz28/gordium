@@ -118,6 +118,9 @@ STOPS = {
     "corridor_end_only": "the corridor {name} can't be crossed ({why}, decision 1a): routes along it never count, so "
                          "its dead ends aren't worked out",
     "door_off_legs": "the door {name} isn't on any of the corridor's legs: where it meets the centre line isn't known",
+    "exit_door_other_exit": "the door {name} leads straight outside from {room}, an exit's room, but is marked as "
+                            "another exit's ({exit}): the drawing and the mark disagree, so the story's exits aren't "
+                            "worked out",
     "dead_end_unbounded": "from one of its closed ends no point of the corridors has routes along them to two "
                           "distinct exits (a way out through a room off them, a lobby say, never counts along "
                           "them): where its dead end ends isn't defined",
