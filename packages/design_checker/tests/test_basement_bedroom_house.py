@@ -5,6 +5,7 @@ variants: as drawn (everything measurable passes), its bedroom ceiling at 6 ft 6
 stated (the guard holds). Then each of the two lifts of the house guard, pinned on the cases that must keep it."""
 
 import copy
+import json
 import sys
 from pathlib import Path
 
@@ -241,3 +242,58 @@ def test_a_new_bedroom_or_a_story_with_work_keeps_the_fail(change, existing):
     got = _check(_bedroom_without_window(**change), existing=existing)
     row, = [r for r in _rows(got, ESCAPE) if (r.get("within") or {}).get("id") == "bbed"]
     assert row["outcome"] == "fail" and got["results"][ESCAPE] == "fail"
+
+
+# ---- review round 1, each finding pinned ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("gone", ["hall", "uphall"], ids=["basement stair's head room", "main stair's head room"])
+def test_a_head_room_not_drawn_keeps_the_guard(gone):
+    """Finding 1: a point over no room on its own floor never falls through to a room on the story under it (the
+    head of the basement stair over the utility room, the main stair's over the hall): the flight isn't lifted."""
+    house = _house()
+    house["rooms"] = [r for r in house["rooms"] if r["id"] != gone]
+    lifted = work_area.stairs_out_of_work_area(house)
+    assert ("bs" if gone == "hall" else "ms") not in lifted
+    if gone == "hall":
+        assert "ms" not in lifted                  # the main stair's foot and lower nosings stood in the hall too
+    got = _check(house)
+    stair = "bs" if gone == "hall" else "ms"
+    for rule in STAIR_RULES:
+        row, = [r for r in _rows(got, rule) if r["id"] == stair]
+        assert row["outcome"] == "needs_review" and existing_work.STAIR_KEPT not in row["line"], rule
+
+
+def test_a_room_left_unmarked_beside_marked_ones_is_never_left_out():
+    """Finding 2: the basement bedroom's mark forgotten while the other rooms are marked No: whether it is in the work
+    area isn't known, so its ceiling (here 5 ft) needs review, never "not applicable"."""
+    house = _house(bbed={"ceiling_height": 60})
+    next(r for r in house["rooms"] if r["id"] == "bbed").pop("in_work_area")
+    got = _check(house)
+    assert got["results"][CEILING] == "needs_review"
+    item, = [i for i in got["items"] if i.get("rule") == CEILING]
+    assert item["status"] == present.REVIEW and "isn't marked" in json.dumps(item)
+
+
+def test_a_flat_ceiling_under_the_floor_above_is_one_height_and_fails():
+    """Finding 3: the Revit reader sends every downward face over a room, the floor above and the roof too: a flat
+    6 ft 6 in ceiling under them is one height, so it fails (its corners alone once read "not one height")."""
+    reader = Reader("in")
+    floor = reader.outline([[0, 0], [100, 0], [100, 100], [0, 100]], "floor")
+
+    def sq(z):
+        return [[0, 0, z], [100, 0, z], [100, 100, z], [0, 100, z]]
+    room = {"floor_elevation": 0}
+    assert ceiling_flat({**room, "ceilings": [sq(72), sq(96), sq(200)]}, reader, floor) is True
+    beam = [[40, 0, 70], [50, 0, 70], [50, 100, 70], [40, 100, 70]]
+    assert ceiling_flat({**room, "ceilings": [sq(72), sq(96), beam]}, reader, floor) is False
+    pieces = [[[150, 0, -18], [282, 0, -18], [282, 120, -18], [150, 120, -18]],
+              [[150, 0, -6], [282, 0, -6], [282, 120, -6], [150, 120, -6]]]
+    got = _check(_house(bbed={"ceiling_height": None, "ceilings": pieces}))
+    assert [r["outcome"] for r in _rows(got, CEILING)] == ["fail"]
+
+
+def test_the_house_line_never_lists_a_kept_stair_pass_as_needing_review():
+    """Finding 4: the stair passes the rooms keep are no rows the Appendix BO line says need review."""
+    got = _check(_house())
+    line, = [i for i in got["items"] if i["id"] == existing_work.HOUSE_GOVERNS_ID]
+    assert "Minimum stairway headroom" not in line["reason"] and "stair riser height" not in line["reason"]

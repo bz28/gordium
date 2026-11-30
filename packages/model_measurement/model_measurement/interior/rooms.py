@@ -10,7 +10,7 @@ value: never the whole drawn area, which would be too much. Definitions: docs/in
 
 import math
 
-from model_measurement.interior.geometry import FLAT, Surface, corners, least_gap, shapes
+from model_measurement.interior.geometry import FLAT, Surface, corners, covers, least_gap, shapes
 from model_measurement.interior.read import tidy, yes_no
 from model_measurement.interior.stops import Stop
 
@@ -62,12 +62,12 @@ def measure_room(room: dict, reader) -> tuple[dict, dict, dict]:
 
 
 def ceiling_flat(room: dict, reader, floor) -> bool:
-    """Whether everything over the whole room is at one height above its finished floor: a flat `ceiling_height`
-    (the description says so), or ceiling pieces whose every corner over the floor is the same height, within FLAT
-    (1/16 in). A sloped ceiling, or a beam, duct or soffit drawn lower than the rest (the Revit reader sends every
-    downward face over the room: InteriorReader.Building), is not one height, and neither is a higher piece another
-    hides (the cautious side: "not flat" never fails a room, R313.1.2's exceptions 1 and 2). Raises Stop where the
-    ceiling can't be read, as least_ceiling does."""
+    """Whether what is over the whole room, seen from its finished floor, is at one height: a flat `ceiling_height`
+    (the description says so), or ceiling pieces that, within FLAT (1/16 in) of the least height over the floor
+    (least_gap), cover the whole floor, each wholly at that height. The pieces above them (the slab, floors and roof
+    the Revit reader sends too: InteriorReader.Building) are hidden by them. A sloped ceiling, or a beam, duct or
+    soffit drawn lower than the rest, is not one height (the cautious side: "not one height" never fails a room,
+    R313.1.2's exceptions 1 and 2). Raises Stop where the ceiling can't be read, as least_ceiling does."""
     has_height, has_surfaces = room.get("ceiling_height") is not None, room.get("ceilings") is not None
     if has_height and has_surfaces:
         raise Stop("two_ceilings")
@@ -82,11 +82,17 @@ def ceiling_flat(room: dict, reader, floor) -> bool:
     level = floor_elevation(room, reader)
     surfaces = [Surface(reader.points(p, 3, f"ceiling piece {n}", 3), f"ceiling piece {n}")
                 for n, p in enumerate(pieces, 1)]
+    least = least_gap(surfaces, [(floor, lambda x, y: level)], "the ceiling", "room")
+    # what is seen from the floor is the lowest surface: one height where the pieces horizontal at the least height
+    # cover the whole floor (a slab, floor or roof above a flat ceiling is hidden by it; review round 1: every piece's
+    # corners read a 6 ft ceiling under the floor above as not one height, so it never failed)
     with shapes("the ceiling"):
-        gaps = [s.z(x, y) - level for s in surfaces for x, y in corners(s.plan.intersection(floor))]
-    if not gaps or not all(map(math.isfinite, gaps)):
-        raise Stop("not_covered", what="the ceiling", region="room")
-    return max(gaps) - min(gaps) <= FLAT
+        low = []
+        for s in surfaces:
+            heights = [s.z(x, y) - level for x, y in corners(s.plan.intersection(floor))]
+            if heights and all(map(math.isfinite, heights)) and max(heights) - least <= FLAT:
+                low.append(s)
+        return bool(low) and covers(low, [floor])
 
 
 def measure_work_area_room(room: dict, reader) -> tuple[dict, dict, dict]:

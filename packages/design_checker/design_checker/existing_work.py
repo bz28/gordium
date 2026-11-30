@@ -482,7 +482,7 @@ def _apply_house(law: dict, items: list[dict], rows: list[dict], results: dict, 
         return existing is True and outcome == "fail" and rule_id in ESCAPE_RULES \
             and house_work_area.story_out_of_work_area(interior, room)
 
-    out = []
+    out, kept_ids = [], set()
     for i in items:
         part = i.get("part") if isinstance(i.get("part"), dict) else {}
         if escape_lifted(i.get("rule"), {present.FAILS: "fail"}.get(i.get("status")), part.get("within")):
@@ -491,6 +491,7 @@ def _apply_house(law: dict, items: list[dict], rows: list[dict], results: dict, 
             w = None
             if STATUS_OUTCOME.get(i.get("status")) == "pass":      # kept, saying what it rests on
                 i = _kept(i)
+                kept_ids.add(i.get("id"))
         else:
             w = why(i.get("rule"), STATUS_OUTCOME.get(i.get("status")))
         out.append(_review(i, w, existing, unread, house=True) if w else i)
@@ -537,7 +538,8 @@ def _apply_house(law: dict, items: list[dict], rows: list[dict], results: dict, 
                 or outcome == "not_applicable" and key in turned_rules:
             results[key] = "needs_review"
     changed = sorted({i["rule"] for i in out[len(items):] if i.get("rule")}
-                     | {i["rule"] for i, before in zip(out, items) if i is not before and i.get("rule")})
+                     | {i["rule"] for i, before in zip(out, items)
+                      if i is not before and i.get("rule") and i.get("id") not in kept_ids})
     turned = (", ".join(names[c].get("title") or c for c in changed)) if changed else "none in this check"
     if existing is None:
         out.insert(0, own_item(HOUSE_QUESTION_ID, HOUSE_QUESTION_NAME, present.REVIEW, HOUSE_QUESTION_WHY.format(
