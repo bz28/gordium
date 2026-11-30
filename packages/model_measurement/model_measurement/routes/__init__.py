@@ -494,12 +494,22 @@ def _try(part, name, work):
         return None
 
 
+def _area_exits(story) -> list:
+    """[{exit}]: for each area of the story (floor.Story.exit_areas), the exits its rooms' doors lead into, joined
+    exit rooms as one; an area with none left out (its rooms' routes say they reach no exit)."""
+    out = []
+    for rooms in getattr(story, "exit_areas", None) or []:
+        got = {story.exit_alias.get(d.exit_id, d.exit_id) for d in story.exits() if set(d.sides) & rooms}
+        if got:
+            out.append(got)
+    return out
+
+
 def _story_routes(sp, story, routes, uses, items, access) -> dict:
     m, more = sp["measures"], sp["more"]
-    if story.exit_doubt:                          # a room behind an exit with a door out, not marked a
-        sp["not_measured"]["story_exit_count"] = story.exit_doubt   # vestibule (floor._vestibules)
-    else:
-        m["story_exit_count"] = len({story.exit_alias.get(e, e) for e in routes.exits})   # joined exit rooms: one
+    areas = _area_exits(story)                    # each area's own exits (1006.3.3: "all spaces ... shall have
+    m["story_exit_count"] = min(len(x) for x in areas) if areas else         len({story.exit_alias.get(e, e) for e in routes.exits})   # access"): the fewest any reaches (a skeptic: an
+    apart = len({frozenset(x) for x in areas}) > 1   # office behind a stair, its door out none of the corridor's)
     travel = _try(sp, "egress_travel_distance", lambda: farthest(routes))
     if travel is not None:
         m["egress_travel_distance"] = _feet(travel.figure)
@@ -518,9 +528,9 @@ def _story_routes(sp, story, routes, uses, items, access) -> dict:
     _common(sp, story, routes, uses, figures, "common_path_of_travel", None)
     left_out = sorted(k for k, v in story.rooms.items() if v is not None and v.not_occupied)
     _occupied(sp, story, routes, uses, figures, left_out)
-    got = _try(sp, "exit_remoteness_ratio", lambda: straight.ratio(story)) if not story.exit_doubt else None
-    if story.exit_doubt:
-        sp["not_measured"]["exit_remoteness_ratio"] = story.exit_doubt
+    got = _try(sp, "exit_remoteness_ratio", lambda: straight.ratio(story)) if not apart else None
+    if apart:                                     # areas reaching different exits: the story's pairs of exits
+        sp["not_measured"]["exit_remoteness_ratio"] = Stop("exits_by_area").reason   # aren't each area's
     if got is not None:
         far, across, ratio = got
         m["exit_remoteness_ratio"] = float(ratio)

@@ -393,7 +393,7 @@ PATH_KEYS = {"story_not_measured", "not_on_floor", "no_route", "route_reenters",
              "inside_ring", "too_narrow", "cluster_shut", "walk_shut", "nothing_to_sample"}   # the last three: test_routes_remote.py
 LATER_KEYS = {"corridor_not_legs", "corridor_end_only", "door_off_legs", "dead_end_unbounded",   # test_routes_dead_ends.py
               "exits_joined",                                                         # test_routes_exits_reached.py
-              "exit_behind_unknown",                                                  # test_routes_exits_reached.py
+              "exits_by_area",                                                        # test_routes_exits_reached.py
               "exit_door_other_exit",                                                 # test_routes_exits_reached.py
               "dead_end_open_room",
               "corridor_width_stepped",

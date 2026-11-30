@@ -118,10 +118,9 @@ STOPS = {
     "exit_door_other_exit": "the door {name} leads straight outside from {room}, an exit's room, but is marked as "
                             "another exit's ({exit}): the drawing and the mark disagree, so the story's exits aren't "
                             "worked out",
-    "exit_behind_unknown": "{rooms}: rooms with a door out, opening inside only into an exit the rest of the story "
-                           "reaches too; as a vestibule (Gordium: Function Vestibule, or Gordium: Use Lobby) their "
-                           "door out is that exit's, as a room someone occupies it is theirs alone: how many exits "
-                           "the story has, and how far apart, isn't known until it is marked",
+    "exits_by_area": "the story's areas reach different exits (a room with a door out of its own opening inside only "
+                     "into an exit, two tenants sharing a stair): how far apart each area's exits are isn't worked "
+                     "out",
     "exits_joined": "the exit rooms {names} are joined to another (one exit), which the common path's and the dead "
                     "ends' pairs of exits don't read yet: they aren't worked out",
     "dead_end_unbounded": "from one of its closed ends no point of the corridors has routes along them to two "
