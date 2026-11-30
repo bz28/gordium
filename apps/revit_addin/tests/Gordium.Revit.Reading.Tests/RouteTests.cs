@@ -501,6 +501,47 @@ public sealed class RouteTests
     }
 
     [Fact]
+    public void Each_rooms_floor_on_no_slab_is_sent_so_no_route_walks_over_it()
+    {
+        static double Area(JsonObject room) => room["floor_unconfirmed"]!.AsArray()
+            .Sum(o => PlanGeometry.Area(o!.AsArray().Select(p => new P2(p![0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList()));
+        // the slab under the whole story: none of any room's floor
+        var floor = new FakeFloor();
+        var read = InteriorReader.Read(floor.Model());
+        foreach (var id in new[] { "A", "B", "C", "L", "S" })
+            Assert.Empty(Room(read, id)["floor_unconfirmed"]!.AsArray());
+
+        // an opening in the slab under office A (x 5 to 8, y 2 to 4): its 6 sq ft is sent, the floor elevation not
+        floor = new FakeFloor();
+        var i = floor.RoomIndex("A");
+        SurfaceRecord Holed(double z, int up)
+        {
+            List<(double X, double Y)> outer = [(-1, -1), (41, -1), (41, 27), (-1, 27)], hole = [(5, 2), (8, 2), (8, 4), (5, 4)];
+            LoopCurve L((double X, double Y) q) => new(floor.Fake.Place(q.X, q.Y, z), true);
+            return new SurfaceRecord(true, floor.Fake.Place(0, 0, up) - floor.Fake.Place(0, 0, 0),
+                [outer.Select(L).ToList(), Enumerable.Reverse(hole).Select(L).ToList()],
+                [.. outer.Select(q => floor.Fake.Place(q.X, q.Y, z)), .. hole.Select(q => floor.Fake.Place(q.X, q.Y, z))]);
+        }
+        floor.Rooms[i] = floor.Rooms[i] with { Under = [new NearbyElement("slab", "OST_Floors", "Floor", Faces: [Holed(0, 1), Holed(-1, -1)])] };
+        read = InteriorReader.Read(floor.Model());
+        Assert.Equal(6.0, Area(Room(read, "A")), 6);
+        Assert.Contains("no one slab top covers the whole room", FakeFloor.Note(read, "A", "floor_elevation"));
+        var xs = Room(read, "A")["floor_unconfirmed"]!.AsArray().SelectMany(o => o!.AsArray()).Select(p => p![0]!.GetValue<double>()).ToList();
+        Assert.True(xs.Min() >= 5 - 1e-9 && xs.Max() <= 8 + 1e-9);
+
+        // no slab found under it, or one whose geometry can't be read: the whole floor
+        floor = new FakeFloor();
+        floor.Rooms[i] = floor.Rooms[i] with { Under = [] };
+        read = InteriorReader.Read(floor.Model());
+        Assert.Equal(PlanGeometry.Area(Room(read, "A")["floor"]!.AsArray().Select(p => new P2(p![0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList()),
+                     Area(Room(read, "A")), 6);
+        floor = new FakeFloor();
+        floor.Rooms[i] = floor.Rooms[i] with { Under = [new NearbyElement("slab", "OST_Floors", "Floor", GeometryFailed: true)] };
+        read = InteriorReader.Read(floor.Model());
+        Assert.Equal(1, Room(read, "A")["floor_unconfirmed"]!.AsArray().Count);
+    }
+
+    [Fact]
     public void A_piece_crossing_the_floor_or_drawn_in_2D_alone_is_never_dropped()
     {
         // review round 1, P0: a wall standing in the room from 1 ft under its floor to 10 ft up has no flat face in the
