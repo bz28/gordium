@@ -676,7 +676,13 @@ def test_a_rows_own_review_reason_is_shown_once_beside_a_fact_past_its_readings(
                                                        "reason": "A person checks the load."}]}
     row = {"outcome": "needs_review", "id": "L1", "values": {}, "reason": "A person checks the load."}
     got = panel_data.causes(rule, row, {}, part, {}, {}, {}, maine[1], ())
-    assert [c["key"] for c in got] == ["fact:existing_change_of_use", "review_when:A person checks the load."], got
+    assert [c["key"] for c in got] == ["review_when:A person checks the load."], got
+    # (the fact past the readings can't change the row, its review holding whatever it is: no longer asked, Ben's
+    # rule, panel_data.unasked, and the review is said as itself; one that can is asked beside it, as before)
+    can = {**rule, "review_when": [{"when": "story_occupant_load > 10 and existing_change_of_use",
+                                    "reason": "A person checks the load."}]}
+    got = panel_data.causes(can, row, {}, part, {}, {}, {}, maine[1], ())
+    assert [c["key"] for c in got][0] == "fact:existing_change_of_use", got
     semi = "Fewer than two exits (1015.1 decides whether they are); a person checks."
     one = {"id": "s", "kind": "rule", "for_each": "story", "check": "story_occupant_load <= 500",
            "review_when": [{"when": "story_exit_count < 2", "reason": semi}]}

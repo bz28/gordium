@@ -300,6 +300,92 @@ def needed(rule: dict, known: dict, kinds: dict, depth: int = 3, readings: dict 
     return out
 
 
+MAX_ASK_TRIALS = 1024     # more rule evaluations than this (a row's facts' settings x its readings): every fact asked
+_BLANK = object()
+
+
+def _status(rule: dict, values: dict, allowed: dict, combos: list) -> str:
+    """The row's status on these values under its readings' combinations, as parts.rows combines them: pass, fail or
+    not applicable only where every combination gives it, else needs review. Its rule's own outcome only: the proofs
+    rows adds where a measure is missing (fails whatever it is; bounds) aren't tried, so a fact is never hidden for
+    them; one may be hidden whose answer only settles early what answering the asked facts settles anyway."""
+    got = {parts.part_outcome(rule, {**values, **c}, allowed) for c in combos}
+    return got.pop() if len(got) == 1 and not got & {"needs_review"} else "needs_review"
+
+
+def unasked(rule: dict, known: dict, kinds: dict, allowed: dict, part: dict | None, own: set) -> tuple:
+    """(the measures a row in review has no value for that no answer can change its status: never asked; the
+    reasons of its review_when entries that hold whatever they are, where it then asks for none; the others, each of
+    which some answer can change it by: asked, or None where they weren't worked out). Ben's rule: ask the architect
+    only what can change a result (the Setup form's, PR #328, for one row's own asks). Only a part's own row is
+    worked out: a row with no part (the rule's "none" row: parts._none_outcome decides it, not the check) asks as
+    before.
+
+    Every measure the rule reads with no usable value is tried blank and at each value it can be stated as (yes and
+    no; a text fact's listed values), every one with every other, under each combination of the part's readings
+    (parts.reading_combinations). A measure is left unasked only where, whatever the others are, blank or stated
+    (the row's own state among them), leaving it blank gives the row the status stating it any way gives: no answer
+    to it ever changes the row (review round 2: tried only with the others stated, a fact that settles the row
+    alone, from where it stands, was hidden beside another that does too). So leaving every such measure blank
+    together changes nothing either (each, blanked in turn, keeps every status). Where any is a number or open text
+    (it can't be tried at every value), the readings can't be combined, or the settings are more than
+    MAX_ASK_TRIALS, every one is asked, as before: never a question hidden on a guess. Words and data only: the
+    row's status is parts.rows', never changed here."""
+    from design_checker.each_part import _usable
+    none = set(), [], None
+    if not isinstance(part, dict):
+        return none
+    try:
+        names = sorted(parts.formula_names(rule))
+    except (formula.FormulaError, AttributeError, TypeError):
+        return none
+    measures = part.get("measures") if isinstance(part.get("measures"), dict) else {}
+    mine = {m: v for m, v in measures.items() if m in own}
+    got = parts.reading_combinations(rule, part, own, mine)
+    if got == []:
+        return none
+    combos = [v for _, v in got] if got else [{}]
+    given = {m for c in combos for m in c}
+    blank = [m for m in names if m not in given and not _usable(known.get(m), kinds.get(m))]
+    ways = []
+    for m in blank:
+        k = kinds.get(m)
+        if k == "boolean":
+            ways.append((False, True))
+        elif isinstance(k, frozenset) and k and all(isinstance(v, str) for v in k):   # (MAX_ASK_TRIALS caps them)
+            ways.append(tuple(sorted(k)))
+        else:
+            return none
+    if not blank or math.prod(len(w) + 1 for w in ways) * len(combos) > MAX_ASK_TRIALS:
+        return none
+    import itertools
+    base = {m: v for m, v in known.items() if m not in blank}
+    status = {}
+    for point in itertools.product(*[(_BLANK,) + w for w in ways]):
+        values = {**base, **{m: v for m, v in zip(blank, point) if v is not _BLANK}}
+        status[point] = _status(rule, values, allowed, combos)
+    full = [p for p in status if _BLANK not in p]
+    out = set()
+    for i, m in enumerate(blank):
+        if all(status[p[:i] + (_BLANK,) + p[i + 1:]] == status[p] for p in status):
+            out.add(m)
+    held = []
+    if len(out) == len(blank):               # nothing it reads changes it: the law's own review, if one holds at every
+        from rule_format.rulebook import _condition   # setting, is its reason (else every fact is asked, as before)
+        for w in rule.get("review_when") or []:
+            try:
+                if isinstance(w, dict) and all(_condition(w["when"], {**base, **dict(zip(blank, p)), **c}, kinds)
+                                               and parts.part_outcome(rule, {**base, **dict(zip(blank, p)), **c},
+                                                                      allowed) == "needs_review"
+                                               for p in full for c in combos):   # (applying there: review round 4)
+                    held.append(" ".join(str(w.get("reason") or REVIEW_WHEN_WORDS).split()))
+            except Exception:
+                continue
+        if not held:
+            return none
+    return out, held, [m for m in blank if m not in out]
+
+
 def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: dict | None, why_not: dict | None,
            building: dict, allowed: dict, gaps: tuple) -> list[dict]:
     """A needs-review part row's causes, in the order to act on them (see the module's note); [] for any other."""
@@ -339,13 +425,30 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
         except formula.FormulaError:
             missing = []
     readings = (part or {}).get("readings") if isinstance((part or {}).get("readings"), dict) else {}
-    if not flag:                   # a rule: only what its formulas reach on these values (needed), past its readings
-        # each fact the row's line names beside its open question (parts.WAITS_ON) first, in the line's order, even
-        # past where `needed` stops looking (review rounds 3 and 4: four facts in the line, three cards; the cards in
-        # another order than the line's), then any other `needed` finds
+    always = []
+    if not flag:                   # a rule: only what its formulas reach on these values (needed), past its readings,
+        # and only what some answer to can change its status. Each fact the row's line names beside its open question
+        # (parts.WAITS_ON) first, in the line's order, even past where `needed` stops looking (review rounds 3 and 4:
+        # four facts in the line, three cards; the cards in another order than the line's), then any other `needed`
+        # finds; then those no answer to can change are taken out, the waits too (merge train 2: #346's test counts the
+        # question's answers as settings, so a fact it leaves out moves the row under none of them)
         waits = [m for m in (row.get(parts.WAITS_ON) if isinstance(row.get(parts.WAITS_ON), list) else [])
                  if isinstance(m, str)]
         missing = list(dict.fromkeys(waits + needed(rule, known, kinds, readings=readings)))
+        # worked out only where the rule itself holds the row in review: where something besides it does (a part, or
+        # the part it sits in, that may not be of its kind; a reading to confirm or a has-none claim; readings that
+        # can't be combined), its reason says so and the walk's own facts are asked, as before (review round 3)
+        said = " ".join(row["reason"].split()) if isinstance(row.get("reason"), str) else ""
+        left = f"; {said}; "                          # the rule's own reviews, joined (parts._own_reviews), taken out
+        for r in sorted({" ".join(str(w.get("reason") or "").split()) for w in rule.get("review_when") or []
+                         if isinstance(w, dict)} - {""}, key=len, reverse=True):   # whole, though one holds "; "
+            left = left.replace(f"; {r}; ", "; ")      # (review round 4)
+        outside = bool(said) and not parts.is_reading_words(said) and left.strip("; ") != ""
+        if missing and not row.get("none") and not outside and o.get("gordium") not in ("not_read", "not_measured"):
+            mute, always, kept = unasked(rule, known, kinds, allowed, part, own)
+            # and each that can change it which the walk didn't reach (it stops at a listed text, or 3 facts deep):
+            # never a row left asking nothing while a fact would settle it (review round 1)
+            missing = [m for m in missing if m not in mute] + [m for m in kept or [] if m not in missing]
     rooms = {}
     for m in missing:
         found = ((more or {}).get(m) or {}).get("room_ids_not_measured") if isinstance((more or {}).get(m), dict) \
@@ -407,12 +510,16 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
     if row.get("has_none"):
         add({"kind": DECIDE, "key": f"reading:{row['has_none']}", "words": row.get("reason") or "a reading to confirm",
              "elements": own_id})
-    elif not flag and readings and parts.is_reading_words(row.get("reason")):
+    elif not flag and readings and parts.is_reading_words(row.get("reason")) and not always:
+        # (a review holding at every setting under every reading: no answer to the question changes the row, so the
+        # review is said, not the question: review round 3)
         tags = sorted({t for m in missing if isinstance(readings.get(m), list) for r in readings[m]
                        if isinstance(r, dict) and isinstance(r.get("named"), dict) for t in r["named"]})
         add({"kind": DECIDE, "key": "question:" + ",".join(tags), "words": row["reason"], "elements": own_id,
              "questions": tags})
-    elif not flag and row.get("reason") and not out:
+    elif not flag and row.get("reason") and not out and " ".join(str(row["reason"]).split()) not in always and \
+            not (always and parts.is_reading_words(row["reason"])):
+        # (a reason that is a review holding whatever is stated is said below, as that review: review round 2)
         add({"kind": DECIDE, "key": f"reason:{row['reason']}", "words": row["reason"], "elements": own_id})
     if flag:
         add({"kind": DECIDE, "key": "flag", "words": FLAG_WORDS, "elements": own_id})
@@ -438,7 +545,7 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             except Exception:
                 holds = False
             words = norm(w.get("reason") or REVIEW_WHEN_WORDS)
-            if (holds or f"; {words}; " in reason) and not already(words):
+            if (holds or words in always or f"; {words}; " in reason) and not already(words):
                 add({"kind": DECIDE, "key": f"review_when:{words}", "words": words, "elements": own_id})
         # a reason no card carries yet (readings that can't be combined, a part that may not be of its kind, one
         # not within any part read): it stands whatever the facts asked turn out to be, so it is shown beside them,
