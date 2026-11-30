@@ -412,3 +412,31 @@ def test_two_stairs_merging_before_discharge_or_landing_in_lobbies_are_never_two
     skipped["all_levels"] = copy.deepcopy(skipped["levels"]) + [{"id": "Lmid", "name": "Lmid", "elevation": -10}]
     assert reached(skipped)["b0"]["two"] is False
     assert reached(discharged(_upper_two_stairs(), ("SW", "SE")))["b0"]["two"] is True     # drawn: traced
+
+
+def test_round_2_stairs_merging_above_two_doors_out_and_rooms_under_a_stair_that_arent_its_own():
+    """Skeptic round 2 on the stair trace (each the same on main, where every stair counted). Both stairs landing in one
+    exit enclosure M, which has its own door out and a second room with a door out below it, are one exit however many
+    doors out M reaches (BCNYS 1006.3.3). And under the east stair on the discharge story, a closet, a kitchen, a
+    bedroom or a room with no use given, each with an exterior exit door, isn't the stair's room: only the west stair
+    is traced, one exit."""
+    d = _below(_upper_two_stairs(), [("P", rect(-9, -6.5, 44.5, -0.5), "other"),
+                                     ("h0", rect(-9, 0, 44.5, 6), "corridor")],
+               [("hp", (10, -0.25), (1, 0), ("h0", "P"), {"exit_id": "P", "kind": "exit_passageway"}),
+                ("pout", (-9.25, -3.5), (0, 1), ("P", "outside"), {"exit_id": "P"})])
+    d["levels"] = d["levels"] + [{"id": "Lb", "name": "Lb", "elevation": -20}]
+    pb = room("Pb", rect(-9, -6.5, 44.5, -0.5), use="other", lockable=True)
+    pb["level"] = "Lb"
+    d["rooms"].append(pb)
+    d["doors"].append(door("pbo", (-9.25, -3.5), (0, 1), ("Pb", "outside"), width=2.0, level="Lb", exit_id="Pb"))
+    got = reached(d)["b0"]
+    assert got["two"] is False, got
+    for use, more in (("closet", {}), ("kitchen", {}), ("other", {"sleeping": True}), (None, {})):
+        under = discharged(_upper_two_stairs(), ("SW",))
+        r = room("UE", rect(36, -6.5, 44.5, -0.5), use=use, lockable=True)
+        r.update(more)
+        r["level"] = "L0"
+        under["rooms"].append(r)
+        under["doors"].append(door("ueo", (44.75, -3.5), (0, 1), ("UE", "outside"), width=2.0, level="L0",
+                                   exit_id="UE"))
+        assert reached(under)["b0"]["two"] is False, (use, more)

@@ -765,7 +765,9 @@ def _discharging(stories: dict, description) -> dict:
     arrival at the exit discharge or a public way"). Stories in the model's order of all its levels: never traced
     across a level drawn with nothing on it (a story not drawn). A stair on a story with no door to outside counted as
     an exit whether or not it reached one (the sleeping rooms' reach, BCNYS 1031.2 item 1: a false-pass risk on main;
-    a skeptic: two stairs merging into one passageway with one door out were two, a lobby under a stair its room)."""
+    a skeptic: two stairs merging into one passageway with one door out were two, a lobby under a stair its room;
+    round 2: only a plain room, `other` and not a sleeping room, is a stair's room on its discharge story: a closet,
+    a kitchen, a bedroom or a room with no use given under a stair counted it as an exit)."""
     from model_measurement.routes.floor import OUTSIDE
     listed = description.get("all_levels") or description.get("levels") or []
     levels = [lv for lv in listed if isinstance(lv, dict) and isinstance(lv.get("id"), str)]
@@ -787,9 +789,9 @@ def _discharging(stories: dict, description) -> dict:
                 for s in d.sides:
                     if s in rooms[lid]:
                         out[(lid, s)] = {(lid, s)}
-                    elif s != OUTSIDE and story.rooms.get(s) is not None and story.rooms[s].use not in ("corridor",
-                                                                                                         "lobby"):
-                        doors_out[lid][s] = story.rooms[s].outline
+                    elif (s != OUTSIDE and story.rooms.get(s) is not None and story.rooms[s].use == "other"
+                          and story.rooms[s].end_only_why != "a sleeping room"):   # round 2: only a plain room,
+                        doors_out[lid][s] = story.rooms[s].outline                 # never a bedroom, closet or kitchen
     changed = True
     while changed:                                     # story by story, either way, between stories drawn next to
         changed = False                                # each other
@@ -813,10 +815,12 @@ def _discharging(stories: dict, description) -> dict:
 
 
 def _two_ways_out(level, exits, discharging) -> bool:
-    """Whether two of the exits, traced to their doors out (_discharging), discharge by two different rooms: two stairs
-    merging into one passageway with one door out are one exit (BCNYS 1006.3.3)."""
+    """Whether two of the exits, traced to their doors out (_discharging), discharge by rooms they share none of: two
+    stairs merging into one enclosure are one exit (BCNYS 1006.3.3), however many doors out it leads to below (a
+    skeptic, round 2: one enclosure with doors out on two stories counted two). Stairs through a common exit room share
+    all of its rooms out, so a merge anywhere is caught."""
     roots = [discharging.get((level, e), set()) for e in exits]
-    return any(r1 != r2 for i, a in enumerate(roots) for b in roots[i + 1:] for r1 in a for r2 in b)
+    return any(a and b and not (a & b) for i, a in enumerate(roots) for b in roots[i + 1:])
 
 
 def _exits_reached(story, routes, room, access, figure, building=None, discharging=None) -> dict:
