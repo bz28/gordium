@@ -429,10 +429,13 @@ public static class ResultRows
 
     private static readonly Regex FailsWords = new(@"^(?:[^:]+: )?[0-9]+ (?:do|does) not comply$", RegexOptions.CultureInvariant);
     private static readonly Regex ComplyWords = new(@"^(?:[^:]+: )?[0-9]+ compl(?:y|ies)$", RegexOptions.CultureInvariant);
+    // the checker's "2 met (as you stated)" (present.WORDS): the marked colour, never green (the architect's word alone)
+    private static readonly Regex MetWords = new(@"^(?:[^:]+: )?[0-9]+ met \(as you stated\)$", RegexOptions.CultureInvariant);
 
-    private static List<CountChip> Chips(string summary) =>
+    internal static List<CountChip> Chips(string summary) =>
         summary.Split(" · ", StringSplitOptions.RemoveEmptyEntries)
-               .Select(p => new CountChip(p, FailsWords.IsMatch(p) ? Tone.Fails : ComplyWords.IsMatch(p) ? Tone.Complies : Tone.Review)
+               .Select(p => new CountChip(p, FailsWords.IsMatch(p) ? Tone.Fails : ComplyWords.IsMatch(p) ? Tone.Complies
+                                             : MetWords.IsMatch(p) ? Tone.Met : Tone.Review)
                {
                    IsFailure = FailsWords.IsMatch(p),
                })

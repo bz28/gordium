@@ -263,7 +263,7 @@ public static class ResultViews
         (Verdict.NeedsReview, "needs review", "need review"),
         (Verdict.NotChecked, "not checked yet", "not checked yet"),
         (Verdict.Complies, "complies", "comply"),
-        (Verdict.MetAsStated, "met as you stated", "met as you stated"),
+        (Verdict.MetAsStated, "met (as you stated)", "met (as you stated)"),
         (Verdict.NotApplicable, "doesn't apply", "don't apply"),
     ];
 
@@ -283,7 +283,7 @@ public static class ResultViews
         (Verdict.NeedsReview, "needed review", "needed review"),
         (Verdict.NotChecked, "wasn't checked yet", "weren't checked yet"),
         (Verdict.Complies, "complied", "complied"),
-        (Verdict.MetAsStated, "was met as you stated", "were met as you stated"),
+        (Verdict.MetAsStated, "was met (as you stated)", "were met (as you stated)"),
         (Verdict.NotApplicable, "didn't apply", "didn't apply"),
     ];
 
@@ -494,7 +494,7 @@ public static class ResultViews
             FixKind.NotChecked => ("Not checked yet by Gordium", $"{Results(rows)} Gordium has no rules for yet. Check these by hand."),
             // met as stated among them: named, and what it means said once (never read as Gordium's "complies")
             _ when cards.Any(c => c.Rows.Any(r => r.Verdict == Verdict.MetAsStated)) =>
-                ($"Complies, met as you stated or doesn't apply · {rows}", PaneWords.MetAsStatedMeans),
+                ($"Complies, met (as you stated) or doesn't apply · {rows}", PaneWords.MetAsStatedMeans),
             _ => ($"Complies or doesn't apply · {rows}", null),
         };
     }

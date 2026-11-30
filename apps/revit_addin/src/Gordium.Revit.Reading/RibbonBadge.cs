@@ -67,7 +67,7 @@ public static class RibbonBadge
         if (complies > 0)
             said.Add($"{complies} compl{(complies == 1 ? "ies" : "y")}");
         if (met > 0)
-            said.Add($"{met} met as you stated");
+            said.Add($"{met} met (as you stated)");
         if (aside > 0)
             said.Add($"{aside} not applicable");
         var words = said.Count == 0 ? "no results" : string.Join(", ", said);

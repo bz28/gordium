@@ -194,7 +194,7 @@ public static class PaneWords
     public const string MetAsStated = "Met (as you stated)";
 
     /// <summary>What a met-as-stated result means, said once where such results are counted.</summary>
-    public const string MetAsStatedMeans = "Met as you stated: Gordium didn't verify these; they rest on what you stated on Project Information.";
+    public const string MetAsStatedMeans = "Met (as you stated): Gordium didn't verify these; they rest on what you stated on Project Information.";
 
     public const string SetupWhy = "Gordium reads the geometry. These are design decisions it can't see in the model.";
 

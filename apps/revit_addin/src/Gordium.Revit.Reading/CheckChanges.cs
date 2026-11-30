@@ -112,7 +112,7 @@ public static class CheckChanges
         Verdict.Complies => "complies",
         Verdict.NotChecked => "not checked",
         Verdict.NotApplicable => "doesn't apply",
-        Verdict.MetAsStated => "met as you stated",
+        Verdict.MetAsStated => "met (as you stated)",
         _ => "needs review",
     };
 }
