@@ -68,7 +68,9 @@ def _settings(rule, kind, rng):
     facts = [n for n in names if n not in own and n != "occupancy_group"]
     measures = [n for n in names if n in own]
     assert len(facts) + len(measures) <= MAX_NAMES, (rule["id"], "too many names to walk", facts, measures)
-    choices = [[None, True, False]] * len(facts) + [[None, 0, 5000, 20000]] * len(measures)
+    mkinds = parts.measure_kinds(kind)
+    choices = [[None, True, False]] * len(facts) + [
+        [None, True, False] if mkinds.get(m) == "boolean" else [None, 0, 5000, 20000] for m in measures]
     count = 1
     for c in choices:
         count *= len(c)
@@ -83,6 +85,20 @@ def _settings(rule, kind, rng):
             if group is not None:
                 values["occupancy_group"] = group
             yield values, mine
+
+
+def _holds(check, values, kinds) -> bool:
+    """Whether the check is worked out true on these values alone (three-valued: unknowns can't change it)."""
+    try:
+        return formula.evaluate(check, values, kinds) is True
+    except (formula.MissingMeasure, formula.EvaluationError, formula.FormulaError, ArithmeticError):
+        return False
+
+
+# rules the walk must see met at least once (a walk that never reaches a met pass would prove nothing for them)
+MOVES = {"general.bc_903_2_8_group_r_sprinklers", "general.bc_905_3_1_class_iii_by_height",
+         "general.bc_907_2_1_1_group_a_voice_alarm", "general.bc_table_1020_2_i2", "general.bc_table_1020_2_i4",
+         "general.bc_1010_2_8_panic_hardware"}
 
 
 RULES = _reading_stated({r["id"]: r for r in load(RULEBOOK)["rules"]})
@@ -111,13 +127,13 @@ def test_only_a_pass_becomes_met_and_only_on_the_statement_alone(book, ctx, rid,
                     assert a["reason"].startswith("Met (as you stated). You stated: "), a["reason"]
                     alone = {k: v for k, v in values.items() if k in code_scope.STATED}
                     assert formula.evaluate(rule["check"], alone, kinds) is True, (rid, values, mine)
-                else:          # stays a pass where the stated facts alone don't settle the check
+                    measured = {**{k: v for k, v in values.items() if k not in code_scope.STATED}, **b["values"]}
+                    assert _holds(rule["check"], measured, kinds) is False, (rid, values, mine)   # never the model's
+                else:          # stays a pass where the stated facts alone don't settle it, or the model does too
                     alone = {k: v for k, v in values.items() if k in code_scope.STATED}
-                    try:
-                        held = formula.evaluate(rule["check"], alone, kinds) is True
-                    except formula.MissingMeasure:
-                        held = False
-                    assert not held or code_scope.stated_words(formula.names(rule["check"]), values) == [],                         (rid, values, mine)
+                    measured = {**{k: v for k, v in values.items() if k not in code_scope.STATED}, **b["values"]}
+                    assert not _holds(rule["check"], alone, kinds) or _holds(rule["check"], measured, kinds) or \
+                        code_scope.stated_words(formula.names(rule["check"]), values) == [], (rid, values, mine)
             else:
                 assert a["outcome"] == b["outcome"], (rid, values, mine, b["outcome"], a["outcome"])
         (rb,), (ra,) = before["results"].values(), after["results"].values()
@@ -125,6 +141,7 @@ def test_only_a_pass_becomes_met_and_only_on_the_statement_alone(book, ctx, rid,
         assert [i["status"] for i in after["items"]] == [
             present.MET if i["status"] == present.COMPLIES and r["outcome"] == MET else i["status"]
             for i, (_, r) in zip(before["items"], rows)], (rid, values, mine)
+    assert moved > 0 or rid not in MOVES, rid                 # the walk reached a met pass where one is expected
 
 
 def test_a_met_part_quotes_the_statement_and_has_no_figures(book, ctx):
@@ -155,7 +172,11 @@ def test_a_pass_is_met_only_where_the_statement_alone_settles_it(book, ctx):
         got = each_part.check_parts([rule], corridor(measures), code_scope.building_measures(building), ctx.allowed())
         return [i["status"] for i in got["items"]]
     assert status({"occupancy_groups": ["I-4"], "sprinkler_system": "nfpa_13"}, {}) == [present.MET]
-    assert status({"occupancy_groups": ["I-4"], "sprinkler_system": "none"}, {"corridor_fire_rating_hours": 1}) ==         [present.COMPLIES]
+    assert status({"occupancy_groups": ["I-4"], "sprinkler_system": "none"}, {"corridor_fire_rating_hours": 1}) == \
+        [present.COMPLIES]
+    # NFPA 13 stated and a measured 1-hour rating: the model proves it on its own, "complies" (review round 2)
+    assert status({"occupancy_groups": ["I-4"], "sprinkler_system": "nfpa_13"}, {"corridor_fire_rating_hours": 1}) == \
+        [present.COMPLIES]
     # a 13R system's pass quotes the limits it counts within (review round 1)
     r8 = book["general.bc_903_2_8_group_r_sprinklers"]
     b = code_scope.building_measures({"occupancy_groups": ["R-2"], "sprinkler_system": "nfpa_13r",

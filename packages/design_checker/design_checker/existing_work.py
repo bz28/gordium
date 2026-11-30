@@ -155,7 +155,7 @@ def _how_far(words, passed: bool):
 
 def _as_pass(outcome):
     """A rule's result as the guard reads it: met as stated (a rule's pass resting on the architect's statement,
-    rulebook.met_as_stated) is the pass it is; why() leaves a flag's met as stated alone, as its not applicable."""
+    each_part._met) is the pass it is; why() leaves a flag's met as stated alone, as its not applicable."""
     return "pass" if outcome == present.MET else outcome
 
 
