@@ -410,12 +410,12 @@ def test_round_2_two_vestibules_two_doors_out_and_a_vestibule_into_a_passageway_
     Each is one exit with the stair: with the front door x, two on the story."""
     from model_measurement.routes.floor import read
 
-    def stair_and(rooms, doors):
+    def stair_and(rooms, doors, wide=61):
         d = corridor(exits=("x",))
         d["rooms"] += [room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True)] + [
             room(i, rect(x0, -6.5, x0 + 7.5, -0.5), use="other", lockable=True) for i, x0 in rooms]
         d["doors"] += [door("dS", (35.75, -3.5), (0, 1), ("c", "S"), exit_id="S", kind="exit_enclosure")] + doors
-        d["story_outlines"] = [outline(-0.5, -7, 61, 18.5)]
+        d["story_outlines"] = [outline(-0.5, -7, wide, 18.5)]
         story = read(d).stories["L1"]
         assert not story.stops, story.stops
         return len({story.exit_alias.get(x.exit_id, x.exit_id) for x in story.doors.values() if x.exit_kind})
@@ -430,3 +430,41 @@ def test_round_2_two_vestibules_two_doors_out_and_a_vestibule_into_a_passageway_
                      [door("s1", (44.25, -3.5), (0, 1), ("S", "V")),
                       door("vp", (52.25, -3.5), (0, 1), ("V", "P"), exit_id="P", kind="exit_passageway"),
                       door("po", (60.25, -3.5), (0, 1), ("P", "outside"), exit_id="po")]) == 2
+    # round 3 (a skeptic): three in a row, a closet off the vestibule, the stair with its own door out beside one
+    assert stair_and([("V1", 44.5), ("V2", 52.5), ("V3", 60.5)],
+                     [door("s1", (44.25, -3.5), (0, 1), ("S", "V1")), door("v12", (52.25, -3.5), (0, 1), ("V1", "V2")),
+                      door("v23", (60.25, -3.5), (0, 1), ("V2", "V3")),
+                      door("vo", (68.25, -3.5), (0, 1), ("V3", "outside"), exit_id="vo")], wide=69) == 2
+    assert stair_and([("V", 44.5), ("K", 52.5)],
+                     [door("s1", (44.25, -3.5), (0, 1), ("S", "V")), door("vk", (52.25, -3.5), (0, 1), ("V", "K")),
+                      door("vo", (48, -6.75), (1, 0), ("V", "outside"), exit_id="vo")]) == 2
+    assert stair_and([("V", 44.5)],
+                     [door("so", (40, -6.75), (1, 0), ("S", "outside"), exit_id="so",
+                           kind="exterior_at_discharge"),
+                      door("s1", (44.25, -3.5), (0, 1), ("S", "V")),
+                      door("vo", (52.25, -3.5), (0, 1), ("V", "outside"), exit_id="vo")]) == 2
+
+
+def test_round_3_joined_exits_withhold_a_dead_ends_two_readings():
+    """Overcounts round 3 (a skeptic): with the exit rooms joined, a dead end given as two readings (open question 7:
+    a door into a room with another way out) kept both (19.5 and 3.5 ft, a pass under 20 for Group B): its readings
+    are withheld with its value. Stairs S1 and S2 joined by passageway P; a 15 ft branch c2 off the corridor; a room X
+    off c2 with its own door out."""
+    rooms = [room("c", rect(0, 0, 60, 8)), room("c2", rect(26, 8.5, 34, 23.5)),
+             room("X", rect(34.5, 8.5, 50, 23.5), use="other", lockable=True),
+             room("S1", rect(-10, 0, -0.5, 8), use="other", lockable=True),
+             room("S2", rect(60.5, 0, 70, 8), use="other", lockable=True),
+             room("P", rect(-10, -8, 70, -0.5), use="other", lockable=True)]
+    doors = [door("cc", (30, 8.25), (1, 0), ("c", "c2")), door("x1", (34.25, 20), (0, 1), ("c2", "X"), swings_into="X"),
+             door("x2", (42, 23.75), (1, 0), ("X", "outside"), exit_id="XO"),
+             door("e1", (-0.25, 4), (0, 1), ("c", "S1"), exit_id="S1", kind="exit_enclosure"),
+             door("e2", (60.25, 4), (0, 1), ("c", "S2"), exit_id="S2", kind="exit_enclosure"),
+             door("po", (30, -8.25), (1, 0), ("P", "outside"), exit_id="P"),
+             door("p1", (-5, -0.25), (1, 0), ("S1", "P"), exit_id="P", kind="exit_passageway"),
+             door("p2", (65, -0.25), (1, 0), ("S2", "P"), exit_id="P", kind="exit_passageway")]
+    d = description(rooms, doors)
+    d["story_outlines"] = [outline(-10.5, -8.5, 70.5, 24.5)]
+    (c2,) = [p for p in measure(d)["parts"]["corridor"] if p["id"] == "c2"]
+    assert "corridor_dead_end_length" not in c2["measures"]
+    assert "corridor_dead_end_length" not in (c2.get("readings") or {})
+    assert "joined" in c2["not_measured"]["corridor_dead_end_length"]

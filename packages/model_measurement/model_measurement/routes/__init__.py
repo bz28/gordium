@@ -384,11 +384,15 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
                                  for e in story.exit_alias))                                    # pairs of exits
         why = Stop("exits_joined", names=names).reason                                          # don't read yet
         for part in [sp] + (parts.get("space") or [])[first_space:] + (parts.get("corridor") or [])[first_corridor:]:
-            for m in ("common_path_of_travel", *OCCUPIED.values(), "space_common_path",        # (skeptics: 33 ft
+            for m in ("common_path_of_travel", OCCUPIED["common_path_of_travel"], "space_common_path",        # (skeptics: 33 ft
                       "corridor_dead_end_length", "corridor_dead_end_least_width"):           # read where 48.5;
-                if m in part["measures"]:                                                       # a 19.5 ft dead end
-                    del part["measures"][m]                                                     # where one exit
-                    part["not_measured"][m] = why
+                if m in part["measures"] or m in (part.get("readings") or {}):                 # a 19.5 ft dead end
+                    part["measures"].pop(m, None)                                               # where one exit;
+                    (part.get("readings") or {}).pop(m, None)                                   # round 3: its two
+                    part["not_measured"][m] = why                                               # readings too)
+        for part in [sp] + (parts.get("space") or [])[first_space:] + (parts.get("corridor") or [])[first_corridor:]:
+            if part.get("readings") == {}:
+                del part["readings"]
     return access if routes is not None else None
 
 
@@ -897,6 +901,9 @@ def _apart(story, exits, links, reached) -> tuple:
     near += [(a, b) for a, b in itertools.combinations(sorted(exits), 2)
              if story.rooms.get(a) is not None and story.rooms.get(b) is not None
              and story.rooms[a].outline.distance(story.rooms[b].outline) <= ADJOINING]
+    alias = getattr(story, "exit_alias", None) or {}      # exit rooms the story reads as one (floor._same_exit: a
+    near += [(a, b) for a, b in itertools.combinations(sorted(exits), 2)   # vestibule between them; round 3)
+             if alias.get(a, a) == alias.get(b, b)]
     for a, b in near:
         if top(a) != top(b):
             group[top(a)] = top(b)
