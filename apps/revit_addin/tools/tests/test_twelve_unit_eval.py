@@ -223,7 +223,8 @@ def test_1023_2_stories_connected_from_the_levels_or_the_stated_facts():
     stories ask 1 hr of the stories (only the floors' ratings left), four don't say so."""
     from design_checker import code_scope
     from rule_format import formula, parts
-    interior = copy.deepcopy(REQUEST["interior"])
+    assert code_scope.levels_with_rooms(REQUEST["interior"]) is None          # its stair rooms' floors unread
+    interior = copy.deepcopy(_with_stair_rooms_read(REQUEST)["interior"])
     assert code_scope.levels_with_rooms(interior) is None                      # the Roof level: nothing on it
     interior["all_levels"][-1]["not_a_story"] = True
     assert code_scope.levels_with_rooms(interior) == 3
@@ -247,16 +248,28 @@ def test_1023_2_stories_connected_from_the_levels_or_the_stated_facts():
         assert (formula.evaluate(fewer, values, kinds), formula.evaluate(other, values, kinds)) == want, n
     # review round 2: the levels' count refuses what story_place refuses (a room on no listed level, one level's
     # floors more than 4 ft apart, an enclosed space with no room)
-    whole = copy.deepcopy(REQUEST["interior"])
+    whole = copy.deepcopy(_with_stair_rooms_read(REQUEST)["interior"])
     whole["all_levels"][-1]["not_a_story"] = True
-    for spoil in ("room off the levels", "floors apart", "unknown space"):
+    assert code_scope.levels_with_rooms(whole) == 3
+    top = whole["levels"][-1]["id"]
+    for spoil in ("room off the levels", "floors apart", "unknown space", "floor not read", "level's rooms all up",
+                  "an id not text"):
         bad = copy.deepcopy(whole)
         if spoil == "room off the levels":
             bad["rooms"][0]["level"] = "nowhere"
         elif spoil == "floors apart":
             bad["rooms"][0]["floor_elevation"] = bad["rooms"][0].get("floor_elevation", 0) + 30
-        else:
+        elif spoil == "unknown space":
             bad["unknown_spaces"] = [{"id": "u", "name": "void", "level": bad["levels"][0]["id"]}]
+        elif spoil == "floor not read":
+            bad["rooms"].append({**copy.deepcopy(next(r for r in bad["rooms"] if r["level"] == top)), "id": "x"})
+            bad["rooms"][-1].pop("floor_elevation", None)
+        elif spoil == "level's rooms all up":
+            for r in bad["rooms"]:
+                if r["level"] == top:
+                    r["floor_elevation"] = 30            # the level at 20 ft, its rooms a story up
+        else:
+            bad["all_levels"][0]["id"] = ["x"]
         assert code_scope.levels_with_rooms(bad) is None, spoil
     # and the panel's ask is the tick still waiting
     one = copy.deepcopy(REQUEST["interior"])

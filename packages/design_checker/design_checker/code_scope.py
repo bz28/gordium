@@ -460,23 +460,26 @@ def levels_with_rooms(interior) -> int | None:
     rooms = interior.get("rooms")
     if not isinstance(rooms, list) or not rooms or interior.get("unknown_spaces"):
         return None                              # an enclosed space with no room drawn may be a story's
-    ids = {lv.get("id") for lv in interior["all_levels"] if isinstance(lv, dict)}
-    floors = {}
     from model_measurement.interior.read import Reader
     from model_measurement.interior.rooms import floor_elevation
+    floors = {}
     try:
         reader = Reader(interior["units"])
+        for lv in interior["all_levels"]:               # each level's own height in its range, as story_place reads it
+            if not isinstance(lv, dict) or not isinstance(lv.get("id"), str):
+                return None
+            floors[lv["id"]] = [reader.length(lv["elevation"], "a level's elevation")]
+        held = set()
         for r in rooms:
-            if not isinstance(r, dict) or r.get("level") not in ids:
+            if not isinstance(r, dict) or not isinstance(r.get("level"), str) or r["level"] not in floors:
                 return None                      # a room on no listed level: the levels aren't the whole of it
-            try:
-                floors.setdefault(r["level"], []).append(floor_elevation(r, reader))
-            except Exception:                    # a room whose floor isn't read: on its level all the same
-                floors.setdefault(r["level"], [])
+            floors[r["level"]].append(floor_elevation(r, reader))   # a floor not read: not known (story_place's)
+            held.add(r["level"])
     except Exception:
         return None
-    if any(z and max(z) - min(z) > 48.0 for z in floors.values()):
+    if any(max(z) - min(z) > 48.0 for k, z in floors.items() if k in held):
         return None                              # one level's floors more than 4 ft apart: two stories, maybe
+    floors = {k: z for k, z in floors.items() if k in held}
     count = 0
     for lv in interior["all_levels"]:
         if not isinstance(lv, dict) or not isinstance(lv.get("id"), str):
