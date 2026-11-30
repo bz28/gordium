@@ -714,14 +714,16 @@ public static class RouteReader
                         // a hole in it is still stood on (the footprint is whole, the cautious side)
                         var loops = f.Loops.Select(l => PlanGeometry.Clean(l.Select(c => model.InternalToShared.Apply(c.Start)).Select(q => new P2(q.X, q.Y)).ToList()))
                             .OfType<List<P2>>().ToList();
-                        if (loops.FirstOrDefault(l => !PlanGeometry.IsSimple(l)) is not null)
+                        // a loop within another is a hole (or an island in one): the outer footprint holds it; of a loop
+                        // drawn twice, the first kept
+                        outlines = loops.Where((l, i) => !loops.Where((o, j) => j != i && Within(l, o) && (j < i || !Within(o, l))).Any()).ToList();
+                        // each footprint kept must be a simple outline (a hole within one adds nothing, whatever its shape:
+                        // review round 1)
+                        if (outlines.Any(l => !PlanGeometry.IsSimple(l)))
                         {
                             why = $"a face of {InteriorReader.Named(e)} in it isn't a simple outline in plan";
                             return null;
                         }
-                        // a loop within another is a hole (or an island in one): the outer footprint holds it; of a loop
-                        // drawn twice, the first kept
-                        outlines = loops.Where((l, i) => !loops.Where((o, j) => j != i && Within(l, o) && (j < i || !Within(o, l))).Any()).ToList();
                     }
                 }
                 else
