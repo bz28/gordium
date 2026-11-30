@@ -93,7 +93,7 @@ results:
   general.bc_table_1006_2_1_r2:
     truth: complies                  # every space: 5 or fewer occupants, its common path about 45 ft or less
     gordium: {pass: 19, needs_review: 38}
-    why: "each toilet, closet, room others pass through and room a story's assembly may hold has its occupant load left to a person (not measured); Level 1's two stair rooms' common paths aren't measured (*level1)"
+    why: "each toilet, closet, room others pass through and room a story's assembly may hold has its occupant load left to a person (not measured); Level 1's two stair rooms' common paths aren't measured (the 3 in slot behind each landing, as for 1017.2)"
   general.bc_table_1020_2_r:
     truth: complies                  # corridor walls 1 hr (typed), 1/2 hr needed for Group R with a sprinkler system
     gordium: {pass: 5}
@@ -129,12 +129,12 @@ results:
     why: "Gordium works the variation out but doesn't give it to the rule yet; the first flights aren't read (finding 3)"
   general.bc_1011_2_stair_width:
     truth: complies                  # 45 in
-    gordium: {needs_review: 8}
-    why: "a stair drawn with a landing (every U stair) has its sides and overhead left out: its runs and landing can't be told apart (finding 2)"
+    gordium: {pass: 4, needs_review: 4}
+    why: "each stair's first flight's sides aren't read: its landing's nosing, reaching back over its last tread, stands beside it (finding 3)"
   general.bc_1011_3_stair_headroom:
     truth: complies                  # 8.4 ft or more (the floor's edge over each first flight's first riser)
-    gordium: {needs_review: 8}
-    why: "as stair width (finding 2)"
+    gordium: {pass: 4, needs_review: 4}
+    why: "each first flight's overhead isn't read: its landing reaching back over its last tread crosses the flight (finding 3)"
   general.bc_1031_2_escape_opening_where_required:
     truth: complies                  # R-2 with two exits on every story: 1031.2 doesn't ask for one (and each bedroom has a casement anyway)
     gordium: {pass: 21}

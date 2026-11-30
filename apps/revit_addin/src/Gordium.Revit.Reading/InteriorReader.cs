@@ -497,9 +497,10 @@ public static class InteriorReader
     /// round: its second and later boundary loops), the floor's elevation its level and offset give (null when they
     /// can't be read), and the elements bounding it. What the escape routes are read over (<see cref="RouteReader"/>).</summary>
     /// <remarks><c>StandingStairs</c>: the stair (and the railings on it) standing in a room that isn't a sleeping room,
-    /// by id: the room's own stair, an exit enclosure's when a door marked an exit enters it. <c>Voids</c>: the parts of
-    /// the floor's outline no slab top at the floor covers, each within the plan of a stair passing through the floor
-    /// there (a stairwell opening): never floor anyone walks on, so sent as obstructions.</remarks>
+    /// by id: the room's own stair, an exit enclosure's when a door marked an exit enters it. <c>Voids</c>: the room's
+    /// part of each opening in the slab under it that a stair's runs come up through (their plan's hull overlaps the
+    /// opening), the whole opening's part, wherever the stair stands in it (a stairwell): never floor anyone walks on, so
+    /// sent as obstructions.</remarks>
     internal sealed record RoomPlan(List<P2> Outer, List<List<P2>> Holes, double? Floor, HashSet<string> Bounding, RoomRecord Record,
                                     HashSet<string>? StandingWalls = null)
     {
@@ -709,8 +710,8 @@ public static class InteriorReader
 
     /// <summary>Why the floor elevation can't be confirmed by the slab under the whole room (null when it is): no slab
     /// top found within a foot of it, tops at different heights, a sloped or curved top, one that doesn't cover the
-    /// whole room, or one more than 1/16 in from it (design note, section 4: a cross-check that can't be made counts as
-    /// a failed one).</summary>
+    /// whole room but for stairwells (<see cref="Stairwells"/>, then given in <paramref name="voids"/>), or one more than
+    /// 1/16 in from it (design note, section 4: a cross-check that can't be made counts as a failed one).</summary>
     private static string? SlabProblem(RevitModel model, RoomRecord rec, List<P2> plan, double claimed, out List<List<P2>>? voids)
     {
         voids = null;
