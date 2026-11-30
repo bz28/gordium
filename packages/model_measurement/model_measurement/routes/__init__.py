@@ -372,8 +372,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             reached = _exits_reached(story, routes, room, access.get(rid), figures.get(rid), building)   # sleeping
             if item.get("sleeping") is True:            # room, and every room's for EBCNYS 804.5.1.1 (work_area.py)
                 parts["space"][-1]["more"][EXITS_REACHED] = reached
-            parts["space"][-1]["more"][work_area.SEPARATE] = (
-                {"count": reached["separate"]} if reached.get("two") else {"why": reached.get("why")})
+            parts["space"][-1]["more"][work_area.SEPARATE] = _separate(story, reached)
         if use is None:                                   # it may be a corridor: never "no corridors" on its say
             cp = _part(f"{rid} (as a corridor)", name, story.level)
             cp["maybe"] = Stop("area_no_use", name=name).reason
@@ -751,6 +750,30 @@ def _in_room(story, routes, rid, doors) -> float:
 
 
 EXITS_REACHED = "exits_reached"
+
+
+REMOTE = 0.5                 # 1007.1.1's separation without sprinklers throughout: the most it asks (EBCNYS 804.5.1.1)
+
+
+def _separate(story, reached) -> dict:
+    """The separate exits a room reaches for EBCNYS 804.5.1.1 (work_area.STORY_EXITS): {"count": n} only where it
+    reaches two (_exits_reached), its story has a door to outside (on a story with none, a stair or passageway counts as
+    an exit on the sleeping rooms' reading, but whether it reaches the exit discharge isn't shown here: BCNYS 1006.3.3,
+    the required number of exits "maintained until arrival at the exit discharge or a public way"; review of 804.5.1.1:
+    a building with no door to outside passed), and its exits are at least half the story's diagonal apart (1007.1.1's
+    separation without sprinklers, the most it asks: a third with sprinklers isn't read here; review of 804.5.1.1: exits
+    3 ft apart passed as two); else {"why": ...}."""
+    if not reached.get("two"):
+        return {"why": reached.get("why")}
+    if not any(OUTSIDE in d.sides for d in story.doors.values()):
+        return {"why": "no door on the story leads outside, so whether its stairs or passageways reach the exit discharge "
+                       "isn't shown on it (BCNYS 1006.3.3)"}
+    ratio = reached.get("remoteness_ratio")
+    if not isinstance(ratio, (int, float)) or ratio < REMOTE:
+        return {"why": f"the exits it reaches are {ratio:.2f} of the story's diagonal apart, not shown to be separate "
+                       "(BCNYS 1007.1.1: half the diagonal, a third with sprinklers throughout)"
+                if isinstance(ratio, (int, float)) else "how far apart the exits it reaches are isn't measured"}
+    return {"count": reached["separate"]}
 
 
 def _exits_reached(story, routes, room, access, figure, building=None) -> dict:

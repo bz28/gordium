@@ -1367,7 +1367,7 @@ def test_804_5_1_1_passes_a_story_whose_work_area_reaches_two_exits_and_never_on
                             **({"corridors_within_dwelling_units": within} if within is not None else {})}
         got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
         return {r["id"]: r["outcome"] for r in got["rows"] if r["rule"] == "general.ebc_804_5_1_1_single_exit_buildings"}
-    assert rows(False) == {"L1": "needs_review", "L2": "pass"}
+    assert rows(False) == {"L1": "needs_review", "L2": "needs_review"}
     assert rows(None) == {"L1": "needs_review", "L2": "needs_review"}
 
 
