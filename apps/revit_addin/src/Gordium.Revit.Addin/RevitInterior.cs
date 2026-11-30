@@ -1670,19 +1670,31 @@ internal static class RevitInterior
     }
 
     /// <summary>Points along an arc between its ends, as few as keep each chord within 1/16 in of the arc (its review: a
-    /// point every 2 degrees made hundreds of route corners on a round table), each set out from the centre so the chords
-    /// touch the arc and the outline holds it, never cuts inside it (at most 512). Null for any other curve (an ellipse,
-    /// a spline: their points by parameter aren't spaced by length, so their faces keep the reading without points).</summary>
-    private static List<Xyz>? Along(Curve c)
+    /// point every 2 degrees made hundreds of route corners on a round table; at most 512, a third of a turn at most
+    /// each), so the face's outline is read on the material's side of the arc, never inside it (round 3). An arc bulging
+    /// out of the face (its centre on the face's side, by <c>Face.IsInside</c> just in from the arc's middle): the points
+    /// of the polygon round it, each chord on a tangent, from the start's tangent to the end's. An arc bending into the
+    /// face (a ring's inside, a C's front): points on the arc, its chords on the open side. Null for any other curve (an
+    /// ellipse, a spline: their parameter isn't spaced by length), or where the side can't be told.</summary>
+    private static List<Xyz>? Along(Curve c, Face f)
     {
         if (c is not Arc a || a.Radius <= 0)
             return null;
         var sweep = c.Length / a.Radius;
-        var step = 2 * Math.Acos(Math.Max(-1, 1 - (1.0 / 192) / a.Radius));       // the angle whose chord sags 1/16 in
+        var step = Math.Min(2 * Math.Acos(Math.Max(-1, 1 - (1.0 / 192) / a.Radius)), 2 * Math.PI / 3);
         var n = (int)Math.Clamp(Math.Ceiling(sweep / step), 2, 512);
-        var grow = 1 / Math.Cos(sweep / n / 2);                                  // out to where the chords touch the arc
-        return Enumerable.Range(1, n - 1).Select(i => c.Evaluate(i / (double)n, true))
-            .Select(q => P(a.Center + (q - a.Center) * grow)).ToList();
+        var mid = c.Evaluate(0.5, true);
+        var inward = (a.Center - mid).Normalize() * Math.Min(a.Radius / 2, 1.0 / 192);
+        if (f.Project(mid + inward) is not { } on || on.Distance > 1e-6)
+            return null;
+        if (f.IsInside(on.UVPoint))
+        {
+            // bulging out: the circumscribed polygon's corners at the half steps (each chord a tangent: the outline holds
+            // the arc), its ends the arc's own (the start's tangent meets the first corner)
+            var grow = 1 / Math.Cos(sweep / n / 2);
+            return Enumerable.Range(1, n).Select(i => c.Evaluate((i - 0.5) / n, true)).Select(q => P(a.Center + (q - a.Center) * grow)).ToList();
+        }
+        return Enumerable.Range(1, n - 1).Select(i => P(c.Evaluate(i / (double)n, true))).ToList();
     }
 
     /// <summary>A face as the reader's record, or null when Revit can't give its edges or its triangles.</summary>
@@ -1693,7 +1705,7 @@ internal static class RevitInterior
             if (f.GetEdgesAsCurveLoops() is not { } edges)
                 return null;
             var loops = edges
-                .Select(l => (IReadOnlyList<LoopCurve>)l.Select(c => new LoopCurve(P(c.GetEndPoint(0)), c is Line, Along(c))).ToList()).ToList();
+                .Select(l => (IReadOnlyList<LoopCurve>)l.Select(c => new LoopCurve(P(c.GetEndPoint(0)), c is Line, Along(c, f))).ToList()).ToList();
             ReadSteps.Count("inside.faces");
             if (f is PlanarFace pf)
                 return new SurfaceRecord(true, P(pf.FaceNormal), loops,

@@ -489,7 +489,7 @@ public static class RouteReader
             .OfType<List<P2>>().ToList();
 
     /// <summary>A flat face read exactly in plan: every edge a line, or an arc sent with points along it (its outline holds
-    /// the arc, within 1/16 in of it).</summary>
+    /// the face's material, within 1/16 in of the arc).</summary>
     private static bool Exact(SurfaceRecord f) => f.Loops.All(l => l.All(c => c.IsLine || c.Along is { Count: > 0 }));
 
     /// <summary>The loops not within another (the footprints), a loop given twice kept once.</summary>
