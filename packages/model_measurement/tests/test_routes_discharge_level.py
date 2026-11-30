@@ -134,3 +134,68 @@ def test_the_reasons_name_the_stairs_as_the_architect_does():
             r["name"] = "Stair East"
     why = _l1(d, facts={})["not_measured"]["story_exit_count"]
     assert "Stair East" in why and "SE " not in why and "SE," not in why
+
+
+def _l0_outline(d, y1):
+    for o in d["story_outlines"]:
+        if o["level"] == "L0":
+            o.update(outline(-9.5, -7, 45, y1), level="L0")
+
+
+def test_skeptic_a_no_path_through_a_unit_and_1_4_anywhere_on_the_level_by_nearest_points():
+    """1028 round 1, skeptic A: a lobby whose only door out is through a unit's living room (crossable, but no free
+    path: 1016.2.1) was credited; an open stair landing in a locked room off the lobby, 12 ft from the stair's door,
+    was missed (1.4 looked only at the common rooms); and 1.4 was measured centre to middle (14.4 ft read, the tread's
+    end 11.2 ft from the door's jamb) against the level's own diagonal, not the building's."""
+    d = building()
+    d["doors"] = [x for x in d["doors"] if x["id"] != "lo"]
+    d["rooms"].append(_on_l0(room("U", rect(0, 10.5, 10, 20), use="other", pass_through=True)))
+    d["doors"] += [_d("lu", (5, 10.25), (1, 0), ("L", "U")), _d("uo", (-0.25, 15), (0, 1), ("U", "outside"), exit_id="UO")]
+    _l0_outline(d, 20.5)
+    assert "story_exit_count" not in _l1(d)["measures"]
+    d = building(access_foot=(40, 11.1))
+    d["rooms"].append(_on_l0(room("R", rect(30, 10.5, 44.5, 20), use="other", lockable=True)))
+    _l0_outline(d, 20.5)
+    l1 = _l1(d)
+    assert "story_exit_count" not in l1["measures"] and "(1.4)" in l1["not_measured"]["story_exit_count"]
+    l1 = _l1(building(access_foot=(26, 2.1)))
+    assert "story_exit_count" not in l1["measures"] and "(1.4)" in l1["not_measured"]["story_exit_count"]
+
+
+def test_skeptic_a_a_vestibules_depth_is_from_the_wall_of_its_door_out_and_it_opens_only_onto_common_rooms():
+    """2.2's depth "from the exterior of the building": a vestibule 12 ft deep from the wall of its door out was read
+    by its corners' nearest faces (7 ft); and 2.4: a lobby also opening into a unit is no vestibule used only for
+    egress."""
+    facts = {"discharge_level_separated_below": True, "discharge_vestibule_fire_partition": True}
+    d = building(vestibule=True)
+    for r in d["rooms"]:
+        if r["id"] == "V":
+            r["floor"] = [list(p) for p in rect(32.5, 0, 44.5, 8)]
+    assert "story_exit_count" not in _l1(d, facts=facts)["measures"]
+    d = building(vestibule=True)
+    d["rooms"].append(_on_l0(room("U", rect(27, 0, 35.5, 8), use="other", pass_through=True)))
+    d["doors"].append(_d("vu", (35.75, 4), (0, 1), ("U", "V")))
+    assert "story_exit_count" not in _l1(d, facts=facts)["measures"]
+
+
+def test_skeptic_a_a_stair_whose_foot_opens_into_the_credited_one_counts_in_the_half():
+    """Stair X has no door of its own at L0: its foot opens only into SE's room, so it egresses through the level with
+    SE; 2 of 3 stairs (8 of 14 ft) is over 1028.2's half, never credited."""
+    d = building()
+    d["rooms"].append(room("X", rect(24, -15, 35.5, -7), use="other", lockable=True))
+    d["doors"].append(door("dX", (30, -6.75), (1, 0), ("c", "X"), exit_id="X", kind="exit_enclosure", width=2.5))
+    d["rooms"].append(_on_l0(room("X_0", rect(24, -15, 44.5, -7), use="other", lockable=True)))
+    d["doors"] += [_d("xs", (40, -6.75), (1, 0), ("X_0", "SE_0"), exit_id="SE_0", kind="exit_enclosure"),
+                   _d("sx", (42.5, -6.75), (1, 0), ("SE_0", "X_0"), exit_id="X_0", kind="exit_enclosure")]
+    d["stairs"].append({"id": "runX", "name": "run", "nosings": [[[25, -12, -10 + 0.6 * n], [29, -12, -10 + 0.6 * n]]
+                                                               for n in range(1, 16)]})
+    for o in d["story_outlines"]:
+        o["outer"] = [list(p) for p in rect(o["outer"][0][0], -15.5, o["outer"][1][0], o["outer"][2][1])]
+        o["inner"] = [list(p) for p in rect(o["inner"][0][0], -15, o["inner"][1][0], o["inner"][2][1])]
+    assert "story_exit_count" not in _l1(d)["measures"]
+
+
+def test_skeptic_a_the_rooms_common_paths_and_the_dead_ends_stand_on_the_reading_too():
+    out = measure(building(), ground=GROUND, facts=FACTS)
+    spaces = [p for p in out["parts"]["space"] if p["id"].startswith("b") and "space_common_path" in p["measures"]]
+    assert spaces and all("1028.2" in p["rests_on"]["space_common_path"] for p in spaces)

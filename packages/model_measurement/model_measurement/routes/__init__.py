@@ -47,6 +47,7 @@ import itertools
 import math
 
 from shapely.geometry import Point
+from shapely.ops import unary_union
 
 from model_measurement.interior.openings import IS_DOOR
 from model_measurement.interior.read import Reader, name_of
@@ -327,6 +328,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
     sp = _part(story.level, story.name)
     parts["story"].append(sp)
     first_space = len(parts.get("space") or [])
+    first_corridor = len(parts.get("corridor") or [])
     routes = None
     if story.stops:
         why = Stop("story_not_measured", reasons="; ".join(story.stops)).reason
@@ -394,9 +396,11 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
     leans = {r: w for r, w in (getattr(discharging, "readings", None) or {}).items()
              if routes is not None and any(r in (discharging.get((story.level, x)) or ()) for x in routes.exits)}
     if leans and not untraced:                           # a stair counted through the level of exit discharge: every
-        for m in UNTRACED_WITHHELD:                      # figure routing to it stands on that reading
-            if m in sp["measures"]:
-                sp.setdefault("rests_on", {})[m] = "; ".join(sorted(leans.values()))
+        said = "; ".join(sorted(leans.values()))         # figure routing to it stands on that reading (skeptic A: the
+        for part in [sp] + (parts.get("space") or [])[first_space:] + (parts.get("corridor") or [])[first_corridor:]:
+            for m in (*UNTRACED_WITHHELD, "corridor_dead_end_length", "corridor_dead_end_least_width"):   # rooms'
+                if m in part["measures"] or m in (part.get("readings") or {}):   # common paths, the dead ends too)
+                    part.setdefault("rests_on", {})[m] = said
     if untraced:                                         # the coordinator's decision: on a story with a stair not
         why = Stop("exits_not_traced", names=_room_names(story, untraced)).reason   # traced to its door out, no
         here = [w for (lv, e), w in (getattr(discharging, "through", None) or {}).items()
@@ -970,20 +974,28 @@ def _discharging(stories: dict, description, ground: dict | None = None, facts: 
                 candidates.append(e)
         inside = list(rooms[lowest].values())
         feet = []                                      # 1.4: each exit access stair's last tread on this level (a
-        for run_ in runs:                              # run outside every exit room, its lowest nosing just above)
-            x, y, z = min(run_, key=lambda q: q[2])
+        for run_ in _treads(description):              # run outside every exit room, its lowest nosing just above),
+            a, b = min(run_, key=lambda q: q[0][2] + q[1][2])   # by its nosing's two ends
+            x, y, z = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)
             if floor_at < z <= floor_at + TOP_STEP and not any(o.contains(Point(x, y)) for o in inside):
-                feet.append((x, y))
+                feet.append(((a[0], a[1]), (b[0], b[1])))
+        outlines = [s.outer for s in stories.values() if s is not None and s.outer is not None]
+        diagonal = None                                # the building's greatest overall diagonal, every story's
+        if outlines and all(s.outer is not None for s in stories.values() if s is not None):   # outline
+            hull = list(unary_union(outlines).convex_hull.exterior.coords)
+            diagonal = max(math.dist(p, q) for p, q in itertools.combinations(hull, 2))
         if candidates:
             got = discharge_level.credit(story, candidates, {e for e in stairs[lowest] if (lowest, e) in own},
-                                         description, facts, lambda v: _inches(description, v), feet)
+                                         description, facts, lambda v: _inches(description, v), feet, diagonal,
+                                         walked_into.get(lowest))
+            credited_groups = {walked_into.get(lowest, {}).get(e) for e, c in got.items() if c.ok}
             for e, c in got.items():
                 if c.ok:
                     own.add((lowest, e))
                     out[(lowest, e)] = {(lowest, canon[lowest][e])}
                     readings[e] = c.reading
-                else:
-                    whys[e] = c.why
+                elif walked_into.get(lowest, {}).get(e) not in credited_groups:
+                    whys[e] = c.why                    # (one opening into a credited stair is traced through it)
     changed = True
     while changed:                                     # story by story, either way, between stories drawn next to
         changed = False                                # each other
@@ -1058,6 +1070,30 @@ def _discharging(stories: dict, description, ground: dict | None = None, facts: 
     traced.through = {(lowest, e): discharge_level.HERE.format(stair=stories[lowest].rooms[e].name)
                       for e in readings}
     return traced
+
+
+def _treads(description) -> list:
+    """[[((x, y, z), (x, y, z)) in], ...]: each stair run's nosings by their two ends (a nosing not read left out)."""
+    from model_measurement.interior.read import Reader
+    try:
+        reader = Reader(description["units"])
+    except (KeyError, TypeError, InteriorStop, Stop):
+        return []
+    out = []
+    stairs = description.get("stairs")
+    for st in stairs if isinstance(stairs, list) else []:
+        nosings = st.get("nosings") if isinstance(st, dict) else None
+        got = []
+        for nosing in nosings if isinstance(nosings, list) else []:
+            try:
+                ends = [reader.point(q, 3, "a stair nosing") for q in nosing] if isinstance(nosing, list) else []
+            except (InteriorStop, Stop):
+                continue
+            if len(ends) == 2:
+                got.append((tuple(ends[0]), tuple(ends[1])))
+        if got:
+            out.append(got)
+    return out
 
 
 TOP_STEP = 24.0              # in: a flight's top nosings lie within this of the level it arrives at (risers of 7 to 8 in)
