@@ -1200,3 +1200,36 @@ def test_benches_before_a_door_set_off_the_centre_line_count_by_their_gap(dx):
     ds = _exits_m5() + [door("x", (dx, 10.25), (1, 0), ("m", "d"), width=10.0)]
     (de,) = measure(description([room("m", rect(0, 0, 80, 10)), d], ds))["d"].dead_ends
     assert ft(de.width[WITHOUT]) == pytest.approx(math.hypot(8, 0.5), abs=0.01)
+
+
+# ---- follow-up from #343 (2026-11-30): casework at a jog's throat, a door off the corridor's centre line ------------
+
+def test_casework_just_below_a_jogs_throat_counts_by_its_gap():
+    """A skeptic after #343's round 4 (older than #343): a dead end jogging west through a throat at y 18.25 (the lower
+    stretch x 28 to 39.25, the upper x 20 to 31.25: the throat x 28 to 31.25, 3.25 ft), joined to m by an open passage;
+    casework x 28.5 to 30.25, y 16.75 to 17.75 just below the throat. The walk's step runs along the throat line, the
+    walls' faces, and the gap gave up (3.25 read). By hand people pass west of the casework through 0.5 ft or east of
+    it from (30.25, 17.75) to the throat's corner (31.25, 18.25), 1.118 ft: 1.618 ft together."""
+    s = room("s", [(39.25, 18.25), (31.25, 18.25), (31.25, 34.0), (20.0, 34.0), (20.0, 18.25), (28.0, 18.25),
+                   (28.0, 10.0), (39.25, 10.0)])
+    s["obstructions"] = [_casework(rect(28.5, 16.75, 30.25, 17.75))]
+    found = measure(description([room("m", rect(0, 0, 80, 10)), s], _exits_m5(),
+                                passages=[(("m", "s"), [(28, 10), (39.25, 10)])]))
+    (de,) = found["s"].dead_ends
+    assert ft(de.width[WITHOUT]) == pytest.approx(0.5 + math.hypot(1, 0.5), abs=0.01)
+
+
+def test_casework_before_a_door_wholly_to_one_side_of_the_centre_line_counts_by_its_gap():
+    """A skeptic after #343's round 4 (seed 1112, older than #343): s (x 35.5 to 44.25, y 8.5 to 24.75) reached from m
+    by a 2.75 ft door centred at x 42.75 in its south wall, wholly east of its centre line (x 39.875); casework
+    staggered on its two walls near its closed end. The walk's line missed the doorway, the gap gave up, and the
+    doorway's 2.75 ft was read. The walk now runs along just inside the wall to the doorway: by hand the casework's
+    gap, from (40, 21) to (42.25, 20.25), sqrt(2.25^2 + 0.75^2) = 2.372 ft."""
+    s = room("s", rect(35.5, 8.5, 44.25, 24.75))
+    s["obstructions"] = [_casework(rect(36.25, 21.0, 40.0, 21.75)), _casework(rect(38.75, 15.75, 40.75, 19.75)),
+                         _casework(rect(35.5, 20.25, 37.25, 22.5)), _casework(rect(42.25, 16.5, 44.25, 20.25))]
+    ds = [door("a", (-0.25, 4), (0, 1), ("m", "outside"), exit_id="A"),
+          door("b", (80.25, 4), (0, 1), ("m", "outside"), exit_id="B"),
+          door("x0", (42.75, 8.25), (1, 0), ("m", "s"), width=2.75)]
+    (de,) = measure(description([room("m", rect(0, 0, 80, 8)), s], ds))["s"].dead_ends
+    assert ft(de.width[WITHOUT]) == pytest.approx(math.hypot(2.25, 0.75), abs=0.01)
