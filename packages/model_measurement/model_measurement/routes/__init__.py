@@ -757,52 +757,73 @@ SHAFT = 0.5                  # an exit room overlapping one on the next story by
 def _discharging(stories: dict, description) -> dict:
     """{(level, exit room id): the rooms with a door out it discharges by, {(level, room id)}}: the exit enclosures and
     passageways (a room a door marked one enters, by `exit_id`) that surely lead their occupants out: one with an
-    exterior exit door at the level of exit discharge of its own on its story (it discharges by itself), or one
-    overlapping in plan, on the next story drawn below or above it, such an exit room (by half the smaller's area or
-    more: one stair shaft; it discharges by that one's), or a room with such a door of its own drawn as the same shaft
-    (by half the larger's: the stair's room on its discharge story), never a corridor or lobby (it may discharge
-    through it, 1028.1), and so on story by story (BCNYS 1006.3.3: the required number of exits "maintained until
+    exterior exit door at the level of exit discharge of its own on its story (it discharges by itself, and with the
+    exit rooms joined to it there), or an exit enclosure (a stair) overlapping in plan, on the next story drawn below or
+    above it, such an exit enclosure (by half the smaller's area or more: one stair shaft; it discharges by that one's),
+    or, on the story below, a plain room (`other`, not a sleeping room) with such a door of its own drawn as the same
+    shaft (by half the larger's) where a stair run the model gives (its nosings) stands in both between the two levels
+    (the stair's room on its discharge story); never a corridor or lobby (it may discharge through it, 1028.1), and so
+    on story by story (BCNYS 1006.3.3: the required number of exits "maintained until
     arrival at the exit discharge or a public way"). Stories in the model's order of all its levels: never traced
     across a level drawn with nothing on it (a story not drawn). A stair on a story with no door to outside counted as
     an exit whether or not it reached one (the sleeping rooms' reach, BCNYS 1031.2 item 1: a false-pass risk on main;
     a skeptic: two stairs merging into one passageway with one door out were two, a lobby under a stair its room;
-    round 2: only a plain room, `other` and not a sleeping room, is a stair's room on its discharge story: a closet,
-    a kitchen, a bedroom or a room with no use given under a stair counted it as an exit; round 3: an exit room with
-    its own door out discharges there, never traced on; only an exit enclosure (a stair) runs story to story; a plain
-    room only on the story below, and only where no exit room there is the stair's shaft; the levels from `all_levels`
-    and `levels` together, none traced without `all_levels`)."""
+    rounds 2 to 4: a closet, a bedroom, a unit's living room with its front door under a stair stopping above it, or a
+    passageway serving its own story, is never the stair's; an exit room with its own door out
+    discharges there, never traced on; exit rooms joined on their story discharge as one; the levels from `all_levels`
+    and `levels` together, none traced without `all_levels` or with an entry not read)."""
     from model_measurement.routes.floor import OUTSIDE
     every = description.get("all_levels")             # every level of the model (round 3: without it, a level drawn
     if not isinstance(every, list) or not every:       # with nothing on it can't be told from none; as story_place)
         return {}
-    listed = every + [lv for lv in description.get("levels") or [] if isinstance(lv, dict)
-                      and lv.get("id") not in {x.get("id") for x in every if isinstance(x, dict)}]   # round 3: a level
-    levels = [lv for lv in listed if isinstance(lv, dict) and isinstance(lv.get("id"), str)]   # left out of all_levels
+    listed = every + list(description.get("levels") or [])   # round 3: a level left out of all_levels
+    if any(not isinstance(lv, dict) or not isinstance(lv.get("id"), str) for lv in listed):
+        return {}                                       # round 4: an entry not read (skipped, two levels looked next
+    seen = {}                                          # to each other; an id not text crashed)
     try:
-        heights = [float(lv.get("elevation")) for lv in levels]
+        for lv in listed:
+            h = float(lv.get("elevation"))
+            if not math.isfinite(h) or seen.get(lv["id"], h) != h:
+                return {}                               # not a number, or one level at two heights: nothing traced
+            seen[lv["id"]] = h
     except (TypeError, ValueError, OverflowError):
         return {}
-    if any(not math.isfinite(h) for h in heights) or len({lv["id"] for lv in levels}) != len(levels):
-        return {}                                       # not a number, or one id twice: no order, nothing traced
-    order = [lv["id"] for _, lv in sorted(zip(heights, levels), key=lambda p: p[0])]
-    rooms, doors_out, stairs = {}, {}, {}             # level -> {exit room id: outline}, {room with a door out:
-    out = {}                                           # outline}, {exit enclosures}
+    order = sorted(seen, key=seen.get)
+    steps = _nosings(description)                      # (x, y, z) in, every stair run's nosings the model gives
+    rooms, stairs, own, doors_out = {}, {}, set(), {}  # level -> {exit room id: outline}, {exit enclosures}; rooms
+    out = {}                                           # with a door out of their own; {plain room with one: outline}
     for lid in order:
         story = stories.get(lid)
-        rooms[lid], doors_out[lid] = {}, {}
+        rooms[lid], stairs[lid], doors_out[lid] = {}, set(), {}
         if story is None:
             continue
         mine = {d.exit_id for d in story.doors.values() if d.exit_kind in ENTERED_EXITS and d.exit_id in d.sides}
         rooms[lid] = {e: story.rooms[e].outline for e in mine if story.rooms.get(e) is not None}
         stairs[lid] = {d.exit_id for d in story.doors.values() if d.exit_kind == "exit_enclosure"} & set(rooms[lid])
+        group = {e: e for e in rooms[lid]}             # round 4: exit rooms joined on this story (a door, a passage,
+                                                       # a wall apart) discharge as one, as _apart reads them here
+        def top(e):
+            while group[e] != e:
+                e = group[e]
+            return e
+        joined = [tuple(d.sides) for d in story.doors.values() if len(set(d.sides) & set(rooms[lid])) == 2]
+        joined += [(x, y) for x, y, _ in story.passages if x in rooms[lid] and y in rooms[lid]]
+        joined += [(x, y) for x, y in itertools.combinations(sorted(rooms[lid]), 2)
+                   if rooms[lid][x].distance(rooms[lid][y]) <= ADJOINING]
+        for x, y in joined:
+            if top(x) != top(y):
+                group[top(x)] = top(y)
         for d in story.doors.values():
             if OUTSIDE in d.sides and d.exit_kind == "exterior_at_discharge":
                 for s in d.sides:
                     if s in rooms[lid]:
-                        out[(lid, s)] = {(lid, s)}
+                        own.add((lid, s))
                     elif (s != OUTSIDE and story.rooms.get(s) is not None and story.rooms[s].use == "other"
-                          and story.rooms[s].end_only_why != "a sleeping room"):   # round 2: only a plain room,
-                        doors_out[lid][s] = story.rooms[s].outline                 # never a bedroom, closet or kitchen
+                          and story.rooms[s].end_only_why != "a sleeping room"):
+                        doors_out[lid][s] = story.rooms[s].outline
+        for e in rooms[lid]:
+            if (lid, e) in own:
+                out[(lid, e)] = {(lid, top(e))}
     changed = True
     while changed:                                     # story by story, either way, between stories drawn next to
         changed = False                                # each other
@@ -811,20 +832,61 @@ def _discharging(stories: dict, description) -> dict:
                 if not 0 <= j < len(order) or order[j] not in stories or lid not in stories:
                     continue
                 for e, shape in rooms[lid].items():
-                    if out.get((lid, e)) == {(lid, e)} or e not in stairs[lid]:   # round 3: one with its own door out
-                        continue                       # discharges there; only a stair runs story to story (an exit
-                    got = set(out.get((lid, e), ()))   # passageway runs level)
-                    shaft = [f for f, other in rooms[order[j]].items()
-                             if shape.intersection(other).area >= SHAFT * min(shape.area, other.area)]
+                    if (lid, e) in own or e not in stairs[lid]:   # round 3: one with its own door out discharges
+                        continue                       # there; only a stair runs story to story (a passageway runs
+                    got = set(out.get((lid, e), ()))   # level), and only into a stair (round 4: a passageway under it
+                    shaft = [f for f in stairs[order[j]]   # may serve that story alone)
+                             if shape.intersection(rooms[order[j]][f]).area >= SHAFT * min(shape.area,
+                                                                                         rooms[order[j]][f].area)]
                     for f in shaft:
                         got |= out.get((order[j], f), set())
-                    if j == i - 1 and not shaft:       # round 3: a plain room as the stair's own only on the story
-                        for f, other in doors_out[order[j]].items():     # below, and only where no exit room there
-                            if shape.intersection(other).area >= SHAFT * max(shape.area, other.area):   # is its shaft
+                    low, high = _inches(description, seen[order[min(i, j)]]), _inches(description,
+                                                                                      seen[order[max(i, j)]])
+                    run = lambda both: low is not None and high is not None and any(   # round 4: a stair run the
+                        low < z < high and both.buffer(SHALLOW_STEP).contains(Point(x, y)) for x, y, z in steps)
+                    for f, other in rooms[order[j]].items():   # model gives stands in both, between the two levels:
+                        both = shape.intersection(other)       # an exit passageway the stair runs on into
+                        if f not in stairs[order[j]] and both.area >= SHAFT * min(shape.area, other.area) and run(both):
+                            got |= out.get((order[j], f), set())
+                    if j == i - 1 and not shaft:       # a plain room with its own door out as the stair's room on the
+                        for f, other in doors_out[order[j]].items():     # story below, the same (a unit's room under
+                            both = shape.intersection(other)             # a stair stopping above was its room)
+                            if both.area >= SHAFT * max(shape.area, other.area) and run(both):
                                 got.add((order[j], f))
                     if got and got != out.get((lid, e)):
                         out[(lid, e)] = got
                         changed = True
+    return out
+
+
+SHALLOW_STEP = 6.0           # in: a nosing this near a room's floor stands in it (a wall's half thickness)
+
+
+def _inches(description, value):
+    """A level's elevation in inches, or None where it isn't read."""
+    from model_measurement.interior.read import Reader
+    try:
+        return Reader(description["units"]).length(value, "a level's elevation")
+    except (KeyError, TypeError, InteriorStop, Stop):
+        return None
+
+
+def _nosings(description) -> list:
+    """[(x, y, z) in] every stair run's nosing ends the description gives (`stairs`, each `nosings`: [[[x, y, z], [x, y,
+    z]], ...]); one not read is left out (never a stair guessed)."""
+    from model_measurement.interior.read import Reader
+    try:
+        reader = Reader(description["units"])
+    except (KeyError, TypeError, InteriorStop, Stop):
+        return []
+    out = []
+    for st in description.get("stairs") or []:
+        for nosing in (st.get("nosings") or []) if isinstance(st, dict) else []:
+            for p in nosing if isinstance(nosing, list) else []:
+                try:
+                    out.append(reader.point(p, 3, "a stair nosing"))
+                except (InteriorStop, Stop):
+                    continue
     return out
 
 

@@ -9,6 +9,7 @@ A corridor with an exit at each end and bedrooms off it: every bedroom reaches b
 corridor, or a bedroom whose way out reaches one exit only, or one with a passage out, or a door of its own that is
 an exit: not two. A wrong "two" sets aside the escape opening 1031.2 asks, so every doubt is "not two"."""
 
+import copy
 import itertools
 import sys
 from pathlib import Path
@@ -71,6 +72,9 @@ def discharged(d, stairs):
         y1 = max(p[1] for p in r["floor"])
         d["doors"].append(door(r["id"] + "_out", (x0 - 0.25, (y0 + y1) / 2), (0, 1), (r["id"] + "_0", "outside"),
                                exit_id=r["id"] + "_0", width=2.0, level="L0"))
+        x1 = max(p[0] for p in r["floor"])                 # its run between the two levels, in its room on both
+        d.setdefault("stairs", []).append({"id": r["id"] + "_run", "name": r["id"] + " run", "nosings": [
+            [[x0 + 1, y0 + 1, -10 + 0.6 * k], [x1 - 1, y0 + 1, -10 + 0.6 * k]] for k in range(1, 16)]})
     d["all_levels"] = [dict(lv) for lv in d["levels"]]   # every level of the model, as Revit sends it
     return d
 
@@ -400,7 +404,9 @@ def test_two_stairs_merging_before_discharge_or_landing_in_lobbies_are_never_two
                                           ("h0", rect(-9, 0, 44.5, 6), "corridor")],
                     [("hp", (10, -0.25), (1, 0), ("h0", "P"), {"exit_id": "P", "kind": "exit_passageway"}),
                      ("pout", (-9.25, -3.5), (0, 1), ("P", "outside"), {"exit_id": "P"})])
-    got = reached(merged)["b0"]
+    merged["stairs"] = [{"id": f"run{k}", "name": "run", "nosings": [[[x, -6, -10 + 0.6 * n], [x + 6, -6, -10 + 0.6 * n]]
+                                                                for n in range(1, 16)]} for k, x in ((0, -8), (1, 37))]
+    got = reached(merged)["b0"]                              # (their runs into the passageway, round 4)
     assert got["two"] is False and "same door out" in got["why"], got
     for use in ("lobby", "corridor"):
         lobbies = _below(_upper_two_stairs(), [("LW", rect(-9, -6.5, -0.5, -0.5), use),
@@ -517,3 +523,47 @@ def test_round_3_a_third_stair_beside_two_merging_and_the_traces_edges():
     up["rooms"].append(_r0("R2", rect(36, -6.5, 44.5, -0.5), level="L2"))
     up["doors"].append(_d0("r2o", (44.75, -3.5), (0, 1), ("R2", "outside"), level="L2", exit_id="R2"))
     assert reached(up)["b0"]["two"] is False
+
+
+def test_round_4_a_room_under_a_stair_needs_its_run_and_joined_doors_out_are_one():
+    """Skeptic round 4 on the stair trace (each the same on main, where every stair counted). SE stops on this story:
+
+    - a unit's living room under it with its front door (an exterior exit door at discharge) was read as its room;
+    - so was an exit passageway serving the story below alone, running under it.
+
+    A room under a stair that isn't an exit enclosure is its room only where a stair run the model gives (its nosings)
+    stands in both, between the two levels. Two stairs whose rooms below are joined (a door, a passage, a wall apart)
+    are one exit, as the story below reads them. An entry of `all_levels` not read stops the trace (a number for an
+    id: two levels looked next to each other; a list: a crash)."""
+    living = discharged(_upper_two_stairs(), ("SW",))
+    living["rooms"].append(_r0("LR", rect(36, -6.5, 44.5, -0.5)))                  # the stair's size
+    living["doors"].append(_d0("lro", (44.75, -3.5), (0, 1), ("LR", "outside"), exit_id="LR"))
+    assert reached(living)["b0"]["two"] is False
+    ran = copy.deepcopy(living)                                   # the stair's own run in it: its room after all
+    ran["stairs"].append({"id": "se_run", "name": "SE run", "nosings": [[[37, -5.5, -10 + 0.6 * k], [43, -5.5,
+                                                                         -10 + 0.6 * k]] for k in range(1, 16)]})
+    assert reached(ran)["b0"]["two"] is True
+    under = discharged(_upper_two_stairs(), ("SW",))
+    under["rooms"] += [_r0("XP", rect(30, -6.5, 50, -0.5)), _r0("h1", rect(0, 0, 30, 6), use="corridor")]
+    under["doors"] += [_d0("hx", (30.25, 3), (0, 1), ("h1", "XP"), exit_id="XP", kind="exit_passageway"),
+                       _d0("xo", (50.25, -3.5), (0, 1), ("XP", "outside"), exit_id="XP")]
+    assert reached(under)["b0"]["two"] is False
+    joined = _upper_two_stairs()                             # each stair its own enclosure below with its own door
+    joined["levels"] = joined["levels"] + [{"id": "L0", "name": "L0", "elevation": -10}]   # out, joined by an exit
+    joined["all_levels"] = [dict(x) for x in joined["levels"]]                           # passageway P0
+    joined["rooms"] += [_r0("SW_0", rect(-9, -6.5, -0.5, 6)), _r0("SE_0", rect(36, -6.5, 44.5, 6)),
+                        _r0("h0", rect(0, 0, 35.5, 6), use="corridor"), _r0("P0", rect(0, -6.5, 35.5, -0.5))]
+    joined["doors"] += [_d0("hw", (-0.25, 3), (0, 1), ("h0", "SW_0"), exit_id="SW_0", kind="exit_enclosure"),
+                        _d0("he", (35.75, 3), (0, 1), ("h0", "SE_0"), exit_id="SE_0", kind="exit_enclosure"),
+                        _d0("wo", (-9.25, 0), (0, 1), ("SW_0", "outside"), exit_id="SW_0"),
+                        _d0("eo", (44.75, 0), (0, 1), ("SE_0", "outside"), exit_id="SE_0"),
+                        _d0("wp", (-0.25, -3.5), (0, 1), ("SW_0", "P0"), exit_id="P0", kind="exit_passageway"),
+                        _d0("pe", (35.75, -3.5), (0, 1), ("P0", "SE_0"), exit_id="P0", kind="exit_passageway")]
+    for r in joined["rooms"]:
+        if r["id"] == "h0":
+            r["pass_through"] = True
+    assert reached(joined)["b0"]["two"] is False
+    for bad in (7, ["L0"]):
+        broken = discharged(_upper_two_stairs(), ("SW", "SE"))
+        broken["all_levels"] = broken["all_levels"] + [{"id": bad, "name": "x", "elevation": -5}]
+        assert reached(broken)["b0"]["two"] is False, bad
