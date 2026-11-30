@@ -332,7 +332,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
     if not story.stops:
         routes = StoryRoutes(story, r)
         access = _exit_access(story, routes, uses)
-        figures = _story_routes(sp, story, routes, uses, items, access)
+        figures = _story_routes(sp, story, routes, uses, items, access, _untraced(story, discharging))
         if story.served_by:                                  # Gordium's reading reaches these figures: said so
             words = READING.format(rooms="; ".join(
                 f"{story.rooms[k].name} through {story.rooms[h].name}" for k, h in sorted(story.served_by.items())))
@@ -354,7 +354,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
         sp["not_measured"][UNITS_FACT] = s.reason
     for m in ("story_occupant_load",):
         sp["not_measured"][m] = Stop("stated_not_given", what=STATED[m]).reason
-    found = dead_ends.corridors(story, uses, routes)
+    found = dead_ends.corridors(story, uses, routes, _untraced(story, discharging))
     for rid, room in sorted(story.rooms.items()):
         use, item = uses.get(rid), items.get(rid) or {}
         name = room.name if room is not None else name_of(item)
@@ -479,9 +479,12 @@ def _try(part, name, work):
         return None
 
 
-def _story_routes(sp, story, routes, uses, items, access) -> dict:
+def _story_routes(sp, story, routes, uses, items, access, untraced=frozenset()) -> dict:
     m, more = sp["measures"], sp["more"]
-    m["story_exit_count"] = len(routes.exits)
+    if untraced:                                 # a stair not traced to its door out may not be an exit at all
+        sp["not_measured"]["story_exit_count"] = Stop("exits_not_traced", names=", ".join(sorted(untraced))).reason
+    else:
+        m["story_exit_count"] = len(routes.exits)
     travel = _try(sp, "egress_travel_distance", lambda: farthest(routes))
     if travel is not None:
         m["egress_travel_distance"] = _feet(travel.figure)
@@ -921,6 +924,18 @@ def _nosings(description) -> list:
         if mids:
             out.append(mids)
     return out
+
+
+def _untraced(story, discharging) -> set:
+    """The exits (by exit_id) a door on the story enters, a stair or exit passageway, that aren't traced to an exterior
+    exit door at the level of exit discharge (_discharging), on a story with no door to outside: none surely leads out,
+    so none is counted an exit (#345's merge review: the dead ends closed at such a stair's door read 0 ft where 35.5 is
+    real, and the story's exit count counted it for the two-exit rules: a false pass on main). Empty on a story with a
+    door to outside (an exit counts there only with its own door out, as before)."""
+    if any(OUTSIDE in d.sides for d in story.doors.values()):
+        return set()
+    return {d.exit_id for d in story.doors.values() if d.exit_kind in ENTERED_EXITS and d.exit_id in d.sides
+            and (story.level, d.exit_id) not in (discharging or {})}
 
 
 def _two_ways_out(level, exits, discharging) -> bool:

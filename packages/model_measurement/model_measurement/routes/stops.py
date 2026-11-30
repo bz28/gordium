@@ -115,6 +115,9 @@ STOPS = {
     "corridor_end_only": "the corridor {name} can't be crossed ({why}, decision 1a): routes along it never count, so "
                          "its dead ends aren't worked out",
     "door_off_legs": "the door {name} isn't on any of the corridor's legs: where it meets the centre line isn't known",
+    "exits_not_traced": "the story has no door to outside and its stairs or exit passageways {names} aren't traced "
+                        "(their rooms overlapping story to story) to an exterior exit door at the level of exit "
+                        "discharge: how many exits it has isn't known",
     "dead_end_unbounded": "from one of its closed ends no point of the corridors has routes along them to two "
                           "distinct exits: where its dead end ends isn't defined",
     # remoteness and the diagonal (straight.py)

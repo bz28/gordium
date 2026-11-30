@@ -654,3 +654,18 @@ def test_round_7_a_stair_rising_from_elsewhere_over_the_room_under_it_is_no_proo
     d["stairs"].append({"id": "T", "name": "SE's stair", "nosings": [
         [[37, -16 + 0.9167 * k, -10 + 0.625 * k], [43.5, -16 + 0.9167 * k, -10 + 0.625 * k]] for k in range(1, 17)]})
     assert reached(d)["b0"]["two"] is False
+
+
+def test_a_stair_not_traced_to_its_door_out_is_no_exit_for_the_exit_count_or_a_dead_end():
+    """#345's merge review (a false pass on main): on a story with no door to outside, a stair not traced to an exterior
+    exit door at discharge still counted as an exit twice: the story's exit count (2 for the two-exit rules) and the
+    dead ends (the corridor's dead end closed at its door, 0 ft where about 35.5 is real). Neither now: the exit count
+    isn't measured, and the dead end isn't closed there."""
+    both = measure(discharged(_upper_two_stairs(), ("SW", "SE")))
+    (l1,) = [s for s in both["parts"]["story"] if s["id"] == "L1"]
+    assert l1["measures"]["story_exit_count"] == 2                      # both traced: as before
+    one = measure(discharged(_upper_two_stairs(), ("SW",)))
+    (l1,) = [s for s in one["parts"]["story"] if s["id"] == "L1"]
+    assert "story_exit_count" not in l1["measures"] and "aren't traced" in l1["not_measured"]["story_exit_count"]
+    (c,) = [p for p in one["parts"]["corridor"] if p["id"] == "c"]
+    assert c["measures"].get("corridor_dead_end_length") != 0.0 and "corridor_dead_end_length" in c["not_measured"]
