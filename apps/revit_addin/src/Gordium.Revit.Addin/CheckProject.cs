@@ -308,6 +308,24 @@ public sealed class CheckProjectCommand : IExternalCommand
         // both reads on Revit's thread, one after the other, of the same document: the same phases and options
         var outside = ReadSteps.Time("outside", () => RevitRead.Model(doc, app.VersionNumber, app.VertexTolerance));
         var inside = ReadSteps.Time("inside", () => RevitInterior.Model(doc));
+        if (Environment.GetEnvironmentVariable("GORDIUM_DUMP_INTERIOR") is { Length: > 0 } dumpPath)   // TEMP: not to commit
+        {
+            try
+            {
+                var o = new System.Text.Json.JsonSerializerOptions
+                {
+                    ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles,
+                    NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals,
+                    IncludeFields = true,
+                };
+                using var fs = File.Create(dumpPath);
+                System.Text.Json.JsonSerializer.Serialize(fs, inside, o);
+            }
+            catch (Exception x)
+            {
+                File.WriteAllText(dumpPath + ".error.txt", x.ToString());
+            }
+        }
         // the lot's lines are read on this thread before anything is awaited (a lot line's points call into Revit)
         var prepared = ReadSteps.Time("prepare", () => ProjectCheck.PrepareAsync(outside, inside, new StartedLeftOut(worker), anyway: anyway).GetAwaiter().GetResult());
         log["read_s"] = sw.Elapsed.TotalSeconds;

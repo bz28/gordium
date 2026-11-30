@@ -107,8 +107,9 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
    diagonal; travel 57.6 ft by Gordium, about 55 by hand), the figures the stand-in (the six floors given by hand)
    gave before. Level 1's travel figure still isn't measured: behind each stair's landing (3 ft 9 in deep, Revit's
    automatic landing) a 3 in slot runs down to the floor, closed in by the landing and the walls, and no walk reaches
-   it (the route code's `walk_shut`); so 1017.2 and 1006.3.4.1 need review on Level 1, and so does the common path in
-   Level 1's two stair rooms.
+   it (the route code's `walk_shut`); so 1017.2 and 1006.3.4.1 need review on Level 1, and so does Stair 2's Level 1
+   room's common path (S2-1, not itself an exit: Stair 2 discharges through the corridor; S1-1, an exit enclosure,
+   complies as one with its common path not measured).
 2. **A stair with a landing has its sides and headroom left out** ("its runs, landings and supports together can't be
    told apart"): every U stair, so stair width, headroom and handrails need review on all 8 flights. Revit gives each
    run and landing as its own element (`GetStairsRuns`, `GetStairsLandings`).
