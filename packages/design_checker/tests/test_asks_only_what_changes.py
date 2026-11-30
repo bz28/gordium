@@ -537,3 +537,17 @@ def test_a_hidden_measure_gordium_doesnt_measure_isnt_named_in_the_title(maine):
     item = item_of(rule, given, DAY_CARE, allowed)
     assert item["status"] == present.REVIEW and asked(item) == ["sprinklered_9_7"], item["causes"]
     assert item["open"]["gordium"] is None and not item["open"]["gaps"], item["open"]
+
+
+def test_an_open_questions_row_names_a_measure_gordium_doesnt_measure_as_not_read_yet(maine):
+    """Review round 4 (test gap): beside the open question (30 ft or 25 ft), the corridor's smoke partitions decide
+    the limit (50 ft or 20 ft) and Gordium doesn't measure them yet: the grouped title names them under "not read
+    yet", never as something to give."""
+    rule, allowed = maine
+    rule = copy.deepcopy(rule) | {"review_when": [], "check": "corridor_dead_end_length <= "
+                                                             "(50 if corridor_walls_smoke_partitions else 20)"}
+    given = readings_of((30.0, "without_door"), (25.0, "with_door"))
+    given["corridor"][0]["not_measured"] = {"corridor_walls_smoke_partitions": each_part.STOPS["not_measured_yet"]}
+    item = item_of(rule, given, DAY_CARE, allowed)
+    assert item["status"] == present.REVIEW and "open question" in item["reason"]
+    assert item["open"]["gaps"] == ["corridor walls smoke partitions"] and not item["open"]["inputs"], item["open"]
