@@ -15,6 +15,10 @@ ROOMS_NOT_MARKED = ("whether {name} is in the work area depends on its rooms, an
 ACROSS = ("whether the dead end of {name} is in the work area: it runs through corridor rooms marked in it and "
           "out of it, a person checks")
 UNMARKED = "room_ids_unmarked"          # a door's or story's `more`: the rooms its ask is set on (panel_data.causes)
+# a space's `more`: the separate exits it reaches ({"count": n}, or {"why": ...} where that isn't worked out:
+# model_measurement/routes _exits_reached), and the story's figure over the work area's rooms (EBCNYS 804.5.1.1)
+SEPARATE = "separate_exits_reached"
+WORK_EXITS = "story_work_area_exits_reached"
 # a part's `more` for a measure no mark settles (every room it rests on is marked, and they disagree): its ask is a
 # person's check, never a mark on rooms already marked (review round 2 of 804.8; panel_data.causes)
 PERSON_CHECKS = "a_person_checks"
@@ -164,3 +168,40 @@ def annotate(parts: dict, description: dict) -> None:
                  if unmarked else f"no room is drawn on {sp.get('name') or sp['id']}")
         else:
             _put(sp, "story_has_work_area", value, "")
+        _work_area_exits(sp, [r for r in here if rooms[r].get("use") != "corridor"], parts, marked, rooms)
+
+
+def _work_area_exits(sp: dict, here: list, parts: dict, marked: dict, rooms: dict) -> None:
+    """The story's WORK_EXITS, in place: the fewest separate and distinct exits any room of the work area on it reaches
+    (EBCNYS 804.5.1.1: "Only one exit is required from buildings and stories ... of the following occupancies"; where
+    every room of the work area reaches two, the story's single exit isn't relied on). Its rooms: those drawn on the
+    story, not marked corridor, marked in the work area, never a room that is itself an exit (space_is_exit). Not
+    measured where a room drawn there isn't marked, where any of the work area's rooms has no figure (its routes not
+    worked out, a room not read: never left out), or where none is marked in it (never a figure over no rooms)."""
+    spaces = {}
+    for p in parts.get("space") or []:
+        if isinstance(p, dict) and isinstance(p.get("id"), str):
+            spaces.setdefault(_base(p["id"]), []).append(p)
+    unmarked = [rid for rid in here if rid not in marked]
+    if unmarked:
+        _put(sp, WORK_EXITS, None, _not_marked(sp, WORK_EXITS, [rooms[r].get("name") or r for r in unmarked], unmarked))
+        return
+    counts = []
+    for rid in here:
+        if marked.get(rid) is not True:
+            continue
+        mine = spaces.get(rid) or []
+        if mine and all(p["measures"].get("space_is_exit") is True for p in mine):
+            continue                                       # an exit itself, not a room exits serve
+        name = (rooms[rid].get("name") or rid)
+        got = [((p.get("more") or {}).get(SEPARATE) or {}) for p in mine]
+        if not got or any(not isinstance(g.get("count"), int) for g in got):
+            why = next((g.get("why") for g in got if g.get("why")), None) or "its routes aren't worked out"
+            _put(sp, WORK_EXITS, None, f"whether {name}, in the work area, reaches two separate exits isn't worked out "
+                                       f"({why})")
+            return
+        counts += [g["count"] for g in got]
+    if not counts:
+        _put(sp, WORK_EXITS, None, f"no room on {sp.get('name') or sp['id']} is marked in the work area")
+        return
+    sp["measures"][WORK_EXITS] = min(counts)

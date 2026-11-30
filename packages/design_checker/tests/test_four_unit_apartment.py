@@ -1349,3 +1349,23 @@ def test_804_8_a_dead_end_across_the_work_area_line_is_a_persons_check_never_a_m
     mine = [c for c in item.get("causes") or [] if "work area" in c["words"]]
     assert mine and all(c["kind"] == "decide" and c.get("measure") is None and "a person checks" in c["words"]
                         for c in mine), mine
+
+
+def test_804_5_1_1_passes_a_story_whose_work_area_reaches_two_exits_and_never_one_it_cant_show():
+    """804.5.1.1 on the drawn apartment, every room in the work area under stated Level 3, the building stating no
+    corridor is within a dwelling unit (so its corridor is crossed). Level 2: each apartment's door opens onto the
+    corridor, which runs to Stair West and Stair East, each with its own door out (two separate exits): the story's
+    single exit isn't relied on, a pass. Level 1: its stairs' doors are on a story with doors to outside, and may
+    discharge back through it (1028.1), so the apartments' reach isn't shown to be two: needs review, never a pass or
+    a fail. Without the corridor fact, no apartment is shown to reach any exit: needs review on both."""
+    def rows(within):
+        desc = build.interior_of()
+        desc["rooms"] = [{**r, "in_work_area": True} for r in desc["rooms"]]
+        desc["building"] = {**{k: v for k, v in desc["building"].items() if k != "existing_building_work"},
+                            "existing_building_work": True, "existing_building_method": "work_area",
+                            "alteration_level": "level_3", "change_of_occupancy": False,
+                            **({"corridors_within_dwelling_units": within} if within is not None else {})}
+        got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
+        return {r["id"]: r["outcome"] for r in got["rows"] if r["rule"] == "general.ebc_804_5_1_1_single_exit_buildings"}
+    assert rows(False) == {"L1": "needs_review", "L2": "pass"}
+    assert rows(None) == {"L1": "needs_review", "L2": "needs_review"}

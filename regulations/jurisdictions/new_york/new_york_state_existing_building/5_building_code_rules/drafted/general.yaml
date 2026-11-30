@@ -1093,10 +1093,18 @@ rules:
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_804_5_1_1_single_exit_buildings
-  kind: flag
+  kind: rule
   topic: existing_buildings
   title: Single-exit buildings and stories (EBCNYS 804.5.1.1)
   applies_when: work_area_method and (alteration_level_3 or change_of_occupancy or (alteration_level_2_or_3 and shared_exits_or_corridors))
+  check: not story_has_work_area or story_work_area_exits_reached >= 2
+  review_when:
+  - when: story_has_work_area and story_work_area_exits_reached >= 1 and story_work_area_exits_reached < 2
+    reason: 'A room of the work area reaches only one exit, as Gordium works it out: only one exit is required where one of
+      804.5.1.1''s items 1 to 7 holds (items 2, 5 and 6 by Tables 804.5.1.1(1) and (2)''s building features), and the level
+      of exit discharge, the tables'' features and an exit enclosure''s rating aren''t in the model: a person checks.'
+  for_each: story
+  when_none: needs_review
   sources:
   - file: gov.ny.existing.2025.pdf
     page: 60
@@ -1106,24 +1114,145 @@ rules:
     quote: '[NY] 804.5.1.1 Single-exit buildings. Only one exit is required from buildings and stories, including occupiable
       roofs, of the following occupancies: 1. In Group A, E, F and U occupancies located on the level of exit discharge, in
       buildings not more than five stories, when'
+  - file: gov.ny.existing.2025.pdf
+    page: 60
+    lines:
+    - 36
+    - 39
+    quote: 804.5.1 Minimum number. Every story utilized for human occupancy on which there is a work area that includes exits
+      or corri- dors shared by more than one tenant within the work area shall be provided with the minimum number of exits
+      based on the occupancy and the occupant load in accordance with the Building Code of New York State. In addition, the
+      exits shall comply with Sections 804.5.1.1 and 804.5.1.2.
+  - law: new_york/new_york_state_building
+    file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 52
+    - 55
+    quote: "TABLE 1006.3.3—MINIMUM NUMBER OF EXITS OR ACCESS TO EXITS PER STORY OR OCCUPIABLE ROOFS OCCUPANT LOAD PER MINIMUM
+      NUMBER OF EXITS OR ACCESS STORY OR OCCUPIABLE ROOF TO EXITS PER STORY OR OCCUPIABLE ROOF 1-500 2"
   examples:
   - given: {}
+    parts:
+      story:
+      - id: s
+        name: "Nothing known"
+        measures: {}
+    rows:
+    - part: s
+      outcome: needs_review
     expect: needs_review
     note: 'Only one exit from a building or story where one of items 1 to 7 holds (items 2, 5 and 6 by Tables 804.5.1.1(1)
-      and (2)''s building features; printed ''Table 804.3.1.1'', read as 804.5.1.1): a story''s exits are counted, but whether
-      the work area reaches two separate exits isn''t measured yet, and the level of exit discharge, the tables'' features
-      and an exit enclosure''s rating aren''t in the model, so a person''s check.'
+      and (2)''s building features; printed ''Table 804.3.1.1'', read as 804.5.1.1): with nothing known, whether the work
+      area reaches two separate exits isn''t known, and the level of exit discharge, the tables'' features and an exit
+      enclosure''s rating aren''t in the model, so a person''s check.'
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: true
+      change_of_occupancy: false
+      shared_exits_or_corridors: false
+    parts:
+      story:
+      - id: s
+        name: "A room of the work area reaching no exit at all: 804.5.1.1 allows one exit, never none."
+        measures:
+          story_has_work_area: true
+          story_work_area_exits_reached: 0
+    rows:
+    - part: s
+      outcome: fail
+    expect: fail
+    note: "A room of the work area reaching no exit at all: 804.5.1.1 allows one exit, never none."
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: true
+      change_of_occupancy: false
+      shared_exits_or_corridors: false
+    parts:
+      story:
+      - id: s
+        name: "Level 3 work, every room of the work area on the story reaching two separate exits: its single exit isn't relied on."
+        measures:
+          story_has_work_area: true
+          story_work_area_exits_reached: 2
+    rows:
+    - part: s
+      outcome: pass
+    expect: pass
+    note: "Level 3 work, every room of the work area on the story reaching two separate exits: its single exit isn't relied on."
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: true
+      change_of_occupancy: false
+      shared_exits_or_corridors: false
+    parts:
+      story:
+      - id: s
+        name: "A room of the work area reaching one exit: one exit is allowed only where one of items 1 to 7 holds, which the model doesn't show, so a person's check (never a fail: an item may hold)."
+        measures:
+          story_has_work_area: true
+          story_work_area_exits_reached: 1
+    rows:
+    - part: s
+      outcome: needs_review
+    expect: needs_review
+    note: "A room of the work area reaching one exit: one exit is allowed only where one of items 1 to 7 holds, which the model doesn't show, so a person's check (never a fail: an item may hold)."
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: true
+      change_of_occupancy: false
+      shared_exits_or_corridors: false
+    parts:
+      story:
+      - id: s
+        name: "Every room on the story marked out of the work area: 804.5.1 asks of stories on which there is a work area."
+        measures:
+          story_has_work_area: false
+    rows:
+    - part: s
+      outcome: pass
+    expect: pass
+    note: "Every room on the story marked out of the work area: 804.5.1 asks of stories on which there is a work area."
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
       alteration_level_3: false
       shared_exits_or_corridors: false
       change_of_occupancy: false
+    parts:
+      story:
+      - id: s
+        name: "Stated Level 2, no shared exit or corridor"
+        measures:
+          story_has_work_area: true
+          story_work_area_exits_reached: 1
+    rows:
+    - part: s
+      outcome: not_applicable
     expect: not_applicable
     note: 'Stated Level 2 whose work area shares no exit or corridor between tenants, and no change of occupancy: 804.1 limits
       804 to work areas that do.'
-  notes: A flag until the exits the work area reaches are measured (a story's count doesn't show them). Hand-drafted in a
-    Claude Code session (2026-11-29).
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: true
+      change_of_occupancy: false
+      shared_exits_or_corridors: false
+    parts:
+      story: []
+    rows:
+    - outcome: needs_review
+    expect: needs_review
+    note: 'No story in the model: with none, the rule needs review, never a pass on a building not drawn.'
+  notes: 'Passes where every room of the work area on the story reaches two separate and distinct exits, as the sleeping
+    rooms'' reach is worked out (never by the story''s exit count, which doesn''t show each room reaches two); otherwise
+    items 1 to 7 are a person''s check, as drafted. A story with no room of the work area passes (804.5.1 asks of stories
+    on which there is a work area); one whose work area reaches no exit at all fails (804.5.1.1 allows one exit, never
+    none). Hand-drafted in a Claude Code session (2026-11-29; measured 2026-11-30).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_table_804_5_1_1_1__single_exit_b_s2_m

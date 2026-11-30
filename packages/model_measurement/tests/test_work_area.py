@@ -170,3 +170,54 @@ def test_a_dead_end_across_two_rooms_is_read_over_both():
     assert "corridor_in_work_area" not in unmarked["measures"]
     assert unmarked["more"]["corridor_in_work_area"]["room_ids_unmarked"] == ["x"]
     assert "the rooms its dead end runs through" in unmarked["not_measured"]["corridor_in_work_area"]
+
+
+# ---- EBCNYS 804.5.1.1: the separate exits every room of the work area reaches (story_work_area_exits_reached) ------
+
+def _reach_story(marks, split=False):
+    """The exits-reached layout (test_routes_exits_reached.corridor: a corridor with an exit at each end, bedrooms b0 to
+    b2 off it), each room marked as `marks` gives ({room id: True, False or absent}); `split`: a wall across the
+    corridor, so each bedroom reaches one exit only. The story part, measured and annotated."""
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    from test_routes_exits_reached import corridor
+    desc = corridor(split=split)
+    for r in desc["rooms"]:
+        if r["id"] in marks:
+            r["in_work_area"] = marks[r["id"]]
+    (story,) = measure(desc)["parts"]["story"]
+    return story
+
+
+ALL_IN = {"c": True, "c2": True, "b0": True, "b1": True, "b2": True}
+
+
+def test_every_room_of_the_work_area_reaching_two_exits_gives_two():
+    """By hand: each bedroom's one door opens onto the corridor, which runs to exit x at its west end and y at its east:
+    two separate exits each, so the fewest any room of the work area reaches is 2. One bedroom in, the others out: 2."""
+    assert _reach_story(ALL_IN)["measures"][work_area.WORK_EXITS] == 2
+    one = _reach_story({"c": False, "b0": True, "b1": False, "b2": False})
+    assert one["measures"][work_area.WORK_EXITS] == 2
+
+
+def test_a_room_of_the_work_area_reaching_one_exit_is_never_counted_two():
+    """A wall across the corridor: b0 and b1 reach x only, b2 y only. Their reach isn't two, so the story's figure isn't
+    measured (it says which room and why), never 1 or 2 guessed."""
+    story = _reach_story({**ALL_IN}, split=True)
+    assert work_area.WORK_EXITS not in story["measures"]
+    assert "reaches two separate exits isn't worked out" in story["not_measured"][work_area.WORK_EXITS]
+
+
+def test_a_room_not_marked_holds_the_figure_and_its_ask_opens_that_room():
+    """b1 not marked: it may be in the work area, so nothing is said of the story; the ask names b1, never the level."""
+    story = _reach_story({k: v for k, v in ALL_IN.items() if k != "b1"})
+    assert work_area.WORK_EXITS not in story["measures"]
+    assert story["more"][work_area.WORK_EXITS][work_area.UNMARKED] == ["b1"]
+
+
+def test_a_story_with_no_room_of_the_work_area_has_no_figure():
+    """Every room marked out: the story has no work area, and no figure over no rooms (804.5.1.1's rule passes such a
+    story on story_has_work_area, never on an empty least)."""
+    story = _reach_story({k: False for k in ALL_IN})
+    assert story["measures"]["story_has_work_area"] is False
+    assert work_area.WORK_EXITS not in story["measures"]
+    assert "no room on" in story["not_measured"][work_area.WORK_EXITS]
