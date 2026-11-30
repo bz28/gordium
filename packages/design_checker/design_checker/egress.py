@@ -47,7 +47,7 @@ from model_measurement.interior.read import FORMAT as INTERIOR_FORMAT
 from model_measurement.interior.stops import Stop as InteriorStop
 import model_measurement.interior as interior_landing
 from model_measurement.routes import measure as measure_routes
-from model_measurement.routes import stair_rooms
+from model_measurement.routes import outdoor, stair_rooms
 from rule_format import parts as part_rules
 from rule_format.formula import names as formula_names
 from rule_format.labels import load_pieces
@@ -496,7 +496,8 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
                           **(block if isinstance(block, dict) else {})}       # as _law_values merges them
                 load_factors = occupant_load.factors_of(factors)
                 routes_parts = copy.deepcopy(got["parts"])       # as measured, for setup_facts' loads again
-                occupant_load.apply(got["parts"], interior, load_factors, block, stated)
+                # the rooms the routes read: an outdoor room (a porch, balcony, deck or terrace) holds no load
+                occupant_load.apply(got["parts"], outdoor.indoors(interior)[0], load_factors, block, stated)
                 # the most occupants any story can hold, a building measure (1007.1.2's flag: three exits from 501)
                 most = occupant_load.greatest_story_load(got["parts"], got.get("building"), stated)
                 lv = got.setdefault("building", {"measures": {}, "not_measured": {}, "more": {}})
@@ -506,7 +507,10 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
             if stairs:
                 # each flight's room (in an exit stair enclosure, so no dwelling-unit exception reaches it) and its
                 # risers, for the Building Code's stair rules alone (section group 7c)
-                stair_rooms.apply(inside[0]["parts"].get("stair"), interior, got["parts"].get("space"))
+                # (a room read as outdoors is no space of the routes, and never an exit enclosure: review round 2)
+                spaces = list(got["parts"].get("space") or []) + [
+                    {"id": rid, "measures": {"space_is_exit": False}} for rid in sorted(outdoor.outdoor_ids(interior))]
+                stair_rooms.apply(inside[0]["parts"].get("stair"), interior, spaces)
             inside += [_escape_openings(interior)] if escape else []
             problems = [str(p) for p in got["problems"]]
             parts = dict(got["parts"])

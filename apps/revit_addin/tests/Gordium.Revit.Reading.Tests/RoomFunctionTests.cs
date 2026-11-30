@@ -24,6 +24,10 @@ public sealed class RoomFunctionTests
         "storage_stock_shipping", "parking_garage", "residential", "rink_pool", "pool_deck", "stage_platform", "warehouse",
     ];
 
+    /// <summary>The words for a room that is outdoors, after the table's rows: model_measurement/routes/outdoor.py's
+    /// OUTDOOR, in its order.</summary>
+    private static readonly string[] OutdoorRows = ["porch", "balcony", "deck", "terrace"];
+
     private static readonly string Factors = Path.Combine(Env.Repo, "regulations", "jurisdictions", "new_york", "new_york_state_building",
                                                           "5_building_code_rules", "drafted", "records", "occupant_load_factors.yaml");
 
@@ -34,8 +38,13 @@ public sealed class RoomFunctionTests
         Assert.Contains(m, Marks.All);
         Assert.Equal([Marks.Rooms], m.Categories);
         Assert.Equal((MarkValueKind.Text, MarkBinding.Instance, "rooms[].function"), (m.Kind, m.Binding, m.Feeds));
-        Assert.Equal(TableRows, RoomFunctions.Words.Select(w => RoomFunctions.Table.Of(w)));
-        Assert.Equal(41, RoomFunctions.Words.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        // the table's rows, then the four words for a room that is outdoors (none of the table's: read as the outside,
+        // model_measurement/routes/outdoor.py's OUTDOOR, the coordinator's decision of 2026-11-29)
+        Assert.Equal(TableRows.Concat(OutdoorRows), RoomFunctions.Words.Select(w => RoomFunctions.Table.Of(w)));
+        Assert.Equal(OutdoorRows, RoomFunctions.Outdoor);
+        Assert.Equal(45, RoomFunctions.Words.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(("porch", "balcony", "deck", "terrace"), (RoomFunctions.Of("Porch"), RoomFunctions.Of(" BALCONY "), RoomFunctions.Of("deck"), RoomFunctions.Of("Terrace")));
+        Assert.Contains("or Porch, Balcony, Deck or Terrace for a room that is outdoors", m.Description, StringComparison.Ordinal);
         // the table's Decks row sits under "Skating rinks, swimming pools": a rink's deck too (review round 1)
         Assert.Equal("pool_deck", RoomFunctions.Table.Of("Rink or pool deck"));
         // a row's own id, in any case, is that row (review round 8): never sent as typed, nor said to be unlisted
@@ -287,6 +296,10 @@ public sealed class RoomFunctionTests
         // an exit passageway is named for what it is (review round 4)
         floor.SetMark("dS", Marks.Exit, new(true, Text: "Exit passageway"));
         Assert.Contains(Line(Model(floor, "B"))!.Notes, n => n.Contains("an exit passageway holds no occupant load of its own", StringComparison.Ordinal));
+        // an outdoor word on a corridor is never one to clear: the checker reads that room as outdoors whatever its use
+        // (an exterior balcony a corridor runs along; review round 4 of the outdoor rooms PR)
+        floor.SetMark("C", Marks.RoomFunction, new(true, Text: "Balcony"));
+        Assert.DoesNotContain(Line(Model(floor, "B"))!.Notes, n => n.Contains("a corridor holds no occupant load of its own", StringComparison.Ordinal));
     }
 
     /// <summary>Review round 6: a word not in the list is the architect's, never dropped unsaid: counted, not done, and

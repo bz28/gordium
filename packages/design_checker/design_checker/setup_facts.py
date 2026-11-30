@@ -248,11 +248,13 @@ def _loads_move(measured, interior, stated, alt_facts) -> bool:
     if raw is None or factors is None or not isinstance(interior, dict):
         return True                                  # not known: never left out on it
     block = interior.get("building") if isinstance(interior.get("building"), dict) else {}
+    from model_measurement.routes import outdoor
+    rooms = outdoor.indoors(interior)[0]         # as the check runs the loads: an outdoor room holds none (PR #340)
 
     def run(facts):
         parts = copy.deepcopy(raw)
         mine = {**block, **{k: v for k, v in facts.items() if k in occupant_load.NO_FACTS + LOAD_FACTS}}
-        occupant_load.apply(parts, interior, factors, mine, facts)
+        occupant_load.apply(parts, rooms, factors, mine, facts)
         most = occupant_load.greatest_story_load(parts, (measured or {}).get("building"), facts)
         return {k: [(p.get("id"), p.get("measures"), p.get("readings"), p.get("bounds"))
                     for p in parts.get(k) or []] for k in ("story", "space", "corridor")} | {

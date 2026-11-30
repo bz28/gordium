@@ -953,6 +953,7 @@
 "packages/model_measurement/tests/test_routes_not_occupied.py::test_21_the_nfpa_figure_is_the_storys_without_the_room": 16.4,
 "packages/model_measurement/tests/test_routes_not_occupied.py::test_21_unmarked_a_room_with_no_route_holds_both_books_figures": 7.8,
 "packages/model_measurement/tests/test_routes_not_occupied.py::test_21_with_no_room_marked_both_books_give_the_same_figures": 18.5,
+"packages/model_measurement/tests/test_routes_outdoor.py::test_the_door_into_a_porch_marked_an_exterior_exit_is_the_buildings_exit": 44.2,
 "packages/model_measurement/tests/test_routes_parts.py::test_13_a_sleeping_rooms_far_end_is_about_60_ft_from_its_corridor_door_never_its_closets": 20.2,
 "packages/model_measurement/tests/test_routes_parts.py::test_7_one_stair_two_doors_one_exit_and_its_common_path_is_its_travel": 7.2,
 "packages/model_measurement/tests/test_routes_parts.py::test_8_a_door_in_a_dead_end_gives_the_corridor_two_readings": 43.6,
