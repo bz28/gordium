@@ -227,6 +227,14 @@ def test_a_room_outside_the_work_area_reaching_one_exit_holds_the_figure():
     story and 1006.3 of all its spaces. A wall across the corridor, only b2 (reaching y alone) marked out: no figure."""
     story = _reach_story({"c": True, "c2": True, "b0": True, "b1": True, "b2": False}, split=True)
     assert work_area.STORY_EXITS not in story["measures"]
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))   # round 4: one whose rooms in the work area
+    from test_routes_exits_reached import corridor                      # reach two, those out of it (b1 and its
+    desc = corridor(served=True)                                         # living room l1) not: no figure
+    for r in desc["rooms"]:
+        if r["id"] in ("c", "b0", "b2", "b1", "l1"):
+            r["in_work_area"] = r["id"] not in ("b1", "l1")
+    (story,) = measure(desc)["parts"]["story"]
+    assert work_area.STORY_EXITS not in story["measures"]
 
 
 def test_exits_close_together_are_never_two_separate_exits():
@@ -242,6 +250,10 @@ def test_exits_close_together_are_never_two_separate_exits():
     (story,) = measure(desc)["parts"]["story"]
     assert work_area.STORY_EXITS not in story["measures"]
     assert "diagonal" in story["not_measured"][work_area.STORY_EXITS]
+    desc["doors"][-1] = door("dz", (19.0, -6.75), (1, 0), ("c", "outside"), exit_id="z")   # round 4: about 0.4 of the
+    (story,) = measure(desc)["parts"]["story"]                          # diagonal apart, over a third: never two
+    assert work_area.STORY_EXITS not in story["measures"]
+    assert "(under half)" in story["not_measured"][work_area.STORY_EXITS]
 
 
 def test_a_story_with_no_door_to_outside_is_never_shown_to_reach_two_exits():
@@ -259,10 +271,13 @@ def test_a_story_with_no_door_to_outside_is_never_shown_to_reach_two_exits():
     from routes_layouts import rect, room
     desc["rooms"] += [room("sdx", rect(-10, -6.5, -0.5, -0.5), use="other"),
                       room("sdy", rect(36, -6.5, 46, -0.5), use="other")]
-    for r in desc["rooms"]:
+    from test_routes_exits_reached import outline                       # round 4: the stairs inside the story's
+    desc["story_outlines"] = [outline(-10.5, -7, 46.5, 18.5)]           # outline, so its diagonal is measured and
+    for r in desc["rooms"]:                                             # only the door-out test holds the figure
         r["in_work_area"] = True
     (story,) = measure(desc)["parts"]["story"]
     assert work_area.STORY_EXITS not in story["measures"]
+    assert "no door on the story leads outside" in story["not_measured"][work_area.STORY_EXITS]
 
 
 def test_a_story_with_no_room_of_the_work_area_passes_on_its_work_area_alone():

@@ -779,7 +779,8 @@ def _separate(story, reached) -> dict:
                        "isn't shown on it (BCNYS 1006.3.3)"}
     ratio = reached.get("remoteness_ratio")
     if not isinstance(ratio, (int, float)) or ratio < REMOTE:
-        return {"why": f"the exits it reaches are {ratio:.2f} of the story's diagonal apart, not shown to be separate "
+        return {"why": f"the exits it reaches are {math.floor(ratio * 100) / 100:.2f} of the story's diagonal apart "
+                       "(under half), not shown to be separate "
                        "(BCNYS 1007.1.1: half the diagonal, a third with sprinklers throughout)"
                 if isinstance(ratio, (int, float)) else "how far apart the exits it reaches are isn't measured"}
     return {"count": reached["separate"]}
