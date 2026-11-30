@@ -926,16 +926,19 @@ def _beyond(end, way, across, length):
 
 def _gate(floor, leg, p, q, path, ends) -> float | None:
     """The true gap through a corner, crossing or opening a dead end walks through (along p to q of its leg, review
-    round 2 of 2026-11-29): the shortest chain of free gaps from the walls on one side of its walk to the walls on the
-    other, through the obstructions and holes near it (each gap straight across clear floor, the gaps added as a cut's
-    clear pieces are). The walls are the real floor's, within the leg's width of the place (and of each obstruction
-    there); the walk (`path`, its points on this floor in order, in the frame) tells the two sides apart. `ends`: what
-    lies past each end of the path, cut away so that neither side runs round it: at a closed end, its end wall (the
-    across band of its leg, beyond it no floor but a recess's); at point C (the path cut where the last leg's own
-    stretch ends, or point C itself in a corridor's own stretch), everything beyond: the dead end's floor ends there;
-    None elsewhere (the walk leaves this floor through a door). None where the sides can't be told apart there (a door near it, the walk running through a wall or turning
-    back past a cut): the caller keeps the cut across the leg's width alone (as before the gap was measured: it can
-    read wider than the gap where casework is staggered, review round 3)."""
+    round 2 of 2026-11-29, and along its own stretches, round 3): the shortest chain of free gaps from the walls
+    on one side of its walk to the walls on the other, through the obstructions and holes near it (each gap
+    straight across clear floor, the gaps added as a cut's clear pieces are). The walls are the real floor's,
+    within the leg's width of the place (and of each obstruction there); the walk (`path`, its points on this
+    floor in order, in the frame) tells the two sides apart. `ends`: what lies past each end of the path, cut
+    away so that neither side runs round it: at a closed end, its end wall (the across band of its leg, beyond it
+    no floor but a recess's); at point C (the path cut where the last leg's own stretch ends, or point C itself
+    in a corridor's own stretch), everything beyond: the dead end's floor ends there; "door" where it leaves this
+    floor by a door between corridors (the path run on along the door's line to the floor's edge, cut there: the
+    door's wall is on neither side); None elsewhere (a loop's far point: nothing cut). None where the sides can't
+    be told apart there (such an end near the place, the walk running through a wall or a wall's corner, turning
+    back past a cut, or a branch behind a closed end): the caller keeps the cut across the leg's width alone (as
+    before the gap was measured: it can read wider than the gap where casework is staggered, review round 3)."""
     w = leg.across[1] - leg.across[0]
     x0, x1, y0, y1 = (p, q, *leg.across) if leg.horizontal else (*leg.across, p, q)
     place = box(x0, y0, x1, y1)
@@ -1088,14 +1091,15 @@ def _mouth_point(legs, g, walked, floors, floor_of, start_node):
 
 
 def _least_width(legs, g, walked, floors, floor_of, start_floor, start, start_node=None, extra=()) -> float:
-    """A dead end's least width (one function, review round 5): the narrowest cross-section of the clear floor
-    within the dead end's band, over its own stretches from its closed end (recess included) to its mouth, each leg
-    with its own floor; the true gap along its own stretches, through each corner, crossing or opening it passes through
-    and through its mouth (_gate), never the crossing beyond its mouth (point C's); the clear width of each door between corridors it
-    passes through. Its mouth: where its walk last leaves a leg's own stretch, before point C (none where point C
-    lies in one: an exit door in a corridor's wall, a point of its centre line). `walked`: its edges in order from
-    `start_node`; `extra`: edges off that walk whose floor is its too (a loop's every other way back from its far
-    point), each cut across its leg's whole width. A dead end of no length (or walked only in crossings): the leg it starts in."""
+    """A dead end's least width (one function, review round 5): the narrowest cross-section of the clear floor within
+    the dead end's band, over its own stretches from its closed end (recess included) to its mouth, each leg with
+    its own floor; the true gap along its own stretches, through each corner, crossing or opening it passes
+    through and through its mouth (_gate), never the crossing beyond its mouth (point C's); the clear width of
+    each door between corridors it passes through. Its mouth: where its walk last leaves a leg's own stretch,
+    before point C (none where point C lies in one: an exit door in a corridor's wall, a point of its centre
+    line). `walked`: its edges in order from `start_node`; `extra`: edges off that walk whose floor is its too (a
+    loop's every other way back from its far point), each cut across its leg's whole width. A dead end of no
+    length (or walked only in crossings): the leg it starts in."""
     widths = []
     nodes = [start_node]                               # the walk's nodes, in order
     for k in walked:
