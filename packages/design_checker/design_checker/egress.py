@@ -198,7 +198,9 @@ def _scope_settings(folder: Path) -> dict:
     s = s if isinstance(s, dict) else {}
     scope = s.get("scope") if s.get("scope") in code_scope.CODES else None
     why = s.get("waiting_why") if isinstance(s.get("waiting_why"), str) and s["waiting_why"].strip() else None
-    return {"scope": scope, "waiting_why": " ".join(why.split()) if why else None}
+    # `runs_for`: a law run only for stated work on an existing building (existing_work.runs: the EBCNYS's)
+    runs_for = s.get("runs_for") if s.get("runs_for") == existing_work.RUNS_FOR else None
+    return {"scope": scope, "waiting_why": " ".join(why.split()) if why else None, "runs_for": runs_for}
 
 
 def _title(folder: Path) -> str:
@@ -253,14 +255,19 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
     scope = code_scope.decide(values, building, (allowed or {}).get("use"), found.get("folder")) if any(
         law.get("scope") for law in found["laws"]) else None
     run = [law for law in found["laws"]
-           if scope is None or law.get("scope") is None or scope["code"] in (None, law["scope"])]
+           if (scope is None or law.get("scope") is None or scope["code"] in (None, law["scope"]))
+           and existing_work.runs(law, building, values, scope)]
     undecided = scope is not None and scope["code"] is None
     sections, items, rows, results, ids, readings = [], [], [], {}, set(), {}
     for law in run:
         measured = None if waiting else _measured(law, interior, readings, ground, values)
         law_values, law_allowed = _law_values(law, values, allowed, building, interior)
         # rules that can't be used are said whether or not rooms are drawn: never hidden behind "waiting"
-        mine = _law_items(law, measured, law_values, law_allowed, rows, results) if not waiting or law["problems"]             else [_waiting_item(law)]
+        block = {**{k: values[k] for k in code_scope.FACTS if k in values},
+                 **(building if isinstance(building, dict) else {})}
+        stated = {k for k, v in block.items() if k in code_scope.FACTS and v is not None}   # stated, or unreadable
+        mine = _law_items(law, measured, law_values, law_allowed, rows, results, stated) \
+            if not waiting or law["problems"]             else [_waiting_item(law)]
         if not waiting and not law["problems"]:   # rules refused: none was used (BAD_RULES says so); waiting stays
             mine += _not_yet_items(law)           # waiting, its row lists them (_waiting_item)
         if not waiting and not law["problems"]:   # work on an existing building: the Building Code's answers guarded
@@ -268,6 +275,9 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
                                        lambda i, n, s, r, law=law: _own_item(law, i, n, s, r), values)
         if scope is not None and law.get("scope"):
             mine += _scope_items(law, scope)
+        if law.get("runs_for") and not waiting:   # the stated alteration level against the work area drawn
+            mine += existing_work.level_items(law, building, interior,
+                                              lambda i, n, s, r, law=law: _own_item(law, i, n, s, r), values)
         mine.sort(key=lambda i: ORDER[i["status"]])          # what fails first, then needs review (stable)
         for i in mine:                                       # one id per item, across laws too (hosts refuse twins)
             if i["id"] in ids:
@@ -427,7 +437,7 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
     same shape. `values`: the check's own, whose building facts (code_scope.FACTS) the rules read beside the
     description's `building` block (_law_values), so the assembly seating reads the same occupancy groups (review
     round 2)."""
-    kind = ROUTES if law.get("scope") == code_scope.BUILDING else "interior"
+    kind = ROUTES if law.get("scope") == code_scope.BUILDING or law.get("runs_for") else "interior"
     stairs = kind == ROUTES and _reads_interior(law)
     escape = kind == ROUTES and _reads_escape(law)
     if stairs:
@@ -478,8 +488,16 @@ def _law_values(law: dict, values: dict, allowed: dict, building, interior=None)
     unknown is True"), never a whole formula unread: a travel distance within every limit isn't held for an
     unstated balcony increase it doesn't need (2026-11-23). `interior`, the description checked, gives the rooms'
     functions (code_scope.assembly_spaces_from_rooms: section group 9h)."""
-    is_bc = law.get("scope") == code_scope.BUILDING
+    is_bc = law.get("scope") == code_scope.BUILDING or bool(law.get("runs_for"))   # the EBCNYS reads the same facts
     if is_bc:
+        if law.get("runs_for") and existing_work.level_contradiction(building, interior, values):
+            # its stated level left out where the work area drawn contradicts it, from the building block and the
+            # check's values alike (review round 1 of part c2: a level sent in the values was still read)
+            building = existing_work.level_checked(building, interior, values)
+            values = {k: v for k, v in values.items() if k != existing_work.LEVEL_FACT}
+        if law.get("runs_for") and (split := existing_work.two_ways(building, values)):
+            building = {k: v for k, v in building.items() if k not in split}       # stated two ways: neither read
+            values = {k: v for k, v in values.items() if k not in split}
         given = {k: values[k] for k in code_scope.FACTS if k in values}
         values = {**values, **code_scope.building_measures({**given, **(building if isinstance(building, dict) else {})},
                                                            interior)}
@@ -534,7 +552,7 @@ def _shown(path) -> str | None:
         return Path(path).as_posix()
 
 
-def _law_items(law, measured, values, allowed, rows, results) -> list[dict]:
+def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()) -> list[dict]:
     if law["problems"]:
         why = "; ".join(law["problems"][:3]) + (f" (and {len(law['problems']) - 3} more)" if len(law["problems"]) > 3
                                                  else "")
@@ -552,7 +570,7 @@ def _law_items(law, measured, values, allowed, rows, results) -> list[dict]:
     # a rule not written for each part is never dropped in silence: its own needs-review row and answer
     for n, rule in enumerate(law["rules"], 1):
         if isinstance(rule, dict) and not part_rules.is_part_rule(rule) and rule.get("kind") == "flag":
-            out.append(_flag_item(law, rule, each_part._key(rule, n), values, allowed, results))
+            out.append(_flag_item(law, rule, each_part._key(rule, n), values, allowed, results, stated))
         elif isinstance(rule, dict) and not part_rules.is_part_rule(rule):
             key = each_part._key(rule, n)
             results[key] = part_rules.rule_result([{"outcome": "needs_review"}] + ([{"outcome": results[key]}]
@@ -577,7 +595,8 @@ FLAG_WHY = "A person checks this (Gordium doesn't decide it): {note}"
 FLAG_NOT_APPLICABLE = "Not applicable: {when} is not so, as stated ({names})"
 
 
-def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, results: dict) -> dict:
+def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, results: dict,
+               stated=frozenset()) -> dict:
     """A flag written for the whole building (no for_each: the Building Code's classification and allowances): its
     own line, needs review with the rule's words for what to check, or not applicable where its applies_when is
     stated false (outcome() over the building's values, as a zoning flag). Never a pass."""
@@ -594,7 +613,44 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
     else:
         status, why = present.REVIEW, FLAG_WHY.format(note=" ".join(str(note).split()))
     item = _own_item(law, f"{law['short'].lower()}.{key}", law["short"], status, why)
-    return {**_decorated({**item, "rule": key}, law, rule), "reason": why}
+    waiting = _waiting_facts(rule, values, allowed, stated) if status == present.REVIEW else []
+    return {**_decorated({**item, "rule": key}, law, rule), "reason": why,
+            **({"waiting_facts": waiting} if waiting else {})}
+
+
+def _waiting_facts(rule: dict, values: dict, allowed: dict, stated=frozenset()) -> list[str]:
+    """The building facts a flag's applies_when waits on: where it can't be worked out from what is stated (a fact it
+    reads is blank), each blank fact it reads that a Setup question answers (code_scope.field_of), in name order. []
+    where it is worked out (the flag applies: a person's check), or where a blank fact has no question to answer it
+    (the flag stays a person's check as it is). Words only: the row's status never reads it (the needs-review audit,
+    docs/audits/2026-11-29_needs_review_audit.md: 352 of the apartment's rows, sent with no facts, showed as the
+    code's words to confirm while they waited only on the occupancy group and a few yes/nos). `stated`: the building
+    facts the architect sent (stated, or a value Gordium can't read: the code choice's row asks to correct it). A
+    blank measure whose fact was sent (a 13R system whose 903.3.1.2 limits aren't all known; assembly spaces stated no
+    beside a room that may be an assembly use; a value of the wrong kind) waits on no Setup answer, and neither does a
+    fact whose blank is itself an answer (code_scope.BLANK_IS_AN_ANSWER: a standpipe or fire alarm system in part of
+    the building): the row keeps its person's check (review rounds 1 and 2)."""
+    from rule_format.formula import EvaluationError, FormulaError, MissingMeasure, evaluate
+    from rule_format.rulebook import _kinds
+    when = rule.get("applies_when")
+    if not isinstance(when, str):
+        return []
+    try:
+        evaluate(when, values, _kinds(allowed))
+        return []
+    except MissingMeasure:
+        pass
+    except (EvaluationError, FormulaError, ArithmeticError):
+        return []
+    blank = [n for n in sorted(formula_names(when)) if values.get(n) is None]
+    def asked(n):              # a Setup question answers it, and the fact it is worked out from isn't stated
+        field = code_scope.field_of(n, values)
+        fact = code_scope.DERIVED[n][0] if n in code_scope.DERIVED else None
+        return field is not None and field == code_scope.field_of(n) and fact not in stated and \
+            fact not in code_scope.BLANK_IS_AN_ANSWER
+    if not blank or not all(asked(n) for n in blank):
+        return []
+    return blank
 
 
 def _skipped(skip: dict, claims: dict) -> str:
