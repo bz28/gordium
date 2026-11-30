@@ -742,7 +742,7 @@ public static class RouteReader
                         // of one closed arc is one point, a 350 degree arc two points 2 in apart: the fourth skeptic):
                         // it may be floor the element shuts in, never filled by the hull, so it refuses
                         if (raw.Any(l => !ReferenceEquals(l, widest)))
-                            arcHole = true;                     // refused where the element meets the room
+                            arcHole = true;
                         outlines = Hull(InteriorReader.Shared(model, f.Points).Select(q => new P2(q.X, q.Y))) is { } arc ? new() { arc } : new();
                     }
                     else
@@ -784,13 +784,15 @@ public static class RouteReader
                     shapes.Add(shape);
                 }
             }
-            if (!meets)
-                continue;                                    // beside the room, or above the headroom
+            // a hole with a curved edge: where it is isn't read either (a circle of half arcs has no outline of its own),
+            // so it refuses whether or not the element is seen to meet the room
             if (arcHole)
             {
                 why = $"{InteriorReader.Named(e)} has a hole with a curved edge in it, whose size isn't read, which may be floor it shuts in";
                 return null;
             }
+            if (!meets)
+                continue;                                    // beside the room, or above the headroom
             // a cover holds the whole hole, by area (the fourth skeptic: a C whose arms hold a hole's corners while its
             // channel runs into the hole has every corner within it)
             if (big.FirstOrDefault(b => !faces.Any(r => r.Face != b.Face
