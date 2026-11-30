@@ -754,50 +754,69 @@ EXITS_REACHED = "exits_reached"
 SHAFT = 0.5                  # an exit room overlapping one on the next story by this share of the smaller: one shaft
 
 
-def _discharging(stories: dict, description) -> set:
-    """{(level, exit room id)}: the exit enclosures and passageways (a room a door marked one enters, by `exit_id`)
-    that surely lead their occupants out: one with an exterior exit door at the level of exit discharge of its own on
-    its story, or one overlapping in plan, on the next story below or above it, such an exit room (by half the smaller's
-    area or more: one stair shaft) or a room with such a door of its own drawn as the same shaft (by half the larger's:
-    the stair's room on its discharge story, never a lobby it may discharge through, 1028.1), and so on story by story (BCNYS 1006.3.3: the required number of exits "maintained until
-    arrival at the exit discharge or a public way"). A stair on a story with no door to outside counted as an exit
-    whether or not it reached one (the sleeping rooms' reach, BCNYS 1031.2 item 1: a false-pass risk on main)."""
+def _discharging(stories: dict, description) -> dict:
+    """{(level, exit room id): the rooms with a door out it discharges by, {(level, room id)}}: the exit enclosures and
+    passageways (a room a door marked one enters, by `exit_id`) that surely lead their occupants out: one with an
+    exterior exit door at the level of exit discharge of its own on its story (it discharges by itself), or one
+    overlapping in plan, on the next story drawn below or above it, such an exit room (by half the smaller's area or
+    more: one stair shaft; it discharges by that one's), or a room with such a door of its own drawn as the same shaft
+    (by half the larger's: the stair's room on its discharge story), never a corridor or lobby (it may discharge
+    through it, 1028.1), and so on story by story (BCNYS 1006.3.3: the required number of exits "maintained until
+    arrival at the exit discharge or a public way"). Stories in the model's order of all its levels: never traced
+    across a level drawn with nothing on it (a story not drawn). A stair on a story with no door to outside counted as
+    an exit whether or not it reached one (the sleeping rooms' reach, BCNYS 1031.2 item 1: a false-pass risk on main;
+    a skeptic: two stairs merging into one passageway with one door out were two, a lobby under a stair its room)."""
     from model_measurement.routes.floor import OUTSIDE
-    levels = [lv for lv in (description.get("levels") or []) if isinstance(lv, dict) and lv.get("id") in stories]
+    listed = description.get("all_levels") or description.get("levels") or []
+    levels = [lv for lv in listed if isinstance(lv, dict) and isinstance(lv.get("id"), str)]
     try:
         order = [lv["id"] for lv in sorted(levels, key=lambda lv: float(lv.get("elevation")))]
     except (TypeError, ValueError):
-        return set()
+        return {}
     rooms, doors_out = {}, {}                          # level -> {exit room id: outline}, {room with a door out: outline}
-    out = set()
+    out = {}
     for lid in order:
-        story = stories[lid]
+        story = stories.get(lid)
+        rooms[lid], doors_out[lid] = {}, {}
+        if story is None:
+            continue
         mine = {d.exit_id for d in story.doors.values() if d.exit_kind in ENTERED_EXITS and d.exit_id in d.sides}
         rooms[lid] = {e: story.rooms[e].outline for e in mine if story.rooms.get(e) is not None}
-        doors_out[lid] = {}
         for d in story.doors.values():
             if OUTSIDE in d.sides and d.exit_kind == "exterior_at_discharge":
-                out |= {(lid, s) for s in d.sides if s in rooms[lid]}
-                doors_out[lid].update({s: story.rooms[s].outline for s in d.sides
-                                       if s != OUTSIDE and story.rooms.get(s) is not None})
+                for s in d.sides:
+                    if s in rooms[lid]:
+                        out[(lid, s)] = {(lid, s)}
+                    elif s != OUTSIDE and story.rooms.get(s) is not None and story.rooms[s].use not in ("corridor",
+                                                                                                         "lobby"):
+                        doors_out[lid][s] = story.rooms[s].outline
     changed = True
-    while changed:                                     # story by story, either way
-        changed = False
+    while changed:                                     # story by story, either way, between stories drawn next to
+        changed = False                                # each other
         for i, lid in enumerate(order):
             for j in (i - 1, i + 1):
-                if not 0 <= j < len(order):
+                if not 0 <= j < len(order) or order[j] not in stories or lid not in stories:
                     continue
                 for e, shape in rooms[lid].items():
-                    if (lid, e) in out:
-                        continue
-                    by_exit = any((order[j], f) in out and shape.intersection(other).area
-                                  >= SHAFT * min(shape.area, other.area) for f, other in rooms[order[j]].items())
-                    by_room = any(shape.intersection(other).area >= SHAFT * max(shape.area, other.area)
-                                  for other in doors_out[order[j]].values())
-                    if by_exit or by_room:
-                        out.add((lid, e))
+                    got = set(out.get((lid, e), ()))
+                    for f, other in rooms[order[j]].items():
+                        if (order[j], f) in out and shape.intersection(other).area >= SHAFT * min(shape.area,
+                                                                                                   other.area):
+                            got |= out[(order[j], f)]
+                    for f, other in doors_out[order[j]].items():
+                        if shape.intersection(other).area >= SHAFT * max(shape.area, other.area):
+                            got.add((order[j], f))
+                    if got and got != out.get((lid, e)):
+                        out[(lid, e)] = got
                         changed = True
     return out
+
+
+def _two_ways_out(level, exits, discharging) -> bool:
+    """Whether two of the exits, traced to their doors out (_discharging), discharge by two different rooms: two stairs
+    merging into one passageway with one door out are one exit (BCNYS 1006.3.3)."""
+    roots = [discharging.get((level, e), set()) for e in exits]
+    return any(r1 != r2 for i, a in enumerate(roots) for b in roots[i + 1:] for r1 in a for r2 in b)
 
 
 def _exits_reached(story, routes, room, access, figure, building=None, discharging=None) -> dict:
@@ -904,6 +923,10 @@ def _exits_reached(story, routes, room, access, figure, building=None, dischargi
                         doubt[story.doors[u].exit_id] = why_doubt(story.doors[u])
                 else:
                     todo.append(u)
+        if not outside_doors and len(got) >= 2 and not _two_ways_out(story.level, got, discharging or {}):
+            doubt.update({e: f"{e}: traced to the same door out as the others reached (they merge before discharge, "
+                             "BCNYS 1006.3.3)" for e in sorted(got)[1:]})
+            got = set(sorted(got)[:1])
         reached[did] = sorted(got)
         if len(got) < 2:
             return {"two": False, "doors": reached,

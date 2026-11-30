@@ -367,3 +367,48 @@ def test_a_stair_on_a_story_with_no_door_to_outside_counts_only_traced_to_its_do
     assert one["b0"]["two"] is False and "not traced" in one["b0"]["why"], one["b0"]
     none = reached(upper())
     assert none["b0"]["two"] is False and "reaches no exit" in none["b0"]["why"], none["b0"]
+
+
+def _upper_two_stairs():
+    d = corridor(exits=())
+    d["story_outlines"] = [outline(-9.5, -7, 45, 18.5)]
+    d["rooms"] += [room("SW", rect(-9, -6.5, -0.5, -0.5), use="other", lockable=True),
+                   room("SE", rect(36, -6.5, 44.5, -0.5), use="other", lockable=True)]
+    d["doors"] += [door("dW", (-0.25, -3.5), (0, 1), ("c", "SW"), exit_id="SW", kind="exit_enclosure", width=2.5),
+                   door("dE", (35.75, -3.5), (0, 1), ("c", "SE"), exit_id="SE", kind="exit_enclosure", width=2.5)]
+    return d
+
+
+def _below(d, rooms, doors):
+    d["levels"] = d["levels"] + [{"id": "L0", "name": "L0", "elevation": -10}]
+    for rid, shape, use in rooms:
+        r = room(rid, shape, use=use, lockable=True)
+        r["level"] = "L0"
+        d["rooms"].append(r)
+    d["doors"] += [door(did, c, along, sides, width=2.0, level="L0", **k) for did, c, along, sides, k in doors]
+    return d
+
+
+def test_two_stairs_merging_before_discharge_or_landing_in_lobbies_are_never_two_exits():
+    """A skeptic on the stair trace (each the same on main, where every stair counted): both stairs landing in one exit
+    passageway with one door out are one exit (BCNYS 1006.3.3: the exits "maintained until arrival at the exit
+    discharge"); lobbies (or corridors) shaped like the stairs, with doors out, are never the stairs' rooms (they may
+    discharge through them, 1028.1); and a stair is never traced across a level with nothing drawn on it."""
+    merged = _below(_upper_two_stairs(), [("P", rect(-9, -6.5, 44.5, -0.5), "other"),
+                                          ("h0", rect(-9, 0, 44.5, 6), "corridor")],
+                    [("hp", (10, -0.25), (1, 0), ("h0", "P"), {"exit_id": "P", "kind": "exit_passageway"}),
+                     ("pout", (-9.25, -3.5), (0, 1), ("P", "outside"), {"exit_id": "P"})])
+    got = reached(merged)["b0"]
+    assert got["two"] is False and "same door out" in got["why"], got
+    for use in ("lobby", "corridor"):
+        lobbies = _below(_upper_two_stairs(), [("LW", rect(-9, -6.5, -0.5, -0.5), use),
+                                               ("LE", rect(36, -6.5, 44.5, -0.5), use)],
+                         [("lwo", (-9.25, -3.5), (0, 1), ("LW", "outside"), {"exit_id": "LW"}),
+                          ("leo", (44.75, -3.5), (0, 1), ("LE", "outside"), {"exit_id": "LE"})])
+        assert reached(lobbies)["b0"]["two"] is False, use
+    import copy
+    skipped = discharged(_upper_two_stairs(), ("SW", "SE"))
+    skipped["levels"][-1]["elevation"] = -20
+    skipped["all_levels"] = copy.deepcopy(skipped["levels"]) + [{"id": "Lmid", "name": "Lmid", "elevation": -10}]
+    assert reached(skipped)["b0"]["two"] is False
+    assert reached(discharged(_upper_two_stairs(), ("SW", "SE")))["b0"]["two"] is True     # drawn: traced
