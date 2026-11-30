@@ -112,12 +112,13 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     unknown = [u for u in _listed(description, "unknown_spaces") if isinstance(u, dict)]
     parts = {k: [] for k in KINDS}
     toward = {}                                     # door id -> the side egress travel goes into, or why not known
+    discharging = _discharging(floor.stories, description)
     for level, story in floor.stories.items():
         uses = {rid: (items.get(rid) or {}).get("use") for rid in story.rooms}
         here = [u for u in unknown if u.get("level") == level]
         toward.update(_egress_sides(story, _story_parts(story, uses, items, here, parts, clearance,
                                                         description.get("building"), stairs,
-                                                        _links_listed(description))))
+                                                        _links_listed(description), discharging)))
     for sp in parts["story"]:                            # where each story sits against the grade plane
         got = placed[sp["id"]]
         sp["measures"].update(got["measures"])
@@ -317,7 +318,7 @@ def _readings(part, name, readings, words) -> None:
     part["not_measured"][name] = Stop("readings", question=question, words=words).reason
 
 
-def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed=()):
+def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed=(), discharging=None):
     """The story's parts; returns its rooms' exit access ({room id: {door id: ...}} or a Stop), None where its routes
     aren't measured."""
     sp = _part(story.level, story.name)
@@ -370,7 +371,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             # (1004.2: its occupant load adds to that room's; design_checker/occupant_load.py)
         if routes is not None and room is not None and item.get("sleeping") is True:     # 1031.2 item 1's reach
             parts["space"][-1]["more"][EXITS_REACHED] = _exits_reached(story, routes, room, access.get(rid),
-                                                                       figures.get(rid), building)
+                                                                       figures.get(rid), building, discharging)
         if use is None:                                   # it may be a corridor: never "no corridors" on its say
             cp = _part(f"{rid} (as a corridor)", name, story.level)
             cp["maybe"] = Stop("area_no_use", name=name).reason
@@ -750,7 +751,56 @@ def _in_room(story, routes, rid, doors) -> float:
 EXITS_REACHED = "exits_reached"
 
 
-def _exits_reached(story, routes, room, access, figure, building=None) -> dict:
+SHAFT = 0.5                  # an exit room overlapping one on the next story by this share of the smaller: one shaft
+
+
+def _discharging(stories: dict, description) -> set:
+    """{(level, exit room id)}: the exit enclosures and passageways (a room a door marked one enters, by `exit_id`)
+    that surely lead their occupants out: one with an exterior exit door at the level of exit discharge of its own on
+    its story, or one overlapping in plan, on the next story below or above it, such an exit room (by half the smaller's
+    area or more: one stair shaft) or a room with such a door of its own drawn as the same shaft (by half the larger's:
+    the stair's room on its discharge story, never a lobby it may discharge through, 1028.1), and so on story by story (BCNYS 1006.3.3: the required number of exits "maintained until
+    arrival at the exit discharge or a public way"). A stair on a story with no door to outside counted as an exit
+    whether or not it reached one (the sleeping rooms' reach, BCNYS 1031.2 item 1: a false-pass risk on main)."""
+    from model_measurement.routes.floor import OUTSIDE
+    levels = [lv for lv in (description.get("levels") or []) if isinstance(lv, dict) and lv.get("id") in stories]
+    try:
+        order = [lv["id"] for lv in sorted(levels, key=lambda lv: float(lv.get("elevation")))]
+    except (TypeError, ValueError):
+        return set()
+    rooms, doors_out = {}, {}                          # level -> {exit room id: outline}, {room with a door out: outline}
+    out = set()
+    for lid in order:
+        story = stories[lid]
+        mine = {d.exit_id for d in story.doors.values() if d.exit_kind in ENTERED_EXITS and d.exit_id in d.sides}
+        rooms[lid] = {e: story.rooms[e].outline for e in mine if story.rooms.get(e) is not None}
+        doors_out[lid] = {}
+        for d in story.doors.values():
+            if OUTSIDE in d.sides and d.exit_kind == "exterior_at_discharge":
+                out |= {(lid, s) for s in d.sides if s in rooms[lid]}
+                doors_out[lid].update({s: story.rooms[s].outline for s in d.sides
+                                       if s != OUTSIDE and story.rooms.get(s) is not None})
+    changed = True
+    while changed:                                     # story by story, either way
+        changed = False
+        for i, lid in enumerate(order):
+            for j in (i - 1, i + 1):
+                if not 0 <= j < len(order):
+                    continue
+                for e, shape in rooms[lid].items():
+                    if (lid, e) in out:
+                        continue
+                    by_exit = any((order[j], f) in out and shape.intersection(other).area
+                                  >= SHAFT * min(shape.area, other.area) for f, other in rooms[order[j]].items())
+                    by_room = any(shape.intersection(other).area >= SHAFT * max(shape.area, other.area)
+                                  for other in doors_out[order[j]].values())
+                    if by_exit or by_room:
+                        out.add((lid, e))
+                        changed = True
+    return out
+
+
+def _exits_reached(story, routes, room, access, figure, building=None, discharging=None) -> dict:
     """Whether the sleeping room's occupants have access to two or more separate and distinct exits (BCNYS 1031.2 item
     1: "access to only one exit"; 1006.3: "access to the required number of separate and distinct exits"; 202 COMMON
     PATH OF EGRESS TRAVEL: "to that point where the occupants have separate and distinct access to two exits"), from
@@ -799,11 +849,15 @@ def _exits_reached(story, routes, room, access, figure, building=None) -> dict:
         if OUTSIDE in d.sides:
             return d.exit_kind == "exterior_at_discharge"
         if d.exit_kind in ENTERED_EXITS and d.exit_id in d.sides:
-            return not outside_doors or any(d.exit_id in o.sides and o.exit_kind == "exterior_at_discharge"
-                                            for o in outside_doors)
+            if not outside_doors:                        # traced story by story to its door out (_discharging)
+                return discharging is not None and (story.level, d.exit_id) in discharging
+            return any(d.exit_id in o.sides and o.exit_kind == "exterior_at_discharge" for o in outside_doors)
         return False                                     # a horizontal exit, an exterior stair or ramp: not here
 
     def why_doubt(d):                                    # why an exit reached isn't counted, in its own words
+        if d.exit_kind in ENTERED_EXITS and d.exit_id in d.sides and not outside_doors:
+            return (f"{d.exit_id}: a stair or passageway on a story with no door to outside, not traced (its rooms "
+                    "overlapping story to story) to an exterior exit door at the level of exit discharge")
         if d.exit_kind in ENTERED_EXITS and d.exit_id in d.sides:
             return (f"{d.exit_id}: a stair or passageway on a story with a door to outside, with no door out of its "
                     "own marked an exterior exit door (it may discharge back through this story, 1028.1)")

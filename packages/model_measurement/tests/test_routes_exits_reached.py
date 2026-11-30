@@ -61,6 +61,19 @@ def corridor(split=False, exits=("x", "y"), bedroom_exit=False, served=False, pa
     return desc
 
 
+def discharged(d, stairs):
+    """The stairs `stairs` (room ids) drawn on a story below too (L0), each with its own exterior exit door at the
+    level of exit discharge there: the upper story's stairs traced to their doors out (routes _discharging)."""
+    d["levels"] = d["levels"] + [{"id": "L0", "name": "Level 0", "elevation": -10}]
+    for r in [r for r in d["rooms"] if r["id"] in stairs]:
+        d["rooms"].append({**r, "id": r["id"] + "_0", "name": r["id"] + "_0", "level": "L0"})
+        x0, y0 = min(p[0] for p in r["floor"]), min(p[1] for p in r["floor"])
+        y1 = max(p[1] for p in r["floor"])
+        d["doors"].append(door(r["id"] + "_out", (x0 - 0.25, (y0 + y1) / 2), (0, 1), (r["id"] + "_0", "outside"),
+                               exit_id=r["id"] + "_0", width=2.0, level="L0"))
+    return d
+
+
 def outline(x0, y0, x1, y1) -> dict:
     """The story's outer and inner outlines, one rectangle (ft)."""
     return {"level": "L1", "outer": [list(p) for p in rect(x0, y0, x1, y1)],
@@ -246,7 +259,7 @@ def test_two_exit_stair_rooms_joined_to_each_other_are_one_exit(join):
     elif join == "door":
         d["doors"].append(door("d12", (40, -3.5), (1, 0), ("S1", "S2"), thickness=0.2))
     # adjoining: a wall between them and no way through, a scissor stair drawn as two rooms
-    for b, got in reached(d).items():
+    for b, got in reached(discharged(d, ("S1", "S2"))).items():
         if got is None:
             continue
         assert got["two"] is False and "one exit" in got["why"], (b, got)
@@ -264,7 +277,7 @@ def test_a_scissor_stair_and_a_third_exit_are_measured_from_the_stairs_nearest_d
                    door("d2", (33, -6.75), (1, 0), ("c", "S2"), exit_id="S2", kind="exit_enclosure", width=2.5),
                    door("dX", (-0.25, -2), (0, 1), ("c", "X"), exit_id="X", kind="exit_enclosure", width=2.5)]
     d["story_outlines"] = [outline(-9.5, -15.5, 36, 18.5)]
-    for got in (g for g in reached(d).values() if g is not None):
+    for got in (g for g in reached(discharged(d, ("S1", "S2", "X"))).values() if g is not None):
         assert got["two"] is True and got["remoteness_ratio"] < 0.1, got
 
 
@@ -327,7 +340,30 @@ def test_an_outline_at_the_walls_inside_faces_never_shows_the_rooms_exits_apart(
     (straight.held). Its two stairs are 0.496 of the true diagonal apart (under 1007.1.1's half); an outer outline drawn
     at the walls' inside faces holds every room and stair door but is a wall short at each end, which made it 0.506 and
     the room "two" (so 1031.2 item 1 asked no escape opening of it, a false pass): now not two, with the story's reason."""
-    true = reached(upper_story_bedroom(rect(-0.5, -0.5, 60.5, 28.5)))["b"]
+    true = reached(discharged(upper_story_bedroom(rect(-0.5, -0.5, 60.5, 28.5)), ("S1", "S2")))["b"]
     assert true["two"] is True and true["remoteness_ratio"] < 0.5, true
-    got = reached(upper_story_bedroom(rect(0, 0, 60, 28)))["b"]
+    got = reached(discharged(upper_story_bedroom(rect(0, 0, 60, 28)), ("S1", "S2")))["b"]
     assert got["two"] is False and "isn't at least 3.5 in outside its inner one" in got["why"], got
+
+
+
+def test_a_stair_on_a_story_with_no_door_to_outside_counts_only_traced_to_its_door_out():
+    """A false-pass risk on main (the coordinator, after 804.5.1.1's review): on a story with no door to outside, every
+    stair counted as an exit, so a building with no door out at all, or a stair that stops on this story, gave its
+    bedrooms two exits and set aside 1031.2's escape opening. Two stairs at the corridor's ends: drawn on the story
+    below with their own exterior exit doors, they count (two); with one stair missing below, one exit; with none, no
+    exit (BCNYS 1006.3.3: the required exits "maintained until arrival at the exit discharge or a public way")."""
+    def upper():
+        d = corridor(exits=())
+        d["story_outlines"] = [outline(-9.5, -7, 45, 18.5)]
+        d["rooms"] += [room("SW", rect(-9, -6.5, -0.5, -0.5), use="other", lockable=True),
+                       room("SE", rect(36, -6.5, 44.5, -0.5), use="other", lockable=True)]
+        d["doors"] += [door("dW", (-0.25, -3.5), (0, 1), ("c", "SW"), exit_id="SW", kind="exit_enclosure", width=2.5),
+                       door("dE", (35.75, -3.5), (0, 1), ("c", "SE"), exit_id="SE", kind="exit_enclosure", width=2.5)]
+        return d
+    both = reached(discharged(upper(), ("SW", "SE")))
+    assert both["b0"]["two"] is True and both["b0"]["doors"] == {"e0": ["SE", "SW"]}, both["b0"]
+    one = reached(discharged(upper(), ("SW",)))
+    assert one["b0"]["two"] is False and "not traced" in one["b0"]["why"], one["b0"]
+    none = reached(upper())
+    assert none["b0"]["two"] is False and "reaches no exit" in none["b0"]["why"], none["b0"]
