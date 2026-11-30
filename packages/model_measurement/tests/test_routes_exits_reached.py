@@ -544,10 +544,12 @@ def test_round_4_a_room_under_a_stair_needs_its_run_and_joined_doors_out_are_one
                                                                          -10 + 0.6 * k]] for k in range(1, 16)]})
     assert reached(ran)["b0"]["two"] is True
     under = discharged(_upper_two_stairs(), ("SW",))
-    under["rooms"] += [_r0("XP", rect(30, -6.5, 50, -0.5)), _r0("h1", rect(0, 0, 30, 6), use="corridor")]
-    under["doors"] += [_d0("hx", (30.25, 3), (0, 1), ("h1", "XP"), exit_id="XP", kind="exit_passageway"),
+    under["rooms"] += [_r0("XP", rect(30, -6.5, 50, -0.5)), _r0("h1", rect(0, -6.5, 29.5, -0.5), use="corridor")]
+    under["doors"] += [_d0("hx", (29.75, -3.5), (0, 1), ("h1", "XP"), exit_id="XP", kind="exit_passageway"),
                        _d0("xo", (50.25, -3.5), (0, 1), ("XP", "outside"), exit_id="XP")]
     assert reached(under)["b0"]["two"] is False
+    from model_measurement.routes.floor import read
+    assert not read(under).stories["L0"].stops                     # (round 5: the door sat in no wall, a pin of nothing)
     joined = _upper_two_stairs()                             # each stair its own enclosure below with its own door
     joined["levels"] = joined["levels"] + [{"id": "L0", "name": "L0", "elevation": -10}]   # out, joined by an exit
     joined["all_levels"] = [dict(x) for x in joined["levels"]]                           # passageway P0
@@ -567,3 +569,56 @@ def test_round_4_a_room_under_a_stair_needs_its_run_and_joined_doors_out_are_one
         broken = discharged(_upper_two_stairs(), ("SW", "SE"))
         broken["all_levels"] = broken["all_levels"] + [{"id": bad, "name": "x", "elevation": -5}]
         assert reached(broken)["b0"]["two"] is False, bad
+
+
+def test_round_5_a_flight_reaching_the_stair_and_stairs_joined_on_any_story():
+    """Skeptic round 5 on the stair trace (each the same on main, but for the crash). Under SE, which stops on this
+    story, a room the stair's size with its door out and a single step, a grade change's few steps, or a passageway
+    with steps was SE's room: the proof is now a flight arriving at the upper level inside SE and standing in the room
+    below. Stair rooms below drawn as plain rooms, joined by an exit passageway, and stairs joined on a story between,
+    are one exit. A `stairs` or `nosings` not a list crashed."""
+    def living(steps):
+        d = discharged(_upper_two_stairs(), ("SW",))
+        d["rooms"].append(_r0("LR", rect(36, -6.5, 44.5, -0.5)))
+        d["doors"].append(_d0("lro", (44.75, -3.5), (0, 1), ("LR", "outside"), exit_id="LR"))
+        d["stairs"].append({"id": "x", "name": "steps", "nosings": [[[38, -6 + 0.3 * k, z], [42, -6 + 0.3 * k, z]]
+                                                                   for k, z in enumerate(steps)]})
+        return d
+    for steps in ([-9.4], [-9.4, -8.8, -8.2]):
+        assert reached(living(steps))["b0"]["two"] is False, steps
+    assert reached(living([-10 + 0.6 * k for k in range(1, 17)]))["b0"]["two"] is True     # a flight to L1 in SE
+    for bad in (5, True):
+        d = discharged(_upper_two_stairs(), ("SW", "SE"))
+        d["stairs"] = bad
+        assert reached(d)["b0"]["two"] is False
+        d = discharged(_upper_two_stairs(), ("SW", "SE"))
+        d["stairs"][0]["nosings"] = bad
+        reached(d)
+    plain = discharged(_upper_two_stairs(), ("SW", "SE"))
+    plain["rooms"].append(_r0("P0", rect(0, -6.5, 35.5, -0.5)))
+    for dr in plain["doors"]:
+        if dr["id"] == "SE_out":
+            dr.update(_d0("SE_out", (44.75, -3.5), (0, 1), ("SE_0", "outside"), exit_id="SE_0"))
+    plain["doors"] += [_d0("wp", (-0.25, -3.5), (0, 1), ("SW_0", "P0"), exit_id="P0", kind="exit_passageway"),
+                       _d0("pe", (35.75, -3.5), (0, 1), ("P0", "SE_0"), exit_id="P0", kind="exit_passageway")]
+    assert reached(plain)["b0"]["two"] is False
+    mid = _upper_two_stairs()                                    # bedrooms on L2; on L1 the stairs joined by P1
+    for x in mid["rooms"] + mid["doors"] + mid["story_outlines"]:
+        x["level"] = "L2"
+    mid["levels"] = [{"id": "L2", "name": "L2", "elevation": 10}, {"id": "L1", "name": "L1", "elevation": 0},
+                     {"id": "L0", "name": "L0", "elevation": -10}]
+    mid["all_levels"] = [dict(x) for x in mid["levels"]]
+    west, east = rect(-9, -6.5, -0.5, -0.5), rect(36, -6.5, 44.5, -0.5)
+    mid["rooms"] += [_r0("SW_1", west, level="L1"), _r0("SE_1", east, level="L1"),
+                     _r0("P1", rect(0, -6.5, 35.5, -0.5), level="L1"),
+                     _r0("h1", rect(-9, 0, 44.5, 6), use="corridor", level="L1"), _r0("SW_0", west), _r0("SE_0", east)]
+    mid["doors"] += [_d0("hw1", (-5, -0.25), (1, 0), ("h1", "SW_1"), level="L1", exit_id="SW_1", kind="exit_enclosure"),
+                     _d0("he1", (40, -0.25), (1, 0), ("h1", "SE_1"), level="L1", exit_id="SE_1", kind="exit_enclosure"),
+                     _d0("w1", (-0.25, -3.5), (0, 1), ("SW_1", "P1"), level="L1", exit_id="P1", kind="exit_passageway"),
+                     _d0("ee1", (35.75, -3.5), (0, 1), ("P1", "SE_1"), level="L1", exit_id="P1", kind="exit_passageway"),
+                     _d0("wo", (-9.25, -3.5), (0, 1), ("SW_0", "outside"), exit_id="SW_0"),
+                     _d0("eo", (44.75, -3.5), (0, 1), ("SE_0", "outside"), exit_id="SE_0")]
+    mid["stairs"] = [{"id": f"s{k}{lo}", "name": "s", "nosings": [[[x0, -6 + 0.3 * n, lo + 0.6 * n],
+                                                                   [x1, -6 + 0.3 * n, lo + 0.6 * n]] for n in range(1, 16)]}
+                     for k, (x0, x1) in enumerate(((-8, -1.5), (37, 43.5))) for lo in (-10, 0)]
+    assert reached(mid)["b0"]["two"] is False
