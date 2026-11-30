@@ -292,6 +292,17 @@ These are proposed numbers for Ben to confirm or change before day 1. They are l
    them before a check that reads swing. The build now reads each door's drawn swing back and flips it until what it
    reads is the data, and its log says what was read, never what was meant (a door whose swing can't be read back is a
    failure, never "swings as the data").
+7. **Reader gap: stair rooms' floors and a stair's door out (2026-11-30).** The twelve-unit model as Revit sent it
+   (`test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/revit_check_site_request.json`) gives each
+   stair room (STAIR 1 and STAIR 2, every level) no floor outline, and Stair 1's door straight outside (D22) no sides
+   (`sides: []`). So the stairs can't be traced story by story to a door out: since fix/untraced-stair-exits, a stair
+   not traced counts as no exit, and the upper stories' exit count, travel, remoteness, common path and the
+   corridors' dead ends need review (the eval's "stair rooms read" tests say so, `test_twelve_unit_eval.py`
+   `UNTRACED_NOTE`). What the C# reader should send: each stair room's floor outline (as for any room; the stair's
+   own geometry may need the room's boundary taken from its enclosure's walls), and each door's two sides wherever
+   one is a room (D22: STAIR 1 (S1-1) and outside). With those, Stair 1's door out is derived without a mark
+   (fix/derive-stair-door-out); Stair 2, which empties into corridor C-1, waits on crediting 1028.1 exception 1.
+   Live checks wait while Smart App Control blocks fresh builds on the trial laptop.
 
 **Checks the trial itself settles** (nothing in the repo answers them today):
 
