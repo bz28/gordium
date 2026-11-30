@@ -1011,13 +1011,15 @@ def _gate_of(floor, leg, p, q, path, ends) -> float | None:
             # two sides, and the gap gave up)
             at = ((end[0] + way[0] * MOUTH, end[1] + way[1] * MOUTH) if cut == "all"
                   else (end[0] - way[0] * SAME, end[1] - way[1] * SAME))
-            gone = _beyond(at, way, None if cut == "all" else cut, reach)
+            bands = cut[1] if isinstance(cut, tuple) and cut and cut[0] == "doors" else [None if cut == "all" else cut]
+            gone = unary_union([_beyond(at, way, b, reach) for b in bands])
             inner = gone.buffer(-2 * SAME)
             if any(inner.contains(Point(c)) for c in pts) or inner.intersection(place).area > SAME * SAME:
                 return None                              # the walk turns back past the cut, or the place runs past it
             if cut != "all":                             # a closed end, a door: past its wall (and a recess), no floor
                 deep = (end[0] + way[0] * (SHALLOW + SAME), end[1] + way[1] * (SHALLOW + SAME))
-                if _beyond(deep, way, cut, reach).intersection(window).intersection(here).area > SAME * SAME:
+                if unary_union([_beyond(deep, way, b, reach) for b in bands]).intersection(window).intersection(
+                        here).area > SAME * SAME:
                     return None
             cuts.append(gone)
         far = (end[0] + way[0] * reach, end[1] + way[1] * reach)
@@ -1033,12 +1035,14 @@ def _gate_of(floor, leg, p, q, path, ends) -> float | None:
     walls = window.difference(floor.floor)             # (the floor unclipped: no hairline left at the window's edge)
     if not away.is_empty:                              # (cut as the window is)
         walls = unary_union([walls, away.intersection(window)])
-    if walk.intersection(walls).length > SAME:          # its centre lines run through a wall
-        return None
+    if walk.intersection(walls.buffer(-SAME, join_style=2)).length > SAME:   # its centre lines run through a wall
+        return None                                    # (along a wall's face is no crossing: a jog's step)
     parts = [g for g in getattr(split(window, walk), "geoms", []) if g.area > SAME * SAME]
     if len(parts) != 2:
         return None
     sides = [walls.intersection(part) for part in parts]
+    sides = [unary_union([g for g in getattr(s, "geoms", [s]) if g.area > SAME * SAME]) for s in sides]
+    # (only a side's walls with area: where the walk runs along a wall's face, the face line alone falls on the far side)
     if any(s.is_empty or s.area <= SAME * SAME for s in sides) or sides[0].distance(sides[1]) <= SAME:
         return None                                    # one side has no wall, or the walk runs through a corner
     pieces = sides + [o for o in (o.intersection(window) for o in obs) if not o.is_empty]
@@ -1223,6 +1227,17 @@ def _least_width(legs, g, walked, floors, floor_of, start_floor, start, start_no
             if abs(mid[across] - pts[-1][across]) > half:   # the walk's line misses the doorway: not told apart
                 return pts, (start_cut, None)
             return pts, (start_cut, (mid[across] - half, mid[across] + half))
+        if at_c and mouth is None and len(pts) >= 2:   # it ends on the wall's face, left only through doors there
+            k_out = [k for k in g.adj[nodes[-1]] if k in g.doors and k != walked[-1]]   # (not walked, round 5):
+            d = (pts[-1][0] - pts[-2][0], pts[-1][1] - pts[-2][1])      # past it, those doorways only
+            if k_out and min(abs(d[0]), abs(d[1])) <= SAME:
+                across = 0 if abs(d[1]) >= abs(d[0]) else 1
+                bands = []
+                for k in k_out:
+                    mid = frame.to(g.door_mid[k]) if k in g.door_mid else pts[-1]
+                    bands.append((mid[across] - g.doors[k] / 2, mid[across] + g.doors[k] / 2))
+                if any(lo - SAME <= pts[-1][across] <= hi + SAME for lo, hi in bands):
+                    return pts, (start_cut, ("doors", bands))
         return pts, (start_cut, "all" if at_c else None)
 
     fell_back, turns = False, []

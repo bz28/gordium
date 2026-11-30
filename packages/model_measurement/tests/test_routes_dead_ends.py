@@ -1393,3 +1393,38 @@ def test_a_room_open_where_the_dead_and_live_stretches_are_equally_near_reads_th
                                door("s", (30, -0.25), (1, 0), ("m", "outside"), exit_id="S")],
                               passages=[(("m", "L"), [(x0 + 3, back), (x1 - 3, back)])]))
     assert got["m"].stop is not None and "opens onto L" in got["m"].stop and not got["m"].dead_ends
+
+
+
+
+# ---- carried from the casework follow-up (2026-11-30): a walk along a jog's face; seed 1273, a regression on #343 ---
+
+def test_casework_just_below_a_jogs_throat_counts_by_its_gap():
+    """A skeptic after #343's round 4 (older than #343): a dead end jogging west through a throat at y 18.25 (the lower
+    stretch x 28 to 39.25, the upper x 20 to 31.25: the throat x 28 to 31.25, 3.25 ft), joined to m by an open passage;
+    casework x 28.5 to 30.25, y 16.75 to 17.75 just below the throat. The walk's step runs along the throat line, the
+    walls' faces, and the gap gave up (3.25 read). By hand people pass west of the casework through 0.5 ft or east of
+    it from (30.25, 17.75) to the throat's corner (31.25, 18.25), 1.118 ft: 1.618 ft together."""
+    s = room("s", [(39.25, 18.25), (31.25, 18.25), (31.25, 34.0), (20.0, 34.0), (20.0, 18.25), (28.0, 18.25),
+                   (28.0, 10.0), (39.25, 10.0)])
+    s["obstructions"] = [_casework(rect(28.5, 16.75, 30.25, 17.75))]
+    found = measure(description([room("m", rect(0, 0, 80, 10)), s], _exits_m5(),
+                                passages=[(("m", "s"), [(28, 10), (39.25, 10)])]))
+    (de,) = found["s"].dead_ends
+    assert ft(de.width[WITHOUT]) == pytest.approx(0.5 + math.hypot(1, 0.5), abs=0.01)
+
+
+def test_casework_below_a_jog_in_a_dead_end_left_through_two_doors_counts_by_its_gap():
+    """Fuzz seed 1273 (older than #343): s jogs at y 22.75 (lower x 28.75 to 36.75 from y 10.5, upper x 23.75 to 31.75 to
+    its closed end at y 35: the throat x 28.75 to 31.75), left only through two doors in its south wall (4 ft at x 34.75,
+    3.25 ft at x 30.5); casework x 28.75 to 31.25, y 16.75 to 20.25 on the lower stretch's west wall. Its walk ends on
+    the wall's face at the doors and the gap gave up (a half inch of wall kept past the end): the throat's 3 ft was
+    read. By hand from the casework's corner (31.25, 20.25) to the throat's corner (31.75, 22.75): sqrt(0.5^2 + 2.5^2)
+    = 2.55 ft."""
+    s = room("s", [(36.75, 22.75), (31.75, 22.75), (31.75, 35.0), (23.75, 35.0), (23.75, 22.75), (28.75, 22.75),
+                   (28.75, 10.5), (36.75, 10.5)])
+    s["obstructions"] = [_casework(rect(28.75, 16.75, 31.25, 20.25))]
+    ds = _exits_m5() + [door("x0", (34.75, 10.25), (1, 0), ("m", "s"), width=4.0),
+                        door("x1", (30.5, 10.25), (1, 0), ("m", "s"), width=3.25)]
+    (de,) = measure(description([room("m", rect(0, 0, 80, 10)), s], ds))["s"].dead_ends
+    assert ft(de.width[WITHOUT]) == pytest.approx(math.hypot(0.5, 2.5), abs=0.01)
