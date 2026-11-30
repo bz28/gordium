@@ -205,7 +205,7 @@ def test_a_stair_entered_on_the_level_it_discharges_is_no_second_exit_unless_its
     if how == "door_out_marked":
         assert got["b0"]["two"] is True and got["b0"]["doors"] == {"e0": ["S", "x"]}, got["b0"]
     else:
-        assert got["b0"]["two"] is False and "no door out of its own marked an exterior exit door" in got["b0"]["why"]
+        assert got["b0"]["two"] is False and "no door out of its own (marked an exterior exit door" in got["b0"]["why"]
 
 
 def test_an_exit_not_counted_says_its_own_reason():
@@ -719,6 +719,39 @@ def test_an_untraced_stair_withholds_the_storys_routed_figures_even_beside_a_doo
     assert "story_exit_count" not in story["measures"] and "aren't traced" in story["not_measured"]["story_exit_count"]
 
 
+def test_a_stairs_door_straight_outside_at_its_foot_is_its_door_out_unmarked():
+    """The coordinator: as few marks as possible. A door from a stair's room straight outside, not marked, at the
+    stair's foot (the lowest story its shaft is drawn on) is its exterior exit door at discharge, derived: the four-unit
+    eval with its stairs' doors out unmarked traces both stairs, and each story keeps its 2 exits. Never at a story with
+    the shaft below: a door from the stair's room outside on an upper story (a roof's or balcony's) proves nothing."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "apps/revit_addin/tools/evals"))
+    import make_ny_build_data as build
+    from model_measurement.routes import _discharging
+    from model_measurement.routes.floor import read
+    d = build.interior_of()
+    for x in d["doors"]:
+        if x["id"] in ("L1WO", "L1EO"):
+            x.pop("exit_kind", None), x.pop("exit_id", None)
+    traced = _discharging(read(d).stories, d, {"flat": 0})    # the eval's ground: flat at 0
+    assert traced[("L2", "L2SW")] == {("L1", "L1SW")} and traced[("L2", "L2SE")] == {("L1", "L1SE")}
+    assert [s["measures"].get("story_exit_count") for s in measure(d, ground={"flat": 0})["parts"]["story"]] == [2, 2]
+    assert ("L1", "L1SW") not in _discharging(read(d).stories, d)   # no ground stated: nothing derived
+    roof = discharged(_upper_two_stairs(), ("SW",))                # SE drawn below too, with no door out there,
+    roof["rooms"].append(_r0("SE_0", rect(36, -6.5, 44.5, -0.5)))   # and a door straight outside from SE upstairs
+    roof["doors"].append(door("seo", (44.75, -3.5), (0, 1), ("SE", "outside")))
+    assert ("L1", "SE") not in _discharging(read(roof).stories, roof, {"flat": -10})
+    # round 2 (a skeptic): far above the ground (a deck: the level 20 ft over it), spot grades (the lowest spot isn't
+    # the ground at the door), a stair room sunk below the ground: none derived
+    assert ("L1", "L1SW") not in _discharging(read(d).stories, d, {"flat": -20})
+    assert ("L1", "L1SW") not in _discharging(read(d).stories, d, {"spots": [[0, 0, 0], [60, 30, -12]]})
+    sunk = build.interior_of()
+    for x in sunk["doors"]:
+        if x["id"] in ("L1WO", "L1EO"):
+            x.pop("exit_kind", None), x.pop("exit_id", None)
+    for r in sunk["rooms"]:
+        if r["id"] == "L1SW":
+            r["floor_elevation"] = -10
+    assert ("L1", "L1SW") not in _discharging(read(sunk).stories, sunk, {"flat": 0})
 def test_an_untraced_stair_named_by_another_id_or_standing_in_a_corridor_is_never_passed_on():
     """Skeptic B on the untraced-stair fix: a stair door whose exit_id isn't its room's (the decision doc allows the
     stair's own id) was never untraced, so it counted; and a dead end measured as if an untraced stair weren't there
@@ -733,3 +766,93 @@ def test_an_untraced_stair_named_by_another_id_or_standing_in_a_corridor_is_neve
     one = measure(discharged(_upper_two_stairs(), ("SW",)))
     (c,) = [p for p in one["parts"]["corridor"] if p["id"] == "c"]
     assert "aren't traced" in c["not_measured"]["corridor_dead_end_length"]
+
+
+@pytest.mark.parametrize("balcony", [False, True])
+def test_stairs_merging_below_are_one_exit_on_every_story(balcony):
+    """Skeptic B on the derive PR: two stairs merging into one passageway with one door out below were one exit for the
+    sleeping rooms' reach only on a story with no door outside: a bedroom's balcony door switched the check off, and
+    the story's exit count read them two either way (on main too). One exit, every story."""
+    m = _below(_upper_two_stairs(), [("P", rect(-9, -6.5, 44.5, -0.5), "other"), ("h0", rect(-9, 0, 44.5, 6), "corridor")],
+               [("hp", (10, -0.25), (1, 0), ("h0", "P"), {"exit_id": "P", "kind": "exit_passageway"}),
+                ("pout", (-9.25, -3.5), (0, 1), ("P", "outside"), {"exit_id": "P"})])
+    m["stairs"] = [{"id": f"run{k}", "name": "run", "nosings": [[[x, -6, -10 + 0.6 * n], [x + 6, -6, -10 + 0.6 * n]]
+                                                              for n in range(1, 16)]} for k, x in ((0, -8), (1, 37))]
+    if balcony:
+        m["doors"].append(door("bal", (30, 10.25), (1, 0), ("b2", "outside")))
+    assert reached(m)["b0"]["two"] is False
+    upper = [s for s in measure(m)["parts"]["story"] if s["id"] == "L1"][0]
+    assert upper["measures"]["story_exit_count"] == 1
+    m["doors"].append(door("F", (10, -6.75), (1, 0), ("c", "outside"), exit_id="F"))   # round 2: a door straight out
+    m["story_outlines"] = [outline(-9.5, -7, 45, 18.5)]                               # too: the merged pair's ratio
+    upper = [s for s in measure(m)["parts"]["story"] if s["id"] == "L1"][0]           # (0.59) is never its separation
+    assert upper["measures"]["story_exit_count"] == 2 and "exit_remoteness_ratio" not in upper["measures"]
+
+
+def test_stairs_joining_one_passageway_below_through_its_doors_are_one_exit_above():
+    """The coordinator (BCNYS 1006.3.3, p.316: the required number of exits "shall be maintained until arrival at the
+    exit discharge or a public way"): two stairs whose rooms below open by doors into one exit passageway P with one door
+    out are one exit on every story above. Before, their rooms below (no door out of their own) were untraced, so the
+    story above was withheld; now they discharge through P, one exit: the upper story counts 1, its rooms never two."""
+    d = _upper_two_stairs()
+    d["levels"] = d["levels"] + [{"id": "L0", "name": "L0", "elevation": -10}]
+    d["all_levels"] = [dict(x) for x in d["levels"]]
+    d["rooms"] += [_r0("SW_0", rect(-9, -6.5, -0.5, -0.5)), _r0("SE_0", rect(36, -6.5, 44.5, -0.5)),
+                   _r0("P", rect(-9, -14, 44.5, -7)), _r0("h0", rect(0, -6.5, 35.5, -0.5), use="corridor")]
+    d["doors"] += [_d0("hw", (-0.25, -3.5), (0, 1), ("h0", "SW_0"), exit_id="SW_0", kind="exit_enclosure"),
+                   _d0("he", (35.75, -3.5), (0, 1), ("h0", "SE_0"), exit_id="SE_0", kind="exit_enclosure"),
+                   _d0("wp", (-5, -6.75), (1, 0), ("SW_0", "P"), exit_id="P", kind="exit_passageway"),
+                   _d0("ep", (40, -6.75), (1, 0), ("SE_0", "P"), exit_id="P", kind="exit_passageway"),
+                   _d0("po", (-9.25, -10.5), (0, 1), ("P", "outside"), exit_id="P")]
+    d["story_outlines"] = [outline(-9.5, -7, 45, 18.5)] + [{**outline(-9.5, -14.5, 45, 0), "level": "L0"}]
+    assert reached(d)["b0"]["two"] is False
+    (l1,) = [s for s in measure(d)["parts"]["story"] if s["id"] == "L1"]
+    assert l1["measures"]["story_exit_count"] == 1
+
+
+def test_round_3_a_derived_door_out_needs_its_rooms_floor_the_ground_a_step_below_and_to_lead_out():
+    """Derive round 3 (a skeptic): rooms not a list crashed; a stair room with no floor height of its own was derived
+    from its level's; a door 5 ft over the ground (a deck: steps the model doesn't show) was derived; a door onto
+    "outside" inside the building's outline (an open undercroft) was derived. None derived now."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "apps/revit_addin/tools/evals"))
+    import copy
+    import make_ny_build_data as build
+    from model_measurement.routes import _discharging
+    from model_measurement.routes.floor import read
+    base = build.interior_of()
+    for x in base["doors"]:
+        if x["id"] in ("L1WO", "L1EO"):
+            x.pop("exit_kind", None), x.pop("exit_id", None)
+    assert ("L1", "L1SW") in _discharging(read(base).stories, base, {"flat": 0})          # the control: derived
+    bad = copy.deepcopy(base)
+    bad["rooms"] = 5
+    _discharging(read(base).stories, bad, {"flat": 0})                                    # no crash
+    no_floor = copy.deepcopy(base)
+    for r in no_floor["rooms"]:
+        r.pop("floor_elevation", None)
+    assert ("L1", "L1SW") not in _discharging(read(no_floor).stories, no_floor, {"flat": 0})
+    assert ("L1", "L1SW") not in _discharging(read(base).stories, base, {"flat": -5})     # 5 ft over the ground
+    under = copy.deepcopy(base)                                                           # the outline runs on past
+    for o in under.get("story_outlines") or []:                                           # the west door
+        o["outer"] = [[x - 20 if x <= 0 else x, y] for x, y in o["outer"]]
+    assert ("L1", "L1SW") not in _discharging(read(under).stories, under, {"flat": 0})
+    from shapely.geometry import box                                                     # round 4 (a skeptic): the
+    notch = box(-20, -0.5, 60.5, 30.5).difference(box(-0.25, 11.75, 9.25, 18.25).union(box(4, 18, 5, 31)))
+    for o in under.get("story_outlines") or []:                                           # outline leaving the stair
+        o["outer"] = [list(p) for p in notch.exterior.coords[:-1]]                         # room out: its own side
+    assert ("L1", "L1SW") not in _discharging(read(under).stories, under, {"flat": 0})     # was read as past it
+
+
+def test_round_4_merged_stairs_withhold_the_common_path():
+    """Derive round 4 (a skeptic): the common path's pairs of exits read stairs merging below as two, so it was measured
+    to where the routes to their doors part (14.7 ft where, one exit, the whole travel is it). Withheld where any merge
+    happens, the story's and each space's."""
+    m = _below(_upper_two_stairs(), [("P", rect(-9, -6.5, 44.5, -0.5), "other"), ("h0", rect(-9, 0, 44.5, 6), "corridor")],
+               [("hp", (10, -0.25), (1, 0), ("h0", "P"), {"exit_id": "P", "kind": "exit_passageway"}),
+                ("pout", (-9.25, -3.5), (0, 1), ("P", "outside"), {"exit_id": "P"})])
+    m["stairs"] = [{"id": f"run{k}", "name": "run", "nosings": [[[x, -6, -10 + 0.6 * n], [x + 6, -6, -10 + 0.6 * n]]
+                                                              for n in range(1, 16)]} for k, x in ((0, -8), (1, 37))]
+    out = measure(m)
+    (l1,) = [s for s in out["parts"]["story"] if s["id"] == "L1"]
+    assert "common_path_of_travel" not in l1["measures"]
+    assert all("space_common_path" not in p["measures"] for p in out["parts"]["space"] if p["id"].startswith("b"))
