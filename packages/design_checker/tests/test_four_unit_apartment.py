@@ -1225,6 +1225,66 @@ def test_a_work_fact_the_block_and_values_state_two_ways_is_read_as_neither(rout
     assert mine["general.ebc_802_4_interior_finish"] == present.REVIEW
 
 
+def test_stated_facts_set_aside_the_day_care_and_fire_command_center_flags(no_mall, laws):
+    """The needs-review audit (docs/audits/2026-11-29_needs_review_audit.md, class 1): facts the architect already
+    states settle flags that didn't read them. No care facility (no one outside the household receives care or day
+    care) sets aside 308.5's five classification flags, each about a place of care; stated yes, or stated Group I-4,
+    they stay, and so does a room, a group or a use that shows care. Not a high-rise, no aircraft-related occupancy, no
+    assembly spaces and no fixed seating, in a building stated Group R-2, sets aside 911.1's fire command center
+    (403.4.6, 412.2.3.2 and 909.16 are the only sections requiring one; A, F-1 and S-1 aren't stated); any one alone,
+    or a building of two groups, keeps it. Nothing else moves."""
+    care = [k for k in no_mall["results"] if k.startswith("general.bc_308_5")]
+    assert len(care) == 5 and all(no_mall["results"][k] == "needs_review" for k in care)
+    fcc = "general.bc_911_1_fire_command_center"
+    assert no_mall["results"][fcc] == "needs_review"
+
+    def moved(building, groups=None):
+        interior = build.interior_of()
+        interior["building"] = {**interior["building"], **NO_MALL, **building}
+        if groups:
+            interior["building"]["occupancy_groups"] = groups
+        now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+        return {k: (no_mall["results"][k], now[k]) for k in no_mall["results"] if no_mall["results"][k] != now[k]}
+
+    assert moved({"care_facility": False}) == {k: ("needs_review", "not_applicable") for k in care}
+    assert {k: v for k, v in moved({"care_facility": True}).items() if k in care} == {}
+    assert {k: v for k, v in moved({"care_facility": False}, ["I-4"]).items() if k in care} == {}
+    # review round 4: a building use of care (Gordium: Use: day care, a nursing home, a hospital) outranks a stated No
+    for use in code_scope.CARE_LOT_USES:
+        interior = build.interior_of()
+        interior["building"] = {**interior["building"], **NO_MALL, "care_facility": False, "occupancy_groups": ["E"]}
+        now = egress.check(laws, interior, {**VALUES, "use": use}, ALLOWED)["results"]
+        assert {k: now[k] for k in care} == {k: "needs_review" for k in care}, use
+    # review round 3: a stated group of care (I-1, I-2, R-4; beside R-2 too) outranks a stated No
+    for groups in (["I-1"], ["I-2"], ["R-4"], ["R-2", "I-1"]):
+        assert {k: v for k, v in moved({"care_facility": False}, groups).items() if k in care} == {}, groups
+    # review round 2: a room of care (Gordium: Function or Use) outranks a stated No: the flags stay
+    for room in ({"function": "day_care"}, {"use": "day_care"}, {"function": "inpatient_treatment"},
+                 {"function": "outpatient"}, {"function": "institutional_sleeping"}):
+        assert code_scope.building_measures({"occupancy_groups": ["R-2"], "care_facility": False},
+                                            {"rooms": [room]})["care_facility"] is True, room
+    interior = build.interior_of()
+    interior["building"] = {**interior["building"], **NO_MALL, "care_facility": False}
+    interior["rooms"][0]["function"] = "day_care"
+    now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+    assert {k: now[k] for k in care} == {k: "needs_review" for k in care}
+    four = {"high_rise_building": False, "aircraft_related_occupancy": False, "assembly_spaces": False,
+             "assembly_fixed_seating": False}
+    all4 = moved(four)
+    assert all4.pop(fcc) == ("needs_review", "not_applicable")
+    alone = [moved({k: v}) for k, v in four.items()]
+    assert all(fcc not in got for got in alone)
+    # what the four facts move together, but for 911.1, is what the high-rise and aircraft facts move alone and the
+    # two assembly facts together (1030's flags read both)
+    parts = [moved({"high_rise_building": False}), moved({"aircraft_related_occupancy": False}),
+             moved({"assembly_spaces": False, "assembly_fixed_seating": False})]
+    assert fcc not in parts[2]
+    assert all4 == {k: v for got in parts for k, v in got.items()}
+    # review round 1: 909.16 puts smoke-protected assembly seating's smoke control panel in a fire command center
+    assert fcc not in moved({**four, "assembly_spaces": True})
+    assert fcc not in moved(four, ["R-2", "B"])
+
+
 def test_the_existing_building_codes_measured_rules_run_on_the_work_area(routes):
     """Part c3: 804.6.1.1 and 804.6.2 run on the rooms and doors marked in the work area. Stated Level 3 under the work
     area method with every room marked: the exit enclosures pass 804.6.1.1 (they are exits); the rooms whose occupant

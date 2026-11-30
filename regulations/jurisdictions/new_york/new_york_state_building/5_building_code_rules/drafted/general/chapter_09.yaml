@@ -6097,6 +6097,8 @@ rules:
   kind: flag
   topic: means_of_egress
   title: A fire command center where required (BCNYS 911.1)
+  applies_when: high_rise_building or aircraft_related_occupancy or assembly_spaces or assembly_fixed_seating or occupancy_group
+    in ["A-1", "A-2", "A-3", "A-4", "A-5", "F-1", "S-1", "mixed"]
   sources:
   - file: gov.ny.building.2025.pdf
     page: 305
@@ -6115,8 +6117,75 @@ rules:
       911.1.7 (approved location and access, a 1-hour separation, its size, an approved layout, no other storage, the features
       NFPA 72 and 911.1.6 list, from the voice/alarm control unit and stair door unlocking to the building information card,
       and its sign): a person''s check.'
-  notes: '911.1: whether the building is a high-rise is now the architect''s statement, but 911.1 also applies where another
-    section requires a fire command center and to large Group F-1 and S-1 footprints, which aren''t in the model, nor is the
-    room; so shown for every building. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part e).'
+  - given:
+      high_rise_building: false
+      aircraft_related_occupancy: false
+      assembly_spaces: false
+      assembly_fixed_seating: false
+      occupancy_group: R-2
+    expect: not_applicable
+    note: 'Not a high-rise, no airport traffic control tower, no room or space used for assembly purposes, and no Group
+      F-1 or S-1: the only sections that require a fire command center are 403.4.6 (high-rise buildings), 412.2.3.2
+      (airport traffic control towers) and 909.16 (the firefighter''s smoke control panel in high-rise buildings or
+      buildings with smoke-protected assembly seating), so none is required.'
+  - given:
+      high_rise_building: false
+      aircraft_related_occupancy: false
+      occupancy_group: R-2
+    expect: needs_review
+    note: 'Whether any room or space is used for assembly purposes isn''t stated: smoke-protected assembly seating (909.16,
+      1030.6.2) may need a fire command center, a person''s check.'
+  - given:
+      high_rise_building: false
+      aircraft_related_occupancy: false
+      assembly_spaces: true
+      occupancy_group: A-4
+    expect: needs_review
+    note: 'Assembly spaces: smoke-protected assembly seating puts the firefighter''s smoke control panel in a fire command
+      center (909.16), a person''s check.'
+  - given:
+      high_rise_building: false
+      aircraft_related_occupancy: false
+      assembly_spaces: false
+      occupancy_group: A-4
+    expect: needs_review
+    note: 'A building stated Group A has assembly seating whatever the assembly spaces fact says (review round 3):
+      smoke-protected assembly seating (909.16) isn''t ruled out, a person''s check.'
+  - given:
+      high_rise_building: false
+      aircraft_related_occupancy: false
+      assembly_spaces: false
+      assembly_fixed_seating: true
+      occupancy_group: R-2
+    expect: needs_review
+    note: 'Fixed assembly seating stated: smoke-protected assembly seating (909.16) isn''t ruled out, a person''s check.'
+  - given:
+      high_rise_building: false
+      aircraft_related_occupancy: false
+      assembly_spaces: false
+      occupancy_group: mixed
+    expect: needs_review
+    note: 'Two or more groups: an F-1 or S-1 part with a footprint over 500,000 square feet isn''t ruled out.'
+  - given:
+      high_rise_building: true
+      occupancy_group: R-2
+    expect: needs_review
+    note: 'A high-rise: a fire command center per 911.1.1 to 911.1.7 is a person''s check.'
+  - given:
+      high_rise_building: false
+      assembly_spaces: false
+      assembly_fixed_seating: false
+      occupancy_group: R-2
+    expect: needs_review
+    note: 'Whether the building is or holds an airport traffic control tower isn''t stated: a person''s check.'
+  notes: '911.1: a fire command center is required where another section requires one (403.4.6 in high-rise buildings,
+    412.2.3.2 in airport traffic control towers, 909.16 for the firefighter''s smoke control panel in high-rise buildings
+    or buildings with smoke-protected assembly seating, reached too by 909.21.10''s hoistway pressurization panel: the
+    whole book searched, 2026-11-29), in high-rise buildings, and
+    in Group F-1 and S-1 occupancies with a building footprint over 500,000 square feet. Set aside only where the
+    architect states the building is not a high-rise, not aircraft-related, has no room or space used for assembly
+    purposes and no fixed assembly seating, and is of one group other than A-1 to A-5, F-1 and S-1 (the needs-review
+    audit; review round 3: a stated Group A has assembly seating whatever else is stated); otherwise a person''s check, the room
+    not being in the model. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part e).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft

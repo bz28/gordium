@@ -481,7 +481,10 @@ def building_measures(building: dict | None, interior=None) -> dict:
     may be an assembly use (assembly_spaces_from_rooms); and assembly_fixed_seating is true wherever a room states Table
     1004.5's "Assembly with fixed seats" (review round 1 of section group 9h); stages_or_platforms and
     aircraft_related_occupancy are true wherever a room states Table 1004.5's "Stages and platforms" or "Aircraft
-    hangars", and special_egress_spaces wherever one states its mall buildings (ROOM_SHOWS), whatever the block says."""
+    hangars", and special_egress_spaces wherever one states its mall buildings (ROOM_SHOWS), whatever the block says;
+    and care_facility is true wherever a room states a function of care (CARE_FUNCTIONS: Table 1004.5's day care,
+    inpatient treatment, outpatient and institutional sleeping areas) or the day care use (CARE_USES), or the groups
+    stated include one of care (CARE_GROUPS: I-1, I-2, R-4), whatever the block says."""
     facts, _ = _given(building)
     out = {m: worked(facts[fact]) for m, (fact, worked) in DERIVED.items() if fact in facts}
     if out.get("work_area_method") is False and not method_rules_out_work_area(facts):
@@ -499,6 +502,9 @@ def building_measures(building: dict | None, interior=None) -> dict:
     for function, fact in ROOM_SHOWS.items():       # a stage or a hangar the rooms show: never a stated no over it
         if function in functions:
             out[fact] = True
+    if functions & set(CARE_FUNCTIONS) or room_uses(interior) & set(CARE_USES) or \
+            set(facts.get("occupancy_groups") or []) & set(CARE_GROUPS):
+        out["care_facility"] = True                 # care the rooms show: never a stated no over it (round 2 of the audit's PR)
     if seen == ASSEMBLY_YES:
         out["assembly_spaces"] = True
     elif seen == ASSEMBLY_MAYBE and out.get("assembly_spaces") is False:
@@ -571,6 +577,29 @@ FIXED_SEATS = "assembly_fixed_seats"
 # flags aside)
 ROOM_SHOWS = {"stage_platform": "stages_or_platforms", "aircraft_hangar": "aircraft_related_occupancy",
               "mall": "special_egress_spaces"}
+# the room functions (Table 1004.5's day care, inpatient treatment, outpatient and institutional sleeping areas) and
+# the room use (rooms[].use day_care) at which people outside the household receive care: a room stating one shows
+# care, so a stated No care facility never sets 308.5's flags aside beside it (review round 2 of the needs-review
+# audit's stated-facts PR: a day care room beside a stated No set all five aside)
+CARE_FUNCTIONS = ("day_care", "inpatient_treatment", "outpatient", "institutional_sleeping")
+CARE_USES = ("day_care",)
+# the groups whose occupants receive care (308.2 Group I-1 custodial care, 308.3 Group I-2 medical care, 310.5 Group
+# R-4 custodial care): stated, the building shows care whatever the care facility fact says (review round 3)
+CARE_GROUPS = ("I-1", "I-2", "R-4")
+# the place's building uses of care (Ithaca's uses.yaml: a nursery school or child day care center, an adult day care
+# home or facility, 308.5's child and adult day care; a nursing home and a hospital, whose occupants receive care as
+# a stated Group I-2's do): stated, the building shows care whatever the care facility fact says (egress._law_values,
+# review round 4 and its check)
+CARE_LOT_USES = ("nursery_school_or_child_day_care", "adult_day_care_home", "adult_day_care_facility", "nursing_home",
+                 "hospital_or_sanitarium")
+
+
+def room_uses(interior) -> set:
+    """The route uses the description's rooms state (rooms[].use)."""
+    rooms = interior.get("rooms") if isinstance(interior, dict) else None
+    if not isinstance(rooms, list):
+        return set()
+    return {r["use"] for r in rooms if isinstance(r, dict) and isinstance(r.get("use"), str)}
 
 
 def assembly_spaces_from_rooms(interior) -> str | None:
@@ -610,6 +639,9 @@ DERIVED = {
     "emergency_escape_openings_1031": ("emergency_escape_openings_1031", lambda v: v),
     "occupied_outdoor_areas": ("occupied_outdoor_areas", lambda v: v),
     "ambulatory_care_facility": ("ambulatory_care_facility", lambda v: v),
+    # people other than the household receive care or day care here (the code choice's fact too): stated no, with the
+    # building not Group I-4, sets 308.5's classification flags aside (the needs-review audit, 2026-11-29)
+    "care_facility": ("care_facility", lambda v: v),
     "corridors_within_dwelling_units": ("corridors_within_dwelling_units", lambda v: v),
     "emergency_voice_alarm_system": ("emergency_voice_alarm_system", lambda v: v),
     # Chapter 9 part a (docs/decisions/2026-11-27_ny_building_chapter_9.md): the groups 903.2 requires a sprinkler
