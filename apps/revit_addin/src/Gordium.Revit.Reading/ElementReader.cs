@@ -521,8 +521,8 @@ internal sealed class Read(RevitModel model)
     // ---- geometry -----------------------------------------------------------------------------------------------
 
     /// <summary>The faces of an element's geometry, with what can't be sent exactly reported (design note, section
-    /// 2): a flat face whose every edge is a line is sent (its largest loop in its plane the outline, the others its
-    /// holes); a curved face is left out with <c>curved_surface</c>, a flat face with a curved edge with
+    /// 2): a flat face whose every edge is a line is sent (each loop inside an even number of its others an outline,
+    /// the others holes, <see cref="Regions"/>: a face cut in two by an opening is two faces); a curved face is left out with <c>curved_surface</c>, a flat face with a curved edge with
     /// <c>curved_edge</c> (never triangulated); a solid with an edge on only one face is <c>open_solid</c>; a mesh's
     /// triangles are sent, with <c>open_mesh</c> unless it is known to be closed; an empty solid, curves and points
     /// are skipped; a nested family is read through; any other kind of piece is noted (<see cref="Gathered.Other"/>).
@@ -607,12 +607,107 @@ internal sealed class Read(RevitModel model)
             g.Problem(SiteReader.Problem("tool_words", ("words", "a flat face has a loop of fewer than 3 corners")));
             return;
         }
-        var outer = loops.OrderByDescending(Area).First();      // the largest loop in the face's plane (to check)
-        var face = new JsonObject { ["points"] = Ring(outer) };
-        var holes = loops.Where(l => !ReferenceEquals(l, outer)).ToList();
-        if (holes.Count > 0)
-            face["holes"] = new JsonArray(holes.Select(h => (JsonNode)Ring(h)).ToArray());
-        g.Faces.Add(face);
+        foreach (var (outer, holes) in Regions(loops))
+        {
+            var face = new JsonObject { ["points"] = Ring(outer) };
+            if (holes.Count > 0)
+                face["holes"] = new JsonArray(holes.Select(h => (JsonNode)Ring(h)).ToArray());
+            g.Faces.Add(face);
+        }
+    }
+
+    /// <summary>A flat face's loops as the regions they bound, each an outline with its holes: a loop inside an even
+    /// number of the face's other loops is an outline (none: the face's own; inside a hole: an island in it), one
+    /// inside an odd number a hole of the smallest loop holding it. Revit gives a face cut in two (a wall's foot cut
+    /// by a door's opening) as one face of two outlines, neither inside the other: each is its own face, never one
+    /// the other's hole (the twelve-unit test building's walls, PR #311's README finding 9). Worked in the face's
+    /// plane, seen along its normal's largest part; loops of a valid face never cross, so one corner of a loop tells
+    /// whether it is inside another (the corners on the other's edge aside).</summary>
+    internal static List<(List<Xyz> Outer, List<List<Xyz>> Holes)> Regions(List<List<Xyz>> loops)
+    {
+        var big = loops.OrderByDescending(Area).First();
+        var n = Newell(big);
+        var drop = Math.Abs(n.X) >= Math.Abs(n.Y) && Math.Abs(n.X) >= Math.Abs(n.Z) ? 0 : Math.Abs(n.Y) >= Math.Abs(n.Z) ? 1 : 2;
+        (double, double) Flat(Xyz p) => drop == 0 ? (p.Y, p.Z) : drop == 1 ? (p.X, p.Z) : (p.X, p.Y);
+        var flat = loops.Select(l => l.Select(Flat).ToList()).ToList();
+        var holders = new List<List<int>>();
+        for (var i = 0; i < loops.Count; i++)
+            holders.Add(Enumerable.Range(0, loops.Count).Where(j => j != i && LoopInside(flat[i], flat[j])).ToList());
+        // the outlines first: every loop inside an even number of the others, and (loops whose nesting doesn't add up,
+        // never a valid face's) every one no such outline holds; then each other loop a hole of the smallest outline
+        // holding it, one a level shallower first: never a hole left out, whatever the loops' order
+        var even = Enumerable.Range(0, loops.Count).Where(i => holders[i].Count % 2 == 0).ToHashSet();
+        var outers = Enumerable.Range(0, loops.Count).Where(i => even.Contains(i) || !holders[i].Any(even.Contains)).ToList();
+        var regions = outers.ToDictionary(i => i, _ => new List<List<Xyz>>());
+        foreach (var i in Enumerable.Range(0, loops.Count).Where(i => !regions.ContainsKey(i)))
+        {
+            var home = holders[i].Where(regions.ContainsKey).OrderBy(j => holders[j].Count == holders[i].Count - 1 ? 0 : 1)
+                .ThenBy(j => Area(loops[j])).First();
+            regions[home].Add(loops[i]);
+        }
+        return outers.OrderByDescending(i => Area(loops[i])).Select(i => (loops[i], regions[i])).ToList();
+    }
+
+    /// <summary>Whether loop a lies inside loop b (in the face's plane): no corner of it strictly outside b, and a
+    /// corner or, where every corner is on b's edge (a diamond touching a square's sides), an edge's middle strictly
+    /// inside (a point on b's edge says nothing).</summary>
+    private static bool LoopInside(List<(double X, double Y)> a, List<(double X, double Y)> b)
+    {
+        var inside = false;
+        foreach (var p in a)
+        {
+            var at = RingSide(p, b);
+            if (at < 0)
+                return false;
+            inside |= at > 0;
+        }
+        if (inside)
+            return true;
+        for (var i = 0; i < a.Count; i++)
+        {
+            var (p, q) = (a[i], a[(i + 1) % a.Count]);
+            var at = RingSide(((p.X + q.X) / 2, (p.Y + q.Y) / 2), b);
+            if (at != 0)
+                return at > 0;
+        }
+        return false;
+    }
+
+    /// <summary>1 strictly inside the ring, 0 on its edge (within 1e-9 ft), -1 outside (even-odd).</summary>
+    private static int RingSide((double X, double Y) p, List<(double X, double Y)> ring)
+    {
+        var inside = false;
+        for (int i = 0, j = ring.Count - 1; i < ring.Count; j = i++)
+        {
+            var (a, b) = (ring[i], ring[j]);
+            var dx = b.X - a.X;
+            var dy = b.Y - a.Y;
+            var len = Math.Sqrt(dx * dx + dy * dy);
+            if (len > 0)
+            {
+                var t = Math.Clamp(((p.X - a.X) * dx + (p.Y - a.Y) * dy) / (len * len), 0, 1);
+                var (fx, fy) = (a.X + t * dx - p.X, a.Y + t * dy - p.Y);
+                if (Math.Sqrt(fx * fx + fy * fy) <= 1e-9)
+                    return 0;
+            }
+            if ((a.Y > p.Y) != (b.Y > p.Y) && p.X < (b.X - a.X) * (p.Y - a.Y) / (b.Y - a.Y) + a.X)
+                inside = !inside;
+        }
+        return inside ? 1 : -1;
+    }
+
+    /// <summary>A flat loop's Newell vector (its normal, twice its area long).</summary>
+    private static Xyz Newell(List<Xyz> loop)
+    {
+        double x = 0, y = 0, z = 0;
+        for (var i = 0; i < loop.Count; i++)
+        {
+            Xyz a = loop[i], b = loop[(i + 1) % loop.Count];
+            x += (a.Y - b.Y) * (a.Z + b.Z);
+            y += (a.Z - b.Z) * (a.X + b.X);
+            z += (a.X - b.X) * (a.Y + b.Y);
+        }
+        return new(x, y, z);
     }
 
     /// <summary>A flat loop's area (half its Newell vector's length): the same in any coordinates.</summary>
