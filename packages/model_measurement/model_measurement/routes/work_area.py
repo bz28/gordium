@@ -168,8 +168,11 @@ def annotate(parts: dict, description: dict) -> None:
                  if unmarked else f"no room is drawn on {sp.get('name') or sp['id']}")
         else:
             _put(sp, "story_has_work_area", value, "")
-        owned = sorted(rooms[r].get("name") or r for r in here if rooms[r].get("use") in ("corridor", "lobby")
-                       and rooms[r].get("unit") not in (None, ""))
+        exits = {_base(q["id"]) for q in parts.get("space") or [] if isinstance(q, dict) and isinstance(q.get("id"), str)
+                 and (q.get("measures") or {}).get("space_is_exit") is True}
+        owned = sorted(rooms[r].get("name") or r for r in here if (rooms[r].get("use") in ("corridor", "lobby")
+                       or r in exits) and rooms[r].get("unit") not in (None, ""))   # (an exit room one unit's own,
+        # a private stair or back hall marked an exit, lent to the others: #351's confirming skeptic)
         if owned:                                      # round 4: a corridor marked one dwelling unit's own hall lent its
             _put(sp, STORY_EXITS, None,                # exits to another unit's rooms (BCNYS 1016.2.1, "without passing
                  f"{', '.join(owned)} is marked a dwelling unit's own, so whether the other rooms on the story reach "

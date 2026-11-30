@@ -1482,3 +1482,28 @@ def test_804_5_1_1_a_corridor_marked_one_units_own_never_lends_its_exits():
     got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
     assert {r["id"]: r["outcome"] for r in got["rows"] if r["rule"] == "general.ebc_804_5_1_1_single_exit_buildings"} \
         == {"L1": "needs_review"}
+
+
+@pytest.mark.parametrize("kind", ["exit_passageway", "exit_enclosure"])
+def test_804_5_1_1_an_exit_room_marked_one_units_own_never_lends_its_exit(kind):
+    """#351's confirming skeptic: dwelling unit 1's own back hall h (Gordium: Unit "1", use other), entered from the
+    shared corridor by a door marked an exit (a passageway, or a unit's private stair), with its own door out: unit 2's
+    bedrooms reached their second exit only by entering unit 1's room (BCNYS 1016.2.1), and the story passed. An exit
+    room carrying a unit mark now holds the figure: needs review."""
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    from test_routes_exits_reached import corridor, outline
+    from routes_layouts import door, rect, room
+    desc = corridor(within=False, exits=("x",))
+    for r in desc["rooms"]:
+        r["unit"] = {"c": None, "b0": "2", "b1": "2", "b2": "1"}[r["id"]]
+    desc["rooms"].append(room("h", rect(36, -6.5, 46, 10), use="other", lockable=False, pass_through=False, unit="1"))
+    desc["doors"] += [door("dh", (35.75, -3.5), (0, 1), ("c", "h"), exit_id="h", kind=kind),
+                      door("ho", (46.25, 0), (0, 1), ("h", "outside"), exit_id="h")]
+    desc["story_outlines"] = [outline(-0.5, -7, 46.5, 18.5)]
+    for r in desc["rooms"]:
+        r["in_work_area"] = True
+    desc["building"] = {**desc.get("building", {}), "existing_building_work": True, "existing_building_method":
+                        "work_area", "alteration_level": "level_3", "change_of_occupancy": False}
+    got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
+    assert {r["id"]: r["outcome"] for r in got["rows"] if r["rule"] == "general.ebc_804_5_1_1_single_exit_buildings"} \
+        == {"L1": "needs_review"}
