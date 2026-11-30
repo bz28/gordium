@@ -35,12 +35,20 @@ public static class ComplianceSummary
 
     /// <summary>A file name for the summary: the project's title, the words "compliance summary" and when it was checked,
     /// with any character Windows doesn't take in a file name replaced.</summary>
-    public static string FileName(string project, DateTime checkedAt)
+    public static string FileName(string project, DateTime checkedAt, CheckSetsShown? sets = null)
     {
         ArgumentNullException.ThrowIfNull(project);
         var bad = new HashSet<char>("<>:\"/\\|?*");
         var safe = new string([.. project.Select(c => c < 32 || bad.Contains(c) ? '_' : c)]).Trim().TrimEnd('.');
-        return $"{(safe.Length == 0 ? "Project" : safe)} compliance summary {checkedAt.ToString("yyyy-MM-dd HHmm", CultureInfo.InvariantCulture)}.html";
+        // a partial check says so in its name too ("… compliance summary (partial, Schematic design) …")
+        var part = sets is { IsAll: false } ? $" (partial, {Safe(sets.Choice.Title(sets.Catalog))})" : "";
+        return $"{(safe.Length == 0 ? "Project" : safe)} compliance summary{part} {checkedAt.ToString("yyyy-MM-dd HHmm", CultureInfo.InvariantCulture)}.html";
+    }
+
+    private static string Safe(string s)
+    {
+        var bad = new HashSet<char>("<>:\"/\\|?*");
+        return new string([.. s.Select(c => c < 32 || bad.Contains(c) ? '_' : c)]).Trim();
     }
 
     /// <summary>Every row of the summary, in order: each group of the checker's (its title), then its rows.</summary>
@@ -67,12 +75,15 @@ public static class ComplianceSummary
         ArgumentNullException.ThrowIfNull(project);
         if (Refusal(model, checkedAt) is { } why)
             throw new InvalidOperationException(why);
+        // a summary of part of the check says so on every printed page (the title is each page's header) and at its head
+        var partialTitle = model.Views?.Sets is { IsAll: false } shownSets ? PartialStamp(shownSets) : null;
         var light = PanelTokens.Colours(PanelTheme.Light);
         string C(string token) => light[token].ToString();
         var h = new StringBuilder();
         h.Append("<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n")
          .Append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
-         .Append("<title>").Append(E(project)).Append(" · compliance summary</title>\n<style>\n")
+         .Append("<title>").Append(E(project)).Append(" · compliance summary")
+         .Append(partialTitle is null ? "" : " · " + E(partialTitle)).Append("</title>\n<style>\n")
          .Append("@page { size: letter; margin: 0.55in 0.5in; }\n")
          .Append("body { font: 10.5pt/1.35 'Segoe UI', system-ui, sans-serif; color: ").Append(C(PanelTokens.Text))
          .Append("; background: #FFFFFF; margin: 0 auto; max-width: 10.5in; padding: 24px 16px; }\n")
@@ -93,6 +104,8 @@ public static class ComplianceSummary
          .Append(".law { font-family: Georgia, 'Times New Roman', serif; font-size: 9pt; }\n")
          .Append(".law p { margin: 0 0 4px; }\n")
          .Append(".greyed { margin: 2px 0 2px 12px; }\n")
+         .Append(".partial { border: 2px solid ").Append(C(PanelTokens.StatusReview)).Append("; border-radius: 4px; padding: 6px 12px; margin: 10px 0 12px; }\n")
+         .Append(".partial p { margin: 2px 0; } .partial ul { margin: 2px 0 2px 18px; padding: 0; }\n")
          .Append(".appendix { margin: 0 0 10px; break-inside: avoid; }\n")
          .Append("h3, h4, h5 { font-weight: 600; margin: 12px 0 2px; break-after: avoid; }\n")
          .Append(".verbatim { white-space: pre-line; }\n")
@@ -100,7 +113,7 @@ public static class ComplianceSummary
          .Append("@media print { body { padding: 0; max-width: none; } a { text-decoration: none; } }\n")
          .Append("</style>\n</head>\n<body>\n");
 
-        h.Append("<h1>Compliance summary</h1>\n<div>").Append(E(project)).Append("</div>\n");
+        h.Append("<h1>Compliance summary" + (partialTitle is null ? "" : ": " + E(partialTitle)) + "</h1>\n<div>").Append(E(project)).Append("</div>\n");
         h.Append("<div class=\"not-permit\" id=\"not-a-permit\">").Append(E(NotAPermit)).Append(".</div>\n");
         h.Append("<p class=\"muted\">Prepared with Gordium from the Revit model, checked ")
          .Append(E(checkedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture))).Append(" and saved ")
@@ -112,9 +125,21 @@ public static class ComplianceSummary
         // 2026-11-28 run, where the pane said 580 under the Building Code and 3 in Other results)
         // the state on its own line, then the sentence, as the pane lays them out: joined into one ("Needs review: Nothing
         // fails and nothing needs review, but …") they read as one claim that contradicts itself (review round 1)
-        if (model.Views is { } top)
+        // the check sets the pane shows (docs/decisions/2026-11-29_check_sets.md): every set on, the whole check as
+        // ever; else a partial check, stamped as one first, listing what is off, never saying the design complies
+        var whole = model.Views;
+        var partial = whole?.Sets is { IsAll: false } off ? off : null;
+        if (partial is not null)
         {
-            h.Append("<p id=\"state\"><b>").Append(E(ResultText.StateWords(model.State))).Append("</b></p>\n");
+            h.Append("<div id=\"partial\" class=\"partial\"><p><b>").Append(E(PartialStamp(partial))).Append("</b></p>")
+             .Append("<p>").Append(E(PartialWords(partial))).Append("</p><ul>");
+            foreach (var name in partial.OffNames)
+                h.Append("<li>").Append(E(name)).Append("</li>");
+            h.Append("</ul></div>\n");
+        }
+        if (whole is { } top)
+        {
+            h.Append("<p id=\"state\"><b>").Append(E(StateWords(model.State, partial))).Append("</b></p>\n");
             h.Append("<p id=\"headline\">").Append(E(PrintedHeadline(top))).Append("</p>\n");
             h.Append("<p id=\"counts\" class=\"muted\">").Append(E(top.Summary)).Append("</p>\n");
         }
@@ -142,8 +167,8 @@ public static class ComplianceSummary
         if (model.Inside.Length > 0)
             h.Append("<h2>Not read from the model</h2>\n<p id=\"not-read\" class=\"verbatim\">").Append(E(model.Inside)).Append("</p>\n");
 
-        if (model.Views is { } views)
-            ByCode(h, views);
+        if (whole is { } views)
+            ByCode(h, views, partial);
         else
             foreach (var (group, rows) in Sections(model))
             {
@@ -157,12 +182,42 @@ public static class ComplianceSummary
     }
 
     /// <summary>The pane's headline sentence as printed: the same counts and split (<see cref="ResultViews.Headline"/>),
-    /// with no "questions below", since the printout has no questions card.</summary>
+    /// with no "questions below", since the printout has no questions card; of a partial check, its phase first and
+    /// what is off after, never "complies" (<see cref="ResultViews.HeadlineOf"/>'s words).</summary>
     public static string PrintedHeadline(ResultViewsModel views)
     {
         ArgumentNullException.ThrowIfNull(views);
-        return ResultViews.Headline(views.HeadlineRows, onQuestions: 0, fromYou: views.FromYou);
+        var said = ResultViews.Headline(views.HeadlineRows, onQuestions: 0, fromYou: views.FromYou);
+        // no questions card in the printout: when nothing is listed, it says nothing is (never "only the questions")
+        return views.Sets is { IsAll: false } ? ResultViews.WithSets(said, views.Sets, questions: false) : said;
     }
+
+    /// <summary>The stamp of a summary of part of the check: "Partial check: Schematic design".</summary>
+    public static string PartialStamp(CheckSetsShown sets)
+    {
+        ArgumentNullException.ThrowIfNull(sets);
+        return "Partial check: " + sets.Choice.Title(sets.Catalog);
+    }
+
+    /// <summary>What a partial check leaves out, said under its stamp.</summary>
+    public static string PartialWords(CheckSetsShown sets)
+    {
+        ArgumentNullException.ThrowIfNull(sets);
+        var more = sets.Off - sets.OffFails.Count;
+        return "Gordium checked every rule, but this summary lists only the check sets turned on in the pane, and every " +
+               "fail wherever it is. " + (more == 1 ? "1 result" : $"{more} results") + " in the sets turned off " +
+               (more == 1 ? "isn't" : "aren't") + " listed. It doesn't say the design complies: turn on All sets in the " +
+               "pane and save the summary again for the whole check. Turned off:";
+    }
+
+    /// <summary>The state as printed: the check's own, but never "Complies" on a partial check (the sets off aren't
+    /// listed): "Partial check" then.</summary>
+    public static string StateWords(Gordium.Worker.Verdict state, CheckSetsShown? partial) =>
+        partial is not null && state == Gordium.Worker.Verdict.Complies ? "Partial check" : ResultText.StateWords(state);
+
+    /// <summary>Under a part of the code a partial check lists only some of: how many it leaves out there.</summary>
+    public static string OffHere(int n) =>
+        (n == 1 ? "1 more result here is" : $"{n} more results here are") + " in check sets turned off, not listed.";
 
     private static void Table(StringBuilder h, IReadOnlyList<ResultRow> rows, bool appendix, int first = 0)
     {
@@ -182,11 +237,11 @@ public static class ComplianceSummary
     /// <summary>Every row in the order a plan reviewer reads, By code's (document › chapter or article › section ›
     /// rule; <see cref="ResultViews"/>, where each row is placed exactly once), the parts of each document Gordium hasn't
     /// checked listed greyed, never left out; then the law's words of every row, in the same order, in an appendix.</summary>
-    private static void ByCode(StringBuilder h, ResultViewsModel views)
+    private static void ByCode(StringBuilder h, ResultViewsModel views, CheckSetsShown? partial)
     {
         var order = new List<ResultRow>();
         foreach (var doc in views.Code)
-            Node(h, doc, 0, order);
+            Node(h, doc, 0, order, partial);
         h.Append("<h2 id=\"the-laws-words\">").Append(E(AppendixTitle)).Append("</h2>\n");
         var n = 0;
         foreach (var row in order)
@@ -201,7 +256,7 @@ public static class ComplianceSummary
 
     /// <summary>A node of the law's tree: its heading and status line (a document's which-code note and scope note),
     /// its rules' rows as one table, its greyed parts said as not checked yet by Gordium, then what is inside.</summary>
-    private static void Node(StringBuilder h, CodeNode node, int depth, List<ResultRow> order)
+    private static void Node(StringBuilder h, CodeNode node, int depth, List<ResultRow> order, CheckSetsShown? partial)
     {
         if (node.Greyed || node.Level == CodeLevel.Others)
         {
@@ -220,14 +275,18 @@ public static class ComplianceSummary
             h.Append("<p class=\"which-code\">").Append(E(note)).Append("</p>\n");
         if (node.Scope is { } scope)
             h.Append("<p class=\"scope\">").Append(E(scope)).Append("</p>\n");
-        var rows = node.Rows.Concat(node.Children.Where(c => c.Level == CodeLevel.Rule && !c.Greyed).SelectMany(c => c.Rows)).ToList();
+        var all = node.Rows.Concat(node.Children.Where(c => c.Level == CodeLevel.Rule && !c.Greyed).SelectMany(c => c.Rows)).ToList();
+        // a partial check lists what the pane lists (every fail too), and says how many it leaves out here
+        var rows = partial is null ? all : [.. all.Where(partial.Listed)];
         if (rows.Count > 0)
         {
             Table(h, rows, appendix: true, first: order.Count);   // each row numbered as its law in the appendix
             order.AddRange(rows);
         }
+        if (all.Count > rows.Count)
+            h.Append("<p class=\"muted off-sets\">").Append(E(OffHere(all.Count - rows.Count))).Append("</p>\n");
         foreach (var child in node.Children.Where(c => c.Level != CodeLevel.Rule || c.Greyed))
-            Node(h, child, depth + 1, order);
+            Node(h, child, depth + 1, order, partial);
     }
 
     private static void Row(StringBuilder h, ResultRow row, bool appendix, int law = 0)

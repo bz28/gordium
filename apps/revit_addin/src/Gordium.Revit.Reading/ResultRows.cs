@@ -230,10 +230,11 @@ public static class ResultRows
     }
 
     /// <summary>The transactions "Check my project" itself makes before it shows a result (adding Gordium's marks,
-    /// keeping the street edge picked): never a change that makes the result stale.</summary>
+    /// keeping the street edge picked), and the pane's check-set choice kept on Project Information (never sent to the
+    /// checker: docs/decisions/2026-11-29_check_sets.md): never a change that makes the result stale.</summary>
     public static readonly IReadOnlySet<string> OwnTransactions = new HashSet<string>(StringComparer.Ordinal)
     {
-        MarksTransaction, StreetTransaction, AreasTransaction, SwingsTransaction,
+        MarksTransaction, StreetTransaction, AreasTransaction, SwingsTransaction, CheckSetsTransaction,
     };
 
     /// <summary>The names of those transactions (the add-in names its transactions with these).</summary>
@@ -241,6 +242,7 @@ public static class ResultRows
     public const string StreetTransaction = "Gordium: the street edge";
     public const string AreasTransaction = "Gordium: read the enclosed areas (rolled back)";
     public const string SwingsTransaction = "Gordium: read the door swings (rolled back)";
+    public const string CheckSetsTransaction = "Gordium: check sets";
 
     /// <summary>Whether a change to the checked project (Revit's DocumentChanged) makes the shown results stale.
     /// <paramref name="committed"/>: whether it is a transaction committed (<c>e.Operation</c> is

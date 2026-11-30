@@ -25426,6 +25426,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Areas of refuge reached by an accessible means of egress (BCNYS 1009.6)
+  applies_when: not (sprinklered_903_3_1_1 or (sprinklered_903_3_1_2 and occupancy_group in ["R-1", "R-2", "R-3", "R-4"]))
   sources:
   - file: gov.ny.building.2025.pdf
     page: 320
@@ -25437,12 +25438,45 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Every required area of refuge is reached from the space it serves by an accessible means of egress: areas of refuge
-      aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
-    must be accessible) and ICC A117.1 aren't brought in; how Gordium will read A117.1 isn't settled yet. Accessible
-    means of egress, areas of refuge, elevators and two-way communication aren't in the model, so each requirement of 1009
-    is a person's check, never a pass or a fail.
+    note: 'Every required area of refuge is reached from the space it serves by an accessible means of egress: areas of
+      refuge aren''t in the model, so a person''s check. Not required (so set aside) in a building sprinklered
+      throughout per 903.3.1.1 or 903.3.1.2 (a 13R system counts only where 903.3.1.2''s limits are known to hold: Group
+      R alone, four or fewer stories and its heights stated within; in Group I-1, 903.2.6 exception 1''s Condition 1 is
+      a person''s check), where neither 1009.3.3 nor 1009.4.2 requires an area of refuge.'
+  - given:
+      occupancy_group: R-2
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+    expect: not_applicable
+    note: 'Group R-2 sprinklered throughout per 903.3.1.2 (where 903.3.1.2 permits it): no area of refuge is required,
+      since 1009.3.3 exception 2 sets them aside at stairways and 1009.4.2 exception 2 at elevators, the only two sections
+      that require one.'
+  - given:
+      sprinklered_903_3_1_1: true
+    expect: not_applicable
+    note: 'Sprinklered throughout per 903.3.1.1, the group not stated: no area of refuge is required at stairways or
+      elevators (each section''s exception 2).'
+  - given:
+      occupancy_group: B
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+    expect: needs_review
+    note: 'A 13R system in a building stated Group B: 903.3.1.2 permits one only in Group R, so an area of refuge may be
+      required at a stairway (1009.3.3) or an elevator (1009.4.2): a person''s check.'
+  - given:
+      occupancy_group: R-2
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+    expect: needs_review
+    note: 'Group R-2 not sprinklered: 1009.3.3 exception 5 spares the stairways, but an accessible egress elevator still
+      needs one (1009.4.2): a person''s check.'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and
+    units must be accessible) and ICC A117.1 aren''t brought in; how Gordium will read A117.1 isn''t settled yet.
+    Accessible means of egress, areas of refuge, elevators and two-way communication aren''t in the model, so each
+    requirement of 1009 is a person''s check, never a pass or a fail. Set aside where no section can require an area of
+    refuge (the needs-review audit, 2026-11-29): only 1009.3.3 (stairways) and 1009.4.2 (elevators) require one (3006.1
+    item 3 and 1013.4 read "where an area of refuge is required" or provided), and each sets them aside in a building
+    sprinklered throughout per 903.3.1.1 or 903.3.1.2 (exception 2), the same condition as theirs.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1009_6_1_area_of_refuge_travel_distance
@@ -25473,6 +25507,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Areas of refuge with direct access to a stair or elevator (BCNYS 1009.6.2)
+  applies_when: not (sprinklered_903_3_1_1 or (sprinklered_903_3_1_2 and occupancy_group in ["R-1", "R-2", "R-3", "R-4"]))
   sources:
   - file: gov.ny.building.2025.pdf
     page: 321
@@ -25485,13 +25520,47 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Every required area of refuge has direct access to a stairway complying with 1009.3 and 1023 or an elevator complying
-      with 1009.4 (or, at the level of exit discharge, an interior area of refuge to an exterior exit door): areas of refuge
-      aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units must
-    be accessible) and ICC A117.1 aren't brought in; how Gordium will read A117.1 isn't settled yet. Accessible means
-    of egress, areas of refuge, elevators and two-way communication aren't in the model, so each requirement of 1009 is a person's
-    check, never a pass or a fail. 1023 (interior exit stairways) is section group 9e's flags.
+    note: 'Every required area of refuge has direct access to a stairway complying with 1009.3 and 1023 or an elevator
+      complying with 1009.4 (or, at the level of exit discharge, an interior area of refuge to an exterior exit door):
+      areas of refuge aren''t in the model, so a person''s check. Not required (so set aside) in a building
+      sprinklered throughout per 903.3.1.1 or 903.3.1.2 (a 13R system counts only where 903.3.1.2''s limits are known to
+      hold: Group R alone, four or fewer stories and its heights stated within; in Group I-1, 903.2.6 exception 1''s
+      Condition 1 is a person''s check), where neither 1009.3.3 nor 1009.4.2 requires an area of refuge.'
+  - given:
+      occupancy_group: R-2
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+    expect: not_applicable
+    note: 'Group R-2 sprinklered throughout per 903.3.1.2 (where 903.3.1.2 permits it): no area of refuge is required,
+      since 1009.3.3 exception 2 sets them aside at stairways and 1009.4.2 exception 2 at elevators, the only two sections
+      that require one.'
+  - given:
+      sprinklered_903_3_1_1: true
+    expect: not_applicable
+    note: 'Sprinklered throughout per 903.3.1.1, the group not stated: no area of refuge is required at stairways or
+      elevators (each section''s exception 2).'
+  - given:
+      occupancy_group: B
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+    expect: needs_review
+    note: 'A 13R system in a building stated Group B: 903.3.1.2 permits one only in Group R, so an area of refuge may be
+      required at a stairway (1009.3.3) or an elevator (1009.4.2): a person''s check.'
+  - given:
+      occupancy_group: R-2
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+    expect: needs_review
+    note: 'Group R-2 not sprinklered: 1009.3.3 exception 5 spares the stairways, but an accessible egress elevator still
+      needs one (1009.4.2): a person''s check.'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and
+    units must be accessible) and ICC A117.1 aren''t brought in; how Gordium will read A117.1 isn''t settled yet.
+    Accessible means of egress, areas of refuge, elevators and two-way communication aren''t in the model, so each
+    requirement of 1009 is a person''s check, never a pass or a fail. 1023 (interior exit stairways) is section group
+    9e''s flags. Set aside where no section can require an area of refuge (the needs-review audit, 2026-11-29): only
+    1009.3.3 (stairways) and 1009.4.2 (elevators) require one (3006.1 item 3 and 1013.4 read "where an area of refuge is
+    required" or provided), and each sets them aside in a building sprinklered throughout per 903.3.1.1 or 903.3.1.2
+    (exception 2), the same condition as theirs.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1009_6_3_area_of_refuge_size
@@ -26995,6 +27064,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Smokeproof enclosures where required (BCNYS 1023.12)
+  applies_when: high_rise_building or underground_building or aircraft_related_occupancy
   met_when: smokeproof_enclosures
   sources:
   - file: gov.ny.building.2025.pdf
@@ -27016,11 +27086,47 @@ rules:
     note: 'The architect states every interior exit stairway and ramp is a smokeproof enclosure per 909.20 and 1023.12:
       this requirement is met as stated (909.20''s details, 1023.12.1 and 1023.12.2 stay a person''s
       check).'
+  - given:
+      high_rise_building: false
+      underground_building: false
+      aircraft_related_occupancy: false
+    expect: not_applicable
+    note: 'Not a high-rise, not an underground building and no airport traffic control tower: none of 403.5.4, 405.7.2 or
+      412.2.2.1 applies, and 1023.12 requires smokeproof enclosures only where one of them does.'
+  - given:
+      high_rise_building: false
+      underground_building: false
+    expect: needs_review
+    note: 'Whether the building is or holds an airport traffic control tower isn''t stated (412.2.2.1): a person''s check.'
+  - given:
+      high_rise_building: true
+      underground_building: false
+      aircraft_related_occupancy: false
+      smokeproof_enclosures: false
+    expect: needs_review
+    note: 'A high-rise whose exit stairways aren''t stated smokeproof enclosures: 403.5.4 may require them, a person''s
+      check.'
+  - given:
+      high_rise_building: true
+      smokeproof_enclosures: true
+    expect: met_as_stated
+    note: 'A high-rise whose every interior exit stairway and ramp is stated a smokeproof enclosure: the requirement is met
+      as stated.'
+  - given:
+      high_rise_building: false
+      underground_building: false
+      aircraft_related_occupancy: false
+      smokeproof_enclosures: true
+    expect: not_applicable
+    note: 'Not a high-rise, not underground and no airport traffic control tower: 1023.12 doesn''t reach the building,
+      whatever its stairways are.'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 403.5.4 and 405.7.2 are flags of Chapter
-    4 part b, 412.2.2.1 of part f; 909.20 is, with its parts, brought in as Chapter 9 part e''s flags. Shown for every
-    building but one stated to have every interior exit stairway and ramp a smokeproof enclosure. The building facts''
-    marks, PR C: Gordium: Smokeproof enclosures narrows it; a stated fact,
-    never the model''s rooms (2026-11-29). Met as stated where the architect states it (2026-11-30): shown "Met (as you stated)", quoting the statement, never a pass.'
+    4 part b, 412.2.2.1 of part f; 909.20 is, with its parts, brought in as Chapter 9 part e''s flags. Set aside where the
+    building is stated not a high-rise, not underground and not aircraft-related (the three sections 1023.12 sends to
+    can''t apply: the needs-review audit, 2026-11-29). Met as stated where the architect states every interior exit
+    stairway and ramp a smokeproof enclosure (the building facts'' marks, PR C: Gordium: Smokeproof enclosures, a stated
+    fact, never the model''s rooms; 2026-11-30): shown "Met (as you stated)", quoting the statement, never a pass.
+    909.20''s details and 1023.12.1 and 1023.12.2 are rules of their own.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1023_12_1_smokeproof_termination

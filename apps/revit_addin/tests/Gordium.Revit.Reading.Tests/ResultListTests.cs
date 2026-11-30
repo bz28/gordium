@@ -342,7 +342,8 @@ public sealed class ResultListTests
         // a row, or an opener of the two results views (UI polish PR 3 review round 1: the keyboard opens what a click does);
         // never a fold after the rows
         Assert.Contains("var on = Within<C.ListBoxItem>(e.OriginalSource)?.DataContext;\n", keys, StringComparison.Ordinal);
-        Assert.Contains("        if (!ResultList.ListTakesKey(onRow: on is RowItem or FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem,\n" +
+        Assert.Contains("        if (!ResultList.ListTakesKey(onRow: on is RowItem or FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem\n" +
+                        "                                            or CheckSetsItem or SetToggleItem or OffFailsItem,\n" +
                         "                                     onList: ReferenceEquals(e.OriginalSource, _list)))\n            return;", keys, StringComparison.Ordinal);
         Assert.DoesNotContain("FoldItem", keys[..keys.IndexOf("return;", StringComparison.Ordinal)], StringComparison.Ordinal);
         // the add-in half of the keyboard fix (review round 2): an opener is focusable and drawn where the keyboard is,

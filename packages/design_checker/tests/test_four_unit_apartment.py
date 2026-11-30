@@ -1259,3 +1259,62 @@ def test_a_doors_work_area_ask_opens_its_rooms_never_the_door(routes):
     asks = [c for i in got["items"] if i.get("rule") == "general.ebc_804_6_2_door_swing" and "L2" in i["id"]
             for c in i.get("causes") or [] if c.get("measure") == "moe_door_in_work_area"]
     assert asks and all(set(c["elements"]) <= level2 and c.get("field") == "rooms[].in_work_area" for c in asks)
+
+
+def test_smokeproof_enclosures_are_required_only_where_a_section_requires_them(no_mall, laws):
+    """The needs-review audit (docs/audits/2026-11-29_needs_review_audit.md, class 1): 1023.12 requires smokeproof
+    enclosures only "Where required by Section 403.5.4, 405.7.2 or 412.2.2.1" (high-rise buildings, underground
+    buildings, airport traffic control towers). The apartment stated none of the three sets it aside; any one left
+    blank keeps it. Nothing else moves but what each fact already sets aside alone."""
+    rid = "general.bc_1023_12_smokeproof_enclosures"
+    assert no_mall["results"][rid] == "needs_review"
+
+    def moved(building):
+        interior = build.interior_of()
+        interior["building"] = {**interior["building"], **NO_MALL, **building}
+        now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
+        return {k: (no_mall["results"][k], now[k]) for k in no_mall["results"] if no_mall["results"][k] != now[k]}
+
+    three = {"high_rise_building": False, "underground_building": False, "aircraft_related_occupancy": False}
+    all3 = moved(three)
+    assert all3.pop(rid) == ("needs_review", "not_applicable")
+    alone = [moved({k: v}) for k, v in three.items()]
+    assert all(rid not in got for got in alone)
+    # what the three move together, but for 1023.12 and the two smokeproof flags PR C sets aside on None with the
+    # three, is what each moves alone
+    assert {k: v for k, v in all3.items() if not k.startswith("general.bc_1023_12_")} == \
+        {k: v for got in alone for k, v in got.items()}
+
+
+def test_a_sprinklered_r2_requires_no_area_of_refuge(no_mall, laws):
+    """The needs-review audit (docs/audits/2026-11-29_needs_review_audit.md, class 1): only 1009.3.3 (stairways) and
+    1009.4.2 (elevators) require an area of refuge, and each sets them aside in a building sprinklered throughout per
+    903.3.1.1 or 903.3.1.2 (exception 2). 1009.6 and 1009.6.2, which bind "every required area of refuge", are set
+    aside on the apartment stated NFPA 13R with 903.3.1.2's limits known to hold (Group R-2, two stories, its heights
+    within); a 13R system whose heights aren't stated (not counted yet), or none, keeps them a person's check. Review
+    round 1: 1009.6.1, 1009.6.3, 1009.6.4 and 1009.6.5 say "an area of refuge" or "each area of refuge", not a required
+    one, so one provided anyway is still held to them: they stay a person's check whatever the sprinkler system."""
+    required = ["general.bc_1009_6_areas_of_refuge", "general.bc_1009_6_2_area_of_refuge_stairway_or_elevator_access"]
+    any_provided = ["general.bc_1009_6_1_area_of_refuge_travel_distance", "general.bc_1009_6_3_area_of_refuge_size",
+                    "general.bc_1009_6_4_area_of_refuge_separation",
+                    "general.bc_1009_6_5_area_of_refuge_two_way_communication"]
+    assert sorted(required + any_provided) == sorted(k for k in no_mall["results"] if k.startswith("general.bc_1009_6"))
+    assert all(no_mall["results"][k] == "needs_review" for k in required + any_provided)
+
+    def results(**building):
+        interior = build.interior_of()
+        interior["building"] = {**interior["building"], **NO_MALL, **building}
+        return egress.check(laws, interior, VALUES, ALLOWED)["results"]
+
+    counted = results(sprinkler_system="nfpa_13r", stories_above_grade_plane=2, nfpa_13r_heights_within=True)
+    assert {k: counted[k] for k in required} == {k: "not_applicable" for k in required}
+    assert {k: counted[k] for k in any_provided} == {k: "needs_review" for k in any_provided}
+    not_known = results(sprinkler_system="nfpa_13r", stories_above_grade_plane=2)
+    assert {k: not_known[k] for k in required} == {k: "needs_review" for k in required}
+    stated_none = results(sprinkler_system="none")
+    assert {k: stated_none[k] for k in required} == {k: "needs_review" for k in required}
+    # the words shown never carry a stray quote (review round 1)
+    book = load(REPO / "regulations/jurisdictions/new_york/new_york_state_building/5_building_code_rules/drafted/general.yaml")
+    notes = [e.get("note") or "" for r in book["rules"] if r["id"].startswith("general.bc_1009_6")
+             for e in r.get("examples") or []]
+    assert notes and not any(".' " in n for n in notes)
