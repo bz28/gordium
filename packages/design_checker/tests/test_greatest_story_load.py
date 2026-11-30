@@ -113,8 +113,8 @@ def test_the_flag_is_set_aside_only_at_500_or_fewer():
 
 def test_the_apartments_flag_is_set_aside_on_its_stories_ceiling():
     """The four-unit apartment as the Revit reader reads it, its rooms' functions left out (the 2026-11-23 recording
-    has none) and the ceiling's facts stated no: each 1,800 sq ft story holds at most 360, so 1007.1.2 doesn't apply,
-    saying so. With the mezzanine fact blank, or every level not listed, it is a person's check again."""
+    has none) and the ceiling's facts stated no, its stairs drawn and its ground stated flat (what every level of the
+    model needs to be known drawn): each 1,800 sq ft story holds at most 360, so 1007.1.2 doesn't apply, saying so. With the mezzanine fact blank, or every level not listed, it is a person's check again."""
     laws = egress.laws("regulations/jurisdictions/new_york/ithaca_city")
     allowed = Context.for_jurisdiction(REPO / "regulations/jurisdictions/new_york/ithaca_city").allowed()
     values = {"use": "multiple_family", "dwelling_units": 4}
@@ -124,9 +124,14 @@ def test_the_apartments_flag_is_set_aside_on_its_stories_ceiling():
         for r in desc["rooms"]:
             r.pop("function", None)
         desc["building"] = {**desc["building"], "loads_not_by_area": False, **STATED, **change.get("building", {})}
+        # its two stairs drawn (one flight each, Level 1 to Level 2) and its ramps, devices and ladders said none:
+        # what the building's level facts need, the eval building drawing no stairs (the audit's class 6)
+        desc["stairs"] = [{"bottom_elevation": 0, "nosings": [[[x, 13, 0.6], [x + 3, 13, 0.6]],
+                                                              [[x, 17, 10], [x + 3, 17, 10]]]} for x in (1, 52)]
+        desc.update(ramps=[], alternating_tread_devices=[], ships_ladders=[])
         if change.get("unlisted"):
             del desc["all_levels"]
-        return egress.check(laws, desc, values, allowed)
+        return egress.check(laws, desc, values, allowed, ground={"flat": 0.0})
 
     got = run()
     assert got["results"][FLAG] == "not_applicable"
