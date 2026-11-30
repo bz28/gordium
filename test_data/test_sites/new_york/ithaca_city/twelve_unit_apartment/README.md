@@ -24,7 +24,8 @@ To build it again (Revit closed, `revit.lock` taken): the Building Code eval's s
 `$n = "twelve_unit_apartment"`. The build draws 93 walls, 60 doors (each swinging as the data says), 33 windows, 4
 floors, 4 stairs, 60 rooms all enclosed, with nothing failed (rebuilt in Revit 2027.4 at review round 3 with the
 build's later checks: each floor's area with its stairwell openings exact, each stair's widths, landings and warnings,
-the Toposolid's top). The committed check request is from the first build; the rebuild's data differs only in three
+the Toposolid's top). The committed check request is from a check of the first build's marked model (again since the
+stair rooms are read: "What the pane showed"); the rebuild's data differs only in three
 lot corners left out of the Toposolid (each within 1 ft of the line between its neighbours; the build's check of the Toposolid's top caught Revit dropping one,
 the rear jog, the highest; it checks only the top), far from the building and outside every place Gordium reads the ground.
 
@@ -121,7 +122,8 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
 6. **Asked a stated fact again** (the second check, before Rooms let for profit was set): the lot-area row asked
    for the dwelling units and whether it is a conversion, both stated, beside the rooms let for profit it lacked. With
    all three set (the committed request) it asks nothing more.
-7. **A door's occupant load isn't measured**, so 1010.1.2.1 needs review on all 60 doors although none serves 50.
+7. **A door's occupant load isn't measured**, so 1010.1.2.1 needs review on 53 of the 60 doors although none serves 50
+   (all 60 before the stair rooms were read).
 8. **1023.2** reads 2 hr and leaves a 1 hr enclosure (all a building under four stories needs) to a person; and while
    any flight's nosings are unread it reviews every room of the building (57 rows) as possibly holding a stair. The
    top story's stair rooms and corridor (and Level 1's Stair 2) carry no wall ratings at all: the reader can't tell
@@ -138,8 +140,8 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
    distinct access to two exits") runs it to Stair 2's door, about 45 ft. x03, whose entry is in the north wall,
    gets the right 44. No false pass here (125 ft), but a unit across a long dead end near the limit could pass.
 11. **Wording:** the four Stair rows read "Gordium stair 6.667" x 11" (run 1 of 2)" (the stair type's name): which
-   stair isn't said; the cause card "Mark the exit count in the model (102 results)" asks for a mark that doesn't
-   exist (the cause is finding 1).
+   stair isn't said; before the stair rooms were read, the cause card "Mark the exit count in the model (102 results)"
+   asked for a mark that doesn't exist (the cause was finding 1).
 
 Among the rules worked by hand, no answer was wrong in the sense of a false pass or a false failure; every difference
 from the truth is Gordium being more cautious, for the reasons above.
