@@ -618,6 +618,8 @@ public static class RouteReader
         }
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var list = new JsonArray();
+        var others = new List<List<P2>>();
+        var stairPieces = new List<List<P2>>();
         var looked = new HashSet<string>(StringComparer.Ordinal);
         foreach (var e in over.Where(e => InteriorReader.InDesign(model, e)))
         {
@@ -706,7 +708,15 @@ public static class RouteReader
             }
             foreach (var shape in shapes)
                 if (seen.Add(string.Join(";", shape.Select(p => $"{p.X.ToString("R", CultureInfo.InvariantCulture)},{p.Y.ToString("R", CultureInfo.InvariantCulture)}").Order(StringComparer.Ordinal))))
-                    list.Add(new JsonObject { ["outline"] = Outline(shape), ["kind"] = kind.Kind, ["fixed"] = kind.Fixed });
+                {
+                    if (stairElements.Contains(e.UniqueId))
+                        stairPieces.Add(shape);                 // sent below, less any lying wholly within another
+                    else
+                    {
+                        others.Add(shape);
+                        list.Add(new JsonObject { ["outline"] = Outline(shape), ["kind"] = kind.Kind, ["fixed"] = kind.Fixed });
+                    }
+                }
         }
         // what the solid test found standing in the room must have been looked at above: never skipped unseen
         if (inside.Where(e => InteriorReader.InDesign(model, e) && (ObstructionKinds.ContainsKey(e.BuiltInCategory) || plan.StandingWalls?.Contains(e.UniqueId) == true
@@ -717,9 +727,23 @@ public static class RouteReader
             why = $"{missed} stands in it, but its geometry wasn't read";
             return null;
         }
-        // each opening in its floor a stair passes through (a stairwell): nobody walks there
-        foreach (var v in plan.Voids ?? [])
-            list.Add(new JsonObject { ["outline"] = Outline(v), ["kind"] = StandingStair.Kind, ["fixed"] = StandingStair.Fixed });
+        // each opening in its floor a stair passes through (a stairwell): nobody walks there; and each piece of a stair's
+        // footprint but those lying wholly within another piece sent (a baluster on a tread, a rail over a flight, the
+        // stair's own geometry beside its runs': the same floor taken out, exactly, with far fewer corners for the route
+        // code to walk round: the twelve-unit building's stair rooms held 144 to 180 pieces each)
+        var pieces = (plan.Voids ?? []).Concat(stairPieces).ToList();
+        var dropped = new HashSet<int>();
+        bool Dropped(int j) => dropped.Contains(j);
+        for (var k = 0; k < pieces.Count; k++)
+        {
+            var area = PlanGeometry.Area(pieces[k]);
+            var within = k >= (plan.Voids?.Count ?? 0) && others.Concat(pieces.Where((_, j) => j != k && !Dropped(j)))
+                .Any(o => PlanGeometry.Area(o) >= area && PlanGeometry.OverlapArea(pieces[k], o) is { } shared && shared >= area * (1 - 1e-9));
+            if (within)
+                dropped.Add(k);
+            else
+                list.Add(new JsonObject { ["outline"] = Outline(pieces[k]), ["kind"] = StandingStair.Kind, ["fixed"] = StandingStair.Fixed });
+        }
         return list;
     }
 

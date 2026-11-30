@@ -268,7 +268,12 @@ public sealed class CheckProjectCommand : IExternalCommand
             return new Ran(prepared, null, null, null);
         }
         var sw = Stopwatch.StartNew();
-        var result = Task.Run(async () => await ProjectCheck.SendAsync(await Trial.WorkerAsync().ConfigureAwait(false), request).ConfigureAwait(false))
+        // timed as the pane's Check is (CheckFlow): stopped only when the checker says nothing for the first silence, its
+        // progress lines and heartbeats keeping it going, up to the ceiling; a fixed 60 s for the whole answer stopped
+        // the twelve-unit building's check once its stair rooms were read and its three stories' routes measured (about
+        // 3 minutes on the trial laptop under load, every silence 15 s)
+        var result = Task.Run(async () => await ProjectCheck.SendAsync(await Trial.WorkerAsync().ConfigureAwait(false), request,
+                                                                       silence: CheckFailures.FirstSilence).ConfigureAwait(false))
                          .GetAwaiter().GetResult();
         log["check_s"] = sw.Elapsed.TotalSeconds;
         var run = Answer(doc, prepared, result, log);
