@@ -89,10 +89,11 @@ The Building Code governs (Group R-2); 903.2.8 (sprinklers) complies; corridor r
 Corridor rating minutes mark (60; the walls are typed 1 hr too, but the rule reads the mark); 59 door widths and all 60
 door heights comply from the stamped clear openings; three of the four stairs' second flights read their 6 2/3 in
 risers and comply (the planted one reads 7.5 in and fails), and all four read their 11 in treads and comply; and since
-the stair rooms are read, each story's exit count and exit separation (1007.1.1), Levels 2 and 3's travel (1017.2) and
-single-exit limits (1006.3.4.1), the dead ends but the two planted ones (1020.5), 19 spaces' common paths (Table
-1006.2.1), 7 doors' swings (1010.1.2.1) and Level 1's 7 bedrooms' escape opening rule (1031.2) comply (Levels 2 and
-3's 14: finding 12). **No false pass**
+the stair rooms are read, the 5 stair rooms' common paths (Table 1006.2.1) and 7 doors' swings (1010.1.2.1) comply.
+Each story's exit count and exit separation (1007.1.1), the travel (1017.2), the single-exit limits (1006.3.4.1), the
+dead ends (1020.5), the other spaces' common paths and the bedrooms' escape opening rule (1031.2) need review while no
+stair is traced to its door out (finding 12; they complied, the planted dead ends failed, before merge train 2).
+**No false pass**
 among the 18 measured egress rules and
 the 1005.7.1 flag worked by hand in `expected.yaml` (the answer's other rows weren't worked by hand; the reviewers'
 spot checks of its other passes, panic hardware and the zoning rows, found them right).
@@ -183,14 +184,19 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
 11. **Wording:** the four Stair rows read "Gordium stair 6.667" x 11" (run 1 of 2)" (the stair type's name): which
    stair isn't said; before the stair rooms were read, the cause card "Mark the exit count in the model (102 results)"
    asked for a mark that doesn't exist (the cause was finding 1).
-12. **Levels 2 and 3's bedrooms' escape opening rule (1031.2) needs review** (since PR #345 met the stair rooms read,
-   merge train 2026-11-30): on a story with no door outside, a stair counts as an exit only where it is traced, story
-   by story, to its own exterior exit door at the level of exit discharge. Stair 1's door out on Level 1 (D22) isn't
-   marked an exterior exit door (Gordium: Exit), and Stair 2 discharges through the corridor (1028.2 allows it for
-   half the interior exit stairways, but a corridor is never traced as a stair's own), so neither stair is traced and
-   the 14 upper bedrooms' reach to two exits isn't worked out (it read "two exits" before; now not measured, the only
-   value that moved). With D22 marked, Stair 1 traces and Stair 2 still doesn't, so the rows stay at needs review
-   (checked). Cautious, never a pass; each bedroom has a casement, but the escape openings aren't read yet.
+12. **No stair is traced to its door out, so every figure that routes to an exit needs review** (since PR #345 met
+   the stair rooms read, merge train 2026-11-30, for Levels 2 and 3's bedrooms' escape opening rule (1031.2); on every
+   story and for every routed figure since PR #355, merge train 2): a stair counts as an exit only where it is traced,
+   story by story, to its own door out (an exterior exit door at the level of exit discharge, marked or, since PR #357,
+   derived where the model shows it for certain). Stair 1's door out on Level 1 (D22) arrives from Revit with no sides,
+   so it is neither marked nor derived, and Stair 2 discharges through the corridor (1028.2 allows it for half the
+   interior exit stairways, but a corridor is never traced as a stair's own), so neither stair is traced. On every
+   story the exit count, the travel, the exit separation, the common paths and the bedrooms' reach to two exits are
+   withheld, and no corridor's dead ends are worked out (an untraced stair's door ends none): 1006.3.4.1, 1007.1.1,
+   1017.2, 1020.5, Table 1006.2.1 (all but the 5 stair rooms) and 1031.2 need review. The planted 30.75 ft dead ends
+   need review, never a pass, and fail again once the stairs trace (the reader sending D22's sides, with 1028.1
+   exception 1 credited). Cautious, never a pass; each bedroom has a casement, but the escape openings aren't read
+   yet.
 
 Among the rules worked by hand, no answer was wrong in the sense of a false pass or a false failure; every difference
 from the truth is Gordium being more cautious, for the reasons above.
