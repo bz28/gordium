@@ -31,8 +31,45 @@ public sealed record MoreQuestionsEntry(string Key, int Hidden, bool Open) : Lis
 /// <summary>The questions' foot: the scope note (change 24), Save and check again, Open Project Information.</summary>
 public sealed record AnswerFootEntry(FixGroup Group, IReadOnlyList<ProjectQuestion> Questions, string? Scope) : ListEntry;
 
+/// <summary>The check sets' fold at the top of "What to fix": what is chosen ("Schematic design · 6 of 15 sets
+/// on"), opening to each set's toggle.</summary>
+/// <param name="Sets">The choice and each set's counts.</param>
+/// <param name="Key">Its open key (<see cref="ResultViewList.SetsKey"/>).</param>
+/// <param name="Open">Whether the sets are listed under it.</param>
+public sealed record CheckSetsEntry(CheckSetsShown Sets, string Key, bool Open) : ListEntry
+{
+    /// <summary>"Schematic design · 6 of 15 sets on".</summary>
+    public string Words => $"{Sets.Choice.Title(Sets.Catalog)} · {Sets.Counts.Count(c => c.On)} of {Sets.Counts.Count} sets on";
+
+    /// <summary>The next phase suggested ("Nothing here needs you: move on to Design development?"), or null.</summary>
+    public string? NextWords => Sets.Next is { } next
+        ? $"Nothing shown fails or needs something from you. Move on to {Sets.Choice.NameOf(next.Key, Sets.Catalog)}?" : null;
+}
+
+/// <summary>One set's toggle in the open fold: its name, what it covers, its counts, on or off.</summary>
+public sealed record SetToggleEntry(SetCount Count, string Key) : ListEntry;
+
+/// <summary>The phases' names, under the open fold's toggles (the team's own: "SD", "Stage 2"; kept on Project
+/// Information with the choice).</summary>
+public sealed record PhaseNamesEntry(CheckSetsShown Sets) : ListEntry;
+
+/// <summary>The line for the results that fail in sets turned off (safety rule 3: a fail is never hidden): its words
+/// and Show, opening to the rows.</summary>
+public sealed record OffFailsEntry(string Words, int Count, string Key, bool Open, PanelStatus Status) : ListEntry;
+
 public static class ResultViewList
 {
+    /// <summary>The key of the check sets' fold.</summary>
+    public const string SetsKey = "sets:choose";
+
+    /// <summary>What the check sets' fold says on hover: what a set does and doesn't do.</summary>
+    public const string SetsTip = "Choose what to see first. Gordium still checks every rule: a set turned off is only " +
+                                  "left out of this list, every fail is still shown, and the headline counts what is off. " +
+                                  "Saved on Project Information (Gordium: Check sets), so the whole team sees the same view.";
+
+    /// <summary>The key of the line of fails in sets turned off.</summary>
+    public const string OffFailsKey = "sets:off_fails";
+
     /// <summary>The key of the "Answer" group's "+ N more questions".</summary>
     public const string MoreQuestionsKey = "questions:more";
 
@@ -119,6 +156,26 @@ public static class ResultViewList
         }
         if (view == ResultsViewKind.WhatToFix)
         {
+            // the check sets first: what is chosen (open: each set's toggle), then any fail in a set turned off, as
+            // one line with Show (safety rule 3), before every group
+            if (model.Sets is { } sets)
+            {
+                var setsOpen = open.Contains(SetsKey);
+                entries.Add(new CheckSetsEntry(sets, SetsKey, setsOpen));
+                if (setsOpen)
+                {
+                    foreach (var c in sets.Counts)
+                        entries.Add(new SetToggleEntry(c, "set:" + c.Set.Key));
+                    entries.Add(new PhaseNamesEntry(sets));
+                }
+                if (sets.OffFailsWords is { } offWords)
+                {
+                    var failsOpen = open.Contains(OffFailsKey);
+                    entries.Add(new OffFailsEntry(offWords, sets.OffFails.Count, OffFailsKey, failsOpen, stale ? PanelStatus.Stale : PanelStatus.Fails));
+                    if (failsOpen)
+                        Rows(sets.OffFails);
+                }
+            }
             foreach (var fixGroup in model.Fix)
             {
                 var g = fixGroup;
@@ -198,6 +255,8 @@ public static class ResultViewList
             CodeNodeEntry n => (n.Key, n.Open, n.CanOpen),
             QuestionEntry q => (q.Key, q.Open, true),
             MoreQuestionsEntry m => (m.Key, m.Open, true),
+            CheckSetsEntry s => (s.Key, s.Open, true),
+            OffFailsEntry f => (f.Key, f.Open, true),
             _ => ((string?)null, false, false),
         };
         if (k is null || !canOpen)
@@ -278,6 +337,10 @@ public static class ResultViewList
                            + (q.Question.Field is null ? ", " + ProjectQuestions.NoField : "") + (q.Open ? ", results shown" : ""),
         MoreQuestionsEntry m => ProjectQuestions.MoreWords(m.Hidden, m.Open),
         AnswerFootEntry f => string.Join(" ", new[] { f.Scope, FootWords }.OfType<string>()),
+        CheckSetsEntry s => $"Check sets: {s.Words}" + (s.Open ? ", open" : ", folded") + (s.NextWords is { } next ? ". " + next : ""),
+        SetToggleEntry t => $"{t.Count.Set.Name}, {(t.Count.On ? "on" : "off")}, {t.Count.Words}",
+        OffFailsEntry f => $"{f.Words} {(f.Open ? "Shown" : "Show them")}",
+        PhaseNamesEntry => "The phases' names",
         _ => null,
     };
 
@@ -290,6 +353,8 @@ public static class ResultViewList
         FixCardEntry c => (c.Card.Title == c.Card.Headline ? c.Card.Headline : $"{c.Card.Title}\n{c.Card.Headline}")
                           + (c.Card.Why is { } why ? $"\n\nWhy: {why}" : ""),
         CodeNodeEntry { Node.Note: { } note } n => n.Node.NoteTooltip is { } quotes ? $"{note}\n\n{quotes}" : note,
+        SetToggleEntry t => t.Count.Set.Covers,
+        CheckSetsEntry => SetsTip,
         _ => null,
     };
 
@@ -298,6 +363,18 @@ public static class ResultViewList
 
     /// <summary>The keys to open so a row shows in a view (its group and card, or its document, chapter, section
     /// and rule): what "show this result" opens, so no row is ever out of reach.</summary>
+    /// <summary>Where a result opens (the selection strip, a detail's link): in <paramref name="view"/> by
+    /// <see cref="PathTo"/>, else, for a result What to fix doesn't list (one in a check set turned off), in By code,
+    /// which lists every result; so every result opens somewhere, whatever the check sets.</summary>
+    public static (ResultsViewKind View, IReadOnlyList<string> Keys) WayTo(ResultViewsModel model, ResultsViewKind view, string rowId,
+                                                                          IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var path = PathTo(model, view, rowId, fields, draft);
+        return path.Count > 0 || view == ResultsViewKind.ByCode ? (view, path)
+            : (ResultsViewKind.ByCode, PathTo(model, ResultsViewKind.ByCode, rowId, fields, draft));
+    }
+
     public static IReadOnlyList<string> PathTo(ResultViewsModel model, ResultsViewKind view, string rowId,
                                                IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null)
     {
@@ -318,7 +395,8 @@ public static class ResultViewList
                     ? [GroupKey(g), MoreQuestionsKey, CardKey(cards[at])]
                     : [GroupKey(g), CardKey(cards[at])];
             }
-            return [];
+            // a fail in a set turned off: under its own line (check sets, safety rule 3)
+            return model.Sets is { } sets && sets.OffFails.Any(r => r.Id == rowId) ? [OffFailsKey] : [];
         }
         List<string>? Find(CodeNode n, string key)
         {

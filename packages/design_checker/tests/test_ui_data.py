@@ -493,6 +493,60 @@ def test_every_rule_row_has_its_place_in_its_document(apartment):
         ("II", "Zoning Districts", "325-8")
 
 
+def test_every_rule_row_has_its_check_set_and_the_view_lists_them(apartment):
+    """Each row of a rule carries the check set its rule is in, the same placement `python -m rule_format` validates
+    (rule_format/check_sets.py), and the view carries the sets and presets; a row of no rule has none (the pane always
+    shows it). Words only: no status is read from it (docs/decisions/2026-11-29_check_sets.md)."""
+    _check_sets_hold(apartment)
+    two = next(i for i in apartment["view"]["items"] if i.get("rule") == "general.bc_1006_2_1_two_exits")
+    assert two["check_set"] == "occupant_load_and_exits"
+    assert [p["key"] for p in apartment["view"]["check_sets"]["presets"]] == [
+        "schematic_design", "design_development", "construction_documents"]
+
+
+TWELVE = REPO / "test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/revit_check_site_request.json"
+
+
+def test_the_twelve_unit_apartments_rows_have_their_check_sets():
+    """The twelve-unit test building (#311), checked from its own Revit request: every rule row carries the set
+    `python -m rule_format` validates for its rule, and the view lists the sets."""
+    from design_checker.__main__ import answer
+    got = answer(json.loads(TWELVE.read_text(encoding="utf-8")))
+    assert got["ok"], got.get("error")
+    _check_sets_hold(got["result"])
+
+
+def _check_sets_hold(result):
+    from rule_format import check_sets
+    rows, problems = check_sets.placements()
+    assert problems == []
+    placed = {(r["folder"], r["id"]): r["set"] for r in rows}
+    items = result["view"]["items"]
+    ruled = [i for i in items if i.get("rule")]
+    assert ruled and all(i.get("check_set") for i in ruled), [i["id"] for i in ruled if not i.get("check_set")][:5]
+    for i in ruled:
+        folder = "new_york/ithaca_city" if i.get("group") != present.LAW_GROUP else i["law_key"]
+        assert i["check_set"] == placed[(folder, i["rule"])], i["id"]
+    assert all("check_set" not in i for i in items if not i.get("rule"))
+    assert {i["check_set"] for i in ruled if i.get("group") != present.LAW_GROUP} == {"zoning"}
+    assert result["view"]["check_sets"] == check_sets.catalog()
+
+
+def test_a_check_set_is_never_a_status(apartment):
+    """The same answer with every check_set taken out is the answer as before: the field is beside the others,
+    never read for a verdict (the goldens prove it on every case: their only difference is the new fields)."""
+    from design_checker.__main__ import answer
+    again = answer(json.loads(APARTMENT.read_text(encoding="utf-8")))["result"]
+    for i in again["view"]["items"]:
+        i.pop("check_set", None)
+    again["view"].pop("check_sets", None)
+    before = json.loads(json.dumps(apartment))
+    for i in before["view"]["items"]:
+        i.pop("check_set", None)
+    before["view"].pop("check_sets", None)
+    assert again == before
+
+
 def test_the_contents_list_every_chapter_and_never_hide_a_rows_section(apartment):
     books = {b["key"]: b for b in apartment["view"]["contents"]}
     assert list(books)[0] == "zoning"
