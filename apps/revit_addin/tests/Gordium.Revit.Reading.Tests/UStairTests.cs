@@ -81,8 +81,8 @@ public sealed class UStairTests
             var st = house.StairDrawing("s1");
             house.SetRun("s1", r => r with { Near = r.Near!.Where(e => e.UniqueId != "wall-s1-left").ToList() });
             // the left wall (its face at a = 1.5 ft, 6 in thick) as two walls, one above the other
-            house.AddNear("s1", new NearbyElement("wall-low", "OST_Walls", "Stair wall", Faces: house.StairBox(st, -0.833, 13.333, 1.5, 2.0, 0, top)));
-            house.AddNear("s1", new NearbyElement("wall-high", "OST_Walls", "Stair wall", Faces: house.StairBox(st, -0.833, 13.333, 1.5, 2.0, bottom, 17)));
+            house.AddNear("s1", new NearbyElement("wall-low", "OST_Walls", "Stair wall", Faces: house.StairBox(st, -5.0 / 6, 40.0 / 3, 1.5, 2.0, 0, top)));
+            house.AddNear("s1", new NearbyElement("wall-high", "OST_Walls", "Stair wall", Faces: house.StairBox(st, -5.0 / 6, 40.0 / 3, 1.5, 2.0, bottom, 17)));
             var read = Read(house);
             if (reads)
                 Assert.Equal(plain, Flight(read, "s1")["sides"]!.ToJsonString());
@@ -115,6 +115,7 @@ public sealed class UStairTests
     private static FakeHouse WithWellRail(double top, List<IReadOnlyList<SurfaceRecord>>? more = null, bool marked = true)
     {
         var house = FakeHouse.Draw(Three);
+        house.ProjectMarks[Marks.AllGuards.Guid] = new(true, 1);    // every guard and handrail is drawn as a railing
         var st = house.StairDrawing("s");
         var parts = new List<RailingPart>
         {
@@ -210,14 +211,14 @@ public sealed class UStairTests
         // nothing of it is overhead and the overhead is still read (the twelve-unit building's lot, Revit 2027.4)
         var house = FakeHouse.Draw(Two);
         var st = house.StairDrawing("s1");
-        var under = house.StairBox(st, -5, 20, -5, 5, -3, -0.5);
-        var high = house.StairBox(st, 30, 40, -5, 5, -3, 16);                 // the lot rising out of the flight's way
+        var under = house.StairBox(st, -5, 20, -5, 5, -4, -1.5);            // more than a foot under the floor at the foot
+        var high = house.StairBox(st, 30, 40, -5, 5, -4, 16);                 // the lot rising out of the flight's way
         house.AddNear("s1", new NearbyElement("topo", "OST_Toposolid", "Grassland", Faces: [.. under, .. high]));
         var read = Read(house);
         Assert.Equal(Flight(Read(FakeHouse.Draw(Two)), "s1")["overhead"]!.ToJsonString(), Flight(read, "s1")["overhead"]!.ToJsonString());
         // ground standing across the flight (a stair dug into a slope): refused, never passed over
         house = FakeHouse.Draw(Two);
-        house.AddNear("s1", new NearbyElement("topo", "OST_Toposolid", "Grassland", Faces: house.StairBox(st, 6, 20, -5, 5, -3, 12)));
+        house.AddNear("s1", new NearbyElement("topo", "OST_Toposolid", "Grassland", Faces: house.StairBox(st, 6, 20, -5, 5, -4, 12)));
         Assert.Contains("crosses the flight", Note(Read(house), "s1", "overhead"));
     }
 
