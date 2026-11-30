@@ -1126,27 +1126,34 @@ def _marked_below(level, marked, elevations) -> bool:
     return any(elevations.get(m) is not None and elevations[m] < here - 1 / 16 for m in marked)
 
 
+RISER = 12.0        # in: the most a flight's end may stand from the floor it steps onto (any riser is less)
+LANDING = 96.0      # in: the farthest apart in plan a flight's top and the next flight's foot may be (across a landing)
+
+
 def _flight_lands_unroomed(description) -> bool:
     """Whether where a flight arrives or starts isn't known, so a door's load can't leave that story's stair out
     (routes/serves.py): rooms_holding_stairs counts the highest room at or below each nosing, on any level, which
-    misses the room a flight stands in where
+    misses the room a flight serves where
       - a nosing lies at a listed level's floor (within 1 in) where no room of that level covers it (an opening to
         below left out of a hall's outline);
       - a nosing lies just under a room's own floor (more than 1/16 in and at most 1 in below it, where the room
         covers it in plan: a room drawn on a raised slab or a base offset; the confirming skeptics of round 4);
-      - the flight's foot (its lowest nosing) stands over no room of the floor it starts from (the highest listed
-        level at or below it, within 1 in), only a lower one (a stairwell left out of Level 1's outline over a
-        basement room: the room under it was counted, Level 1's never; the confirming skeptics of round 4);
-      - its head (its highest nosing) reaches no listed level (within 1 in) and no other flight starts within 12 in
-        above it (a landing's next flight): a flight stopping short of any floor.
-    Anything unreadable: True (not known)."""
+      - its foot (its lowest nosing) stands over no room of the floor it starts from: the highest listed level at or
+        below it (within 1 in), or where none is, a room within a riser (12 in) below it (a stairwell left out of
+        Level 1's outline over a basement room: the room under it was counted, Level 1's never);
+      - its top (its highest nosing) stands under a room covering it whose floor is more than 1/16 in and at most a
+        riser above it (it steps up into that room), or lands nowhere known: on no listed level (within 1 in), no room
+        covering it with its floor within 1 in below it, and no other flight's foot within a riser above it and
+        within 8 ft of it in plan (a landing's next flight).
+    Levels are read from `levels` and `all_levels`. Anything unreadable: True (not known)."""
     try:
         reader = Reader(description["units"])
-        levels = [reader.length(lv["elevation"], "a level's elevation") for lv in _listed(description, "levels")
-                  if isinstance(lv, dict)]
+        levels = [reader.length(lv["elevation"], "a level's elevation")
+                  for key in ("levels", "all_levels") for lv in _listed(description, key)
+                  if isinstance(lv, dict) and "elevation" in lv]
         rooms = [(reader.outline(r.get("floor"), "the room's floor").buffer(1 / 16), floor_elevation(r, reader))
                  for r in _listed(description, "rooms") if isinstance(r, dict) and r.get("floor") is not None]
-        flights = []                                      # (the foot's points, the head's height, the foot's height)
+        flights = []                                      # (the foot's points, the top's points)
         for st in description.get("stairs") or []:
             nosings = []
             for n, nosing in enumerate((st.get("nosings") or []) if isinstance(st, dict) else [], 1):
@@ -1160,16 +1167,22 @@ def _flight_lands_unroomed(description) -> bool:
                     if any(z + 1 / 16 < level <= z + 1.0 and floor.covers(Point(x, y)) for floor, level in rooms):
                         return True                   # just under a room's own floor: it may arrive in that room
             if nosings:
-                foot = min(nosings, key=lambda pts: min(z for _, _, z in pts))
-                flights.append((foot, max(z for pts in nosings for _, _, z in pts), min(z for _, _, z in foot)))
-        for i, (foot, head, _) in enumerate(flights):
+                flights.append((min(nosings, key=lambda pts: min(z for _, _, z in pts)),
+                                max(nosings, key=lambda pts: max(z for _, _, z in pts))))
+        for i, (foot, top) in enumerate(flights):
             for x, y, z in foot:
                 below = [lv for lv in levels if lv <= z + 1 / 16]
                 under = [level for floor, level in rooms if level <= z + 1 / 16 and floor.covers(Point(x, y))]
-                if not below or not under or max(under) < max(below) - 1.0:
+                if not under or max(under) < (max(below) - 1.0 if below else z - RISER):
                     return True                   # its foot over no room of the floor it starts from
-            if not any(abs(lv - head) <= 1.0 for lv in levels) and                     not any(0 <= other - head <= 12.0 for j, (_, _, other) in enumerate(flights) if j != i):
-                return True                       # it stops short of any floor and no flight goes on from there
+            for x, y, z in top:
+                here = Point(x, y)
+                if any(z + 1 / 16 < level <= z + RISER and floor.covers(here) for floor, level in rooms):
+                    return True                   # it steps up into a room just above its top
+                lands = any(abs(lv - z) <= 1.0 for lv in levels) or                     any(z - 1.0 <= level <= z + 1 / 16 and floor.covers(here) for floor, level in rooms) or                     any(0 <= fz - z <= RISER and here.distance(Point(fx, fy)) <= LANDING
+                        for j, (other, _) in enumerate(flights) if j != i for fx, fy, fz in other)
+                if not lands:
+                    return True                   # it stops short of any floor and no flight goes on from there
         return False
     except Exception:                                     # never a crash, never a guess
         return True
