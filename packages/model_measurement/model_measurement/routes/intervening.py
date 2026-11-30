@@ -14,8 +14,9 @@ can be locked to prevent egress" (an electrically locked elevator lobby door exc
 from dwelling units or sleeping areas shall not lead through other sleeping areas, toilet rooms or bathrooms"; "6. Egress
 shall not pass through kitchens, storage rooms, closets or spaces used for similar purposes".
 
-A space that may be a whole dwelling or sleeping unit drawn as one room (a residential, dormitory or institutional
-sleeping function, or none stated; not a room stated a sleeping room, which is one room) measures nothing: its
+A space that may be a whole dwelling or sleeping unit drawn as one room (any function but one dwelling_units.py lists
+as no dwelling's, NOT_DWELLING: a residential, dormitory or institutional sleeping one, none, one misspelt or not a
+word; not a room stated a sleeping room, which is one room) measures nothing: its
 bedrooms, bathrooms and closets aren't drawn, and item 5 is about what a unit's sleeping areas' egress passes. A space
 that is itself an exit (an exit stair's enclosure, an exit passageway) passes through nothing on its way to an exit:
 it is one (1016.2 governs the exit access).
@@ -35,12 +36,14 @@ toilet (each is end-only), so those counts are 0.
 Measured only where the space's way out is all the routes show: every door of the space is an exit's, its exit
 access door (a route from it reaches an exit), a door to the outside (no room), or a door into a closet, storeroom or
 toilet it serves (decision 1a's `served_by`: that room's egress runs through this one, not the other way); every
-passage of it opens into a crossable zone. A door into any other room (a lockable office off a suite, a kitchen, a
+passage of it opens into a crossable zone through which a route reaches an exit. A door to the outside not marked an
+exit is passed over: what lies beyond it is no room of the building. A door into any other room (a lockable office off a suite, a kitchen, a
 bedroom) is a way the space's egress may also run, through a room no route crosses: nothing is measured, never 0. Nor
 for a space whose exits aren't worked out, one taken as part of the room it serves (its egress runs through that room,
 on Gordium's reading), or one with no exit access at all.
 """
 
+from model_measurement.routes.dwelling_units import NOT_DWELLING
 from model_measurement.routes.stops import Stop
 
 OUTSIDE = "outside"
@@ -77,7 +80,7 @@ def passed(story, rid, access, uses, items=None) -> tuple:
         return none(Stop("passed_exit_unclear", name=name).reason)      # an exit door the routes can't place
     item = (items or {}).get(rid) or {}
     fn = item.get("function")
-    if not is_exit and item.get("sleeping") is not True and (fn is None or fn in UNIT_FUNCTIONS):
+    if not is_exit and item.get("sleeping") is not True and not (isinstance(fn, str) and fn in NOT_DWELLING):
         # a dwelling or sleeping unit drawn as one room (or a room that may be one): its bedrooms, bathrooms and
         # closets, which its sleeping areas' egress may pass through (items 4 to 6), aren't drawn
         return none(Stop("passed_unit_inside", name=name).reason)
@@ -97,11 +100,12 @@ def passed(story, rid, access, uses, items=None) -> tuple:
             return none(Stop("passed_door_elsewhere", name=name, door=d.name,
                              room=beyond.name if beyond is not None else other).reason)
         start.append(zone)
-    for a, b, _ in story.passages:
+    for n, (a, b, _) in enumerate(story.passages):
         if rid not in (a, b):
             continue
         zone = story.zone_of.get(b if a == rid else a)
-        if zone is None or not zone.crossable:
+        if zone is None or not zone.crossable or (zone is not own and f"passage #{n + 1}" not in access):
+            # into a room no route crosses, or one through which no route reaches an exit (as a door's, above)
             return none(Stop("passed_passage_elsewhere", name=name).reason)
         if zone is not own:
             start.append(zone)

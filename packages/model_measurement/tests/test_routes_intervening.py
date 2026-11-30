@@ -71,7 +71,8 @@ def test_the_four_unit_apartments_exits_pass_through_nothing_and_its_units_drawn
             assert p["not_measured"][SLEEPING] == STOPS["passed_unit_inside"].format(name=p["name"])
 
 
-@pytest.mark.parametrize("function", [None, "residential", "dormitory", "institutional_sleeping"])
+@pytest.mark.parametrize("function", [None, "residential", "dormitory", "institutional_sleeping", "Residential",
+                                      "residental", "apartment", 5, ["business"]])
 def test_a_unit_drawn_as_one_room_measures_nothing(function):
     desc = room_on_corridor()
     desc["rooms"][0].pop("function")
@@ -231,3 +232,27 @@ def test_each_reason_has_a_case():
     seen.add("passed_unread")
     seen |= {"passed_exit_unclear", "passed_unit_inside"}      # their own tests above
     assert seen == INTERVENING_KEYS
+
+
+def test_a_passage_into_a_dead_end_corridor_measures_nothing():
+    """Review round 2: an opening with no door into a corridor whose only way on is a lockable room with its own exit
+    door: no route from the opening reaches an exit, so the space's egress may run through the lockable room (item 4);
+    the same layout through a door measures nothing, and so does the opening."""
+    desc = room_on_corridor()
+    desc["rooms"].append(_room("c2", rect(20, 0, 30, 15)))
+    desc["rooms"].append(room("L", rect(30.5, 0, 40, 15), use="other", lockable=True))
+    desc["passages"].append({"rooms": ["r", "c2"], "line": [[20, 3], [20, 12]]})
+    desc["doors"].append(door("dl", (30.25, 7), (0, 1), ("c2", "L")))
+    desc["doors"].append(door("xl", (40.25, 7), (0, 1), ("L", "outside"), exit_id="X"))
+    got, why = counts(desc, "r")
+    assert got == {} and why[LOCKED] == STOPS["passed_passage_elsewhere"].format(name="r")
+
+
+def test_a_room_not_read_on_a_read_story_says_why():
+    """routes._space_part's room-not-read branch: the five counts carry its reason, never "not measured yet"."""
+    desc = room_on_corridor()
+    desc["rooms"][0]["floor"] = "not an outline"
+    p = space(desc, "r")
+    assert not set(MEASURES) & set(p["measures"])
+    assert all("not_measured_yet" not in w and w != STOPS["not_measured_yet"] for m, w in p["not_measured"].items()
+               if m in MEASURES), p["not_measured"]

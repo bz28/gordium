@@ -147,10 +147,10 @@ STOPS = {
     "passed_exit_unclear": "a door of {name} is marked an exit whose room is neither side of it, so its way out isn't "
                            "known",
     "passed_unit_inside": "{name} may be a dwelling or sleeping unit drawn as one room (its function is residential, "
-                          "dormitory or institutional sleeping, or isn't stated): its bedrooms, bathrooms and closets "
-                          "aren't drawn, so what its egress passes through isn't known",
-    "passed_passage_elsewhere": "{name} is joined with no door to a room no route crosses: its egress may also run "
-                                "through it, so the rooms it passes through aren't known",
+                          "dormitory or institutional sleeping, or isn't stated as one that is no dwelling's): its "
+                          "bedrooms, bathrooms and closets aren't drawn, so what its egress passes through isn't known",
+    "passed_passage_elsewhere": "{name} is joined with no door to a room through which no route reaches an exit: its "
+                                "egress may also run that way, so the rooms it passes through aren't known",
     "passed_lobby": "{name}'s egress may pass through the lobby {lobbies}: whether it is an elevator lobby whose exit "
                     "access door is electrically locked (1016.2 item 4) isn't read",
     "exit_access_unclear": "the room {name} is joined by passages to other rooms a route may cross: which of its doors "
