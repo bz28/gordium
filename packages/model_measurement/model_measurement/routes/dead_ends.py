@@ -685,15 +685,16 @@ def ends_of(g: _Graph, att: dict) -> tuple:
 
 
 def _farthest_points(g: _Graph, att: dict) -> list:
-    """Each part of the corridors beyond where a dead end may end, whose farthest point along the centre lines from
-    those ends is no closed end (a loop, the lollipop's head): that point, put on the graph as a node (an edge cut in
-    two where it lies inside one). Where every such farthest point is a closed end (every tree of corridors), none:
-    nothing changes there."""
+    """Where a dead end starts that is no closed end: each place beyond the points where a dead end may end at which
+    the shortest routes back to them meet (the far side of a loop reached by one stretch, the lollipop's head: inside
+    an edge, which is cut in two there, or at a node all of whose ways lead back), every loop's own, never only the
+    farthest of a part (review round 1: a narrow loop beside a longer, wider branch was missed). And, for a part of
+    the corridors from which no point is reached where a dead end may end, and which has no closed end (a loop with
+    one exit, or none), one of its nodes: its dead end is unbounded (needs review), never none. A tree of corridors
+    gives none: its farthest points are its closed ends, already measured from."""
     node_end, edge_end = ends_of(g, att)
     sources = {n for n in range(len(g.xy)) if node_end[n]}
     sources |= {n for k, (u, v, *_) in enumerate(g.edges) if edge_end[k] for n in (u, v)}
-    if not sources:
-        return []
     dist = {n: 0.0 for n in sources}
     heap = [(0.0, n) for n in sources]
     while heap:
@@ -706,9 +707,9 @@ def _farthest_points(g: _Graph, att: dict) -> list:
             if d + w < dist.get(m, math.inf):
                 dist[m] = d + w
                 heapq.heappush(heap, (d + w, m))
-    region, seen = {}, set()                     # each part beyond the ends: its nodes, joined without crossing one
-    for n in range(len(g.xy)):
-        if n in sources or n in seen or n not in dist:
+    out, seen = [], set(sources)
+    for n in range(len(g.xy)):                   # a part reaching no end: unbounded where it has no closed end
+        if n in seen or n in dist:
             continue
         stack, mine = [n], {n}
         seen.add(n)
@@ -717,29 +718,58 @@ def _farthest_points(g: _Graph, att: dict) -> list:
             for k in g.adj[x]:
                 u, v = g.edges[k][:2]
                 y = v if u == x else u
-                if y not in sources and y not in seen:
+                if y not in seen:
                     seen.add(y)
                     mine.add(y)
                     stack.append(y)
-        region[n] = mine
-    out = []
-    for mine in region.values():
-        best = max(((dist[n], ("node", n)) for n in mine), key=lambda t: t[0])
-        for k, (u, v, w, *_) in enumerate(g.edges):
-            if (u in mine or v in mine) and u in dist and v in dist and abs(dist[u] - dist[v]) < w - SAME:
-                mid = (dist[u] + dist[v] + w) / 2
-                if mid > best[0] + SAME:
-                    best = (mid, ("edge", k))
-        kind, where = best[1]
-        if kind == "node":
-            if len(g.adj[where]) != 1:           # a closed end is a leaf already measured from
-                out.append(where)
+        if not any(len(g.adj[x]) == 1 and not att.get(x) for x in mine):   # no closed end (an exit's is none)
+            out.append(min(mine))
+    cuts = []
+    for k, (u, v, w, *_) in enumerate(g.edges):  # the shortest routes back meet inside it
+        if u in dist and v in dist and u != v and abs(dist[u] - dist[v]) < w - SAME and not edge_end[k]:
+            cuts.append((k, (dist[u] + dist[v] + w) / 2 - dist[u]))
+    for n in dist:                               # the shortest routes back meet at a node (not a closed end)
+        if n in sources or len(g.adj[n]) < 2:
             continue
-        u, v, w, leg, (a, b) = g.edges[where]
-        t = (best[0] - dist[u]) / w               # from u, where the two ways round meet
+        others = [(g.edges[k][1] if g.edges[k][0] == n else g.edges[k][0], g.edges[k][2]) for k in g.adj[n]]
+        if all(m in dist and dist[m] + w >= dist[n] - SAME and dist[m] <= dist[n] + SAME for m, w in others) and \
+                not any(abs(dist.get(m, math.inf) - dist[n]) < w - SAME for m, w in others):
+            out.append(n)
+    for k, along in cuts:
+        u, v, w = g.edges[k][:3]
+        t = along / w
         p = tuple(g.xy[u][i] + t * (g.xy[v][i] - g.xy[u][i]) for i in range(2))
-        out.append(_split(g, where, p, t))
+        out.append(_split(g, k, p, t))
     return out
+
+
+def _other_way(g: _Graph, start: int, first: int, node_end, edge_end) -> list:
+    """From a loop's far point, the edges of the shortest way back to where a dead end may end that leaves it by
+    another edge than `first` (the walked way's first edge): the loop's other side, [] where there is none."""
+    ends = {n for n in range(len(g.xy)) if node_end[n]} | {
+        n for k, (u, v, *_) in enumerate(g.edges) if edge_end[k] for n in (u, v)}
+    dist, came, heap = {start: 0.0}, {start: None}, [(0.0, start)]
+    while heap:
+        d, n = heapq.heappop(heap)
+        if d > dist[n]:
+            continue
+        if n in ends:
+            out = []
+            while came[n] is not None:
+                k = came[n]
+                out.append(k)
+                u, v = g.edges[k][:2]
+                n = u if v == n else v
+            return out
+        for k in g.adj[n]:
+            if n == start and k == first:
+                continue
+            u, v, w = g.edges[k][:3]
+            m = v if u == n else u
+            if d + w < dist.get(m, math.inf):
+                dist[m], came[m] = d + w, k
+                heapq.heappush(heap, (d + w, m))
+    return []
 
 
 def _split(g: _Graph, k: int, p, t) -> int:
@@ -766,7 +796,7 @@ def _dead_ends(g: _Graph, att: dict, starts=()) -> dict:
     ends = {}
     node_end, edge_end = ends_of(g, att)
     for leaf in range(len(g.xy)):
-        if (len(g.adj[leaf]) != 1 and leaf not in starts) or att.get(leaf):
+        if leaf not in starts and (len(g.adj[leaf]) != 1 or att.get(leaf)):
             continue
         dist, came = {leaf: 0.0}, {leaf: None}
         heap = [(0.0, leaf)]
@@ -799,6 +829,9 @@ def _dead_ends(g: _Graph, att: dict, starts=()) -> dict:
             u, v = g.edges[k][:2]
             n = u if v == n else v
         ends[leaf] = (best[0], list(reversed(walked)))
+        if leaf in starts and len(g.adj[leaf]) >= 2 and walked:
+            # a loop's far point: its other way round too, so the least width is the whole loop's (review round 1)
+            ends[leaf] = ends[leaf] + (_other_way(g, leaf, walked[-1], node_end, edge_end),)
     return ends
 
 
@@ -1041,11 +1074,14 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
             continue
         de = DeadEnd(start, room, {}, {}, {})
         for reading in (WITHOUT, WITH):
-            length, walked = got if reading == WITHOUT else (found[WITH].get(leaf) or (0.0, []))
+            res = got if reading == WITHOUT else (found[WITH].get(leaf) or (0.0, []))
+            length, walked = res[:2]
+            other = res[2] if len(res) > 2 else []
             length, walked = _to_point_c(g, legs, leaf, length, walked, att[reading])
             length, line = _to_gone_lines(g, legs, leaf, length, walked, _walked_line(g, leaf, walked))
             de.length[reading] = length
-            de.width[reading] = _least_width(legs, g, walked, floors, floor_of, key, floor.frame.to(start))
+            both = list(walked) + [k for k in other if k not in walked]
+            de.width[reading] = _least_width(legs, g, both, floors, floor_of, key, floor.frame.to(start))
             de.line[reading] = line
         out[room].dead_ends.append(de)
     return out
@@ -1144,6 +1180,9 @@ def _owner(g, n, floor_of):
         li = g.edges[k][3]
         if li is not None:
             return floor_of.get(li)
+    for k in g.adj[n]:                 # a point inside a step (a loop's routes meeting there): its first leg's floor
+        if k in g.steps:
+            return floor_of.get(g.steps[k][0])
     return None
 
 

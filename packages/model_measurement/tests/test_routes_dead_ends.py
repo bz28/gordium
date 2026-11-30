@@ -679,3 +679,53 @@ def test_a_ring_with_two_ways_to_the_corridor_is_no_dead_end():
     so no dead end, as before."""
     got = _longest(measure(_lollipop(second_link=True)))
     assert {k for k, v in got.items() if v} == set()
+
+
+def test_every_loop_is_measured_not_only_the_farthest_point_of_its_part():
+    """Review round 1 of the loop fix: a narrow ring beside a longer, wider closed branch was missed (only the part's
+    farthest point was measured), so the branch's width carried 1020.5 exception 3. A 4 ft corridor m (x -50 to 100), a
+    30 ft wide branch q north from x 0 to 30 closed at y 70, and a 4 ft ring (e1, v, e2) off q at y 10 and y 26. By hand:
+    q from (15, 70) to m's centre line (y 2): 68 ft, 30 ft wide; the ring from (48, 26), where its two ways back meet,
+    round to q (49 ft along centre lines y 10, x 48, y 26 and back) and down q's centre line x 15 to y 2: 57 ft, 4 ft."""
+    rooms = [room("m", rect(-50, 0, 100, 4)), room("q", rect(0, 4, 30, 70)), room("e1", rect(30, 8, 50, 12)),
+             room("v", rect(46, 12, 50, 24)), room("e2", rect(30, 24, 50, 28))]
+    passages = [(("m", "q"), [(0, 4), (30, 4)]), (("q", "e1"), [(30, 8), (30, 12)]), (("q", "e2"), [(30, 24), (30, 28)]),
+                (("e1", "v"), [(46, 12), (50, 12)]), (("v", "e2"), [(46, 24), (50, 24)])]
+    found = measure(description(rooms, [door("a", (-50.25, 2), (0, 1), ("m", "outside"), exit_id="A"),
+                                        door("b", (100.25, 2), (0, 1), ("m", "outside"), exit_id="B")],
+                                passages=passages))
+    (q,) = found["q"].dead_ends
+    assert ft(q.length[WITHOUT]) == pytest.approx(68, abs=0.1) and ft(q.width[WITHOUT]) == pytest.approx(30, abs=0.1)
+    (ring,) = found["e2"].dead_ends
+    assert ft(ring.length[WITHOUT]) == pytest.approx(57, abs=0.1) and ft(ring.width[WITHOUT]) == pytest.approx(4, abs=0.1)
+
+
+@pytest.mark.parametrize("at", [(40, 45.75), (23, 45.75)])     # mid r1, and at its corner with r3
+def test_a_ring_with_one_exit_and_no_closed_end_needs_review_never_none(at):
+    """Review round 1 of the loop fix: a ring of corridors with one exit (none to a second along the corridors) and no
+    closed end read no dead end at all; with a closed stub it was unbounded. Now unbounded either way: needs review."""
+    rooms = [room("r1", rect(20, 46, 60, 52)), room("r2", rect(20, 82, 60, 88)),
+             room("r3", rect(20, 52, 26, 82)), room("r4", rect(54, 52, 60, 82))]
+    passages = [(("r1", "r3"), [(20, 52), (26, 52)]), (("r1", "r4"), [(54, 52), (60, 52)]),
+                (("r3", "r2"), [(20, 82), (26, 82)]), (("r4", "r2"), [(54, 82), (60, 82)])]
+    found = measure(description(rooms, [door("a", at, (1, 0), ("r1", "outside"), exit_id="A")],
+                                passages=passages))
+    assert all(c.stop and "two distinct exits" in c.stop for c in found.values()), {k: c.stop for k, c in found.items()}
+
+
+def test_a_loops_farthest_point_inside_a_step_is_measured():
+    """Review round 1 of the loop fix (the cold reviewer and a skeptic): the ring's top corridor drawn as two rooms of
+    different widths (r2w 6 ft, r2e 8 ft, at x 40), the routes round meeting inside the step between them, made the
+    whole floor need review ("a closed end ... on no stretch"): the point is now on the step's first leg's floor."""
+    rooms = [room("m", rect(0, 0, 80, 6)), room("s", rect(37, 6, 43, 46)),
+             room("r1", rect(20, 46, 59.75, 52)), room("r2w", rect(20, 82, 40, 88)), room("r2e", rect(40, 82, 59.75, 90)),
+             room("r3", rect(20, 52, 26, 82)), room("r4", rect(53.75, 52, 59.75, 82))]
+    passages = [(("m", "s"), [(37, 6), (43, 6)]), (("s", "r1"), [(37, 46), (43, 46)]),
+                (("r1", "r3"), [(20, 52), (26, 52)]), (("r1", "r4"), [(53.75, 52), (59.75, 52)]),
+                (("r3", "r2w"), [(20, 82), (26, 82)]), (("r4", "r2e"), [(53.75, 82), (59.75, 82)]),
+                (("r2w", "r2e"), [(40, 82), (40, 88)])]
+    found = measure(description(rooms, [door("a", (-0.25, 3), (0, 1), ("m", "outside"), exit_id="A"),
+                                        door("b", (80.25, 3), (0, 1), ("m", "outside"), exit_id="B")],
+                                passages=passages))
+    assert not any("on no stretch" in (c.stop or "") for c in found.values())
+    assert ft(max(d.length[WITHOUT] for c in found.values() for d in c.dead_ends)) > 100
