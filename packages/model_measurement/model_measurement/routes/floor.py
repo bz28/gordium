@@ -115,6 +115,8 @@ class Story:
     outer: Polygon | None = None                     # the exterior walls' outside faces
     inner: Polygon | None = None                     # and their inside faces
     outline_stop: str | None = None                  # why those aren't read (the diagonal and areas need review)
+    exit_alias: dict = field(default_factory=dict)   # exit id -> the id of the one exit it is part of (joined exit
+                                                     # rooms: counted and compared as one, _same_exit)
 
     def exits(self) -> list:
         return [d for d in self.doors.values() if d.exit_kind]
@@ -238,9 +240,7 @@ def _same_exit(story) -> None:
         if x in entered and y in entered and top(x) != top(y):
             a_, b_ = sorted((top(x), top(y)))
             group[b_] = a_
-    for k, d in list(story.doors.items()):             # every exit door of a joined group: the group's id
-        if d.exit_kind in ("exit_enclosure", "exit_passageway") and d.exit_id in entered and top(d.exit_id) != d.exit_id:
-            story.doors[k] = replace(d, exit_id=top(d.exit_id))
+    story.exit_alias = {e: top(e) for e in entered if top(e) != e}   # (each entry door keeps its own room's id)
     for k, d in list(story.doors.items()):
         if d.exit_kind == "exterior_at_discharge" and OUTSIDE in d.sides:
             inner = next((s for s in d.sides if s != OUTSIDE), None)
@@ -253,7 +253,7 @@ def _same_exit(story) -> None:
                     story.stops.append(Stop("exit_door_other_exit", name=d.name,              # drawing and the mark
                                             room=story.rooms[room].name, exit=d.exit_id).reason)   # disagree, never
                     continue                                                                    # one taken over
-            story.doors[k] = replace(d, exit_id=mine)
+            story.doors[k] = replace(d, exit_id=room)
 
 
 def _vestibule_of(story, room, door_id, entered):

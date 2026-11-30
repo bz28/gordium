@@ -389,4 +389,5 @@ def test_a_vestibules_door_out_and_a_stair_into_a_passageway_are_no_extra_exits(
     into["story_outlines"] = [outline(-0.5, -7, 61, 18.5)]
     story = read(into).stories["L1"]
     assert not story.stops, story.stops
-    assert len({x.exit_id for x in story.doors.values() if x.exit_kind}) == 2      # x, and the stair-and-passageway
+    assert len({story.exit_alias.get(x.exit_id, x.exit_id) for x in story.doors.values() if x.exit_kind}) == 2   # x,
+    assert [s["measures"]["story_exit_count"] for s in measure(into)["parts"]["story"]] == [2]   # and the two joined

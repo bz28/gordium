@@ -480,7 +480,7 @@ def _try(part, name, work):
 
 def _story_routes(sp, story, routes, uses, items, access) -> dict:
     m, more = sp["measures"], sp["more"]
-    m["story_exit_count"] = len(routes.exits)
+    m["story_exit_count"] = len({story.exit_alias.get(e, e) for e in routes.exits})   # joined exit rooms: one
     travel = _try(sp, "egress_travel_distance", lambda: farthest(routes))
     if travel is not None:
         m["egress_travel_distance"] = _feet(travel.figure)
