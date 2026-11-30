@@ -10,7 +10,7 @@ namespace Gordium.Revit.Reading.Tests;
 /// is the wall faces of one plane together. The railing along the well, on a side with no wall, is the flight's handrail
 /// there when it is the stair's and at handrail height over the flight (never then a railing beside a wall: the guards
 /// stay unread). A railing Revit runs round the landing and up the next flight is judged over this flight's plan
-/// alone. A railing that isn't this stair's, over the flight, is read as any solid is. And 1011.3's stretch one tread
+/// alone. Another stair's railing over the flight wholly more than 80 in over the nosings is read as any solid is. And 1011.3's stretch one tread
 /// depth past the bottom riser is read overhead too. Houses 2 and 3 drawn as fake Revit records (InteriorDrawing.cs).</summary>
 public sealed class UStairTests
 {
@@ -195,8 +195,9 @@ public sealed class UStairTests
         var edge = rail["inner_edge"]![0]!;
         Assert.Equal(-1.5 + house.Rail, FakeHouse.StairFrame(house.StairDrawing("s"), edge[0]!.GetValue<double>(), edge[1]!.GetValue<double>()).A, 9);
         // never a railing beside a wall: a railing along an open side may be a guard, so the guards aren't read
+        // (review round 3: the guard reader names it, whether or not other guards are drawn)
         Assert.Null(read.Interior["guards"]);
-        Assert.NotEmpty(read.GuardsNotRead);
+        Assert.Contains(read.GuardsNotRead, w => w.Contains("\"Well rail\"") && w.Contains("isn't read as a handrail beside a wall"));
     }
 
     [Fact]

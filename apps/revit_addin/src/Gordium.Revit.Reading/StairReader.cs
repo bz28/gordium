@@ -21,9 +21,11 @@ namespace Gordium.Revit.Reading;
 /// <c>ActualRiserHeight</c> and <c>ActualTreadDepth</c>, and the counts with the run's own. A run that isn't straight
 /// sends neither.</item>
 /// <item><c>sides</c>: on each side, the band from the middle of the flight to 6 in past its tread ends, from 1 in
-/// under the line of nosings to 80 in over it, searched for anything: the innermost wall face there running the whole
-/// band is the side line; nothing at all is <c>open</c>; anything else (a column, the stair's own support rising into
-/// it, a railing not read as below) leaves <c>sides</c> out. A vertical face is judged exactly up the run (a roof's
+/// under the line of nosings to 80 in over it, searched for anything: the innermost wall faces there in one plane
+/// (one wall a story stacked up the stair) running the whole band together are the side line, the walls judged for
+/// anything else they carry; nothing at all but this stair's railing read as its handrail there (below) is
+/// <c>open</c>; anything else (a column, the stair's own support rising into it, a railing not read as below) leaves
+/// <c>sides</c> out. A vertical face is judged exactly up the run (a roof's
 /// side rising more slowly than the stair is in the band only where it is).</item>
 /// <item><c>handrails</c> (step 5): a railing on this stair, read exactly (flat faces, straight edges), whose part over
 /// the flight's plan on one side (to the wall face, or with no wall to the tread ends) lies between there and the
@@ -38,8 +40,9 @@ namespace Gordium.Revit.Reading;
 /// depth past its bottom riser, clipped to that plan (a floor's stairwell opening taken out exactly), each above the
 /// line of nosings (past the bottom riser, that line carried down at its first slope, never below the floor);
 /// anything there it can't read exactly, this stair's own railing reaching over it higher than 38 in over the
-/// nosings, or something crossing the line leaves <c>overhead</c> out. Another stair's railing, and the ground, are
-/// read as any solid.</item>
+/// nosings, or something crossing the line leaves <c>overhead</c> out. The ground, and a railing Gordium read that
+/// isn't this stair's where all of it over the flight is more than 80 in over the line (the next stair's), are read as
+/// any solid; any other railing over it refuses.</item>
 /// <item>A loaded link reaching the flight's plan leaves its bottom, nosings, sides and overhead out.</item>
 /// </list>
 /// </summary>
@@ -311,9 +314,8 @@ public static class StairReader
         /// when the floor at the foot isn't read or the flight has one tread (no first slope).</summary>
         private (double Back, double Meets)? PastBottom()
         {
-            if (_bottom is not { } floor || _treads.Count < 2)
+            if (_bottom is not { } floor || FirstSlope() is not { } slope)
                 return null;
-            var slope = (_treads[1].Z - _treads[0].Z) / (_treads[1].S - _treads[0].S);
             if (slope <= 0)
                 return null;
             var meets = Math.Max(0, (_treads[0].Z - floor) / slope);
@@ -326,10 +328,20 @@ public static class StairReader
         /// that line carried down at its first slope, never below the floor at the foot (<see cref="PastBottom"/>).</summary>
         private double Reference(double s)
         {
-            if (s >= _treads[0].S || _bottom is not { } floor || _treads.Count < 2)
+            if (s >= _treads[0].S || _bottom is not { } floor || FirstSlope() is not { } slope)
                 return Line(s);
-            var slope = (_treads[1].Z - _treads[0].Z) / (_treads[1].S - _treads[0].S);
             return Math.Max(floor, _treads[0].Z - (_treads[0].S - s) * slope);
+        }
+
+        /// <summary>The line of nosings' first slope: from the first nosing to the next one sent (the top nosing on a
+        /// flight of one tread, as the measuring code's line has it: review round 3); null when it doesn't rise.</summary>
+        private double? FirstSlope()
+        {
+            var (s1, z1) = _treads.Count > 1 ? (_treads[1].S, _treads[1].Z) : (_back, _headZ);
+            if (s1 <= _treads[0].S)
+                return null;
+            var slope = (z1 - _treads[0].Z) / (s1 - _treads[0].S);
+            return slope > 0 ? slope : null;
         }
 
         private void Out(string field, string why) => notes.Add(new(run.UniqueId, field, why));
