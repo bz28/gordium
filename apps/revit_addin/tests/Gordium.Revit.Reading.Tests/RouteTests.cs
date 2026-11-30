@@ -512,7 +512,9 @@ public sealed class RouteTests
                 loops.Select(l => l.Select(q => new LoopCurve(floor.Fake.Place(q.X, q.Y, z), true)).ToList()).ToList(),
                 loops.SelectMany(l => l.Select(q => floor.Fake.Place(q.X, q.Y, z))).ToList());
         List<(double X, double Y)> a = [(10, 1), (12, 1), (12, 2), (10, 2)], b = [(14, 1), (15, 1), (15, 2), (14, 2)];
-        List<(double X, double Y)> ring = [(10, 5), (14, 5), (14, 8), (10, 8)], hole = [(11, 6), (11, 7), (13, 7), (13, 6)];
+        // the hole pinched where its two halves meet (12, 6.5), not a simple outline: within the ring, it adds nothing,
+        // so it never refuses the room (review round 1)
+        List<(double X, double Y)> ring = [(10, 5), (14, 5), (14, 8), (10, 8)], hole = [(11, 6), (11, 7), (12, 6.5), (13, 7), (13, 6), (12, 6.5)];
         floor.AddOver("A", new NearbyElement("two", "OST_Casework", "Counter", Faces: [Face(3, 1, a, b), Face(0, -1, a, b)])
         {
             Banded = [Face(3, 1, a, b), Face(InteriorReader.Sixteenth, -1, a, b)],
