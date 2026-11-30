@@ -285,3 +285,22 @@ def test_a_cited_building_code_number_comes_from_the_building_codes_second_readi
     assert code_numbers.problems(rule | {"check": "corridor_dead_end_length <= 25"}, [DEAD_END], ctx)
     across = DEAD_END | {"lines": [36, 38]}                  # from the piece before: in no one piece read twice
     assert any("not in a piece" in p for p in _source_problems([across], ctx))
+
+
+def test_a_rule_whose_first_quote_is_a_cited_laws_is_in_no_check_set_and_told_to_quote_its_own_first():
+    """The merge with check sets (2026-11-30): a rule is placed in a check set by its first quote, as the By code view
+    files it (decision 5: a cited law's first quote places it nowhere), so an Existing Building Code rule quoting the
+    Building Code's 1020.5 first is in no set, and the rule check says to put a quote of its own law first (a chapter
+    or section added to check_sets.yaml can't place it). Its own quote first: placed in the Existing Building Code's."""
+    from rule_format import check_sets
+    from rule_format.rulebook import load, rulebook_paths, rules_folder
+    locator = check_sets.Locator.for_folder(EBC)
+    own = next(r for p in rulebook_paths(rules_folder(EBC)) for r in load(p).get("rules") or [])
+    cited_first = {"id": "probe_cited_first", "sources": [DEAD_END, *own["sources"]]}
+    own_first = {"id": "probe_own_first", "sources": [*own["sources"], DEAD_END]}
+    assert check_sets.set_of(own_first, False, locator) == check_sets.set_of(own, False, locator) is not None
+    file, section, chapter = check_sets.where(cited_first, locator)
+    assert check_sets.set_of(cited_first, False, locator) is None
+    said = check_sets.unplaced("EBC", cited_first, file, section, chapter)
+    assert "put a quote of its own law first" in said and BC_KEY in said
+    assert "place its chapter or section" in check_sets.unplaced("EBC", own, None, None, None)

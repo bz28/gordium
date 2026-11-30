@@ -144,6 +144,26 @@ def where(rule: dict, locator: Locator) -> tuple[str | None, str | None, str | N
     return first.get("file"), section, chapter_of(section)
 
 
+def _first_cited(rule: dict) -> str | None:
+    """The law (state law folder) a rule's first quote cites, or None where its first quote is its own law's."""
+    sources = [s for s in (rule.get("sources") or []) if isinstance(s, dict) and s.get("file")]
+    return sources[0].get("law") if sources and isinstance(sources[0].get("law"), str) else None
+
+
+def unplaced(shown: str, rule: dict, file, section, chapter) -> str:
+    """Why a rule is in no check set, naming the fix that can place it. A first quote of a law it cites places it
+    nowhere, as the By code view does (decision 5 of docs/decisions/2026-11-29_cross_law_citation.md): no chapter or
+    section of check_sets.yaml can place it, so the words say to put a quote of its own law first."""
+    cited = _first_cited(rule)
+    if cited:
+        return (f"{shown}: {rule.get('id')}: no check set: its first quote is of a law it cites ({cited}, {file}), "
+                f"which places it nowhere (decision 5 of docs/decisions/2026-11-29_cross_law_citation.md): put a "
+                f"quote of its own law first")
+    return (f"{shown}: {rule.get('id')}: no check set (its first quote is in {file or 'no document'}, section "
+            f"{section or 'not found'}, chapter {chapter or 'not known'}): place its chapter or section in "
+            f"rule_format/check_sets.yaml")
+
+
 def _placed(rule_id, file, section, chapter, data: dict) -> tuple[str | None, str]:
     """(set, how it was placed: "rule", "section <n>", "chapter <n>", "whole" or "") from a book's entry."""
     book = (data.get("books") or {}).get(file)
@@ -296,11 +316,7 @@ def placements(repo: Path = REPO, data: dict | None = None) -> tuple[list[dict],
                     rows.append({"folder": shown, "id": rule.get("id"), "file": file, "section": section,
                                  "chapter": chapter, "set": got, "how": how})
                     if got is None:
-                        problems.append(
-                            f"{shown}: {rule.get('id')}: no check set (its first quote is in "
-                            f"{file or 'no document'}, section {section or 'not found'}, chapter "
-                            f"{chapter or 'not known'}): place its chapter or section in "
-                            f"rule_format/check_sets.yaml")
+                        problems.append(unplaced(shown, rule, file, section, chapter))
         except Exception as e:  # reported, never raised: one broken folder mustn't hide the rest
             problems.append(f"{shown}: check sets not worked out ({type(e).__name__}: {e})")
     return rows, problems
