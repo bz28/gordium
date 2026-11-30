@@ -35,6 +35,7 @@ rulebook is building_code_rulebook's. A state folder is never checked on its own
 Design: docs/decisions/2026-11-12_building_code_text.md (item 6), docs/interior/interior_measurements.md.
 """
 
+import copy
 import hashlib
 import json
 import math
@@ -54,7 +55,7 @@ from rule_format.place import place as place_of
 from rule_format.published import frozen, unreadable as _unreadable   # the validation, frozen (published.py)
 from rule_format.rulebook import REPO, STATE_SETTINGS, cited_folders, generated_name, joined_rulebook, load
 
-from design_checker import code_scope, each_part, escape_openings, existing_work, occupant_load, present
+from design_checker import code_scope, each_part, escape_openings, existing_work, occupant_load, present, setup_facts
 
 WAITING = "waiting"                                 # a law's section state while no interior is read
 WAITING_REASON = "no rooms drawn yet"              # why a law waits: its waiting item's own `waiting` (the headline's words)
@@ -292,6 +293,7 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
            and existing_work.runs(law, building, values, scope)]
     undecided = scope is not None and scope["code"] is None
     sections, items, rows, results, ids, readings = [], [], [], {}, set(), {}
+    settle = None                       # the Setup facts that can still settle a row (setup_facts.py), or None: all
     for law in run:
         measured = None if waiting else _measured(law, interior, readings, ground, values)
         law_values, law_allowed = _law_values(law, values, allowed, building, interior, measured)
@@ -311,6 +313,11 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
         if law.get("runs_for") and not waiting:   # the stated alteration level against the work area drawn
             mine += existing_work.level_items(law, building, interior,
                                               lambda i, n, s, r, law=law: _own_item(law, i, n, s, r), values)
+        if (law.get("scope") == code_scope.BUILDING or law.get("runs_for")) and not waiting and not law["problems"]:
+            decide = (lambda facts: code_scope.decide(values, facts, (allowed or {}).get("use"),
+                                                      found.get("folder"))["code"]) if scope is not None else None
+            settle = (settle or set()) | setup_facts.settling(law, measured, law_values, law_allowed, block, interior,
+                                                              decide)
         mine.sort(key=lambda i: ORDER[i["status"]])          # what fails first, then needs review (stable)
         for i in mine:                                       # one id per item, across laws too (hosts refuse twins)
             if i["id"] in ids:
@@ -327,7 +334,9 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
     return {"sections": sections, "items": items, "rows": rows, "results": results, "waiting": waiting,
             "interior": None if measured is None else {k: measured[k] for k in ("parts", "problems", "not_checked",
                                                                                 "has_none")},
-            "interior_sha256": fingerprint(interior), **({"code_scope": scope} if scope is not None else {})}
+            "interior_sha256": fingerprint(interior), **({"code_scope": scope} if scope is not None else {}),
+            # the Building Code's facts a Setup answer can still settle a row with (words only: what the form asks)
+            "setup_facts": None if settle is None else sorted(settle)}
 
 
 def which_code(got: dict) -> dict | None:
@@ -485,7 +494,9 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
                 block = interior.get("building")
                 stated = {**{k: v for k, v in (values or {}).items() if k in code_scope.FACTS},
                           **(block if isinstance(block, dict) else {})}       # as _law_values merges them
-                occupant_load.apply(got["parts"], interior, occupant_load.factors_of(factors), block, stated)
+                load_factors = occupant_load.factors_of(factors)
+                routes_parts = copy.deepcopy(got["parts"])       # as measured, for setup_facts' loads again
+                occupant_load.apply(got["parts"], interior, load_factors, block, stated)
                 # the most occupants any story can hold, a building measure (1007.1.2's flag: three exits from 501)
                 most = occupant_load.greatest_story_load(got["parts"], got.get("building"), stated)
                 lv = got.setdefault("building", {"measures": {}, "not_measured": {}, "more": {}})
@@ -512,6 +523,8 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
                 escape_openings.link(parts, interior, law.get("rules"), law.get("kinds"), facts)
             readings[kind] = {"parts": parts, "problems": problems, "not_checked": [], "has_none": {},
                               "refused": refused, "building": got.get("building")}
+            if factors.exists() and isinstance(interior, dict):
+                readings[kind].update(routes_parts=routes_parts, load_factors=load_factors)
         else:
             readings[kind] = measure_interior(interior, stated_stories=_stated_stories(interior, values))
     return readings[kind]

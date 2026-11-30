@@ -1,0 +1,173 @@
+"""Which Setup facts can still settle a row (design_checker/setup_facts.py), the answer's `setup_facts`: on the
+four-unit apartment as the Revit add-in recorded it (the needs-review audit, docs/audits/2026-11-29_needs_review_audit.md),
+with only the always-asked facts stated, the facts that settle nothing drop out and every fact the audit found settles
+rows stays; a stated fact is never asked again; and, the property, every fact left out truly settles nothing: stating
+it, either way, moves no row of the check."""
+
+import copy
+import json
+
+import pytest
+
+from design_checker import code_scope, setup_facts
+from design_checker.__main__ import answer
+from rule_format.rulebook import REPO
+
+REQUEST = REPO / "test_data/test_sites/new_york/ithaca_city/four_unit_apartment/revit_check_site_request.json"
+LOT = {"dwelling_units": 4, "rooms_let_for_profit": 0, "conversion": False, "primary_buildings": 1, "stories": 2,
+       "corner_lot": False, "accessory_dwelling_unit": False, "home_occupation": False, "stream_near_lot": False,
+       "abuts_r1_district": False, "primary_buildings_same_use": True}
+CORE = {"occupancy_groups": ["R-2"], "sprinkler_system": "nfpa_13r", "stories_above_grade_plane": 2,
+        "existing_building_work": False}
+# the audit's "settle nothing for a four-unit R-2" (its distinct-questions paragraph), the building facts among them
+NOTHING = ("care_facility", "other_level_egress_into_corridors", "occupant_load_increased", "merchandise_pads")
+# (townhouse units and separate means of egress settle 905.3's rows together, both Yes, and service corridors settles
+# a row beside another blank fact's answer: each asked, review round 2)
+# (corridors within dwelling units, the audit's tenth, is read by the routes' own measuring: always asked)
+# the audit's facts that settle rows here (each its count of rows as the last one left), the building facts
+SETTLES = ("assembly_fixed_seating", "assembly_spaces", "special_egress_spaces", "high_rise_building",
+           "aircraft_related_occupancy", "underground_building", "stages_or_platforms", "nfpa_13r_heights_within",
+           "ambulatory_care_facility", "occupied_outdoor_areas", "emergency_voice_alarm_system", "building_has_atrium",
+           "standpipe_system", "mezzanines", "loads_not_by_area", "r2_sleeping_units", "egress_balcony_increase_taken")
+
+
+_ROUTES = {}
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _routes_once():
+    """The routes measured once per drawing: no building fact the walks below vary changes them (corridors within
+    dwelling units, the one the routes read, is always asked and never varied), so each check reads the same
+    measuring, kept apart per call (a deep copy), and the walk runs in CI's time."""
+    import copy
+    from design_checker import egress
+    real = egress.measure_routes
+
+    def cached(interior, **kw):
+        key = json.dumps({k: v for k, v in (interior or {}).items() if k != "building"}, sort_keys=True, default=str) +             json.dumps(kw, sort_keys=True, default=str)
+        if key not in _ROUTES:
+            _ROUTES[key] = real(interior, **kw)
+        return copy.deepcopy(_ROUTES[key])
+    egress.measure_routes = cached
+    yield
+    egress.measure_routes = real
+
+
+def _ask(building):
+    r = json.loads(REQUEST.read_text(encoding="utf-8"))
+    r["facts"].update(LOT)
+    r["interior"]["building"] = building
+    got = answer(r)
+    assert got.get("ok"), str(got)[:500]
+    return got["result"]
+
+
+@pytest.fixture(scope="module")
+def core():
+    return _ask(dict(CORE))
+
+
+def test_the_apartment_asks_only_the_facts_that_can_settle_a_row(core):
+    asked = set(core["setup_facts"])
+    assert not asked & set(NOTHING), asked & set(NOTHING)
+    assert set(SETTLES) <= asked, set(SETTLES) - asked
+    # 907.2.9.1's flag (Group R-2's manual fire alarm system) is set aside on a Yes: so it is asked
+    assert "manual_fire_alarm_system" in asked
+    assert not asked & set(setup_facts.CORE)                   # the form asks those whatever this says
+
+
+def test_a_fact_only_a_rule_over_parts_reads_is_found_with_its_parts_kinds():
+    """Table 1020.3's corridor width row reads corridors within dwelling units beside the corridor's own width: with
+    the part's measure kinds (as the check's part_outcome gives them), stating it no settles a row in review."""
+    from rule_format.rulebook import REPO as _r, load
+    rules = [r for r in load(_r / "regulations/jurisdictions/new_york/new_york_state_building/5_building_code_rules/"
+                                  "drafted/general.yaml")["rules"] if r["id"] == "general.bc_table_1020_3_corridor_width"]
+    assert rules and "corridors_within_dwelling_units" in str(rules[0])
+    from rule_format.rulebook import Context, _kinds
+    allowed = Context.for_jurisdiction(_r / "regulations/jurisdictions/new_york/new_york_state_building").allowed()
+    values = {"occupancy_group": "R-2", "ambulatory_care_facility": False, "special_egress_spaces": False,
+              "occupancy_group_i4": False, "other_occupancy_present": True}
+    parts = {"corridor": [{"id": "c", "measures": {"corridor_width": 40, "corridor_occupant_load": 60}}]}
+    alt = {**values, "corridors_within_dwelling_units": False}
+    assert setup_facts._moves(setup_facts._formulas(rules), {"corridors_within_dwelling_units"}, values, alt, parts,
+                              _kinds(allowed), allowed)
+    assert "corridors_within_dwelling_units" in setup_facts.MEASURED_FROM       # and the routes read it: always asked
+
+
+def test_a_stated_fact_is_never_asked_again(core):
+    stated = {**CORE, "mezzanines": False, "assembly_spaces": False}
+    asked = set(_ask(stated)["setup_facts"])
+    assert "mezzanines" not in asked and "assembly_spaces" not in asked
+
+
+def _rows(result):
+    return {(r.get("rule"), r.get("id")): r.get("outcome") for r in result["egress"]["rows"]}
+
+
+def test_each_fact_left_out_moves_no_row_stated_any_way(core):
+    """The property behind leaving a fact out, over every fact the module leaves out (not a list written here): stated
+    each way it takes, the check's every rule result and every part's row are the same as with it blank (whole checks
+    run again, never the module's own reading)."""
+    left_out = set(setup_facts.candidates(CORE)) - set(core["setup_facts"])
+    assert set(NOTHING) <= left_out
+    base, rows = core["egress"]["results"], _rows(core)
+    for fact in sorted(left_out):
+        for v in setup_facts.answers(code_scope.FACTS[fact]):
+            now = _ask({**CORE, fact: v})
+            moved = {k: (base[k], now["egress"]["results"].get(k)) for k in base if base[k] != now["egress"]["results"].get(k)}
+            assert not moved, (fact, v, moved)
+            moved_rows = {k: (o, _rows(now).get(k)) for k, o in rows.items() if o != _rows(now).get(k)}
+            assert not moved_rows, (fact, v, moved_rows)
+
+
+def test_the_property_catches_a_fact_that_moves_a_row(core):
+    """The oracle above, on a fact the module keeps: stating it moves a row (so a module that dropped it would be
+    caught)."""
+    base = core["egress"]["results"]
+    now = _ask({**CORE, "mezzanines": False, "loads_not_by_area": False, "occupied_outdoor_areas": False})
+    assert any(base[k] != now["egress"]["results"].get(k) for k in base)
+    now = _ask({**CORE, "assembly_spaces": False, "assembly_fixed_seating": False})["egress"]["results"]
+    assert any(base[k] != now.get(k) for k in base)
+
+
+def test_facts_a_row_needs_answered_together_are_both_asked(core):
+    """Review round 2: 905.3.1's standpipe rows don't apply only to Group R-2 townhouses whose every unit has its own
+    means of egress: neither fact settles them alone, both together do, so both are asked; and so are the Existing
+    Building Code's change of occupancy and shared exits beside its alteration level."""
+    asked = set(core["setup_facts"])
+    assert {"townhouse_units", "separate_means_of_egress"} <= asked
+    both = _ask({**CORE, "townhouse_units": True, "separate_means_of_egress": True})["egress"]["results"]
+    assert any(core["egress"]["results"][k] != both.get(k) for k in core["egress"]["results"])
+    existing = set(_ask({**CORE, "existing_building_work": True})["setup_facts"])
+    assert {"change_of_occupancy", "alteration_level"} <= existing
+
+
+def test_a_part_that_isnt_one_is_never_a_crash():
+    got = setup_facts.settling({"rules": [{"id": "x", "kind": "flag", "applies_when": "building_has_atrium",
+                                          "for_each": "story", "when_none": "needs_review"}]},
+                               {"parts": {"story": ["bad", {"measures": 5}]}}, {}, {}, {}, {"rooms": []}, None)
+    assert isinstance(got, set)
+
+
+def test_a_fact_that_changes_the_code_choice_is_asked():
+    """The code choice is tried too: a fact whose answer changes which book governs is asked, whatever the rules
+    read (a stand-in decide, as egress.check passes code_scope.decide)."""
+    law = {"rules": []}
+    decide = lambda facts: "residential_code" if facts.get("separate_means_of_egress") is True else "building_code"
+    got = setup_facts.settling(law, {"parts": {}}, {}, {}, dict(CORE), {"rooms": []}, decide)
+    assert "separate_means_of_egress" in got
+    assert "separate_means_of_egress" not in setup_facts.settling(law, {"parts": {}}, {}, {}, dict(CORE),
+                                                                   {"rooms": []}, lambda facts: "building_code")
+
+
+def test_facts_together_on_a_rule_over_parts_are_tried_with_the_parts_kinds():
+    """Review round 4: a rule over corridors reading two blank facts beside a corridor's width is settled only with
+    the corridor's measure kinds (as the check gives them): both facts are asked."""
+    from rule_format.rulebook import Context
+    allowed = Context.for_jurisdiction(REPO / "regulations/jurisdictions/new_york/new_york_state_building").allowed()
+    rule = {"id": "t", "kind": "rule", "for_each": "corridor", "applies_when": "not (assembly_spaces or building_has_atrium)",
+            "check": "corridor_width >= 44"}
+    parts = {"corridor": [{"id": "c", "measures": {"corridor_width": 40}}]}
+    got = setup_facts._together(setup_facts._formulas([rule]), ["assembly_spaces", "building_has_atrium"], {}, allowed,
+                                parts, {}, {"rooms": []})
+    assert got == {"assembly_spaces", "building_has_atrium"}
