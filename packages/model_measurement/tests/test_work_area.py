@@ -132,6 +132,20 @@ def test_a_corridor_carries_its_storys_occupant_load_readings_standing_and_asks(
 _SPLIT = {}
 
 
+def _corridors_only(desc):
+    """measure(desc) without the story's common path of travel (its farthest-point search ran over a minute a layout,
+    CI's slow-test guard): these tests read the corridors' dead ends and work-area marks only."""
+    import pytest
+    from model_measurement import routes
+    from model_measurement.routes.stops import Stop
+
+    def skipped(*a, **k):
+        raise Stop("not_measured_yet")
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(routes, "story_figure", skipped)
+        return measure(desc)
+
+
 def _split_branch(x_marked, y_marked=True):
     """A corridor room y (a 60 ft run with an exit at each end, and a branch 40 ft up from it) and a room x holding the
     branch's last 10 ft, its closed end: one dead end of 54 ft, drawn across two rooms (review round 1 of 804.8). The
@@ -148,7 +162,7 @@ def _split_branch(x_marked, y_marked=True):
         rooms = [room("y", y, **marks(ym)), room("x", rect(20, 48, 28, 58), **marks(xm))]
         return description(rooms, doors, passages=[(("y", "x"), [(20, 48), (28, 48)])])
     if "parts" not in _SPLIT:
-        _SPLIT["parts"] = measure(desc(None, None))["parts"]
+        _SPLIT["parts"] = _corridors_only(desc(None, None))["parts"]
     parts = copy.deepcopy(_SPLIT["parts"])
     work_area.annotate(parts, desc(x_marked, y_marked))
     return {c["id"]: c for c in parts["corridor"]}
@@ -273,7 +287,7 @@ def test_a_branch_drawn_as_its_own_room_is_in_that_room_alone():
     def corridors(xm, ym):
         rooms = [room("y", rect(0, 0, 60, 8), in_work_area=ym), room("x", rect(20, 8, 28, 48), in_work_area=xm)]
         desc = description(rooms, doors, passages=[(("y", "x"), [(20, 8), (28, 8)])])
-        parts = measure(desc)["parts"]
+        parts = _corridors_only(desc)["parts"]
         return {c["id"]: c for c in parts["corridor"]}
     x = corridors(True, False)["x"]
     assert x["more"]["dead_end"]["rooms"] == ["x"] and abs(x["measures"]["corridor_dead_end_length"] - 44) < 0.01

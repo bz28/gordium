@@ -2234,8 +2234,8 @@ rules:
   - when: corridor_dead_end_length > 35 and corridor_dead_end_length < 2.5 * corridor_dead_end_least_width and occupancy_group in ("H-5", "mixed") and service_corridors
     reason: 'Under 2.5 times its least width, the Building Code''s 1020.5 exception 3, but over 35 feet in a Group H-5
       building which may have a service corridor (stated, or not ruled out): a dead end in a service corridor is at most 4
-      feet (415.11.3.3), so the Building Code permits no longer one there, 804.8''s 35 feet stand (exceptions 2 to 4
-      aren''t Group H''s), and which corridors are service corridors isn''t in the model: a person checks.'
+      feet (415.11.3.3), so the Building Code permits no longer one there and exception 3 doesn''t lift 804.8''s
+      limits (exceptions 2 to 4 aren''t Group H''s), and which corridors are service corridors isn''t in the model: a person checks.'
   - when: special_egress_spaces and corridor_dead_end_length > 35 and corridor_dead_end_length > corridor_dead_end_least_width + corridor_dead_end_least_width and corridor_dead_end_length < 2.5 * corridor_dead_end_least_width
     reason: 'Under 2.5 times its least width, the Building Code''s 1020.5 exception 3, but over 35 feet and over twice its
       least width, in a building that may hold a covered or open mall (stated, or not ruled out): a dead-end mall is at
@@ -2870,7 +2870,8 @@ rules:
     expect: not_applicable
     note: "Stated Level 1 under the work area method, and no change of occupancy: Chapter 8 isn't the work's."
   notes: 'Chapter 8''s gate, not 804''s: 801.4 exception 3 sends a newly built space''s dead ends to 804.8 at any Level 2,
-    and 1011.5.1 exception 6 in a change of occupancy. Exception 1 is read through the Building Code (cross-law citation,
+    and 1011.5.1 exception 6 an existing one in a change of occupancy to a higher-hazard category (a new one there is the
+    Building Code''s Chapter 10''s, 1011.5.2, whose own 1020.5 row asks it). Exception 1 is read through the Building Code (cross-law citation,
     docs/decisions/2026-11-29_cross_law_citation.md): its 1020.5 exception 3 (under 2.5 times the least width: no limit)
     passes in any group; and 1020.5 limits dead ends only where more than one exit is required, so a fail stands only
     where the story surely needs two: its occupant load over 49, the largest any row of Table 1006.3.4(2) allows one exit
