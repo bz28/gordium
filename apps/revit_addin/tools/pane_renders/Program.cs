@@ -75,6 +75,8 @@ internal static class Program
                     {
                         p.Setup(title, blank, new SetupDraft());
                         StepsAboveFold(p.View, "02 apartment", 740);
+                        HelpLinesOneLine(p.View, "02 apartment");
+                        CountsOneLine(p.View, "02 apartment", blank.Steps.Select(st => st.Line).OfType<ChecklistLine>());
                         NoAmberOnEmptyFields(p.View, "02 apartment");
                     });
                     var draft = Filled(blank, "apartment");
@@ -82,7 +84,11 @@ internal static class Program
                     Check(filled.BuildingCode, "apartment: multiple family is a use the Building Code governs, so the form asks for its two facts");
                     Check(filled.Steps.Any(st => st.Field?.Mark == Marks.OccupancyGroups) && filled.Steps.Any(st => st.Field?.Mark == Marks.SprinklerSystem),
                           "apartment: occupancy group and sprinkler system are numbered steps");
-                    Step(make(theme, []), "03_setup_filled_apartment", 1150, dark, p => p.Setup(title, filled, draft));
+                    Step(make(theme, []), "03_setup_filled_apartment", 1150, dark, p =>
+                    {
+                        p.Setup(title, filled, draft);
+                        HelpLinesOneLine(p.View, "03 apartment");
+                    });
                     Step(make(theme, []), "03b_setup_more_facts_open_apartment", 740, dark, p =>
                     {
                         p.Setup(title, filled, draft, [SetupView.MoreKey]);
@@ -313,12 +319,27 @@ internal static class Program
                     {
                         p.Setup(title, blank, new SetupDraft());
                         StepsAboveFold(p.View, $"02 {tag}", 740);
+                        HelpLinesOneLine(p.View, $"02 {tag}");
+                        if (tag == "childcare")         // the house has nothing drawn to mark yet
+                            CountsOneLine(p.View, $"02 {tag}", blank.Steps.Select(st => st.Line).OfType<ChecklistLine>());
                         NoAmberOnEmptyFields(p.View, $"02 {tag}");
                     });
+                    // what Gordium suggests for a step drawn in the model: under its Why?, never on the count's line
+                    // (one line, so the steps after it stay above the fold)
+                    if (blank.Lines.FirstOrDefault(l => SetupSteps.SuggestsLine(l) is not null) is { } suggested)
+                        Step(make(theme, []), $"02b_setup_why_open_{tag}", 740, dark, p =>
+                        {
+                            p.Setup(title, blank, new SetupDraft(), ["why:" + suggested.Key]);
+                            SuggestionsUnderWhy(p.View, $"02b {tag}", suggested);
+                        });
                     // c: the form filled in, then the check running
                     var draft = Filled(blank, tag);
                     var filled = SetupScreen.Build(model, sides, options, draft);
-                    Step(make(theme, []), $"03_setup_filled_{tag}", 740, dark, p => p.Setup(title, filled, draft));
+                    Step(make(theme, []), $"03_setup_filled_{tag}", 740, dark, p =>
+                    {
+                        p.Setup(title, filled, draft);
+                        HelpLinesOneLine(p.View, $"03 {tag}");
+                    });
                     Step(make(theme, []), $"04_checking_{tag}", 430, dark, p =>
                     {
                         p.Setup(title, filled, draft);
@@ -433,6 +454,46 @@ internal static class Program
         var bottom = steps.Count == 0 ? 0 : steps.Max(d => d.TranslatePoint(new Point(0, 22), scroll).Y);
         Check(steps.Count > 0 && bottom <= scroll.ViewportHeight,
               $"{what}: {steps.Count} steps, the last one's title at {bottom:0} px of a {scroll.ViewportHeight:0} px view (pane {fold} px)");
+    }
+
+    /// <summary>Each step's help line is one line at the pane's width (SetupSteps.Help: "≤ 1 line at 340 px", the law's
+    /// whole words behind ⓘ), measured as drawn: a help line that wraps pushes the later steps below the fold.</summary>
+    private static void HelpLinesOneLine(FrameworkElement view, string what)
+    {
+        Settle(view);
+        var form = FindAll<SetupView>(view).Single();
+        var rows = FindAll<DockPanel>(form).Where(d => d.IsVisible && d.Children.Count == 2 && d.Children[0] is TextBlock i && TextOf(i) == "ⓘ").ToList();
+        var wrapped = rows.Select(d => ((TextBlock)d.Children[0], (TextBlock)d.Children[1]))
+                          .Where(x => x.Item2.ActualHeight > x.Item1.ActualHeight * 1.5).Select(x => TextOf(x.Item2)).ToList();
+        Check(rows.Count > 0 && wrapped.Count == 0, $"{what}: {rows.Count} help lines, each one line ({string.Join(" | ", wrapped)})");
+    }
+
+    /// <summary>A step's suggestions are said under its Why? (opened), once, and its count stays one line: what Gordium
+    /// suggests never rides on the count's line, where it wrapped to three lines and pushed the last step below the fold.</summary>
+    private static void SuggestionsUnderWhy(FrameworkElement view, string what, ChecklistLine line)
+    {
+        Settle(view);
+        var form = FindAll<SetupView>(view).Single();
+        var said = SetupSteps.SuggestsLine(line)!;
+        var texts = FindAll<TextBlock>(form).Where(t => t.IsVisible).ToList();
+        var count = texts.Single(t => TextOf(t).StartsWith(SetupSteps.LineCount(line), StringComparison.Ordinal));
+        var under = texts.Count(t => TextOf(t) == said);
+        Check(under == 1 && !TextOf(count).Contains(said, StringComparison.Ordinal),
+              $"{what}: \"{said}\" said {under} time(s), under Why?, not on the count's line (\"{TextOf(count)}\")");
+    }
+
+    /// <summary>Each numbered step drawn in the model has its count and "Why?" on one line (as tall as a help line's ⓘ),
+    /// so the steps after it stay above the fold.</summary>
+    private static void CountsOneLine(FrameworkElement view, string what, IEnumerable<ChecklistLine> lines)
+    {
+        Settle(view);
+        var form = FindAll<SetupView>(view).Single();
+        var texts = FindAll<TextBlock>(form).Where(t => t.IsVisible).ToList();
+        var one = texts.First(t => TextOf(t) == "ⓘ").ActualHeight;
+        var counts = lines.Select(l => texts.FirstOrDefault(t => TextOf(t).StartsWith(SetupSteps.LineCount(l), StringComparison.Ordinal)))
+                          .OfType<TextBlock>().ToList();
+        var tall = counts.Where(t => t.ActualHeight > one * 1.5).Select(TextOf).ToList();
+        Check(counts.Count > 0 && tall.Count == 0, $"{what}: {counts.Count} counts, each one line ({string.Join(" | ", tall)})");
     }
 
     /// <summary>No text in the review colour on a form with nothing set (UI polish change 8: status colours are for
