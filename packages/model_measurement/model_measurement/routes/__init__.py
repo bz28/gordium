@@ -52,7 +52,7 @@ import copy
 import itertools
 import math
 
-from shapely.geometry import Point
+from shapely.geometry import LineString, Point
 
 from model_measurement.interior.openings import IS_DOOR
 from model_measurement.interior.read import Reader, name_of
@@ -1611,7 +1611,8 @@ def _corridor_parts(rid, name, story, found, room, item=None) -> list:
     _corridor_stated(p, item)
     if room is None or found is None:
         why = Stop("room_not_measured", name=name, reason="its story's routes need review").reason
-        for m in ("corridor_width", "corridor_dead_end_length", "corridor_dead_end_least_width"):
+        for m in ("corridor_width", "corridor_dead_end_length", "corridor_dead_end_least_width",
+                  "corridor_dead_end_through_door"):
             p["not_measured"][m] = why
         return [p]
     if found.width is not None:
@@ -1620,15 +1621,16 @@ def _corridor_parts(rid, name, story, found, room, item=None) -> list:
         p["not_measured"]["corridor_width"] = found.width_stop
     p["more"]["centre_lines"] = [[_xy(a), _xy(b)] for a, b in found.centre_lines]
     if found.stop is not None:
-        for m in ("corridor_dead_end_length", "corridor_dead_end_least_width"):
+        for m in ("corridor_dead_end_length", "corridor_dead_end_least_width", "corridor_dead_end_through_door"):
             p["not_measured"][m] = found.stop
         return [p]
     mine = sorted((d for d in found.dead_ends if d.room == rid), key=lambda d: -d.length[dead_ends.WITHOUT])
     if found.width is None and not mine:
-        for m in ("corridor_dead_end_length", "corridor_dead_end_least_width"):
+        for m in ("corridor_dead_end_length", "corridor_dead_end_least_width", "corridor_dead_end_through_door"):
             p["not_measured"][m] = found.width_stop
         return [p]
     if not mine:                                         # no dead end: 0, with the corridor's own width
+        p["measures"]["corridor_dead_end_through_door"] = False
         p["measures"]["corridor_dead_end_length"] = 0.0
         p["measures"]["corridor_dead_end_least_width"] = _feet(found.width)
         return [p]
@@ -1639,7 +1641,15 @@ def _corridor_parts(rid, name, story, found, room, item=None) -> list:
                               "measures": dict(base[0]), "not_measured": dict(base[1]), "more": {}}
         q["more"]["dead_end"] = {"from": _xy(d.start), "length": {k: _feet(v) for k, v in d.length.items()},
                                  "least_width": {k: _feet(v) for k, v in d.width.items()},
-                                 "centre_line": {k: [_xy(x) for x in v] for k, v in d.line.items()}}
+                                 "centre_line": {k: [_xy(x) for x in v] for k, v in d.line.items()},
+                                 "rooms": _dead_end_rooms(d, story)}
+        # through a door between corridor rooms: one its rooms hold on both sides (up to its mouth), or one whose
+        # clear width is its least width (dead_ends: walked through, or the only ways out at its end; review round 3
+        # of 804.8: two doors at its end set it, unflagged). Round 4: a door that isn't the narrowest place may still
+        # divide the dead end's length (ICC 68-23), so every door it passes is flagged
+        crossed = set(q["more"]["dead_end"]["rooms"])
+        q["measures"]["corridor_dead_end_through_door"] = any((getattr(d, "door", None) or {}).values()) or any(
+            len(set(door.sides)) == 2 and set(door.sides) <= crossed for door in story.doors.values())
         pairs = {r: (d.length[r], d.width[r]) for r in (dead_ends.WITHOUT, dead_ends.WITH)}
         if pairs[dead_ends.WITHOUT] == pairs[dead_ends.WITH]:
             q["measures"]["corridor_dead_end_length"] = _feet(d.length[dead_ends.WITHOUT])
@@ -1652,6 +1662,35 @@ def _corridor_parts(rid, name, story, found, room, item=None) -> list:
                                        for r in (dead_ends.WITHOUT, dead_ends.WITH)], words)
         out.append(q)
     return out
+
+
+def _dead_end_rooms(d, story) -> list:
+    """Every corridor room a dead end runs through, its own (where its closed end is) first: a dead end drawn across two
+    rooms (a corridor split where a work area ends, EBCNYS 804.8) is in each (more than an inch of its centre line
+    within the room's outline, under either reading). Its centre line only up to its mouth (dead_ends._mouth): the run
+    on to point C crosses the corridor it joins, whose floor that is (review round 3 of 804.8: a branch drawn as its own
+    room borrowed half the main corridor's width, so a T needed review across the work area's line)."""
+    out = [d.room]
+    lines = [_to_mouth(line, (getattr(d, "mouth", None) or {}).get(r)) for r, line in d.line.items()]
+    for rid, room in sorted(story.rooms.items()):
+        if rid == d.room or room is None or room.use != "corridor":
+            continue
+        for line in lines:
+            if len(line) >= 2 and LineString(line).intersection(room.outline).length > 1.0:
+                out.append(rid)
+                break
+    return out
+
+
+def _to_mouth(line, mouth) -> list:
+    """The centre line from the closed end to the mouth: cut on its last stretch within an inch of the mouth; the
+    whole line where there is no mouth, or none comes that near (never a room left out on a doubt)."""
+    if mouth is None or len(line) < 2:
+        return list(line)
+    for i in range(len(line) - 2, -1, -1):
+        if LineString([line[i], line[i + 1]]).distance(Point(mouth)) <= 1.0:
+            return list(line[:i + 1]) + [tuple(mouth)]
+    return list(line)
 
 
 def _not_measured_yet(parts: dict) -> None:

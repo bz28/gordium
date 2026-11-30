@@ -128,7 +128,8 @@ def test_the_corridor_width_waits_only_on_whether_other_levels_reach_the_corrido
     rule, capacity = "general.bc_table_1020_3_corridor_width", "general.bc_1020_3_corridor_capacity"
     corridors = got["interior"]["parts"]["corridor"]
     assert [c["measures"]["corridor_width"] for c in corridors] == [72.0, 72.0]
-    assert all("corridor_occupant_load" in c["not_measured"] and not (c.get("readings") or {}) for c in corridors)
+    assert all("corridor_occupant_load" in c["not_measured"]          # its own load (its story's is copied: 804.8)
+               and not (c.get("readings") or {}).get("corridor_occupant_load") for c in corridors)
     assert got["results"][rule] == present.REVIEW and got["results"][capacity] == present.REVIEW
     for others, want, cap in ((False, "pass", "pass"), (True, present.REVIEW, present.REVIEW)):
         desc = build.interior_of()
@@ -1381,6 +1382,96 @@ def test_a_doors_work_area_ask_opens_its_rooms_never_the_door(routes):
     asks = [c for i in got["items"] if i.get("rule") == "general.ebc_804_6_2_door_swing" and "L2" in i["id"]
             for c in i.get("causes") or [] if c.get("measure") == "moe_door_in_work_area"]
     assert asks and all(set(c["elements"]) <= level2 and c.get("field") == "rooms[].in_work_area" for c in asks)
+
+
+def _dead_end_rows(room_function=None, story_outside=None, length=80.0, group="R-1"):
+    """804.8's row per corridor, every room marked in the work area under stated Level 3, the Level 1 corridor's dead
+    end set to `length` (least width 4 ft), L1S given `room_function`, and L1's rooms-exit-outside set where given."""
+    real = egress.measure_routes
+
+    def measured(interior, **kw):
+        got = real(interior, **kw)
+        for c in got["parts"]["corridor"]:
+            if c["id"] == "L1C":
+                c["measures"].update(corridor_dead_end_length=length, corridor_dead_end_least_width=4.0)
+        for s in got["parts"]["story"]:
+            if s["id"] == "L1" and story_outside is not None:
+                s["measures"]["story_rooms_exit_directly_outside"] = story_outside
+                s["not_measured"].pop("story_rooms_exit_directly_outside", None)
+        return got
+    desc = build.interior_of()
+    desc["rooms"] = [{**r, "in_work_area": True, **({"function": room_function} if room_function and r["id"] == "L1S"
+                                                    else {})} for r in desc["rooms"]]
+    desc["building"] = {**{k: v for k, v in desc["building"].items() if k != "existing_building_work"},
+                        "existing_building_work": True, "existing_building_method": "work_area",
+                        "alteration_level": "level_3", "change_of_occupancy": False, "occupancy_groups": [group]}
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(egress, "measure_routes", measured)
+        got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
+    return {r["id"]: r for r in got["rows"] if r["rule"] == "general.ebc_804_8_dead_end_corridors"}
+
+
+def test_804_8_passes_the_apartments_corridors_and_reads_the_building_codes_occupant_loads():
+    """804.8 on the drawn apartment: neither corridor has a dead end, so both pass. The Existing Building Code has no
+    Table 1004.5 of its own: its rooms' occupant loads are now worked out from the Building Code's (cross-law
+    citation), so 804.6.1.1's apartments are held on the two readings of their load, not on a load never worked out."""
+    desc = build.interior_of()
+    desc["rooms"] = [{**r, "in_work_area": True} for r in desc["rooms"]]
+    desc["building"] = {**{k: v for k, v in desc["building"].items() if k != "existing_building_work"},
+                        "existing_building_work": True, "existing_building_method": "work_area",
+                        "alteration_level": "level_3", "change_of_occupancy": False}
+    got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
+    rows = {(r["rule"], r["id"]): r for r in got["rows"]}
+    assert rows[("general.ebc_804_8_dead_end_corridors", "L1C")]["outcome"] == "pass"
+    assert rows[("general.ebc_804_8_dead_end_corridors", "L2C")]["outcome"] == "pass"
+    assert "occupant load area" in rows[("general.ebc_804_6_1_1_two_egress_doorways", "L1N")]["reason"]
+
+
+def test_804_8_fails_a_long_dead_end_only_where_the_story_surely_needs_two_exits():
+    """The eval of 804.8's fail: an 80 ft dead end (4 ft wide) on a Group R-1 story whose occupant load is over 49 under
+    both readings (a gaming floor in L1S), its rooms shown not to exit directly outside: over every allowance, a fail.
+    The same dead end where the rooms' exits outside aren't known (1006.3.4 item 2 may allow one exit), or where the
+    story holds 49 or fewer (Table 1006.3.4(2) may allow one exit, and then 1020.5 sets no dead-end limit), or in
+    Group R-2 (Table 1006.3.4(1) counts dwelling units), needs review: never a pass. A 45 ft one needs review
+    (exceptions 2 to 4 may allow an existing one)."""
+    assert _dead_end_rows("gaming_floor", story_outside=False)["L1C"]["outcome"] == "fail"
+    assert _dead_end_rows("gaming_floor")["L1C"]["outcome"] == "needs_review"
+    assert _dead_end_rows(None, story_outside=False)["L1C"]["outcome"] == "needs_review"
+    assert _dead_end_rows("gaming_floor", story_outside=False, group="R-2")["L1C"]["outcome"] == "needs_review"
+    assert _dead_end_rows("gaming_floor", story_outside=False, length=45.0)["L1C"]["outcome"] == "needs_review"
+    assert _dead_end_rows("gaming_floor", story_outside=False, length=33.0)["L1C"]["outcome"] == "pass"
+
+
+def test_804_8_a_dead_end_across_the_work_area_line_is_a_persons_check_never_a_mark():
+    """Review round 2 of 804.8: a dead end running through corridor rooms marked in the work area and out of it needs
+    review, and its card asked the architect to mark a room already marked (Gordium: Work area). No mark settles it:
+    the card is a person's check. L1C's dead end (80 ft, 4 ft) is set to run through L1C, marked in, and L2C, marked
+    out (the rooms only stand in for two corridor rooms: the marks are what is read)."""
+    from model_measurement.routes import work_area
+    real = egress.measure_routes
+
+    def measured(interior, **kw):
+        got = real(interior, **kw)
+        for c in got["parts"]["corridor"]:
+            if c["id"] == "L1C":
+                c["measures"].update(corridor_dead_end_length=80.0, corridor_dead_end_least_width=4.0)
+                c.setdefault("more", {})["dead_end"] = {"rooms": ["L1C", "L2C"]}
+        work_area.annotate(got["parts"], interior)
+        return got
+    desc = build.interior_of()
+    desc["rooms"] = [{**r, "in_work_area": r["id"] != "L2C"} for r in desc["rooms"]]
+    desc["building"] = {**{k: v for k, v in desc["building"].items() if k != "existing_building_work"},
+                        "existing_building_work": True, "existing_building_method": "work_area",
+                        "alteration_level": "level_3", "change_of_occupancy": False, "occupancy_groups": ["R-1"]}
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(egress, "measure_routes", measured)
+        got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
+    (row,) = [r for r in got["rows"] if r["rule"] == "general.ebc_804_8_dead_end_corridors" and r["id"] == "L1C"]
+    assert row["outcome"] == "needs_review"
+    (item,) = [i for i in got["items"] if i.get("rule") == "general.ebc_804_8_dead_end_corridors" and i["id"].endswith("/L1C")]
+    mine = [c for c in item.get("causes") or [] if "work area" in c["words"]]
+    assert mine and all(c["kind"] == "decide" and c.get("measure") is None and "a person checks" in c["words"]
+                        for c in mine), mine
 
 
 def test_smokeproof_enclosures_are_required_only_where_a_section_requires_them(no_mall, laws):
