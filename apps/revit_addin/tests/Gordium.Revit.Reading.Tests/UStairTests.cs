@@ -134,6 +134,42 @@ public sealed class UStairTests
     }
 
     [Fact]
+    public void A_railing_beside_a_wall_reaching_beyond_the_flight_keeps_the_guards_unread()
+    {
+        // review round 1: house 2's handrail beside its wall run on 2 ft past the head along the landing, 42 in up there
+        // (a landing guard): this flight's handrail all the same, but never beside a wall for the guards
+        var house = FakeHouse.Draw(Two);
+        var st = house.StairDrawing("s1");
+        house.SetRailing("railing-s1-right", r => r with
+        {
+            Parts = [r.Parts[0] with { Solids = [house.StairBox(st, 12.6, 14.5, -1.5 + 2.0 / 12, -1.5 + 3.5 / 12, 10 + 3.4, 10 + 3.5)] }, r.Parts[1]],
+        });
+        var read = Read(house);
+        Assert.NotNull(Flight(read, "s1")["sides"]);
+        Assert.NotNull(Flight(read, "s1")["handrails"]);
+        Assert.Null(read.Interior["guards"]);
+        Assert.Contains(read.GuardsNotRead, w => w.Contains("isn't read as a handrail beside a wall"));
+        // the plain house: the railing, wholly beside the flight, is beside a wall
+        Assert.DoesNotContain(Read(FakeHouse.Draw(Two)).GuardsNotRead, w => w.Contains("isn't read as a handrail beside a wall"));
+    }
+
+    [Fact]
+    public void The_stairs_own_railing_over_the_flight_not_its_handrail_still_refuses_the_overhead()
+    {
+        // review round 1: a rail of this stair 3 ft over the flight's middle, no balusters, reaching past 38 in: never a
+        // ceiling 34 in up
+        var house = FakeHouse.Draw(Two);
+        var st = house.StairDrawing("s1");
+        house.SetRailing("railing-s1-right", r => r with
+        {
+            Parts = [r.Parts[0] with { Solids = [house.StairBox(st, 4, 6, -0.2, 0.2, 7, 7.2)] }, r.Parts[1]],
+        });
+        var read = Read(house);
+        Assert.Null(Flight(read, "s1")["overhead"]);
+        Assert.Contains("isn't read as its handrail", Note(read, "s1", "overhead"));
+    }
+
+    [Fact]
     public void The_stairs_railing_along_an_open_side_is_its_handrail_there_and_the_guards_stay_unread()
     {
         var house = WithWellRail(36.0 / 12);
@@ -232,6 +268,12 @@ public sealed class UStairTests
         var pts = Flight(read, "s1")["overhead"]!.AsArray().SelectMany(piece => piece!.AsArray())
             .Select(p => FakeHouse.StairFrame(st, p![0]!.GetValue<double>(), p[1]!.GetValue<double>()).S).ToList();
         Assert.True(pts.Min() < -10.0 / 12 + 1e-9, $"overhead reaches back to s {pts.Min()}");   // a tread depth (10 in) and more
+        // a bar floating in that stretch, under the first tread's height but above the line carried down to the floor
+        // (s -0.8 to -0.7 ft: the line there 0.025 to 0.1 ft up): it is overhead (review round 1: judged against the
+        // first tread's height it was under the line and dropped)
+        var bar = FakeHouse.Draw(Two);
+        bar.AddNear("s1", new NearbyElement("bar", "OST_GenericModel", "Bar", Faces: bar.StairBox(st, -0.8, -0.7, -1, 1, 0.15, 0.3)));
+        Assert.Contains(Flight(Read(bar), "s1")["overhead"]!.AsArray(), piece => piece!.AsArray().All(p => Math.Abs(p![2]!.GetValue<double>() - 0.15) < 1e-9));
         // something standing in that stretch, from the floor up past the line, refuses it
         house.AddNear("s1", new NearbyElement("post", "OST_Columns", "Post", Faces: house.StairBox(st, -0.5, -0.3, -1, -0.8, 0, 9)));
         read = Read(house);
