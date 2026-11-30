@@ -36,6 +36,7 @@ from rule_format import formula, parts
 from rule_format.rulebook import _kinds
 
 from model_measurement.interior.openings import WELL_FIELDS
+from model_measurement.routes.work_area import PERSON_CHECKS
 
 from design_checker import present
 
@@ -363,6 +364,11 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
                      "elements": [], "measure": m, "field": field})
             else:
                 add({"kind": DECIDE, "key": f"decide:{m}", "words": code_scope.NFPA_13R_BY_HAND, "elements": own_id})
+        elif isinstance((more or {}).get(m), dict) and (more or {})[m].get(PERSON_CHECKS):
+            # no mark settles it (every room it rests on is marked, and they disagree: a dead end across the work
+            # area's line, review round 2 of 804.8): a person's check, never a card to mark rooms already marked
+            add({"kind": DECIDE, "key": f"decide:{kind}:{m}", "words": f"{_words(rule, m)}: {why}",
+                 "elements": own_id})
         elif m not in own:                            # the building's: a fact the architect states for the project
             add({"kind": MARK, "key": f"fact:{m}", "words": f"{_words(rule, m)}: not stated for the project",
                  "elements": [], "measure": m, "field": f"facts.{m}"})

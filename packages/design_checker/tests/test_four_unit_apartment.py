@@ -1317,3 +1317,35 @@ def test_804_8_fails_a_long_dead_end_only_where_the_story_surely_needs_two_exits
     assert _dead_end_rows("gaming_floor", story_outside=False, group="R-2")["L1C"]["outcome"] == "needs_review"
     assert _dead_end_rows("gaming_floor", story_outside=False, length=45.0)["L1C"]["outcome"] == "needs_review"
     assert _dead_end_rows("gaming_floor", story_outside=False, length=33.0)["L1C"]["outcome"] == "pass"
+
+
+def test_804_8_a_dead_end_across_the_work_area_line_is_a_persons_check_never_a_mark():
+    """Review round 2 of 804.8: a dead end running through corridor rooms marked in the work area and out of it needs
+    review, and its card asked the architect to mark a room already marked (Gordium: Work area). No mark settles it:
+    the card is a person's check. L1C's dead end (80 ft, 4 ft) is set to run through L1C, marked in, and L2C, marked
+    out (the rooms only stand in for two corridor rooms: the marks are what is read)."""
+    from model_measurement.routes import work_area
+    real = egress.measure_routes
+
+    def measured(interior, **kw):
+        got = real(interior, **kw)
+        for c in got["parts"]["corridor"]:
+            if c["id"] == "L1C":
+                c["measures"].update(corridor_dead_end_length=80.0, corridor_dead_end_least_width=4.0)
+                c.setdefault("more", {})["dead_end"] = {"rooms": ["L1C", "L2C"]}
+        work_area.annotate(got["parts"], interior)
+        return got
+    desc = build.interior_of()
+    desc["rooms"] = [{**r, "in_work_area": r["id"] != "L2C"} for r in desc["rooms"]]
+    desc["building"] = {**{k: v for k, v in desc["building"].items() if k != "existing_building_work"},
+                        "existing_building_work": True, "existing_building_method": "work_area",
+                        "alteration_level": "level_3", "change_of_occupancy": False, "occupancy_groups": ["R-1"]}
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(egress, "measure_routes", measured)
+        got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
+    (row,) = [r for r in got["rows"] if r["rule"] == "general.ebc_804_8_dead_end_corridors" and r["id"] == "L1C"]
+    assert row["outcome"] == "needs_review"
+    (item,) = [i for i in got["items"] if i.get("rule") == "general.ebc_804_8_dead_end_corridors" and i["id"].endswith("/L1C")]
+    mine = [c for c in item.get("causes") or [] if "work area" in c["words"]]
+    assert mine and all(c["kind"] == "decide" and c.get("measure") is None and "a person checks" in c["words"]
+                        for c in mine), mine

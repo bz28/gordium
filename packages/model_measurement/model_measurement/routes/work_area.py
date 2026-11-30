@@ -15,6 +15,9 @@ ROOMS_NOT_MARKED = ("whether {name} is in the work area depends on its rooms, an
 ACROSS = ("whether the dead end of {name} is in the work area: it runs through corridor rooms marked in it and "
           "out of it, a person checks")
 UNMARKED = "room_ids_unmarked"          # a door's or story's `more`: the rooms its ask is set on (panel_data.causes)
+# a part's `more` for a measure no mark settles (every room it rests on is marked, and they disagree): its ask is a
+# person's check, never a mark on rooms already marked (review round 2 of 804.8; panel_data.causes)
+PERSON_CHECKS = "a_person_checks"
 
 
 def _not_marked(part: dict, measure: str, names: list, ids: list) -> str:
@@ -129,6 +132,7 @@ def annotate(parts: dict, description: dict) -> None:
             _put(c, "corridor_in_work_area", False, "")
         elif None not in said:
             _put(c, "corridor_in_work_area", None, ACROSS.format(name=c.get("name") or rid))
+            c.setdefault("more", {})["corridor_in_work_area"] = {PERSON_CHECKS: True}
         elif len(along) == 1:
             _put(c, "corridor_in_work_area", None, NOT_MARKED.format(name=c.get("name") or rid))
         else:
