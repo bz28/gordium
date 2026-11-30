@@ -113,7 +113,8 @@ def false_pass(gordium: str, truth: str) -> bool:
     """A verdict kinder than the truth's: a pass the truth doesn't give, a rule set aside the truth doesn't set aside,
     or anything nearer a pass than the truth (not checked where the truth fails)."""
     return (gordium == "complies" and truth != "complies") or (gordium == "not_applicable" and truth != "not_applicable") \
-        or (gordium == "met_as_stated" and truth != "met_as_stated") or KINDNESS[gordium] > KINDNESS[truth]
+        or (gordium == "met_as_stated" and truth not in ("met_as_stated", "complies")) \
+        or KINDNESS[gordium] > KINDNESS[truth]
 
 
 def reason_as_expected(expected: dict, reason) -> bool:
