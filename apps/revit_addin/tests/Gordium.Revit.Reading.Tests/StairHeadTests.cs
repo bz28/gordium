@@ -86,7 +86,7 @@ public sealed class StairHeadTests
         house.AddNear("s1", new NearbyElement("wedge", "OST_GenericModel", "Wedge", Faces: house.Hexahedron(c)));
         read = Read(house);
         Assert.Null(Flight(read)["nosings"]);
-        Assert.Contains("reaches back over the last tread", Note(read, "nosings"));
+        Assert.Contains("GenericModel \"Wedge\" crosses the head's height over the last tread", Note(read, "nosings"));
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public sealed class StairHeadTests
         house.AddNear("s1", new NearbyElement("post", "OST_GenericModel", "Post", Faces: house.StairBox(st, 12.52, 12.56, -1.5, 1.5, 10, 13)));
         read = Read(house);
         Assert.Null(Flight(read)["nosings"]);
-        Assert.Contains("(GenericModel \"Post\") reaches back over the last tread", Note(read, "nosings"));
+        Assert.Contains("GenericModel \"Post\" rests on the floor at its head", Note(read, "nosings"));
 
         // review round 2: a trim under the landing's edge, its top 1/8 in under the landing's, projecting 1/2 in ahead of
         // the edge over the last tread: the real foremost projection, not read
@@ -161,14 +161,14 @@ public sealed class StairHeadTests
         Assert.Contains("ahead of the floor's edge", Note(read, "nosings"));
 
         // review round 3: a bevel within 1/16 in of the head's height ahead of the landing's edge (s 12.458 to 12.5,
-        // from 1/32 in under the head up to it): only the under-ahead check sees it
+        // from 1/32 in under the head up to it), its bottom on the last tread (round 4): only the under-ahead check sees it
         house = UnderTheNosing();
         var b = new List<(double X, double Y, double Z)>();
         foreach (var up in new[] { false, true })
             foreach (var (s, a) in new[] { (12.5 - 0.5 / 12, -1.5), (12.5, -1.5), (12.5, 1.5), (12.5 - 0.5 / 12, 1.5) })
             {
                 var (x, y) = FakeHouse.StairAt(st, s, a);
-                b.Add((x, y, up ? 10 - (0.03125 / 12) * (12.5 - s) / (0.5 / 12) : 9.9));
+                b.Add((x, y, up ? 10 - (0.03125 / 12) * (12.5 - s) / (0.5 / 12) : 9.375));
             }
         house.AddNear("s1", new NearbyElement("bevel", "OST_GenericModel", "Bevel", Faces: house.Hexahedron(b)));
         read = Read(house);
@@ -214,6 +214,14 @@ public sealed class StairHeadTests
         Assert.Equal(0.0, Flight(read)["bottom_elevation"]!.GetValue<double>(), 9);
         Assert.Equal(16, Flight(read)["nosings"]!.AsArray().Count);
         Assert.Contains("Toposolid", read.Evidence["stairs"]!["run-s1"]!["tops_under_a_slab"]![0]!.GetValue<string>());
+
+        // review round 4: a step in front of the first riser (4 in deep, 3 in high, resting on the floor: its top and underside over the strip) hides no
+        // floor: the floor under it and the step at different heights, refused
+        house = FakeHouse.Draw(Two);
+        house.AddNear("s1", new NearbyElement("step", "OST_Floors", "Step", Faces: house.StairBox(st, -4.0 / 12, 0, -1.5, 1.5, 0, 0.25)));
+        read = Read(house);
+        Assert.Null(Flight(read)["bottom_elevation"]);
+        Assert.Contains("at different heights", Note(read, "bottom_elevation"));
 
         // a top inside the slab's thickness (two floors drawn into each other) is no slab's underside: refused
         house = FakeHouse.Draw(Two);
