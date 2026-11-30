@@ -759,3 +759,36 @@ def test_an_open_questions_row_names_a_measure_gordium_doesnt_measure_as_not_rea
     item = item_of(rule, given, DAY_CARE, allowed)
     assert item["status"] == present.REVIEW and "open question" in item["reason"]
     assert item["open"]["gaps"] == ["corridor walls smoke partitions"] and not item["open"]["inputs"], item["open"]
+
+
+def test_a_limit_just_below_zero_keeps_every_fact_asked():
+    """Review round 3 of #350 (test gap): a limit in 0's at-limit band from below (`stories > -0.0000005`) would make
+    0 and a value just above it compare differently than the values tried show: not worked out, every fact asked."""
+    kinds = {"stories": "number"}
+    assert panel_data._number_values({"check": "stories > 2.9999995 - 3"}, "stories", {}, kinds, {}, [{}]) is None
+    assert panel_data._number_values({"check": "stories > 0 - 3"}, "stories", {}, kinds, {}, [{}]) == (0.0, 1.0)
+
+
+def test_rows_alike_share_an_answer_only_with_the_same_values_readings_and_question():
+    """Review round 3 of #350 (test gap): the answer kept for rows alike is kept by what is stated, the open
+    question's readings and whether the row's reason is that question: a row with other values or readings is
+    worked out on its own."""
+    kinds = {"b": "boolean", "c": "boolean", "k": "number", "stair_riser_height": "number"}
+    part = {"id": "s", "measures": {}}
+    rule = {"kind": "rule", "for_each": "stair", "check": "(k > 3 and b) or c"}
+    panel_data._WORKED.clear()
+    assert panel_data.unasked(rule, {"k": 1.0}, kinds, kinds, part, set())[0] == {"b"}
+    assert panel_data.unasked(rule, {"k": 5.0}, kinds, kinds, part, set()) == (set(), [], ["b", "c"])
+
+    def read(*values):
+        return {"id": "s", "measures": {}, "readings": {"stair_riser_height": [
+            {"value": v, "named": {"q": a}} for v, a in zip(values, "ab")]}}
+    rule = {"kind": "rule", "for_each": "stair", "check": "(stair_riser_height <= 4 and b) or c"}
+    own = {"stair_riser_height"}
+    panel_data._WORKED.clear()
+    assert "b" in panel_data.unasked(rule, {}, kinds, kinds, read(5.0, 6.0), own)[0]
+    assert "b" not in panel_data.unasked(rule, {}, kinds, kinds, read(3.0, 5.0), own)[0]
+    key_rule = {"kind": "rule", "for_each": "stair", "check": "stair_riser_height <= 4 or (b and stair_riser_height > 100)"}
+    panel_data._WORKED.clear()
+    assert panel_data.unasked(key_rule, {}, kinds, kinds, read(3.0, 5.0), own, question=True)[2] == []
+    assert panel_data.unasked(key_rule, {}, kinds, kinds, read(3.0, 5.0), own)[2] is None
