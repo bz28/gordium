@@ -90,6 +90,8 @@ class DeadEnd:
     length: dict               # reading -> in
     width: dict                # reading -> in (the least clear width along it)
     line: dict                 # reading -> the centre line walked, [(x, y), ...] (plan, in)
+    mouth: dict = field(default_factory=dict)   # reading -> where its own stretch opens onto point C's crossing
+    # (plan, in), or None where it has none (point C in a corridor's own stretch): beyond, the crossing corridor's
 
 
 @dataclass
@@ -871,26 +873,13 @@ def _floor_of_edge(g, k, floor_of):
     return None
 
 
-def _least_width(legs, g, walked, floors, floor_of, start_floor, start, start_node=None, extra=()) -> float:
-    """A dead end's least width (one function, review round 5): the narrowest cross-section of the clear floor
-    within the dead end's band, over its own stretches from its closed end (recess included) to its mouth, each leg
-    with its own floor; the true gap through each corner, crossing or opening it passes through and through its mouth
-    (_gate), never the crossing beyond its mouth (point C's); the clear width of each door between corridors it
-    passes through. Its mouth: where its walk last leaves a leg's own stretch, before point C (none where point C
-    lies in one: an exit door in a corridor's wall, a point of its centre line). `walked`: its edges in order from
-    `start_node`; `extra`: edges off that walk whose floor is its too (a loop's other way back), each cut across its
-    leg's whole width. A dead end of no length (or walked only in crossings): the leg it starts in."""
-    widths = []
-    nodes = [start_node]                               # the walk's nodes, in order
-    for k in walked:
-        u, v = g.edges[k][:2]
-        nodes.append(v if u == nodes[-1] else u if v == nodes[-1] else None)
-    if None in nodes:
-        nodes = None
-    # the mouth (review round 1: the crossing beyond it is the crossing corridor's floor, an obstruction there no
-    # narrowing of the dead end; round 2: on whichever leg the walk last leaves an own stretch, and none where point
-    # C lies in one, the whole run its own: a run along a corridor to an exit door in its wall was left out)
-    final, mouth = set(), None                         # mouth: (index in walked, leg, along, toward)
+def _mouth(legs, g, walked, nodes) -> tuple:
+    """(the edges past the mouth, the mouth: (index in walked, leg, along, toward) or None). The mouth is where the
+    walk last leaves a leg's own stretch before point C (review round 1 of the least width: the crossing beyond it is
+    the crossing corridor's floor, an obstruction there no narrowing of the dead end; round 2: on whichever leg, and
+    none where point C lies in one, the whole run its own: a run along a corridor to an exit door in its wall was left
+    out). `nodes`: the walk's nodes in order, or None (no mouth)."""
+    final, mouth = set(), None
     if nodes is not None:
         for j in range(len(walked) - 1, -1, -1):
             k = walked[j]
@@ -913,6 +902,39 @@ def _least_width(legs, g, walked, floors, floor_of, start_floor, start, start_no
             final.add(k)
         else:
             final = set()                              # no own stretch on its whole walk: all its own
+    return final, mouth
+
+
+def _mouth_point(legs, g, walked, floors, floor_of, start_node):
+    """Where the dead end's own stretch opens onto point C's crossing (_mouth), in plan; None where it has none."""
+    nodes = [start_node]
+    for k in walked:
+        u, v = g.edges[k][:2]
+        nodes.append(v if u == nodes[-1] else u if v == nodes[-1] else None)
+    _, mouth = _mouth(legs, g, walked, None if None in nodes else nodes)
+    if mouth is None:
+        return None
+    _, li, m, _ = mouth
+    return floors[floor_of[li]].frame.back(legs[li].point(m))
+
+
+def _least_width(legs, g, walked, floors, floor_of, start_floor, start, start_node=None, extra=()) -> float:
+    """A dead end's least width (one function, review round 5): the narrowest cross-section of the clear floor
+    within the dead end's band, over its own stretches from its closed end (recess included) to its mouth, each leg
+    with its own floor; the true gap through each corner, crossing or opening it passes through and through its mouth
+    (_gate), never the crossing beyond its mouth (point C's); the clear width of each door between corridors it
+    passes through. Its mouth: where its walk last leaves a leg's own stretch, before point C (none where point C
+    lies in one: an exit door in a corridor's wall, a point of its centre line). `walked`: its edges in order from
+    `start_node`; `extra`: edges off that walk whose floor is its too (a loop's other way back), each cut across its
+    leg's whole width. A dead end of no length (or walked only in crossings): the leg it starts in."""
+    widths = []
+    nodes = [start_node]                               # the walk's nodes, in order
+    for k in walked:
+        u, v = g.edges[k][:2]
+        nodes.append(v if u == nodes[-1] else u if v == nodes[-1] else None)
+    if None in nodes:
+        nodes = None
+    final, mouth = _mouth(legs, g, walked, nodes)
 
     def run(i):
         """The walk's points on edge i's floor (in its frame), up to its mouth, and what is cut past each end."""
@@ -1159,6 +1181,7 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
             de.length[reading] = length
             de.width[reading] = _least_width(legs, g, walked, floors, floor_of, key, floor.frame.to(start), leaf)
             de.line[reading] = line
+            de.mouth[reading] = _mouth_point(legs, g, walked, floors, floor_of, leaf)
         out[room].dead_ends.append(de)
     return out
 
