@@ -409,7 +409,7 @@ public static class RouteReader
                 continue;
             }
             room["holes"] = new JsonArray(plan.Holes.Select(Outline).ToArray());
-            // where no slab top was found under its floor: never walked as floor (the routes' figures it changes need review)
+            // where no slab top was found under its floor: never walked as floor (any of it left where a route may walk stops its story's routes)
             room["floor_unconfirmed"] = new JsonArray((plan.Unconfirmed ?? [plan.Outer]).Select(Outline).ToArray());
             if (Obstructions(model, plan, out var why) is { } obstructions)
                 room["obstructions"] = obstructions;
