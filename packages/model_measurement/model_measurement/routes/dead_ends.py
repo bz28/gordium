@@ -570,6 +570,7 @@ class _Graph:
         self.xy, self.edges, self.adj = [], [], []     # edges: (u, v, length, leg index or None, (a, b) along)
         self.steps = {}                                # edge id -> (leg i, leg j, along): a step between two legs
         self.doors = {}                                # edge id -> clear width (in): a door between two corridors
+        self.door_mid = {}                             # edge id -> the door's centre (plan, in)
 
     def node(self, p) -> int:
         for k, q in enumerate(self.xy):
@@ -1095,10 +1096,9 @@ def _mouth(legs, g, walked, nodes) -> tuple:
     leg_c = legs[li_last]
     end = leg_c.frame.to(g.xy[nodes[-1]])
     families = _crosses_at(g, legs, nodes[-1], li_last)
-    if not families:
-        if any(p - SAME <= leg_c.along(end) <= q + SAME for p, q in leg_c.proper):
-            return set(), None
-        families = {leg_c.family}
+    if not families:                                   # nothing crosses at point C (an exit door, a door into a
+        return set(), None                             # corridor): no mouth, all of the walk its own (a skeptic after
+        # round 4: taking its last leg as point C's corridor dropped its own walk along it, a false pass)
     rects = [box(x0, y0, x1, y1) for x0, x1, y0, y1 in
              (lg.rect for lg in legs if lg.family in families and lg.frame is leg_c.frame)]
     if not rects:
@@ -1191,17 +1191,26 @@ def _least_width(legs, g, walked, floors, floor_of, start_floor, start, start_no
                      else None)                        # a closed end: its end wall across its leg
         if not at_c and walked[hi + 1] in g.doors:     # it leaves this floor by a door between corridors: on along
             a, b = pts[-1], frame.to(g.xy[nodes[hi + 2]])   # the door's line to the floor's edge (its wall's face),
+            d = (b[0] - a[0], b[1] - a[1])
+            slant = min(abs(d[0]), abs(d[1])) > SAME   # joined to it slantwise (a door off its centre line)
             out = LineString([a, b]).intersection(floors[key].floor)   # cut there: past it the door's wall and the
             piece = next((s for s in getattr(out, "geoms", [out])          # next corridor (review round 3)
                           if s.geom_type == "LineString" and Point(a).distance(s) <= SAME), None)
             if piece is not None:                      # (none: the door's node is on the wall's face already)
                 far = max(piece.coords, key=lambda c: math.dist(c, a))
                 if math.dist(far, a) > SAME:
+                    if slant:                          # a slant through the floor: the sides not told apart
+                        return pts, (start_cut, None)
                     pts.append(tuple(far))
-            d = (b[0] - a[0], b[1] - a[1])            # across the door's own clear width only (round 4: the whole
-            half = g.doors[walked[hi + 1]] / 2         # side wall cut away left one side with no wall)
-            c = pts[-1][0] if abs(d[1]) >= abs(d[0]) else pts[-1][1]
-            return pts, (start_cut, (c - half, c + half))
+            if slant and len(pts) >= 2:                # on the wall's face: on along its last stretch, into the door
+                d = (pts[-1][0] - pts[-2][0], pts[-1][1] - pts[-2][1])
+            k = walked[hi + 1]                         # across the door's own clear width only, where it stands
+            half = g.doors[k] / 2                      # (round 4: the whole side wall cut away left one side with no
+            mid = frame.to(g.door_mid[k]) if k in g.door_mid else pts[-1]   # wall)
+            across = 0 if abs(d[1]) >= abs(d[0]) else 1
+            if abs(mid[across] - pts[-1][across]) > half:   # the walk's line misses the doorway: not told apart
+                return pts, (start_cut, None)
+            return pts, (start_cut, (mid[across] - half, mid[across] + half))
         return pts, (start_cut, "all" if at_c else None)
 
     fell_back, turns = False, []
@@ -1409,6 +1418,7 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
             k = len(g.edges)
             if g.edge(nodes[0], nodes[1], None, (0.0, 0.0)):
                 g.doors[k] = door.width                  # its clear width: the dead end's least width there
+                g.door_mid[k] = door.centre
             elif nodes[0] != nodes[1]:                   # two doors side by side between the same two places: one
                 k = next((e for e in g.adj[nodes[0]] if nodes[1] in g.edges[e][:2]), None)   # edge, the narrower
                 if k in g.doors:                         # door's width (stricter: never a false pass, round 2)
