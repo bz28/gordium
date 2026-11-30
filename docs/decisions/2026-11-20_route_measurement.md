@@ -550,6 +550,28 @@ convergence) speaks of the capacity where stories above and below meet, never th
 1006.3.4, 1005.4, 1005.6, 1023.3 and 1023.3.1, 1024.1 and 1024.2. Measured by the trace (routes `_discharging`): each
 exit's door-out rooms; exits sharing one are one (`_distinct_exits`, the sleeping rooms' reach, the remoteness).
 
+**A stair discharging through the level of exit discharge (2026-11-30).** BCNYS 1028.2 (p.352): "Exits shall
+discharge directly to the exterior of the building", with exception 1 ("Not more than 50 percent of the number and
+minimum width or required capacity of interior exit stairways and ramps is permitted to egress through areas ... on
+the level of discharge", conditions 1.1 to 1.4) and exception 2 (through a vestibule, 2.1 to 2.4), "The combined use
+of Exceptions 1 and 2 shall not exceed 50 percent". A stair at the ground with no door out of its own whose room opens
+into the level is traced (an exit on the stories above) only where each condition is known (routes
+`discharge_level.py`); on its own level it is no exit (it leads only back into the level). How each is known:
+
+| Condition | From |
+| --- | --- |
+| 1.1 a free and unobstructed path to an exterior exit door | the model: rooms a route may cross (decision 1a), none locked or end-only, to a door marked an exterior exit door at the level of exit discharge |
+| 1.1 "readily visible and identifiable from the point of termination of the enclosure" | Gordium's reading, shown with every figure resting on it: a straight line from the stair's door to that door inside those rooms and their doorways (identifiable, its signs, is 1013's) |
+| 1.2 and 2.1 the level separated from areas below at the enclosure's rating | a fact the architect states (`discharge_level_separated_below`) |
+| 1.3 the egress path sprinklered | the stated system: NFPA 13 (903.3.1.1), or NFPA 13R where it counts as 903.3.1.2 (code_scope.nfpa_13r_counts) |
+| 1.4 an exit access stair ending on the level at least 30 ft, or a quarter of the greatest diagonal, from the discharge door | the model: a stair run outside every exit room whose lowest nosing is within 24 in above the level; none drawn, none applies |
+| 2.2 at most 10 ft deep and 30 ft long | the model: the vestibule's farthest corner from the outer outline, and its outline's longest side |
+| 2.3 a fire partition from the rest of the level | a fact the architect states (`discharge_vestibule_fire_partition`) |
+| 2.4 used only for means of egress, exiting directly outside | the model: its use corridor or lobby, a door marked an exterior exit door of its own (Gordium's reading) |
+| 50 percent of the number and width | the model: the stairs counted; each one's width from its nosings, which may overstate the clear width by two handrails (9 in, 1014.8): known within only where it holds with the credited stairs at their nosings and the others 9 in narrower (the coordinator: near 50 percent, needs review) |
+
+A fact not stated is named by its mark in the reason, so it is asked only where it would change a row.
+
 ## How we will know it is right
 
 **Synthetic tests, answers worked by hand** (feet; walls 6 in thick, so a door's centre sits 0.25 ft outside the room;
