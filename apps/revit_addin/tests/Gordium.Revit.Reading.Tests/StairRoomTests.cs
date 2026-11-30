@@ -184,14 +184,19 @@ public sealed class StairRoomTests
     // ---- a stairwell: the opening in the floor a stair comes up through ----------------------------------------
 
     /// <summary>The slab under the stair room with an opening (x 3 to 7, y 18 to 24), its top at the floor.</summary>
-    private static NearbyElement SlabWithOpening(FakeFloor f, List<(double X, double Y)>? opening = null)
+    private static NearbyElement SlabWithOpening(FakeFloor f, List<(double X, double Y)>? opening = null, List<(double X, double Y)>? island = null)
     {
         var hole = opening ?? StairPlan;
         List<(double X, double Y)> outer = [(-1, -1), (41, -1), (41, 27), (-1, 27)];
         LoopCurve L(double x, double y, double z) => new(f.Fake.Place(x, y, z), true);
-        SurfaceRecord Flat(double z, int up) => new(true, f.Fake.Place(0, 0, up) - f.Fake.Place(0, 0, 0),
-            [outer.Select(p => L(p.X, p.Y, z)).ToList(), Enumerable.Reverse(hole).Select(p => L(p.X, p.Y, z)).ToList()],
-            [.. outer.Select(p => f.Fake.Place(p.X, p.Y, z)), .. hole.Select(p => f.Fake.Place(p.X, p.Y, z))]);
+        SurfaceRecord Flat(double z, int up)
+        {
+            var loops = new List<List<LoopCurve>> { outer.Select(p => L(p.X, p.Y, z)).ToList(), Enumerable.Reverse(hole).Select(p => L(p.X, p.Y, z)).ToList() };
+            if (island is not null)
+                loops.Add(island.Select(p => L(p.X, p.Y, z)).ToList());
+            return new(true, f.Fake.Place(0, 0, up) - f.Fake.Place(0, 0, 0), loops,
+                [.. outer.Select(p => f.Fake.Place(p.X, p.Y, z)), .. hole.Select(p => f.Fake.Place(p.X, p.Y, z)), .. (island ?? []).Select(p => f.Fake.Place(p.X, p.Y, z))]);
+        }
         return new NearbyElement("slab", "OST_Floors", "Floor", Faces: [Flat(0, 1), Flat(-1, -1)]);
     }
 
@@ -215,6 +220,20 @@ public sealed class StairRoomTests
         Assert.Equal(0.0, s["floor_elevation"]!.GetValue<double>(), 9);       // confirmed where the slab is
         Assert.Contains(Outlines(s), o => Math.Abs(PlanGeometry.Area(o) - 24) < 1e-9 && o.All(p => p.X >= 3 - 1e-9 && p.X <= 7 + 1e-9));
         Assert.Null(s["ceilings"]);
+
+        // the loops sweep's review: an island of slab in the opening (x 4 to 5, y 19 to 20) is floor, its own region,
+        // never an opening the stair passes: no void of its own
+        (model, _) = WithStair(f =>
+        {
+            var i = f.RoomIndex("S");
+            f.Rooms[i] = f.Rooms[i] with
+            {
+                Under = [SlabWithOpening(f, island: [(4, 19), (5, 19), (5, 20), (4, 20)])],
+                Inside = [new NearbyElement("rail-1", "OST_StairsRailing", "Handrail")],
+                Over = f.Rooms[i].Over!.Where(e => e.UniqueId is not ("stair-1" or "run-1")).ToList(),
+            };
+        }, runFrom: -10, runTo: -0.5);
+        Assert.DoesNotContain(Outlines(Room(InteriorReader.Read(model), "S")), o => Math.Abs(PlanGeometry.Area(o) - 1) < 1e-9);
 
         // the same opening with no stair through it (a shaft, an atrium): the floor isn't confirmed, and with a stair's
         // railing standing in the room its obstructions aren't sent either: an opening is never walked across
