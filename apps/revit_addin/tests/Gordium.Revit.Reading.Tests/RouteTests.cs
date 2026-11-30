@@ -554,6 +554,12 @@ public sealed class RouteTests
         floor = new FakeFloor();
         floor.AddOver("A", new NearbyElement("desk2", "OST_Furniture", "Desk", Faces: [Face(2.5, 1, big, grommet)]) { Banded = [Face(2.5, 1, big, grommet)] });
         Assert.Equal(2, Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray().Count);
+        // review round 4: a round one (its top's edges arcs, read as its points' hull) refuses the same way
+        floor = new FakeFloor();
+        var round = Face(3, 1, big, inside);
+        round = round with { Loops = round.Loops.Select(l => l.Select(c => c with { IsLine = false }).ToList()).ToList() };
+        floor.AddOver("A", new NearbyElement("round", "OST_Casework", "Round desk", Faces: [round]) { Banded = [round] });
+        Assert.Contains("has a hole a foot or more across", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
     }
 
     [Fact]

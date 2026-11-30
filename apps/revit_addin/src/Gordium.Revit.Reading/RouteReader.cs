@@ -482,6 +482,21 @@ public static class RouteReader
             notes.Add(new("model", "levels", "the model's levels weren't read: no story's escape routes are measured"));
     }
 
+    /// <summary>A face's loops in plan, shared coordinates, cleaned (a loop with no area dropped).</summary>
+    private static List<List<P2>> PlanLoops(RevitModel model, SurfaceRecord f) =>
+        f.Loops.Select(l => PlanGeometry.Clean(l.Select(c => model.InternalToShared.Apply(c.Start)).Select(q => new P2(q.X, q.Y)).ToList()))
+            .OfType<List<P2>>().ToList();
+
+    /// <summary>The loops not within another (the footprints), a loop given twice kept once.</summary>
+    internal static List<List<P2>> Outers(List<List<P2>> loops) =>
+        loops.Where((l, i) => !loops.Where((o, j) => j != i && Within(l, o) && (j < i || !Within(o, l))).Any()).ToList();
+
+    /// <summary>A hole of the face (a loop strictly within another: a copy of a loop isn't one, review round 4) a foot
+    /// or more across both ways by its plan box, or null.</summary>
+    internal static List<P2>? BigHole(List<List<P2>> loops) =>
+        loops.Where((l, i) => loops.Where((o, j) => j != i && Within(l, o) && !Within(o, l)).Any())
+             .FirstOrDefault(l => l.Max(q => q.X) - l.Min(q => q.X) >= 1 && l.Max(q => q.Y) - l.Min(q => q.Y) >= 1);
+
     /// <summary>Whether loop <paramref name="a"/> lies within loop <paramref name="b"/> (a face's loops never cross):
     /// none of its corners outside b, and one inside it, or, every corner on b's edge, an edge's middle inside.</summary>
     internal static bool Within(List<P2> a, List<P2> b)
@@ -706,7 +721,16 @@ public static class RouteReader
                     if (Math.Abs(InteriorReader.Turned(model, f.Normal).Z) <= 1e-9)
                         continue;                            // a side: no footprint of its own
                     if (f.Loops.Any(l => l.Any(c => !c.IsLine)))
-                        outlines = Hull(InteriorReader.Shared(model, f.Points).Select(q => new P2(q.X, q.Y))) is { } arc ? new() { arc } : new();   // an arc edge: its hull
+                    {
+                        // an arc edge: its hull; a round ring's hole (its chords' outline) a foot or more across may be
+                        // floor it shuts in, which the hull fills (review round 4: a round reception desk, staff inside)
+                        if (BigHole(PlanLoops(model, f)) is not null)
+                        {
+                            why = $"{InteriorReader.Named(e)} has a hole a foot or more across in it, which may be floor it shuts in";
+                            return null;
+                        }
+                        outlines = Hull(InteriorReader.Shared(model, f.Points).Select(q => new P2(q.X, q.Y))) is { } arc ? new() { arc } : new();
+                    }
                     else
                     {
                         // every outline of the face, none only its largest (a face in two pieces, a top cut in two by a
@@ -714,12 +738,11 @@ public static class RouteReader
                         // a hole in it too small to stand in (under a foot across: a grommet) is filled; a larger one may
                         // be floor shut in by it (a ring counter, staff inside), which a filled footprint would never
                         // sample: refused (review round 3)
-                        var loops = f.Loops.Select(l => PlanGeometry.Clean(l.Select(c => model.InternalToShared.Apply(c.Start)).Select(q => new P2(q.X, q.Y)).ToList()))
-                            .OfType<List<P2>>().ToList();
+                        var loops = PlanLoops(model, f);
                         // a loop within another is a hole (or an island in one): the outer footprint holds it; of a loop
                         // drawn twice, the first kept
-                        outlines = loops.Where((l, i) => !loops.Where((o, j) => j != i && Within(l, o) && (j < i || !Within(o, l))).Any()).ToList();
-                        if (loops.Where(l => !outlines.Contains(l)).FirstOrDefault(l => l.Max(q => q.X) - l.Min(q => q.X) >= 1 && l.Max(q => q.Y) - l.Min(q => q.Y) >= 1) is not null)
+                        outlines = Outers(loops);
+                        if (BigHole(loops) is not null)
                         {
                             why = $"{InteriorReader.Named(e)} has a hole a foot or more across in it, which may be floor it shuts in";
                             return null;
