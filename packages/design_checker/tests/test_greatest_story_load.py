@@ -71,6 +71,9 @@ def test_the_greatest_of_every_storys_load_reading_and_ceiling_rounded_up():
      {**STATED, "loads_not_by_area": None}),
     ("a mall may be in it", [story("L1", load=10), story("L2", load=10)], LEVELS,
      {**STATED, "special_egress_spaces": None}),
+    # review round 2: fixed seats stated count by the seat (1004.6), whatever loads not by area says
+    ("fixed seating stated", [story("L1", load=10), story("L2", load=10)], LEVELS,
+     {**STATED, "assembly_fixed_seating": True}),
     ("a reading not a number", [story("L1", load=10), story("L2", readings=[10, "many"])], LEVELS, STATED),
     ("a load not a number", [story("L1", load=True), story("L2", load=10)], LEVELS, STATED),
 ])
@@ -151,4 +154,7 @@ def test_the_apartments_flag_is_set_aside_on_its_stories_ceiling():
     item = next(i for i in got["items"] if i.get("rule") == FLAG)
     assert "no story holds more than 360 occupants" in item["reason"], item["reason"]
     assert run(building={"mezzanines": None})["results"][FLAG] == "needs_review"
+    # review round 2: a stated high-rise or underground building has stories the model doesn't hold
+    assert run(building={"high_rise_building": True})["results"][FLAG] == "needs_review"
+    assert run(building={"underground_building": True})["results"][FLAG] == "needs_review"
     assert run(unlisted=True)["results"][FLAG] == "needs_review"

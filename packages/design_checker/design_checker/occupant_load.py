@@ -469,9 +469,10 @@ def _give(part: dict, name: str, low: float, high: float | None, no_share: str) 
 # occupiable roof of more than 500 (Table 1006.3.3: "1-500 2 501-1,000 3") or a space of 501 or more (1006.2.1.1), and
 # a space's load is part of its story's (1004.2.1). So where no story can hold more than 500, it doesn't apply.
 GREATEST = "story_occupant_loads_at_most"
-GREATEST_WORDS = ("no story holds more than {n} occupants ({each}), every level of the model drawn with rooms and the "
-                  "building stating no occupied outdoor areas (an occupiable roof's own count, 1006.3.3) and no "
-                  "mezzanine (1004.2.2)")
+GREATEST_WORDS = ("no story holds more than {n:,} occupants ({each}), every level of the model drawn with rooms and the "
+                  "building stating no occupied outdoor areas (an occupiable roof's own count, 1006.3.3), no "
+                  "mezzanine (1004.2.2), no area counted by seats, lanes or actual load and no special egress space "
+                  "(402.8.2); 403.5.2's additional stairway is the flag's own (Group R-2, or not a high-rise)")
 GREATEST_NOT = {
     "levels": "every level of the model isn't known to be drawn (a story with nothing drawn may hold occupants): {why}",
     "level_empty": "{name} has no rooms drawn: a story whose occupants aren't counted may be on it",
@@ -519,6 +520,8 @@ def greatest_story_load(parts: dict, levels: dict | None, building: dict | None)
     for fact, what in GREATEST_FACTS.items():
         if b.get(fact) is not False:
             return none(GREATEST_NOT["fact"].format(what=what))
+    if b.get("assembly_fixed_seating") is True:          # fixed seats count by the seat (1004.6), never by the area
+        return none(GREATEST_NOT["fact"].format(what=GREATEST_FACTS[NOT_BY_AREA]))
     stories = {s.get("id"): s for s in parts.get("story") or [] if isinstance(s, dict)}
     names = dict(zip(ids, (lv.get("more") or {}).get("levels") or ids))
     each, most = [], 0.0

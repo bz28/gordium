@@ -1285,7 +1285,9 @@ story_occupant_loads_at_most:
     has two), else its floor-area ceiling (one occupant per 5 sq ft, Table 1004.5''s densest) where the building states no
     area counted by seats, lanes or actual load, no occupied outdoor areas and no mezzanine, the greatest of them rounded up
     to a whole person. Measured only where every level of the model that may be a story is drawn with rooms (every level
-    listed) and the building states no occupied outdoor areas (an occupiable roof''s own count) and no mezzanine (1004.2.2).
+    listed) and the building states no occupied outdoor areas (an occupiable roof''s own count), no mezzanine (1004.2.2),
+    no area counted by seats, lanes or actual load and no special egress space (402.8.2), whatever path each story''s load
+    took, and isn''t stated a high-rise or underground (stories the model doesn''t hold).
     An upper bound: a rule may be set aside on it, never failed'
   unit: count
   needed_by:

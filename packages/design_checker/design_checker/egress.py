@@ -515,9 +515,9 @@ def _law_values(law: dict, values: dict, allowed: dict, building, interior=None,
 # what the architect states that the model's levels can't show, over the levels' facts: a floor more than 30 ft below
 # the level of exit discharge (405.1: underground_building), a floor more than 75 ft up (202: high_rise_building)
 STATED_OVER = {"underground_building": ("stories_above_lowest_at_most", "no_level_below_exit_discharge",
-                                        "no_intermediate_level"),
+                                        "no_intermediate_level", "story_occupant_loads_at_most"),
                "high_rise_building": ("stories_above_lowest_at_most", "no_level_below_exit_discharge",
-                                      "no_intermediate_level")}
+                                      "no_intermediate_level", "story_occupant_loads_at_most")}
 
 
 def _stated_over_measured(measures: dict, stated: dict) -> dict:
