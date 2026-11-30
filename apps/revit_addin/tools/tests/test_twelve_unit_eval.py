@@ -222,12 +222,12 @@ def test_with_each_faces_loops_split_the_yards_pass_with_the_hand_worked_figures
     for rid, figures in want["passes"].items():
         assert rows[rid]["Error"] == "PASS", (rid, rows[rid].get("Why"))
         for k, v in figures.items():
-            assert measured[k]["value"] == pytest.approx(v, abs=0.05), (rid, k)
+            assert measured[k]["value"] == pytest.approx(v, abs=0.01), (rid, k)
     for rid in want["needs_review"]:
         assert rows[rid]["Error"] == "NEEDS REVIEW", rid
         assert "closed solid" not in str(rows[rid].get("Why")), rid
     assert not any("closed solid" in str(r.get("Why")) for r in rows.values())
-    assert measured["building_area"]["value"] == pytest.approx(want["building_area"], abs=1.0)
+    assert measured["building_area"]["value"] == pytest.approx(want["building_area"], abs=0.01)
 
 
 def test_the_hand_work_is_its_own_arithmetic():

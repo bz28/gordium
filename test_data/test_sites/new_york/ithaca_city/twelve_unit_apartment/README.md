@@ -120,7 +120,8 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
    side; the reader sent the larger as the outline and the other as its hole (a hole outside its outline), so the
    wall's foot lost a piece and enclosed no volume. The model was right; the reader was wrong. It now sends each such
    loop as its own face. With the request's faces split so (`expected.yaml`, `zoning`), the front, side and rear yards
-   pass at the hand-worked 12.09, 7.76 and 155.42, and 34.93 ft, and the building's area is 4,337 sq ft; coverage
+   pass at the hand-worked 12.08, 7.77 and 155.42, and 34.93 ft, and the building's area is 4,337.375 sq ft (its
+   exterior doors' frames stand 1 in out of the walls); coverage
    still waits on a survey of the lot, and height, stories and eaves on the grade plane. The committed request is
    re-recorded at the next Revit build.
 10. **The common path stops short inside a dead end** (a measuring bug in merged code, for its own PR): unit x02's

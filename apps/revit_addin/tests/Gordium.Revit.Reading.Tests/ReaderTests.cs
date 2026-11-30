@@ -605,6 +605,39 @@ public sealed class ReaderTests(RealWorker worker) : IClassFixture<RealWorker>
     }
 
     [Fact]
+    public void A_wall_face_seen_from_its_side_keeps_its_window_as_a_hole_and_a_cut_face_as_two()
+    {
+        // a wall's side in the plane x = 228 (review round 1 of PR #320: every other face test lies flat): a window
+        // 2 to 4 along y, 3 to 6 up, is a hole; the same side cut by a door 10 to 13 along y is two faces
+        LoopCurve L(double y, double z) => new(new(228, y, z), true);
+        var side = new List<LoopCurve> { L(0, 0), L(20, 0), L(20, 10), L(0, 10) };
+        var window = new List<LoopCurve> { L(2, 3), L(4, 3), L(4, 6), L(2, 6) };
+        var e = new RevitElement { UniqueId = "wall", BuiltInCategory = "OST_Walls", Category = "Walls" };
+        var g = Read.Walk([new SolidItem([new FaceRecord("PlanarFace", [window, side], [])], [])], Transform3.Identity, e);
+        var face = Assert.Single(g.Faces);
+        Assert.Single(face["holes"]!.AsArray());
+        var west = new List<LoopCurve> { L(0, 0), L(10, 0), L(10, 10), L(0, 10) };
+        var east = new List<LoopCurve> { L(13, 0), L(20, 0), L(20, 10), L(13, 10) };
+        var cut = Read.Walk([new SolidItem([new FaceRecord("PlanarFace", [east, west], [])], [])], Transform3.Identity, e);
+        Assert.Equal(2, cut.Faces.Count);
+        Assert.All(cut.Faces, f => Assert.Null(f["holes"]));
+    }
+
+    [Fact]
+    public void A_tilted_face_and_a_hole_touching_its_outline_only_at_corners_keep_their_hole()
+    {
+        // a roof plane rising 1 in 2 along x, and a diamond hole whose corners touch the outline's sides (every corner
+        // on its edge: an edge's middle says it is inside)
+        LoopCurve L(double x, double y) => new(new(x, y, x / 2), true);
+        var outer = new List<LoopCurve> { L(0, 0), L(10, 0), L(10, 10), L(0, 10) };
+        var diamond = new List<LoopCurve> { L(5, 0), L(10, 5), L(5, 10), L(0, 5) };
+        var e = new RevitElement { UniqueId = "roof", BuiltInCategory = "OST_Roofs", Category = "Roofs" };
+        var g = Read.Walk([new SolidItem([new FaceRecord("PlanarFace", [diamond, outer], [])], [])], Transform3.Identity, e);
+        var face = Assert.Single(g.Faces);
+        Assert.Single(face["holes"]!.AsArray());
+    }
+
+    [Fact]
     public void An_island_inside_a_hole_is_its_own_face()
     {
         LoopCurve L(double x, double y) => new(new(x, y, 0), true);

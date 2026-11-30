@@ -639,17 +639,23 @@ internal sealed class Read(RevitModel model)
         {
             if (holders[i].Count % 2 == 0)
                 continue;
-            var home = holders[i].Where(j => holders[j].Count == holders[i].Count - 1).OrderBy(j => Area(loops[j])).FirstOrDefault(-1);
-            if (home < 0 || !regions.ContainsKey(home))
-                home = holders[i].OrderBy(j => Area(loops[j])).First();        // never left out: the smallest holding it
-            if (regions.TryGetValue(home, out var holes))
-                holes.Add(loops[i]);
+            // its home: the smallest outline holding it (one a level shallower, as a valid face's nesting gives; else,
+            // loops whose nesting doesn't add up, still the smallest outline holding it: never a hole left out)
+            var home = holders[i].Where(regions.ContainsKey).OrderBy(j => holders[j].Count == holders[i].Count - 1 ? 0 : 1)
+                .ThenBy(j => Area(loops[j])).FirstOrDefault(-1);
+            if (home >= 0)
+                regions[home].Add(loops[i]);
+            else
+                outers.Add(i);                                             // held by holes alone: an outline itself
+            if (home < 0)
+                regions[i] = [];
         }
         return outers.OrderByDescending(i => Area(loops[i])).Select(i => (loops[i], regions[i])).ToList();
     }
 
-    /// <summary>Whether loop a lies inside loop b (in the face's plane): its corners strictly inside b, none strictly
-    /// outside (a corner on b's edge says nothing).</summary>
+    /// <summary>Whether loop a lies inside loop b (in the face's plane): no corner of it strictly outside b, and a
+    /// corner or, where every corner is on b's edge (a diamond touching a square's sides), an edge's middle strictly
+    /// inside (a point on b's edge says nothing).</summary>
     private static bool LoopInside(List<(double X, double Y)> a, List<(double X, double Y)> b)
     {
         var inside = false;
@@ -660,7 +666,16 @@ internal sealed class Read(RevitModel model)
                 return false;
             inside |= at > 0;
         }
-        return inside;
+        if (inside)
+            return true;
+        for (var i = 0; i < a.Count; i++)
+        {
+            var (p, q) = (a[i], a[(i + 1) % a.Count]);
+            var at = RingSide(((p.X + q.X) / 2, (p.Y + q.Y) / 2), b);
+            if (at != 0)
+                return at > 0;
+        }
+        return false;
     }
 
     /// <summary>1 strictly inside the ring, 0 on its edge (within 1e-9 ft), -1 outside (even-odd).</summary>
