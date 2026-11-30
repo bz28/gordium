@@ -32,7 +32,7 @@ beside the facts as stated. The greatest story load (1007.1.2's flag) is measure
 occupant_load.GREATEST_FACTS no and not fixed seating yes, so its facts (GREATEST_FACTS here) are tried beside
 the other blank facts answered no as well. So a fact is left out only where no answer to it changes a row's answer
 (alone or beside the other blank facts answered no), the governing code or any occupant load (beside the facts as
-stated), or the greatest story load (either way), and it shares no formula of a rule in review with another blank
+stated), or the greatest story load (either way, for its own facts), and it shares no formula of a rule in review with another blank
 fact (facts a row needs answered together are all asked).
 
 Words only: what the Setup form asks. A fact left out is never read as answered; once stated, the form shows it
