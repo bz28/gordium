@@ -214,7 +214,8 @@ building:
                                        # room states a function or use of care (day_care, inpatient_treatment,
                                        # outpatient, institutional_sleeping), the groups include I-1, I-2 or R-4,
                                        # or the lot's use is a day care, nursing home or hospital one
-                                       # (which code governs reads only the stated fact)
+                                       # (which code governs: true too where a room states care,
+                                       # so never the Residential Code beside one)
   occupancy_groups: [R-2]              # BCNYS Chapter 3 groups (A-1 ... U)
   sprinkler_system: none               # none, nfpa_13 (903.3.1.1), nfpa_13r (903.3.1.2), nfpa_13d (903.3.1.3)
   egress_balcony_increase_taken: false # BCNYS 1017.2.1 (a fact the Building Code's flags read)

@@ -285,7 +285,7 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
     waiting = _no_rooms(interior)
     building = interior.get("building") if isinstance(interior, dict) else None
     # the place's own uses as they are (an empty set: it lists none, so every use needs review) and its own names
-    scope = code_scope.decide(values, building, (allowed or {}).get("use"), found.get("folder")) if any(
+    scope = code_scope.decide(values, building, (allowed or {}).get("use"), found.get("folder"), interior) if any(
         law.get("scope") for law in found["laws"]) else None
     run = [law for law in found["laws"]
            if (scope is None or law.get("scope") is None or scope["code"] in (None, law["scope"]))
