@@ -1951,7 +1951,7 @@ labels:
     topic: existing_buildings
     reason: 'Only one exit from a building or story where one of items 1 to 7 holds (items 2, 5 and 6 by Tables 804.5.1.1(1)
       and (2)''s building features; printed ''Table 804.3.1.1'', read as 804.5.1.1): measured from the model, a story whose
-      every room of the work area reaches two separate exits passes (its single exit isn''t relied on; a story''s own exit
+      every room on it reaches two separate exits passes (its single exit isn''t relied on; a story''s own exit
       count doesn''t show it); otherwise the level of exit discharge, the tables'' features and an exit enclosure''s rating
       aren''t in the model, so a person''s check.'
     sources:

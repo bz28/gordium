@@ -1270,8 +1270,8 @@ rules:
     note: 'The building features a single-exit Group B, S-2 or M building of up to five stories needs (804.5.1.1 items 2 and
       5): content limits, 3,500 square feet per story, 50 or 75 feet of travel, escape openings, ratings of shafts, corridors
       and their openings, venting, finishes, fire dampers, alarms, detection, sprinklers and standpipes, by stories and sprinklers:
-      most aren''t in the model, so a single exit by this table is a person''s check (804.5.1.1''s single exit isn''t measured
-      yet).'
+      most aren''t in the model, so a single exit by this table is a person''s check (804.5.1.1''s rule
+      passes a story only where every room on it reaches two separate exits, never on this table).'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -1306,8 +1306,8 @@ rules:
     note: 'The building features a single-exit Group R-2 or R-3 building of up to five stories needs (804.5.1.1 item 6): content
       limits, 4 dwelling units and 3,500 square feet per story, 50 or 75 feet of travel, escape openings, ratings, venting,
       finishes, fire dampers, alarms, smoke alarms, detection, sprinklers and standpipes, by stories and sprinklers: most
-      aren''t in the model, so a single exit by this table is a person''s check (804.5.1.1''s single exit isn''t measured
-      yet).'
+      aren''t in the model, so a single exit by this table is a person''s check (804.5.1.1''s rule
+      passes a story only where every room on it reaches two separate exits, never on this table).'
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
