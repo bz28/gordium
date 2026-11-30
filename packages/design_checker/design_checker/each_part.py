@@ -339,7 +339,7 @@ def unsettled(row: dict, rule: dict, given, values: dict, allowed: dict, why_not
         # stated and no answer to the question moves it, that review, as its card says, in place of the question
         hidden, held = _hidden(asks)
         kept = list(asks[2]) if asks and asks[2] is not None else []
-        said = "; ".join(held) if held and parts.is_reading_words(row["reason"]) else row["reason"]
+        said = "; ".join(dict.fromkeys(held)) if held and parts.is_reading_words(row["reason"]) else row["reason"]
         why = why_not or {}
         gone = [m for m in kept if why.get(m) in GORDIUM_GAPS]
         return {"gordium": None, "measures": [_words(rule, m) for m in kept], "gaps": [_words(rule, m) for m in gone],
@@ -482,7 +482,8 @@ def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | No
         return f"{_words(rule, m)} (not measured: {why_not[m]})" if m in why_not else _words(rule, m)
     if row["reason"]:                    # (an open question no answer to which moves the row, beside the rule's own
         held = _hidden(asks)[1]          # review holding whatever is stated: that review, as its card says)
-        return f"{head}: " + ("; ".join(held) if held and parts.is_reading_words(row["reason"]) else row["reason"])
+        return f"{head}: " + ("; ".join(dict.fromkeys(held)) if held and parts.is_reading_words(row["reason"])
+                              else row["reason"])
     if row["outcome"] == "fail":
         known = {**parts.building_values(values), **row["values"]}
         if row.get("unknown"):           # proven (parts.fails_whatever): it fails whatever the measures not given are

@@ -357,15 +357,18 @@ def unasked(rule: dict, known: dict, kinds: dict, allowed: dict, part: dict | No
             ways.append(tuple(sorted(k)))
         else:
             return none
-    if not blank or math.prod(len(w) + 1 for w in ways) * len(combos) > MAX_ASK_TRIALS:
+    # the open question is a setting too: left open (every reading), or answered one way (that reading alone), so
+    # a fact that decides the row once the question is answered is never hidden beside it (review round 2)
+    answers = (_BLANK,) + tuple(range(len(combos))) if len(combos) > 1 else (_BLANK,)
+    if not blank or math.prod(len(w) + 1 for w in ways) * len(combos) * (2 if len(answers) > 1 else 1)             > MAX_ASK_TRIALS:
         return none
     import itertools
     base = {m: v for m, v in known.items() if m not in blank}
     status = {}
-    for point in itertools.product(*[(_BLANK,) + w for w in ways]):
+    for point in itertools.product(*[(_BLANK,) + w for w in ways], answers):
         values = {**base, **{m: v for m, v in zip(blank, point) if v is not _BLANK}}
-        status[point] = _status(rule, values, allowed, combos)
-    full = [p for p in status if _BLANK not in p]
+        status[point] = _status(rule, values, allowed, combos if point[-1] is _BLANK else [combos[point[-1]]])
+    full = [p[:-1] for p in status if _BLANK not in p[:-1] and p[-1] is _BLANK]
     out = set()
     for i, m in enumerate(blank):
         if all(status[p[:i] + (_BLANK,) + p[i + 1:]] == status[p] for p in status):
