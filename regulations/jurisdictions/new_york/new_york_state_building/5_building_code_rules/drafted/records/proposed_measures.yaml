@@ -315,6 +315,7 @@ occupancy_group:
   - general.bc_1007_1_1_remoteness
   - general.bc_1007_1_1_space_remoteness
   - general.bc_1007_1_2_space_three_or_more
+  - general.bc_1007_1_2_three_or_more_exits
   - general.bc_1008_2_2_group_i2_exterior_landings
   - general.bc_1008_2_illumination_required
   - general.bc_1009_3_2_stairway_width
@@ -912,6 +913,7 @@ high_rise_building:
   unit: yes_no
   needed_by:
   - general.bc_1006_3_3_story_exits
+  - general.bc_1007_1_2_three_or_more_exits
   - general.bc_1023_12_1_smokeproof_termination
   - general.bc_1023_12_2_smokeproof_access
   - general.bc_1023_12_smokeproof_enclosures
@@ -1332,3 +1334,18 @@ no_intermediate_level:
   unit: yes_no
   needed_by:
   - general.bc_1005_6_convergence
+story_occupant_loads_at_most:
+  meaning: 'The most occupants any story of the building can hold (2025 BCNYS Table 1006.3.3: "1-500 2 501-1,000 3"; 1006.3.1:
+    "the occupant load of each story ... considered individually"), worked out by Gordium (design_checker/occupant_load.py
+    greatest_story_load): each story''s occupant load from its rooms'' functions (Table 1004.5; the larger reading where it
+    has two), else its floor-area ceiling (one occupant per 5 sq ft, Table 1004.5''s densest) where the building states no
+    area counted by seats, lanes or actual load, no occupied outdoor areas and no mezzanine, the greatest of them rounded up
+    to a whole person. Measured only where every level of the model that may be a story is drawn with rooms (every level
+    listed) and the building states no occupied outdoor areas (an occupiable roof''s own count), no mezzanine (1004.2.2),
+    no area counted by seats, lanes or actual load and no special egress space (402.8.2), whatever path each story''s load
+    took, isn''t stated to have fixed seating or to be a high-rise or underground (stories the model doesn''t hold), and
+    no two levels'' floors are closer than 7 ft 6 in (1208.2''s least ceiling height: they may be one story).
+    An upper bound: a rule may be set aside on it, never failed'
+  unit: count
+  needed_by:
+  - general.bc_1007_1_2_three_or_more_exits

@@ -599,6 +599,7 @@ MEASURE_NAMES = {
     # the model's levels (model_measurement/routes/story_place.py building): measured, never stated
     "stories_above_lowest_at_most": "stories above the lowest (the most any story can stand above another, as every level of the model shows)",
     "no_intermediate_level": "no level with stories both above and below it (as the model's levels show)",
+    "story_occupant_loads_at_most": "most occupants any story can hold (from its rooms' functions, or its floor area)",
     "no_level_below_exit_discharge": "nothing below the level of exit discharge (as the model's levels show it)",
     "space_is_exit": "exit status (whether the space is itself an exit)",
     "story_assembly_seating_possible": "assembly seating on the story (whether a room on it may seat people served by aisles)",

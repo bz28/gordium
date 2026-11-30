@@ -8220,6 +8220,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: A story with three or more exits (BCNYS 1007.1.2)
+  applies_when: story_occupant_loads_at_most >= 501 or not (occupancy_group == "R-2" or not high_rise_building)
   sources:
   - file: gov.ny.building.2025.pdf
     page: 318
@@ -8230,6 +8231,37 @@ rules:
       than two exit or exit access doorways shall be arranged in accordance with the provisions of Section 1007.1.1. Additional
       required exit or exit access doorways shall be arranged a reasonable distance apart so that if one becomes blocked,
       the others will be available.
+  - file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 48
+    - 50
+    quote: 1006.3.3 Egress based on occupant load. Each story and occupiable roof shall have the minimum number of separate
+      and distinct exits, or access to exits, as specified in Table 1006.3.3. A single exit or access to a single exit shall
+      be permitted in accor- dance with Section 1006.3.4. The required number of exits, or exit access stairways or ramps
+      providing access to exits, from any
+  - file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 55
+    - 57
+    quote: 1-500 2 501-1,000 3 More than 1,000 4
+  - file: gov.ny.building.2025.pdf
+    page: 90
+    lines:
+    - 48
+    - 50
+    quote: '[BE] 403.5.2 Additional interior exit stairway. For buildings other than Group R-2 and their ancillary spaces
+      that are more than 420 feet (128 m) in building height, one additional interior exit stairway meeting the requirements
+      of Sections 1011 and 1023 shall be provided in addition to the minimum number of exits required by Section 1006.3.'
+  - file: gov.ny.building.2025.pdf
+    page: 315
+    lines:
+    - 45
+    - 47
+    quote: 1006.2.1.1 Three or more exits or exit access doorways. Three exits or exit access doorways shall be provided from
+      any space with an occupant load of 501 to 1,000. Four exits or exit access doorways shall be provided from any space
+      with an occu- pant load greater than 1,000.
   examples:
   - given: {}
     expect: needs_review
@@ -8237,7 +8269,42 @@ rules:
       (Table 1006.3.3) and the distance between its farthest pair the rule “Two exits at least 1/2 the diagonal apart, 1/3
       sprinklered (BCNYS 1007.1.1)”''s; whether the others are a reasonable distance apart is a person''s judgment. Each space''s
       own are the rule “A space needing three exits: two arranged per 1007.1.1 (BCNYS 1007.1.2)”.'
-  notes: Hand-drafted in a Claude Code session (2026-11-21).
+  - given:
+      story_occupant_loads_at_most: 360
+      occupancy_group: R-2
+    expect: not_applicable
+    note: 'No story can hold more than 360 occupants: Table 1006.3.3''s 1-500 row asks two exits, and no space holds more than
+      its story (1006.2.1.1''s three are from 501), so three are required nowhere.'
+  - given:
+      story_occupant_loads_at_most: 500
+      occupancy_group: B
+      high_rise_building: false
+    expect: not_applicable
+    note: 'Five hundred at most: still the 1-500 row.'
+  - given:
+      story_occupant_loads_at_most: 501
+    expect: needs_review
+    note: 'A story may hold 501: Table 1006.3.3''s 501-1,000 row asks three exits, so a person checks how they are arranged.'
+  - given:
+      story_occupant_loads_at_most: 360
+      occupancy_group: B
+      high_rise_building: true
+    expect: needs_review
+    note: 'A Group B high-rise: one more than 420 ft high takes an additional interior exit stairway (403.5.2), so three exits
+      may be required with every story under 500: a person checks.'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-21). Set aside (2026-11-29, the needs-review audit''s three-or-more-exits
+    fix) where no story of the building can hold more than 500 occupants (Gordium''s working
+    out of the most each story can hold, whole persons: its load from its rooms'' functions, its larger reading where it has two, else its floor-area ceiling
+    where the building states what that ceiling needs, rounded up, so 501 or more is the 501-1,000 row; only where every level of the model
+    is drawn with rooms, no two levels closer than 7 ft 6 in, and the building states no occupied outdoor areas, no
+    mezzanine, no area counted by seats, lanes or actual load and no special egress space, isn''t stated to have fixed
+    seating, and isn''t stated a high-rise or underground). Access to three or more exits
+    is required by Table 1006.3.3 (a story or occupiable roof of 501 or more), 1006.2.1.1 (a space of 501 or more, its load
+    part of its story''s, 1004.2.1) and 403.5.2 (one interior exit stairway more than 1006.3 asks in a building other than
+    Group R-2 more than 420 ft high: so set aside only where the building is Group R-2 or stated not a high-rise); a search
+    of the whole book for three or more exits, and for exits in addition to the minimum, finds no other (1030.3''s additional
+    means of egress for assembly over 300 set a capacity, not a count). The ceiling only
+    ever sets this flag aside, never fails a rule.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1007_1_1_space_remoteness
