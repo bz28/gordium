@@ -66,6 +66,12 @@ internal sealed class Pane
     /// <summary>The switch (UI polish PR 3): What to fix or By code.</summary>
     public void UseView(ResultsViewKind view) => _view.UseView(view);
 
+    /// <summary>The check sets chosen, as the phase chips and the set toggles choose them.</summary>
+    public void Sets(CheckSetChoice choice) => _view.PickSets(choice);
+
+    /// <summary>The check sets the pane is showing, or null.</summary>
+    public CheckSetsShown? ShownSets => _view.Sets;
+
     /// <summary>A group, card or node opened (or folded) by its key.</summary>
     public void Toggle(string key) => _view.ToggleOpen(key);
 
