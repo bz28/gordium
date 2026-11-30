@@ -59,6 +59,22 @@ The rule's name without its part and without the law and section in it: "Two exi
 
 On a zoning row whose limit isn't worked out yet (`required: "—"`): "Limit depends on dwelling units", naming the facts or measures the limit reads that have no value yet.
 
+### `check_set`: the check set the row's rule is in
+
+The key of one of the view's `check_sets` ("travel_distance"), on each row of a rule: a zoning rule's is "zoning"; a
+state law's is worked out from where its first quote is in its book by `rule_format/check_sets.yaml`'s mapping
+(`check_sets.py`, the same placement `python -m rule_format` validates, so every rule has one). Left out on a row of no
+rule (a not-checked-yet gap, the new-or-existing question, a reading problem), which the pane always shows. The pane
+lists first the results in the sets turned on; nothing reads it for a verdict, and the checker runs every rule
+whatever is chosen ([docs/decisions/2026-11-29_check_sets.md](../decisions/2026-11-29_check_sets.md)).
+
+## On the view: `check_sets`
+
+`result.view.check_sets`: `{sets: [{key, name, covers}], presets: [{key, name, sets}]}`, the 15 sets in the pane's
+order and the three phase presets (schematic design, design development, construction documents; each set in exactly
+one), from `check_sets.yaml`. "All" is every set and isn't listed. An answer without it (an older worker) is shown
+unfiltered, with no picker.
+
 ## On the view: `contents` (C7)
 
 `result.view.contents`: one entry per document of the laws in the answer (the zoning chapter first, then each inherited law's book):
