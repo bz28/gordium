@@ -700,3 +700,35 @@ def test_a_room_a_quarter_inch_above_a_flights_top_isnt_where_it_lands():
     got = _parts(desc)
     assert _why(got["dL2"], "moe_door_occupant_load").startswith("another story's occupants may pass")
 
+
+# --- review round 4 (PR #329) ---------------------------------------------------------------------------------------
+
+def _unmarked_front():
+    desc = _two_stories()
+    desc["doors"] = [d for d in desc["doors"] if d["id"] != "out"]
+    w = next(d for d in desc["doors"] if d["id"] == "w")
+    w.pop("exit_kind"), w.pop("exit_id")
+    return desc
+
+
+@pytest.mark.parametrize("elsewhere", ["a second building at the same level", "an exit on the story above",
+                                       "a mismarked inside door"])
+def test_an_unmarked_front_door_is_a_discharge_whatever_is_marked_elsewhere_not_below(elsewhere):
+    """Review round 4: _two_stories with the front door unmarked and the stair with no door of its own out; an exterior
+    exit door at discharge marked elsewhere (a second building's at Level 1's elevation, one out of Level 2's
+    corridor, or an inside door wrongly marked so): none is lower down, so Level 1 may still be the stair's discharge,
+    and its corridor's doors carry Level 2's occupants (they read Level 1's rooms alone)."""
+    desc = _unmarked_front()
+    if elsewhere.startswith("a second"):
+        desc["levels"].append({"id": "A0", "name": "A0", "elevation": 0})
+        desc["rooms"].append(room("a0", rect(100, 0, 120, 10), use="other", lockable=False, level="A0",
+                                  floor_elevation=0))
+        desc["doors"].append(door("ax", (120.25, 5), (0, 1), ("a0", "outside"), exit_id="AA", level="A0"))
+    elif elsewhere.startswith("an exit"):
+        desc["doors"].append(door("up", (40.25, 3), (0, 1), ("cL2", "outside"), exit_id="UP", level="L2"))
+    else:
+        next(d for d in desc["doors"] if d["id"] == "dL1").update(exit_kind="exterior_at_discharge", exit_id="Z")
+    got = _parts(desc)
+    for k in ("w", "eL1"):
+        assert _why(got[k], "moe_door_occupant_load").startswith("another story's occupants may pass"), (elsewhere, k)
+

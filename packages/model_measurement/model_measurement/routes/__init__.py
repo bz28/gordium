@@ -116,9 +116,9 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     toward = {}                                     # door id -> the side egress travel goes into, or why not known
     serves = {}                                     # door id -> whose egress passes through it (serves.py), or why not
     holding = stair_rooms.rooms_holding_stairs(description)   # the rooms a flight stands in (None: not known)
-    marked_discharge = any(d.exit_kind == "exterior_at_discharge" for st in floor.stories.values()
-                           for d in st.doors.values())
-    lowest = _lowest_level(description)
+    elevations = _level_elevations(description)
+    marked = {lv for lv, st in floor.stories.items()           # the stories with a marked exit door to outside
+              if any(d.exit_kind == "exterior_at_discharge" and OUTSIDE in d.sides for d in st.doors.values())}
     if description.get("stairs") == [] and len(_levels_listed(description)) > 1:
         holding = None                                # "no stairs" where there may be another story isn't taken
     if holding is not None and _flight_lands_unroomed(description):
@@ -130,7 +130,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
                               _links_listed(description))
         toward.update(_egress_sides(story, access))
         serves.update(door_serves(story, access, holding, any(not st.get("points") for st in stairs), _is_exit, here,
-                                  _may_discharge(story, level == lowest, marked_discharge)))
+                                  _may_discharge(story, _marked_below(level, marked, elevations))))
     for sp in parts["story"]:                            # where each story sits against the grade plane
         got = placed[sp["id"]]
         sp["measures"].update(got["measures"])
@@ -1086,28 +1086,38 @@ def _room_name(story, rid) -> str:
     return room.name if room is not None else rid
 
 
-def _may_discharge(story, is_lowest, marked_anywhere) -> bool:
+def _may_discharge(story, marked_below) -> bool:
     """Whether an exit stair may discharge through this story's rooms (routes/serves.py): a story with a door marked
-    an exterior exit door at discharge; or, where no door of the model is so marked, any story with a door to outside;
-    and the lowest story with one, always (an unmarked front door may be the real discharge; a balcony's door on an
-    upper story, with the front door marked, never is)."""
+    an exterior exit door at discharge; any other story with a door to outside unless a story lower down has one so
+    marked (an unmarked front door may be the real discharge, whatever is marked on another wing or a basement; a
+    balcony's door above a marked front door never is)."""
     out = [d for d in story.doors.values() if OUTSIDE in d.sides]
     if any(d.exit_kind == "exterior_at_discharge" for d in out):
         return True
-    if not out:
-        return False
-    return not marked_anywhere or is_lowest
+    return bool(out) and not marked_below
 
 
-def _lowest_level(description):
-    """The id of the listed level lowest down (None where the levels can't be read: then every story is the lowest)."""
+def _level_elevations(description) -> dict:
+    """{level id: its elevation in inches}; a level that can't be read is left out (then never "lower down")."""
+    out = {}
     try:
         reader = Reader(description["units"])
-        levels = [(reader.length(lv["elevation"], "a level's elevation"), lv["id"])
-                  for lv in _listed(description, "levels") if isinstance(lv, dict)]
-        return min(levels)[1] if levels else None
     except Exception:
-        return None
+        return out
+    for lv in _listed(description, "levels"):
+        try:
+            out[lv["id"]] = reader.length(lv["elevation"], "a level's elevation")
+        except Exception:
+            continue
+    return out
+
+
+def _marked_below(level, marked, elevations) -> bool:
+    """Whether a story strictly lower down (by more than 1/16 in) has a marked exterior exit door at discharge."""
+    here = elevations.get(level)
+    if here is None:
+        return False
+    return any(elevations.get(m) is not None and elevations[m] < here - 1 / 16 for m in marked)
 
 
 def _flight_lands_unroomed(description) -> bool:
