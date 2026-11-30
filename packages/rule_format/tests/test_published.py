@@ -23,7 +23,9 @@ from rule_format.rulebook import REPO, building_code_rulebook
 
 MAINE = "regulations/jurisdictions/maine/maine_state"
 NY = "regulations/jurisdictions/new_york/new_york_state"
-LAWS = (MAINE, NY, "regulations/jurisdictions/new_york/new_york_state_building")
+BC = "regulations/jurisdictions/new_york/new_york_state_building"
+EBC = "regulations/jurisdictions/new_york/new_york_state_existing_building"   # cites BC (state.yaml cites)
+LAWS = (MAINE, NY, BC, EBC)
 CERT = f"{MAINE}/7_published_rulebooks/general.published.json"
 
 
@@ -218,6 +220,54 @@ def test_a_name_that_appears_anywhere_in_the_law_folder_makes_its_certificate_st
     finally:
         copied.unlink()
     assert published.stale(copy / NY, repo=copy) == []
+
+
+CITED_EDITS = {   # each kind of file of a law another cites, edited so it still reads (cross-law citation)
+    "a chapter file of its rulebook": (f"{BC}/5_building_code_rules/drafted/general/chapter_10.yaml", "\n# edited\n"),
+    "its rulebook's index": (f"{BC}/5_building_code_rules/drafted/general.yaml", "\n# edited\n"),
+    "its labels": (f"{BC}/3_section_labels/gov.ny.building.2025.yaml", "\n# edited\n"),
+    "its second reading": (f"{BC}/text_verification.yaml", "\n# edited\n"),
+    "its pieces": (f"{BC}/2_extracted_text/gov.ny.building.2025.sections.jsonl", ""),
+    "its sources.yaml": (f"{BC}/1_source_documents/sources.yaml", "\n# edited\n"),
+    "its settings": (f"{BC}/state.yaml", "\n# edited\n"),
+    "a new file in it": (f"{BC}/4_term_definitions/notes.md", None),
+}
+
+
+def test_a_citing_laws_certificate_names_every_file_of_the_law_it_cites(copy):
+    """Cross-law citation: the Existing Building Code's rules may quote the Building Code (its state.yaml `cites`), so
+    its certificate is worked out from every file of the Building Code's folder too, each of the rulebook's chapter
+    files with them, never only general.yaml (whatever the compile happens to open), and lists its every folder."""
+    cert = json.loads((copy / EBC / "7_published_rulebooks/general.published.json").read_bytes())
+    files = {f.relative_to(copy).as_posix() for f in (copy / BC).rglob("*") if f.is_file()
+             and "7_published_rulebooks" not in f.relative_to(copy / BC).parts and not f.name.startswith(".")
+             and (f.parent.name != "1_source_documents" or f.name == "sources.yaml")}
+    assert files and files <= set(cert["inputs"]) and all(cert["inputs"][f] for f in files)
+    assert {f"{BC}/5_building_code_rules/drafted/general/chapter_10.yaml", f"{BC}/text_verification.yaml",
+            f"{BC}/3_section_labels/gov.ny.building.2025.yaml"} <= files
+    folders = {d.relative_to(copy).as_posix() for d in [copy / BC, *(copy / BC).rglob("*")] if d.is_dir()
+               and not published._generated(d.relative_to(copy))}
+    assert folders <= set(cert["listed"])
+    assert cert["result"]["documents"]["gov.ny.building.2025.pdf"]["cited_from"] == "new_york/new_york_state_building"
+    (bc,) = published.load(copy / BC / published.SOURCES)["documents"]
+    assert cert["code_version"]["gov.ny.building.2025.pdf"] == bc["sha256"]          # review round 3
+
+
+@pytest.mark.parametrize("kind", list(CITED_EDITS))
+def test_an_edited_file_of_a_cited_law_makes_the_citing_laws_certificate_stale(copy, kind):
+    """The eval of cross-law freezing: an edit to any file of the Building Code, or a file appearing in its folder,
+    makes the Existing Building Code's certificate stale (the cheap recheck says which file) and its fresh compile
+    differs (publish --check fails). Undone, both pass again."""
+    rel, extra = CITED_EDITS[kind]
+    before = _edit(copy / rel, extra)
+    try:
+        why = published.stale(copy / EBC, repo=copy)
+        assert any(rel in w for w in why), (kind, why)
+        code, out = _run(copy, "--check", EBC)
+        assert code == 1, out
+    finally:
+        _undo(copy / rel, before)
+    assert published.stale(copy / EBC, repo=copy) == []
 
 
 def test_publishing_and_the_repo_walk_leave_out_the_same_names():

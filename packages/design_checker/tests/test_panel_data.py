@@ -250,6 +250,81 @@ def test_each_law_quote_carries_its_file_page_and_lines():
     assert not any("file" in q for q in off["detail"]["quotes"])   # lists that don't match: never another's source
 
 
+def test_a_quote_of_a_cited_law_shows_its_own_book_and_section():
+    """Cross-law citation: the Existing Building Code's rule quoting the Building Code (state.yaml cites) shows the
+    Building Code's document and names its section with that book's short name, BCNYS 1020.5, never as an EBC section;
+    the EBC's own lines keep their bare section."""
+    ebc = REPO / "regulations/jurisdictions/new_york/new_york_state_existing_building"
+    section = egress._sections(ebc)
+    assert section("gov.ny.building.2025.pdf", 344, 38) == "BCNYS 1020.5"
+    own = egress.load_pieces(ebc / "2_extracted_text/gov.ny.existing.2025.sections.jsonl")[1]["804.8"]["lines"][0]
+    assert section("gov.ny.existing.2025.pdf", own[0], own[1]) == "804.8"
+    item = {"id": "x", "group": present.LAW_GROUP, "law_key": "new_york/new_york_state_existing_building",
+            "detail": {"quotes": [{"text": "a"}], "sources": [
+                {"law": "new_york/new_york_state_building", "file": "gov.ny.building.2025.pdf", "page": 344,
+                 "lines": [37, 38]}]}}
+    present.law_quote_sources([item])
+    (quote,) = item["detail"]["quotes"]
+    assert quote["document"] == "2025 Building Code of New York State (BCNYS)" and quote["in_repo"] is False
+    assert quote["url"] == "https://archive.org/details/gov.ny.building.2025"
+
+
+def test_a_hidden_sections_file_never_names_a_section(tmp_path):
+    """Review round 2 (two freezing attackers): a sections file named with a dot, which the certificate leaves out,
+    sorted first and named every section its pieces covered; the checker reads only the names the certificate keeps."""
+    import shutil
+    law = tmp_path / "regulations/jurisdictions/new_york/some_law"
+    (law / "2_extracted_text").mkdir(parents=True)
+    real = REPO / "regulations/jurisdictions/new_york/new_york_state_building/2_extracted_text/gov.ny.building.2025.sections.jsonl"
+    shutil.copyfile(real, law / "2_extracted_text/gov.ny.building.2025.sections.jsonl")
+    header = real.read_text(encoding="utf-8").splitlines()[0]
+    (law / "2_extracted_text/.a.sections.jsonl").write_text(
+        header + "\n" + json.dumps({"id": "9999.9:x", "lines": [[344, 1, 999]]}) + "\n", encoding="utf-8")
+    (law / "1_source_documents").mkdir()
+    shutil.copyfile(REPO / "regulations/jurisdictions/new_york/new_york_state_building/1_source_documents/sources.yaml",
+                    law / "1_source_documents/sources.yaml")
+    assert egress._sections(law)("gov.ny.building.2025.pdf", 344, 38) == "1020.5"
+
+
+def test_a_stray_copy_of_a_cited_books_sections_never_names_its_sections(tmp_path):
+    """Review round 3: a copy of the Building Code's sections file in the citing law's folder (no book of its own
+    sources.yaml) took over the cited book's section names, shown bare as if the citing law's own."""
+    import shutil
+    root = tmp_path / "regulations/jurisdictions/new_york"
+    for name in ("new_york_state_building", "new_york_state_existing_building"):
+        real = REPO / "regulations/jurisdictions/new_york" / name
+        for rel in ("state.yaml", "1_source_documents/sources.yaml"):
+            (root / name / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(real / rel, root / name / rel)
+        (root / name / "2_extracted_text").mkdir()
+        for f in (real / "2_extracted_text").glob("*.sections.jsonl"):
+            shutil.copyfile(f, root / name / "2_extracted_text" / f.name)
+    ebc = root / "new_york_state_existing_building"
+    assert egress._sections(ebc)("gov.ny.building.2025.pdf", 344, 38) == "BCNYS 1020.5"
+    shutil.copyfile(root / "new_york_state_building/2_extracted_text/gov.ny.building.2025.sections.jsonl",
+                    ebc / "2_extracted_text/gov.ny.building.2025.sections.jsonl")
+    assert egress._sections(ebc)("gov.ny.building.2025.pdf", 344, 38) == "BCNYS 1020.5"
+
+
+def test_a_cited_book_with_no_short_name_is_named_by_its_file_and_never_shown_in_the_citing_book(tmp_path):
+    """Review round 1 (F5): a cited book whose title ends in no bracketed short name is named by its file, never by
+    its law's results heading ("Egress ..."). (F4): a rule whose first quote is a cited law's is in none of the citing
+    law's books in the By code view, never put in its first book."""
+    from design_checker import contents
+    bc = REPO / "regulations/jurisdictions/new_york/new_york_state_building"
+    assert egress._book_short(bc, "gov.ny.building.2025.pdf") == "BCNYS"
+    assert egress._book_short(bc, "not_a_book.pdf") == "not_a_book.pdf"
+    book = {"file": "gov.ny.existing.2025.pdf", "document": "EBCNYS", "rows": [],
+            "pieces": {"804.8": {"lines": [[1, 1, 99]], "title": "Dead ends"}}}
+    item = {"rule": "x", "group": "law", "law_key": "new_york/new_york_state_existing_building"}
+    rule = {"sources": [{"law": "new_york/new_york_state_building", "file": "gov.ny.building.2025.pdf", "page": 1,
+                         "lines": [5, 6]}]}
+    books = {"new_york/new_york_state_existing_building": [book]}
+    assert contents.in_code(item, rule, books) is None
+    own = {"sources": [{"file": "gov.ny.existing.2025.pdf", "page": 1, "lines": [5, 6]}]}
+    assert contents.in_code(item, own, books)["piece"] == "804.8"
+
+
 def test_a_part_row_carries_its_rules_sources_in_its_quotes_order(maine):
     rules, _ = maine
     items = _items(maine, day_care(branch=26))
