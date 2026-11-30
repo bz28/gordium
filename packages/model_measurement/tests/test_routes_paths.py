@@ -402,7 +402,8 @@ LATER_KEYS = {"corridor_not_legs", "corridor_end_only", "door_off_legs", "dead_e
               "no_route_host_blocked", "no_route_via_host",                          # test_routes_served.py
               "not_occupied_refused", "none_occupied",                               # test_routes_not_occupied.py
               "exit_side_unclear",                                                   # test_routes_space_is_exit.py
-              "common_path_dead_ends_unknown"}                                       # test_routes_common_path.py
+              "common_path_dead_ends_unknown",                                       # test_routes_common_path.py
+              "floor_unconfirmed"}                                                   # test_routes_floor_unconfirmed.py
 
 
 def test_every_reason_has_a_case():

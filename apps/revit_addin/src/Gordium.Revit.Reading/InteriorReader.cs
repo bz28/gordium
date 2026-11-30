@@ -495,9 +495,11 @@ public static class InteriorReader
 
     /// <summary>A room's floor as read (shared plan points): its outline, the holes in it (a column or chase it goes
     /// round: its second and later boundary loops), the floor's elevation its level and offset give (null when they
-    /// can't be read), and the elements bounding it. What the escape routes are read over (<see cref="RouteReader"/>).</summary>
+    /// can't be read), and the elements bounding it. What the escape routes are read over (<see cref="RouteReader"/>).
+    /// <c>Unconfirmed</c>: the parts of its outline no slab top found under its floor covers, as convex pieces (an
+    /// opening in the floor, or a floor not read); null until the slab under it is read (then the whole outline).</summary>
     internal sealed record RoomPlan(List<P2> Outer, List<List<P2>> Holes, double? Floor, HashSet<string> Bounding, RoomRecord Record,
-                                    HashSet<string>? StandingWalls = null);
+                                    HashSet<string>? StandingWalls = null, List<List<P2>>? Unconfirmed = null);
 
     private static void ReadRoom(RevitModel model, InteriorRecords records, RoomRecord rec, JsonObject room,
                                  List<InteriorNote> notes, bool? sleeping, Dictionary<string, RoomPlan> plans)
@@ -591,7 +593,9 @@ public static class InteriorReader
         var at = rec.Boundary![0][0].Start;
         var claimed = t.Apply(new Xyz(at.X, at.Y, level + offset)).Z;
         plans[id] = plans[id] with { Floor = claimed };
-        if (SlabProblem(model, rec, plan, claimed) is { } slab)
+        var slab = SlabProblem(model, rec, plan, claimed, out var uncovered);
+        plans[id] = plans[id] with { Unconfirmed = uncovered };
+        if (slab is not null)
             Out("floor_elevation", slab);
         else
             room["floor_elevation"] = claimed;
@@ -650,9 +654,12 @@ public static class InteriorReader
     /// <summary>Why the floor elevation can't be confirmed by the slab under the whole room (null when it is): no slab
     /// top found within a foot of it, tops at different heights, a sloped or curved top, one that doesn't cover the
     /// whole room, or one more than 1/16 in from it (design note, section 4: a cross-check that can't be made counts as
-    /// a failed one).</summary>
-    private static string? SlabProblem(RevitModel model, RoomRecord rec, List<P2> plan, double claimed)
+    /// a failed one). <paramref name="uncovered"/>: the parts of the outline no top found within a foot of the floor
+    /// covers (convex pieces, shared plan points): an opening in the floor the escape routes mustn't walk over, or a
+    /// floor not read; the whole outline when the tops there can't be read.</summary>
+    private static string? SlabProblem(RevitModel model, RoomRecord rec, List<P2> plan, double claimed, out List<List<P2>> uncovered)
     {
+        uncovered = [plan];
         if (rec.Under is not { } under)
             return "the slab under it couldn't be looked for";
         var origin = plan[0];
@@ -689,6 +696,7 @@ public static class InteriorReader
                 tops.Add((pts.Average(p => p.Z), loops, Named(e)));
             }
         }
+        uncovered = Uncovered(room, tops.Select(x => x.Loops).ToList(), origin) ?? [plan];
         if (tops.Count == 0)
             return "no slab top was found under it within a foot of its floor";
         if (tops.Max(x => x.Z) - tops.Min(x => x.Z) > Sixteenth)
@@ -701,6 +709,29 @@ public static class InteriorReader
             PlanGeometry.OverlapArea(room, x.Loops[0]) is { } a && a >= roomArea * (1 - 1e-9)
             && x.Loops.Skip(1).All(h => PlanGeometry.OverlapArea(room, h) is { } ha && ha <= roomArea * 1e-9));
         return covered ? null : "no one slab top covers the whole room (a hole, or several slabs), so its floor isn't confirmed";
+    }
+
+    /// <summary>The room's outline (moved by <paramref name="origin"/>) less what the tops cover (each its outer loop
+    /// less its holes), as convex pieces in shared plan points; null when an outline can't be cut exactly.</summary>
+    private static List<List<P2>>? Uncovered(List<P2> room, List<List<List<P2>>> tops, P2 origin)
+    {
+        if (PlanGeometry.Triangulate(room) is not { } tris)
+            return null;
+        var left = tris.Select(t => t.ToList()).ToList();
+        foreach (var loops in tops)
+        {
+            if (PlanGeometry.Subtract(left, loops[0]) is not { } next)
+                return null;
+            foreach (var hole in loops.Skip(1))                 // a hole in the top (an opening) is still uncovered
+                foreach (var piece in left)
+                {
+                    if (PlanGeometry.Overlap(piece, hole) is not { } inHole)
+                        return null;
+                    next.AddRange(inHole);
+                }
+            left = next;
+        }
+        return left.Select(p => p.Select(q => q + origin).ToList()).ToList();
     }
 
     /// <summary>The room's ceilings: the downward flat faces of everything building or services over it, clipped to

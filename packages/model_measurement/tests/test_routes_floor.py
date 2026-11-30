@@ -82,6 +82,7 @@ def test_an_unknown_space_with_no_level_leaves_every_story_not_measured():
 @pytest.mark.parametrize("path, words", [
     (("rooms", 0, "holes"), "its holes (an empty list for none)"),
     (("rooms", 0, "obstructions"), "what stands on its floor"),
+    (("rooms", 0, "floor_unconfirmed"), "where its floor has no slab under it"),
     (("rooms", 0, "floor"), "no floor outline"),
     (("doors", 0, "plan"), "the door's plan"),
     (("doors", 0, "sides"), "the door's sides"),

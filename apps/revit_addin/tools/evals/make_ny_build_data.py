@@ -416,6 +416,8 @@ def interior_of() -> dict:
                           "floor": [list(p) for p in _rect(r["rect"])], "floor_elevation": lv["elevation"],
                           "ceiling_height": a["story_height"] - 1, "use": words[r["use"]], "lockable": r["lockable"],
                           "pass_through": r["pass_through"], "holes": [], "obstructions": [],
+                          # each room on its story's slab (the build's one floor per level, wall to wall)
+                          "floor_unconfirmed": [],
                           **({"function": r["function"]} if "function" in r else {})})
         for d in a["doors"] + (a["discharge_doors"] if lv is a["levels"][0] else []):
             door = {"id": f"{L}{d['id']}", "name": f"{d['name']} {L}", "exit": False, "level": L,
