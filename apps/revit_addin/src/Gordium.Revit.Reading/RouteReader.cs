@@ -491,7 +491,7 @@ public static class RouteReader
     internal static List<List<P2>> Outers(List<List<P2>> loops) =>
         loops.Where((l, i) => !loops.Where((o, j) => j != i && Within(l, o) && (j < i || !Within(o, l))).Any()).ToList();
 
-    /// <summary>The holes of the face (a loop strictly within another: a copy of a loop isn't one, review round 4) a foot
+    /// <summary>The holes of the face (a loop strictly within another: a copy of a loop isn't one, review round 4) 24 in
     /// or more across both ways by their plan boxes (<see cref="Stand"/>).</summary>
     internal static List<List<P2>> BigHoles(List<List<P2>> loops) =>
         loops.Where((l, i) => loops.Where((o, j) => j != i && Within(l, o) && !Within(o, l)).Any())
