@@ -57,7 +57,9 @@ DERIVED = ("occupancy_group", "occupancy_group_i4", "other_occupancy_present", "
            "standpipe_any_class", "standpipe_class_i_connections", "standpipe_class_iii", "standpipe_class_i",
            # the model's level facts (the needs-review audit's fix), measured, read only by 1005.6's, 1009.2.1's and
            # 1023.8's flags (their own walk: test_ny_building_levels_flags.py)
-           "stories_above_lowest_at_most", "no_level_below_exit_discharge", "no_intermediate_level")
+           "stories_above_lowest_at_most", "no_level_below_exit_discharge", "no_intermediate_level",
+           # and the most occupants any story can hold, read only by 1007.1.2's flag (test_greatest_story_load.py)
+           "story_occupant_loads_at_most")
 
 
 def _given(group, sprinkler, facts):
