@@ -497,9 +497,10 @@ public static class RouteReader
         loops.Where((l, i) => loops.Where((o, j) => j != i && Within(l, o) && !Within(o, l)).Any())
              .Where(l => l.Max(q => q.X) - l.Min(q => q.X) >= Stand && l.Max(q => q.Y) - l.Min(q => q.Y) >= Stand).ToList();
 
-    /// <summary>The least hole a person may stand in, both ways (ft): a slim adult's chest depth, about 8 in (its
+    /// <summary>The least hole a person may stand in, both ways (ft): 24 in clear, the narrowest a person occupies (the
+    /// coordinator, 2026-11-30: smaller holes, grommets, sink cutouts, basins, are filled, which only lengthens routes);
     /// skeptic: a foot let a 10 in slot behind a counter be filled); a grommet, 3 in, is filled.</summary>
-    private const double Stand = 8.0 / 12;
+    private const double Stand = 2.0;
 
     /// <summary>Whether loop <paramref name="a"/> lies within loop <paramref name="b"/> (a face's loops never cross):
     /// none of its corners outside b, and one inside it, or, every corner on b's edge, an edge's middle inside.</summary>
@@ -717,7 +718,7 @@ public static class RouteReader
             }
             var shapes = new List<List<P2>>();
             var meets = false;
-            // each face's footprints and holes, and the holes 8 in or more across: one is floor the element shuts in
+            // each face's footprints and holes, and the holes a person may stand in: one is floor the element shuts in
             // unless another face of it covers it (a basin's floor under a rim's opening: its skeptic)
             var faces = new List<(int Face, List<List<P2>> Outers, List<List<P2>> Holes)>();
             var big = new List<(int Face, List<P2> Hole)>();
@@ -741,7 +742,10 @@ public static class RouteReader
                         // any loop but its widest is a hole (or a piece) whose size its arc starts never tell (a circle
                         // of one closed arc is one point, a 350 degree arc two points 2 in apart: the fourth skeptic):
                         // it may be floor the element shuts in, never filled by the hull, so it refuses
-                        if (raw.Any(l => !ReferenceEquals(l, widest)))
+                        // a loop whose position isn't read (one point: a circle of one closed arc), or one its arc
+                        // starts show could hold a person by its box (24 in either way, its arcs bulging the other)
+                        if (raw.Any(l => !ReferenceEquals(l, widest)
+                                         && (l.Count < 2 || l.Max(q => q.X) - l.Min(q => q.X) >= Stand || l.Max(q => q.Y) - l.Min(q => q.Y) >= Stand)))
                             arcHole = true;
                         outlines = Hull(InteriorReader.Shared(model, f.Points).Select(q => new P2(q.X, q.Y))) is { } arc ? new() { arc } : new();
                     }
@@ -788,7 +792,7 @@ public static class RouteReader
             // so it refuses whether or not the element is seen to meet the room
             if (arcHole)
             {
-                why = $"{InteriorReader.Named(e)} has a hole with a curved edge in it, whose size isn't read, which may be floor it shuts in";
+                why = $"{InteriorReader.Named(e)} has a hole with a curved edge in it that may hold a person (24 in or more, or its size not read), which may be floor it shuts in";
                 return null;
             }
             if (!meets)
@@ -799,7 +803,7 @@ public static class RouteReader
                                                         && r.Outers.Any(o => PlanGeometry.OverlapArea(b.Hole, o) is { } on && on >= PlanGeometry.Area(b.Hole) * (1 - 1e-9))
                                                         && !r.Holes.Any(h => PlanGeometry.OverlapArea(h, b.Hole) is not { } ov || ov > 1e-9))).Hole is not null)
             {
-                why = $"{InteriorReader.Named(e)} has a hole 8 in or more across in it, which may be floor it shuts in";
+                why = $"{InteriorReader.Named(e)} has a hole a person may stand in (24 in or more across), which may be floor it shuts in";
                 return null;
             }
             if (!known)
