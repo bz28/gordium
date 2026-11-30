@@ -767,16 +767,26 @@ def _discharging(stories: dict, description) -> dict:
     an exit whether or not it reached one (the sleeping rooms' reach, BCNYS 1031.2 item 1: a false-pass risk on main;
     a skeptic: two stairs merging into one passageway with one door out were two, a lobby under a stair its room;
     round 2: only a plain room, `other` and not a sleeping room, is a stair's room on its discharge story: a closet,
-    a kitchen, a bedroom or a room with no use given under a stair counted it as an exit)."""
+    a kitchen, a bedroom or a room with no use given under a stair counted it as an exit; round 3: an exit room with
+    its own door out discharges there, never traced on; only an exit enclosure (a stair) runs story to story; a plain
+    room only on the story below, and only where no exit room there is the stair's shaft; the levels from `all_levels`
+    and `levels` together, none traced without `all_levels`)."""
     from model_measurement.routes.floor import OUTSIDE
-    listed = description.get("all_levels") or description.get("levels") or []
-    levels = [lv for lv in listed if isinstance(lv, dict) and isinstance(lv.get("id"), str)]
-    try:
-        order = [lv["id"] for lv in sorted(levels, key=lambda lv: float(lv.get("elevation")))]
-    except (TypeError, ValueError):
+    every = description.get("all_levels")             # every level of the model (round 3: without it, a level drawn
+    if not isinstance(every, list) or not every:       # with nothing on it can't be told from none; as story_place)
         return {}
-    rooms, doors_out = {}, {}                          # level -> {exit room id: outline}, {room with a door out: outline}
-    out = {}
+    listed = every + [lv for lv in description.get("levels") or [] if isinstance(lv, dict)
+                      and lv.get("id") not in {x.get("id") for x in every if isinstance(x, dict)}]   # round 3: a level
+    levels = [lv for lv in listed if isinstance(lv, dict) and isinstance(lv.get("id"), str)]   # left out of all_levels
+    try:
+        heights = [float(lv.get("elevation")) for lv in levels]
+    except (TypeError, ValueError, OverflowError):
+        return {}
+    if any(not math.isfinite(h) for h in heights) or len({lv["id"] for lv in levels}) != len(levels):
+        return {}                                       # not a number, or one id twice: no order, nothing traced
+    order = [lv["id"] for _, lv in sorted(zip(heights, levels), key=lambda p: p[0])]
+    rooms, doors_out, stairs = {}, {}, {}             # level -> {exit room id: outline}, {room with a door out:
+    out = {}                                           # outline}, {exit enclosures}
     for lid in order:
         story = stories.get(lid)
         rooms[lid], doors_out[lid] = {}, {}
@@ -784,6 +794,7 @@ def _discharging(stories: dict, description) -> dict:
             continue
         mine = {d.exit_id for d in story.doors.values() if d.exit_kind in ENTERED_EXITS and d.exit_id in d.sides}
         rooms[lid] = {e: story.rooms[e].outline for e in mine if story.rooms.get(e) is not None}
+        stairs[lid] = {d.exit_id for d in story.doors.values() if d.exit_kind == "exit_enclosure"} & set(rooms[lid])
         for d in story.doors.values():
             if OUTSIDE in d.sides and d.exit_kind == "exterior_at_discharge":
                 for s in d.sides:
@@ -800,14 +811,17 @@ def _discharging(stories: dict, description) -> dict:
                 if not 0 <= j < len(order) or order[j] not in stories or lid not in stories:
                     continue
                 for e, shape in rooms[lid].items():
-                    got = set(out.get((lid, e), ()))
-                    for f, other in rooms[order[j]].items():
-                        if (order[j], f) in out and shape.intersection(other).area >= SHAFT * min(shape.area,
-                                                                                                   other.area):
-                            got |= out[(order[j], f)]
-                    for f, other in doors_out[order[j]].items():
-                        if shape.intersection(other).area >= SHAFT * max(shape.area, other.area):
-                            got.add((order[j], f))
+                    if out.get((lid, e)) == {(lid, e)} or e not in stairs[lid]:   # round 3: one with its own door out
+                        continue                       # discharges there; only a stair runs story to story (an exit
+                    got = set(out.get((lid, e), ()))   # passageway runs level)
+                    shaft = [f for f, other in rooms[order[j]].items()
+                             if shape.intersection(other).area >= SHAFT * min(shape.area, other.area)]
+                    for f in shaft:
+                        got |= out.get((order[j], f), set())
+                    if j == i - 1 and not shaft:       # round 3: a plain room as the stair's own only on the story
+                        for f, other in doors_out[order[j]].items():     # below, and only where no exit room there
+                            if shape.intersection(other).area >= SHAFT * max(shape.area, other.area):   # is its shaft
+                                got.add((order[j], f))
                     if got and got != out.get((lid, e)):
                         out[(lid, e)] = got
                         changed = True
@@ -940,13 +954,13 @@ def _exits_reached(story, routes, room, access, figure, building=None, dischargi
                            + ("" if within is False else " (a corridor is crossed only where the building states none "
                                                          "is within a dwelling unit)")
                            + "".join(f"; not counted, {doubt[e]}" for e in sorted(set(doubt) - got))}
-    apart, ratio = _apart(story, exits, links, reached)
+    apart, ratio = _apart(story, exits, links, reached, discharging if not outside_doors else None)
     if apart is not None:
         return {"two": False, "doors": reached, "why": f"{room.name}: {apart}"}
     return {"two": True, "doors": reached, "remoteness_ratio": ratio}
 
 
-def _apart(story, exits, links, reached) -> tuple:
+def _apart(story, exits, links, reached, discharging=None) -> tuple:
     """(why not, None) where the exits a door of the room reaches aren't two separate and distinct ones, else (None,
     the room's remoteness ratio) (merge review of #240). Exit rooms joined to each other by a door or passage, or
     whose floors lie within a wall's thickness of each other (a scissor or interlocking stair drawn as two rooms), are
@@ -966,7 +980,10 @@ def _apart(story, exits, links, reached) -> tuple:
     near += [(a, b) for a, b in itertools.combinations(sorted(exits), 2)
              if story.rooms.get(a) is not None and story.rooms.get(b) is not None
              and story.rooms[a].outline.distance(story.rooms[b].outline) <= ADJOINING]
-    for a, b in near:
+    if discharging is not None:                          # traced to a shared door-out room: one exit (they merge
+        roots = {e: discharging.get((story.level, e), set()) for e in exits}   # before discharge, 1006.3.3; a third
+        near += [(a, b) for a, b in itertools.combinations(sorted(exits), 2) if roots[a] & roots[b]]   # stair beside
+    for a, b in near:                                    # two merging was read apart from the farther: round 3)
         if top(a) != top(b):
             group[top(a)] = top(b)
 
