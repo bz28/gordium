@@ -38,6 +38,7 @@ Design: docs/decisions/2026-11-12_building_code_text.md (item 6), docs/interior/
 import hashlib
 import json
 import math
+import re
 from pathlib import Path
 
 from model_measurement.interior import measure as measure_interior
@@ -51,7 +52,7 @@ from rule_format.formula import names as formula_names
 from rule_format.labels import load_pieces
 from rule_format.place import place as place_of
 from rule_format.published import frozen, unreadable as _unreadable   # the validation, frozen (published.py)
-from rule_format.rulebook import REPO, STATE_SETTINGS, joined_rulebook, load
+from rule_format.rulebook import REPO, STATE_SETTINGS, cited_folders, generated_name, joined_rulebook, load
 
 from design_checker import code_scope, each_part, escape_openings, existing_work, occupant_load, present
 
@@ -217,16 +218,47 @@ def _title(folder: Path) -> str:
 
 def _sections(folder: Path):
     """section(file, page, line): the code section a cited line is in ("R319.2.3"), from the state's sections
-    files; "" for a line in none."""
+    files; "" for a line in none. A line of a law this one cites (state.yaml `cites`) is named with its book's short
+    name first ("BCNYS 1020.5"), so an architect never reads another book's section as this one's."""
     spans = {}
-    for path in sorted((folder / "2_extracted_text").glob("*.sections.jsonl")):
-        header, pieces = load_pieces(path)
-        spans[header["file"]] = [(pg, a, b, pid.partition(":")[0]) for pid, piece in pieces.items()
-                                 for pg, a, b in piece["lines"]]
+    for top, short in [(folder, "")] + [(c, None) for _, c in cited_folders(folder)]:
+        # each book of the folder's own sources.yaml, by its own sections file, as rulebook._load_documents reads it:
+        # never a stray copy of another law's (review round 3), never a hidden name the certificate leaves out
+        for name in _documents(top):
+            path = top / "2_extracted_text" / f"{Path(name).stem}.sections.jsonl"
+            if name in spans or generated_name(path.name) or not path.is_file():
+                continue                         # a file name two laws share is never cited (rulebook._load_cited)
+            header, pieces = load_pieces(path)
+            if header.get("file") != name:
+                continue
+            first = short if short is not None else _book_short(top, header["file"]) + " "
+            spans[header["file"]] = [(pg, a, b, first + pid.partition(":")[0]) for pid, piece in pieces.items()
+                                     for pg, a, b in piece["lines"]]
 
     def section(file, page, line):
         return next((pid for pg, a, b, pid in spans.get(file, ()) if pg == page and a <= line <= b), "")
     return section
+
+
+def _documents(folder: Path) -> list[str]:
+    """The file names a law folder's sources.yaml lists, in its order ([] where it can't be read)."""
+    try:
+        return [d["file"] for d in load(folder / "1_source_documents/sources.yaml")["documents"]
+                if isinstance(d, dict) and isinstance(d.get("file"), str)]
+    except Exception:
+        return []
+
+
+def _book_short(folder: Path, file: str) -> str:
+    """A book's short name, the letters its sources.yaml title ends with in brackets ("2025 Building Code of New York
+    State (BCNYS)": BCNYS), else its file name: never its law's results heading ("Egress (...)")."""
+    try:
+        entry = next((d for d in load(folder / "1_source_documents/sources.yaml")["documents"]
+                      if isinstance(d, dict) and d.get("file") == file), {})
+    except Exception:
+        entry = {}
+    found = re.search(r"\(([A-Z][A-Za-z]*)\)\s*$", str(entry.get("title") or ""))
+    return found.group(1) if found else file
 
 
 def _no_rooms(interior) -> bool:
