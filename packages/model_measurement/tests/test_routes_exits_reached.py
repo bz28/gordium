@@ -353,3 +353,10 @@ def test_a_stairs_door_out_marked_with_its_own_id_is_the_same_exit_as_its_enclos
     stories = {s["id"]: s for s in measure(swapped)["parts"]["story"]}
     assert "story_exit_count" not in stories["L1"]["measures"]
     assert "another exit's" in stories["L1"]["not_measured"]["story_exit_count"]
+    mark = corridor(exits=("x",))                        # marked as another door's (the front door's, x)
+    mark["rooms"].append(room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True))
+    mark["doors"] += [door("dS", (35.75, -3.5), (0, 1), ("c", "S"), exit_id="S", kind="exit_enclosure"),
+                      door("So", (44.25, -3.5), (0, 1), ("S", "outside"), exit_id="x")]
+    mark["story_outlines"] = [outline(-0.5, -7, 45, 18.5)]
+    (story,) = measure(mark)["parts"]["story"]
+    assert "story_exit_count" not in story["measures"] and "another exit's" in story["not_measured"]["story_exit_count"]
