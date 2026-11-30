@@ -343,8 +343,13 @@ area need review.
    that is end-only, never counts (test 16). A point on the centre line is in a dead end when, cut
    there, one side reaches no exit. The dead end runs along the centre line from the closed end wall to the first
    point from which **routes in two different directions each reach a distinct exit** (by `exit_id`), without coming
-   back: a crossing whose two ways both lead to exits, or an exit door in the corridor itself. A crossing whose other
-   ways are closed doesn't end it (test 11). A door into a room with another way out never ends it (that room would
+   back and without meeting (two routes that share no point; amended 2026-11-29, below), a crossing whose two ways
+   both so lead to exits, or an exit door in the corridor itself. A crossing whose other
+   ways are closed doesn't end it (test 11). **Amended 2026-11-29 (review round 2 of EBCNYS 804.8, the
+   "lollipop"):** routes round a loop of corridors that both leave it by one stretch are one way, not two, so
+   a loop reached by one corridor is a dead end with that corridor, from its farthest point along the centre lines
+   (a closed end beyond it, or the middle of the loop) to point C; before, every point of the loop counted as two
+   ways and the dead end was read as none (`routes/dead_ends.py` `_apart`, `_farthest_points`). A door into a room with another way out never ends it (that room would
    be an intervening room, 1014.2 item 1 and 7.5.1.6). Where such a door would end it sooner, the length is given
    as two named readings for open question 7 (without the door, the defined value; with it), the way the checker
    already takes readings (`design_checker/check.py`, `readings_of` and `named_result`): the row complies only if it
@@ -365,22 +370,24 @@ area need review.
    floor (the real floor less every obstruction and hole) across its legs' whole width, over its own stretches and
    any recess at its closed end, each slice's clear pieces added; a sliver under 1/16 in is no floor. **Amended
    2026-11-29:** the floor of a corner or a crossing the dead end passes through is its own too (casework standing in
-   a corner or at a junction narrowed it unseen: a false pass under exception 3), never the crossing beyond its
-   mouth (point C's: the mouth is where its walk last leaves a corridor's own stretch, and there is none where point
-   C lies in one, such as an exit door in a corridor's wall, the whole run then its own). There a cut across the leg
-   would end in open floor, so each corner, crossing or opening it passes through, and its mouth, counts by its true
-   gap: the shortest chain of free gaps from the walls on one side of the walk to the walls on the other, through
-   the obstructions near it, the gaps added as a straight cut's clear pieces are (so a table in a crossing it passes
-   straight through narrows it only by what it leaves between the walls, casework at a corner's inner corner by its
-   gap to the outer walls, and an opening narrower than the dead end, such as a room offset from the corridor it
-   opens onto, by the opening's width). Where the two sides can't be told apart (a door between corridors or a
-   branch behind its closed end near the place, its walk along a wall line or through a wall's corner), the cut
-   across the leg is kept: never wider. A door between corridors it passes through counts by its clear width
-   (Gordium's reading, the stricter one, until the architects answer docs/questions_for_architects.md 4.8: ICC
-   interpretation 68-23 divides a dead end only at a door that doesn't swing with egress travel and has no exit
-   sign, which the model doesn't show); two side by side between the same places, by the narrower. An alcove at a loop's far point shallower than 3 ft is read as a widening of the corridor it opens off (the
-   dead end runs to its centre line, about half its depth longer), deeper as a branch (to its back wall): the
-   length jumps there, as the legs' 12 in rule and the centre lines make it. A corridor that isn't made of straight legs
+   a corner or at a junction narrowed it unseen: a false pass under exception 3), never the crossing beyond its mouth
+   (point C's: the mouth is where its walk last leaves a corridor's own stretch, and there is none where point C lies
+   in one, such as an exit door in a corridor's wall, the whole run then its own). There a cut across the leg would
+   end in open floor, so each corner, crossing or opening it passes through, and its mouth, counts by its true gap,
+   and so does each of its own stretches beside its cut across (review round 3: casework staggered on its two walls
+   leaves a diagonal gap narrower than either cut): the shortest chain of free gaps from the walls on one side of the
+   walk to the walls on the other, through the obstructions near it, the gaps added as a straight cut's clear pieces
+   are (so a table in a crossing it passes straight through narrows it only by what it leaves between the walls,
+   casework at a corner's inner corner by its gap to the outer walls, and an opening narrower than the dead end, such
+   as a room offset from the corridor it opens onto, by the opening's width). Where the two sides can't be told apart
+   (a branch behind its closed end near the place, its walk along a wall line or through a wall's corner), the cut
+   across the leg alone is kept, as before the gap was measured. A door between corridors it passes through, or by
+   which alone it is left at its end, counts by its clear width (Gordium's reading, the stricter one, until the
+   architects answer docs/questions_for_architects.md 4.8: ICC interpretation 68-23 divides a dead end only at a door
+   that doesn't swing with egress travel and has no exit sign, which the model doesn't show); two side by side
+   between the same places, or at its end, by the narrower. Where it leaves its floor by such a door, its walk runs
+   on along the door's line to the wall's face and the door's wall and the next corridor are cut away there, as at a
+   mouth. A corridor that isn't made of straight legs
    meeting at right angles (at any rotation) needs review in this first version.
    **Corridors that jog, widen, step or have alcoves** (amended 2026-11-22; until then each needed review, the
    Children's Odyssey corridor among them). *What the books and practice say* (read 2026-11-22). NFPA 101 2012
