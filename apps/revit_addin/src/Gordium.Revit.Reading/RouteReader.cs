@@ -730,7 +730,6 @@ public static class RouteReader
                         // an arc edge: its hull; a round ring's hole may be floor it shuts in, which the hull fills
                         // (review round 4: a round reception desk, staff inside). Its arcs are given by their starts
                         // alone (a circle of two half arcs: two points), so any loop but the face's widest refuses
-                        // unless its points lie within 6 in both ways (a grommet), at least two of them
                         var raw = f.Loops.Select(l => l.Select(c => model.InternalToShared.Apply(c.Start)).Select(q => new P2(q.X, q.Y)).ToList()).ToList();
                         static double Wide(List<P2> l) => l.Count == 0 ? 0 : (l.Max(q => q.X) - l.Min(q => q.X)) * (l.Max(q => q.Y) - l.Min(q => q.Y)) + l.Max(q => q.X) - l.Min(q => q.X) + l.Max(q => q.Y) - l.Min(q => q.Y);
                         var widest = raw.OrderByDescending(Wide).FirstOrDefault();
