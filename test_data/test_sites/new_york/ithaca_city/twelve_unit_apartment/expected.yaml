@@ -154,7 +154,8 @@ results:
     why: "the rule reads 2 hr and leaves a 1 hr enclosure to a person (the stories it connects aren't read); for the other rooms, whether a room holds a stair needs every flight's nosings (finding 3)"
   general.bc_903_2_8_group_r_sprinklers:
     truth: complies
-    gordium: {pass: 3}
+    gordium: {met_as_stated: 3}
+    why: "the pass rests only on the stated NFPA 13R system and its stated limits, so it reads Met (as you stated) (docs/decisions/2026-11-30_met_as_stated.md)"
 
 # ---- not planted, and no rule of Gordium's reads it (found in review round 2) ------------------------------------
 # 1015.2 (guards where a walking surface is more than 30 in above the floor below): Level 3's floor landing of each
