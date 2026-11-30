@@ -1146,8 +1146,9 @@ def _flight_lands_unroomed(description) -> bool:
         riser above it (it steps up into that room), or lands nowhere known: on no level (within 1 in), no room
         covering it with its floor within 1 in below it, and no other flight's foot within a riser above it and
         within 8 ft of it in plan (a landing's next flight); and a landing so joined is known only where no room
-        within 8 ft of it in plan has its floor within a riser of the landing's height (a split-level room beside a
-        landing it doesn't cover: people may step from the landing into it).
+        within 8 ft in plan of its top or of the next flights' feet has its floor within a riser of the landing's
+        height (a split-level room beside a landing it doesn't cover: people may step from the landing into it), the
+        rooms the flights stand over aside (their own stair room).
     Anything unreadable: True (not known)."""
     try:
         reader = Reader(description["units"])
@@ -1160,6 +1161,7 @@ def _flight_lands_unroomed(description) -> bool:
         rooms = [(reader.outline(r.get("floor"), "the room's floor").buffer(1 / 16), floor_elevation(r, reader))
                  for r in _listed(description, "rooms") if isinstance(r, dict) and r.get("floor") is not None]
         flights = []                                      # (the foot's points, the top's points)
+        nosings_of = []                                   # each flight's nosings, as flights
         for st in description.get("stairs") or []:
             given = (st.get("nosings") or []) if isinstance(st, dict) else []
             nosings = [reader.points(nosing, 3, f"nosing {n}", 2) for n, nosing in enumerate(given, 1)]
@@ -1177,6 +1179,7 @@ def _flight_lands_unroomed(description) -> bool:
                         return True                   # just under a room's own floor: it may arrive in that room
             flights.append((min(nosings, key=lambda pts: min(z for _, _, z in pts)),
                             max(nosings, key=lambda pts: max(z for _, _, z in pts))))
+            nosings_of.append(nosings)
         every = stories + datums
         for i, (foot, top) in enumerate(flights):
             for x, y, z in foot:
@@ -1192,11 +1195,17 @@ def _flight_lands_unroomed(description) -> bool:
                             or any(z - 1.0 <= level <= z + 1 / 16 and floor.covers(here) for floor, level in rooms))
                 if on_floor:
                     continue
-                landing = any(0 <= fz - z <= RISER and here.distance(Point(fx, fy)) <= LANDING
-                              for j, (other, _) in enumerate(flights) if j != i for fx, fy, fz in other)
-                if not landing:
+                joined = [j for j, (other, _) in enumerate(flights) if j != i
+                          and any(0 <= fz - z <= RISER and here.distance(Point(fx, fy)) <= LANDING
+                                  for fx, fy, fz in other)]
+                if not joined:
                     return True                   # it stops short of any floor and no flight goes on from there
-                if any(abs(level - z) <= RISER and floor.distance(here) <= LANDING for floor, level in rooms):
+                # the landing reaches from this top to the next flights' feet; a room beside any of them at about the
+                # landing's height may be entered from it, but not the rooms the flights themselves stand over
+                ends = [here] + [Point(fx, fy) for j in joined for fx, fy, _ in flights[j][0]]
+                stood = [Point(x2, y2) for k in [i, *joined] for pts in nosings_of[k] for x2, y2, _ in pts]
+                if any(abs(level - z) <= RISER and any(floor.distance(q) <= LANDING for q in ends)
+                       and not any(floor.covers(q) for q in stood) for floor, level in rooms):
                     return True                   # a room beside the landing at about its height: it may be entered
         return False
     except Exception:                                     # never a crash, never a guess

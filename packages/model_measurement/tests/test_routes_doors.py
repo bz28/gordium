@@ -937,3 +937,24 @@ def test_a_datum_level_a_flight_passes_never_loses_the_door_loads(datum):
     desc["all_levels"] = [dict(x) for x in desc["levels"]]
     desc["all_levels"].append({"id": "TOP", "name": "T.O. Plate", "elevation": datum, "not_a_story": True})
     assert _through(_parts(desc)["dL2"]) == (["kL2"], ["kL2"])
+
+
+def test_a_room_off_a_wide_landing_near_the_next_flights_foot_leaves_every_door_unmeasured():
+    """Skeptic E of the arrival checks: a U stair, 4 ft flights and a 4 ft well, flight A to a 5 ft landing and B back
+    from it to Level 2, and a mezzanine m drawn on Level 1 at 5 ft off the landing's far end: 8.6 ft from A's top but
+    1.6 ft from B's foot, so measured from the top alone it escaped; people may step from the landing into m, whose
+    door then may carry Level 2's occupants (it read m alone)."""
+    rooms = [room("h1", rect(-0.5, -1, 12.25, 8), use="other", level="L1", floor_elevation=0),
+             room("m", rect(12.5, 5, 25, 15), use="other", level="L1", floor_elevation=5),
+             room("h2", rect(-1, -1, 40, 40), use="other", level="L2", floor_elevation=10)]
+    doors = [door("hx", (-0.75, 4), (0, 1), ("h1", "outside"), exit_id="HX", level="L1"),
+             door("mx", (25.25, 10), (0, 1), ("m", "outside"), exit_id="MX", level="L1"),
+             door("h2x", (-1.25, 14), (0, 1), ("h2", "outside"), exit_id="H2", level="L2")]
+    desc = description(rooms, doors)
+    desc["levels"] = [{"id": "L1", "name": "Level 1", "elevation": 0}, {"id": "L2", "name": "Level 2", "elevation": 10}]
+    desc.update(NONE_BETWEEN)
+    desc["building"] = {"stories_above_grade_plane": 2}
+    a = [[[0, 0.5 * n, 0.625 * (n + 1)], [4, 0.5 * n, 0.625 * (n + 1)]] for n in range(8)]
+    b = [[[8, 3.5 - 0.5 * n, 5 + 0.625 * (n + 1)], [12, 3.5 - 0.5 * n, 5 + 0.625 * (n + 1)]] for n in range(8)]
+    desc["stairs"] = [{"id": "A", "nosings": a}, {"id": "B", "nosings": b}]
+    assert _why(_parts(desc)["mx"], "moe_door_occupant_load").startswith("another story's occupants may pass")
