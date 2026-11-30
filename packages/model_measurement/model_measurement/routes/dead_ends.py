@@ -1021,12 +1021,14 @@ def _gate_of(floor, leg, p, q, path, ends) -> float | None:
     walls = window.difference(floor.floor)             # (the floor unclipped: no hairline left at the window's edge)
     if not away.is_empty:                              # (cut as the window is)
         walls = unary_union([walls, away.intersection(window)])
-    if walk.intersection(walls).length > SAME:          # its centre lines run through a wall
-        return None
+    if walk.intersection(walls.buffer(-SAME, join_style=2)).length > SAME:   # its centre lines run through a wall
+        return None                                    # (along a wall's face is no crossing: a jog's step)
     parts = [g for g in getattr(split(window, walk), "geoms", []) if g.area > SAME * SAME]
     if len(parts) != 2:
         return None
     sides = [walls.intersection(part) for part in parts]
+    sides = [unary_union([g for g in getattr(s, "geoms", [s]) if g.area > SAME * SAME]) for s in sides]
+    # (only a side's walls with area: where the walk runs along a wall's face, the face line alone falls on the far side)
     if any(s.is_empty or s.area <= SAME * SAME for s in sides) or sides[0].distance(sides[1]) <= SAME:
         return None                                    # one side has no wall, or the walk runs through a corner
     pieces = sides + [o for o in (o.intersection(window) for o in obs) if not o.is_empty]
@@ -1208,8 +1210,18 @@ def _least_width(legs, g, walked, floors, floor_of, start_floor, start, start_no
             half = g.doors[k] / 2                      # (round 4: the whole side wall cut away left one side with no
             mid = frame.to(g.door_mid[k]) if k in g.door_mid else pts[-1]   # wall)
             across = 0 if abs(d[1]) >= abs(d[0]) else 1
-            if abs(mid[across] - pts[-1][across]) > half:   # the walk's line misses the doorway: not told apart
-                return pts, (start_cut, None)
+            if abs(mid[across] - pts[-1][across]) > half:   # the walk's line misses the doorway: along the wall's face,
+                if len(pts) < 2 or abs(d[across]) > SAME:   # just inside it, to the doorway, then out through it (round 5)
+                    return pts, (start_cut, None)
+                face = pts[-1]
+                back = -1 if d[1 - across] > 0 else 1   # back into the floor, along the walk's last stretch
+                inside = list(face)
+                inside[1 - across] = face[1 - across] + back * 2 * SAME
+                turn = list(inside)
+                turn[across] = mid[across]
+                out = list(turn)
+                out[1 - across] = face[1 - across]
+                pts[-1:] = [tuple(inside), tuple(turn), tuple(out)]
             return pts, (start_cut, (mid[across] - half, mid[across] + half))
         return pts, (start_cut, "all" if at_c else None)
 
