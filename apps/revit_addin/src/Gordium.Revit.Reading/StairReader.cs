@@ -1202,8 +1202,9 @@ public static class StairReader
             if (underBy.Count > 0)
                 _ev["head_under"] = new JsonArray(underBy.Distinct().Select(x => (JsonNode)x).ToArray());
             if (tops.Count == 0)
-                return under.Count == 0 ? null
-                    : "something at its head's height reaches over the last tread with no floor top over it: its last tread isn't read exactly";
+                return under.Count > 0
+                    ? "something at its head's height reaches over the last tread with no floor top over it: its last tread isn't read exactly"
+                    : LowAhead(_back, headZ);
             // the top's front edge: straight and square across the run, the tops covering the whole tread behind it to the
             // riser line, and everything under the head's height over the tread behind it too (under the nosing)
             var front = tops.SelectMany(p => p).Min(p => p.X);
@@ -1217,7 +1218,60 @@ public static class StairReader
                 return "the floor at its head reaches back over the last tread, but not over its whole width from one straight edge: its last tread isn't read exactly";
             if (under.SelectMany(p => p).Any(p => p.X < front - Sixteenth))
                 return "something under the floor at its head's height reaches over the last tread ahead of the floor's edge: its last tread isn't read exactly";
+            if (LowAhead(front, headZ) is { } low)
+                return low;
             edge = front;
+            return null;
+        }
+
+        /// <summary>Why something between the last tread's top and the head's height over the last tread ahead of the top
+        /// nosing (<paramref name="front"/>) refuses the head (null when nothing is): a trim or nosing piece under the
+        /// floor's edge projecting ahead of it is the real foremost projection, which isn't read (review round 2 of the
+        /// first-flights PR). Flat faces only are judged exactly, at the corners of their part over the tread; a curved
+        /// face there, by its points, refuses.</summary>
+        private string? LowAhead(double front, double headZ)
+        {
+            var last = _treads[^1];
+            if (front - Sixteenth <= last.S)
+                return null;
+            var ahead = Rect(last.S, front - Sixteenth, last.Right, last.Left);
+            var area = PlanGeometry.Area(ahead);
+            foreach (var e in run.Near!)
+            {
+                if (!InDesign(e) || Own(e) || NotPhysical(e) || OwnStairNothingOfItsOwn(e) || Railings.Contains(e.BuiltInCategory) || e.Faces is null)
+                    continue;
+                foreach (var f in e.Faces)
+                {
+                    var pts = f.Points.Select(_t.Apply).ToList();
+                    if (pts.Count == 0 || pts.Max(p => p.Z) <= last.Z + Sixteenth || pts.Min(p => p.Z) >= headZ - Sixteenth)
+                        continue;
+                    var n = TurnedNormal(f.Normal);
+                    if (f.Planar && Math.Abs(n.Z) <= 1e-9)
+                        continue;                                   // a side: its top or bottom has the area
+                    var plan = pts.Select(p => Local(new P2(p.X, p.Y))).ToList();
+                    if (!f.Planar || f.Loops.Count == 0)
+                    {
+                        if (PlanGeometry.OverlapArea(ahead, Rect(plan.Min(p => p.X), plan.Max(p => p.X), plan.Min(p => p.Y), plan.Max(p => p.Y))) is not (null or <= 0))
+                            return $"a face of {Named(e)} between the last tread and the floor at its head, ahead of the floor's edge, isn't read exactly";
+                        continue;
+                    }
+                    var loops = f.Loops.Select(l => l.Select(c => Local(Plan(c.Start))).ToList()).OrderByDescending(PlanGeometry.Area).ToList();
+                    var over = PlanGeometry.Overlap(ahead, loops[0]);
+                    foreach (var hole in loops.Skip(1))
+                        over = over is null ? null : PlanGeometry.Subtract(over, hole);
+                    if (over is null)
+                        return $"a face of {Named(e)} over the last tread isn't a simple outline";
+                    if (over.Sum(PlanGeometry.Area) <= area * 1e-9)
+                        continue;
+                    var p0 = pts[0];
+                    var n2 = Local(new P2(_o.X + n.X, _o.Y + n.Y));
+                    var q0 = Local(new P2(p0.X, p0.Y));
+                    var zs = over.SelectMany(piece => piece).Select(q => p0.Z - (n2.X * (q.X - q0.X) + n2.Y * (q.Y - q0.Y)) / n.Z).ToList();
+                    if (zs.Any(z => z > last.Z + Sixteenth && z < headZ - Sixteenth))
+                        return $"{Named(e)} stands over the last tread between its top and the floor at its head, ahead of the floor's edge (a trim or " +
+                               "nosing piece projecting past it): the foremost projection there isn't read";
+                }
+            }
             return null;
         }
 

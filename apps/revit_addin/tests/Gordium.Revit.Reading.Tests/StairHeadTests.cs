@@ -92,18 +92,30 @@ public sealed class StairHeadTests
     [Fact]
     public void Something_on_the_strip_the_landing_reaches_back_over_or_a_ledge_under_it_refuses()
     {
-        // review round 1: a kerb 1/2 in deep and 3/4 in tall on the landing between its edge and the riser line
+        // review round 1: a kerb 1/2 in deep on the landing between its edge and the riser line, set into it 1 in and
+        // standing 3/4 in proud (round 2: so only the re-read of the floor from the edge back finds it)
         var house = UnderTheNosing();
         var st = house.StairDrawing("s1");
-        house.AddNear("s1", new NearbyElement("kerb", "OST_GenericModel", "Kerb", Faces: house.StairBox(st, 12.52, 12.56, -1.5, 1.5, 10, 10 + 0.75 / 12)));
+        house.AddNear("s1", new NearbyElement("kerb", "OST_GenericModel", "Kerb", Faces: house.StairBox(st, 12.52, 12.56, -1.5, 1.5, 10 - 1.0 / 12, 10 + 0.75 / 12)));
         var read = Read(house);
         Assert.Null(Flight(read)["nosings"]);
         Assert.Contains("from its edge back past the riser line", Note(read, "nosings"));
 
-        // something resting on the floor at the head over the last tread (its underside at the head's height)
+        // something resting on the floor behind its edge over the last tread, 3 ft tall (its underside at the head's
+        // height, its top beyond the re-read's foot): refused by its underside
         house = UnderTheNosing();
-        house.AddNear("s1", new NearbyElement("mat", "OST_GenericModel", "Mat", Faces: house.StairBox(st, 12.4, 12.6, -1.5, 1.5, 10, 10 + 0.25 / 12)));
-        Assert.Null(Flight(Read(house))["nosings"]);
+        house.AddNear("s1", new NearbyElement("post", "OST_GenericModel", "Post", Faces: house.StairBox(st, 12.52, 12.56, -1.5, 1.5, 10, 13)));
+        read = Read(house);
+        Assert.Null(Flight(read)["nosings"]);
+        Assert.Contains("(GenericModel \"Post\") reaches back over the last tread", Note(read, "nosings"));
+
+        // review round 2: a trim under the landing's edge, its top 1/8 in under the landing's, projecting 1/2 in ahead of
+        // the edge over the last tread: the real foremost projection, not read
+        house = UnderTheNosing();
+        house.AddNear("s1", new NearbyElement("trim", "OST_GenericModel", "Trim", Faces: house.StairBox(st, 12.5 - 0.5 / 12, 12.5, -1.5, 1.5, 10 - 0.5 / 12, 10 - 0.125 / 12)));
+        read = Read(house);
+        Assert.Null(Flight(read)["nosings"]);
+        Assert.Contains("ahead of the floor's edge (a trim", Note(read, "nosings"));
 
         // a structural slab 1 in under a finish floor at the head reaching 1 1/2 in on past it over the last tread: at
         // the head the slab's top is never set aside as under the finish (house 2 plain, its riser line at 12.5)
