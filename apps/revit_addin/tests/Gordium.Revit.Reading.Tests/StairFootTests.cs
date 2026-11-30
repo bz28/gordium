@@ -59,6 +59,16 @@ public sealed class StairFootTests
     }
 
     [Fact]
+    public void A_block_filling_the_whole_landing_refuses_the_first_riser()
+    {
+        // review round 2: 18 in high and exactly the landing (s -3 to 0, the flight's width): no face of it within the
+        // landing over the floor, the block itself is
+        var read = With((h, st) => FakeHouse.Boxed(new("block", "OST_GenericModel", "Block", Faces: h.StairBox(st, -3, 0, -1.5, 1.5, 0, 1.5))));
+        Assert.Null(Flight(read)["bottom_elevation"]);
+        Assert.Contains("GenericModel \"Block\" stands on the floor in front of its first riser", Note(read, "bottom_elevation"));
+    }
+
+    [Fact]
     public void A_drop_within_a_landings_depth_refuses_the_first_riser()
     {
         // the floor at the foot only 2 ft deep, a floor 7 1/2 in lower beyond it: a riser 2 ft out
@@ -98,13 +108,15 @@ public sealed class StairFootTests
             Faces = null, GeometryFailed = true,
         });
         Assert.Contains("couldn't be read", Note(read, "bottom_elevation"));
-        // a curved face standing there, by its box whatever its points say (each kept only at its lowest point, on the
-        // floor: review round 1, the box alone refuses it)
-        read = With((h, st) =>
-        {
-            var e = FakeHouse.Boxed(new("planter", "OST_GenericModel", "Planter", Faces: h.StairBox(st, -2.5, -2, -1, 1, 0, 0.5)));
-            return e with { Faces = [.. e.Faces!.Select(f => f with { Planar = false, Points = [f.Points.MinBy(p => p.Z)!] })] };
-        });
+        // a curved face standing there, by its box whatever its points say: each face kept only at a point on the floor
+        // (review rounds 1 and 2: its points alone never refuse it, so the box does; added as it is, its box the prism's)
+        var house = FakeHouse.Draw(Two);
+        var st = house.StairDrawing("s1");
+        var planter = FakeHouse.Boxed(new("planter", "OST_GenericModel", "Planter", Faces: house.StairBox(st, -2.5, -2, -1, 1, 0, 0.5)));
+        var floorZ = planter.Faces!.SelectMany(f => f.Points).Min(p => p.Z);
+        planter = planter with { Faces = [.. planter.Faces!.Select(f => f with { Planar = false, Points = [f.Points[0] with { Z = floorZ }] })] };
+        house.SetRun("s1", r => r with { Near = [.. r.Near!, planter] });
+        read = Read(house);
         Assert.Contains("stands on the floor in front of its first riser", Note(read, "bottom_elevation"));
     }
 }

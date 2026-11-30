@@ -887,6 +887,11 @@ public static class StairReader
                         return $"the geometry of {Named(e)} near its first riser couldn't be read, and where it stands isn't known";
                     continue;
                 }
+                // a body spanning the band with no face of its own in it (review round 2: a block filling the whole
+                // landing, more than a foot high: its top above the band, its bottom on the floor, its sides on the
+                // landing's edges): a top over the landing above the band over a bottom under it at or below the floor
+                var above = new List<List<List<P2>>>();
+                var below = new List<List<List<P2>>>();
                 foreach (var f in e.Faces)
                 {
                     var pts = f.Points.Select(_t.Apply).ToList();
@@ -899,10 +904,33 @@ public static class StairReader
                         || (curved && e.Box is { } cb && Hull(cb) is var ch && Within(ch.S0, ch.S1, ch.A0, ch.A1, ch.Z0, ch.Z1)))
                         return $"{Named(e)} stands on the floor in front of its first riser, within a landing's depth (36 in): " +
                                "a step there is a riser the flight doesn't count";
+                    var n = TurnedNormal(f.Normal);
+                    if (!curved && Math.Abs(n.Z) > 1e-9 && f.Loops.Count > 0)
+                    {
+                        var loops = f.Loops.Select(l => l.Select(c => Local(Plan(c.Start))).ToList()).OrderByDescending(PlanGeometry.Area).ToList();
+                        var over = PlanGeometry.Overlap(landing, loops[0]);
+                        foreach (var hole in loops.Skip(1))
+                            over = over is null ? null : PlanGeometry.Subtract(over, hole);
+                        if (over is null)
+                            return $"a face of {Named(e)} in front of its first riser isn't a simple outline";
+                        if (over.Count > 0)
+                        {
+                            var n2 = Local(new P2(_o.X + n.X, _o.Y + n.Y));
+                            var q0 = Local(new P2(pts[0].X, pts[0].Y));
+                            var zs = over.SelectMany(q => q).Select(q => pts[0].Z - (n2.X * (q.X - q0.X) + n2.Y * (q.Y - q0.Y)) / n.Z).ToList();
+                            if (n.Z > 0 && zs.Min() >= z1)
+                                above.Add(over);
+                            else if (n.Z < 0 && zs.Max() <= z0)
+                                below.Add(over);
+                        }
+                    }
                     // the floor's flat tops at its height (within 1/16 in), for the drop
                     if (!curved && TurnedNormal(f.Normal).Z > 1 - 1e-9 && f.Loops.Count > 0 && pts.All(p => Math.Abs(p.Z - fz) <= Sixteenth))
                         tops.Add(f.Loops.Select(l => l.Select(c => Local(Plan(c.Start))).ToList()).OrderByDescending(PlanGeometry.Area).ToList());
                 }
+                if (above.Any(u => below.Any(d => u.Any(pu => d.Any(pd => PlanGeometry.OverlapArea(pu, pd) is not (null or <= 1e-9))))))
+                    return $"{Named(e)} stands on the floor in front of its first riser, within a landing's depth (36 in), from the floor " +
+                           "to more than a foot up: a step there is a riser the flight doesn't count";
             }
             // the floor at its height over the whole landing: whatever of it is left uncovered is a drop, an edge or an opening
             if (PlanGeometry.Triangulate(landing) is not { } tris)
