@@ -14,7 +14,7 @@ import pytest
 
 from design_checker import code_scope
 from rule_format import formula, parts
-from rule_format.rulebook import REPO, Context, load, outcome
+from rule_format.rulebook import MET, REPO, Context, load, outcome
 
 NY = REPO / "regulations/jurisdictions/new_york/new_york_state_building"
 RULEBOOK = NY / "5_building_code_rules/drafted/general.yaml"
@@ -616,7 +616,7 @@ def test_part_cs_review_round_1(book, ctx):
     flag = _rule(book, "general.bc_907_2_1_1_mixed_voice_alarm")
     assert outcome(flag, code_scope.building_measures({"occupancy_groups": ["A-1", "B"]}), allowed) == "needs_review"
     assert outcome(flag, code_scope.building_measures({"occupancy_groups": ["A-1", "B"],
-                                                       "emergency_voice_alarm_system": True}), allowed) ==         "not_applicable"
+                                                       "emergency_voice_alarm_system": True}), allowed) == MET
     h = _rule(book, "general.bc_907_2_5_group_h_fire_alarm")
     assert outcome(h, code_scope.building_measures({"occupancy_groups": ["F-1"]}), allowed) == "needs_review"
     assert "a single one still" in _shown_note(_rule(book, "general.bc_907_2_where_required"))
@@ -986,7 +986,7 @@ MANUAL_ALARM = {"general.bc_907_2_1_group_a_fire_alarm": {"A-1", "A-2", "A-3", "
 
 def _alarm_law(groups_of_rule, groups, manual, voice):
     """The law's answer, from the section's words alone: a section for a group none of the stated ones is doesn't
-    apply; one whose system the building states throughout is met (set aside: not applicable), but in a building of
+    apply; one whose system the building states throughout is met as stated (MET: never a pass), but in a building of
     two or more groups (or groups not stated) Group A's also asks Group E's system for Group E's assembly portions
     (907.2.1; 907.2.3: an emergency voice/alarm system, sprinklers and detectors connected to it), which no stated fact
     settles, so there it is never set aside (review round 2 of PR A, on the plan); anything else
@@ -995,7 +995,7 @@ def _alarm_law(groups_of_rule, groups, manual, voice):
         return "not_applicable"
     maybe_mixed = groups is None or len(set(groups)) > 1      # groups not stated: it may be of two or more
     if manual is True and (not maybe_mixed or "A-1" not in groups_of_rule):
-        return "not_applicable"
+        return MET
     return "needs_review"
 
 

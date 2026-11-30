@@ -1777,7 +1777,7 @@ SPRINKLERS_9 = {"none": {"sprinklered_903_3_1_1": False, "sprinklered_903_3_1_2"
 
 def test_each_section_group_9_flag_with_a_condition_hides_only_where_the_law_spares_the_building(ctx, rules):
     from rule_format.rulebook import outcome
-    conditioned = {rid for rid, r in rules.items() if r.get("kind") == "flag" and r.get("applies_when")
+    conditioned = {rid for rid, r in rules.items() if r.get("kind") == "flag" and (r.get("applies_when") or r.get("met_when"))
                    and rid.removeprefix("general.bc_").split("_")[0] in GROUP_9_SECTIONS}
     conditioned -= {"general.bc_1018_4_merchandise_pads"}       # round 1's (2026-11-23), walked with Table 1006.2.1
     conditioned -= set(HIDDEN_1030)                             # Section 1030's, walked with its own facts below
@@ -1799,6 +1799,7 @@ def test_each_section_group_9_flag_without_a_condition_shows_for_every_building(
     smokeproof enclosures fact (23 left)."""
     from rule_format.rulebook import outcome
     plain = sorted(rid for rid, r in rules.items() if r.get("kind") == "flag" and not r.get("applies_when")
+                   and not r.get("met_when")
                    and rid.removeprefix("general.bc_").split("_")[0] in GROUP_9_SECTIONS)
     assert sum(rid.startswith(("general.bc_1021_", "general.bc_1022_", "general.bc_1023_")) for rid in plain) == 23
     for rid in plain:
