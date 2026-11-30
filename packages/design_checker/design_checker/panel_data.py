@@ -732,6 +732,11 @@ def worked_out(rule: dict, row: dict, part: dict | None, building: dict, allowed
     else:
         readings = part.get("readings") if isinstance(part.get("readings"), dict) else {}
         missing = needed(rule, known, kinds, readings=readings)
+        # the facts a row decided under an open question's readings waits on beside it (parts.WAITS_ON) are reached
+        # too: the readings' own walk reaches them, past where `needed` stops, and the row's line names them (main's
+        # card for every fact a readings row waits on; merge train 2, with #350's facts the walk never reached waiting)
+        missing = list(dict.fromkeys([m for m in (row.get(parts.WAITS_ON) if isinstance(row.get(parts.WAITS_ON), list)
+                                                  else []) if isinstance(m, str)] + list(missing)))
     if not missing:
         return NOT_WORKED
     got = unasked(rule, known, kinds, allowed, part, own, question=parts.is_reading_words(said))
