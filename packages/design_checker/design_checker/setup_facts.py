@@ -27,11 +27,12 @@ units beside a corridor's width) is found as the check finds it. A fact the rout
 
 A fact read by more than formulas is tried there too, and kept wherever that reading moves: the code choice
 (code_scope.decide: which book governs), and the occupant loads (occupant_load.apply: the floor-area ceiling's facts,
-the 1004.5.1 increase, the corridors other levels reach), measured again on a copy with the fact stated each way (beside the facts as stated;
-the greatest story load's own facts, GREATEST_FACTS, beside the other blank facts answered no too: it is measured only
-once each of them is stated no). So
-a fact is left out only where no answer to it, alone or beside the other blank facts answered no, changes a row's
-answer, the governing code or any occupant load, and it shares no formula of a rule in review with another blank
+the 1004.5.1 increase, the corridors other levels reach), measured again on a copy with the fact stated each way,
+beside the facts as stated. The greatest story load (1007.1.2's flag) is measured only where the building states
+occupant_load.GREATEST_FACTS no and not fixed seating yes, so its facts (GREATEST_FACTS here) are tried beside
+the other blank facts answered no as well. So a fact is left out only where no answer to it changes a row's answer
+(alone or beside the other blank facts answered no), the governing code or any occupant load (beside the facts as
+stated), or the greatest story load (either way), and it shares no formula of a rule in review with another blank
 fact (facts a row needs answered together are all asked).
 
 Words only: what the Setup form asks. A fact left out is never read as answered; once stated, the form shows it
@@ -58,10 +59,11 @@ ANSWERS = {
 LOAD_FACTS = tuple(dict.fromkeys((*occupant_load.NO_FACTS, "occupant_load_increased", occupant_load.OTHER_LEVELS,
                                    "assembly_spaces",
                                    # and the greatest story load's (occupant_load.greatest_story_load, 1007.1.2's flag:
-                                   # measured only where the building states each of these no)
+                                   # measured only where the building states these no and fixed seating isn't yes)
                                    *occupant_load.GREATEST_FACTS, "assembly_fixed_seating")))
-# the greatest story load's own facts: it is measured only where each is stated no, so one of them moves it only beside
-# the others answered (tried in both worlds, as the formulas are: review of the merge train 2026-11-30)
+# the greatest story load's own facts: it is measured only where occupant_load's are each stated no and fixed seating
+# isn't stated yes, so one of them moves it only beside the others answered (tried in both worlds, as the formulas
+# are: review of the merge train 2026-11-30)
 GREATEST_FACTS = (*occupant_load.GREATEST_FACTS, "assembly_fixed_seating")
 # facts the routes' own measuring reads (model_measurement/routes: which corridors are shared, which spaces exit
 # straight outside), measured once per check: never left out (measuring the routes again per answer is too slow)
@@ -184,8 +186,7 @@ def _settles(fact, world, as_stated, law, measured, values, allowed, interior, d
              kinds) -> bool:
     """Whether some answer to `fact` settles a row in `world` (the stated facts, or them with other blank facts
     answered): the code choice or the occupant loads move (only where the world is what is stated; the greatest story
-    load in either world, for its own facts), or a rule's row
-    in review is settled (_moves)."""
+    load in either world, for its own facts), or a rule's row in review is settled (_moves)."""
     stated_measures = code_scope.building_measures(world, interior)
     here = dict(values)
     if not as_stated:                                    # the law's values with the world's answers worked in
