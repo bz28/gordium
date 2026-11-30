@@ -218,22 +218,58 @@ def read(description) -> Floor:
 
 
 def _same_exit(story) -> None:
-    """A stair's or exit passageway's own door straight outside, marked an exterior exit door at the level of exit
-    discharge, is that exit's discharge, the same exit as its enclosure (BCNYS 1016.1: the exit is entered at "an
-    entrance to a vertical exit enclosure"), never a second one: it takes the exit id the enclosure's doors give (the
-    room's). Read with its own id (the Revit reader gives the door's), a two-stair story counted 4 exits (a false pass
-    for the three- and four-exit rules, on main)."""
+    """One exit, one id. A stair's or exit passageway's own door straight outside, marked an exterior exit door at
+    the level of exit discharge, is that exit's discharge, the same exit as its enclosure (BCNYS 1016.1: the exit is
+    entered at "an entrance to a vertical exit enclosure"), never a second one: it takes the exit id the enclosure's
+    doors give (the room's). Read with its own id (the Revit reader gives the door's), a two-stair story counted 4
+    exits (a false pass for the three- and four-exit rules, on main). And (each a false pass on main, the same count):
+    exit rooms joined to each other by a door or an opening (a stair into a passageway, or into another stair) are one
+    exit, by the lowest of their ids; a door out of a vestibule that opens only into one exit's room is that exit's."""
     entered = {d.exit_id for d in story.doors.values()
                if d.exit_kind in ("exit_enclosure", "exit_passageway") and d.exit_id in d.sides}
+    group = {e: e for e in entered}
+
+    def top(e):
+        while group[e] != e:
+            e = group[e]
+        return e
+    links = [tuple(d.sides) for d in story.doors.values()] + [(a, b) for a, b, _ in story.passages]
+    for x, y in links:
+        if x in entered and y in entered and top(x) != top(y):
+            a_, b_ = sorted((top(x), top(y)))
+            group[b_] = a_
+    for k, d in list(story.doors.items()):             # every exit door of a joined group: the group's id
+        if d.exit_kind in ("exit_enclosure", "exit_passageway") and d.exit_id in entered and top(d.exit_id) != d.exit_id:
+            story.doors[k] = replace(d, exit_id=top(d.exit_id))
     for k, d in list(story.doors.items()):
         if d.exit_kind == "exterior_at_discharge" and OUTSIDE in d.sides:
             inner = next((s for s in d.sides if s != OUTSIDE), None)
-            if inner in entered and d.exit_id != inner:
-                if d.exit_id in entered:                # marked as another exit's (a skeptic): the drawing and the
-                    story.stops.append(Stop("exit_door_other_exit", name=d.name, room=story.rooms[inner].name,
-                                            exit=d.exit_id).reason)   # mark disagree, never one taken over the other
-                    continue
-                story.doors[k] = replace(d, exit_id=inner)
+            room = inner if inner in entered else _vestibule_of(story, inner, k, entered)
+            if room is None:
+                continue
+            mine = top(room)
+            if d.exit_id != mine and d.exit_id != room:
+                if d.exit_id in entered and top(d.exit_id) != mine:   # marked as another exit's (a skeptic): the
+                    story.stops.append(Stop("exit_door_other_exit", name=d.name,              # drawing and the mark
+                                            room=story.rooms[room].name, exit=d.exit_id).reason)   # disagree, never
+                    continue                                                                    # one taken over
+            story.doors[k] = replace(d, exit_id=mine)
+
+
+def _vestibule_of(story, room, door_id, entered):
+    """The exit room a vestibule serves: `room` (not itself an exit room) whose every other door and opening leads
+    into one and the same exit room, and nowhere else (a lobby open to a corridor is no vestibule: the door out is the
+    corridor's exit too). None otherwise."""
+    if room is None or room in entered or story.rooms.get(room) is None:
+        return None
+    others = set()
+    for k, d in story.doors.items():
+        if k != door_id and room in d.sides:
+            others |= set(d.sides) - {room}
+    for a, b, _ in story.passages:
+        if room in (a, b):
+            others |= {a, b} - {room}
+    return next(iter(others)) if len(others) == 1 and others <= entered else None
 
 
 def _finish(stops, stories) -> Floor:

@@ -353,3 +353,40 @@ def test_a_stairs_door_out_marked_with_its_own_id_is_the_same_exit_as_its_enclos
     stories = {s["id"]: s for s in measure(swapped)["parts"]["story"]}
     assert "story_exit_count" not in stories["L1"]["measures"]
     assert "another exit's" in stories["L1"]["not_measured"]["story_exit_count"]
+
+
+def test_a_vestibules_door_out_and_a_stair_into_a_passageway_are_no_extra_exits():
+    """Skeptics on #352 (each a false pass on main, for the three- and four-exit rules and remoteness): a stair going
+    outside through a vestibule (a room opening only into the stair) counted the vestibule's door out as an extra exit;
+    a stair opening into an exit passageway with its own door out counted as two. Each is one exit."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "apps/revit_addin/tools/evals"))
+    import make_ny_build_data as build
+    d = build.interior_of()                               # the four-unit: west stair's door out through a vestibule
+    for x in d["doors"]:
+        if x["id"] == "L1WO":
+            x.update(sides=["L1V", "outside"], exit_kind="exterior_at_discharge", exit_id="L1WO")
+            x["plan"]["centre"] = [-4.25, 15]
+        if x["id"] == "L1EO":
+            x["exit_kind"], x["exit_id"] = "exterior_at_discharge", "L1EO"
+    sw = next(r for r in d["rooms"] if r["id"] == "L1SW")
+    xs = [p[0] for p in sw["floor"]]; ys = [p[1] for p in sw["floor"]]
+    d["rooms"].append({**sw, "id": "L1V", "name": "Vestibule", "floor": [[min(xs) - 4, min(ys)], [min(xs) - 0.5, min(ys)],
+                                                                          [min(xs) - 0.5, max(ys)], [min(xs) - 4, max(ys)]]})
+    d["doors"].append({**next(x for x in d["doors"] if x["id"] == "L1EO"), "id": "L1VS", "name": "vestibule door",
+                       "sides": ["L1V", "L1SW"], "plan": {**next(x for x in d["doors"] if x["id"] == "L1EO")["plan"],
+                                                          "centre": [min(xs) - 0.25, 15]}})
+    d["doors"][-1].pop("exit_kind", None), d["doors"][-1].pop("exit_id", None)
+    from model_measurement.routes.floor import read
+    story = read(d).stories["L1"]
+    assert not story.stops, story.stops
+    assert {x.exit_id for x in story.doors.values() if x.exit_kind} == {"L1SW", "L1SE"}
+    into = corridor(exits=("x",))                        # a stair S off the corridor opening into a passageway P
+    into["rooms"] += [room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True),
+                      room("P", rect(44.5, -6.5, 60, -0.5), use="other", lockable=True)]
+    into["doors"] += [door("dS", (35.75, -3.5), (0, 1), ("c", "S"), exit_id="S", kind="exit_enclosure"),
+                      door("dP", (44.25, -3.5), (0, 1), ("S", "P"), exit_id="P", kind="exit_passageway"),
+                      door("Po", (60.25, -3.5), (0, 1), ("P", "outside"), exit_id="Pout")]
+    into["story_outlines"] = [outline(-0.5, -7, 61, 18.5)]
+    story = read(into).stories["L1"]
+    assert not story.stops, story.stops
+    assert len({x.exit_id for x in story.doors.values() if x.exit_kind}) == 2      # x, and the stair-and-passageway
