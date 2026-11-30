@@ -1170,3 +1170,33 @@ def test_float_noise_in_a_plans_coordinates_never_hides_the_benches_gap(seed):
     end's cut starts a hair inside the floor, and the window's walls are the floor's unclipped. By hand 8.016."""
     (de,) = _benches(noise=1e-12, seed=seed)
     assert ft(de.width[WITHOUT]) == pytest.approx(math.hypot(8, 0.5), abs=0.01)
+
+
+# ---- after round 4 (two skeptics, 2026-11-30): point C with nothing crossing; a door joined slantwise -------------
+
+def test_a_dead_end_running_along_a_corridor_to_an_exit_door_off_a_branchs_line_keeps_that_run():
+    """A skeptic after round 4: one room, m (x 0 to 80, y 0 to 10, its west end closed, exit B at its east end, exit A
+    in its south wall at x 52), a 16 ft branch s (x 30 to 46) north to y 20, and a closed branch n (x 50 to 58) north
+    to y 40 whose centre line (x 54) misses the door. The dead end from s runs (20 - 5) + (52 - 38) = 29 ft, 14 of them
+    along m, 10 ft wide: by hand its least width is 10 (29 is not under 25: the 20 ft limit holds). Nothing crosses at
+    point C, and taking m's whole rectangle as its corridor dropped the run along m: it read 16 (29 < 40 passed)."""
+    poly = [(0, 0), (80, 0), (80, 10), (58, 10), (58, 40), (50, 40), (50, 10), (46, 10), (46, 20), (30, 20),
+            (30, 10), (0, 10)]
+    found = measure(description([room("c", poly)], [door("a", (52, -0.25), (1, 0), ("c", "outside"), exit_id="A"),
+                                                    door("b", (80.25, 5), (0, 1), ("c", "outside"), exit_id="B")]))
+    (de,) = [d for d in found["c"].dead_ends if ft(d.start[1]) == pytest.approx(20, abs=0.1)]
+    assert ft(de.length[WITHOUT]) == pytest.approx(29, abs=0.1) and ft(de.width[WITHOUT]) == pytest.approx(10)
+
+
+@pytest.mark.parametrize("dx", [35.9, 35])
+def test_benches_before_a_door_set_off_the_centre_line_count_by_their_gap(dx):
+    """A skeptic after round 4: d (x 30 to 42, y 10.5 to 26, closed north), benches staggered on its two walls (x 30 to
+    32, y 13 to 15; x 40 to 42, y 15.5 to 17.5), a 10 ft door in its south end wall centred at x `dx`, just off its
+    centre line (x 36), so the door is joined to it slantwise. Giving up there read the cut across, 10 ft (21 < 25
+    passed); the walk runs on into the doorway, which it meets. By hand sqrt(8^2 + 0.5^2) = 8.016 (21 is not under
+    20.04: the 20 ft limit holds)."""
+    d = room("d", rect(30, 10.5, 42, 26))
+    d["obstructions"] = [_casework(rect(30, 13, 32, 15)), _casework(rect(40, 15.5, 42, 17.5))]
+    ds = _exits_m5() + [door("x", (dx, 10.25), (1, 0), ("m", "d"), width=10.0)]
+    (de,) = measure(description([room("m", rect(0, 0, 80, 10)), d], ds))["d"].dead_ends
+    assert ft(de.width[WITHOUT]) == pytest.approx(math.hypot(8, 0.5), abs=0.01)
