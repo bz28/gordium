@@ -1471,8 +1471,31 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
                                                                [k for k in other if k not in walked], att[reading])
             de.line[reading] = line
             de.mouth[reading] = _mouth_point(legs, g, walked, floors, floor_of, leaf)
+        opens = _open_room(story, floor, legs, de, set(in_floor))
+        if opens is not None:                          # a room open onto it: its length isn't known (a skeptic on
+            out[room].stop = out[room].stop or Stop("dead_end_open_room", name=opens).reason   # #344: read as a
+            continue                                   # wall, a lobby beyond its closed end, 20 ft, went unmeasured)
         out[room].dead_ends.append(de)
     return out
+
+
+def _open_room(story, floor, legs, de, corridor_rooms):
+    """The name of a room outside the corridors (a lobby, any room not marked corridor) joined to this floor by a
+    passage (a room separation line: no wall, no door) along the dead end: within its widest leg's half width and 12 in
+    of its centre line, under either reading, or None. The floor of the corridors stops at such a line, which is read as
+    a wall; the dead end may run on into the room, so its length isn't known (never a closed end guessed)."""
+    half = max((legs[li].across[1] - legs[li].across[0]) / 2 for li in floor.legs) if floor.legs else 0.0
+    lines = [LineString(ln) for ln in de.line.values() if len(ln) >= 2]
+    mine = set(floor.rooms)
+    for a, b, seg in story.passages:
+        if (a in mine) == (b in mine):
+            continue
+        other = b if a in mine else a
+        if other in corridor_rooms or story.rooms.get(other) is None or story.rooms[other].use == "corridor":
+            continue                                   # (a corridor: its own dead ends, or its own stop)
+        if any(seg.distance(ln) <= half + SHALLOW for ln in lines):
+            return story.rooms[other].name
+    return None
 
 
 def _to_point_c(g, legs, leaf, length, walked, att) -> tuple:

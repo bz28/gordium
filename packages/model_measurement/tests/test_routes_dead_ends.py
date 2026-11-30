@@ -1200,3 +1200,27 @@ def test_benches_before_a_door_set_off_the_centre_line_count_by_their_gap(dx):
     ds = _exits_m5() + [door("x", (dx, 10.25), (1, 0), ("m", "d"), width=10.0)]
     (de,) = measure(description([room("m", rect(0, 0, 80, 10)), d], ds))["d"].dead_ends
     assert ft(de.width[WITHOUT]) == pytest.approx(math.hypot(8, 0.5), abs=0.01)
+
+
+# ---- a room open onto a dead end (a skeptic on #344, 2026-11-30) ------------------------------------------------------
+
+def _open_lobby(use, joined=True):
+    """A 6 ft corridor m (x 0 to 100, y 0 to 6): an exit door at its east end, a stair's door (exit S) in its north
+    wall at x 30. At its west end, a 20 by 20 ft room L (x -20 to 0, y -7 to 13) with no other way out, joined by a
+    passage across the corridor's full width (no wall, no door) or, unjoined, by a wall."""
+    return description([room("m", rect(0, 0, 100, 6)), room("L", rect(-20, -7, 0, 13), use=use)],
+                       [door("a", (100.25, 3), (0, 1), ("m", "outside"), exit_id="A"),
+                        door("s", (30, 6.25), (1, 0), ("m", "outside"), exit_id="S")],
+                       passages=[(("m", "L"), [(0, 0), (0, 6)])] if joined else [])
+
+
+@pytest.mark.parametrize("use", ["lobby", "other"])
+def test_a_room_open_onto_a_dead_end_leaves_its_length_unknown(use):
+    """The corridor's floor is its corridor rooms only, so the passage into L read as a wall: the dead end read 30 ft
+    (the passage to the stair's door) and passed 804.8's 35 ft, though by hand one walks from L's far wall, 50 ft, with
+    one way out. How far a dead end runs into an open room isn't worked out, so its length isn't known: needs review."""
+    got = measure(_open_lobby(use))
+    assert got["m"].stop is not None and "opens onto L" in got["m"].stop
+    assert not got["m"].dead_ends
+    walled = measure(_open_lobby(use, joined=False))                 # walled off: its own 30 ft, as before
+    assert [round(ft(v), 2) for v in only(walled, "m").longest(WITHOUT)] == [30.0, 6.0]
