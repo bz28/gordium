@@ -85,7 +85,7 @@ stated fact stays "Complies", with the stated fact in its reasons.
   rule's check hold on the stated facts alone, with every measured value and every other fact unknown? (Unknown is
   handled as everywhere else, by three-valued logic: true whatever those are.) The stated facts are those marked
   `stated: true` (`code_scope.STATED`, one list with the rule format's: a test keeps them the same).
-  - **Met as stated:** the check holds on the stated facts alone. For example, 903.2.8 on a stated NFPA 13 system,
+  - **Met as stated:** the check holds on the stated facts alone, and the model doesn't prove it on its own. For example, 903.2.8 on a stated NFPA 13 system,
     905.3.1 on a stated Class III standpipe, or Table 1020.2's I-4 row on a stated NFPA 13 system with the corridor's
     rating not measured.
   - **Stays "Complies":**
@@ -109,9 +109,10 @@ stated fact stays "Complies", with the stated fact in its reasons.
   stated fact (72) through the checker's own path, with and without the stated list.
   - It covers each group, with the facts the rule's applies_when and check read (yes, no or not stated) and its
     part's measures, each by its kind. Settings are streamed and, past 81 per group, sampled with a fixed seed. It is
-    bounded: at most 12 names per rule, run under a memory and time guard.
+    bounded: at most 12 names per rule and 81 settings per group (measured at about 6 minutes and 200 MB,
+    2026-11-29; it was run under an outside memory and time guard, which the test itself doesn't have).
   - Every row and every rule answer is the same, but for a pass. A pass becomes met exactly where the check holds on
-    the stated facts alone and the statement is quoted.
+    the stated facts alone, the model doesn't prove it on its own, and the statement is quoted.
   - It also pins the I-4 row both ways, the 13R quote, a met part's words, and the existing-building guard.
 
 ## What else is unchanged
@@ -119,7 +120,7 @@ stated fact stays "Complies", with the stated fact in its reasons.
 - Work on an existing building (`existing_work.py`) turns the Building Code's passes and fails into needs review. A
   flag's met row is left as a not-applicable row was before. It is the architect's statement about the building, and
   the Existing Building Code's own flags show for the work. A rule's pass met as stated is turned like any pass
-  (below).
+  (above).
 - An older add-in reads `met_as_stated` as needs review (a status word it doesn't know), never as a pass.
 
 ## How we know

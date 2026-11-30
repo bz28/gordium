@@ -6,8 +6,8 @@ Outcome order (never a false pass):
                                       "Met (as you stated)", never a pass; docs/decisions/2026-11-30_met_as_stated.md)
   3. kind is "flag"                -> needs_review (an architect must judge it)
   4. any review_when true          -> needs_review
-  5. check true / false            -> pass / fail (a part's pass that the facts the architect states settle alone is
-                                      shown met as stated: design_checker/each_part._met)
+  5. check true / false            -> pass / fail (a part's pass that the facts the architect states settle alone, and
+                                      the model doesn't prove on its own, is shown met as stated: each_part._met)
 A missing or unusable measurement, or a value the formula can't evaluate -> needs_review
 """
 

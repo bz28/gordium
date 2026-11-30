@@ -211,7 +211,7 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
 
     out = []
     for i in items:
-        # a rule's pass met as stated (its check reads only stated facts) is guarded as the pass it is
+        # a rule's pass met as stated (each_part._met) is guarded as the pass it is
         outcome = {present.COMPLIES: "pass", present.MET: "pass", present.FAILS: "fail"}.get(i.get("status"))
         w = why(i.get("rule"), outcome) if outcome else None
         out.append(_review(i, w, existing, unread) if w else i)
