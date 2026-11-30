@@ -363,7 +363,15 @@ area need review.
    find the legs, never moves it); any recess the closed end runs into is part of the dead end (walls only: an
    obstruction never shortens it). A dead end's least width is one figure: the narrowest cross-section of the clear
    floor (the real floor less every obstruction and hole) across its legs' whole width, over its own stretches and
-   any recess at its closed end, each slice's clear pieces added; a sliver under 1/16 in is no floor. A corridor that isn't made of straight legs
+   any recess at its closed end, each slice's clear pieces added; a sliver under 1/16 in is no floor. **Amended
+   2026-11-29:** the floor of a corner or a crossing the dead end passes through is its own too (casework standing in
+   a corner or at a junction narrowed it unseen: a false pass under exception 3), never the crossing at its end
+   (point C); and a door between corridors it passes through counts by its clear width (Gordium's reading, the
+   stricter one, until the architects answer docs/questions_for_architects.md 4.8: ICC interpretation 68-23 divides a
+   dead end only at a door that doesn't swing with egress travel and has no exit sign, which the model doesn't
+   show). An alcove at a loop's far point shallower than 3 ft is read as a widening of the corridor it opens off (the
+   dead end runs to its centre line, about half its depth longer), deeper as a branch (to its back wall): the
+   length jumps there, as the legs' 12 in rule and the centre lines make it. A corridor that isn't made of straight legs
    meeting at right angles (at any rotation) needs review in this first version.
    **Corridors that jog, widen, step or have alcoves** (amended 2026-11-22; until then each needed review, the
    Children's Odyssey corridor among them). *What the books and practice say* (read 2026-11-22). NFPA 101 2012

@@ -49,7 +49,9 @@ its length with its own least width: routes/__init__ gives the corridor one part
 (a recess filled to find the legs never moves it; walls only, so an obstruction never shortens a dead end). A dead
 end's least width is one figure: the narrowest cross-section of the clear floor (the real floor less every
 obstruction and hole, opened by 1/16 in so a hairline is no floor) across its legs' whole width, over its own
-stretches and any recess at its closed end, cut at both ends of every slice between corner places (so a slanted
+stretches, the corners and crossings it passes through (never the crossing at its end, point C) and any recess at
+its closed end, the clear width of each door between corridors it passes through (Gordium's reading,
+docs/questions_for_architects.md 4.8), cut at both ends of every slice between corner places (so a slanted
 or rotated obstruction is measured at its widest), and at each step it walks, across the widths its two legs share
 there (a jog's throat).
 Lengths in inches.
@@ -552,6 +554,7 @@ class _Graph:
     def __init__(self):
         self.xy, self.edges, self.adj = [], [], []     # edges: (u, v, length, leg index or None, (a, b) along)
         self.steps = {}                                # edge id -> (leg i, leg j, along): a step between two legs
+        self.doors = {}                                # edge id -> clear width (in): a door between two corridors
 
     def node(self, p) -> int:
         for k, q in enumerate(self.xy):
@@ -716,10 +719,14 @@ def _section_width(clear, leg, a, b) -> float:
     return least
 
 
-def _dead_end_stretches(leg, a, b) -> list:
+def _dead_end_stretches(leg, a, b, crossings=False) -> list:
     """The along ranges of a walked edge that are the dead end's own: the leg's own stretch (both walls walls), and
-    any part beyond the leg's rectangle (a recess at the closed end); never a crossing's floor."""
+    any part beyond the leg's rectangle (a recess at the closed end); with `crossings`, the whole edge, the floor of
+    a corner or a crossing it passes through too (casework standing there narrows the dead end: never the crossing
+    at its end, point C, whose floor is the crossing corridor's)."""
     lo, hi = min(a, b), max(a, b)
+    if crossings:
+        return [(lo, hi)] if hi - lo > 1e-9 else []
     out = [(max(lo, p), min(hi, q)) for p, q in leg.proper]
     s0, s1 = leg.span
     out += [(lo, min(hi, s0)), (max(lo, s1), hi)]
@@ -731,8 +738,19 @@ def _least_width(legs, g, walked, floors, floor_of, start_floor, start) -> float
     within the dead end's band, over its own stretches from its closed end (recess included) to its far end, each
     leg with its own floor. A dead end of no length (or walked only in crossings): the leg it starts in."""
     widths = []
+    # the run into the crossing at its end (point C): its last edges on its last leg that lie off that leg's own
+    # stretch; every other edge's whole floor is the dead end's, corners and crossings it passes through included
+    final, li_last = set(), g.edges[walked[-1]][3] if walked else None
+    for k in reversed(walked):
+        _, _, _, li, (a, b) = g.edges[k]
+        if li is None or li != li_last or _proper_in(legs[li], min(a, b), max(a, b)) > SAME:
+            break
+        final.add(k)
     for k in walked:
         _, _, _, li, (a, b) = g.edges[k]
+        if li is None and k in getattr(g, "doors", {}):    # a door between two corridors: its clear width (Gordium's
+            widths.append(g.doors[k])                      # reading, docs/questions_for_architects.md)
+            continue
         if k in g.steps:                                 # a step walked: the part of the two widths they share there
             i, j, u = g.steps[k]
             w0, w1 = max(legs[i].across[0], legs[j].across[0]), min(legs[i].across[1], legs[j].across[1])
@@ -743,7 +761,7 @@ def _least_width(legs, g, walked, floors, floor_of, start_floor, start) -> float
         if li is None:
             continue
         leg, clear = legs[li], floors[floor_of[li]].clear
-        widths += [_section_width(clear, leg, p, q) for p, q in _dead_end_stretches(leg, a, b)]
+        widths += [_section_width(clear, leg, p, q) for p, q in _dead_end_stretches(leg, a, b, k not in final)]
     if not widths:
         floor = floors[start_floor]
         for li in floor.legs:
@@ -855,7 +873,9 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
             for reading in att.values():
                 reading.setdefault(nodes[0], []).append({door.exit_id})
         elif len(nodes) == 2:                            # a door between two corridors: straight across it
-            g.edge(nodes[0], nodes[1], None, (0.0, 0.0))
+            k = len(g.edges)
+            if g.edge(nodes[0], nodes[1], None, (0.0, 0.0)):
+                g.doors[k] = door.width                  # its clear width: the dead end's least width there
         else:
             other = next((s for s in door.sides if s not in in_floor), None)
             ways = ways_out.get((door.id, other), set())
