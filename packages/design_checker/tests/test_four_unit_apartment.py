@@ -846,9 +846,9 @@ PANIC = "general.bc_1010_2_8_panic_hardware"
 
 
 def test_panic_hardware_as_sent_and_with_each_doors_hardware_stated(got):
-    """Before: 1010.2.8 complies on every door, its hardware not stated: it asks panic or fire exit hardware only in
-    Groups A, E and H, and the building is one group, R-2. After, every door stated latched by an ordinary latch:
-    still every door complies, and nothing else changes; 1010.2.8.1's refrigeration rooms need review (special egress
+    """Before: 1010.2.8 is met as stated on every door (its pass rests on the stated group alone), its hardware not
+    stated: it asks panic or fire exit hardware only in Groups A, E and H, and the building is one group, R-2. After,
+    every door stated latched by an ordinary latch: still every door is met as stated, and nothing else changes; 1010.2.8.1's refrigeration rooms need review (special egress
     spaces not stated), and 1010.2.13's controlled egress (Groups I-1 and I-2) doesn't apply."""
     # its pass rests on the stated group alone: met as stated (docs/decisions/2026-11-30_met_as_stated.md)
     assert got["results"][PANIC] == "met_as_stated"
