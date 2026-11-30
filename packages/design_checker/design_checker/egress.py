@@ -606,9 +606,13 @@ def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()
 FLAG_WHY = "A person checks this (Gordium doesn't decide it): {note}"
 FLAG_NOT_APPLICABLE = "Not applicable: {when} is not so, as stated ({names})"
 # a flag set aside on a building measure the model's levels give (story_place.building): how it was measured
-FLAG_MEASURED = ". Measured from the model: {how}"
-MEASURED_WORDS = {"stories_above_lowest_at_most": "count_words", "no_level_below_exit_discharge": "below_words",
-                  "no_intermediate_level": "intermediate_words"}
+# a flag set aside on what the model's levels show: the levels' own words, never the formula or "as stated"
+FLAG_MEASURED = "Not applicable, as the model's levels show: {how}"
+# a flag the model's levels couldn't settle: why, after the person's check
+FLAG_UNMEASURED = " Gordium couldn't settle whether this applies from the model's levels: {why}."
+# each measured building fact's words, and the words of the facts it stands on (story_place.building's `more`)
+MEASURED_WORDS = {"stories_above_lowest_at_most": ("count_words",), "no_level_below_exit_discharge": ("below_words",),
+                  "no_intermediate_level": ("count_words", "below_words", "intermediate_words")}
 
 
 def _measured_words(names, measured_building) -> str:
@@ -616,8 +620,8 @@ def _measured_words(names, measured_building) -> str:
     reading of the levels), or "" where none is read."""
     more = (measured_building or {}).get("more") or {}
     measures = (measured_building or {}).get("measures") or {}
-    said = [more[MEASURED_WORDS[n]] for n in sorted(names) if n in MEASURED_WORDS and n in measures
-            and isinstance(more.get(MEASURED_WORDS[n]), str)]
+    said = list(dict.fromkeys(more[k] for n in sorted(names) if n in MEASURED_WORDS and n in measures
+                              for k in MEASURED_WORDS[n] if isinstance(more.get(k), str)))
     if not said:
         return ""
     return "; ".join(said) + ". " + str(more.get("levels_reading") or "")
@@ -642,9 +646,16 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
             when=when, names=", ".join(f"{n}: {values[n]}" for n in sorted(formula_names(when)) if n in values))
         how = _measured_words(formula_names(when), measured_building)
         if how:
-            why += FLAG_MEASURED.format(how=how)
+            why = FLAG_MEASURED.format(how=how)
     else:
         status, why = present.REVIEW, FLAG_WHY.format(note=" ".join(str(note).split()))
+        when = rule.get("applies_when")
+        unsettled = dict.fromkeys((measured_building or {}).get("not_measured", {}).get(n)
+                                  for n in (sorted(formula_names(when)) if isinstance(when, str) and when.strip() else [])
+                                  if n in MEASURED_WORDS and n not in values)
+        unsettled.pop(None, None)
+        if unsettled:
+            why += FLAG_UNMEASURED.format(why="; ".join(unsettled))
     item = _own_item(law, f"{law['short'].lower()}.{key}", law["short"], status, why)
     waiting = _waiting_facts(rule, values, allowed, stated) if status == present.REVIEW else []
     return {**_decorated({**item, "rule": key}, law, rule), "reason": why,

@@ -529,25 +529,40 @@ LEVEL_FLAGS = ("general.bc_1005_6_convergence", "general.bc_1009_2_1_elevators_r
                "general.bc_1023_8_barrier_at_exit_discharge")
 
 
+def _with_stairs(desc):
+    """The apartment with its two stairs drawn (each a straight flight from Level 1's floor to Level 2's, in its
+    enclosure), as the test model will draw them: the eval building draws none (the audit's class 6), and stairs not
+    read leave the building's level facts unmeasured."""
+    desc["stairs"] = [{"bottom_elevation": 0, "nosings": [[[x, 13, 0.6], [x + 3, 13, 0.6]], [[x, 17, 10], [x + 3, 17, 10]]]}
+                      for x in (1, 52)]
+    return desc
+
+
 def test_nothing_below_its_level_of_exit_discharge_sets_three_flags_aside(got, laws):
     """The needs-review audit's nothing-below-exit-discharge fix: every level of the model listed (Level 1 and Level 2,
-    as the Revit reader sends them), the stairs' doors out on Level 1 from rooms at its floor. 1005.6 (no level with
-    stories above and below), 1009.2.1 (no story three above another) and 1023.8 (nothing below the level of exit
-    discharge) don't apply, each saying how the model's levels showed it, Gordium's reading with it. With every level
-    not listed (the 2026-11-23 recording's request: a model that may hold only some floors), each is a person's check
-    again, and nothing else moves; never a pass."""
-    items = {i.get("rule"): i for i in got["items"]}
+    as the Revit reader sends them), the stairs' doors out on Level 1 at its floor, its stairs drawn. 1005.6 (no level
+    with stories above and below), 1009.2.1 (no story three above another) and 1023.8 (nothing below the level of exit
+    discharge) don't apply, each saying how the model's levels showed it, Gordium's reading with it. As the eval
+    building is (no stairs drawn), or with every level not listed (a model that may hold only some floors), each is
+    a person's check saying why, and nothing else moves; never a pass."""
+    now = egress.check(laws, _with_stairs(build.interior_of()), VALUES, ALLOWED)
+    items = {i.get("rule"): i for i in now["items"]}
     for rid in LEVEL_FLAGS:
-        assert got["results"][rid] == "not_applicable", rid
+        assert now["results"][rid] == "not_applicable", rid
         why = items[rid]["reason"]
-        assert "Measured from the model" in why and "a story stands where the model has a level for it" in why, why
+        assert why.startswith("Not applicable, as the model's levels show: ") and "is not so" not in why, why
+        assert "a story stands only where the model has a level for it" in why, why
     assert "nothing lies below Level 1" in items["general.bc_1023_8_barrier_at_exit_discharge"]["reason"]
     assert "at most 2 stories" in items["general.bc_1009_2_1_elevators_required"]["reason"]
-    unlisted = build.interior_of()
-    del unlisted["all_levels"]
-    now = egress.check(laws, unlisted, VALUES, ALLOWED)["results"]
-    moved = {k: (got["results"][k], now[k]) for k in got["results"] if got["results"][k] != now[k]}
-    assert moved == {rid: ("not_applicable", "needs_review") for rid in LEVEL_FLAGS}
+    old = {i.get("rule"): i for i in got["items"]}
+    for rid in LEVEL_FLAGS:                       # the eval building as it is: no stairs drawn, so not settled
+        assert got["results"][rid] == "needs_review"
+        assert "Gordium couldn't settle whether this applies from the model's levels: the model's stairs aren't read"             in old[rid]["reason"], old[rid]["reason"]
+    for desc in (build.interior_of(), _with_stairs(build.interior_of())):
+        desc.pop("all_levels")
+        after = egress.check(laws, desc, VALUES, ALLOWED)["results"]
+        moved = {k: (now["results"][k], after[k]) for k in now["results"] if now["results"][k] != after[k]}
+        assert moved == {rid: ("not_applicable", "needs_review") for rid in LEVEL_FLAGS}
 
 
 # ---- the corridor's facts and asks (2026-11-26: the egress UI audit's finding 5) ----------------------------------------

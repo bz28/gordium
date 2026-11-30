@@ -748,6 +748,11 @@ public static class RouteReader
                 Out("plan", "the Revit layer gave nothing for this door");
                 continue;
             }
+            // the door's bottom (its level's elevation and its Sill Height, in shared coordinates): which story a door
+            // to the outside leaves from, a split entry's door between two floors told from a door at its floor
+            // (story_place.building); left out where either isn't read (the door's height not known)
+            if (rec.LevelElevation is { } at && rec.SillHeight is { } sill)
+                door["sill_elevation"] = model.InternalToShared.Apply(new Xyz(0, 0, at + sill)).Z;
             var width = (door["stated_clear"] as JsonObject)?["width"]?.GetValue<double>();
             var place = Place(model, rec, out var whyNot, width);
             evidence[id] = place is { } q

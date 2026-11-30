@@ -15098,8 +15098,9 @@ rules:
     adds no other story''s load but at a convergence: this section''s). Set aside (2026-11-29, the needs-review audit''s
     nothing-below-exit-discharge fix) only where Gordium''s measuring of the model''s levels shows no level with stories both
     above and below it: one level that may be a story, or two (every level of the model listed, each counted as a story but
-    those the architect states are none) with every door to the outside on the lowest, from a room at its own floor (no
-    raised or split entry between the two stories, where their egress would meet), and nothing below it. Gordium''s reading
+    those the architect states are none) with every door to the outside on the lowest, its bottom and its room''s floor at
+    that level''s floor (no raised or split entry between the two stories, where their egress would meet), every stair
+    read, and nothing below it. Gordium''s reading
     of the levels, shown with the row: a story stands where the model has a level for it.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -26922,8 +26923,8 @@ rules:
       discharge, and no stairway can continue below it.'
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9e. Set aside (2026-11-29, the needs-review audit's
     nothing-below-exit-discharge fix) where the model's levels show nothing below the lowest story (every level of the model
-    listed; no level, room floor or stair foot below it) and every door to the outside on it, from a room at its own floor
-    (Gordium's measuring of the model's levels), so every exit terminates on it and it is every stairway's level of exit discharge (202 LEVEL OF EXIT DISCHARGE),
+    listed; no level, room floor or stair foot below it, every stair read) and every door to the outside on it, its bottom
+    and its room's floor at the level's own floor (Gordium's measuring of the model's levels), so every exit terminates on it and it is every stairway's level of exit discharge (202 LEVEL OF EXIT DISCHARGE),
     and no stairway or ramp can go below it. A door out from an upper story (a hillside's second level of exit discharge,
     or a balcony's) keeps it a person's check. Gordium's reading of the levels, shown with the row, is that a story stands
     where the model has a level for it.

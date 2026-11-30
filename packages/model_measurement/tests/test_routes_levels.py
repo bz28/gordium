@@ -36,12 +36,15 @@ FT = 12.0
 LEVELS_KEYS = {"levels_fewer_than_stated", "levels_stair_not_read", "levels_stair_below", "levels_stair_above",
                "levels_lowest_no_rooms", "levels_room_below", "levels_doors_not_read", "levels_door_not_read",
                "levels_door_outside_above", "levels_door_room_raised", "levels_passage_outside",
-               "levels_no_door_outside", "levels_intermediate"}
+               "levels_no_door_outside", "levels_intermediate", "levels_under_ground", "levels_stairs_not_read",
+               "levels_door_raised"}
 
 
-def described(levels, rooms, doors, not_stories=(), stairs=None, openings=None):
+def described(levels, rooms, doors, not_stories=(), stairs=(), openings=None, sills=None):
     """A description and its stories (the levels with rooms): `levels` [(id, elevation ft)], every level of the model;
-    `rooms` [(id, level, floor elevation ft)]; `doors` [(id, level, side, side)] (a side a room id or "outside")."""
+    `rooms` [(id, level, floor elevation ft)]; `doors` [(id, level, side, side)] (a side a room id or "outside"), each
+    standing on its level's floor (`sill_elevation`) but those `sills` {door id: its bottom, ft} says; `stairs`
+    [(foot, top)] the flights read (none: `[]`; None leaves the list out, not read)."""
     every = [{"id": lid, "name": f"Level {lid}", "elevation": z, **({"not_a_story": True} if lid in not_stories else {})}
              for lid, z in levels]
     with_rooms = {lv for _, lv, _ in rooms}
@@ -49,7 +52,8 @@ def described(levels, rooms, doors, not_stories=(), stairs=None, openings=None):
                                       if lid in with_rooms],
             "all_levels": every,
             "rooms": [{"id": rid, "name": f"Room {rid}", "level": lv, "floor_elevation": z} for rid, lv, z in rooms],
-            "doors": [{"id": did, "name": f"Door {did}", "level": lv, "sides": [a, b]} for did, lv, a, b in doors],
+            "doors": [{"id": did, "name": f"Door {did}", "level": lv, "sides": [a, b],
+                       "sill_elevation": (sills or {}).get(did, dict(levels)[lv])} for did, lv, a, b in doors],
             "passages": []}
     if stairs is not None:
         desc["stairs"] = [{"bottom_elevation": foot, "nosings": [[[0, 0, foot + 0.6], [3, 0, foot + 0.6]],
@@ -72,7 +76,7 @@ def two_story(**kw):
 
 # --- the oracle, from the law's words ------------------------------------------------------------------------------
 
-def oracle(levels, rooms, doors, not_stories=(), stairs=(), ground=None, stated=None, spread_ft=4.0):
+def oracle(levels, rooms, doors, not_stories=(), stairs=(), ground=None, stated=None, spread_ft=4.0, sills=None):
     """(whether nothing can lie below a level of exit discharge, whether no level can have stories both above and
     below it, the most stories any story can be above another) over every world the model allows."""
     z = dict(levels)
@@ -85,8 +89,9 @@ def oracle(levels, rooms, doors, not_stories=(), stairs=(), ground=None, stated=
     # story (an undercroft); a room's floor below the lowest level is that level's own story (two stories on one
     # level are two_on_one), but something below the lowest story all the same (1023.8's "levels below")
     hidden_below = any(foot < low for foot, _ in stairs) or (ground is not None and low > ground + 6)
+    under = ground is not None and high < ground - 6          # a basement drawn alone: stories may stand above it
     sunk = any(f < low for _, f in room_at.values())
-    hidden_above = any(top > high for _, top in stairs)
+    hidden_above = any(top > high for _, top in stairs) or under
     two_on_one = any(max([f for lv2, f in room_at.values() if lv2 == lv] + [z[lv]]) -
                      min([f for lv2, f in room_at.values() if lv2 == lv] + [z[lv]]) > spread_ft for lv in with_rooms)
     unread = any(d is None for d in doors)
@@ -100,9 +105,10 @@ def oracle(levels, rooms, doors, not_stories=(), stairs=(), ground=None, stated=
             most = max(most, stated - 1)
         out = [d for d in doors if d is not None and "outside" in d[2:]]
         discharge = {d[1] for d in out}
-        landing = any(abs(room_at[next(s for s in d[2:] if s != "outside")][1] - z[d[1]]) > 1e-9 for d in out)
+        landing = any(abs(room_at[next(s for s in d[2:] if s != "outside")][1] - z[d[1]]) > 1e-9 or
+                      abs((sills or {}).get(d[0], z[d[1]]) - z[d[1]]) > 1e-9 for d in out)
         lowest = stories[0]
-        if unread or not out or landing or hidden_below or sunk or discharge != {lowest} or two_on_one:
+        if unread or not out or landing or hidden_below or hidden_above or sunk or discharge != {lowest} or                 two_on_one:
             below_ok = False
         if not (len(stories) + int(hidden_above) + int(two_on_one) <= 1 or
                 len(stories) + int(hidden_above) + int(two_on_one) + int(hidden_below) == 2 and below_ok):
@@ -130,13 +136,15 @@ def _random_building(rng):
         doors.append(None)                               # a door the description doesn't read
     stairs = [(rng.choice([zs[0] - 10, zs[0], zs[-1] - 10]), rng.choice([zs[-1], zs[-1] + 10]))
               for _ in range(rng.randint(0, 1))]
-    ground = rng.choice([None, None, zs[0], zs[0] - 8])
+    ground = rng.choice([None, None, zs[0], zs[0] - 8, zs[-1] + 8])
     stated = rng.choice([None, None, 1, 2, 3, 5])
-    return levels, rooms, doors, not_stories, stairs, ground, stated
+    sills = {d[0]: dict(levels)[d[1]] + rng.choice([0, 0, 0, 4]) for d in doors if d is not None}
+    return levels, rooms, doors, not_stories, stairs, ground, stated, sills
 
 
-def _description_of(levels, rooms, doors, not_stories, stairs):
-    desc, stories = described(levels, rooms, [d for d in doors if d is not None], not_stories, stairs=stairs)
+def _description_of(levels, rooms, doors, not_stories, stairs, sills=None):
+    desc, stories = described(levels, rooms, [d for d in doors if d is not None], not_stories, stairs=stairs,
+                              sills=sills)
     for d in doors:
         if d is None:
             desc["doors"].append({"id": "unread", "name": "Door unread", "level": levels[0][0]})   # no sides
@@ -150,11 +158,11 @@ def test_every_fact_measured_holds_in_every_world_the_model_allows():
     rng = random.Random(20261129)
     seen = {f: 0 for f in BUILDING_FACTS}
     for _ in range(3000):
-        levels, rooms, doors, not_stories, stairs, ground, stated = _random_building(rng)
-        desc, stories = _description_of(levels, rooms, doors, not_stories, stairs)
+        levels, rooms, doors, not_stories, stairs, ground, stated, sills = _random_building(rng)
+        desc, stories = _description_of(levels, rooms, doors, not_stories, stairs, sills)
         got = measured(desc, stories, None if ground is None else {"flat": ground},
                        stated=None if stated is None else (stated, "the architect states {n} stories"))
-        below_ok, middle_ok, most = oracle(levels, rooms, doors, not_stories, stairs, ground, stated)
+        below_ok, middle_ok, most = oracle(levels, rooms, doors, not_stories, stairs, ground, stated, sills=sills)
         case = (levels, rooms, doors, sorted(not_stories), stairs, ground, stated, got)
         for f in BUILDING_FACTS:
             assert (f in got["measures"]) != (f in got["not_measured"]), case
@@ -165,7 +173,7 @@ def test_every_fact_measured_holds_in_every_world_the_model_allows():
             assert middle_ok, case
         if ABOVE_LOWEST in got["measures"]:
             assert got["measures"][ABOVE_LOWEST] >= most, case
-    assert all(n > 100 for n in seen.values()), seen       # the walk reaches every fact measured
+    assert all(n > 50 for n in seen.values()), seen        # the walk reaches every fact measured
     got = measured(*two_story())
     assert got["measures"] == {ABOVE_LOWEST: 1, NONE_BELOW: True, NO_INTERMEDIATE: True}
 
@@ -184,12 +192,22 @@ def test_the_oracle_catches_a_measuring_that_reads_only_the_lowest_level():
 
 # --- the real eval models ----------------------------------------------------------------------------------------
 
-def _apartment(every=True):
-    """The apartment as Revit sent it (the 2026-11-23 recording), with every level listed as the reader sends it
-    since (RouteReader.cs all_levels: the recording predates it; its two levels are all the model has)."""
+def _apartment(every=True, stairs=True):
+    """The apartment as Revit sent it (the 2026-11-23 recording), with what the reader sends since: every level listed
+    (RouteReader.cs all_levels: its two levels are all the model has) and each door's bottom (sill_elevation: every
+    door's Sill Height is 0, revit_build_data.json), and, with `stairs`, its two stairs drawn as the test model will
+    draw them (the recording has none: the demo model's own gap, the audit's class 6), one straight flight each from
+    Level 1's floor to Level 2's."""
     interior = json.loads(APARTMENT.read_text(encoding="utf-8"))["interior"]
+    at = {lv["id"]: lv["elevation"] for lv in interior["levels"]}
     if every:
         interior["all_levels"] = [dict(lv) for lv in interior["levels"]]
+    for d in interior["doors"]:
+        d["sill_elevation"] = at[d["level"]]
+    if stairs:
+        top = max(at.values())
+        interior["stairs"] = [{"bottom_elevation": 0, "nosings": [[[x, 13, 0.6], [x + 3, 13, 0.6]],
+                                                                  [[x, 17, top], [x + 3, 17, top]]]} for x in (1, 52)]
     return interior
 
 
@@ -207,10 +225,14 @@ def test_the_four_unit_apartment_has_nothing_below_its_level_of_exit_discharge()
 
 def test_the_apartment_as_recorded_lists_only_its_storys_levels_so_nothing_is_measured():
     """The 2026-11-23 recording has no `all_levels`: a level with nothing drawn on it may be a story, so none of the
-    three is measured (the risk: a model holding only some floors)."""
+    three is measured (the risk: a model holding only some floors). Nor with every level but its stairs not read (the
+    recording draws none): one may go down to a floor with no level."""
     got = measure(_apartment(every=False))["building"]
     assert got["measures"] == {}
     assert got["not_measured"] == {f: STOPS["place_levels_not_all"] for f in BUILDING_FACTS}
+    got = measure(_apartment(stairs=False))["building"]
+    assert got["measures"] == {}
+    assert got["not_measured"] == {f: STOPS["levels_stairs_not_read"] for f in BUILDING_FACTS}
 
 
 def test_the_apartment_with_three_stories_stated_holds_only_some_floors():
@@ -289,7 +311,10 @@ def test_each_reason_a_level_fact_isnt_measured():
     desc["stairs"][0]["bottom_elevation"] = "low"
     said("levels_stair_not_read", measured(desc, stories), n=1)
     said("levels_stair_below", measured(*two_story(stairs=[(-10, 0)])), lowest="Level 1")
-    said("levels_stair_above", measured(*two_story(stairs=[(10, 20)])), ABOVE_LOWEST, highest="Level 2")
+    said("levels_stair_above", measured(*two_story(stairs=[(10, 20)])), highest="Level 2")
+    said("levels_stairs_not_read", measured(*two_story(stairs=None)))
+    said("levels_under_ground", measured(*two_story(), {"flat": 17}), gap="7 ft")
+    said("levels_door_raised", measured(*two_story(sills={"out": 4})), name="Door out")
     desc, stories = described([("0", -10), ("1", 0)], [("a", "1", 0)], [("o", "1", "a", "outside")])
     said("levels_lowest_no_rooms", measured(desc, stories), name="Level 0")
     desc, stories = described([("1", 0)], [("a", "1", 0), ("pit", "1", -2)], [("o", "1", "a", "outside")])
@@ -356,3 +381,77 @@ def test_a_level_with_nothing_drawn_below_the_rooms_is_set_aside_only_when_marke
     else:
         assert got["measures"] == {ABOVE_LOWEST: 1}
         assert got["not_measured"][NONE_BELOW] == STOPS["levels_lowest_no_rooms"].format(name="Level 0")
+
+
+# --- review round 1 (each a case that measured something it must not) ---------------------------------------------
+
+def test_a_split_entry_door_up_a_lower_wall_is_never_at_the_level_of_exit_discharge():
+    """The door out is on Level 1, from a stair hall at Level 1's floor, but its bottom is 4 ft up (a split entry's
+    landing): the stories' egress meets there (1005.6), so neither fact is measured; a door whose bottom isn't sent,
+    neither."""
+    for sill in (4, None):
+        desc, stories = two_story(sills={"out": sill})
+        got = measured(desc, stories)
+        assert NONE_BELOW not in got["measures"] and NO_INTERMEDIATE not in got["measures"], sill
+        assert got["not_measured"][NONE_BELOW] == STOPS["levels_door_raised"].format(name="Door out")
+
+
+def test_a_basement_drawn_alone_under_the_ground_is_never_the_whole_building():
+    """Two levels at -20 and -10 ft under flat ground at 0, a door out from the lower one (an areaway): stories with no
+    level may stand above, so nothing is measured; the stair that would lead up to them, neither."""
+    desc, stories = described([("B2", -20), ("B1", -10)], [("a", "B2", -20), ("b", "B1", -10)],
+                              [("o", "B2", "a", "outside")])
+    got = measured(desc, stories, {"flat": 0})
+    assert got["measures"] == {} and got["not_measured"][NONE_BELOW] == STOPS["levels_under_ground"].format(gap="10 ft")
+    desc, stories = described([("B2", -20), ("B1", -10)], [("a", "B2", -20), ("b", "B1", -10)],
+                              [("o", "B2", "a", "outside")], stairs=[(-10, 0)])
+    assert measured(desc, stories)["measures"] == {}
+
+
+@pytest.mark.parametrize("stairs", [None, 5, {"flights": []}])
+def test_stairs_not_read_are_never_none(stairs):
+    desc, stories = two_story()
+    if stairs is None:
+        del desc["stairs"]
+    else:
+        desc["stairs"] = stairs
+    got = measured(desc, stories)
+    assert got["measures"] == {} and set(got["not_measured"].values()) == {STOPS["levels_stairs_not_read"]}
+
+
+@pytest.mark.parametrize("side", ["Outside", "exterior", "ghost_room"])
+def test_a_door_side_that_is_neither_the_outside_nor_a_room_is_a_door_not_read(side):
+    desc, stories = two_story()
+    desc["doors"][1]["sides"] = ["b", side]
+    got = measured(desc, stories)
+    assert NONE_BELOW not in got["measures"]
+    assert got["not_measured"][NONE_BELOW] == STOPS["levels_door_not_read"].format(name="Door in")
+
+
+@pytest.mark.parametrize("kind", ["exterior_at_discharge", "exterior_stair_or_ramp"])
+def test_an_upper_door_marked_an_exterior_exit_leads_out_whatever_its_sides(kind):
+    """A Level 2 door marked an exterior exit onto a deck drawn as a room: the architect's mark says an exit ends on
+    Level 2, a level of exit discharge above Level 1."""
+    desc, stories = described([("1", 0), ("2", 10)], [("a", "1", 0), ("b", "2", 10), ("deck", "2", 10)],
+                              [("o", "1", "a", "outside"), ("u", "2", "b", "deck")])
+    desc["doors"][1]["exit_kind"] = kind
+    got = measured(desc, stories)
+    assert got["not_measured"][NONE_BELOW] == STOPS["levels_door_outside_above"].format(name="Door u", level="Level 2")
+
+
+def test_a_story_count_too_big_for_a_float_is_said_never_a_crash():
+    got = measured(*two_story(), stated=(10 ** 400, "the architect states {n} stories"))
+    assert got["measures"] == {}
+    assert got["not_measured"][NONE_BELOW] == STOPS["levels_fewer_than_stated"].format(
+        count=2, said=f"the architect states {10 ** 400} stories")
+
+
+def test_the_words_name_the_levels_marked_not_a_story():
+    desc, stories = described([("0", -4), ("1", 0), ("2", 10)], [("a", "1", 0), ("b", "2", 10)],
+                              [("o", "1", "a", "outside")], not_stories={"0"})
+    more = measured(desc, stories)["more"]
+    assert "Level 0 set aside as no story" in more["count_words"]
+    assert "Level 0 set aside as no story" in more["below_words"]
+    assert "no story is more than 1 story above another" in more["count_words"]
+    desc, stories = described([("1", 0)], [("a", "1", 0)], [("o", "1", "a", "outside")])
+    assert "no story is above another" in measured(desc, stories)["more"]["count_words"]

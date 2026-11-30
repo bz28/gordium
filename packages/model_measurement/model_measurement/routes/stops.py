@@ -211,8 +211,8 @@ STOPS = {
                          "drawn from this level): something lies below the lowest story",
     "levels_doors_not_read": "the model's doors aren't read, so whether a door leads outside from an upper story "
                              "isn't known",
-    "levels_door_not_read": "the door {name} isn't read (its level or the two sides it joins): whether it leads "
-                            "outside, and from which story, isn't known",
+    "levels_door_not_read": "the door {name} isn't read (its level, or the two sides it joins: each the outside or a "
+                            "room of the model): whether it leads outside, and from which story, isn't known",
     "levels_door_outside_above": "the door {name} leads outside from {level}, above the lowest story: that story may "
                                  "be a level of exit discharge too (a hillside) or the door a balcony's, so the "
                                  "stories below it can't be ruled out",
@@ -222,6 +222,13 @@ STOPS = {
     "levels_passage_outside": "an opening with no door joins a room to the outside: which story it leaves from isn't "
                               "read",
     "levels_no_door_outside": "no door leads outside from the model: its level of exit discharge isn't known",
+    "levels_under_ground": "the highest level is {gap} below the highest ground stated: stories with no level of "
+                           "their own may stand above it (the model may hold only a basement)",
+    "levels_stairs_not_read": "the model's stairs aren't read, so whether one goes below the lowest level or above "
+                              "the highest isn't known",
+    "levels_door_raised": "the door {name} leads outside, but its bottom isn't at the lowest level's floor (a split "
+                          "entry between two stories), or isn't read: the level of exit discharge may be between two "
+                          "stories",
     "levels_intermediate": "the model has {n} levels that may be stories: one may have stories both above and below "
                            "it",
     "ground_buildings_apart":"the stories' outlines come apart in {count} pieces (separate buildings?): which spot "
