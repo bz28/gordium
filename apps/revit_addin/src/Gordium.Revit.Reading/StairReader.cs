@@ -924,7 +924,10 @@ public static class StairReader
                         }
                     }
                     // the floor's flat tops at its height (within 1/16 in), for the drop
-                    if (!curved && TurnedNormal(f.Normal).Z > 1 - 1e-9 && f.Loops.Count > 0 && pts.All(p => Math.Abs(p.Z - fz) <= Sixteenth))
+                    // (review round 4: never furniture, casework or the like, as the floor search has it, nor a floor
+                    // divided into parts, whose excluded part leaves a hole its own faces don't show)
+                    if (!curved && TurnedNormal(f.Normal).Z > 1 - 1e-9 && f.Loops.Count > 0 && pts.All(p => Math.Abs(p.Z - fz) <= Sixteenth)
+                        && !InteriorReader.NotBuilding.Contains(e.BuiltInCategory) && !e.HasParts)
                         tops.Add(f.Loops.Select(l => l.Select(c => Local(Plan(c.Start))).ToList()).OrderByDescending(PlanGeometry.Area).ToList());
                 }
                 if (above.Any(u => below.Any(d => u.Any(pu => d.Any(pd => PlanGeometry.OverlapArea(pu, pd) is not (null or <= 1e-9))))))
@@ -932,7 +935,8 @@ public static class StairReader
                            "to more than a foot up: a step there may be a riser the flight doesn't count";
             }
             // the floor at its height over the whole landing: whatever of it is left uncovered is a drop, an edge or an opening
-            if (PlanGeometry.Triangulate(landing) is not { } tris)
+            // within the 1/16 in margins (review round 4: a floor stopping at a wall's face a hair inside the side line)
+            if (PlanGeometry.Triangulate(inset) is not { } tris)
                 return "the landing in front of its first riser couldn't be worked out";
             var left = tris.Select(t => t.ToList()).ToList();
             foreach (var loops in tops)
@@ -949,7 +953,7 @@ public static class StairReader
                 left = next;
             }
             var open = left.Sum(PlanGeometry.Area);
-            if (open > PlanGeometry.Area(landing) * 1e-6)
+            if (open > PlanGeometry.Area(inset) * 1e-6)
             {
                 var nearest = _treads[0].S - left.SelectMany(q => q).Max(q => q.X);
                 return $"the floor in front of its first riser isn't at its height for a landing's depth (36 in): {open * 144:0.#} sq in of it, " +
