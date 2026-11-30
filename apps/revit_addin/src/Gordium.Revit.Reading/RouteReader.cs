@@ -484,6 +484,71 @@ public static class RouteReader
             notes.Add(new("model", "levels", "the model's levels weren't read: no story's escape routes are measured"));
     }
 
+    /// <summary>A face's loops in plan, shared coordinates, cleaned (a loop with no area dropped).</summary>
+    private static List<List<P2>> PlanLoops(RevitModel model, SurfaceRecord f) =>
+        f.Loops.Select(l => PlanGeometry.Clean(l.Select(c => model.InternalToShared.Apply(c.Start)).Select(q => new P2(q.X, q.Y)).ToList()))
+            .OfType<List<P2>>().ToList();
+
+    /// <summary>The loops not within another (the footprints), a loop given twice kept once.</summary>
+    internal static List<List<P2>> Outers(List<List<P2>> loops) =>
+        loops.Where((l, i) => !loops.Where((o, j) => j != i && Within(l, o) && (j < i || !Within(o, l))).Any()).ToList();
+
+    /// <summary>The holes of the face (a loop strictly within another: a copy of a loop isn't one, review round 4) 24 in
+    /// or more across both ways by their plan boxes (<see cref="Stand"/>).</summary>
+    internal static List<List<P2>> BigHoles(List<List<P2>> loops) =>
+        loops.Where((l, i) => loops.Where((o, j) => j != i && Within(l, o) && !Within(o, l)).Any())
+             .Where(l => l.Max(q => q.X) - l.Min(q => q.X) >= Stand - 1e-9 && l.Max(q => q.Y) - l.Min(q => q.Y) >= Stand - 1e-9).ToList();
+
+    /// <summary>The least hole a person may stand in, both ways (ft): 24 in clear, the narrowest a person occupies (the
+    /// coordinator, 2026-11-30: smaller holes, grommets, sink cutouts, basins, are filled, which only lengthens routes);
+    /// skeptic: a foot let a 10 in slot behind a counter be filled); a grommet, 3 in, is filled.</summary>
+    private const double Stand = 2.0;
+
+    /// <summary>Whether loop <paramref name="a"/> lies within loop <paramref name="b"/> (a face's loops never cross):
+    /// none of its corners outside b, and one inside it, or, every corner on b's edge, an edge's middle inside.</summary>
+    internal static bool Within(List<P2> a, List<P2> b)
+    {
+        var inside = false;
+        foreach (var p in a)
+        {
+            var at = Side(p, b);
+            if (at < 0)
+                return false;
+            inside |= at > 0;
+        }
+        if (inside)
+            return true;
+        for (var i = 0; i < a.Count; i++)
+        {
+            var (p, q) = (a[i], a[(i + 1) % a.Count]);
+            var at = Side(new P2((p.X + q.X) / 2, (p.Y + q.Y) / 2), b);
+            if (at != 0)
+                return at > 0;
+        }
+        return true;                                              // the same loop twice
+    }
+
+    /// <summary>1 strictly inside the ring, 0 on its edge (within 1e-9 ft), -1 outside (even-odd).</summary>
+    private static int Side(P2 p, List<P2> ring)
+    {
+        var inside = false;
+        for (int i = 0, j = ring.Count - 1; i < ring.Count; j = i++)
+        {
+            var (a, b) = (ring[i], ring[j]);
+            double dx = b.X - a.X, dy = b.Y - a.Y, len2 = dx * dx + dy * dy;
+            if (len2 > 0)
+            {
+                var t = Math.Clamp(((p.X - a.X) * dx + (p.Y - a.Y) * dy) / len2, 0, 1);
+                double fx = a.X + t * dx - p.X, fy = a.Y + t * dy - p.Y;
+                if (Math.Sqrt(fx * fx + fy * fy) <= 1e-9)
+                    return 0;
+            }
+            if ((a.Y > p.Y) != (b.Y > p.Y) && p.X < (b.X - a.X) * (p.Y - a.Y) / (b.Y - a.Y) + a.X)
+                inside = !inside;
+        }
+        return inside ? 1 : -1;
+    }
+
     private static JsonArray Outline(List<P2> p) => new(p.Select(q => (JsonNode)new JsonArray(q.X, q.Y)).ToArray());
 
     /// <summary>One story's outlines (<see cref="StoryOutlines"/>) from Revit's gross building area of its level.</summary>
@@ -655,37 +720,87 @@ public static class RouteReader
             }
             var shapes = new List<List<P2>>();
             var meets = false;
-            foreach (var f in e.Banded)
+            // each face's footprints and holes, and the holes a person may stand in: one is floor the element shuts in
+            // unless another face of it covers it (a basin's floor under a rim's opening: its skeptic)
+            var faces = new List<(int Face, List<List<P2>> Outers, List<List<P2>> Holes)>();
+            var big = new List<(int Face, List<P2> Hole)>();
+            var arcHole = false;
+            foreach (var (f, k) in e.Banded.Select((f, k) => (f, k)))
             {
-                List<P2>? shape;
+                List<List<P2>> outlines;
+                var faceHoles = new List<List<P2>>();
                 if (f.Planar)
                 {
                     if (Math.Abs(InteriorReader.Turned(model, f.Normal).Z) <= 1e-9)
                         continue;                            // a side: no footprint of its own
-                    shape = f.Loops.Any(l => l.Any(c => !c.IsLine))
-                        ? Hull(InteriorReader.Shared(model, f.Points).Select(q => new P2(q.X, q.Y)))   // an arc edge: its hull
-                        : f.Loops.Select(l => PlanGeometry.Clean(l.Select(c => model.InternalToShared.Apply(c.Start)).Select(q => new P2(q.X, q.Y)).ToList()))
-                            .OfType<List<P2>>().OrderByDescending(PlanGeometry.Area).FirstOrDefault();
-                    if (shape is not null && !PlanGeometry.IsSimple(shape))
+                    if (f.Loops.Any(l => l.Any(c => !c.IsLine)))
                     {
-                        why = $"a face of {InteriorReader.Named(e)} in it isn't a simple outline in plan";
-                        return null;
+                        // an arc edge: its hull. A loop besides its outline is a hole (or a piece) whose size and place
+                        // its arcs' starts never tell (a circle of one arc is one point; a 350 degree arc's starts are 2 in
+                        // apart; a turned desk's starts' box misjudges both: review round 4 and its skeptics), and the hull
+                        // would fill it: until the add-in sends points along arcs (a to-do), such a face refuses, small
+                        // round cutouts too
+                        if (f.Loops.Count > 1)
+                            arcHole = true;
+                        outlines = Hull(InteriorReader.Shared(model, f.Points).Select(q => new P2(q.X, q.Y))) is { } arc ? new() { arc } : new();
+                    }
+                    else
+                    {
+                        // every outline of the face, none only its largest (a face in two pieces, a top cut in two by a
+                        // gap, is two footprints: the smaller one lost was floor a route crossed where something stands);
+                        // a hole in it too small to stand in (under 24 in clear either way: a grommet, a sink cutout) is filled; a larger one may
+                        // be floor shut in by it (a ring counter, staff inside), which a filled footprint would never
+                        // sample: refused (review round 3)
+                        var loops = PlanLoops(model, f);
+                        // a loop within another is a hole (or an island in one): the outer footprint holds it; of a loop
+                        // drawn twice, the first kept
+                        outlines = Outers(loops);
+                        faceHoles.AddRange(loops.Where((l, i) => loops.Where((o, j) => j != i && Within(l, o) && !Within(o, l)).Any()));
+                        foreach (var hole in BigHoles(loops))           // every one (the fourth skeptic)
+                            big.Add((k, hole));
+                        // each footprint kept must be a simple outline (a hole within one adds nothing, whatever its shape:
+                        // review round 1)
+                        if (outlines.Any(l => !PlanGeometry.IsSimple(l)))
+                        {
+                            why = $"a face of {InteriorReader.Named(e)} in it isn't a simple outline in plan";
+                            return null;
+                        }
                     }
                 }
                 else
-                    shape = Hull(InteriorReader.Shared(model, f.Points).Select(q => new P2(q.X, q.Y)));
-                if (shape is null)
-                    continue;                                // a face with no area in plan
-                if (AreaIn(shape) is not { } a)
+                    outlines = Hull(InteriorReader.Shared(model, f.Points).Select(q => new P2(q.X, q.Y))) is { } hull ? new() { hull } : new();
+                // only a flat face of straight edges covers a hole: its outlines exact (a curved face's hull, or an arc-
+                // edged face's, may reach over floor it doesn't cover: the third skeptic)
+                faces.Add((k, f.Planar && !f.Loops.Any(l => l.Any(c => !c.IsLine)) ? outlines : new(), faceHoles));
+                foreach (var shape in outlines)                  // none: a face with no area in plan
                 {
-                    why = $"a face of {InteriorReader.Named(e)} in it couldn't be read in plan";
-                    return null;
+                    if (AreaIn(shape) is not { } a)
+                    {
+                        why = $"a face of {InteriorReader.Named(e)} in it couldn't be read in plan";
+                        return null;
+                    }
+                    meets |= a > roomArea * 1e-9;
+                    shapes.Add(shape);
                 }
-                meets |= a > roomArea * 1e-9;
-                shapes.Add(shape);
+            }
+            // a hole with a curved edge: where it is isn't read either (a circle of half arcs has no outline of its own),
+            // so it refuses whether or not the element is seen to meet the room
+            if (arcHole)
+            {
+                why = $"{InteriorReader.Named(e)} has a hole with a curved edge in it, whose size isn't read (only its arcs' starts are), which may be floor it shuts in";
+                return null;
             }
             if (!meets)
                 continue;                                    // beside the room, or above the headroom
+            // a cover holds the whole hole, by area (the fourth skeptic: a C whose arms hold a hole's corners while its
+            // channel runs into the hole has every corner within it)
+            if (big.FirstOrDefault(b => !faces.Any(r => r.Face != b.Face
+                                                        && r.Outers.Any(o => PlanGeometry.OverlapArea(b.Hole, o) is { } on && on >= PlanGeometry.Area(b.Hole) * (1 - 1e-9))
+                                                        && !r.Holes.Any(h => PlanGeometry.OverlapArea(h, b.Hole) is not { } ov || ov > 1e-9))).Hole is not null)
+            {
+                why = $"{InteriorReader.Named(e)} has a hole a person may stand in (24 in or more across), which may be floor it shuts in";
+                return null;
+            }
             if (!known)
             {
                 why = $"{InteriorReader.Named(e)} is lower than {Headroom * 12:0} in over its floor, and only casework, furniture, " +
