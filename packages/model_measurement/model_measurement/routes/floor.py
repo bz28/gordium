@@ -117,6 +117,8 @@ class Story:
     outline_stop: str | None = None                  # why those aren't read (the diagonal and areas need review)
     exit_alias: dict = field(default_factory=dict)   # exit id -> the id of the one exit it is part of (joined exit
                                                      # rooms: counted and compared as one, _same_exit)
+    exit_doubt: str | None = None                    # why the story's exits can't be counted (_vestibules: a room
+                                                     # with a door out behind an exit, its use not one of a vestibule's)
 
     def exits(self) -> list:
         return [d for d in self.doors.values() if d.exit_kind]
@@ -240,7 +242,8 @@ def _same_exit(story) -> None:
         if x in entered and y in entered and top(x) != top(y):
             a_, b_ = sorted((top(x), top(y)))
             group[b_] = a_
-    vestibule, joined = _vestibules(story, entered, top)    # round 2 and 3 (skeptics): rooms behind exit rooms (a
+    vestibule, joined, doubt = _vestibules(story, entered, top)
+    story.exit_doubt = doubt    # round 2 and 3 (skeptics): rooms behind exit rooms (a
     for core in joined:                                # vestibule, several in a row, one with a closet, one beside a
         for x in core:                                 # stair with its own door out): their doors out each their
             if top(x) != top(min(core)):               # exit's; exits discharging through one, one
@@ -308,14 +311,19 @@ def _vestibules(story, entered, top=lambda e: e) -> tuple:
             todo += [q for q in near.get(r, ()) if free(q) and q not in rooms]
         seen |= rooms
         groups.append((rooms, {q for r in rooms for q in near.get(r, ()) if q in entered}))
-    found, joined = {}, []
+    found, joined, doubt = {}, [], []
     for i, (rooms, exits_) in enumerate(groups):
         if not exits_ or any(q != OUTSIDE and q not in entered and story.rooms.get(q) is None
                              for r in rooms for q in near.get(r, ())):
             continue                                     # a room not read beside it: not known
         if any(story.rooms[r].use not in VESTIBULE_USES or story.rooms[r].end_only_why == "a sleeping room"
-               for r in rooms):
-            continue                                     # a room someone occupies: the story's own
+               for r in rooms):                          # a room someone may occupy: the story's own, unless it sits
+            if not any(story.rooms[r].use == "corridor" or story.rooms[r].end_only_why == "a sleeping room"
+                       for r in rooms) and len({top(e) for e in exits_}) == 1 and any(   # behind exits other rooms
+                    # reach, with a door out, no corridor nor bedroom of the story's own among them (a
+                    d.exit_kind == "exterior_at_discharge" for r in rooms for d in outs(r)):   # vestibule with no
+                doubt.append(i)                          # use or another: the coordinator, never a false pass)
+            continue
         if any(outs(r) for r in rooms):
             mine = {top(e) for e in exits_}              # (the confirming skeptic: exit rooms already joined, a
             if not any(mine & {top(e) for e in other} for j, (_, other) in enumerate(groups) if j != i):   # stair
@@ -330,7 +338,14 @@ def _vestibules(story, entered, top=lambda e: e) -> tuple:
                 joined.append(frozenset(through))        # into a passageway with doors out of both)
         elif len(exits_) >= 2 and exits_ & passageways:
             joined.append(frozenset(exits_))
-    return found, joined
+    behind = {i for i, (rooms, _) in enumerate(groups) if rooms and rooms <= set(found)}
+    doubt = [", ".join(sorted(story.rooms[r].name for r in groups[i][0])) for i in doubt
+             if any({top(e) for e in groups[i][1]} & {top(e) for e in other}
+                    for j, (_, other) in enumerate(groups) if j != i and j not in behind)]
+    words = None
+    if doubt:
+        words = Stop("exit_behind_unknown", rooms="; ".join(doubt)).reason
+    return found, joined, words
 
 
 def _finish(stops, stories) -> Floor:

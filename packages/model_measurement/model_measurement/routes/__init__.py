@@ -496,7 +496,10 @@ def _try(part, name, work):
 
 def _story_routes(sp, story, routes, uses, items, access) -> dict:
     m, more = sp["measures"], sp["more"]
-    m["story_exit_count"] = len({story.exit_alias.get(e, e) for e in routes.exits})   # joined exit rooms: one
+    if story.exit_doubt:                          # a room behind an exit with a door out, not marked a
+        sp["not_measured"]["story_exit_count"] = story.exit_doubt   # vestibule (floor._vestibules)
+    else:
+        m["story_exit_count"] = len({story.exit_alias.get(e, e) for e in routes.exits})   # joined exit rooms: one
     travel = _try(sp, "egress_travel_distance", lambda: farthest(routes))
     if travel is not None:
         m["egress_travel_distance"] = _feet(travel.figure)
@@ -515,7 +518,9 @@ def _story_routes(sp, story, routes, uses, items, access) -> dict:
     _common(sp, story, routes, uses, figures, "common_path_of_travel", None)
     left_out = sorted(k for k, v in story.rooms.items() if v is not None and v.not_occupied)
     _occupied(sp, story, routes, uses, figures, left_out)
-    got = _try(sp, "exit_remoteness_ratio", lambda: straight.ratio(story))
+    got = _try(sp, "exit_remoteness_ratio", lambda: straight.ratio(story)) if not story.exit_doubt else None
+    if story.exit_doubt:
+        sp["not_measured"]["exit_remoteness_ratio"] = story.exit_doubt
     if got is not None:
         far, across, ratio = got
         m["exit_remoteness_ratio"] = float(ratio)

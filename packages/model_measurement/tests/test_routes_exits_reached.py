@@ -547,3 +547,27 @@ def test_confirming_a_vestibule_beyond_a_passageway_the_stair_opens_into_is_no_e
     story = read(d).stories["L1"]
     assert not story.stops, story.stops
     assert len({story.exit_alias.get(x.exit_id, x.exit_id) for x in story.doors.values() if x.exit_kind}) == 2
+
+
+def test_a_room_behind_a_stair_with_a_door_out_not_marked_a_vestibule_leaves_the_count_unknown():
+    """The coordinator (never a false pass until it is marked): a room with no use, or another use, opening inside only
+    into a stair the corridor reaches too, with a door out of its own: as a vestibule its door out is the stair's (2
+    exits), as an office it is the office's alone (for the corridor's people still 2). Counted as 3 on main; now the
+    story's exit count and remoteness need review, naming it. A lobby so placed is the stair's (2), and the corridor's
+    own front door never doubted."""
+    def story(use):
+        d = corridor(exits=("x",))
+        d["rooms"] += [room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True),
+                       room("V", rect(44.5, -6.5, 52, -0.5), use=use, lockable=use != "lobby")]
+        d["doors"] += [door("dS", (35.75, -3.5), (0, 1), ("c", "S"), exit_id="S", kind="exit_enclosure"),
+                       door("sv", (44.25, -3.5), (0, 1), ("S", "V"), exit_id="S", kind="exit_enclosure"),
+                       door("vo", (52.25, -3.5), (0, 1), ("V", "outside"), exit_id="vo")]
+        d["story_outlines"] = [outline(-0.5, -7, 53, 18.5)]
+        (sp,) = measure(d)["parts"]["story"]
+        return sp
+    for use in (None, "other", "workroom"):
+        sp = story(use)
+        assert "story_exit_count" not in sp["measures"] and "exit_remoteness_ratio" not in sp["measures"], use
+        assert "V: rooms with a door out" in sp["not_measured"]["story_exit_count"], use
+    sp = story("lobby")
+    assert sp["measures"]["story_exit_count"] == 2
