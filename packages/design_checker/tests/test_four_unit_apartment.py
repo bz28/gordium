@@ -1373,15 +1373,21 @@ def test_804_5_1_1_needs_review_on_the_apartment_whose_stairs_this_story_cant_sh
 def _corridor_story(tenant_hall=False):
     """A corridor with an exterior exit door at each end, 35.5 ft apart, and three rooms off it, every room in the work
     area under stated Level 3 (test_routes_exits_reached.corridor). `tenant_hall`: its east exit instead in a back
-    corridor of another tenant's, entered by an ordinary door from the public one."""
+    corridor of another tenant's, entered by an ordinary door from the public one (or, "passage", joined to it by an
+    opening, no door: round 3)."""
     sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
     from test_routes_exits_reached import corridor
     from routes_layouts import door, rect, room
     desc = corridor(exits=("x",) if tenant_hall else ("x", "y"), within=False)
-    if tenant_hall:
+    if tenant_hall == "passage":
+        desc["rooms"].append(room("cA", rect(35.5, -6.5, 50, -0.5), use="corridor", pass_through=True))
+        desc["passages"] = desc.get("passages", []) + [{"rooms": ["c", "cA"], "line": [[35.5, -6.5], [35.5, -0.5]]}]
+        desc["doors"].append(door("dy", (50.25, -3.5), (0, 1), ("cA", "outside"), exit_id="y"))
+    elif tenant_hall:
         desc["rooms"].append(room("cA", rect(36, -6.5, 50, -0.5), use="corridor", pass_through=True))
         desc["doors"] += [door("cAd", (35.75, -3.5), (0, 1), ("c", "cA")),
                           door("dy", (50.25, -3.5), (0, 1), ("cA", "outside"), exit_id="y")]
+    if tenant_hall:
         desc["story_outlines"] = [{"level": "L1", "outer": [list(p) for p in rect(-0.5, -7, 50.5, 18.5)],
                                    "inner": [list(p) for p in rect(0, -6.5, 50, 18)]}]
     for r in desc["rooms"]:
@@ -1399,6 +1405,7 @@ def test_804_5_1_1_passes_a_story_whose_every_room_reaches_two_exits():
     it only through that tenant's space (1016.2.1, a skeptic on 804.5.1.1): needs review, never a pass."""
     assert _corridor_story() == {"L1": "pass"}
     assert _corridor_story(tenant_hall=True) == {"L1": "needs_review"}
+    assert _corridor_story(tenant_hall="passage") == {"L1": "needs_review"}   # joined by an opening (round 3)
 
 
 def test_smokeproof_enclosures_are_required_only_where_a_section_requires_them(no_mall, laws):

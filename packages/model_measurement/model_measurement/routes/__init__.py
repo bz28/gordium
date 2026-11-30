@@ -766,13 +766,14 @@ def _separate(story, reached) -> dict:
     if not reached.get("two"):
         return {"why": reached.get("why")}
     halls = {rid for rid, r in story.rooms.items() if r is not None and r.use == "corridor"}
-    if any(len(set(d.sides)) == 2 and set(d.sides) <= halls and not d.exit_kind for d in story.doors.values()):
-        # a door between two corridor rooms may lead into a tenant's own corridor, and the building's fact (no
-        # corridor within a dwelling unit) says nothing of tenant spaces: BCNYS 1016.2.1, "without passing through
-        # adjacent tenant spaces" (a skeptic on 804.5.1.1: an office reached its second exit through another tenant's)
-        return {"why": "a door between corridor rooms on the story may lead into another tenant's own corridor, so "
-                       "which exits it reaches without passing through an adjacent tenant space isn't shown (BCNYS "
-                       "1016.2.1)"}
+    if any(len(set(d.sides)) == 2 and set(d.sides) <= halls and not d.exit_kind for d in story.doors.values()) or             any(a != b and {a, b} <= halls for a, b, _ in story.passages):
+        # a door or an opening between two corridor rooms may lead into a tenant's own corridor, and the building's
+        # fact (no corridor within a dwelling unit) says nothing of tenant spaces: BCNYS 1016.2.1, "without passing
+        # through adjacent tenant spaces" (a skeptic on 804.5.1.1: an office reached its second exit through another
+        # tenant's; round 3: through an opening, no door, the same)
+        return {"why": "a door or opening between corridor rooms on the story may lead into another tenant's own "
+                       "corridor, so which exits it reaches without passing through an adjacent tenant space isn't "
+                       "shown (BCNYS 1016.2.1)"}
     if not any(OUTSIDE in d.sides for d in story.doors.values()):
         return {"why": "no door on the story leads outside, so whether its stairs or passageways reach the exit discharge "
                        "isn't shown on it (BCNYS 1006.3.3)"}
