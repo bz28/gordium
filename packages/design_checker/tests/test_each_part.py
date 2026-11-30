@@ -365,3 +365,19 @@ def test_a_line_never_crashes_on_a_waits_on_that_isnt_names():
            "reason": None, "values": {}, "none": False, "unknown": [], "waits_on": [1, "sprinklered_9_7"]}
     assert each_part.line(row, {"id": "r", "for_each": "corridor", "check": "sprinklered_9_7"}, {}, {}) == \
         "Corridor 1: sprinklered 9 7 not measured (or not usable)"
+
+
+def test_the_pane_has_a_card_for_every_fact_the_line_names():
+    """Review round 3: four facts read one after another, the question changing nothing: the line names all four,
+    the pane had cards for only the three panel_data.needed walks to. Now one for each the row waits on."""
+    from rule_format.rulebook import REPO, load
+    maine = REPO / "regulations/jurisdictions/maine/maine_state"
+    rule = {r["id"]: r for r in load(maine / "5_building_code_rules/drafted/general.yaml")["rules"]}[
+        "general.nfpa_16_2_5_2_dead_end"]
+    rule = copy.deepcopy(rule) | {"applies_when": "nfpa_day_care_occupancy", "review_when": [], "check":
+                                  "corridor_dead_end_length <= 20 or (sprinklered_9_7 and sprinkler_supervised_9_7 "
+                                  "and existing_change_of_use and day_care_existing)"}
+    item = _dead_end_rows(30.0, 25.0, values={"nfpa_day_care_occupancy": True}, rule=rule)
+    assert item["status"] == present.REVIEW and "open question" not in item["reason"]
+    named = ["sprinklered_9_7", "sprinkler_supervised_9_7", "existing_change_of_use", "day_care_existing"]
+    assert [c["measure"] for c in item["causes"] if c.get("measure")] == named

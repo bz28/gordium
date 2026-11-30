@@ -397,3 +397,31 @@ def test_the_facts_past_a_number_not_stated_are_named_too(maine):
     assert row["outcome"] == "needs_review" and parts.is_reading_words(row["reason"])
     assert row[parts.WAITS_ON] == ["stories", "existing_change_of_use"]
     assert parts._samples(rule)[:3] == (0, 2, 3)
+
+
+def test_a_listed_text_fact_is_tried_at_each_of_its_values(maine):
+    """Review round 3: a text fact with a short list of allowed values is tried at each, so the question can be found
+    to change nothing on it: 30 or 25 ft complies only where the use is "one", either way (reason None)."""
+    rules, allowed = maine
+    rule = copy.deepcopy(rules["general.nfpa_16_2_5_2_dead_end"]) | {
+        "check": "corridor_dead_end_length <= 20 or use == \"one\"", "review_when": []}
+    listed = {**allowed, "use": {"one", "two", "three"}}
+    row = row_under(rule, dead_end(30.0, 25.0), NEW_DAY_CARE, listed)
+    assert (row["outcome"], row["reason"], row[parts.WAITS_ON]) == ("needs_review", None, ["use"])
+
+
+def test_the_question_comes_first_where_two_answers_differ_before_any_fact_even_past_a_number(maine):
+    """Review round 3: 10 ft complies and 30 ft fails before any fact is set, so the questions decide it whatever
+    the facts, though the walk stops at a number (stories) for the third and fourth combinations: question first."""
+    rules, allowed = maine
+    rule = copy.deepcopy(rules["general.nfpa_16_2_5_2_dead_end"]) | {
+        "check": "corridor_dead_end_length <= 20 or (corridor_dead_end_length <= 25 and stories < 3)",
+        "review_when": []}
+    given = {"corridor": [{"id": "c", "measures": {}, "readings": {"corridor_dead_end_length": [
+        {"value": v, "named": {Q7: a, "q_other": b}} for v, a, b in
+        ((10.0, "with_door", "x"), (30.0, "with_door", "y"), (22.0, "without_door", "x"), (22.0, "without_door", "y"))
+    ]}}]}
+    row = row_under(rule, given, NEW_DAY_CARE, allowed)
+    assert parts.is_reading_words(row["reason"]) and row[parts.WAITS_ON] == ["stories"]
+    assert row[parts.QUESTION_FIRST] is True
+

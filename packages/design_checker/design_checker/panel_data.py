@@ -334,6 +334,9 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
     readings = (part or {}).get("readings") if isinstance((part or {}).get("readings"), dict) else {}
     if not flag:                   # a rule: only what its formulas reach on these values (needed), past its readings
         missing = needed(rule, known, kinds, readings=readings)
+        # each fact the row's line names beside its open question (parts.WAITS_ON), past where `needed` stops looking:
+        # a card for every one (review round 3: four facts in the line, three cards)
+        missing += [m for m in row.get(parts.WAITS_ON) or [] if isinstance(m, str) and m not in missing]
     rooms = {}
     for m in missing:
         found = ((more or {}).get(m) or {}).get("room_ids_not_measured") if isinstance((more or {}).get(m), dict) \

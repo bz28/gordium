@@ -714,13 +714,13 @@ def _waits(rule: dict, known: dict, allowed: dict, combos: list) -> tuple:
     find the facts past it)."""
     from .rulebook import _kinds
     kinds = _kinds(allowed, measure_kinds(rule.get("for_each")))
-    facts, settled, queue, tried = [], [], [({}, True)], 0
+    facts, settled, queue, tried = [], [], [{}], 0
     complete, first, samples = True, False, None
     while queue:
         if tried + len(combos) > MAX_WAIT_TRIALS:
             complete = False
             break
-        given, exact = queue.pop(0)
+        given = queue.pop(0)
         tried += len(combos)
         got = [_stop(rule, {**known, **values, **given}, kinds) for _, values in combos]
         unreadable = any(n == UNREADABLE for n, _ in got)
@@ -730,7 +730,7 @@ def _waits(rule: dict, known: dict, allowed: dict, combos: list) -> tuple:
         stopped = [n for n, _ in got if n not in (None, UNREADABLE)]
         facts += [n for n in dict.fromkeys(stopped) if n not in facts]
         if not stopped:
-            if exact and not unreadable:
+            if not unreadable:                   # (read only where the walk ends complete: every one then is)
                 settled.append([o for _, o in got])
             continue
         ways = _settings(kinds.get(stopped[0]))
@@ -738,7 +738,7 @@ def _waits(rule: dict, known: dict, allowed: dict, combos: list) -> tuple:
             complete = False
             samples = _samples(rule) if samples is None else samples
             ways = samples if kinds.get(stopped[0]) == "number" else ()
-        queue += [({**given, stopped[0]: v}, exact and complete) for v in ways]
+        queue += [{**given, stopped[0]: v} for v in ways]
     differ = [len(set(s)) > 1 for s in settled]
     matters = not complete or first or any(differ)
     first = first or (complete and bool(settled) and all(differ))
