@@ -214,11 +214,12 @@ Links to Chapter 325 open our stored copy of the city's PDF (for people with acc
 - **What research found:** neither section says whether a stair torn out and rebuilt in the same opening is an "existing" stair.
   - **For "no"** (a rebuilt stair meets the new-stair rules):
     - Appendix BO holds "Newly constructed elements" to "the requirements of this code" (BO105.2).
-    - A stair replaced on its own is a repair or a Level 1 alteration, and neither reaches BO105.10.4. R202 REPAIR is "The reconstruction, replacement or renewal of any part of an existing building for the purpose of its maintenance or to correct damage". Level 1 is "the removal and replacement ... of existing ... elements ... using new ... elements ... that serve the same purpose" (BO105.1.1).
-    - R318.7.9 speaks of "Alterations", which R202 says are "other than repair".
+    - A stair replaced on its own is a repair or a Level 1 alteration, and neither reaches BO105.10.4 (only a Level 2 job does). R202 REPAIR is "The reconstruction, replacement or renewal of any part of an existing building for the purpose of its maintenance or to correct damage". Level 1 is "the removal and replacement ... of existing ... elements ... using new ... elements ... that serve the same purpose" (BO105.1.1).
+    - R318.7.9 speaks of "Alterations", which R202 says are "other than repair": a stair replaced as a repair doesn't get it.
   - **For "yes"** (the reliefs can reach a rebuilt stair):
     - The State's Building Code, whose stair rule uses the same model words, sends replacements to the existing-stairway relief: "See Section 503.1 of the Existing Building Code of New York State for the replacement of existing stairways" (Building Code 1011.5.2 exception 4, p.332). That relief, Existing Building Code 503.1 exception 1, says only "An existing stairway shall not be required to comply".
     - R318.7.9 is titled "Stairways in existing buildings".
+    - A full replacement is hardly a repair: "Repairs include the patching or restoration of materials, elements" (BO104.1), while BO105.1.1 calls "removal and replacement" an alteration, which R318.7.9 reaches.
     - The reliefs exist because a tight existing opening can't take a gentler stair, whether the stair is altered or rebuilt.
   - **Neutral:**
     - For a change of occupancy classification, the Existing Building Code spells it out: "Any stairway replacing an existing stairway within a space where the pitch or slope cannot be reduced because of existing construction shall not be required to comply with the maximum riser height and minimum tread depth requirements" (1011.5.1 exception 3, p.75; 1011.5.2 exception 1, p.76).
@@ -226,15 +227,15 @@ Links to Chapter 325 open our stored copy of the city's PDF (for people with acc
   - **Searched with no answer:**
     - No New York State code interpretation covers it (the Department of State's list, read 2026-11-30), and its summary of the 2025 changes says nothing of stairs.
     - ICC's commentary wasn't read: Gordium doesn't fetch the ICC's website.
-  - **Searched:** R318.7 and its parts, R202 ALTERATION and REPAIR, Appendix BO (BO101.1, BO102.1.2, BO104.1, BO105.1 to BO105.2, BO105.10), the Existing Building Code's 503.1, 506.3, 804.11, 1011.5.1 and 1011.5.2, the Building Code's 1011.5.2, other states' codes on the web. The full note: `docs/decisions/2026-11-30_existing_houses_which_law.md`.
+  - **Searched:** R318.7 and its parts, R202 ALTERATION and REPAIR, Appendix BO (BO101.1, BO102.1.2, BO104.1, BO105.1 to BO105.2, BO105.10, BO109.8: a historic building's stairs are accepted without the handrail and guard requirements, and its widths may stand, but nothing there on risers and treads), the Existing Building Code's 503.1, 506.3, 804.11, 1011.5.1 and 1011.5.2, the Building Code's 1011.5.2, other states' codes on the web. The full note: `docs/decisions/2026-11-30_existing_houses_which_law.md`.
 - **Why it matters:** the steep basement stair of an old Ithaca house (9 in risers, 8 in treads), lawfully built, rebuilt new in the same opening while the basement is finished, because the stairwell can't be lengthened.
   - Under one reading it may keep that steepness.
   - Under the other it must meet 8 1/4 in and 9 in, which may mean cutting the floor above.
   - Whether the space really can't take a gentler stair is the City's building official's judgment either way.
-- **Until you answer:** Today, with typed-in numbers, stairs are checked by hand. From a model, Gordium checks every stair as newly built: the rebuilt stair fails R318.7.5 (a fail, never a pass on this question), and the relief for an existing stair is not checked yet. Once a stair can be stated as a lawfully built one rebuilt in a space that can't take a lower pitch, that fail would become NEEDS REVIEW under reading (a), and stay a fail under reading (b).
+- **Until you answer:** Today, with typed-in numbers, stairs are checked by hand. From a model, Gordium checks every stair as newly built: the rebuilt stair fails R318.7.5 (a fail, never a pass on this question), because the relief for an existing stair is not checked yet, not because Gordium has taken reading (b). Once a stair can be stated as a lawfully built one rebuilt in a space that can't take a lower pitch, the page's rule applies: it fails only if it fails under both readings, so until you answer it gets NEEDS REVIEW (reading (a) leaves the space's judgment to the City).
 - **Options:**
   - (a) a stair rebuilt in the same opening counts as an existing stair, so the reliefs can apply (R318.7.9 for any alteration; BO105.10.4 for its risers and treads in a Level 2 alteration);
-  - (b) only a stair kept and altered gets them, so a rebuilt stair meets R318.7 in full (Gordium's behaviour today).
+  - (b) only a stair kept and altered gets them, so a rebuilt stair meets R318.7 in full (what Gordium's fail amounts to today, while the relief isn't checked).
 
 ---
 

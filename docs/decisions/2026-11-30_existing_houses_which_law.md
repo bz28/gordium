@@ -15,10 +15,10 @@ Follows [the Existing Building Code plan](2026-11-29_ny_existing_building_code.m
     - smoke alarms for the whole unit (R310.2.2);
     - the Property Maintenance Code's means of egress (BO105.8);
     - the whole building in a change of occupancy (BO107.2);
-    - dwelling-unit separation and wall finishes where the work area is over half the dwelling (BO105.2.5, BO105.2.6);
+    - in a Level 2 alteration whose work area is over half the dwelling unit, a two-family house's or townhouse's separation walls, on the work area's side (BO105.2.5);
   - the work may not leave the house less safe or less compliant than before.
 - **The Existing Building Code takes over in two cases:**
-  - the work takes the house out of the Residential Code: a fourth story above grade plane, a third dwelling unit, two units without separate ways out, or another use or occupancy the Residential Code doesn't cover (R102.6.1);
+  - the work takes the house out of the Residential Code: a fourth story above grade plane, a third dwelling unit in a detached house (a townhouse may have three or more units), two units without separate ways out, or another use or occupancy the Residential Code doesn't cover (R102.6.1);
   - the applicant takes the Building Code route for the house (1.5).
 - **Most of what matters for these jobs Gordium already measures:** escape windows, stairs, handrails and guards. Ceiling height, smoke alarms and carbon monoxide alarms aren't checked for houses yet. And when a house is said to be existing work, Gordium today gives the new-house answers with no line saying Appendix BO governs. That gap comes first in the next PR.
 
@@ -29,7 +29,7 @@ Follows [the Existing Building Code plan](2026-11-29_ny_existing_building_code.m
 - **Uniform Code:** New York's statewide building and fire law, made of the books above and others; 19 NYCRR is the State's rules that adopt them.
 - **Alteration:** "Any construction, retrofit or renovation to an existing structure other than repair or addition that requires a permit" (R202, p.35). **Addition:** "An extension or increase in floor area, number of stories or height" (R202, p.34). **Repair:** "The reconstruction, replacement or renewal of any part of an existing building for the purpose of its maintenance or to correct damage" (R202, p.50). **Change of occupancy:** "A change in the use of a building or portion of a building that involves a change in the application of the requirements of this code" (R202, p.37).
 - **Level 1 / Level 2 alteration:** Appendix BO's two classes of alteration. Level 1 replaces or covers materials with ones that "serve the same purpose" (BO105.1.1). Level 2 is "the reconfiguration of space, the addition or elimination of any door or window, the reconfiguration or extension of any system, or the installation of any additional equipment" (BO105.1.2).
-- **Reconfiguration of space** (BO103.1): "a change of a space from nonhabitable to habitable or from non-sleeping to sleeping, the installation or removal of walls, or partitions, or any other division of space".
+- **Reconfiguration of space** (BO103.1): "a change of a space from nonhabitable to habitable or from non-sleeping to sleeping, the installation or removal of walls, or partitions, or any other division of space, or the change in use of a space in which the new use could be considered an increase in hazard as determined by the authority having jurisdiction".
 - **Escape window:** an emergency escape and rescue opening (R319): the window or door a person climbs out of, and firefighters climb in through.
 - **Answered by the law:** the code's own words settle it; cited. **Gordium's reading:** the words point one way and the sources support it; shown to the architect as a reading, and the City's or the architects' answer replaces it. **Open question:** still unclear after research; it goes to the architects or the City.
 - Page numbers are the PDF's pages (the RCNYS's printed page is 23 less; the EBCNYS's 15 less).
@@ -133,7 +133,7 @@ What the law asks, what Gordium can measure from a Revit model, and what Gordium
   - New work meets new-construction rules (BO105.2).
   - **Smoke alarms:** "Where alterations, repairs or additions requiring a permit occur, the individual dwelling unit shall be equipped with smoke alarms located as required for new dwellings" (R310.2.2, p.95). This reaches the whole unit, not only the kitchen. Its exceptions are exterior work (roofing, siding, windows, doors, a porch or deck) and "Installation, alteration or repairs of plumbing or mechanical systems". Battery alarms are allowed (R310.6 exception 2, p.96). Existing areas need not be interconnected or hard-wired where finishes aren't removed to expose the structure (BO102.4 exception 1).
   - **Carbon monoxide alarms:** R311.1 (the Fire Code's 915); BO105.12 (p.970) where a new fuel-burning appliance is added or moved, such as a gas range.
-  - **Ceilings:** a newly built ceiling is a newly built element (BO105.2), so it meets R313.1: 7 ft in habitable space, 6 ft 8 in in a bathroom. An existing ceiling left alone may stay (BO102.1.2 aside).
+  - **Ceilings (Gordium's reading):** a newly built ceiling is a newly built element (BO105.2), so it meets R313.1: 7 ft in habitable space, 6 ft 8 in in a bathroom. BO105.2 names "elements, components and systems", and ceiling height is the room's, so this is the stricter reading. BO105.9's 6 ft 8 in covers created space only. An existing ceiling left alone may stay (BO102.1.2 aside).
 - **Measurable from Revit:** almost nothing of the egress law. The room layout is measurable, and new walls and doors once phases are read.
 - **Gordium today:** the egress rules see the existing house as if new (section 5). Smoke and carbon monoxide alarms aren't brought in for houses.
 - **Readings:**
@@ -151,7 +151,7 @@ What the law asks, what Gordium can measure from a Revit model, and what Gordium
   - **Stairs** (Gordium's reading: BO105.10 is reached by Level 2 alterations only, since BO105.1.1 holds Level 1 work to BO105.2 through BO105.8 and BO105.1.2 gives Level 2 work BO105.2 through BO105.13):
     - an existing basement stair not altered keeps its width (BO105.10.1);
     - if altered, its headroom and landings "shall not be reduced below" what exists (BO105.10.2, BO105.10.3);
-    - stairways in the work area need lighting per R325.7 (BO105.10.5);
+    - stairways in the work area need lighting "in accordance with Section R325.7" (BO105.10.5). In this book R325.7 is exterior stairway lighting and R325.6 interior (R318.7.10 cites both, p.101). Gordium reads R325.6 and R325.7 both (section 4);
     - altering any part of a stair brings "a handrail and guard, where required" per "Sections R318 and R320" (BO105.10.6);
     - in work areas, guards follow R321 (BO105.10.7).
   - **Smoke alarms:** R310.2.2 (3.1), and R310.3's locations: "In each sleeping room", "Outside each separate sleeping area in the immediate vicinity of the bedrooms", "On each additional story ... including basements" (p.95).
@@ -186,13 +186,16 @@ What the law asks, what Gordium can measure from a Revit model, and what Gordium
     - the attic has escape windows meeting R319;
     - the whole dwelling has a monitored fire alarm system (R310.7, NFPA 72).
     - **Answered by the law:** a habitable attic that is a third story (it fails R316.3's tests) needs a sprinkler system throughout. R309.2 requires one at three stories, and BO106.7 item 2 does for "A habitable attic ... added to a building creating a third story above grade plane". The only alternative is the same three conditions (BO106.7's exception, BO105.13).
-    - **Gordium's reading:** an attic that meets R316.3's tests isn't a story, so the house stays two stories and needs no sprinkler system. BO105.13 is read as an exemption for attics that would otherwise trigger one, not as a requirement of its own.
+    - **Open, and not checked:** an attic that meets R316.3's tests isn't a story, so R309.2 and BO106.7 don't apply. But BO105.13 is worded for "a habitable attic above the second story above grade plane", not "a third story" as BO106.7 is, so it may reach any habitable attic above the second story.
+      - One reading: it only exempts attics that would otherwise need a sprinkler system.
+      - The other: such an attic always needs a sprinkler system throughout, or the three conditions.
+      - Gordium checks neither (BO105.13 is a flag, so the house's result needs review). It is to be researched and, if still unclear, asked when BO105.13 becomes a rule.
   - **A fourth story:** a habitable attic that is a story on a three-story house takes the building out of the RCNYS, so the EBCNYS governs (1.4).
 - **Measurable from Revit:**
   - The lowest ceiling height, from a room's ceiling height or its drawn ceiling surfaces. Which part of a sloped ceiling is under 5 ft or over 6 ft 8 in (exception 1's area test) isn't measured yet (`rooms.py`).
   - The attic's floor area against the floor below (the rooms drawn on each level).
   - Escape windows and stairs.
-  - Sprinkler and fire alarm systems are stated, not measured (Gordium: Sprinkler system already exists).
+  - Sprinkler and fire alarm systems are not in the model. Gordium: Sprinkler system states a system installed throughout (NFPA 13, 13R, 13D). Nothing yet states a P2904 or limited-area system, or an R310.7 monitored fire alarm, which BO105.13, BO106.7's exception and R319.1 exception 3 need.
 - **Gordium today:**
   - Measured: escape windows for habitable attics (`general.r319_1_habitable_attic_escape_opening_operable`), stairs, guards.
   - Not checked yet: BO105.13, and R316.2 (a habitable attic's floor area and ceiling height "in accordance with" R312 and R313).
@@ -252,8 +255,12 @@ What the law asks, what Gordium can measure from a Revit model, and what Gordium
     - BO105.10.4 (p.970): "An existing stairway shall not be required to comply with Section R318.7.5 where the existing space and construction does not allow a reduction in pitch or slope. Where risers are added to an existing stair, the tread and riser dimension of the added risers shall match the existing stair."
   - In a Level 2 alteration, altering a basement stair may not lower its headroom or shrink its landings below what exists (BO105.10.2, BO105.10.3).
   - Altering any part of a stair brings its handrail and guard to R318 and R320 (BO105.10.6); guards in work areas follow R321 (BO105.10.7).
+  - **In a historic building** (Ithaca has several historic districts), the reliefs are wider:
+    - "Stairways shall be accepted without complying with the handrail and guard requirements" (BO109.8.5);
+    - existing stair widths stand where, in the building official's opinion, a person can pass (BO109.8.1);
+    - whether a building is historic (R202) is stated, not measured.
   - **Which class of work the job is matters,** since (Gordium's reading, above) BO105.10 is reached only by Level 2 work:
-    - a stair replaced on its own because it is worn or damaged is a *repair*. R202 REPAIR is "The reconstruction, replacement or renewal of any part of an existing building for the purpose of its maintenance or to correct damage". Repairs follow BO104: new-construction rules "or as permitted by this appendix";
+    - a stair replaced on its own because it is worn or damaged may be a *repair*. But BO104.1 says "Repairs include the patching or restoration of materials, elements", which a full replacement hardly is. R202 REPAIR is "The reconstruction, replacement or renewal of any part of an existing building for the purpose of its maintenance or to correct damage". Repairs follow BO104: new-construction rules "or as permitted by this appendix";
     - a stair replaced on its own with a new one for the same purpose reads as a *Level 1* alteration: "the removal and replacement ... of existing ... elements ... using new ... elements ... that serve the same purpose" (BO105.1.1). Level 1 work is held to BO105.2 to BO105.8, and BO105.2 holds newly built elements to "the requirements of this code";
     - a stair rebuilt as part of a larger job, such as finishing the basement, is part of a Level 2 alteration, which BO105.2 to BO105.13 govern, BO105.10.4 included.
 - **Measurable from Revit:** all of R318.7's geometry (rules exist). What the stair was before only if the model holds both phases.
@@ -262,12 +269,13 @@ What the law asks, what Gordium can measure from a Revit model, and what Gordium
 
 ## 4. Readings of misprints in Appendix BO
 
-Each is Gordium's reading, with its evidence, to be shown to the architect as a reading once the section is checked. The README of `new_york_state/` already notes the first three (the first and third as not egress, noted only).
+Each is Gordium's reading, with its evidence, to be shown to the architect as a reading once the section is checked. The README of `new_york_state/` already notes the first three (the first and third as not egress, noted only); the fourth and fifth are new here.
 
 1. **BO107.2's exception** sends a two-family-to-one-family change's alarms to "Section BO109" (historic buildings, no alarm rule). Gordium reads BO102.4 and BO102.5, the appendix's only smoke and carbon monoxide alarm sections.
 2. **BO108.4 item 2** says "R311.7" (the model code's number for stairways; in this book R311 is carbon monoxide alarms). Gordium reads R318.7.
 3. **BO105.9's and BO107.2.3's exception 1** print "6 feet 8 inches (2134 mm)". Gordium reads 6 feet 8 inches (2032 mm). The same section's main text and R313.1.2's exception 1 print 2032 mm; 2134 mm is 7 feet, R313.1's new-house figure.
 4. **BO105.10.6** says that where a stair is altered, "a handrail and guard, where required, shall be provided in accordance with Sections R318 and R320". In this book R320 is handrails and R321 is guards. Gordium reads the guard as held to R321: BO105.10.7 says "In work areas, guards shall be designed and installed in accordance with Section R321", and R318.7 has no guard provisions of its own. Whether R321 was meant in BO105.10.6 itself (a misprint) or R318 was named for R318.7.8's handrail requirement doesn't change the result.
+5. **BO105.10.5** sends work-area stairway lighting to "Section R325.7", which in this book is exterior stairway illumination; interior stairways are R325.6 (p.109), and R318.7.10 cites both. The model code's numbers were renumbered in this book; Gordium reads R325.6 and R325.7 both, so an interior basement stair in the work area is lit as R325.6 asks.
 
 ## 5. What Gordium does today for a house that is existing work, and the gap
 
@@ -291,23 +299,24 @@ Each is Gordium's reading, with its evidence, to be shown to the architect as a 
 **A stair torn out and rebuilt in the same tight opening: is it an "existing stair" for the reliefs?** (`docs/questions_for_architects.md` 4.9.)
 
 - **The two reliefs differ in reach:**
-  - R318.7.9 (p.101), for any work that is an alteration: "Alterations to existing stairs shall not be required to comply with the requirements of this code where the existing space and construction does not allow a reduction in pitch or slope" (all of the code's stair requirements);
+  - R318.7.9 (p.101), for any work that is an alteration: "Alterations to existing stairs shall not be required to comply with the requirements of this code where the existing space and construction does not allow a reduction in pitch or slope" (how much it relieves is a reading: all of the code's stair requirements by its words, or only what pitch governs, the risers and treads, since Appendix BO treats width, headroom and landings apart, BO105.10.1 to BO105.10.3);
   - BO105.10.4 (p.970), reached only by a Level 2 alteration (such as finishing a basement): "An existing stairway shall not be required to comply with Section R318.7.5 where ..." (risers and treads only).
   - Neither says whether a stair torn out and rebuilt in the same opening is an existing stair.
 - **For "no" (a rebuilt stair meets the new-stair rules):**
   - BO105.2 holds "Newly constructed elements" to "the requirements of this code".
   - A stair replaced on its own is a repair (R202 REPAIR) or a Level 1 alteration (BO105.1.1). Neither reaches BO105.10.4.
-  - R318.7.9's relief is for "Alterations", and R202 ALTERATION excludes repair. A repair takes "the applicable provisions of this code for new construction or as permitted by this appendix" (BO104.1).
+  - If it is a repair, R318.7.9's relief, for "Alterations", doesn't reach it: R202 ALTERATION excludes repair. A repair takes "the applicable provisions of this code for new construction or as permitted by this appendix" (BO104.1). (But see "yes": BO104.1's repairs are "patching or restoration", and BO105.1.1 calls "removal and replacement" an alteration.)
 - **For "yes" (the reliefs can reach a rebuilt stair):**
   - The Building Code, whose stair rule uses the same model words, points replacements to the existing-stairway relief: "See Section 503.1 of the Existing Building Code of New York State for the replacement of existing stairways" (BCNYS 1011.5.2 exception 4, p.332). EBCNYS 503.1 exception 1 (p.43) says only "An existing stairway shall not be required to comply". So in the State's own books the "existing stairway" wording is read as covering a replacement.
   - R318.7.9's title is "Stairways in existing buildings", not "existing stairways".
+  - A stair torn out and replaced is "removal and replacement", which BO105.1.1 calls a Level 1 alteration, not a repair (BO104.1: "patching or restoration"). So R318.7.9's "Alterations" can reach it.
   - The purpose: the reliefs exist because a tight existing opening can't take a gentler stair, as true of a rebuilt stair as of an altered one.
 - **Neutral:**
   - The EBCNYS also spells it out for a change of occupancy classification: "Any stairway replacing an existing stairway within a space where the pitch or slope cannot be reduced because of existing construction shall not be required to comply with the maximum riser height and minimum tread depth requirements" (1011.5.1 exception 3, p.75; 1011.5.2 exception 1, p.76).
   - Minnesota rewrote the model exception itself. Its exception 1 lets "An existing stairway" stay within limits of its own, a rise of 8.25 in and a run of 9 in, and drops the pitch condition. It then added "The replacement of an existing stairway may maintain its original rise and run if compliance with exception 1 is technically infeasible" (Minnesota Rules 1311.0503 subp. 1, https://www.revisor.mn.gov/rules/1311.0503/, read 2026-11-30). Having changed the words, it says little about what the model words reach.
 - **Searched with no answer:** no DOS interpretation covers it (list read 2026-11-30). ICC's commentary isn't read.
 - **Why ask:** this is common in Ithaca, with steep basement stairs in old houses. The City's building division decides whether the space "does not allow" a gentler stair, case by case.
-- **Gordium today:** it follows the stricter reading. A rebuilt stair is checked as new and never passes on a relief.
+- **Gordium today:** a rebuilt stair is checked as new, because the reliefs aren't checked yet, and never passes on one. Once a stair can be stated as rebuilt in a tight opening, the open question gives NEEDS REVIEW until it is answered.
 
 ## 7. What comes next
 
