@@ -334,8 +334,17 @@ def unsettled(row: dict, rule: dict, given, values: dict, allowed: dict, why_not
             return {"gordium": None, "measures": [], "gaps": [], "notes": [],
                     "inputs": [not_taken_words(k) if k in (refused if isinstance(refused, dict) else {})
                                else not_sent_words(k) for k in drawn], "decide": False}
-        return {"gordium": None, "measures": [], "gaps": [], "inputs": [], "notes": [row["reason"]],
-                "decide": False}
+        # a row worked out (panel_data.worked_out: an open question's readings, or the rule's own reviews) names what
+        # its cards ask: each fact that can change it, to give; and where the rule's own review holds whatever is
+        # stated and no answer to the question moves it, that review, as its card says, in place of the question
+        hidden, held = _hidden(asks)
+        kept = list(asks[2]) if asks and asks[2] is not None else []
+        said = "; ".join(held) if held and parts.is_reading_words(row["reason"]) else row["reason"]
+        why = why_not or {}
+        gone = [m for m in kept if why.get(m) in GORDIUM_GAPS]
+        return {"gordium": None, "measures": [_words(rule, m) for m in kept], "gaps": [_words(rule, m) for m in gone],
+                "inputs": [why[m] if m in why else f"{_words(rule, m)} not measured (or not usable)" for m in kept
+                           if m not in gone], "notes": [said], "decide": False}
     why_not = why_not or {}
     try:
         from rule_format.rulebook import _kinds
@@ -471,8 +480,9 @@ def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | No
 
     def gone(m: str) -> str:
         return f"{_words(rule, m)} (not measured: {why_not[m]})" if m in why_not else _words(rule, m)
-    if row["reason"]:
-        return f"{head}: {row['reason']}"
+    if row["reason"]:                    # (an open question no answer to which moves the row, beside the rule's own
+        held = _hidden(asks)[1]          # review holding whatever is stated: that review, as its card says)
+        return f"{head}: " + ("; ".join(held) if held and parts.is_reading_words(row["reason"]) else row["reason"])
     if row["outcome"] == "fail":
         known = {**parts.building_values(values), **row["values"]}
         if row.get("unknown"):           # proven (parts.fails_whatever): it fails whatever the measures not given are
