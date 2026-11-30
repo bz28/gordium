@@ -602,8 +602,9 @@ public static class RouteReader
         }
         // the stairs standing in it, their parts and the railings on them: only these are its stairs' footprints
         var owners = InteriorReader.StairOwners(model);
-        var stairElements = plan.StandingStairs is not { } standing ? new HashSet<string>(StringComparer.Ordinal)
-            : owners.Where(o => o.Value.Overlaps(standing)).Select(o => o.Key).ToHashSet(StringComparer.Ordinal);
+        // (whatever of a stair Revit's solid test listed standing, a run or a rail alone: its whole stair stands there)
+        var standing = (plan.StandingStairs ?? []).SelectMany(x => owners.TryGetValue(x, out var of) ? of : [x]).ToHashSet(StringComparer.Ordinal);
+        var stairElements = owners.Where(o => o.Value.Overlaps(standing)).Select(o => o.Key).ToHashSet(StringComparer.Ordinal);
         var origin = plan.Outer[0];
         var outer = PlanGeometry.Local(plan.Outer, origin);
         var holes = plan.Holes.Select(h => PlanGeometry.Local(h, origin)).ToList();

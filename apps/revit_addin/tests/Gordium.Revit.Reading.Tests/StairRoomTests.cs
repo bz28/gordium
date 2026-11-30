@@ -129,6 +129,21 @@ public sealed class StairRoomTests
     }
 
     [Fact]
+    public void A_stair_found_standing_by_its_run_alone_is_read_whole()
+    {
+        // review round 3: Revit's solid test lists the stair's run, not the stair element: the stair stands there all the
+        // same, and its element's footprint (the same as its run's) is its own, never something unknown in the band
+        var (model, _) = WithStair(railing: false, change: f =>
+        {
+            var i = f.RoomIndex("S");
+            f.Rooms[i] = f.Rooms[i] with { Inside = [new NearbyElement("run-1", "OST_StairsRuns", "Run")] };
+        });
+        var read = InteriorReader.Read(model);
+        Assert.NotNull(Room(read, "S")["floor"]);
+        Assert.Contains(Outlines(Room(read, "S")), o => Math.Abs(PlanGeometry.Area(o) - 24) < 1e-9);
+    }
+
+    [Fact]
     public void A_stair_over_a_room_it_doesnt_stand_in_is_no_footprint_of_its_own()
     {
         // review round 2: a hall under a flight (the flight 5 ft up, above the 4 ft Revit's solid test looks to): the
