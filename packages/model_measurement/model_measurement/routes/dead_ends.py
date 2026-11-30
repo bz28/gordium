@@ -733,7 +733,28 @@ def _dead_end_stretches(leg, a, b, crossings=False) -> list:
     return [(p, q) for p, q in out if q - p > 1e-9]
 
 
-def _least_width(legs, g, walked, floors, floor_of, start_floor, start) -> float:
+def _turn_gap(la, lb, g, nodes, next_edge, clear) -> float:
+    """Where a dead end turns from leg la into leg lb (at right angles, one frame): the gap from the corner square's
+    inner corner (the one between the two legs' ways on) to the nearest obstruction or hole in the square (review
+    round 1: casework in a corner's outer quarter, past both centre lines, was in no cut); inf where there is none,
+    or the legs aren't at right angles in one frame."""
+    if la.horizontal == lb.horizontal or la.frame is not lb.frame:
+        return math.inf
+    xa, ya = (lb.across, la.across) if la.horizontal else (la.across, lb.across)
+    square = box(xa[0], ya[0], xa[1], ya[1])
+    blocked = square.difference(clear)
+    if blocked.is_empty or blocked.area <= 1e-6:
+        return math.inf
+    came, turn = nodes
+    u, v = g.edges[next_edge][:2]
+    on = v if u == turn else u
+    pa, pb = la.frame.to(g.xy[came]), la.frame.to(g.xy[on])
+    corners = [(xa[i], ya[j]) for i in (0, 1) for j in (0, 1)]
+    inner = min(corners, key=lambda c: math.dist(c, pa) + math.dist(c, pb))
+    return Point(inner).distance(blocked)
+
+
+def _least_width(legs, g, walked, floors, floor_of, start_floor, start, start_node=None) -> float:
     """A dead end's least width (one function, review round 5): the narrowest cross-section of the clear floor
     within the dead end's band, over its own stretches from its closed end (recess included) to its far end, each
     leg with its own floor. A dead end of no length (or walked only in crossings): the leg it starts in."""
@@ -741,13 +762,38 @@ def _least_width(legs, g, walked, floors, floor_of, start_floor, start) -> float
     # the run into the crossing at its end (point C): its last edges on its last leg that lie off that leg's own
     # stretch; every other edge's whole floor is the dead end's, corners and crossings it passes through included
     final, li_last = set(), g.edges[walked[-1]][3] if walked else None
-    for k in reversed(walked):
-        _, _, _, li, (a, b) = g.edges[k]
-        if li is None or li != li_last or _proper_in(legs[li], min(a, b), max(a, b)) > SAME:
+    for k in reversed(walked):                         # the trailing edges on the last leg
+        _, _, _, li, _ = g.edges[k]
+        if li is None or li != li_last:
             break
         final.add(k)
-    for k in walked:
-        _, _, _, li, (a, b) = g.edges[k]
+    # where the last leg's own stretch last ends toward point C: beyond it, the crossing corridor's floor (review
+    # round 1: an edge partly the leg's own and partly the crossing's took the crossing's floor too, a false fail)
+    stop = None
+    if final:
+        n = start_node
+        for k in walked:
+            u, v = g.edges[k][:2]
+            n = v if u == n else u
+        end_along = legs[li_last].along(legs[li_last].frame.to(g.xy[n])) if n is not None else None
+        first_k = next(k for k in walked if k in final)
+        a, b = g.edges[first_k][4]
+        if end_along is not None:
+            toward = 1 if abs(end_along - max(a, b)) <= abs(end_along - min(a, b)) else -1
+            ends = [q if toward > 0 else p for p, q in legs[li_last].proper]
+            ends = [e for e in ends if toward * (end_along - e) >= -SAME]
+            if ends:
+                stop = (max(ends) if toward > 0 else min(ends), toward)
+    at = start_node if start_node is not None else None
+    for i, k in enumerate(walked):
+        u, v, _, li, (a, b) = g.edges[k]
+        first = at if at in (u, v) else u                  # the node the walk enters this edge by
+        at = v if first == u else u
+        if li is not None and k not in g.steps and i + 1 < len(walked):
+            nxt = g.edges[walked[i + 1]][3]
+            if nxt is not None and nxt != li and walked[i + 1] not in g.steps:
+                widths.append(_turn_gap(legs[li], legs[nxt], g, (first, at), walked[i + 1],
+                                        floors[floor_of[li]].clear))
         if li is None and k in getattr(g, "doors", {}):    # a door between two corridors: its clear width (Gordium's
             widths.append(g.doors[k])                      # reading, docs/questions_for_architects.md)
             continue
@@ -761,7 +807,14 @@ def _least_width(legs, g, walked, floors, floor_of, start_floor, start) -> float
         if li is None:
             continue
         leg, clear = legs[li], floors[floor_of[li]].clear
-        widths += [_section_width(clear, leg, p, q) for p, q in _dead_end_stretches(leg, a, b, k not in final)]
+        if k in final and stop is not None:            # the last leg: up to where its own stretch last ends
+            cut, toward = stop
+            lo, hi = min(a, b), max(a, b)
+            lo, hi = (lo, min(hi, cut)) if toward > 0 else (max(lo, cut), hi)
+            if hi - lo <= 1e-9:
+                continue
+            a, b = lo, hi
+        widths += [_section_width(clear, leg, p, q) for p, q in _dead_end_stretches(leg, a, b, True)]
     if not widths:
         floor = floors[start_floor]
         for li in floor.legs:
@@ -914,7 +967,7 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
             length, walked = _to_point_c(g, legs, leaf, length, walked, att[reading])
             length, line = _to_gone_lines(g, legs, leaf, length, walked, _walked_line(g, leaf, walked))
             de.length[reading] = length
-            de.width[reading] = _least_width(legs, g, walked, floors, floor_of, key, floor.frame.to(start))
+            de.width[reading] = _least_width(legs, g, walked, floors, floor_of, key, floor.frame.to(start), leaf)
             de.line[reading] = line
         out[room].dead_ends.append(de)
     return out
