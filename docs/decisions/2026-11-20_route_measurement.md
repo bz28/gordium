@@ -335,6 +335,30 @@ area need review.
    decidable on any floor: per sample, its route to each exit (decision 2), and per pair of exits a walk back along
    the two routes to their last shared point. One exit on the story: the
    common path is the travel distance.
+   **A dead end is one path** (amended 2026-11-29). The last point two shortest routes share is not where the law
+   ends the common path when they part inside a dead end: 202 (BCNYS 2025, the IBC's wording) runs it "to that point
+   where the occupants have separate and distinct access to two exits", and in a dead end no second way is available
+   however the two routes fan out across its width (one fire in it blocks both). Found on Gordium's twelve-unit test
+   building (PR #311, its README finding 10): a unit whose entry opens into the dead end east of a stair door, across
+   the corridor from it, had its routes to the two stairs part a few degrees apart just inside the corridor, giving
+   34.7 ft where the law's runs on to the stair door, about 45 ft; a unit across a long dead end near Table
+   1006.2.1's limit would have passed. So, for each pair of exits: where both routes come into one dead end (decision
+   6's, its defined reading, "without" the door of open question 7) from its closed side (they start in it, or come in
+   through a door in its walls, never across where it opens on nor only through an exit door's own opening), the
+   common path runs on to the farther of the two points where they leave it (or reach their exit), never past the
+   shorter route's exit; the least over the pairs as before. A dead end's floor is the corridors' floor its centre
+   lines reach (across a door between two corridors, round turns and jogs, every recess and branch on its closed
+   side) cut off where it ends: across the last leg (and 12 in beyond its walls), and, where it ends at point C in a
+   crossing corridor, along that leg's walls carried on to it, so the crossing corridor's floor beside it is never
+   the dead end's; with its exit doors' halves (`dead_ends.DeadEnd.floor`). One the cut doesn't close off is
+   unknown (needs review). A corridor none of whose points has routes along it in
+   two directions to two exits ("unbounded") is all one dead end. Where both routes go on along a corridor whose dead
+   ends aren't worked out (decision 6's reasons), the common path needs review: whether they are still in one dead
+   end isn't known. The bound still holds: the law's figure at a point in a dead end is at most the walk out of it,
+   which each route's figure here is at least. *Rejected:* the nearer of the two leaving points (the law's own figure
+   in a straight dead end, but short of the hand-worked "to the stair door" by the corridor's width, and short where
+   the two leave it far apart); a reading per open question 7 (twice the work for a rare case: the defined reading
+   is the longer, so never a false pass).
 6. **Dead end: from the corridor's shape.** A corridor (a room marked `corridor`) is split into its straight legs
    (each a stretch between parallel walls; recesses shallower than 12 in, such as a door's, ignored); the centre line
    runs midway between each leg's walls and legs meet where their centre lines cross. Only corridors count here
@@ -665,7 +689,9 @@ these hand figures as written in the test file, never taken from the code under 
     it): the common path is **9.75 ft**. Worked two ways: by these lengths, and by the coordinates (each leg a straight
     line between two given points). From (58, 5) in the corridor the two part at the start: **0**. Fails on revert:
     the listing found the one route to A once for every set of the 20 tangent points it could be split at, and
-    stopped past 64.
+    stopped past 64. *Amended 2026-11-29* (decision 5, a dead end is one path): both exits are in the west wall, so
+    the corridor east of them is all one dead end and both routes are in it until A's exit: the common path is the
+    shorter route, **70.25 ft** (from (58, 5): **58.25**); 9.75 is still where the two routes' unions part.
 22. **Many tied routes** (the same). A room 0 to 10 by 0 to 10 (`day_care`); from it, through door centres at x =
     10.25 + 6m (m = 0 to 14; walls 6 in thick), fourteen rooms 5.5 ft long and 10 ft wide (`corridor`), then a room
     94.5 to 114.5 by 0 to 10 (`corridor`) with exit A centred at (114.75, 7.5) and exit B at (114.75, 2.5) in its east
@@ -728,6 +754,22 @@ these hand figures as written in the test file, never taken from the code under 
     both ends; a branch x 25 to 40 to y 10, 25 to 38 to y 16, 24 to 38 to y 30, 23 to 37 to y 40, closed: from (30,
     40), 10 + 1 + 14 + 0.5 + 6 + 1 + 7 = **39.5 ft** (|30 - 32.5| + |40 - 3|). Before: 10 ft. And an error inside the
     dead ends' working is the corridor's needs review, never a crash.
+26. **The common path through a dead end** (decision 5, amended 2026-11-29; no clearance, so every figure is
+    straight lines between given points). (a) A corridor 0 to 60 by 0 to 5, exit A in its west wall (centre (-0.25,
+    2.5)), exit B in its north wall (centre (20, 5.25)); a room 30 to 50 by -20.5 to -0.5 whose door (centre (40,
+    -0.25)) opens into the dead end east of B. From (50, -20.5): to the door sqrt(10^2 + 20.25^2) = 22.585, where the
+    two routes part (Gordium's figure before); on to B's door centre sqrt(20^2 + 5.5^2) = 20.743: **43.327 ft**. (b)
+    The room's door at x 10 instead, west of B: they part at the door for good, **22.585**. (c) From the dead end's
+    corner (60, 0): **40.343** (sqrt(40^2 + 5.25^2), before 0). (d) Test 3's branch with a room beyond its end wall
+    (door centre (24, 24.25)): from (20, 34.5), 11.003 to the door and 16.735 down the branch to its corner on the
+    crossing corridor: **27.738** (before 11.003). (e) A corridor whose only exit along it is A, the other reached
+    through a room off it: all of it one dead end; from a room off it, the shorter route, **26.900**. (f) Round an
+    island (its dead ends need review): needs review. (g) **Near the limit:** a room 30 to 40 by -115.5 to -0.5 off
+    (a)'s dead end (corridor 0 to 40): the routes part at its door, 115.358, and Table 1006.2.1's R-2 row (125 ft,
+    a 13R system) passed; on to B's door, **131.335**, and it fails. (h) Review round 1: a dead end through a door
+    between two corridors, **32.633** (before 25.200); round an L's outer corner, the route to A (before 20.349);
+    two one-exit wings joined by a lobby, two dead ends, **0** from the lobby. Each but (b) fails on revert; (b)
+    guards against running on too far (`tests/test_routes_common_path.py`).
 
 21. **A space marked not occupied** (decision 1b). A corridor 0 to 40 by 0 to 6, its exit in the south wall centred
     at (20, -0.25); north of it an office (`other`, not crossable) 15 to 25 by 6.5 to 16.5, its door to the corridor

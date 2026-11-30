@@ -159,10 +159,10 @@ def test_once_the_stair_rooms_are_read_the_planted_mistakes_fail_with_the_hand_w
         assert m["exit_remoteness_ratio"] == pytest.approx(want["exit_remoteness_ratio"], abs=5e-5)
         assert m["egress_travel_distance"] <= want["egress_travel_distance_at_most"]
         assert m["story_exit_count"] == 2
-    # each space's common path: never over the hand-worked most, and each named room's as recorded beside its
-    # hand-worked figure (x03's run on to Stair 2's door as the law asks; x02's stop just inside the corridor, Gordium's
-    # known under-measure, README finding 10: the recorded figure is pinned so a change is seen, never the truth
-    # adjusted)
+    # each space's common path: never over the hand-worked most, and each named room's as recorded, within the
+    # decision note's eval tolerance of its hand-worked figure: never under it by more than 0.5 ft (a figure stopped
+    # short, as x02's was where its routes part inside the dead end, README finding 10), never over it by more than 2 ft
+    # or 2 percent (Gordium's routes keep 12 in from every corner, the hand figures are straight lines)
     paths = {r["name"]: r["values"]["space_common_path"] for r in rows if r["rule"] == "general.bc_table_1006_2_1_r2"
              and r["values"].get("space_common_path") is not None}
     assert paths and max(paths.values()) <= EXPECTED["hand_work"]["common_path_at_most"]
@@ -170,7 +170,7 @@ def test_once_the_stair_rooms_are_read_the_planted_mistakes_fail_with_the_hand_w
         got = [v for name, v in paths.items() if name.endswith(f"({room})")]
         assert len(got) == 1, room
         assert got[0] == pytest.approx(c["gordium"], abs=0.05), room
-        assert got[0] <= c["hand_worked"] + 1, room
+        assert c["hand_worked"] - 0.5 <= got[0] <= c["hand_worked"] + max(2.0, 0.02 * c["hand_worked"]), room
 
 
 def test_the_hand_work_is_its_own_arithmetic():

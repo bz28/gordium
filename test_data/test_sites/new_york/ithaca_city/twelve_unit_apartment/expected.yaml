@@ -199,18 +199,20 @@ if_stair_rooms_read:
   figures:
     Level 2: {exit_remoteness_ratio: 0.38947, egress_travel_distance_at_most: 60}
     Level 3: {exit_remoteness_ratio: 0.39124, egress_travel_distance_at_most: 60}
-  # each space's common path (Table 1006.2.1, at most 125 ft), by hand and as Gordium measures it. x03's entry is in
-  # the corridor's north wall, so its routes to both stairs share the walk to Stair 2's door and Gordium's figure is
-  # the law's. x02's entry is in the south wall, inside the same dead end: its routes to the two stairs part a few
-  # degrees apart just inside the corridor, and Gordium ends the common path there ("the last point the two routes
-  # share", docs/decisions/2026-11-20_route_measurement.md, decision 5), about 10 ft short of the law's "point where
-  # the occupants have separate and distinct access to two exits" (202), which in a dead end is its open end. No false
-  # pass here (125 ft), but one near the limit could pass: README finding 10.
+  # each space's common path (Table 1006.2.1, at most 125 ft), by hand and as Gordium measures it. Units x02 and x03
+  # open into the dead end east of Stair 2's door, so the law's common path runs on to that door, the dead end's open
+  # end (202: "to that point where the occupants have separate and distinct access to two exits"). x02's entry is in
+  # the corridor's south wall: its routes to the two stairs part a few degrees apart just inside the corridor, where
+  # Gordium used to end it (34.73 and 34.74, README finding 10); since decision 5's amendment of 2026-11-29 (a dead end
+  # is one path: docs/decisions/2026-11-20_route_measurement.md) both units' run on to Stair 2's door. Gordium's
+  # figures are its routes', 12 in clear of every corner (decision 1), so a little longer than these straight-line
+  # hand figures: the test holds each within 0.5 ft under and 2 ft or 2 percent over (the decision note's eval
+  # tolerance for a common path).
   common_path:
-    "203-1": {hand_worked: 44.6, gordium: 44.00}
-    "303-1": {hand_worked: 44.6, gordium: 44.17}
-    "202-1": {hand_worked: 45.1, gordium: 34.73, why: "UNDER-MEASURED: ends where the routes part, inside the dead end"}
-    "302-1": {hand_worked: 45.1, gordium: 34.74, why: "UNDER-MEASURED: ends where the routes part, inside the dead end"}
+    "203-1": {hand_worked: 44.6, gordium: 45.97}
+    "303-1": {hand_worked: 44.6, gordium: 46.05}
+    "202-1": {hand_worked: 45.1, gordium: 45.54}
+    "302-1": {hand_worked: 45.1, gordium: 45.61}
   fails:                             # each planted mistake, caught
     - {rule: general.bc_1020_5_dead_end_other_groups, part: "CORRIDOR (C-2)", figure: {corridor_dead_end_length: 30.75}}
     - {rule: general.bc_1020_5_dead_end_other_groups, part: "CORRIDOR (C-3)", figure: {corridor_dead_end_length: 30.75}}

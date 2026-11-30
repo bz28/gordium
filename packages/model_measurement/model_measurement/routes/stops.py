@@ -117,6 +117,10 @@ STOPS = {
     "door_off_legs": "the door {name} isn't on any of the corridor's legs: where it meets the centre line isn't known",
     "dead_end_unbounded": "from one of its closed ends no point of the corridors has routes along them to two "
                           "distinct exits: where its dead end ends isn't defined",
+    # the common path through a dead end (common_path.py, decision 5 amended 2026-11-29)
+    "common_path_dead_ends_unknown": "the routes to two exits from a point both go on along the corridor {name}, "
+                                     "whose dead ends aren't worked out ({why}): whether they are still in one dead "
+                                     "end, and so not yet two separate ways out, isn't known",
     # remoteness and the diagonal (straight.py)
     "too_few_exits": "the story has {count} distinct exit(s) (counted by the exit each exit door leads into): "
                      "remoteness needs two",

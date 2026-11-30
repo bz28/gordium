@@ -52,7 +52,7 @@ from model_measurement.interior.openings import IS_DOOR
 from model_measurement.interior.read import Reader, name_of
 from model_measurement.interior.stops import Stop as InteriorStop
 from model_measurement.routes import areas, dead_ends, dwelling_units, spaces, story_place, straight
-from model_measurement.routes.common_path import _TravelOnly, at_point, story_figure
+from model_measurement.routes.common_path import _TravelOnly, at_point, corridors_of, story_figure
 from model_measurement import fire_rating
 from model_measurement.routes import stair_rooms
 from model_measurement.routes.doors import door_parts, enclosure_sides
@@ -352,7 +352,8 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
         sp["not_measured"][UNITS_FACT] = s.reason
     for m in ("story_occupant_load",):
         sp["not_measured"][m] = Stop("stated_not_given", what=STATED[m]).reason
-    found = dead_ends.corridors(story, uses, routes)
+    # the common path read them already (a dead end is one path): worked once, from the same rooms' uses
+    found = corridors_of(routes) if routes is not None else dead_ends.corridors(story, uses, routes)
     for rid, room in sorted(story.rooms.items()):
         use, item = uses.get(rid), items.get(rid) or {}
         name = room.name if room is not None else name_of(item)
