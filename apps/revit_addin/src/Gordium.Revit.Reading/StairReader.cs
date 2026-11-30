@@ -311,7 +311,8 @@ public static class StairReader
         /// <summary>1011.3's stretch past the bottom riser (stair_rooms.py, headroom_past_bottom): how far back from the
         /// first nosing the overhead is read (the deepest tread, or where the line of nosings carried down at its first
         /// slope meets the floor at the foot, the farther, and 1/16 in more), and where that line meets the floor; null
-        /// when the floor at the foot isn't read or the flight has one tread (no first slope).</summary>
+        /// when the floor at the foot isn't read or the line doesn't rise (<see cref="FirstSlope"/>: a flight of one tread
+        /// takes its slope to the top nosing).</summary>
         private (double Back, double Meets)? PastBottom()
         {
             if (_bottom is not { } floor || FirstSlope() is not { } slope)
@@ -621,10 +622,11 @@ public static class StairReader
                 (_ev["railings_judged"] ??= new JsonObject())![r.UniqueId] =
                     $"{side}: up to {In(pts.Max(q => q.Z - Line(Math.Clamp(q.X, _treads[0].S, _back))))} over the nosings, " +
                     $"{In(pts.Min(q => sign * (q.Y - mid)))} from the middle toward its side";
-            // and nothing of it that isn't sent as a handrail (a top rail marked No or unset, a newel post, a baluster)
-            // stands farther toward the middle than the innermost handrail edge sent: the width at the handrail is
-            // read from those edges alone (review round 1: a top rail marked No read the width at the handrail 36 in,
-            // drawn 32.5). With nothing sent as a handrail, the railing narrows a width nothing says: refused
+            // and nothing of it that isn't sent as a handrail (a top rail marked No, a newel post, a baluster) stands
+            // farther toward the middle than the innermost handrail edge sent: the width at the handrail is read from
+            // those edges alone (review round 1: a top rail marked No read the width at the handrail 36 in, drawn 32.5).
+            // With nothing sent as a handrail, the railing narrows a width nothing says: refused. A top rail whose mark
+            // is unset is the exception below: no handrail is sent at all, so no width at the handrail is read
             if (ok)
             {
                 var top = Marks.YesNo(r.TypeMarks.TryGetValue(Marks.TopRailIsHandrail.Guid, out var v) ? v : null);
@@ -1407,7 +1409,7 @@ public static class StairReader
             RefuseRailing(e);
             return $"a railing ({Named(e)}) stands on its {side} side and isn't read as its handrail beside the wall (it isn't on " +
                    "this stair, rises more than 38 in over the nosings, reaches past the middle or the wall face, can't be read exactly, " +
-                   $"or has a part not sent as a handrail, such as a top rail not marked {Marks.TopRailIsHandrail.Name} Yes, a post " +
+                   $"or has a part not sent as a handrail, such as a top rail marked {Marks.TopRailIsHandrail.Name} No, a post " +
                    "or a baluster, standing farther in than its handrail)";
         }
 
