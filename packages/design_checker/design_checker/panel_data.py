@@ -417,7 +417,14 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
     always = []
     if not flag:                   # a rule: only what its formulas reach on these values (needed), past its readings,
         missing = needed(rule, known, kinds, readings=readings)   # and only what some answer to can change its status
-        if missing and not row.get("none") and o.get("gordium") not in ("not_read", "not_measured"):
+        # worked out only where the rule itself holds the row in review: where something besides it does (a part, or
+        # the part it sits in, that may not be of its kind; a reading to confirm or a has-none claim; readings that
+        # can't be combined), its reason says so and the walk's own facts are asked, as before (review round 3)
+        said = row.get("reason") if isinstance(row.get("reason"), str) else ""
+        own_reasons = {" ".join(str(w.get("reason") or "").split()) for w in rule.get("review_when") or []
+                       if isinstance(w, dict)}
+        outside = bool(said) and not parts.is_reading_words(said) and             not all(" ".join(p.split()) in own_reasons for p in said.split("; "))
+        if missing and not row.get("none") and not outside and o.get("gordium") not in ("not_read", "not_measured"):
             mute, always, kept = unasked(rule, known, kinds, allowed, part, own)
             # and each that can change it which the walk didn't reach (it stops at a listed text, or 3 facts deep):
             # never a row left asking nothing while a fact would settle it (review round 1)
@@ -474,12 +481,14 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
     if row.get("has_none"):
         add({"kind": DECIDE, "key": f"reading:{row['has_none']}", "words": row.get("reason") or "a reading to confirm",
              "elements": own_id})
-    elif not flag and readings and parts.is_reading_words(row.get("reason")):
+    elif not flag and readings and parts.is_reading_words(row.get("reason")) and not always:
+        # (a review holding at every setting under every reading: no answer to the question changes the row, so the
+        # review is said, not the question: review round 3)
         tags = sorted({t for m in missing if isinstance(readings.get(m), list) for r in readings[m]
                        if isinstance(r, dict) and isinstance(r.get("named"), dict) for t in r["named"]})
         add({"kind": DECIDE, "key": "question:" + ",".join(tags), "words": row["reason"], "elements": own_id,
              "questions": tags})
-    elif not flag and row.get("reason") and not out and " ".join(str(row["reason"]).split()) not in always:
+    elif not flag and row.get("reason") and not out and " ".join(str(row["reason"]).split()) not in always and             not (always and parts.is_reading_words(row["reason"])):
         # (a reason that is a review holding whatever is stated is said below, as that review: review round 2)
         add({"kind": DECIDE, "key": f"reason:{row['reason']}", "words": row["reason"], "elements": own_id})
     if flag:

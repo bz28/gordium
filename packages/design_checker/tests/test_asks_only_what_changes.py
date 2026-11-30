@@ -263,3 +263,39 @@ def test_a_real_stair_asks_for_its_landing_and_whether_it_is_exterior():
     item = item_of(rule, given, {}, Context.for_jurisdiction(ny).allowed())
     assert item["status"] == present.REVIEW
     assert sorted(asked(item)) == ["stair_exterior", "stair_top_landing"], item["causes"]
+
+
+def test_a_row_with_more_settings_than_the_cap_asks_as_before(new_york, monkeypatch):
+    """Review round 3: past MAX_ASK_TRIALS evaluations nothing is worked out, so every fact the walk reaches is
+    asked, as before (here the 1017.2 story's five)."""
+    rule, allowed = new_york
+    monkeypatch.setattr(panel_data, "MAX_ASK_TRIALS", 10)
+    story = {"story": [{"id": "L1", "name": "Level 1", "measures": {"egress_travel_distance": 60.0,
+                                                                    "story_assembly_seating_possible": True}}]}
+    assert len(asked(item_of(rule, story, {}, allowed))) == 5
+
+
+def test_an_open_question_that_changes_nothing_isnt_asked_beside_the_review_that_holds(maine):
+    """Review round 3: 30 ft or 25 ft, a review holding whatever the sprinklers under both readings: neither the
+    sprinklers nor the open question can change the row, so the review is its one cause."""
+    rule, allowed = maine
+    rule = copy.deepcopy(rule) | {"check": "corridor_dead_end_length <= 40", "review_when": [
+        {"when": "sprinklered_9_7 or not sprinklered_9_7", "reason": "Held."}]}
+    given = {"corridor": [{"id": "c", "name": "Corridor 1", "measures": {}, "readings": {"corridor_dead_end_length": [
+        {"value": 30.0, "named": {"door_ends_dead_end": "without_door"}},
+        {"value": 25.0, "named": {"door_ends_dead_end": "with_door"}}]}}]}
+    item = item_of(rule, given, DAY_CARE, allowed)
+    assert item["status"] == present.REVIEW
+    assert [c["words"] for c in item["causes"]] == ["Held."], item["causes"]
+
+
+def test_a_part_that_may_not_be_one_asks_the_walks_facts_as_before(maine):
+    """Review round 3: where something besides the rule holds the row (the corridor may not be one), no fact is
+    added past the walk's own: none can change the row while that stands."""
+    rule, allowed = maine
+    rule = copy.deepcopy(rule) | {"check": "corridor_dead_end_length <= 20", "review_when": [
+        {"when": "(use == \"one\" or use == \"two\") and existing_change_of_use", "reason": "r"}]}
+    given = {"corridor": [{"id": "c", "name": "Corridor 1", "measures": {"corridor_dead_end_length": 10.0},
+                           "maybe": "it may be a room"}]}
+    item = item_of(rule, given, DAY_CARE, {**allowed, "use": {"one", "two"}})
+    assert item["status"] == present.REVIEW and "existing_change_of_use" not in asked(item), item["causes"]
