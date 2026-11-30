@@ -134,7 +134,7 @@ def annotate(parts: dict, description: dict) -> None:
             _put(c, "corridor_in_work_area", True, "")
         elif all(v is False for v in said):
             _put(c, "corridor_in_work_area", False, "")
-        elif None not in said:
+        elif True in said and False in said:            # across the line, whatever the rooms not marked say (round 4)
             _put(c, "corridor_in_work_area", None, ACROSS.format(name=c.get("name") or rid))
             c.setdefault("more", {})["corridor_in_work_area"] = {PERSON_CHECK_MARK: True}
         elif len(along) == 1:
