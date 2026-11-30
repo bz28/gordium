@@ -216,3 +216,26 @@ if_stair_rooms_read:
     - {rule: general.bc_1020_5_dead_end_other_groups, part: "CORRIDOR (C-3)", figure: {corridor_dead_end_length: 30.75}}
     - {rule: general.bc_1010_1_1_door_width, part: "(D47)", figure: {moe_door_clear_width: 29.5}}
     - {rule: general.bc_1011_5_2_riser_height, part: 7c40392f-02f3-40e2-b590-04a828ceea02-0005ba83, figure: {stair_riser_height: 7.5}}
+
+# ---- zoning: the building's outline (README finding 9) -------------------------------------------------------------
+# As sent, 32 walls aren't read as closed solids: where an opening cuts a wall's foot in two (a door in it), Revit gives
+# that face as one face of two loops side by side, and the reader sent the larger as the face's outline and the other
+# as its hole (a hole outside its outline), so the wall's foot lost a piece and the wall enclosed no volume ("a building
+# isn't a closed solid"): every zoning row that measures the building needed review. The reader now sends each loop
+# inside an even number of its face's others as its own face (ElementReader.Regions). `if_faces_split` is the same
+# request with each face's loops split so (what the fixed reader sends; the request is re-recorded at the next Revit
+# build). Hand-worked from lot.yaml: the building 73.5 x 59 ft, its outside faces x 155.5 to 228.5... (lot.yaml's
+# suggested_building_placement, 0.5 ft wider on the north-east side): front yard 12.09 (10 needed), side yards 155.42
+# and 8.26 - 0.5 = 7.76 (5 and 10 needed, the smaller and the larger), rear 34.93 (20.93 needed), building area
+# 73.5 x 59 = 4,336.5 sq ft (0.172 of the lot; 0.35 allowed).
+zoning:
+  closed_solid_rows: [R-3a.stories, R-3a.height, R-3a.lot_coverage, R-3a.front_yard, R-3a.side_yards, R-3a.rear_yard,
+                      R-3a.yard_projections, R-3a.accessory_buildings]
+  if_faces_split:
+    passes: {R-3a.front_yard: {front_yard: 12.09}, R-3a.side_yards: {side_yard_smaller: 7.76, side_yard_larger: 155.42},
+             R-3a.rear_yard: {rear_yard: 34.93}}
+    building_area: 4336.5
+    # still needing review, each for its own reason (never the outline): the lot area needs a survey (it passes with
+    # the lot as drawn), and the height, stories and eaves need the grade plane, which the Toposolid doesn't give yet
+    needs_review: [R-3a.lot_coverage, R-3a.stories, R-3a.height, R-3a.yard_projections]
+

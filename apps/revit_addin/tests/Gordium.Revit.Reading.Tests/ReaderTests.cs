@@ -589,6 +589,37 @@ public sealed class ReaderTests(RealWorker worker) : IClassFixture<RealWorker>
     }
 
     [Fact]
+    public void A_face_cut_in_two_is_two_faces_never_one_the_others_hole()
+    {
+        // the twelve-unit building's east wall (PR #311, README finding 9): its foot, x 228 to 228.5, cut by the
+        // entrance's opening (y 40 to 43) into two loops side by side; read as an outline and a hole, the wall's
+        // foot lost one piece and the wall read as no closed solid, so zoning's 8 building rows needed review
+        LoopCurve L(double x, double y) => new(new(x, y, 0), true);
+        var north = new List<LoopCurve> { L(228.5, 71), L(228.5, 43), L(228, 43), L(228, 71) };
+        var south = new List<LoopCurve> { L(228.5, 40), L(228.5, 12.5), L(228, 12.5), L(228, 40) };
+        var e = new RevitElement { UniqueId = "wall", BuiltInCategory = "OST_Walls", Category = "Walls" };
+        var g = Read.Walk([new SolidItem([new FaceRecord("PlanarFace", [north, south], [])], [])], Transform3.Identity, e);
+        Assert.Equal(2, g.Faces.Count);
+        Assert.All(g.Faces, f => Assert.Null(f["holes"]));
+        Assert.Equal([71.0, 40.0], g.Faces.Select(f => f["points"]![0]![1]!.GetValue<double>()));
+    }
+
+    [Fact]
+    public void An_island_inside_a_hole_is_its_own_face()
+    {
+        LoopCurve L(double x, double y) => new(new(x, y, 0), true);
+        var outer = new List<LoopCurve> { L(0, 0), L(10, 0), L(10, 10), L(0, 10) };
+        var hole = new List<LoopCurve> { L(2, 2), L(8, 2), L(8, 8), L(2, 8) };
+        var island = new List<LoopCurve> { L(4, 4), L(6, 4), L(6, 6), L(4, 6) };
+        var e = new RevitElement { UniqueId = "slab", BuiltInCategory = "OST_Floors", Category = "Floors" };
+        var g = Read.Walk([new SolidItem([new FaceRecord("PlanarFace", [island, hole, outer], [])], [])], Transform3.Identity, e);
+        Assert.Equal(2, g.Faces.Count);
+        Assert.Equal(2.0, Assert.Single(g.Faces[0]["holes"]!.AsArray())![0]![0]!.GetValue<double>());
+        Assert.Null(g.Faces[1]["holes"]);
+        Assert.Equal(4.0, g.Faces[1]["points"]![0]![0]!.GetValue<double>());
+    }
+
+    [Fact]
     public void A_curved_face_or_edge_is_reported_never_sent()
     {
         var e = new RevitElement { UniqueId = "w", BuiltInCategory = "OST_Walls", Category = "Walls", Name = "Curved wall" };
