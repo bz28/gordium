@@ -453,10 +453,11 @@ def _door_loads(doors: list, own: dict, names: dict, no_share: str, building: di
     one that is the architect's to work out, for the load by hand; else (its area, a function no table row has) the
     model's fix, each as a story's reason does. Not worked out either where a mezzanine's occupants (1004.2.2) or an
     occupied outdoor area's (1004.7, through a room's door to outside that isn't an exit) may add theirs, unless the
-    building states it has neither (`mezzanines`, `occupied_outdoor_areas`: no). The most: where the door's rooms
-    leave out a room of a gross factor, the story's area outside every room (its corridors, stairs and walls, which a
-    gross factor counts) may all be its rooms' share, so it is added at the smallest gross factor among them (the
-    increase's 7 sq ft where 1004.5.1 isn't ruled out), never spread over rooms that never use the door."""
+    building states it has neither (`mezzanines`, `occupied_outdoor_areas`: no). The most, where the door's rooms hold
+    a room of a gross factor: the story's area outside every room (its corridors, stairs and walls, which a gross
+    factor counts) may all be its rooms' share, so it is added at the smallest gross factor among them (the increase's
+    7 sq ft where 1004.5.1 isn't ruled out), never spread over rooms that never use the door, nor in proportion over
+    rooms of different factors."""
     name = "moe_door_occupant_load"
     b = building if isinstance(building, dict) else {}
     why_of = why_of or {}
@@ -489,7 +490,7 @@ def _door_loads(doors: list, own: dict, names: dict, no_share: str, building: di
         g = gross_share or {}
         raw = g.get("raw") or {}
         mine = [raw[r] for r in may if r in raw and raw[r][2]]
-        if mine and any(v[2] and r not in may for r, v in raw.items()):
+        if mine:                                   # any gross room: its share's worst case, whatever else it serves
             if g.get("rest") is None:
                 d["not_measured"][name] = no_share
                 continue

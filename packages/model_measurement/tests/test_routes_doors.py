@@ -673,3 +673,30 @@ def test_a_flight_arriving_over_no_room_of_its_level_leaves_every_door_unmeasure
     got = _parts(desc)
     assert _why(got["dL2"], "moe_door_occupant_load").startswith("another story's occupants may pass")
 
+
+# --- review round 3 (PR #329) ---------------------------------------------------------------------------------------
+
+def test_an_unmarked_front_door_still_makes_the_lowest_story_a_stairs_discharge():
+    """_two_stories with no stair door of its own outside and the west door not marked an exit: no door of the model is
+    marked an exterior exit door at discharge, so the stair may discharge through Level 1's corridor and out the west
+    door: both carry another story's occupants (they read Level 1's rooms alone)."""
+    desc = _two_stories()
+    desc["doors"] = [d for d in desc["doors"] if d["id"] != "out"]
+    w = next(d for d in desc["doors"] if d["id"] == "w")
+    w.pop("exit_kind"), w.pop("exit_id")
+    got = _parts(desc)
+    for k in ("w", "eL1"):
+        assert _why(got[k], "moe_door_occupant_load").startswith("another story's occupants may pass"), k
+
+
+def test_a_room_a_quarter_inch_above_a_flights_top_isnt_where_it_lands():
+    """An open flight in Level 1's room k rising to Level 2, Level 2's room kL2 drawn 1/4 in above the top nosing (as
+    rooms_holding_stairs counts a room under a nosing, within 1/16 in): where the flight arrives isn't known, so Level
+    2's doors may carry another story's occupants."""
+    desc = _two_stories()
+    desc["stairs"] = [{"id": "open", "nosings": [[[2, 7 + 0.5 * n, 0.625 * (n + 1)], [5, 7 + 0.5 * n, 0.625 * (n + 1)]]
+                                                 for n in range(16)]}]
+    next(r for r in desc["rooms"] if r["id"] == "kL2")["floor_elevation"] = 10 + 0.25 / 12
+    got = _parts(desc)
+    assert _why(got["dL2"], "moe_door_occupant_load").startswith("another story's occupants may pass")
+

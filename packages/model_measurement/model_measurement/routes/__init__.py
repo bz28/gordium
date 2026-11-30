@@ -116,6 +116,9 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     toward = {}                                     # door id -> the side egress travel goes into, or why not known
     serves = {}                                     # door id -> whose egress passes through it (serves.py), or why not
     holding = stair_rooms.rooms_holding_stairs(description)   # the rooms a flight stands in (None: not known)
+    marked_discharge = any(d.exit_kind == "exterior_at_discharge" for st in floor.stories.values()
+                           for d in st.doors.values())
+    lowest = _lowest_level(description)
     if description.get("stairs") == [] and len(_levels_listed(description)) > 1:
         holding = None                                # "no stairs" where there may be another story isn't taken
     if holding is not None and _flight_lands_unroomed(description):
@@ -126,7 +129,8 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         access = _story_parts(story, uses, items, here, parts, clearance, description.get("building"), stairs,
                               _links_listed(description))
         toward.update(_egress_sides(story, access))
-        serves.update(door_serves(story, access, holding, any(not st.get("points") for st in stairs), _is_exit, here))
+        serves.update(door_serves(story, access, holding, any(not st.get("points") for st in stairs), _is_exit, here,
+                                  _may_discharge(story, level == lowest, marked_discharge)))
     for sp in parts["story"]:                            # where each story sits against the grade plane
         got = placed[sp["id"]]
         sp["measures"].update(got["measures"])
@@ -1082,6 +1086,30 @@ def _room_name(story, rid) -> str:
     return room.name if room is not None else rid
 
 
+def _may_discharge(story, is_lowest, marked_anywhere) -> bool:
+    """Whether an exit stair may discharge through this story's rooms (routes/serves.py): a story with a door marked
+    an exterior exit door at discharge; or, where no door of the model is so marked, any story with a door to outside;
+    and the lowest story with one, always (an unmarked front door may be the real discharge; a balcony's door on an
+    upper story, with the front door marked, never is)."""
+    out = [d for d in story.doors.values() if OUTSIDE in d.sides]
+    if any(d.exit_kind == "exterior_at_discharge" for d in out):
+        return True
+    if not out:
+        return False
+    return not marked_anywhere or is_lowest
+
+
+def _lowest_level(description):
+    """The id of the listed level lowest down (None where the levels can't be read: then every story is the lowest)."""
+    try:
+        reader = Reader(description["units"])
+        levels = [(reader.length(lv["elevation"], "a level's elevation"), lv["id"])
+                  for lv in _listed(description, "levels") if isinstance(lv, dict)]
+        return min(levels)[1] if levels else None
+    except Exception:
+        return None
+
+
 def _flight_lands_unroomed(description) -> bool:
     """Whether a flight's nosing lies at a listed level's floor (within 1 in) where no room of that level covers it
     (an opening to below left out of a hall's outline): the room it arrives in isn't known, so a door's load can't
@@ -1096,7 +1124,8 @@ def _flight_lands_unroomed(description) -> bool:
             for n, nosing in enumerate((st.get("nosings") or []) if isinstance(st, dict) else [], 1):
                 for x, y, z in reader.points(nosing, 3, f"nosing {n}", 2):
                     at = [lv for lv in levels if abs(lv - z) <= 1.0]
-                    if at and not any(abs(level - z) <= 1.0 and floor.covers(Point(x, y)) for floor, level in rooms):
+                    if at and not any(abs(level - z) <= 1.0 and level <= z + 1 / 16 and floor.covers(Point(x, y))
+                                      for floor, level in rooms):     # as rooms_holding_stairs counts a room under it
                         return True
         return False
     except Exception:                                     # never a crash, never a guess

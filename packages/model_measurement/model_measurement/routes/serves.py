@@ -49,8 +49,9 @@ class Serves:
     outside: list = field(default_factory=list)        # room ids of `may` with a door to outside that isn't an exit
 
 
-def door_serves(story, access, holding, anywhere, is_exit, unknown_here=()) -> dict:
-    """{door id: Serves, or the Stop why not} for each door the story holds."""
+def door_serves(story, access, holding, anywhere, is_exit, unknown_here=(), discharge=None) -> dict:
+    """{door id: Serves, or the Stop why not} for each door the story holds. `discharge`: whether this story may be a
+    stair's level of discharge (None: one with a door marked an exterior exit door at discharge, _Graph's own test)."""
     why = None
     if access is None or story.stops:
         why = Stop("story_not_measured", reasons="; ".join(story.stops) or "its routes aren't measured")
@@ -67,16 +68,17 @@ def door_serves(story, access, holding, anywhere, is_exit, unknown_here=()) -> d
             why = s
     if why is not None:
         return {d: why for d in story.doors}
-    return _Graph(story, exits, holding, anywhere).all()
+    return _Graph(story, exits, holding, anywhere, discharge).all()
 
 
 class _Graph:
-    def __init__(self, story, exits, holding, anywhere):
+    def __init__(self, story, exits, holding, anywhere, discharge=None):
         self.story, self.rooms, self.exits = story, story.rooms, exits
         rooms = self.rooms
         # a story an exit stair may discharge on: one with a door marked an exterior exit door at discharge (a balcony's
         # or patio's door, not marked, is no level of exit discharge: exits are marked, never guessed)
-        outdoors = any(OUTSIDE in d.sides and d.exit_kind == "exterior_at_discharge" for d in story.doors.values())
+        outdoors = discharge if discharge is not None else any(
+            OUTSIDE in d.sides and d.exit_kind == "exterior_at_discharge" for d in story.doors.values())
         own_out = {x for x in exits for d in story.doors.values()
                    if x in d.sides and OUTSIDE in d.sides and d.exit_kind == "exterior_at_discharge"}
         passaged = {x for a, b, _ in story.passages for x in (a, b) if x in exits}

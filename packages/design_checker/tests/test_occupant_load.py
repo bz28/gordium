@@ -1119,3 +1119,29 @@ def test_a_doors_most_takes_the_storys_area_outside_its_rooms_where_it_leaves_a_
     got = _values(x, "moe_door_occupant_load")
     assert got and max(got) >= 50.5 - 0.5, (got, x["not_measured"].get("moe_door_occupant_load"))
 
+
+def test_a_doors_most_takes_the_rest_of_the_story_at_its_smallest_gross_factor_whatever_it_serves():
+    """Review round 3 (PR #329): the round-2 layout with k2 a warehouse (500 gross) opening into the corridor instead
+    of its own exit: the exit serves every room, yet the story's area outside the rooms may all be k1's (150): its
+    most never under k1's own door's, and at least (3,000 + the rest) / 150 + 2,970 / 500."""
+    desc = description(
+        [room("c", rect(0, 0, 100, 45)), room("k1", rect(0, 45.5, 60, 95.5), use="other", lockable=False,
+                                              function="business"),
+         room("k2", rect(60.5, 45.5, 100, 120.69), use="other", lockable=False, function="warehouse")],
+        [door("x", (50, -0.25), (1, 0), ("c", "outside"), exit_id="A"),
+         door("d1", (30, 45.25), (1, 0), ("k1", "c")),
+         door("d2", (80, 45.25), (1, 0), ("k2", "c"))])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[],
+                building={"stories_above_grade_plane": 1})
+    desc["story_outlines"] = [{"level": "L1", "outer": [[-0.5, -0.5], [100.5, -0.5], [100.5, 121.19], [-0.5, 121.19]],
+                               "inner": [[0, 0], [100, 0], [100, 120.69], [0, 120.69]]}]
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, NO_MEZZANINE_OR_OUTDOORS)
+    doors = {d["id"]: d for d in parts["means_of_egress_door"]}
+    most = {k: max(_values(doors[k], "moe_door_occupant_load") or [0]) for k in ("x", "d1")}
+    gross = parts["story"][0]["measures"]["story_gross_floor_area"]
+    k2 = 39.5 * 75.19
+    rest = gross - 3000 - k2 - 4500                  # the area outside every room
+    assert most["x"] >= most["d1"] - 1e-9, most
+    assert most["x"] >= (3000 + 4500 + rest) / 150 + k2 / 500 - 0.5, (most, gross)
+
