@@ -4,7 +4,7 @@ read as an indoor room). Such a room is no indoor floor area and no indoor route
 no room's occupant load, and a door into it is a door to the outside. Where whether a room is outdoors can't be
 told, every figure that depends on it needs review. Plain code, no AI.
 
-    indoors(description) -> (the description with its outdoor rooms read as the outside, [(level, why)])
+    indoors(description) -> (the description with its outdoor rooms read as the outside, [(levels, why)])
 
 Which rooms are outdoors, and only these (OUTDOOR):
 - a room whose function (`function`, in Revit the room mark Gordium: Function) is `porch`, `balcony`, `deck` or
@@ -12,47 +12,66 @@ Which rooms are outdoors, and only these (OUTDOOR):
 - a room that states no function and whose whole name is one of those words, matched as the function vocabulary
   matches a typed word (Gordium.Revit.Reading's RoomFunctions.Of: the word or its id, in any case, spaces around it
   trimmed): "Porch", " BALCONY ". A name is read for nothing else, and never in part.
+Never a room whose id another room shares, or whose level isn't one the description lists: the floor's reading
+refuses those as it always did (review round 1: taken out, the duplicate went unsaid and a missing level stopped
+nothing).
 
 Which can't be told (each leaves its story's routes, and everything read from them, at needs review, saying why):
-- a room that states no function and whose name holds one of those words as a word among others, a plural too
-  ("Front porch", "Porch 2", "Pool deck", "Roof terraces"): an outdoor room, or a sunroom, a screened porch, a rink's
-  deck indoors;
-- a function that is one of those words in other capitals or with spaces round it ("Porch"): not one of the
-  vocabulary's ids, so not stated as one.
-Any other stated function is the architect's statement that the room is indoors (Table 1004.5's rows), whatever its
-name; a room with no function and no such word in its name is read indoors, as before.
+- a room that states no function and whose name holds one of those words' roots anywhere, run into other letters or
+  digits too ("Front porch", "Porch 2", "Porch1", "Pool deck", "Sundeck", "Balconies", "Roof terraces"): an outdoor
+  room, or a sunroom, a screened porch, a rink's deck indoors;
+- a function that is none of Table 1004.5's rows (TABLE) and holds such a root ("Porch", "Covered porch", "decks"):
+  a word typed outside the vocabulary, sent as typed (review round 1).
+A stated function that is one of Table 1004.5's rows is the architect's statement that the room is indoors, whatever
+its name; any other function, and a room with no function and no such root in its name, is read indoors, as before
+(its load is occupant_load's to refuse).
 
 What changes for an outdoor room:
 - it leaves the description's rooms: its area is in no story's room areas and no occupant load (its occupants are
   1004.7's, the building fact `occupied_outdoor_areas`, unchanged here);
-- a door between it and an indoor room becomes a door to the outside, its exit mark kept where it is an exterior exit
-  door at the level of exit discharge (the routes read an unmarked door to the outside as no sure way out: a
-  balcony's door back in);
-- a door marked any other exit (an exit enclosure's, a passageway's, a horizontal exit) that touches it, or names it
-  as the exit it enters, can't be read: its story needs review, saying so (mark the door into the outdoor room);
-- a door wholly outdoors (between it and the outside, or two outdoor rooms) is no door of the building's interior:
-  dropped from the routes, and said as a problem of the drawing (no door rule reads it), never in silence; marked an
-  exit, its story needs review too (the building's own exit door is the one into the outdoor room);
+- a door between it and an indoor room becomes a door to the outside (its `swings_into` too, where it swings into
+  the outdoor room), its exit mark kept where it is an exterior exit door at the level of exit discharge (the routes
+  read an unmarked door to the outside as no sure way out: a balcony's door back in); marked another exit, its story
+  needs review, saying so;
+- a door marked an exit (but an exterior exit door at discharge) that names it as the exit it enters can't be read:
+  its story needs review;
+- a door wholly outdoors (two sides, between it and the outside, or two outdoor rooms) is no door of the building's
+  interior: dropped from the routes, and said as a problem of the drawing (no door rule reads it), never in silence;
+  marked an exit, its story needs review too (the building's own exit door is the one into the outdoor room). A door
+  with other than two sides is left as it is, for the floor's reading to refuse;
 - an opening with no door (a passage) between it and an indoor room is no way the routes read: dropped, and its
   story needs review, saying so.
-The stairs and levels are read from the whole description as before (a deck's stair is still a stair; a level holding
-only a deck still a level that may be a story)."""
+Each story stop names the levels it may stand on (the door's, its rooms'), the first that is a story taking it; none
+that is: every story (review round 1). The stairs and levels are read from the whole description as before (a deck's
+stair is still a stair; a level holding only a deck still a level that may be a story)."""
 
 import re
+from collections import Counter
+
+from model_measurement.routes.dwelling_units import NOT_DWELLING
 
 OUTSIDE = "outside"
 OUTDOOR = ("porch", "balcony", "deck", "terrace")
 AT_DISCHARGE = "exterior_at_discharge"
-_WORD = re.compile(r"\b(porch(?:es)?|balcon(?:y|ies)|decks?|terraces?)\b", re.IGNORECASE)
+# Table 1004.5's rows, the function vocabulary's indoor ids (dwelling_units' list, tied to the frozen table by test)
+TABLE = frozenset(NOT_DWELLING | {"residential", "dormitory", "institutional_sleeping"})
+# an outdoor word's root anywhere in a name, or in a function not of the vocabulary: can't be told
+_ROOT = re.compile(r"[A-Za-z]*(?:porch|balcon|deck|terrac)[A-Za-z]*", re.IGNORECASE)
 
 UNCLEAR_NAME = ("whether the room {name} is outdoors isn't known: its name holds {word!r} but isn't one of the outdoor "
                 "functions ({listed}) on its own, and it states no function, so whether its area is indoor floor area "
                 "and its doors lead outside can't be told. State its function (Gordium: Function: Porch, Balcony, Deck "
                 "or Terrace where it is outdoors, its Table 1004.5 row where it is indoors)")
-UNCLEAR_FUNCTION = ("whether the room {name} is outdoors isn't known: its function {fn!r} isn't one of the function "
-                    "words as written ({listed}). State its function as one of them")
-EXIT_OUTDOORS = ("the door {door} is marked an exit ({kind}) but touches {room}, which is outdoors: which door is the "
-                 "building's own exit can't be told. Mark the door into {room} instead")
+UNCLEAR_FUNCTION = ("whether the room {name} is outdoors isn't known: its function {fn!r} is none of Table 1004.5's "
+                    "rows and none of the outdoor words as written ({listed}). State its function as one of them")
+EXIT_INTO = ("the door {door}, into {room}, which is outdoors, is marked an exit ({kind}): a door to the outside is a "
+             "way out only as an exterior exit door at the level of exit discharge, so which door is the building's "
+             "exit can't be told. Mark it so, or clear its exit mark")
+EXIT_BEYOND = ("the door {door} is marked an exit ({kind}) but stands beyond {room}, which is outdoors: the building's "
+               "own exit door is the one into {room}, so which door is the exit can't be told. Mark the door into "
+               "{room} instead")
+EXIT_NAMES = ("the door {door} is marked an exit ({kind}) entering {room}, which is outdoors, so which exit it enters "
+              "can't be told. Correct the door's exit or the room's function")
 DOOR_OUTDOORS = ("the door {door} is wholly outdoors (between {sides}): it is no door of the building's interior, so no "
                  "door rule reads it. Check it yourself where it is on a way out")
 PASSAGE_OUTDOORS = ("the opening between {a} and {b}, which is outdoors, is read as no way out: the routes read no "
@@ -61,84 +80,109 @@ PASSAGE_OUTDOORS = ("the opening between {a} and {b}, which is outdoors, is read
 
 
 def outdoors(room: dict):
-    """True where the room is outdoors, False where it is indoors, or a Stop-like (why) string's template key and
-    words where it can't be told: ("name", word) or ("function", fn)."""
+    """True where the room is outdoors, False where it is read indoors, or ("name", word) or ("function", fn) where
+    it can't be told (the module's words)."""
     fn = room.get("function")
     if isinstance(fn, str) and fn in OUTDOOR:
         return True
-    if isinstance(fn, str) and fn.strip().casefold() in OUTDOOR:
-        return "function", fn
-    if fn is not None:
+    if isinstance(fn, str) and fn in TABLE:
+        return False
+    if isinstance(fn, str):                   # none of the vocabulary's ids: an outdoor word in it can't be told
+        return ("function", fn) if _ROOT.search(fn) else False
+    if fn is not None:                         # not text: occupant_load says so; it names nothing outdoors
         return False
     name = room.get("name") if isinstance(room.get("name"), str) else ""
     if name.strip().casefold() in OUTDOOR:
         return True
-    word = _WORD.search(name)
+    word = _ROOT.search(name)
     return ("name", word.group(0)) if word else False
 
 
+def _text(x) -> bool:
+    return isinstance(x, str)
+
+
 def _name(room: dict) -> str:
-    return room.get("name") if isinstance(room.get("name"), str) and room["name"].strip() else room["id"]
+    return room["name"] if _text(room.get("name")) and room["name"].strip() else room["id"]
 
 
 def indoors(description):
-    """(the description with each outdoor room read as the outside, [(level id or None, why)]): the module's words.
-    The description given is never changed. One that isn't a mapping, or has no rooms list, is returned as it is."""
+    """(the description with each outdoor room read as the outside, [(levels, why)]): the module's words. `levels`:
+    the level ids whose story the why stops, the first of them that is a story (none: every story), or None for a
+    problem of the drawing that stops no story. The description given is never changed. One that isn't a mapping,
+    or has no rooms list, is returned as it is."""
     if not isinstance(description, dict) or not isinstance(description.get("rooms"), list):
         return description, []
     listed = ", ".join(OUTDOOR)
+    ids = Counter(r["id"] for r in description["rooms"] if isinstance(r, dict) and _text(r.get("id")))
+    given = description.get("levels")
+    levels = {lv.get("id") for lv in given if isinstance(lv, dict) and _text(lv.get("id"))} \
+        if isinstance(given, list) else set()
     gone, stops, keep = {}, [], []
     for r in description["rooms"]:
-        got = outdoors(r) if isinstance(r, dict) and isinstance(r.get("id"), str) else False
-        if got is True:
+        sure = isinstance(r, dict) and _text(r.get("id")) and ids[r["id"]] == 1
+        got = outdoors(r) if sure else False
+        if got is True and _text(r.get("level")) and r["level"] in levels:
             gone[r["id"]] = r
             continue
         keep.append(r)
-        if got:
+        if isinstance(got, tuple):
             why = (UNCLEAR_NAME.format(name=_name(r), word=got[1], listed=listed) if got[0] == "name" else
                    UNCLEAR_FUNCTION.format(name=_name(r), fn=got[1], listed=listed))
-            stops.append((r.get("level"), why))
+            stops.append(((r.get("level"),), why))
     if not gone:
         return description, stops
     out = {**description, "rooms": keep}
-    side = lambda s: OUTSIDE if isinstance(s, str) and s in gone else s
-    word = lambda s: _name(gone[s]) if isinstance(s, str) and s in gone else "the outside" if s == OUTSIDE else str(s)
+    level_of = {r["id"]: r.get("level") for r in keep if isinstance(r, dict) and _text(r.get("id"))}
+    names = {r["id"]: _name(r) for r in keep if isinstance(r, dict) and _text(r.get("id"))}
+
+    def outward(s):
+        return OUTSIDE if _text(s) and s in gone else s
+
+    def word(s):
+        return _name(gone[s]) if _text(s) and s in gone else "the outside" if s == OUTSIDE else str(s)
+
     if isinstance(description.get("doors"), list):
         doors = []
         for d in description["doors"]:
             sides = d.get("sides") if isinstance(d, dict) else None
-            touched = isinstance(sides, list) and any(isinstance(s, str) and s in gone for s in sides)
-            enters = isinstance(d, dict) and isinstance(d.get("exit_id"), str) and d["exit_id"] in gone
-            if not touched and not enters:
-                doors.append(d)
+            kind = d.get("exit_kind") if isinstance(d, dict) else None
+            touched = isinstance(sides, list) and any(_text(s) and s in gone for s in sides)
+            enters = kind not in (None, AT_DISCHARGE) and _text(d.get("exit_id")) and d["exit_id"] in gone
+            if not (touched or enters) or not isinstance(sides, list) or len(sides) != 2:
+                doors.append(d)                              # a door with other than two sides: the floor refuses it
                 continue
-            name = d.get("name") if isinstance(d.get("name"), str) else str(d.get("id"))
-            kind = d.get("exit_kind")
-            new = [side(s) for s in sides] if isinstance(sides, list) else sides
-            outdoor = [s for s in (sides if isinstance(sides, list) else []) if isinstance(s, str) and s in gone] or \
-                [d["exit_id"]]
-            if isinstance(new, list) and new and all(s == OUTSIDE for s in new):
+            name = d["name"] if _text(d.get("name")) else str(d.get("id"))
+            outdoor = [s for s in sides if _text(s) and s in gone]
+            inside = [s for s in sides if _text(s) and s not in gone and s != OUTSIDE]
+            at = (d.get("level"), *(level_of.get(s) for s in inside), *(gone[s].get("level") for s in outdoor))
+            new = [outward(s) for s in sides]
+            if all(s == OUTSIDE for s in new):
                 stops.append((None, DOOR_OUTDOORS.format(door=name, sides=" and ".join(word(s) for s in sides))))
                 if kind is not None:
-                    stops.append((d.get("level"), EXIT_OUTDOORS.format(door=name, kind=kind,
-                                                                       room=_name(gone[outdoor[0]]))))
+                    stops.append((at, EXIT_BEYOND.format(door=name, kind=kind, room=_name(gone[outdoor[0]]))))
                 continue
-            if kind is not None and (kind != AT_DISCHARGE or enters):
-                stops.append((d.get("level"), EXIT_OUTDOORS.format(door=name, kind=kind, room=_name(gone[outdoor[0]]))))
-            doors.append({**d, "sides": new})
+            if enters:
+                stops.append((at + (gone[d["exit_id"]].get("level"),),
+                              EXIT_NAMES.format(door=name, kind=kind, room=_name(gone[d["exit_id"]]))))
+            elif touched and kind not in (None, AT_DISCHARGE):
+                stops.append((at, EXIT_INTO.format(door=name, kind=kind, room=_name(gone[outdoor[0]]))))
+            moved = {"sides": new}
+            if _text(d.get("swings_into")) and d["swings_into"] in gone:
+                moved["swings_into"] = OUTSIDE               # the side it swings into, as its sides now read
+            doors.append({**d, **moved})
         out["doors"] = doors
     if isinstance(description.get("passages"), list):
         passages = []
-        names = {r["id"]: _name(r) for r in keep if isinstance(r, dict) and isinstance(r.get("id"), str)}
         for p in description["passages"]:
             rooms = p.get("rooms") if isinstance(p, dict) else None
-            if isinstance(rooms, list) and any(isinstance(s, str) and s in gone for s in rooms):
-                inner = [s for s in rooms if not (isinstance(s, str) and s in gone)]
-                outer = [s for s in rooms if isinstance(s, str) and s in gone]
-                level = gone[outer[0]].get("level")
+            if isinstance(rooms, list) and any(_text(s) and s in gone for s in rooms):
+                inner = [s for s in rooms if not (_text(s) and s in gone)]
+                outer = [s for s in rooms if _text(s) and s in gone]
                 if inner:
-                    a = names.get(inner[0], inner[0]) if isinstance(inner[0], str) else str(inner[0])
-                    stops.append((level, PASSAGE_OUTDOORS.format(a=a, b=_name(gone[outer[0]]))))
+                    a = names.get(inner[0], inner[0]) if _text(inner[0]) else str(inner[0])
+                    at = (*(level_of.get(s) for s in inner if _text(s)), gone[outer[0]].get("level"))
+                    stops.append((at, PASSAGE_OUTDOORS.format(a=a, b=_name(gone[outer[0]]))))
                 continue                                     # between two outdoor rooms: no way of the building
             passages.append(p)
         out["passages"] = passages

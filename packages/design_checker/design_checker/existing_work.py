@@ -29,6 +29,7 @@ from __future__ import annotations
 import functools
 import re
 
+from model_measurement.routes import outdoor
 from rule_format.rulebook import REPO, load
 
 from . import code_scope, present
@@ -251,6 +252,10 @@ NOT_OVER = "50 percent or less, where 604.1's Level 3 needs more than 50 percent
 LEVEL_1_MARKED = ("a work area (202: all reconfigured spaces), which a Level 1 alteration has none of (602: removing and "
                   "replacing or covering, for the same purpose)")
 LEVEL_1_OVER = "; over 50 percent, it is Level 3 (604.1)"
+# the share read with the rooms drawn as outdoors left out (model_measurement/routes/outdoor.py): an open porch or deck
+# is no building area (202 AREA, BUILDING), a covered one may be, so either reading contradicting the level counts
+OUTDOOR_LEFT_OUT = (", leaving out the rooms drawn as outdoors (a porch, balcony, deck or terrace: no building area "
+                    "unless under the roof or floor above, 202)")
 
 
 def _percent(share: float) -> str:
@@ -318,18 +323,28 @@ def level_contradiction(building, interior, values=None) -> str | None:
     stated level away, never adds a pass)."""
     said = {k: v for d in (values, building) if isinstance(d, dict) for k, v in d.items() if k == LEVEL_FACT}
     level = code_scope._given(said)[0].get(LEVEL_FACT)          # the building block's over the check's values
-    got = work_area_share(interior)
-    if level not in code_scope.LEVELS or got is None:
+    if level not in code_scope.LEVELS:
         return None
+    # a porch, balcony, deck or terrace drawn as a room (model_measurement/routes/outdoor.py) may be building area or
+    # not (202 AREA, BUILDING: an area with no surrounding walls counts where it is under the roof or floor above), so
+    # the share is read both ways, and either contradicting the level takes it away (review round 1 of the outdoor
+    # rooms PR: counted, a porch hid a Level 2 over 50 percent)
+    readings = [work_area_share(interior)]
+    indoor = outdoor.indoors(interior)[0]
+    if indoor is not interior:
+        readings.append(work_area_share(indoor))
+    got = next((g for g in readings if g is not None
+                and (level == "level_1" or (level == "level_2") == (g["share"] > 0.5))), None)
+    if got is None:
+        return None
+    left_out = OUTDOOR_LEFT_OUT if got is not readings[0] else ""
     over = got["share"] > 0.5
-    if level == "level_2" and not over or level == "level_3" and over:
-        return None
     pct = _percent(got["share"])
     floors = (f" ({', '.join(got['floors'])}" if got["floors"] else " (") + (
         "; not every floor is drawn)" if got["all_floors"] is False else ")")
     floors = "" if floors == " ()" else floors.replace(" (; ", " (")
     words = LEVEL_1_MARKED + (LEVEL_1_OVER if over else "") if level == "level_1" else OVER if over else NOT_OVER
-    return LEVEL_WHY.format(level=LEVEL_WORDS[level], share=pct, floors=floors, words=words)
+    return LEVEL_WHY.format(level=LEVEL_WORDS[level], share=pct, floors=floors + left_out, words=words)
 
 
 WORK_FACTS = ("alteration_level", "change_of_occupancy", "shared_exits_or_corridors", METHOD)

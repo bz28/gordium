@@ -106,12 +106,13 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     description, beyond = outdoor.indoors(whole)        # a porch, balcony, deck or terrace room: the outside
     floor = read(description)
     out["problems"] = list(floor.stops)
-    for level, why in beyond:                           # what can't be told about one: its story needs review
-        story = floor.stories.get(level) if isinstance(level, str) else None
-        if story is not None:
-            story.stops.append(why)
-        elif why not in out["problems"]:
+    for levels, why in beyond:                          # what can't be told about one: its story needs review
+        if levels is None:                              # a door wholly outdoors: said, and read by no door rule
             out["problems"].append(why)
+            continue
+        here = [floor.stories[lv] for lv in levels if isinstance(lv, str) and lv in floor.stories][:1]
+        for story in here or floor.stories.values():    # on no story read: every story, as the floor's own stops
+            story.stops.append(why)
     if not floor.stories:
         return out
     stairs = _stair_points(whole, stated_stories, ground)

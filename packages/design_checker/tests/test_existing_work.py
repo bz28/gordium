@@ -292,3 +292,25 @@ def test_the_level_line_never_rounds_across_50_percent_or_to_nothing():
              {"level": "L1", "floor": _sq(10, 0, 100, 10)}]
     why = existing_work.level_contradiction({"alteration_level": "level_1"}, {"rooms": rooms})
     assert "10 percent" in why and "Level 3" not in why
+
+
+def test_a_porch_drawn_as_a_room_is_read_in_the_building_area_and_out_of_it():
+    """Review round 1 of the outdoor rooms PR: a porch drawn as a room (model_measurement/routes/outdoor.py) may be
+    building area or not (202 AREA, BUILDING: an area with no surrounding walls counts under the roof or floor above),
+    so the share is read with it and without it, and either contradicting the stated level takes the level away. A
+    living room of 400 sq ft marked in the work area, a bedroom of 300 not, a porch of 160 not: 46.5 percent with the
+    porch (Level 2 read), 57 percent without it (Level 2 isn't read)."""
+    def rooms(liv, bed, porch):
+        return {"rooms": [{"id": "liv", "level": "L1", "floor": _sq(0, 0, 20, 20), "in_work_area": liv},
+                          {"id": "bed", "level": "L1", "floor": _sq(20, 0, 35, 20), "in_work_area": bed},
+                          {"id": "p", "name": "Porch", "level": "L1", "floor": _sq(35, 0, 43, 20), "in_work_area": porch}],
+                "levels": [{"id": "L1", "name": "Level 1"}]}
+    why = existing_work.level_contradiction({"alteration_level": "level_2"}, rooms(True, False, False))
+    assert why and "57 percent" in why and "leaving out the rooms drawn as outdoors" in why, why
+    # the other way: the porch marked, counted it carries the share over half (Level 3 read), left out it doesn't
+    why = existing_work.level_contradiction({"alteration_level": "level_3"}, rooms(False, True, True))
+    assert why and "43 percent" in why, why
+    # a porch named otherwise is an indoor room as before: one reading, 46.5 percent, Level 2 read
+    plain = rooms(True, False, False)
+    plain["rooms"][2]["name"] = "Sunroom"
+    assert existing_work.level_contradiction({"alteration_level": "level_2"}, plain) is None
