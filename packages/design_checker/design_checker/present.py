@@ -32,12 +32,16 @@ COMPLIES, FAILS, REVIEW, NOT_CHECKED = "complies", "does_not_comply", "needs_rev
 # "Ramps: not applicable: the description says the house has no ramps (A-2)"): shown, counted toward nothing, never
 # a pass (docs/decisions/2026-11-16_interior_absent_parts.md)
 NOT_APPLICABLE = "not_applicable"
-MARK = {FAILS: "✕", REVIEW: "?", COMPLIES: "✓", NOT_CHECKED: "–", NOT_APPLICABLE: "–"}
+# a requirement a fact the architect states meets (a flag's met_when: docs/decisions/2026-11-30_met_as_stated.md):
+# "Met (as you stated)", quoting the statement; settled, but never a pass (Gordium didn't verify it): shown and counted
+# apart, never the row that makes a check comply nor a reason to review
+MET = "met_as_stated"
+MARK = {FAILS: "✕", REVIEW: "?", COMPLIES: "✓", NOT_CHECKED: "–", NOT_APPLICABLE: "–", MET: "☑"}
 SETUP_MARK = "⚠"                          # a setup or system problem: never an item status
 WORDS = {FAILS: ("does not comply", "do not comply"), REVIEW: ("needs review", "need review"),
          COMPLIES: ("complies", "comply"), NOT_CHECKED: ("not checked", "not checked"),
-         NOT_APPLICABLE: ("not applicable", "not applicable")}
-ORDER = [FAILS, REVIEW, COMPLIES, NOT_CHECKED, NOT_APPLICABLE]
+         NOT_APPLICABLE: ("not applicable", "not applicable"), MET: ("met (as you stated)", "met (as you stated)")}
+ORDER = [FAILS, REVIEW, MET, COMPLIES, NOT_CHECKED, NOT_APPLICABLE]
 # the rules not in the rulebook yet (Ben, 2026-10-21): the grey group's name, and each row's words, in the panel and
 # the report's Check sheet alike
 NOT_YET = "Not checked yet"
@@ -1785,9 +1789,10 @@ def _detail_line(proposed, required, margin_t, sign, margin) -> str:
 def _building_items(items: list[dict]) -> list[dict]:
     """The items counted as the building's: not the rules not in Gordium yet, not the use details still waiting for
     an answer (their own group, "use_details"), and not what the interior description says the house has none of
-    (not applicable: shown, never counted, so never a pass and never a reason to review)."""
+    (not applicable: shown, never counted, so never a pass and never a reason to review), nor what is met as the
+    architect states it (MET: counted apart, by _summary, never the row that makes a check comply)."""
     return [i for i in items if i["group"] != "not_covered" and not i.get("use_detail")
-            and i["status"] != NOT_APPLICABLE]
+            and i["status"] not in (NOT_APPLICABLE, MET)]
 
 
 OUTLINE_MATCH_FT = 0.01   # the lot as drawn is the lookup's outline when every corner is within this (a hundredth of a foot)
@@ -1971,6 +1976,9 @@ def _summary(items: list[dict]) -> str:
         n = sum(1 for i in counted if i["status"] == st)
         if n:
             parts.append(f"{n} {WORDS[st][0 if n == 1 else 1]}")
+    met = sum(1 for i in items if i["status"] == MET and i["group"] != "not_covered")
+    if met:                                  # settled, beside what complies, in its own words: never "comply"
+        parts.append(f"{met} {WORDS[MET][0]}")
     parts += waiting_parts(items)
     d = sum(1 for i in items if i.get("use_detail"))
     if d:
@@ -2548,9 +2556,9 @@ def grouped(items: list[dict]) -> list[dict]:
         c = grouping.counts(mine)
         count = {grouping.FAILS_T: c["fails"], grouping.REVIEW_T: c["review"],
                  grouping.BY_HAND_T: len(lines[grouping.BY_HAND_T]),
-                 # every item in it, under a heading that names both when it holds not-applicable rows
-                 # (grouping.tier_title): "Egress · Complies or not applicable · 9", never "Complies · 9" for 8
-                 grouping.COMPLIES_T: c["complies"] + c["not_applicable"]}
+                 # every item in it, under a heading that names what it holds when it holds not-applicable or met
+                 # rows (grouping.tier_title): "Egress · Complies or not applicable · 9", never "Complies · 9" for 8
+                 grouping.COMPLIES_T: c["complies"] + c["met"] + c["not_applicable"]}
         status = {i["id"]: i.get("status") for i in mine}
         for rank, t in enumerate(grouping.TIERS):
             if lines[t]:

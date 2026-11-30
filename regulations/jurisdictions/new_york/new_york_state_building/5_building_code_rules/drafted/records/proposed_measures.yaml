@@ -3,7 +3,9 @@
 # silently, and a rule using one can't be approved until an engineer adds it to measures.yaml (rulebook.py:
 # PROPOSED_MEASURES). Each is a yes or no, worded as the book words the condition, so a rule reads the book's own
 # test, but occupancy_group, a text taking only its listed values (2026-11-23: the one group, or mixed). Written by
-# hand in Claude Code sessions; needed_by: the rules that read each one.
+# hand in Claude Code sessions; needed_by: the rules that read each one. `stated: true` marks a fact Gordium never
+# measures nor works out from the model: the only facts a flag's met_when may read, so "Met (as you stated)" rests on
+# the architect's statement alone (docs/decisions/2026-11-30_met_as_stated.md).
 
 occupancy_group_i4:
   meaning: The building (or the part of it checked) is classified in Group I-4, day care facilities (2025 BCNYS 308.5), as
@@ -22,6 +24,7 @@ sprinklered_903_3_1_1:
   meaning: The building is equipped throughout with an automatic sprinkler system in accordance with 2025 BCNYS Section 903.3.1.1
     (NFPA 13), as the architect states it
   unit: yes_no
+  stated: true
   needed_by:
   - general.bc_1006_2_1_two_exits
   - general.bc_1007_1_1_remoteness
@@ -260,6 +263,7 @@ occupancy_group:
     where the architect states two or more (each portion then follows its own occupancy, 1004.4, and which room is which isn''t
     marked yet); left out where no group is stated'
   unit: text
+  stated: true
   values:
   - A-1
   - A-2
@@ -993,6 +997,7 @@ emergency_voice_alarm_system:
     it: with a sprinkler system per 903.3.1.1 or 903.3.1.2, 1005.3.1 and 1005.3.2''s exception 1 lower the capacity factors
     (other than Groups H and I-2)'
   unit: yes_no
+  stated: true
   needed_by:
   - general.bc_1020_3_corridor_capacity
   - general.bc_907_2_1_1_group_a_voice_alarm
@@ -1007,8 +1012,9 @@ emergency_voice_alarm_system:
 manual_fire_alarm_system:
   meaning: 'The building is equipped throughout with a manual fire alarm system that activates the occupant notification
     system in accordance with 2025 BCNYS Section 907.5, as the architect states it (907.2.1, 907.2.2, 907.2.4,
-    907.2.7.1, 907.2.8.1, 907.2.9.1 and 907.2.10.1''s flags are set aside where it is stated)'
+    907.2.7.1, 907.2.8.1, 907.2.9.1 and 907.2.10.1''s flags are met as stated where it is stated)'
   unit: yes_no
+  stated: true
   needed_by:
   - general.bc_907_2_10_1_storage_fire_alarm
   - general.bc_907_2_1_group_a_fire_alarm
@@ -1049,6 +1055,7 @@ smokeproof_enclosures:
     909.20 and 1023.12 (true), or none is (false), as the architect states it (Gordium: Smokeproof enclosures All or
     None); Some, or blank, is not stated'
   unit: yes_no
+  stated: true
   needed_by:
   - general.bc_1023_12_1_smokeproof_termination
   - general.bc_1023_12_2_smokeproof_access

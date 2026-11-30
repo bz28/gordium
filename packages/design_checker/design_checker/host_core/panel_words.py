@@ -22,7 +22,8 @@ def panel_header(head):
 
 
 def status_words(item):
-    """The status a row's detail is headed with: "Does not comply", "Needs review", "Complies", "Not checked"; a rule
+    """The status a row's detail is headed with: "Does not comply", "Needs review", "Complies", "Not checked", "Met (as
+    you stated)" (a requirement the architect's statement meets: never "Complies"); a rule
     not in Gordium yet, "Not checked yet" (Ben, 2026-10-21: its group's name); a law waiting for the interior
     (egress, before any room is drawn), "Waiting": a quiet status, never a pass (design_checker/egress.py)."""
     if item.get("group") == "not_covered":
@@ -30,7 +31,8 @@ def status_words(item):
     if item.get("waiting"):
         return "Waiting"
     return {"does_not_comply": "Does not comply", "needs_review": "Needs review", "complies": "Complies",
-            "not_checked": "Not checked", "not_applicable": "Not applicable"}[item["status"]]
+            "not_checked": "Not checked", "not_applicable": "Not applicable",
+            "met_as_stated": "Met (as you stated)"}[item["status"]]
 
 
 def row_name(item):

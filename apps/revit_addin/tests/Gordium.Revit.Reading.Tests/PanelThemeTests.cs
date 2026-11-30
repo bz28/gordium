@@ -82,7 +82,7 @@ public sealed class PanelThemeTests(ITestOutputHelper output)
     public void Every_status_has_its_own_glyph_and_its_own_word()
     {
         var all = StatusLook.All;
-        Assert.Equal(6, all.Count);   // not checked yet joined (UI polish PR 3: a dashed circle)
+        Assert.Equal(7, all.Count);   // not checked yet joined (UI polish PR 3: a dashed circle); met as stated (a ticked box)
         Assert.Equal(all.Count, all.Select(StatusLook.Word).Distinct(StringComparer.OrdinalIgnoreCase).Count());
         // a glyph is its outline and its mark together: no two alike, and none empty
         Assert.Equal(all.Count, all.Select(s => StatusLook.GlyphOf(s).Outline + "|" + StatusLook.GlyphOf(s).Mark).Distinct().Count());
@@ -105,7 +105,7 @@ public sealed class PanelThemeTests(ITestOutputHelper output)
         var c = PanelTokens.Colours(theme);
         // the three verdict hues and not applicable's grey each their own; stale is muted text's grey (told from not
         // applicable by its clock), and the pass green is no other status's colour, nor any text's
-        var verdicts = new[] { PanelStatus.Fails, PanelStatus.Review, PanelStatus.Complies, PanelStatus.NotApplicable }
+        var verdicts = new[] { PanelStatus.Fails, PanelStatus.Review, PanelStatus.Complies, PanelStatus.MetAsStated, PanelStatus.NotApplicable }
             .Select(s => c[StatusLook.Colour(s)]).ToList();
         Assert.Equal(verdicts.Count, verdicts.Distinct().Count());
         Assert.Equal(c[PanelTokens.TextMuted], c[StatusLook.Colour(PanelStatus.Stale)]);

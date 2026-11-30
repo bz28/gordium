@@ -6,7 +6,9 @@ namespace Gordium.Revit.Reading;
 
 /// <summary>How a row, a group or a count is coloured: red, amber, green, or grey (a rule set aside with its
 /// reason). Never green for anything but what the worker said complies.</summary>
-public enum Tone { Fails, Review, Complies, Neutral }
+/// <summary>A result's colour: red, amber, green (what Gordium checked complies), the marked colour (met as the
+/// architect states it: never green), grey.</summary>
+public enum Tone { Fails, Review, Complies, Neutral, Met }
 
 /// <summary>One of the law's own sentences a row was decided on, and where it is ("R319.2.2, 2025 Residential
 /// Code of New York State (RCNYS), PDF p.102").</summary>
@@ -280,16 +282,17 @@ public static class ResultRows
     {
         Verdict.DoesNotComply => Tone.Fails,
         Verdict.Complies => Tone.Complies,
+        Verdict.MetAsStated => Tone.Met,
         Verdict.NotApplicable => Tone.Neutral,
         _ => Tone.Review,
     };
 
-    /// <summary>The most cautious tone of the rows: red, then amber, green, grey; grey for none.</summary>
+    /// <summary>The most cautious tone of the rows: red, then amber, met as stated, green, grey; grey for none.</summary>
     private static Tone Worst(IEnumerable<ResultRow> rows)
     {
         var tones = rows.Select(r => r.Tone).ToList();
         return tones.Contains(Tone.Fails) ? Tone.Fails : tones.Contains(Tone.Review) ? Tone.Review
-             : tones.Contains(Tone.Complies) ? Tone.Complies : Tone.Neutral;
+             : tones.Contains(Tone.Met) ? Tone.Met : tones.Contains(Tone.Complies) ? Tone.Complies : Tone.Neutral;
     }
 
     /// <summary>One row, as the worker answered it.</summary>
@@ -428,10 +431,13 @@ public static class ResultRows
 
     private static readonly Regex FailsWords = new(@"^(?:[^:]+: )?[0-9]+ (?:do|does) not comply$", RegexOptions.CultureInvariant);
     private static readonly Regex ComplyWords = new(@"^(?:[^:]+: )?[0-9]+ compl(?:y|ies)$", RegexOptions.CultureInvariant);
+    // the checker's "2 met (as you stated)" (present.WORDS): the marked colour, never green (the architect's word alone)
+    private static readonly Regex MetWords = new(@"^(?:[^:]+: )?[0-9]+ met \(as you stated\)$", RegexOptions.CultureInvariant);
 
-    private static List<CountChip> Chips(string summary) =>
+    internal static List<CountChip> Chips(string summary) =>
         summary.Split(" · ", StringSplitOptions.RemoveEmptyEntries)
-               .Select(p => new CountChip(p, FailsWords.IsMatch(p) ? Tone.Fails : ComplyWords.IsMatch(p) ? Tone.Complies : Tone.Review)
+               .Select(p => new CountChip(p, FailsWords.IsMatch(p) ? Tone.Fails : ComplyWords.IsMatch(p) ? Tone.Complies
+                                             : MetWords.IsMatch(p) ? Tone.Met : Tone.Review)
                {
                    IsFailure = FailsWords.IsMatch(p),
                })

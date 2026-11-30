@@ -59,9 +59,10 @@ Everyday math notation, read by a strict parser that rejects anything else: numb
 ## Outcomes (never a false pass)
 
 1. `applies_when` false → **not applicable**
-2. `kind: flag` → **needs review**
-3. any `review_when` true → **needs review**
-4. `check` true / false → **pass** / **fail**
+2. `met_when` true → **met as stated** ("Met (as you stated)": a flag whose requirement a fact the architect states meets; never a pass, counted apart, quoting the statement. Only on a flag for the whole building with no check, reading only measures whose record says `stated: true`, with worked examples met and needing review; where whether it applies isn't known but met_when is true, met. [docs/decisions/2026-11-30_met_as_stated.md](../../docs/decisions/2026-11-30_met_as_stated.md))
+3. `kind: flag` → **needs review**
+4. any `review_when` true → **needs review**
+5. `check` true / false → **pass** / **fail**
 
 Fails closed: `outcome(rule, values, allowed)` requires the city's allowed text values (e.g. `{"use": uses}`). A measurement that is missing or unusable (none, NaN, infinite, negative, wrong kind, a `use` not in the list) is unknown, and unknowns follow three-valued logic: the result is pass or fail only if it is the same for every value that measurement could take (true or unknown is true; false and unknown is false), else **needs review**. A value the formula can't evaluate (divide by zero, a non-finite result) → **needs review**, never hidden under an unknown. A measure with no description can't be type-checked, so any formula using it → **needs review** (never three-valued), as does a formula that can't be read. Every formula is type-checked when rule files are validated (`formula.type_of`): one that is wrong for every value (text vs number, a number as true/false) is refused.
 

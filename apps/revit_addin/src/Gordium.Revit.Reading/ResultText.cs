@@ -45,6 +45,7 @@ public static class ResultText
             Verdict.DoesNotComply => "DOES NOT COMPLY",
             Verdict.NotChecked => "not checked",
             Verdict.NotApplicable => "not applicable",
+            Verdict.MetAsStated => "met (as you stated)",
             _ => "needs review",
         };
 
