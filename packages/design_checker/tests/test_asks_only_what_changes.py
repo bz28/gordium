@@ -600,17 +600,51 @@ def test_an_open_questions_row_names_in_its_grouped_title_the_facts_its_cards_as
 
 
 def test_an_open_question_that_decides_whatever_the_facts_is_the_rows_one_card(maine):
-    """Review round 1: 30 ft or 15 ft: at 15 ft it complies and at 30 ft it doesn't (or needs review) whatever the
-    sprinklers are, so only the open question can change the row. It is the one card; the sprinklers, which before
-    were asked as a fallback (no review of the rule's own holds), aren't, and the line and title name no fact."""
+    """Review round 1: 30 ft or 15 ft against 20 ft, the review condition reading the sprinklers only past 100 ft:
+    it fails at 30 and complies at 15 whatever the sprinklers, so only the open question can change the row. It is
+    the one card; the sprinklers, before asked as a fallback (no review of the rule's own holds), aren't, and the
+    line and title name no fact."""
     rule, allowed = maine
+    rule = copy.deepcopy(rule) | {"check": "corridor_dead_end_length <= 20", "review_when": [
+        {"when": "sprinklered_9_7 and corridor_dead_end_length > 100", "reason": "Long."}]}
     given = readings_of((30.0, "with_door"), (15.0, "without_door"))
     item = item_of(rule, given, DAY_CARE, allowed)
     assert item["status"] == present.REVIEW and "open question" in item["reason"]
     assert [c["key"].split(":")[0] for c in item["causes"]] == ["question"] and not asked(item), item["causes"]
     assert not item["open"]["inputs"] and "sprinkler" not in item["reason"], item["open"]
-    got = statuses(rule, given, DAY_CARE, allowed, ["sprinklered_9_7", "sprinkler_supervised_9_7"])
-    assert set(got.values()) == {"needs_review"}
+    for one in ((30.0, "with_door"),), ((15.0, "without_door"),):             # each answer, the sprinklers any way
+        got = statuses(rule, readings_of(*one), DAY_CARE, allowed, ["sprinklered_9_7"])
+        assert len(set(got.values())) == 1, (one, got)
+
+
+def test_a_fact_that_decides_the_row_once_the_question_is_answered_is_asked_beside_it(maine):
+    """Review round 2: the open question (30 ft or 15 ft) can't be settled by the sprinklers taken across both
+    readings, but once it is answered they decide: at 15 ft, unsprinklered it complies; at 30 ft, sprinklered its
+    own review holds. Each answer of the question is a setting the facts are tried from, so the sprinklers are
+    asked beside the question (#346 asked them; the question's card alone hid them)."""
+    rule, allowed = maine
+    for r in (rule, copy.deepcopy(rule) | {"check": "corridor_dead_end_length <= 20", "review_when": [
+            {"when": "sprinklered_9_7", "reason": "Sprinklered: a person checks."}]}):
+        item = item_of(r, readings_of((30.0, "with_door"), (15.0, "without_door")), DAY_CARE, allowed)
+        assert item["status"] == present.REVIEW
+        assert "sprinklered_9_7" in asked(item), (r["check"], item["causes"])
+        assert any(c["key"].startswith("question:") for c in item["causes"]), item["causes"]
+    got = statuses(rule, readings_of((15.0, "without_door")), DAY_CARE, allowed, ["sprinklered_9_7"])
+    assert got[(None,)] != got[(False,)]                            # answered, the sprinklers change it
+
+
+def test_the_review_that_holds_is_said_once(maine):
+    """Review round 2: two review conditions with the same reason, each holding whatever the sprinklers under both
+    readings (though not before they are stated, so the row's reason is the open question): the line and the grouped
+    title say it once, as the card does."""
+    rule, allowed = maine
+    held = "(sprinklered_9_7 and corridor_dead_end_length > 20) or (not sprinklered_9_7 and corridor_dead_end_length > 10)"
+    rule = copy.deepcopy(rule) | {"check": "corridor_dead_end_length <= (50 if sprinklered_9_7 else 20)",
+                                  "review_when": [{"when": held, "reason": "Held."},
+                                                  {"when": held + " or sprinklered_9_7", "reason": "Held."}]}
+    item = item_of(rule, readings_of((30.0, "with_door"), (40.0, "without_door")), DAY_CARE, allowed)
+    assert [c["words"] for c in item["causes"]] == ["Held."], item["causes"]
+    assert item["reason"] == "Corridor 1: Held." and item["open"]["notes"] == ["Held."], (item["reason"], item["open"])
 
 
 def test_an_open_question_no_answer_moves_beside_a_review_that_holds_is_said_as_that_review(maine):

@@ -644,9 +644,12 @@ def _unasked(rule: dict, base: dict, kinds: dict, allowed: dict, blank: list, li
             if (len(status) + 1) * len(combos) > MAX_ASK_TRIALS:
                 raise _TooMany
             values = {**base, **{m: v for m, v in zip(tried, point) if v is not _BLANK}}
-            status[point] = _status(rule, values, allowed, combos, memo)
+            answer = point[len(tried)] if len(point) > len(tried) else _BLANK
+            status[point] = _status(rule, values, allowed, combos if answer is _BLANK else [combos[answer]], memo)
         return status[point]
-    live_ways = [ways[m] for m in tried]
+    # the open question is a setting too: left open (every reading), or answered one way (that reading alone), so
+    # a fact that decides the row once the question is answered is never hidden beside it (review round 2 of #348)
+    live_ways = [ways[m] for m in tried] + ([tuple(range(len(combos)))] if len(combos) > 1 else [])
     if math.prod(len(w) for w in live_ways) * len(combos) > MAX_ASK_TRIALS:
         return none
     try:
