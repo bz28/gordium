@@ -63,7 +63,15 @@ railing). Nothing a careful architect wouldn't know.
 
 ## What the pane showed
 
-From the checker's answer to the request (the pane's own code, `tools/pane_renders --audit`):
+**Since the stair rooms are read** (finding 1, fixed; the model checked again in Revit 2027.4 on 2026-11-29, the
+committed request that check's): the check's summary line reads **Egress: 4 do not comply · 565 to review · 403
+comply** (Zoning unchanged: 13 need review · 3 comply · 1 not checked in this release). The four that don't comply are
+the three planted mistakes (the dead end on Levels 2 and 3, the 29.5 in door, the 7.5 in risers of the planted flight's
+second run), each with its hand-worked figure. Each story's exit separation is measured (0.389 and 0.391 of the
+diagonal on Levels 2 and 3, as hand-worked), and so is the travel on Levels 2 and 3 (57.6 ft). The check took about 3
+minutes on the trial laptop, every silence of the checker 15 s.
+
+Before (the first build's request), from the checker's answer (the pane's own code, `tools/pane_renders --audit`):
 **0 fail · 1052 need review (582 need something from you, 470 for you to confirm against the code) · 8 not checked
 yet · 199 comply · 353 don't apply.** Its groups: answer 2 questions; mark 10 kinds of element (164 results); fix 274
 things in the model (345); get a survey (1); measure 8 things by hand (406); 48 decisions the code leaves to you
@@ -78,23 +86,28 @@ for profit (zoning facts an architect knows), it asked 9.
 The Building Code governs (Group R-2); 903.2.8 (sprinklers) complies; corridor ratings (Table 1020.2) comply from each corridor's
 Corridor rating minutes mark (60; the walls are typed 1 hr too, but the rule reads the mark); 59 door widths and all 60
 door heights comply from the stamped clear openings; three of the four stairs' second flights read their 6 2/3 in
-risers and comply (the planted one reads 7.5 in and needs review until its room is read), and all four read their
-11 in treads and comply. **No false pass** among the 18 measured egress rules and
+risers and comply (the planted one reads 7.5 in and fails), and all four read their 11 in treads and comply; and since
+the stair rooms are read, each story's exit count and exit separation (1007.1.1), Levels 2 and 3's travel (1017.2) and
+single-exit limits (1006.3.4.1), the dead ends but the two planted ones (1020.5), 19 spaces' common paths (Table
+1006.2.1), 7 doors' swings (1010.1.2.1) and every bedroom's escape opening rule (1031.2) comply. **No false pass**
+among the 18 measured egress rules and
 the 1005.7.1 flag worked by hand in `expected.yaml` (the answer's other rows weren't worked by hand; the reviewers'
 spot checks of its other passes, panic hardware and the zoning rows, found them right).
 
 ## What it failed to read (each with what would have told it)
 
-1. **A room with a stair in it isn't read** (`InteriorReader`: "something stands inside its outline without bounding
-   it (Stairs)"). Every stair enclosure holds its stair, so the six stair rooms are unread, so **no story's escape
-   routes are measured**: exit count, exit separation, travel distance, common path, dead ends, door swing, escape
-   openings all need review, and so do the planted dead end, the planted door (whether it opens to a closet under 10
-   sq ft needs that room) and the planted riser (whether the stair is in an exit enclosure needs that room). Nothing
-   passes that shouldn't, but **none of the three planted mistakes is caught**. Revit holds what's needed: the stair is
-   a component stair inside the room, which could be read as an obstruction (as a wall standing in a room already
-   is). With the stair rooms' floors given (`expected.yaml`, `if_stair_rooms_read`), Gordium fails all three planted
-   mistakes on Levels 2 and 3 with the hand-worked figures (dead end 30.75 ft, 29.5 in, 7.5 in; separation 0.389 and
-   0.391 of the diagonal; travel 57.6 ft by Gordium, about 55 by hand). Level 1 stays unmeasured: Stair 1's outside door's sides weren't sent.
+1. **Fixed: a room with a stair in it is read.** It wasn't (`InteriorReader`: "something stands inside its outline
+   without bounding it (Stairs)"), so the six stair rooms were unread, no story's escape routes were measured, and
+   none of the three planted mistakes was caught. Now a Revit stair, and the railings on it, standing in a room that
+   isn't a sleeping room is the room's own stair: its footprint in the room's 80 in band a fixed obstruction (as a
+   wall standing in a room is), the opening in an upper floor the stair comes up through confirmed as a stairwell and
+   taken out of the floor, the room's ceilings left out (a flight's underside is no room's ceiling). All three planted
+   mistakes fail with the hand-worked figures (dead end 30.75 ft, 29.5 in, 7.5 in; separation 0.389 and 0.391 of the
+   diagonal; travel 57.6 ft by Gordium, about 55 by hand), the figures the stand-in (the six floors given by hand)
+   gave before. Level 1's travel figure still isn't measured: behind each stair's landing (3 ft 9 in deep, Revit's
+   automatic landing) a 3 in slot runs down to the floor, closed in by the landing and the walls, and no walk reaches
+   it (the route code's `walk_shut`); so 1017.2 and 1006.3.4.1 need review on Level 1, and so does the common path in
+   Level 1's two stair rooms.
 2. **A stair with a landing has its sides and headroom left out** ("its runs, landings and supports together can't be
    told apart"): every U stair, so stair width, headroom and handrails need review on all 8 flights. Revit gives each
    run and landing as its own element (`GetStairsRuns`, `GetStairsLandings`).

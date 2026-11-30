@@ -71,6 +71,31 @@ public sealed class StairRoomTests
     }
 
     [Fact]
+    public void A_stair_piece_lying_within_another_isnt_sent_and_the_same_floor_is_taken_out()
+    {
+        // a baluster standing on the run (its footprint wholly inside the run's): not sent on its own; the run's
+        // footprint is, once (the stair element and its run give the same outline); a rail post standing off the run is
+        var (model, floor) = WithStair(f =>
+        {
+            f.AddOver("S", new NearbyElement("rail-1", "OST_StairsRailing", "Handrail", Faces: f.Prism([(5, 20), (5.1, 20), (5.1, 20.1), (5, 20.1)], 0, 3)));
+            f.AddOver("S", new NearbyElement("rail-1", "OST_StairsRailing", "Handrail", Faces: f.Prism([(2, 24), (3.5, 24), (3.5, 24.5), (2, 24.5)], 0, 3)));
+        });
+        var outlines = Outlines(Room(InteriorReader.Read(model), "S"));
+        Assert.Single(outlines, o => Math.Abs(PlanGeometry.Area(o) - 24) < 1e-9);
+        Assert.DoesNotContain(outlines, o => Math.Abs(PlanGeometry.Area(o) - 0.01) < 1e-9);
+        Assert.Contains(outlines, o => Math.Abs(PlanGeometry.Area(o) - 0.75) < 1e-9);      // the post, half off the run
+        // two pieces covering the same floor drawn with different corners (one with a point midway along an edge):
+        // one of them is always sent, never neither
+        (model, floor) = WithStair(railing: false, change: f =>
+        {
+            var i = f.RoomIndex("S");
+            f.Rooms[i] = f.Rooms[i] with { Over = f.Rooms[i].Over!.Where(e => e.UniqueId != "run-1").ToList() };
+            f.AddOver("S", new NearbyElement("run-1", "OST_StairsRuns", "Run", Faces: f.Prism([(3, 18), (5, 18), (7, 18), (7, 24), (3, 24)], 0, 9)));
+        });
+        Assert.Single(Outlines(Room(InteriorReader.Read(model), "S")), o => Math.Abs(PlanGeometry.Area(o) - 24) < 1e-9);
+    }
+
+    [Fact]
     public void Only_a_revit_stair_and_its_own_railings_are_read_so()
     {
         // the same shape as a generic model (a stair drawn as something else): its floor is left out, as before
