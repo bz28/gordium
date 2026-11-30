@@ -234,6 +234,59 @@ public sealed class BuildDataTests
             Assert.Empty(BuildData.BoundaryGaps(r, m.Walls.Where(w => m.LevelOf(w.Level) == m.LevelOf(r.Level)).ToList()));
     }
 
+    private const string TwelveUnit = "test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment";
+
+    /// <summary>The twelve-unit test building (make_twelve_unit_building.py): three stories and the roof, each story's
+    /// walls, doors, windows and rooms, every room closed by its own level's walls; the stair and unit entry doors' types
+    /// rated, the planted 32 in stair door; four component stairs of two runs each (the planted one 16 risers); the upper
+    /// floors open over each stair's flights; a Toposolid.</summary>
+    [Fact]
+    public void The_twelve_unit_apartment_is_read_whole_with_its_stairs_ratings_and_ground()
+    {
+        var m = BuildData.Parse(NewYork(TwelveUnit));
+        Assert.Equal([("Level 1", 0.0), ("Level 2", 10.0), ("Level 3", 20.0), ("Roof", 30.0)], m.Levels.Select(l => (l.Name, l.ElevationFt)));
+        Assert.Equal((3 * 31, 3 * 19 + 3, 3 * 11, 3 * 20), (m.Walls.Count, m.Doors.Count, m.Windows.Count, m.Rooms.Count));
+        foreach (var r in m.Rooms)
+            Assert.Empty(BuildData.BoundaryGaps(r, m.Walls.Where(w => m.LevelOf(w.Level) == m.LevelOf(r.Level)).ToList()));
+        Assert.Equal(3 * 2, m.Doors.Count(d => d.FireRating == "60 min"));      // each story's two stair doors
+        Assert.Equal(3 * 4, m.Doors.Count(d => d.FireRating == "20 min"));      // each story's four unit entries
+        Assert.Single(m.Doors, d => d.WidthIn == 32);                            // the planted stair door (Level 3)
+        Assert.Equal(4, m.Stairs.Count);
+        Assert.All(m.Stairs, s => Assert.Equal(2, s.Runs.Count));
+        Assert.Equal([18, 18, 18, 16], m.Stairs.Select(s => s.Risers));
+        Assert.Equal(7.5, BuildData.RiserFt(m, m.Stairs[3]) * 12, 9);
+        Assert.Equal([0, 2, 2, 0], m.Floors.Select(f => f.Openings.Count));
+        Assert.True(m.Toposolid.Count >= 3);
+        Assert.Equal("Door 32\" x 84\" 60 min (twelve-unit)", BuildData.DoorTypeName(m.Doors.Single(d => d.WidthIn == 32), m.TypeSuffix));
+    }
+
+    [Theory]
+    [InlineData("run length", "stair 1 (Stair 1 (Level 1 to Level 2)): run 1: its path is 77 in long, not its 8 treads of 11 in")]
+    [InlineData("risers", "stair 1 (Stair 1 (Level 1 to Level 2)): its runs' risers add up to 17, not its 18")]
+    [InlineData("top level", "stair 1 (Stair 1 (Level 1 to Level 2)): top_level is \"Attic\", not one of the data's levels")]
+    [InlineData("upside down", "stair 1 (Stair 1 (Level 1 to Level 2)): its top level isn't above its base level")]
+    [InlineData("no runs", "stair 1 (Stair 1 (Level 1 to Level 2)): runs isn't a list of one or more runs")]
+    [InlineData("opening outside", "floor 2: opening 1 isn't inside its outline")]
+    [InlineData("door rating", "door 1: fire_rating is 60, not null or text")]
+    [InlineData("toposolid", "data: toposolid isn't an object with three or more points [x, y, z]")]
+    public void Each_bad_stair_opening_rating_or_ground_is_refused_in_words(string what, string words)
+    {
+        var d = NewYork(TwelveUnit);
+        var stair = d["stairs"]![0]!.AsObject();
+        switch (what)
+        {
+            case "run length": stair["runs"]![0]!["end"]![0] = stair["runs"]![0]!["start"]![0]!.GetValue<double>() + 77.0 / 12; break;
+            case "risers": stair["runs"]![1]!["risers"] = 8; stair["runs"]![1]!["end"]![0] = stair["runs"]![1]!["start"]![0]!.GetValue<double>() - 77.0 / 12; break;
+            case "top level": stair["top_level"] = "Attic"; break;
+            case "upside down": (stair["base_level"], stair["top_level"]) = ("Level 2", "Level 1"); break;
+            case "no runs": stair["runs"] = new JsonArray(); break;
+            case "opening outside": d["floors"]![1]!["openings"]![0]![0]![0] = -100; d["floors"]![1]!["openings"]![0]![4]![0] = -100; break;
+            case "door rating": d["doors"]![0]!["fire_rating"] = 60; break;
+            case "toposolid": d["toposolid"] = new JsonObject { ["points"] = new JsonArray(new JsonArray(0, 0, 0)) }; break;
+        }
+        Assert.Contains(words, Assert.Throws<BuildDataException>(() => BuildData.Parse(d)).Problems);
+    }
+
     [Theory]
     [InlineData("both", "data: gives both level and levels: one or the other")]
     [InlineData("no level", "wall 1: no level (the data has several)")]
@@ -269,7 +322,7 @@ public sealed class BuildDataTests
     {
         // a door of the script's data with no swing is refused, as before: only data with levels may leave it out
         Assert.Contains("door 1: no swing_dir", Refused(d => d["doors"]![0]!.AsObject().Remove("swing_dir")).Problems);
-        Assert.Contains("data: floors, ceilings, separations, a lot and spot grades are read only with levels",
+        Assert.Contains("data: floors, ceilings, separations, a lot, spot grades, stairs and a toposolid are read only with levels",
                         Refused(d => d["lot"] = new JsonObject { ["outline"] = new JsonArray(new JsonArray(0, 0), new JsonArray(1, 0), new JsonArray(1, 1), new JsonArray(0, 0)) }).Problems);
         Assert.Contains("wall 0: level is \"Second floor\", not one of the data's levels",
                         Refused(d => d["walls"]![0]!["level"] = "Second floor").Problems);

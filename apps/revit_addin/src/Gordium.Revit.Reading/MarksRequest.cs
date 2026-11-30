@@ -133,6 +133,9 @@ public static class MarksRequest
                 new MarkValue(true, v.GetValue<bool>() ? 1 : 0),
             (MarkValueKind.Text, JsonValue v) when v.GetValueKind() == JsonValueKind.String && Text(v) is { } t && Readable(m, e, t) =>
                 new MarkValue(true, Text: t),
+            // a whole number given as a JSON number (never true, "3" or 3.5), as Check project's request sets one
+            (MarkValueKind.Integer, JsonValue v) when v.GetValueKind() == JsonValueKind.Number && v.TryGetValue<int>(out var n) =>
+                new MarkValue(true, n),
             (MarkValueKind.Length, _) when Number(o["value_in"]) is { } d && d > 0 =>
                 new MarkValue(true, Number: d / 12),
             _ => null,
@@ -144,6 +147,7 @@ public static class MarksRequest
                         {
                             MarkValueKind.YesNo => "true or false",
                             MarkValueKind.Length => "a length in inches (value_in) more than 0",
+                            MarkValueKind.Integer => "a whole number",
                             _ => "a word Gordium reads there",
                         }));
             return null;
