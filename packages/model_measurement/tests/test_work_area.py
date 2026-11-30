@@ -192,3 +192,33 @@ def test_a_branch_drawn_as_its_own_room_is_in_that_room_alone():
     assert x["more"]["dead_end"]["rooms"] == ["x"] and abs(x["measures"]["corridor_dead_end_length"] - 44) < 0.01
     assert x["measures"]["corridor_in_work_area"] is True
     assert corridors(False, True)["x"]["measures"]["corridor_in_work_area"] is False
+
+
+def _door_branch(doors):
+    """A 20 ft dead-end corridor d (x 30 to 50, y 10.5 to 50.5) beside m (x 0 to 80, y 0 to 10, an exit at each end),
+    joined only by `doors` [(x, clear width)] in the 6 in wall: the corridor parts by id."""
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    from routes_layouts import description, door, rect, room
+    ds = [door("a", (-0.25, 5), (0, 1), ("m", "outside"), exit_id="A"),
+          door("b", (80.25, 5), (0, 1), ("m", "outside"), exit_id="B")]
+    ds += [door(f"x{i}", (x, 10.25), (1, 0), ("m", "d"), width=w) for i, (x, w) in enumerate(doors)]
+    parts = measure(description([room("m", rect(0, 0, 80, 10)), room("d", rect(30, 10.5, 50, 50.5))], ds))["parts"]
+    return {c["id"]: c for c in parts["corridor"]}
+
+
+def test_a_dead_end_left_only_through_doors_is_flagged_through_a_door():
+    """Review round 3 of 804.8 (a cold reviewer): d is left only through two doors at its end (5 ft and 3 ft), so its
+    least width is the narrower door's 3 ft, but it walked no door and wasn't flagged: a fail on that width stood,
+    though by the door that never narrows it (or ICC 68-23's division) 40 ft is under 2.5 x 20. Flagged now, so 804.8's
+    review on a door holds; and the dead end is d's alone, its rooms up to the door."""
+    d = _door_branch([(38, 5.0), (43, 3.0)])["d"]
+    assert d["measures"]["corridor_dead_end_least_width"] == 3.0
+    assert d["measures"]["corridor_dead_end_through_door"] is True and d["more"]["dead_end"]["rooms"] == ["d"]
+
+
+def test_a_branch_joined_by_one_door_is_in_its_own_room_alone():
+    """Review round 3 of 804.8: a branch reached through one 3 ft door walked on across the door onto m's floor, so it
+    read as in both rooms, and with one marked in the work area and the other out, a person's check. Its mouth is the
+    door: by hand the dead end is d's alone (and runs through the door: flagged)."""
+    d = _door_branch([(40, 3.0)])["d"]
+    assert d["more"]["dead_end"]["rooms"] == ["d"] and d["measures"]["corridor_dead_end_through_door"] is True
