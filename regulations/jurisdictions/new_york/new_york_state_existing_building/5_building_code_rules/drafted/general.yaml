@@ -2116,13 +2116,13 @@ rules:
       least width, in a building that may hold a covered or open mall (stated, or not ruled out): a dead-end mall is at
       most twice the mall''s narrowest width within it (402.8.6''s exception, 402.8 governing over Chapter 10), and which
       corridor is a mall isn''t in the model: a person checks.'
-  - when: corridor_dead_end_through_door and corridor_dead_end_length < 2.5 * corridor_dead_end_least_width and corridor_dead_end_length > 30 and not (corridor_dead_end_length <= 35 and occupancy_group not
-      in ("I-2", "mixed"))
-    reason: 'Under 2.5 times its least width, the Building Code''s 1020.5 exception 3, but the dead end runs through a door
-      between corridor rooms: Gordium takes the corridors'' width, not the doorway''s, as its least width, which holds where
-      the door divides the dead end (ICC interpretation 68-23: a door that doesn''t swing in the direction of egress travel
-      and has no exit sign, each part within the limits), and which way the door swings and whether it is signed aren''t
-      read: a person checks.'
+  - when: corridor_dead_end_through_door and corridor_dead_end_length >= 2.5 * corridor_dead_end_least_width and corridor_dead_end_length > 30 and not (corridor_dead_end_length <= 35 and occupancy_group not in ("I-2", "mixed"))
+    reason: 'The dead end runs through a door between corridor rooms, and Gordium counts the doorway''s clear width in its
+      least width (the stricter reading, docs/questions_for_architects.md 4.8): by it, not under 2.5 times its least width,
+      so the Building Code''s 1020.5 exception 3 doesn''t lift the limit. But where the door divides the dead end (ICC
+      interpretation 68-23: a door that doesn''t swing in the direction of egress travel and has no exit sign, each part
+      within the limits) or never narrows it, exception 3 may hold, and which way the door swings and whether it is signed
+      aren''t read: a person checks.'
   for_each: corridor
   when_none: not_applicable
   sources:
@@ -2642,7 +2642,7 @@ rules:
     parts:
       corridor:
       - id: c
-        name: "A 40 ft dead end 20 ft wide that runs through a door between corridor rooms: the doorway may be its least width."
+        name: "A 40 ft dead end through a door between corridor rooms, 20 ft wide even at the doorway: under 2.5 times its least width by the stricter reading, so under every reading."
         measures:
           corridor_in_work_area: true
           corridor_dead_end_length: 40
@@ -2652,9 +2652,34 @@ rules:
           corridor_story_rooms_exit_directly_outside: false
     rows:
     - part: c
+      outcome: pass
+    expect: pass
+    note: "A 40 ft dead end through a door between corridor rooms, 20 ft wide even at the doorway: under 2.5 times its least width by the stricter reading, so under every reading."
+  - given:
+      work_area_method: true
+      alteration_level_2_or_3: true
+      alteration_level_3: true
+      change_of_occupancy: false
+      shared_exits_or_corridors: false
+      service_corridors: false
+      special_egress_spaces: false
+      occupancy_group: "B"
+    parts:
+      corridor:
+      - id: c
+        name: "An 80 ft dead end through a 3 ft door between corridor rooms: over every allowance by the doorway's width, but the door may divide it or never narrow it (ICC 68-23), a person's check, never a fail."
+        measures:
+          corridor_in_work_area: true
+          corridor_dead_end_length: 80
+          corridor_dead_end_least_width: 3
+          corridor_dead_end_through_door: true
+          corridor_story_occupant_load: 120
+          corridor_story_rooms_exit_directly_outside: false
+    rows:
+    - part: c
       outcome: needs_review
     expect: needs_review
-    note: "A 40 ft dead end 20 ft wide that runs through a door between corridor rooms: the doorway may be its least width."
+    note: "An 80 ft dead end through a 3 ft door between corridor rooms: over every allowance by the doorway's width, but the door may divide it or never narrow it (ICC 68-23), a person's check, never a fail."
   - given:
       work_area_method: true
       alteration_level_2_or_3: true
@@ -2733,9 +2758,11 @@ rules:
     (exception 3''s existing dead end with sprinklers throughout is the longest), over 35 in Groups A and H (exceptions 2
     to 4 aren''t theirs, nor 1020.5''s exceptions 1 and 2), over 30 in Group I-2. Where the Building Code itself caps a
     dead end below 2.5 times its width (415.11.3.3''s service corridors in Group H-5, 402.8.6''s dead-end malls), the
-    width pass needs review where such a space may be there. Gordium''s reading: a door within a dead end divides it,
-    each part within the limits (ICC interpretation 68-23 of IBC 2021 1020.5), so the least width is the corridor''s,
-    never the doorway''s. Hand-drafted in a Claude Code session
+    width pass needs review where such a space may be there. Gordium''s reading: a door between corridor rooms counts at
+    its clear width in the least width (the stricter one, docs/questions_for_architects.md 4.8), so a pass on exception 3
+    stands under every reading; where a door makes exception 3 fail, a person checks (ICC interpretation 68-23 of IBC 2021
+    1020.5 divides a dead end at a door that doesn''t swing with egress travel and has no exit sign, each part within the
+    limits). Hand-drafted in a Claude Code session
     (2026-11-29).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
