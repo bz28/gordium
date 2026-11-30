@@ -188,7 +188,6 @@ public static class PaneWords
     /// <summary>Check now anyway, as a link beside Save.</summary>
     public const string CheckWithout = "Check without them";
 
-    /// <summary>The form's one line on why it is shown (the Save promise is in the footer).</summary>
     /// <summary>A requirement a fact the architect states meets (docs/decisions/2026-11-30_met_as_stated.md): its
     /// status word, never "Complies" (Gordium didn't verify it); its row's reason quotes the statement.</summary>
     public const string MetAsStated = "Met (as you stated)";
@@ -196,7 +195,8 @@ public static class PaneWords
     /// <summary>What a met-as-stated result means, said once where such results are counted.</summary>
     public const string MetAsStatedMeans = "Met (as you stated): Gordium didn't verify these; they rest on what you stated on Project Information.";
 
-    public const string SetupWhy = "Gordium reads the geometry. These are design decisions it can't see in the model.";
+    /// <summary>The form's one line on why it is shown (the Save promise is in the footer).</summary>
+    public const string SetupWhy = "Design decisions Gordium can't see in the model.";
 
     // ---- the results' top (change 7) ---------------------------------------------------------------------------
 
