@@ -224,9 +224,9 @@ BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 450.4 Td (BF103.2,) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 441.4 Td (R318.2,) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 432.4 Td (R318.3.1) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 450.4 Td (a person decides: Egress doors readily openable without key \(R318.2\), Exit) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 441.4 Td (into a patio cover not unenclosed: exits per R318 \(BF103.2\) · to give: R318.2) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 432.4 Td (measures a side-hinged door open 90 degrees; this door is sliding, dwelling) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 423.4 Td (units not measured \(or not usable\) · not read yet: egress given as exterior door) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 441.4 Td (into a patio cover not unenclosed: exits per R318 \(BF103.2\) · to give: dwelling) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 432.4 Td (units not measured \(or not usable\), R318.2 measures a side-hinged door open) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 423.4 Td (90 degrees; this door is sliding · not read yet: egress given as exterior door) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 419.4 m 994 419.4 l S
 0.3 w [] 0 d
@@ -658,13 +658,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 536.4 Td (2d23) Tj ET
 0.55 0.55 0.55 RG 1008 526.4 m 1202.4 526.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 518.4 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 509.4 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (12638d6a5e2ce91253cc2a653a9590e88606fe3891f7c582a377a63e2c4) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (35884) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (601bb8d7974ea832b31af3e128848cf6e369b80950309d7ed774baef57a) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (37013) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 483.4 m 1202.4 483.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 475.4 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (a1bcef77354c74e4eb096a06b4c7322d1043225419653cc8e5abcb250ba) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (396f9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (2c0cb0a7ae2c58f7b1ea5b6cb5edbd46d09df9695491ee249e4e1dfe5101) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (c2a0) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 448.4 m 1202.4 448.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 440.4 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -958,13 +958,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 536.4 Td (2d23) Tj ET
 0.55 0.55 0.55 RG 1008 526.4 m 1202.4 526.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 518.4 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 509.4 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (12638d6a5e2ce91253cc2a653a9590e88606fe3891f7c582a377a63e2c4) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (35884) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (601bb8d7974ea832b31af3e128848cf6e369b80950309d7ed774baef57a) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (37013) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 483.4 m 1202.4 483.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 475.4 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (a1bcef77354c74e4eb096a06b4c7322d1043225419653cc8e5abcb250ba) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (396f9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (2c0cb0a7ae2c58f7b1ea5b6cb5edbd46d09df9695491ee249e4e1dfe5101) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (c2a0) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 448.4 m 1202.4 448.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 440.4 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1115,13 +1115,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 536.4 Td (2d23) Tj ET
 0.55 0.55 0.55 RG 1008 526.4 m 1202.4 526.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 518.4 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 509.4 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (12638d6a5e2ce91253cc2a653a9590e88606fe3891f7c582a377a63e2c4) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (35884) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (601bb8d7974ea832b31af3e128848cf6e369b80950309d7ed774baef57a) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (37013) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 483.4 m 1202.4 483.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 475.4 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (a1bcef77354c74e4eb096a06b4c7322d1043225419653cc8e5abcb250ba) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (396f9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (2c0cb0a7ae2c58f7b1ea5b6cb5edbd46d09df9695491ee249e4e1dfe5101) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (c2a0) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 448.4 m 1202.4 448.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 440.4 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1316,13 +1316,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 536.4 Td (2d23) Tj ET
 0.55 0.55 0.55 RG 1008 526.4 m 1202.4 526.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 518.4 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 509.4 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (12638d6a5e2ce91253cc2a653a9590e88606fe3891f7c582a377a63e2c4) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (35884) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 501.4 Td (601bb8d7974ea832b31af3e128848cf6e369b80950309d7ed774baef57a) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 493.4 Td (37013) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 483.4 m 1202.4 483.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 475.4 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (a1bcef77354c74e4eb096a06b4c7322d1043225419653cc8e5abcb250ba) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (396f9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 466.4 Td (2c0cb0a7ae2c58f7b1ea5b6cb5edbd46d09df9695491ee249e4e1dfe5101) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 458.4 Td (c2a0) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 448.4 m 1202.4 448.4 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 440.4 Td (INTERIOR DRAWING CHECKED) Tj ET
