@@ -117,6 +117,15 @@ DOOR_READINGS = ("given as two readings ({low:.1f}, the rooms whose every way ou
                  "complies at the most, fails only if it fails at the least")
 DOOR_ROOMS_OPEN = ("a room whose egress may pass through the door has no occupant load worked out ({names}), so the "
                    "door's isn't either")
+DOOR_MEZZANINE = ("the building doesn't say it has no mezzanine, whose occupants add to the room below it (1004.2.2), so "
+                  "the door's occupant load isn't worked out from the rooms alone: say on the building that it has none "
+                  "(mezzanines in the interior description; Revit: Gordium: Mezzanines), or " +
+                  STOPS["stated_not_given"].format(what="the door's occupant load, worked out by hand"))
+DOOR_OUTDOOR = ("{names} has a door to outside that isn't an exit, through which an outdoor area's occupants may come "
+                "(1004.7), and the building doesn't say none are occupied, so the door's occupant load isn't worked out "
+                "from the rooms alone: say on the building that its occupants use no outdoor areas "
+                "(occupied_outdoor_areas; Revit: Gordium: Occupied outdoor areas), or " +
+                STOPS["stated_not_given"].format(what="the door's occupant load, worked out by hand"))
 CORRIDOR_FUNCTION = ("{name}'s use is corridor, yet it states the function {f!r}: a corridor holds no occupant load of "
                      "its own (Table 1004.5 has no corridor row), so which it is isn't known")
 
@@ -324,7 +333,7 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                 p["not_measured"]["space_occupant_load"] = UNREAD_ROOMS
             story["not_measured"]["story_occupant_load"] = UNREAD_ROOMS
             _corridor_loads(story, [c for c in corridors.values() if c.get("within") == story["id"]], building)
-            _door_loads([d for d in doors if d.get("within") == story["id"]], {}, {}, UNREAD_ROOMS)
+            _door_loads([d for d in doors if d.get("within") == story["id"]], {}, {}, UNREAD_ROOMS, building)
             continue
         mine = [p for p in spaces if p.get("within") == story["id"]]
         gross = story["measures"].get("story_gross_floor_area")
@@ -422,20 +431,27 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
             if c.get("within") == story["id"] and (rooms.get(cid) or {}).get("function") is None:
                 own[cid] = (0.0, 0.0)
         names = {x["id"]: x.get("name") or x["id"] for x in mine + list(corridors.values())}
-        _door_loads([d for d in doors if d.get("within") == story["id"]], own, names, no_share, set(lacking))
+        why_of = {x["id"]: (x.get("not_measured") or {}).get("space_occupant_load") for x in mine}
+        _door_loads([d for d in doors if d.get("within") == story["id"]], own, names, no_share, building, why_of)
     return parts
 
 
-def _door_loads(doors: list, own: dict, names: dict, no_share: str, lacking=frozenset()) -> None:
+def _door_loads(doors: list, own: dict, names: dict, no_share: str, building: dict | None = None,
+                why_of: dict | None = None) -> None:
     """Each door's occupant load (`moe_door_occupant_load`, 1004.2, 1010.1.2.1) from the rooms whose egress passes
     through it (the routes' `egress_through`, model_measurement/routes/serves.py) and their own loads: two readings,
     each a sound bound, the rooms whose every way out passes through it at their lower loads (the least it serves) and
     every room whose way out may at their upper (the most), one value where they agree. A room among them whose own
     load isn't worked out leaves the door's not worked out (never a smaller sum); so does a door the routes don't
     give (their reason is kept), or one whose rooms' upper loads aren't known (`no_share`, or a story's rooms not all
-    read). Where a room is open for want of a stated function (`lacking`), the reason asks for that function, the
-    room mark (as a story's does); else for the load worked out by hand."""
+    read). Where a room is open for want of a stated function, the reason asks for that function, the room mark; for
+    one that is the architect's to work out, for the load by hand; else (its area, a function no table row has) the
+    model's fix, each as a story's reason does. Not worked out either where a mezzanine's occupants (1004.2.2) or an
+    occupied outdoor area's (1004.7, through a room's door to outside that isn't an exit) may add theirs, unless the
+    building states it has neither (`mezzanines`, `occupied_outdoor_areas`: no)."""
     name = "moe_door_occupant_load"
+    b = building if isinstance(building, dict) else {}
+    why_of = why_of or {}
     for d in doors:
         got = (d.get("more") or {}).get("egress_through")
         if not isinstance(got, dict):                  # the routes' reason why not stands
@@ -443,10 +459,18 @@ def _door_loads(doors: list, own: dict, names: dict, no_share: str, lacking=froz
         d["measures"].pop(name, None)
         (d.get("readings") or {}).pop(name, None)
         may, must = got.get("may") or [], got.get("must") or []
+        if b.get(MEZZANINES) is not False:
+            d["not_measured"][name] = DOOR_MEZZANINE
+            continue
+        if got.get("outside") and b.get(OUTDOOR) is not False:
+            d["not_measured"][name] = DOOR_OUTDOOR.format(names=", ".join(names.get(r, r) for r in got["outside"]))
+            continue
         missing = [r for r in may if r not in own]
         if missing:
+            whys = [why_of.get(r) or "" for r in missing]
             d["not_measured"][name] = DOOR_ROOMS_OPEN.format(names=", ".join(names.get(r, r) for r in missing)) + (
-                STORY_FUNCTION if any(r in lacking for r in missing) else ": " + LOAD_STATED)
+                STORY_FUNCTION if any(w == NOT_GIVEN for w in whys) else
+                ": " + LOAD_STATED if any(w.endswith(LOAD_STATED) for w in whys) else "")
             continue
         low = sum(own[r][0] for r in must)
         highs = [own[r][1] for r in may]

@@ -336,7 +336,7 @@ def _serves(part, got) -> None:
         part["not_measured"]["moe_door_occupant_load"] = Stop("door_load_other_levels", name=name,
                                                                rooms=", ".join(got.other_levels)).reason
     else:
-        part["more"]["egress_through"] = {"may": list(got.may), "must": list(got.must)}
+        part["more"]["egress_through"] = {"may": list(got.may), "must": list(got.must), "outside": list(got.outside)}
 
 
 def _hardware(part, item) -> None:

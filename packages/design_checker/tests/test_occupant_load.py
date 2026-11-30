@@ -579,6 +579,7 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
         "GROSS_NOT_MEASURED": (ol.GROSS_NOT_MEASURED, model), "AREAS_OVER": (ol.AREAS_OVER, model),
         "UNREAD_ROOMS": (ol.UNREAD_ROOMS, model),                   # a room of the description that can't be read
         "DOOR_ROOMS_OPEN": (ol.DOOR_ROOMS_OPEN.format(names="k"), model),     # a door's, as a story's (its rooms')
+        "DOOR_MEZZANINE": (ol.DOOR_MEZZANINE, by_hand), "DOOR_OUTDOOR": (ol.DOOR_OUTDOOR.format(names="k"), by_hand),
         # section group 4: a corridor's (asked on the corridor, below: _asked_corridor)
         "CORRIDOR_NOT_RULED_OUT": (ol.CORRIDOR_NOT_RULED_OUT, "mark"),    # Gordium: Other levels reach corridors
         "CORRIDOR_OTHER_LEVELS": (ol.CORRIDOR_OTHER_LEVELS, by_hand),
@@ -1018,9 +1019,12 @@ def _door_floor(k1_fn="classroom", k2_fn="classroom", k1_size=20, second_exit=Fa
     return desc
 
 
-def _door_loads(desc):
+NO_MEZZANINE_OR_OUTDOORS = {"occupant_load_increased": False, "mezzanines": False, "occupied_outdoor_areas": False}
+
+
+def _door_loads(desc, building=None):
     parts = measure(desc)["parts"]
-    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False})
+    occupant_load.apply(parts, desc, FACTORS, NO_MEZZANINE_OR_OUTDOORS if building is None else building)
     return {d["id"]: d for d in parts["means_of_egress_door"]}
 
 
@@ -1074,4 +1078,20 @@ def test_1010_1_2_1_passes_a_door_swinging_against_egress_under_50_and_fails_it_
         assert load == pytest.approx([size * 20 / 20])
         values = {**building, **d1["measures"], "moe_door_occupant_load": float(load[0])}
         assert rule_parts.part_outcome(rule, values, allowed) == want, size
+
+
+def test_a_mezzanine_or_an_outdoor_area_not_ruled_out_leaves_a_doors_load_unmeasured():
+    """Review round 1 (PR #329): a mezzanine's occupants add to the room below (1004.2.2), an occupied outdoor area's
+    to the egress it comes in through (1004.7, a door to outside that isn't an exit): unless the building states it
+    has neither, a door's load isn't the rooms' alone."""
+    got = _door_loads(_door_floor(), {"occupant_load_increased": False})
+    assert all(d["not_measured"]["moe_door_occupant_load"] == occupant_load.DOOR_MEZZANINE for d in got.values())
+    desc = _door_floor()
+    desc["doors"].append(door("bal", (40.25, 16), (0, 1), ("k2", "outside")))
+    got = _door_loads(desc, {"occupant_load_increased": False, "mezzanines": False})
+    for k in ("d2", "x"):
+        assert got[k]["not_measured"]["moe_door_occupant_load"] == occupant_load.DOOR_OUTDOOR.format(names="k2"), k
+    assert _values(got["d1"], "moe_door_occupant_load") == pytest.approx([20])
+    got = _door_loads(desc)                         # none occupied: the door out a way out, the corridor's may cross k2
+    assert _values(got["d2"], "moe_door_occupant_load") == pytest.approx([0, 39.5])
 

@@ -7,25 +7,28 @@ design_checker/occupant_load.py adds the rooms' loads up into `moe_door_occupant
 
 Worked on the story's rooms and doors as a graph, never guessed, as two sets, each a sound bound:
 
-- **may**: every room from which a way out MAY pass through the door. A way out starts in the room, goes from room
-  to room through doors and passages, and ends at an exit: an exit door (`exit_kind`, crossed only toward its exit,
-  never back out of it), a room that is itself an exit, or the outside through any door (an unmarked door out is
-  taken as a way out here: more rooms, never fewer). It may pass through any room but one stated end-only
-  (sleeping, an end-only use, lockable, or stated not to be passed through: decision 1a's `end_only_stated`), and
-  through those only where it is the starting room's own host (the room it opens into and is served through,
-  decision 1a, and that room's host). So it holds every room a route of Gordium's passes the door from, and more: a
-  load made of it is never too small.
-- **must**: the rooms of `may` from which no way out avoids the door. A load made of it is never too large.
+- **may**: every room from which a walk out MAY pass through the door: from room to room through any door or passage
+  (whatever a room is stated to be: a person can walk through it, so a load made of these is never too small),
+  ending at an exit: an exit door (`exit_kind`), a room that is itself an exit, or the outside through any door (an
+  unmarked door out counts as a way out here: more rooms, never fewer). A room the door joins to a part of the story
+  with no way out of its own counts where the other side has one.
+- **must**: the rooms of `may` that no walk out takes past the door (the part of the story on their side of it holds
+  no way out). A load made of these is never too large.
 
-A way out of another story may also pass through a door: where a flight of stairs stands in a room (`holding`,
-stair_rooms.rooms_holding_stairs; every room where that isn't known, or where a ramp, alternating tread device or
-ship's ladder may stand anywhere: `anywhere`), or an exit room has a door out of it on this story (a stair's
-discharge), that room's
-occupants are other stories' (1004.2.3, 1005.4, 1005.6), which the story's rooms don't count. A door whose `may`
-holds such a room says so (`other_levels`), and its load isn't worked out from this story's rooms alone.
+Another story's occupants may come through a door (1004.2.3, 1005.4, 1005.6): where a flight of stairs stands in a
+room that isn't itself an exit (`holding`, stair_rooms.rooms_holding_stairs; every room where that isn't known, or a
+ramp, alternating tread device or ship's ladder may stand anywhere: `anywhere`), or an exit stair may discharge
+through this story's rooms: an exit room with a door of its own out of it (not one into it: that door carries the
+exit's occupants, a stair's door to outside at its discharge too), or one whose way out
+here isn't its own exterior exit door at discharge on a story that has a door to outside (as routes/__init__
+`_egress_sides` reads a door into an exit: it may be the stair's discharge through a lobby or corridor, 1028.1). A
+door whose `may` holds such a room says so (`other_levels`), and its load isn't worked out from this story's rooms.
+`outside`: the rooms of `may` with a door to outside that isn't an exit, through which an occupied outdoor area's
+occupants may come in (1004.7: the checker leaves the load unmeasured unless the building states none).
 
-Not worked out (Stop): a story whose routes aren't measured, a room on it not read, an unknown space on it (what it
-holds and joins isn't known), or a room whose being an exit isn't known. Plain code, no AI.
+Not worked out (Stop): a story whose routes aren't measured, a room on it not read, an unknown space on it, a room
+whose being an exit isn't known, or (for the doors it can reach) a part of the story with no way out at all. Plain
+code, no AI.
 """
 
 from dataclasses import dataclass, field
@@ -33,7 +36,7 @@ from dataclasses import dataclass, field
 from model_measurement.routes.floor import OUTSIDE
 from model_measurement.routes.stops import Stop
 
-EXIT = "exit"                 # where a way across ends at an exit (an exit door, or a door to outside)
+OUT = "\0outside"             # the outside as a node of the graph: an exit, never walked on from
 
 
 @dataclass
@@ -41,6 +44,7 @@ class Serves:
     may: list                                   # room ids, sorted
     must: list                                  # room ids, sorted
     other_levels: list = field(default_factory=list)   # room ids of `may` another story's occupants may come from
+    outside: list = field(default_factory=list)        # room ids of `may` with a door to outside that isn't an exit
 
 
 def door_serves(story, access, holding, anywhere, is_exit, unknown_here=()) -> dict:
@@ -61,91 +65,102 @@ def door_serves(story, access, holding, anywhere, is_exit, unknown_here=()) -> d
             why = s
     if why is not None:
         return {d: why for d in story.doors}
-    sources = set(story.rooms) if holding is None or anywhere else {rid for rid in story.rooms if rid in holding}
-    return _Graph(story, exits).all(sources)
+    return _Graph(story, exits, holding, anywhere).all()
 
 
 class _Graph:
-    def __init__(self, story, exits):
+    def __init__(self, story, exits, holding, anywhere):
         self.story, self.rooms, self.exits = story, story.rooms, exits
-        self.hosts = {}
-        for rid in self.rooms:
-            chain, h = set(), story.served_by.get(rid)
-            while h is not None and h not in chain:
-                chain.add(h)
-                h = story.served_by.get(h)
-            self.hosts[rid] = chain
-        self.ways = {rid: [] for rid in self.rooms}     # room -> [(door id or None for a passage, room or EXIT)]
+        rooms = self.rooms
+        outdoors = any(OUTSIDE in d.sides for d in story.doors.values())
+        own_out = {x for x in exits for d in story.doors.values()
+                   if x in d.sides and OUTSIDE in d.sides and d.exit_kind == "exterior_at_discharge"}
+        # an exit whose occupants (another story's, coming down it) leave it through this story's rooms
+        self.discharging = set()
+        for x in exits:
+            doors = [d for d in story.doors.values() if x in d.sides]
+            if any(not (d.exit_kind and d.exit_id == x) and OUTSIDE not in d.sides for d in doors):
+                self.discharging.add(x)                 # a door of its own out of it into a room
+            elif outdoors and x not in own_out:
+                self.discharging.add(x)                 # its way out may be back through a door into it (1028.1)
+        stairs = set(rooms) if holding is None or anywhere else {r for r in rooms if r in holding}
+        self.sources = (stairs - exits) | self.discharging
+        self.sinks = exits - self.discharging       # an exit reached: never walked on from
+        self.edges = {}                             # door id (or a passage's index) -> (side, side) as nodes
+        self.adj = {r: [] for r in rooms}
+        self.adj[OUT] = []
+        self.outside_rooms = set()
         for d in story.doors.values():
-            for here, there in (d.sides, d.sides[::-1]):
-                if here not in self.rooms:
-                    continue
-                if d.exit_kind:
-                    if d.exit_id == here:                # never back out of the exit it enters
-                        continue
-                    self.ways[here].append((d.id, EXIT))
-                elif there == OUTSIDE:
-                    self.ways[here].append((d.id, EXIT))
-                elif there in self.rooms:
-                    self.ways[here].append((d.id, there))
-        for a, b, _ in story.passages:
-            if a in self.rooms and b in self.rooms:
-                self.ways[a].append((None, b))
-                self.ways[b].append((None, a))
+            a, b = (OUT if s == OUTSIDE else s for s in d.sides)
+            if a not in self.adj or b not in self.adj or a == b:
+                continue
+            if OUTSIDE in d.sides and not d.exit_kind:
+                self.outside_rooms |= {s for s in (a, b) if s != OUT}
+            self.edges[d.id] = (a, b)
+            self.adj[a].append((d.id, b))
+            self.adj[b].append((d.id, a))
+        for n, (a, b, _) in enumerate(story.passages):
+            if a in self.adj and b in self.adj:
+                key = ("passage", n)
+                self.edges[key] = (a, b)
+                self.adj[a].append((key, b))
+                self.adj[b].append((key, a))
 
-    def enter(self, start, x) -> bool:
-        """Whether a way out begun in `start` may go into room x."""
-        return x in self.exits or not self.rooms[x].end_only_stated or x in self.hosts[start]
+    def ends(self, node) -> bool:
+        """An exit reached: the outside, or an exit room its occupants don't leave on this story."""
+        return node == OUT or node in self.sinks
 
-    def walk(self, start, at, banned) -> tuple:
-        """(the rooms a way out begun in `start`, now in `at`, may stand in without crossing door `banned`, whether it
-        reaches an exit)."""
-        seen, todo, out = {at}, [at], False
+    def part(self, start, banned) -> tuple:
+        """(the rooms reached from `start` without crossing `banned`, never walking on from an exit reached; whether
+        an exit is among them, or the start is one)."""
+        if self.ends(start):
+            return set(), True
+        seen, todo, out = {start}, [start], start in self.exits
         while todo:
             r = todo.pop()
-            if r in self.exits and r != start:
-                out = True                               # an exit room is where the way ends
-                continue
-            for did, x in self.ways[r]:
-                if did is not None and did == banned:
+            for key, x in self.adj[r]:
+                if key == banned:
                     continue
-                if x == EXIT:
+                if self.ends(x):
                     out = True
-                elif x not in seen and self.enter(start, x):
+                    continue
+                if x not in seen:
                     seen.add(x)
+                    out = out or x in self.exits
                     todo.append(x)
         return seen, out
 
-    def passes(self, d, start) -> bool:
-        """Whether a way out from `start` may cross door d: it may stand on one side without crossing it, cross into
-        the other (toward an exit it enters, or outside, or into a room it may enter), and go on from there to an
-        exit without crossing it again."""
-        stand, _ = self.walk(start, start, d.id)
-        for here, there in (d.sides, d.sides[::-1]):
-            if here not in stand or (here in self.exits and here != start):
+    def all(self) -> dict:
+        shut = {}                                   # room -> the rooms with no way out at all it is among
+        for r in self.rooms:
+            if r in shut or self.ends(r):
                 continue
-            if d.exit_kind:
-                if d.exit_id != here:
-                    return True
-            elif there == OUTSIDE:
-                return True
-            elif there in self.rooms and self.enter(start, there) and self.walk(start, there, d.id)[1]:
-                return True
-        return False
-
-    def all(self, sources) -> dict:
-        rooms, exits = self.rooms, self.exits
-        sources = set(sources) | {rid for rid in exits if any(x == EXIT or x not in exits for _, x in self.ways[rid])}
-        out_at_all = {rid for rid in rooms if rid not in exits and self.walk(rid, rid, None)[1]} | (sources & exits)
-        got = {}
+            got, out = self.part(r, None)
+            if not out:
+                for x in got:
+                    shut[x] = got
+        result = {}
         for d in self.story.doors.values():
+            if d.id not in self.edges:
+                result[d.id] = Stop("door_load_not_on_routes", name=d.name)
+                continue
+            a, b = self.edges[d.id]
+            if any(s in shut for s in (a, b)):
+                names = sorted(self.rooms[x].name for s in (a, b) if s in shut for x in shut[s])
+                result[d.id] = Stop("door_load_no_way_out", name=d.name, names=", ".join(names))
+                continue
+            (part_a, out_a), (part_b, out_b) = self.part(a, d.id), self.part(b, d.id)
             may, must = set(), set()
-            for rid in out_at_all:
-                if rid in exits and rid not in sources:
-                    continue
-                if self.passes(d, rid):
-                    may.add(rid)
-                    if not self.walk(rid, rid, d.id)[1]:
-                        must.add(rid)
-            got[d.id] = Serves(sorted(may), sorted(must), sorted(may & sources))
-        return got
+            for here, there, out_here, out_there in ((part_a, part_b, out_a, out_b), (part_b, part_a, out_b, out_a)):
+                if out_there:                       # a walk from here may cross to there and on out
+                    may |= here
+                    if not out_here:
+                        must |= here
+            may -= self.sinks
+            for x in (a, b):                        # a door out of an exit room carries that exit's occupants
+                if x in self.exits and not (d.exit_kind and d.exit_id == x):
+                    may.add(x)
+            must &= may
+            result[d.id] = Serves(sorted(may), sorted(must), sorted(may & (self.sources | self.exits)),
+                                  sorted(may & self.outside_rooms))
+        return result
