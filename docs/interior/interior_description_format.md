@@ -54,7 +54,7 @@ Each is measured as a sleeping room that may not be one: nothing of it is measur
 
 ### openings
 
-Every window and door that could be an escape opening (only those marked `escape: true` in a sleeping room are measured; one marked in another room is listed as not checked). The Building Code check also measures every one that isn't a door as a window, for 1015.8 (`docs/interior/interior_measurements.md`, Windows).
+Every window and door of the building, each once (only those marked `escape: true` in a sleeping room are measured as escape openings; one marked in another room is listed as not checked). The Building Code check also measures every one that isn't a door as a window, for 1015.8 (`docs/interior/interior_measurements.md`, Windows), so the list must hold every window: one left out is a window 1015.8 never sees (review round 1). A host that can't send every one leaves `openings` out (the Revit reader does where worksets or links block it).
 
 | Key | Meaning |
 |---|---|

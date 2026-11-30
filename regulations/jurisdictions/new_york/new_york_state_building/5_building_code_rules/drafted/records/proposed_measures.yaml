@@ -675,6 +675,7 @@ assembly_fixed_seating:
   - general.bc_1006_2_1_two_exits
   - general.bc_1006_2_2_6_r3_r4_nfpa_13d
   - general.bc_1006_3_3_story_exits
+  - general.bc_1015_3_guard_height
   - general.bc_1017_2_travel_distance
   - general.bc_1020_3_corridor_capacity
   - general.bc_1030_10_1_transitions_keeping_stepped_aisle_dimensions
@@ -1182,6 +1183,7 @@ assembly_spaces:
     an exercise room, a rink or pool or its deck, a stage or platform, an airport waiting area)'
   unit: yes_no
   needed_by:
+  - general.bc_1015_3_guard_height
   - general.bc_1030_10_1_transitions_keeping_stepped_aisle_dimensions
   - general.bc_1030_10_2_1_straight_run_transitions
   - general.bc_1030_10_2_2_transitions_changing_direction

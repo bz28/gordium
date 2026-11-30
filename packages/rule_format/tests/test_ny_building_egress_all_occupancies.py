@@ -2203,8 +2203,8 @@ def test_a_restaurant_story_with_no_fixed_seats_never_passes_a_travel_or_common_
         assert _one(cp, "space", {**space, "space_assembly_seating_possible": seats}, a2, ctx) == want
     for rid, r in rules.items():
         fixed = [w["when"] for w in r.get("review_when") or [] if re.search(r"\bassembly_fixed_seating\b", w["when"])]
-        if not fixed or rid == "general.bc_1020_3_corridor_capacity":
-            continue
+        if not fixed or rid == "general.bc_1020_3_corridor_capacity" or r.get("for_each") not in ("story", "space"):
+            continue                    # 1015.3's guard height reviews assembly seating for its exception 5, not travel
         m = {"story": "story_assembly_seating_possible", "space": "space_assembly_seating_possible"}[r["for_each"]]
         twins = [w["when"] for w in r["review_when"] if re.search(rf"\b{m}\b", w["when"])]
         assert [re.sub(r"\bassembly_fixed_seating\b", m, f) for f in fixed] == twins, rid

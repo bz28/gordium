@@ -6,7 +6,7 @@ windows.py)."""
 
 import pytest
 
-from model_measurement.interior.windows import FALL_PREVENTION, NOT_A_LIST, NOT_STATED, STATED, measure_windows
+from model_measurement.interior.windows import FALL_PREVENTION, NOT_A_LIST, NOT_GIVEN, NOT_STATED, STATED, measure_windows
 
 
 def desc(**kw):
@@ -34,6 +34,8 @@ def test_a_low_sill_high_above_the_ground_is_measured():
     assert p["measures"]["window_operable"] is True and p["measures"]["window_marked_escape"] is False
     assert p["measures"]["window_sill_above_floor"] == 20.0
     assert p["measures"]["window_sill_above_grade"] == 140.0
+    assert p["measures"]["window_sill_above_grade_least"] == 140.0
+    assert p["measures"]["window_room_sleeping"] is False
     assert p["measures"]["window_passes_4_in_sphere"] is True          # 28 in clear by 40 in, seen straight on
     assert all(p["not_measured"][m] == NOT_STATED for m in STATED)
     assert p["more"]["room"] == "r"
@@ -42,6 +44,7 @@ def test_a_low_sill_high_above_the_ground_is_measured():
 def test_the_lowest_ground_and_an_area_well_floor_below_it_give_the_drop():
     p = one(desc(ground_outside=[10, -3, 4]))
     assert p["measures"]["window_sill_above_grade"] == 143.0
+    assert p["measures"]["window_sill_above_grade_least"] == 130.0        # over the highest ground (review round 1)
     p = one(desc(ground_outside=0, area_well={"floor_elevation": -20, "width": 40, "projection": 38}))
     assert p["measures"]["window_sill_above_grade"] == 160.0
 
@@ -55,6 +58,7 @@ def test_the_sill_above_the_floor_is_the_lowest_bottom_and_above_the_grade_the_h
     p = one(d)
     assert p["measures"]["window_sill_above_floor"] == 20.0
     assert p["measures"]["window_sill_above_grade"] == 140.05
+    assert p["measures"]["window_sill_above_grade_least"] == 140.0
 
 
 def test_doors_are_no_windows_and_an_undecided_operation_is_one():
@@ -72,6 +76,21 @@ def test_a_fixed_window_doesnt_open_and_no_sphere_passes():
     assert p["measures"]["window_operable"] is False
     assert p["measures"]["window_passes_4_in_sphere"] is False
     assert "window_sill_above_floor" in p["not_measured"]
+
+
+def test_a_window_marked_fixed_whose_maker_says_it_opens_may_open():
+    """Review round 1: a window marked fixed with a maker's clear opening that opens: which is right isn't known, so
+    whether it opens isn't either (it read not operable: 1015.8 not applicable)."""
+    p = one(desc(operation="fixed", hinged=None, stated_clear={"width": 20, "height": 30, "bottom": 140, "source": "m"}))
+    assert "window_operable" not in p["measures"] and "marked fixed" in p["not_measured"]["window_operable"]
+
+
+def test_the_rooms_sleeping_flag_is_the_windows():
+    d = desc()
+    d["rooms"][0]["sleeping"] = True
+    assert one(d)["measures"]["window_room_sleeping"] is True
+    del d["rooms"][0]["sleeping"]
+    assert "window_room_sleeping" in one(d)["not_measured"]
 
 
 def test_an_operation_not_read_leaves_operable_unmeasured_never_a_door():
@@ -129,6 +148,8 @@ def test_openings_not_a_list_give_no_windows_with_the_reason():
     d = desc()
     d["openings"] = {"w": 1}
     assert measure_windows(d) == {"parts": None, "problems": [NOT_A_LIST]}
+    del d["openings"]
+    assert measure_windows(d) == {"parts": None, "problems": [NOT_GIVEN]}
     d = desc()
     d["openings"].append("x")
     got = measure_windows(d)

@@ -432,8 +432,9 @@ def _escape_openings(interior) -> dict:
                     part["within"] = f"{part['within']} (sleeping room)"
     windows = measure_windows(interior)                     # 1015.8: every window, its own kind
     for part in windows["parts"] or []:
-        part.setdefault("more", {})["described_id"] = part["id"]
-        part["id"] = f"{part['id']} (window)"
+        if isinstance(part, dict) and isinstance(part.get("id"), str):     # a window with no id keeps none (its rows
+            part.setdefault("more", {})["described_id"] = part["id"]        # say so), as the openings' loop above
+            part["id"] = f"{part['id']} (window)"
     parts["window"] = windows["parts"]
     return {"parts": parts, "problems": got["problems"] + [p for p in windows["problems"] if p not in got["problems"]]}
 

@@ -25508,9 +25508,11 @@ rules:
   - when: guard_height < 42 and guard_height >= 30 and open_side_on_stair
     reason: 'Exception 6 allows 30 to 34 inches along an alternating tread device or ship''s ladder where the top rail serves
       as the handrail: whether this stair is one isn''t in the model, so a person checks.'
-  - when: guard_height < 42 and occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "mixed"]
+  - when: guard_height < 42 and (occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "mixed"] or assembly_fixed_seating
+      or assembly_spaces)
     reason: 'Exception 5: guards in assembly seating areas comply with Section 1030.17 (lower guards at sightlines and cross
-      aisles): whether this one is in an assembly seating area isn''t in the model, so a person checks.'
+      aisles), in any building with an assembly space (review round 1): whether this one is in an assembly seating area isn''t
+      in the model, so a person checks.'
   for_each: open_side
   when_none: not_applicable
   sources:
@@ -25573,6 +25575,8 @@ rules:
     note: 42 inches, a level walking surface.
   - given:
       occupancy_group: B
+      assembly_spaces: false
+      assembly_fixed_seating: false
     parts:
       open_side:
       - id: os1
@@ -25586,7 +25590,7 @@ rules:
     - part: os1
       outcome: fail
     expect: fail
-    note: '36 inches in a Group B building: no exception reaches it.'
+    note: '36 inches in a Group B building stated with no assembly space: no exception reaches it.'
   - given:
       occupancy_group: R-2
     parts:
@@ -25637,6 +25641,8 @@ rules:
     note: '32 inches on a stair: an alternating tread device''s or ship''s ladder''s may be 30 (exception 6).'
   - given:
       occupancy_group: B
+      assembly_spaces: false
+      assembly_fixed_seating: false
     parts:
       open_side:
       - id: os1
@@ -25982,17 +25988,22 @@ rules:
   title: Window fall prevention at sills under 36 inches (BCNYS 1015.8)
   applies_when: occupancy_group in ["R-2", "R-3", "mixed"] and window_operable and window_sill_above_floor < 36 and window_sill_above_grade
     > 72
-  check: (not window_passes_4_in_sphere and (not window_marked_escape or window_sill_above_grade >= 900)) or window_fall_prevention_device_f2090
-    or (window_sill_above_grade >= 900 and window_fall_prevention_device_f2006)
+  check: (not window_passes_4_in_sphere and ((not window_marked_escape and not window_room_sleeping) or window_sill_above_grade_least
+    >= 900)) or window_fall_prevention_device_f2090 or (window_sill_above_grade_least >= 900 and window_fall_prevention_device_f2006)
   review_when:
   - when: occupancy_group == "mixed"
     reason: 'A building of two or more groups: whether the window is in its Group R-2 or R-3 part isn''t known, so a person
       checks.'
-  - when: window_opening_control_device_f2090 and window_sill_above_grade < 900 and not window_fall_prevention_device_f2090
-      and (window_passes_4_in_sphere or window_marked_escape)
+  - when: window_opening_control_device_f2090 and window_sill_above_grade_least < 900 and not window_fall_prevention_device_f2090
+      and (window_passes_4_in_sphere or window_marked_escape or window_room_sleeping)
     reason: 'An ASTM F2090 window opening control device (item 1.3) complies only where, released, it doesn''t reduce the
       window''s net clear opening below the area 1031.3.1 asks of an emergency escape and rescue opening, which the model
       doesn''t show: a person checks.'
+  - when: not window_passes_4_in_sphere and (window_marked_escape or window_room_sleeping) and window_sill_above_grade_least
+      < 900 and not window_fall_prevention_device_f2090
+    reason: 'Its opening stops a 4 inch sphere (item 1.1), but item 1.1 is only for an opening not required for emergency
+      escape or rescue, and this one is in a sleeping room or marked as its escape opening: whether 1031.2 requires it is
+      a person''s check.'
   for_each: window
   when_none: not_applicable
   sources:
@@ -26041,8 +26052,10 @@ rules:
         measures:
           window_operable: true
           window_marked_escape: false
+          window_room_sleeping: false
           window_sill_above_floor: 24
           window_sill_above_grade: 150
+          window_sill_above_grade_least: 150
           window_passes_4_in_sphere: true
           window_fall_prevention_device_f2090: true
           window_opening_control_device_f2090: false
@@ -26061,8 +26074,10 @@ rules:
         measures:
           window_operable: true
           window_marked_escape: false
+          window_room_sleeping: false
           window_sill_above_floor: 24
           window_sill_above_grade: 150
+          window_sill_above_grade_least: 150
           window_passes_4_in_sphere: true
           window_fall_prevention_device_f2090: false
           window_opening_control_device_f2090: false
@@ -26081,8 +26096,10 @@ rules:
         measures:
           window_operable: true
           window_marked_escape: false
+          window_room_sleeping: false
           window_sill_above_floor: 24
           window_sill_above_grade: 150
+          window_sill_above_grade_least: 150
           window_passes_4_in_sphere: true
     rows:
     - part: w1
@@ -26098,8 +26115,10 @@ rules:
         measures:
           window_operable: true
           window_marked_escape: false
+          window_room_sleeping: false
           window_sill_above_floor: 24
           window_sill_above_grade: 150
+          window_sill_above_grade_least: 150
           window_passes_4_in_sphere: false
           window_fall_prevention_device_f2090: false
           window_opening_control_device_f2090: false
@@ -26108,27 +26127,7 @@ rules:
     - part: w1
       outcome: pass
     expect: pass
-    note: Its opening stops a 4 inch sphere (item 1.1), and it isn't marked an escape opening.
-  - given:
-      occupancy_group: R-2
-    parts:
-      window:
-      - id: w1
-        name: Window
-        measures:
-          window_operable: true
-          window_marked_escape: true
-          window_sill_above_floor: 24
-          window_sill_above_grade: 150
-          window_passes_4_in_sphere: false
-          window_fall_prevention_device_f2090: false
-          window_opening_control_device_f2090: false
-          window_fall_prevention_device_f2006: false
-    rows:
-    - part: w1
-      outcome: fail
-    expect: fail
-    note: Item 1.1 isn't for an opening required for emergency escape or rescue, and no device is stated.
+    note: Its opening stops a 4 inch sphere (item 1.1), and it is no escape opening, in no sleeping room.
   - given:
       occupancy_group: R-2
     parts:
@@ -26138,8 +26137,32 @@ rules:
         measures:
           window_operable: true
           window_marked_escape: false
+          window_room_sleeping: true
           window_sill_above_floor: 24
           window_sill_above_grade: 150
+          window_sill_above_grade_least: 150
+          window_passes_4_in_sphere: false
+          window_fall_prevention_device_f2090: false
+          window_opening_control_device_f2090: false
+          window_fall_prevention_device_f2006: false
+    rows:
+    - part: w1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Item 1.1 isn''t for an opening required for emergency escape or rescue: a sleeping room''s window may be.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      window:
+      - id: w1
+        name: Window
+        measures:
+          window_operable: true
+          window_marked_escape: false
+          window_room_sleeping: false
+          window_sill_above_floor: 24
+          window_sill_above_grade: 150
+          window_sill_above_grade_least: 150
           window_passes_4_in_sphere: true
           window_fall_prevention_device_f2090: false
           window_opening_control_device_f2090: true
@@ -26158,8 +26181,10 @@ rules:
         measures:
           window_operable: true
           window_marked_escape: false
+          window_room_sleeping: false
           window_sill_above_floor: 24
           window_sill_above_grade: 960
+          window_sill_above_grade_least: 960
           window_passes_4_in_sphere: true
           window_fall_prevention_device_f2090: false
           window_opening_control_device_f2090: true
@@ -26178,8 +26203,10 @@ rules:
         measures:
           window_operable: true
           window_marked_escape: false
+          window_room_sleeping: false
           window_sill_above_floor: 24
           window_sill_above_grade: 960
+          window_sill_above_grade_least: 960
           window_passes_4_in_sphere: true
           window_fall_prevention_device_f2090: false
           window_opening_control_device_f2090: false
@@ -26198,8 +26225,33 @@ rules:
         measures:
           window_operable: true
           window_marked_escape: false
+          window_room_sleeping: false
+          window_sill_above_floor: 24
+          window_sill_above_grade: 960
+          window_sill_above_grade_least: 880
+          window_passes_4_in_sphere: true
+          window_fall_prevention_device_f2090: false
+          window_opening_control_device_f2090: false
+          window_fall_prevention_device_f2006: true
+    rows:
+    - part: w1
+      outcome: fail
+    expect: fail
+    note: 'On ground sloping 80 to 73 1/3 feet below it: not 75 feet up at every point, so item 1 holds, which has no ASTM
+      F2006 device.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      window:
+      - id: w1
+        name: Window
+        measures:
+          window_operable: true
+          window_marked_escape: false
+          window_room_sleeping: false
           window_sill_above_floor: 36
           window_sill_above_grade: 150
+          window_sill_above_grade_least: 150
           window_passes_4_in_sphere: true
           window_fall_prevention_device_f2090: false
           window_opening_control_device_f2090: false
@@ -26218,8 +26270,10 @@ rules:
         measures:
           window_operable: true
           window_marked_escape: false
+          window_room_sleeping: false
           window_sill_above_floor: 24
           window_sill_above_grade: 72
+          window_sill_above_grade_least: 72
           window_passes_4_in_sphere: true
           window_fall_prevention_device_f2090: false
           window_opening_control_device_f2090: false
@@ -26238,8 +26292,10 @@ rules:
         measures:
           window_operable: false
           window_marked_escape: false
+          window_room_sleeping: false
           window_sill_above_floor: 24
           window_sill_above_grade: 150
+          window_sill_above_grade_least: 150
           window_passes_4_in_sphere: true
           window_fall_prevention_device_f2090: false
           window_opening_control_device_f2090: false
@@ -26258,8 +26314,10 @@ rules:
         measures:
           window_operable: true
           window_marked_escape: false
+          window_room_sleeping: false
           window_sill_above_floor: 24
           window_sill_above_grade: 150
+          window_sill_above_grade_least: 150
           window_passes_4_in_sphere: true
           window_fall_prevention_device_f2090: false
           window_opening_control_device_f2090: false
@@ -26278,8 +26336,10 @@ rules:
         measures:
           window_operable: true
           window_marked_escape: false
+          window_room_sleeping: false
           window_sill_above_floor: 24
           window_sill_above_grade: 150
+          window_sill_above_grade_least: 150
           window_passes_4_in_sphere: true
           window_fall_prevention_device_f2090: false
           window_opening_control_device_f2090: false
@@ -26298,12 +26358,11 @@ rules:
     expect: not_applicable
     note: No windows.
   notes: 'Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
-    Each window''s figures are the cautious ones: its sill above the floor the lowest its clear opening''s bottom could be,
-    above the grade the highest over the lowest ground (a roof or deck below that stands higher makes the true drop smaller,
-    never larger). Item 1.1''s ''provided that the opening is not required for emergency escape or rescue'' is read on the
-    window marked as its room''s escape opening (Gordium''s reading: 1031''s rules read the marked opening, and an opening
-    that stops a 4 inch sphere can''t meet 1031.3''s sizes). The fall prevention is the architect''s statement; not stated,
-    every row in reach needs review.'
+    Each window''s figures are the cautious ones: its sill above the floor the lowest its clear opening''s bottom could be;
+    above the grade, for whether 1015.8 reaches it, the highest over the lowest ground, and for item 2''s 75 feet or more
+    the least, the lowest over the highest ground. Item 1.1''s ''provided that the opening is not required for emergency escape
+    or rescue'' passes only a window marked as no escape opening in a room stated no sleeping room; any other is a review
+    (1031.2''s question). The fall prevention is the architect''s statement; not stated, every row in reach needs review.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1009_1_accessible_means_of_egress_required

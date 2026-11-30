@@ -38,10 +38,12 @@ FALL_PREVENTION = {
 }
 STATED = ("window_fall_prevention_device_f2090", "window_opening_control_device_f2090",
           "window_fall_prevention_device_f2006")
-CLEAR = ("window_sill_above_floor", "window_sill_above_grade", "window_passes_4_in_sphere")
+CLEAR = ("window_sill_above_floor", "window_sill_above_grade", "window_sill_above_grade_least",
+         "window_passes_4_in_sphere")
 NOT_STATED = ("the window's fall prevention isn't stated (an ASTM F2090 window fall prevention device or window "
               "opening control device, an ASTM F2006 window fall prevention device, or none)")
 NOT_A_LIST = "the windows weren't read: the model's openings aren't given as a list"
+NOT_GIVEN = "the windows weren't read: the model doesn't give its openings (windows and doors)"
 SPHERE_UNKNOWN = ("the window's clear opening is under 4 in one way, seen straight on, but a 4 in sphere may "
                   "still pass at a slant past its open sash: whether one passes isn't known")
 
@@ -50,7 +52,9 @@ def measure_windows(description) -> dict:
     """{"parts": [window part, ...] or None, "problems": [...]}: one part per window of the description's openings, in
     the interior measuring's shape (id, name, measures, not_measured, more: its room's id as `room`). None, with the reason,
     where the openings aren't a list (every 1015.8 row then needs review)."""
-    if not isinstance(description, dict) or not isinstance(description.get("openings"), list):
+    if not isinstance(description, dict) or description.get("openings") is None:
+        return {"parts": None, "problems": [NOT_GIVEN]}
+    if not isinstance(description.get("openings"), list):
         return {"parts": None, "problems": [NOT_A_LIST]}
     try:
         reader = Reader(description.get("units"))
@@ -88,14 +92,24 @@ def _window(o: dict, operation, reader, rooms) -> dict:
     else:
         stopped["window_marked_escape"] = "it isn't said whether the window is an emergency escape and rescue opening"
     try:
+        room = _room_of(o.get("room"), rooms)
+        if not isinstance(room.get("sleeping"), bool):
+            raise Stop("flag_missing", what="the window's room", question="it is a sleeping room")
+        measures["window_room_sleeping"] = room["sleeping"]
+    except Stop as s:
+        stopped["window_room_sleeping"] = s.reason
+    try:
         clear, bottoms = clear_opening(o, reader)
     except Stop as s:
         clear, bottoms = None, []
         for m in CLEAR:
             stopped[m] = s.reason
+        if operation == "fixed":                     # marked fixed, but its opening can't be read: it may open
+            measures.pop("window_operable", None)
+            stopped["window_operable"] = f"the window is marked fixed, but its clear opening can't be read: {s.reason}"
     if clear == NONE:
         measures["window_passes_4_in_sphere"] = False                  # nothing opens: no sphere passes
-        for m in ("window_sill_above_floor", "window_sill_above_grade"):
+        for m in ("window_sill_above_floor", "window_sill_above_grade", "window_sill_above_grade_least"):
             stopped[m] = "the window has no clear opening (it doesn't open)"
     elif clear is not None:
         left, right, bottom, top = clear
@@ -113,8 +127,9 @@ def _window(o: dict, operation, reader, rooms) -> dict:
             if isinstance(well, dict) and well.get("floor_elevation") is not None:
                 below.append(reader.length(well.get("floor_elevation"), "the area well's floor"))
             measures["window_sill_above_grade"] = tidy(high - min(below))
+            measures["window_sill_above_grade_least"] = tidy(low - max(grounds(o, reader)))
         except Stop as s:
-            stopped["window_sill_above_grade"] = s.reason
+            stopped["window_sill_above_grade"] = stopped["window_sill_above_grade_least"] = s.reason
         try:
             passes = _sphere(o, operation, reader, right - left, top - bottom)
             if passes is None:
@@ -153,7 +168,7 @@ def _sphere(o, operation, reader, width, height):
     return None
 
 
-def _floor_of(room_id, rooms, reader) -> float:
+def _room_of(room_id, rooms) -> dict:
     if rooms is None:
         raise Stop("not_read", what="rooms", key="rooms")
     same = [r for r in rooms if isinstance(r, dict) and isinstance(room_id, str) and r.get("id") == room_id]
@@ -161,4 +176,8 @@ def _floor_of(room_id, rooms, reader) -> float:
         raise Stop("room_unknown")
     if len(same) > 1:
         raise Stop("room_twice", count=len(same), id=room_id)
-    return floor_elevation(same[0], reader)
+    return same[0]
+
+
+def _floor_of(room_id, rooms, reader) -> float:
+    return floor_elevation(_room_of(room_id, rooms), reader)

@@ -67,9 +67,11 @@ def _reads(r):
     return out
 
 
-def _row(r, kind, measures, group, ctx):
+def _row(r, kind, measures, group, ctx, assembly=UNSTATED):
     m = {k: v for k, v in measures.items() if v is not UNSTATED}
     given = {} if group is UNSTATED else {"occupancy_group": group}
+    if assembly is not UNSTATED:
+        given.update(assembly_spaces=assembly, assembly_fixed_seating=assembly)
     return parts.rows(r, {kind: [{"id": "p", "measures": m}]}, given, ctx.allowed())[0]["outcome"]
 
 
@@ -87,7 +89,7 @@ def _required(drop):
 @pytest.mark.parametrize("where", WHERE)
 def test_guard_height(ctx, rules, where):
     r, group, bad = rules["general.bc_1015_3_guard_height"], _group(where), []
-    for drop, stair, h in itertools.product(DROPS, TRI, HEIGHTS):
+    for drop, stair, h, assembly in itertools.product(DROPS, TRI, HEIGHTS, TRI):
         least = 42
         if _any(group, "R-2", "R-3"):
             least = 34 if stair is not False else 36
@@ -95,17 +97,17 @@ def test_guard_height(ctx, rules, where):
             least = min(least, 34)
         if stair is not False:
             least = min(least, 30)
-        if _any(group, "A-1", "A-2", "A-3", "A-4", "A-5"):
-            least = 0
+        if _any(group, "A-1", "A-2", "A-3", "A-4", "A-5") or assembly is not False:
+            least = 0                     # exception 5: assembly seating, in a Group A building or any assembly space
         req = _required(drop)
         got = _row(r, "open_side", {"open_side_drop": drop, "open_side_on_stair": stair, "guard_present": True,
-                                    "guard_height": h}, group, ctx)
+                                    "guard_height": h}, group, ctx, assembly)
         known = h is not UNSTATED
         wrong = (got == "pass" and not (known and h >= 42 and req is True)) or \
                 (got == "fail" and not (known and h < least and req is True)) or \
                 (got == "not_applicable" and req is not False) or (req is False and got != "not_applicable")
         if wrong:
-            bad.append((where, drop, stair, h, got))
+            bad.append((where, drop, stair, h, assembly, got))
     assert not bad, f"{len(bad)} wrong, e.g. {bad[:5]}"
 
 
@@ -134,7 +136,9 @@ def test_guard_openings(ctx, rules, where, rid, limit):
 
 DEVICES = ("f2090_fall", "f2090_control", "f2006", "none", UNSTATED)
 FLOOR_SILLS = (0, 24, 35.9375, 36, UNSTATED)
-GRADE_SILLS = (60, 72, 72.0625, 150, 899.9375, 900, 1200, UNSTATED)
+# (the most the bottom could stand above the grade, the least): on sloping ground the two differ
+GRADE_SILLS = ((60, 60), (72, 72), (72.0625, 72.0625), (150, 150), (899.9375, 899.9375), (900, 900), (1200, 1200),
+               (960, 880), (920, 899.9375), (150, 60), (UNSTATED, UNSTATED))
 
 
 def _devices(d):
@@ -145,38 +149,51 @@ def _devices(d):
     return {n: (d == k) for n, k in zip(names, ("f2090_fall", "f2090_control", "f2006"))}
 
 
+def _all(*xs):
+    """Three-valued and: False if any is False, True if all are True, else None."""
+    return False if any(x is False for x in xs) else (True if all(x is True for x in xs) else None)
+
+
+def _either(*xs):
+    """Three-valued or."""
+    return True if any(x is True for x in xs) else (False if all(x is False for x in xs) else None)
+
+
+def _not(x):
+    return None if x is None else not x
+
+
+def _known(v):
+    return None if v is UNSTATED else v
+
+
 @pytest.mark.parametrize("where", WHERE)
 def test_window_openings(ctx, rules, where):
     r, group, bad = rules["general.bc_1015_8_window_openings"], _group(where), []
-    for op, esc, floor, grade, sphere, dev in itertools.product(TRI, TRI, FLOOR_SILLS, GRADE_SILLS, TRI, DEVICES):
-        facts = [group in ("R-2", "R-3") if group not in (UNSTATED, "mixed") else None,
-                 None if op is UNSTATED else op,
-                 None if floor is UNSTATED else floor < 36,
-                 None if grade is UNSTATED else grade > 72]
-        out_of_reach = any(f is False for f in facts)
-        in_reach = all(f is True for f in facts)            # "mixed" is never surely in reach
-        high = None if grade is UNSTATED else grade >= 900
-        # each way to comply: True (surely), None (maybe), False (surely not)
-        def maybe(*xs):
-            return False if any(x is False for x in xs) else (True if all(x is True for x in xs) else None)
-        no_sphere = None if sphere is UNSTATED else not sphere
-        not_escape = None if esc is UNSTATED else not esc
-        sphere_ok = maybe(no_sphere, None if not_escape is None and high is None else
-                          (True if not_escape is True or high is True else
-                           (False if not_escape is False and high is False else None)))
+    for op, esc, sleeping, floor, (grade, least), sphere, dev in itertools.product(
+            TRI, TRI, TRI, FLOOR_SILLS, GRADE_SILLS, TRI, DEVICES):
+        reach = _all(group in ("R-2", "R-3") if group not in (UNSTATED, "mixed") else None, _known(op),
+                     None if floor is UNSTATED else floor < 36, None if grade is UNSTATED else grade > 72)
+        if group not in (UNSTATED, "mixed") and group not in ("R-2", "R-3"):
+            reach = False
+        high = None if least is UNSTATED else least >= 900          # 75 ft or more at every point
+        # item 1.1 (item 1, below 75 ft): its opening stops a 4 in sphere and it isn't required for escape; item 2.2 has
+        # no proviso. Only a window marked no escape opening, in a room stated no sleeping room, is surely not required:
+        # window is surely not; a marked or sleeping room's window may or may not be (1031.2's question): never surely
+        not_required = True if (esc is False and sleeping is False) else None
+        sphere_ok = _all(_not(_known(sphere)), _either(not_required, high))
         fall = None if dev is UNSTATED else dev == "f2090_fall"
-        f2006 = maybe(high, None if dev is UNSTATED else dev == "f2006")
-        control = maybe(None if high is None else not high, None if dev is UNSTATED else dev == "f2090_control")
-        surely = any(x is True for x in (sphere_ok, fall, f2006))
-        surely_not = all(x is False for x in (sphere_ok, fall, f2006, control))
-        got = _row(r, "window", {"window_operable": op, "window_marked_escape": esc, "window_sill_above_floor": floor,
-                                 "window_sill_above_grade": grade, "window_passes_4_in_sphere": sphere,
+        f2006 = _all(high, None if dev is UNSTATED else dev == "f2006")
+        control = _all(_not(high), None if dev is UNSTATED else dev == "f2090_control")   # maybe (item 1.3)
+        complies = _either(sphere_ok, fall, f2006)
+        surely_not = complies is False and control is False
+        got = _row(r, "window", {"window_operable": op, "window_marked_escape": esc, "window_room_sleeping": sleeping,
+                                 "window_sill_above_floor": floor, "window_sill_above_grade": grade,
+                                 "window_sill_above_grade_least": least, "window_passes_4_in_sphere": sphere,
                                  **_devices(dev)}, group, ctx)
-        wrong = (got == "pass" and not (in_reach and surely)) or \
-                (got == "fail" and not (in_reach and surely_not)) or \
-                (got == "not_applicable" and not out_of_reach) or (out_of_reach and got != "not_applicable")
+        wrong = (got == "pass" and not (reach is True and complies is True)) or                 (got == "fail" and not (reach is True and surely_not)) or                 (got == "not_applicable" and reach is not False) or (reach is False and got != "not_applicable")
         if wrong:
-            bad.append((where, op, esc, floor, grade, sphere, dev, got))
+            bad.append((where, op, esc, sleeping, floor, grade, least, sphere, dev, got))
     assert not bad, f"{len(bad)} wrong, e.g. {bad[:5]}"
 
 
