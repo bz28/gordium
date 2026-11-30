@@ -1114,15 +1114,6 @@ rules:
     quote: '[NY] 804.5.1.1 Single-exit buildings. Only one exit is required from buildings and stories, including occupiable
       roofs, of the following occupancies: 1. In Group A, E, F and U occupancies located on the level of exit discharge, in
       buildings not more than five stories, when'
-  - file: gov.ny.existing.2025.pdf
-    page: 60
-    lines:
-    - 36
-    - 39
-    quote: 804.5.1 Minimum number. Every story utilized for human occupancy on which there is a work area that includes exits
-      or corri- dors shared by more than one tenant within the work area shall be provided with the minimum number of exits
-      based on the occupancy and the occupant load in accordance with the Building Code of New York State. In addition, the
-      exits shall comply with Sections 804.5.1.1 and 804.5.1.2.
   - law: new_york/new_york_state_building
     file: gov.ny.building.2025.pdf
     page: 316
