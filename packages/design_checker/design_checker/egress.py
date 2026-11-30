@@ -596,7 +596,7 @@ FLAG_WHY = "A person checks this (Gordium doesn't decide it): {note}"
 FLAG_NOT_APPLICABLE = "Not applicable: {when} is not so, as stated ({names})"
 # a flag whose requirement a fact the architect states meets (its met_when: docs/decisions/2026-11-30_met_as_stated.md):
 # never "complies" (Gordium didn't verify it), never "not applicable" (it applies, and is met as the architect says)
-FLAG_MET = "Met (as you stated). You stated: {stated}. Gordium doesn't check this; it rests on your statement."
+FLAG_MET = present.MET_WHY
 
 
 def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, results: dict,

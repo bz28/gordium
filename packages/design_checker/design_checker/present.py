@@ -35,6 +35,8 @@ NOT_APPLICABLE = "not_applicable"
 # "Met (as you stated)", quoting the statement; settled, but never a pass (Gordium didn't verify it): shown and counted
 # apart, never the row that makes a check comply nor a reason to review
 MET = "met_as_stated"
+# its words, quoting the statement (code_scope.stated_words): the flag's row and a rule's part alike
+MET_WHY = "Met (as you stated). You stated: {stated}. Gordium doesn't check this; it rests on your statement."
 MARK = {FAILS: "✕", REVIEW: "?", COMPLIES: "✓", NOT_CHECKED: "–", NOT_APPLICABLE: "–", MET: "☑"}
 SETUP_MARK = "⚠"                          # a setup or system problem: never an item status
 WORDS = {FAILS: ("does not comply", "do not comply"), REVIEW: ("needs review", "need review"),

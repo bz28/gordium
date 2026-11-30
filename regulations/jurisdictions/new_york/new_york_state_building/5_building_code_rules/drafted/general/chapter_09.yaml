@@ -71,6 +71,7 @@ rules:
   title: 'Sprinkler system required: Group A-1, by the room (BCNYS 903.2.1.1)'
   applies_when: occupancy_group in ["A-1"]
   check: sprinklered_903_3_1_1
+  met_when: sprinklered_903_3_1_1
   review_when:
   - when: not sprinklered_903_3_1_1 and not space_floor_area > 12000 and not space_occupant_load >= 300
     reason: 'No NFPA 13 system stated, and this room settles none of 903.2.1.1''s conditions (its own floor area is 12,000
@@ -242,6 +243,7 @@ rules:
   title: 'Sprinkler system required: Group A-2, by the room (BCNYS 903.2.1.2)'
   applies_when: occupancy_group in ["A-2"]
   check: sprinklered_903_3_1_1
+  met_when: sprinklered_903_3_1_1
   review_when:
   - when: not sprinklered_903_3_1_1 and not space_floor_area > 5000 and not space_occupant_load >= 100
     reason: 'No NFPA 13 system stated, and this room settles none of 903.2.1.2''s conditions (its own floor area is 5,000
@@ -413,6 +415,7 @@ rules:
   title: 'Sprinkler system required: Group A-3, by the room (BCNYS 903.2.1.3)'
   applies_when: occupancy_group in ["A-3"]
   check: sprinklered_903_3_1_1
+  met_when: sprinklered_903_3_1_1
   review_when:
   - when: not sprinklered_903_3_1_1 and not space_floor_area > 12000 and not space_occupant_load >= 300
     reason: 'No NFPA 13 system stated, and this room settles none of 903.2.1.3''s conditions (its own floor area is 12,000
@@ -584,6 +587,7 @@ rules:
   title: 'Sprinkler system required: Group A-4, by the room (BCNYS 903.2.1.4)'
   applies_when: occupancy_group in ["A-4"]
   check: sprinklered_903_3_1_1
+  met_when: sprinklered_903_3_1_1
   review_when:
   - when: not sprinklered_903_3_1_1 and not space_floor_area > 12000 and not space_occupant_load >= 300
     reason: 'No NFPA 13 system stated, and this room settles none of 903.2.1.4''s conditions (its own floor area is 12,000
@@ -943,6 +947,7 @@ rules:
   title: 'Sprinkler system required: Group E, by the room (BCNYS 903.2.3)'
   applies_when: occupancy_group in ["E"]
   check: sprinklered_903_3_1_1
+  met_when: sprinklered_903_3_1_1
   review_when:
   - when: not sprinklered_903_3_1_1 and not space_floor_area > 12000 and not space_occupant_load >= 300
     reason: 'No NFPA 13 system stated, and this room settles none of 903.2.3''s conditions (its own floor area is 12,000 square
@@ -1116,6 +1121,7 @@ rules:
   title: 'Sprinkler system required: Group F-1, by the room (BCNYS 903.2.4)'
   applies_when: occupancy_group in ["F-1"]
   check: sprinklered_903_3_1_1
+  met_when: sprinklered_903_3_1_1
   review_when:
   - when: not sprinklered_903_3_1_1 and not space_floor_area > 12000
     reason: 'No NFPA 13 system stated, and this room settles none of 903.2.4''s conditions (its own floor area is 12,000 square
@@ -1343,6 +1349,7 @@ rules:
   title: 'Sprinkler system required: Group H (BCNYS 903.2.5.1)'
   applies_when: group_h_present
   check: sprinklered_903_3_1_1
+  met_when: sprinklered_903_3_1_1
   review_when:
   - when: occupancy_group in ["mixed"] and not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3)
     reason: 'A building of two or more groups with an NFPA 13R or 13D system stated: its Group H portion needs a system per
@@ -1597,6 +1604,7 @@ rules:
   title: 'Sprinkler system required: Group I (BCNYS 903.2.6)'
   applies_when: group_i1_i2_i3_present or occupancy_group_i4
   check: sprinklered_903_3_1_1
+  met_when: sprinklered_903_3_1_1
   review_when:
   - when: occupancy_group in ["I-1"] and nfpa_13r_stated and not sprinklered_903_3_1_1
     reason: 'Group I-1 with an NFPA 13R system: exception 1 permits one in a Condition 1 facility, and the condition isn''t
@@ -1847,6 +1855,7 @@ rules:
   title: 'Sprinkler system required: Group M, by the room (BCNYS 903.2.7)'
   applies_when: occupancy_group in ["M"]
   check: sprinklered_903_3_1_1
+  met_when: sprinklered_903_3_1_1
   review_when:
   - when: not sprinklered_903_3_1_1 and not space_floor_area > 12000
     reason: 'No NFPA 13 system stated, and this room settles none of 903.2.7''s conditions (its own floor area is 12,000 square
@@ -2070,6 +2079,7 @@ rules:
   title: 'Sprinkler system required: Group R (BCNYS 903.2.8)'
   applies_when: group_r_present
   check: sprinklered_903_3_1_1 or sprinklered_903_3_1_2 or (occupancy_group in ["R-3"] and sprinklered_903_3_1_3)
+  met_when: sprinklered_903_3_1_1 or sprinklered_903_3_1_2 or (occupancy_group in ["R-3"] and sprinklered_903_3_1_3)
   review_when:
   - when: occupancy_group in ["R-4"] and sprinklered_903_3_1_3 and not sprinklered_903_3_1_1
     reason: 'Group R-4 with an NFPA 13D system: 903.2.8.2 permits one in Condition 1 only, and the condition isn''t stated:
@@ -2350,6 +2360,7 @@ rules:
   title: 'Sprinkler system required: Group S-1, by the room (BCNYS 903.2.9)'
   applies_when: occupancy_group in ["S-1"]
   check: sprinklered_903_3_1_1
+  met_when: sprinklered_903_3_1_1
   review_when:
   - when: not sprinklered_903_3_1_1 and not space_floor_area > 12000
     reason: 'No NFPA 13 system stated, and this room settles none of 903.2.9''s conditions (its own floor area is 12,000 square
@@ -3136,6 +3147,7 @@ rules:
   applies_when: not occupancy_group in ["R-3"] and not (occupancy_group in ["R-2"] and townhouse_units and separate_means_of_egress)
   check: standpipe_class_iii or (standpipe_class_i and (sprinklered_903_3_1_1 or (sprinklered_903_3_1_2 and
     occupancy_group in ["R-1", "R-2", "R-3", "R-4"]) or occupancy_group in ["B", "E"]))
+  met_when: standpipe_class_iii or (standpipe_class_i and (sprinklered_903_3_1_1 or (sprinklered_903_3_1_2 and occupancy_group in ["R-1", "R-2", "R-3", "R-4"]) or occupancy_group in ["B", "E"]))
   review_when:
   - when: standpipe_class_i and not (sprinklered_903_3_1_1 or (sprinklered_903_3_1_2 and occupancy_group in
       ["R-1", "R-2", "R-3", "R-4"]) or occupancy_group in ["B", "E"])
@@ -3840,6 +3852,7 @@ rules:
   title: 'Group A of 1,000 or more: voice/alarm system (BCNYS 907.2.1.1)'
   applies_when: occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5"]
   check: emergency_voice_alarm_system
+  met_when: emergency_voice_alarm_system
   review_when:
   - when: not emergency_voice_alarm_system and not space_occupant_load >= 1000
     reason: 'An occupant load of 1,000 or more in this room alone isn''t shown (its load is under 1,000 or not worked out);
@@ -4244,6 +4257,7 @@ rules:
   title: 'Group E over 100 occupants: voice/alarm system (BCNYS 907.2.3)'
   applies_when: occupancy_group in ["E"]
   check: emergency_voice_alarm_system
+  met_when: emergency_voice_alarm_system
   review_when:
   - when: not emergency_voice_alarm_system and not story_occupant_load > 100
     reason: 'An occupant load of more than 100 on this story alone isn''t shown (its load is 100 or less, or not worked out);

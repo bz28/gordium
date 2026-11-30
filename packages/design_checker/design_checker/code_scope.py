@@ -245,6 +245,10 @@ STATED_WORDS = {
     "emergency_voice_alarm_system": {True: "Yes", False: "No"},
     "smokeproof_enclosures": {True: "All", False: "None"},       # Revit's SmokeproofWords: All / None (Some: unstated)
     "sprinklered_903_3_1_1": {True: "NFPA 13"},                  # only ever true from sprinkler_system nfpa_13
+    "sprinklered_903_3_1_2": {True: "NFPA 13R"},                 # true only from nfpa_13r, its limits stated within
+    "sprinklered_903_3_1_3": {True: "NFPA 13D"},
+    "standpipe_class_i": {True: "Class I"},                      # Revit's StandpipeWords
+    "standpipe_class_iii": {True: "Class III"},
 }
 
 

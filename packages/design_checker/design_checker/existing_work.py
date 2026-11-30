@@ -153,6 +153,12 @@ def _how_far(words, passed: bool):
     return words if words.endswith("see why") else words + "; see why"
 
 
+def _as_pass(outcome):
+    """A rule's result as the guard reads it: met as stated (a rule's pass resting on the architect's statement,
+    rulebook.met_as_stated) is the pass it is; why() leaves a flag's met as stated alone, as its not applicable."""
+    return "pass" if outcome == present.MET else outcome
+
+
 def _review(i: dict, why: str, existing: bool | None, unread: bool = False) -> dict:
     """An item turned to needs review: its reason first, the Building Code's own words kept after it (less the word
     "complies"), its one cause the guard's and its how far off said for a row in review."""
@@ -165,7 +171,7 @@ def _review(i: dict, why: str, existing: bool | None, unread: bool = False) -> d
            "causes": [cause(existing, own, unread)]}
     out.pop("open", None)                # the measuring's why-in-review: not this row's (it passed or failed)
     if "how_far" in out:
-        out["how_far"] = _how_far(out["how_far"], i.get("status") == present.COMPLIES)
+        out["how_far"] = _how_far(out["how_far"], i.get("status") in (present.COMPLIES, present.MET))
     return out
 
 
@@ -205,17 +211,18 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
 
     out = []
     for i in items:
-        outcome = {present.COMPLIES: "pass", present.FAILS: "fail"}.get(i.get("status"))
+        # a rule's pass met as stated (its check reads only stated facts) is guarded as the pass it is
+        outcome = {present.COMPLIES: "pass", present.MET: "pass", present.FAILS: "fail"}.get(i.get("status"))
         w = why(i.get("rule"), outcome) if outcome else None
         out.append(_review(i, w, existing, unread) if w else i)
     for r in rows:
-        w = why(r.get("rule"), r.get("outcome"))
+        w = why(r.get("rule"), _as_pass(r.get("outcome")))
         if w:
             r["outcome"] = "needs_review"
             r["reason"] = _turned(r.get("reason"), w)
             r["line"] = _turned(r.get("line"), w)
     for key, outcome in list(results.items()):
-        if why(key, outcome):
+        if why(key, _as_pass(outcome)):
             results[key] = "needs_review"
     if existing is None:
         changed = sorted({i["rule"] for i, before in zip(out, items) if i is not before and i.get("rule")})

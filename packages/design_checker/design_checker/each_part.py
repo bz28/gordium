@@ -9,13 +9,15 @@ present.state's, the same as the zoning rows'. Design: docs/decisions/2026-11-12
 import ast
 
 from rule_format import formula, parts
+from rule_format.formula import names as formula_names
 from rule_format.parts import part_outcome
+from rule_format.rulebook import MET, met_as_stated
 
-from design_checker import present
+from design_checker import code_scope, present
 from model_measurement.interior import KINDS as INTERIOR_KINDS
 from model_measurement.interior.stops import STOPS
 
-STATUS = {"pass": present.COMPLIES, "fail": present.FAILS, "needs_review": present.REVIEW}
+STATUS = {"pass": present.COMPLIES, "fail": present.FAILS, "needs_review": present.REVIEW, MET: present.MET}
 UNIT_WORDS = {"sf": "sq ft", "count": "", "yes_no": "", "text": ""}
 SIGNS = {ast.GtE: "≥", ast.Gt: ">", ast.LtE: "≤", ast.Lt: "<"}
 MIRROR = {ast.GtE: ast.LtE, ast.Gt: ast.Lt, ast.LtE: ast.GtE, ast.Lt: ast.Gt}
@@ -71,6 +73,7 @@ def check_parts(rules: list[dict], given, values: dict, allowed: dict, has_none:
                 row["has_none"] = claim
                 if _key(rule, n) not in set_aside[claim]:
                     set_aside[claim].append(_key(rule, n))
+            _met(rule, row, values)
             row["line"] = line(row, rule, values, allowed, why_not.get((row["part"], row["id"])))
             open_[id(row)] = unsettled(row, rule, given, values, allowed, why_not.get((row["part"], row["id"])),
                                        more.get((row["part"], row["id"])), refused)
@@ -89,6 +92,18 @@ def check_parts(rules: list[dict], given, values: dict, allowed: dict, has_none:
             items[-1].update({k: v for k, v in got.items() if k != "sources"})
             items[-1]["detail"]["sources"] = got.get("sources") or []
     return {"rows": out, "results": results, "items": items, "set_aside": set_aside}
+
+
+def _met(rule: dict, row: dict, values: dict) -> None:
+    """A part's pass of a rule whose check reads only facts the architect states (its met_when, the check itself):
+    met as stated, quoting the statement, never "complies" (docs/decisions/2026-11-30_met_as_stated.md). Only a pass is
+    relabelled, and only with its statement: one that can't be quoted stays as it was."""
+    if met_as_stated(rule, row["outcome"]) != MET:
+        return
+    said = code_scope.stated_words(formula_names(rule["met_when"]), parts.building_values(values or {}))
+    if said:
+        row["outcome"] = MET
+        row["reason"] = present.MET_WHY.format(stated="; ".join(said))
 
 
 def _panel(rule, row, open_, given, values, allowed, more, why_not) -> dict:

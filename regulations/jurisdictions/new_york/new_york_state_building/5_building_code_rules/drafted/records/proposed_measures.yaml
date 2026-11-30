@@ -139,6 +139,7 @@ sprinklered_903_3_1_2:
     heights not within, a Group R-2 high-rise, or no Group R or I-1 among the groups); otherwise not known, so every rule
     resting on it needs review (revised 2026-11-28: a limit not stated is unknown, never assumed met)'
   unit: yes_no
+  stated: true
   needed_by:
   - general.bc_1006_2_1_two_exits
   - general.bc_1007_1_1_remoteness
@@ -221,6 +222,7 @@ sprinklered_903_3_1_3:
     (NFPA 13D, permitted in some Group R-3 and R-4 occupancies by 903.2.8), as the architect states it: Table 1017.2 note
     e and 1006.2.2.6 hold such a Group R-3 to 125 ft and R-4 to 75 ft'
   unit: yes_no
+  stated: true
   needed_by:
   - general.bc_1006_2_2_6_r3_r4_nfpa_13d
   - general.bc_1031_2_escape_opening_where_required
@@ -1034,12 +1036,14 @@ standpipe_class_iii:
   meaning: 'The building is equipped throughout with a Class III standpipe system (2025 BCNYS 905.3.1, NFPA 14), as the
     architect states it'
   unit: yes_no
+  stated: true
   needed_by:
   - general.bc_905_3_1_class_iii_by_height
 standpipe_class_i:
   meaning: 'The building''s standpipe system is Class I (2025 BCNYS 905.3.1''s exceptions, NFPA 14), as the architect
     states it'
   unit: yes_no
+  stated: true
   needed_by:
   - general.bc_905_3_1_class_iii_by_height
 smokeproof_enclosures:
