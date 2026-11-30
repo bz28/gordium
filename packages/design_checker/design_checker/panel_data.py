@@ -334,7 +334,12 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             missing = []
     readings = (part or {}).get("readings") if isinstance((part or {}).get("readings"), dict) else {}
     if not flag:                   # a rule: only what its formulas reach on these values (needed), past its readings
-        missing = needed(rule, known, kinds, readings=readings)
+        # each fact the row's line names beside its open question (parts.WAITS_ON) first, in the line's order, even
+        # past where `needed` stops looking (review rounds 3 and 4: four facts in the line, three cards; the cards in
+        # another order than the line's), then any other `needed` finds
+        waits = [m for m in (row.get(parts.WAITS_ON) if isinstance(row.get(parts.WAITS_ON), list) else [])
+                 if isinstance(m, str)]
+        missing = list(dict.fromkeys(waits + needed(rule, known, kinds, readings=readings)))
     rooms = {}
     for m in missing:
         found = ((more or {}).get(m) or {}).get("room_ids_not_measured") if isinstance((more or {}).get(m), dict) \
@@ -440,7 +445,9 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
     if not out:                                       # never a row in review without a cause to act on
         add({"kind": DECIDE, "key": f"reason:{row.get('reason') or rule.get('id')}",
              "words": row.get("reason") or "needs review", "elements": own_id})
-    return out
+    if row.get(parts.QUESTION_FIRST):                 # the open question decides it whatever the facts turn out to be
+        out.sort(key=lambda c: not c["key"].startswith("question:"))   # (parts._waits): its card first, as the
+    return out                                        # row's line says it (review round 1)
 
 
 def sources(rule: dict) -> list[dict]:
