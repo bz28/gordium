@@ -669,3 +669,18 @@ def test_a_stair_not_traced_to_its_door_out_is_no_exit_for_the_exit_count_or_a_d
     assert "story_exit_count" not in l1["measures"] and "aren't traced" in l1["not_measured"]["story_exit_count"]
     (c,) = [p for p in one["parts"]["corridor"] if p["id"] == "c"]
     assert c["measures"].get("corridor_dead_end_length") != 0.0 and "corridor_dead_end_length" in c["not_measured"]
+
+
+def test_an_untraced_stair_withholds_the_storys_routed_figures_even_beside_a_door_to_outside():
+    """A skeptic on the untraced-stair fix (each the same on main): with SW untraced, the travel distance and common
+    path routed to it (130 ft read where 271 is real, Table 1017.2 passed); and a balcony door to outside (not an exit)
+    switched the rule off, every stair counted again. Every figure that routes to an exit is withheld on a story with
+    a stair not traced to its door out, whatever other doors it has."""
+    one = measure(discharged(_upper_two_stairs(), ("SW",)))
+    (l1,) = [s for s in one["parts"]["story"] if s["id"] == "L1"]
+    for m in ("egress_travel_distance", "exit_remoteness_ratio", "story_exit_count"):
+        assert m not in l1["measures"] and "aren't traced" in l1["not_measured"][m], m
+    balcony = _upper_two_stairs()
+    balcony["doors"].append(door("bal", (-0.25, 5), (0, 1), ("b0", "outside")))
+    (story,) = [s for s in measure(balcony)["parts"]["story"] if s["id"] == "L1"]
+    assert "story_exit_count" not in story["measures"] and "aren't traced" in story["not_measured"]["story_exit_count"]
