@@ -498,9 +498,13 @@ public static class RouteReader
 
     /// <summary>The holes of the face (a loop strictly within another: a copy of a loop isn't one, review round 4) 24 in
     /// or more across both ways by their plan boxes (<see cref="Stand"/>).</summary>
-    internal static List<List<P2>> BigHoles(List<List<P2>> loops) =>
+    internal static List<List<P2>> BigHoles(List<List<P2>> loops, double slack = 0) =>
         loops.Where((l, i) => loops.Where((o, j) => j != i && Within(l, o) && !Within(o, l)).Any())
-             .Where(l => l.Max(q => q.X) - l.Min(q => q.X) >= Stand - 1e-9 && l.Max(q => q.Y) - l.Min(q => q.Y) >= Stand - 1e-9).ToList();
+             .Where(l => l.Max(q => q.X) - l.Min(q => q.X) >= Stand - slack - 1e-9 && l.Max(q => q.Y) - l.Min(q => q.Y) >= Stand - slack - 1e-9).ToList();
+
+    /// <summary>A curved hole's outline by its points along the curve lies within the curve (a chord short of its widest
+    /// by up to 1/(8r) in): judged 1/8 in larger (its review: a 24 in round hole turned 30 degrees read 23.99 in).</summary>
+    private const double CurveSlack = 1.0 / 96;
 
     /// <summary>The least hole a person may stand in, both ways (ft): 24 in clear, the narrowest a person occupies (the
     /// coordinator, 2026-11-30: smaller holes, grommets, sink cutouts, basins, are filled, which only lengthens routes);
@@ -759,7 +763,7 @@ public static class RouteReader
                         // drawn twice, the first kept
                         outlines = Outers(loops);
                         faceHoles.AddRange(loops.Where((l, i) => loops.Where((o, j) => j != i && Within(l, o) && !Within(o, l)).Any()));
-                        foreach (var hole in BigHoles(loops))           // every one (the fourth skeptic)
+                        foreach (var hole in BigHoles(loops, f.Loops.Any(l => l.Any(c => !c.IsLine)) ? CurveSlack : 0))   // every one (the fourth skeptic)
                             big.Add((k, hole));
                         // each footprint kept must be a simple outline (a hole within one adds nothing, whatever its shape:
                         // review round 1)
@@ -772,8 +776,8 @@ public static class RouteReader
                 }
                 else
                     outlines = Hull(InteriorReader.Shared(model, f.Points).Select(q => new P2(q.X, q.Y))) is { } hull ? new() { hull } : new();
-                // only a flat face of straight edges covers a hole: its outlines exact (a curved face's hull, or an arc-
-                // edged face's, may reach over floor it doesn't cover: the third skeptic)
+                // only a flat face read exactly covers a hole (straight edges, or curves sent with points along them): a
+                // curved face's hull, or an arc-edged face's without its points, may reach over floor it doesn't cover
                 faces.Add((k, f.Planar && Exact(f) ? outlines : new(), faceHoles));
                 foreach (var shape in outlines)                  // none: a face with no area in plan
                 {

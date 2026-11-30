@@ -1669,11 +1669,13 @@ internal static class RevitInterior
         return unreadable ? (null, true) : (faces, failed);
     }
 
-    /// <summary>Points along a curve between its ends, at most an inch apart (at most 512 of them): a curved edge's bulge,
-    /// which its start never shows (the arc-points PR).</summary>
+    /// <summary>Points along a curve between its ends, at most an inch apart and, along an arc, 2 degrees apart (so a
+    /// chord misses the arc by under 1/64 in at a 1 ft radius; at most 512 of them): a curved edge's bulge, which its
+    /// start never shows (the arc-points PR).</summary>
     private static List<Xyz> Along(Curve c)
     {
-        var n = (int)Math.Clamp(Math.Ceiling(c.Length * 12), 2, 512);
+        var byAngle = c is Arc a && a.Radius > 0 ? Math.Ceiling(c.Length / a.Radius * 90 / Math.PI) : 0;
+        var n = (int)Math.Clamp(Math.Max(Math.Ceiling(c.Length * 12), byAngle), 2, 512);
         return Enumerable.Range(1, n - 1).Select(i => P(c.Evaluate(i / (double)n, true))).ToList();
     }
 

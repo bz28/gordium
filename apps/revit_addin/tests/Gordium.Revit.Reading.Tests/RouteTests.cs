@@ -667,7 +667,7 @@ public sealed class RouteTests
         floor.AddOver("A", new NearbyElement("half", "OST_Casework", "Half desk", Faces: [halfTop]) { Banded = [halfTop] });
         var outline = Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray()
             .Select(o => o!["outline"]!.AsArray().Select(p => new P2(p![0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList())
-            .OrderByDescending(PlanGeometry.Area).First();
+            .Single(o => o.Min(p => p.X) > 9);                                            // the half ring's, the desk's beside it
         Assert.Equal(Math.PI * (2.5 * 2.5 - 1.5 * 1.5) / 2, PlanGeometry.Area(outline), 1);   // 6.28 sq ft, not the 9.8 of a half disc
     }
 
