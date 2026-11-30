@@ -307,6 +307,8 @@ POINTING_OUT = {
     ("BO101.1", "R101.2"), ("BO102.6", "BO102.6.1"), ("BO105.1", "R301.1.3"), ("BO105.1.1", "BO105.2"),
     ("BO105.1.2", "BO105.2"), ("BO105.8", "702"), ("BO106.1", "R301.1.3"), ("BO106.1.2", "BO104"),
     ("BO106.1.2", "BO105"), ("BO107.1", "BO105"), ("BF103.1", "R324"),
+    # the finished basement bedroom: carbon monoxide alarms sent to the Fire Code and to R311 (both flags)
+    ("R311.1", "915"), ("BO105.12", "R311"),
 }
 
 

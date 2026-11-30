@@ -532,7 +532,7 @@ mechanical_system:
     lines:
     - 43
     - 44
-    quote: '[MP] MECHANICAL SYSTEM. A system specifically addressed and regulated in this code and composed of components,
+    quote: 'MECHANICAL SYSTEM. A system specifically addressed and regulated in this code and composed of components,
       devices, appli- ances and equipment.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -544,7 +544,7 @@ appliance_fuel_burning:
     lines:
     - 12
     - 16
-    quote: '[NY] APPLIANCE, FUEL-BURNING. Any appliance, equipment, device, machine, or system that may emit carbon monoxide.
+    quote: 'APPLIANCE, FUEL-BURNING. Any appliance, equipment, device, machine, or system that may emit carbon monoxide.
       Exam- ples of fuel-burning appliances include, but are not limited to, fireplaces, wood stoves, fuel-fired furnaces,
       fuel-fired boilers, space heaters with pilot lights or open flames, kerosene heaters, stoves, ovens, ranges, gas powered
       clothes dryers, refrigerators that use gas or liquid fuel, generators, engines, torches, forklifts, compressors, pumps,
