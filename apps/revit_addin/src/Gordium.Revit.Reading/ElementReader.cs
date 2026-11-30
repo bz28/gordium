@@ -633,22 +633,17 @@ internal sealed class Read(RevitModel model)
         var holders = new List<List<int>>();
         for (var i = 0; i < loops.Count; i++)
             holders.Add(Enumerable.Range(0, loops.Count).Where(j => j != i && LoopInside(flat[i], flat[j])).ToList());
-        var outers = Enumerable.Range(0, loops.Count).Where(i => holders[i].Count % 2 == 0).ToList();
+        // the outlines first: every loop inside an even number of the others, and (loops whose nesting doesn't add up,
+        // never a valid face's) every one no such outline holds; then each other loop a hole of the smallest outline
+        // holding it, one a level shallower first: never a hole left out, whatever the loops' order
+        var even = Enumerable.Range(0, loops.Count).Where(i => holders[i].Count % 2 == 0).ToHashSet();
+        var outers = Enumerable.Range(0, loops.Count).Where(i => even.Contains(i) || !holders[i].Any(even.Contains)).ToList();
         var regions = outers.ToDictionary(i => i, _ => new List<List<Xyz>>());
-        for (var i = 0; i < loops.Count; i++)
+        foreach (var i in Enumerable.Range(0, loops.Count).Where(i => !regions.ContainsKey(i)))
         {
-            if (holders[i].Count % 2 == 0)
-                continue;
-            // its home: the smallest outline holding it (one a level shallower, as a valid face's nesting gives; else,
-            // loops whose nesting doesn't add up, still the smallest outline holding it: never a hole left out)
             var home = holders[i].Where(regions.ContainsKey).OrderBy(j => holders[j].Count == holders[i].Count - 1 ? 0 : 1)
-                .ThenBy(j => Area(loops[j])).FirstOrDefault(-1);
-            if (home >= 0)
-                regions[home].Add(loops[i]);
-            else
-                outers.Add(i);                                             // held by holes alone: an outline itself
-            if (home < 0)
-                regions[i] = [];
+                .ThenBy(j => Area(loops[j])).First();
+            regions[home].Add(loops[i]);
         }
         return outers.OrderByDescending(i => Area(loops[i])).Select(i => (loops[i], regions[i])).ToList();
     }

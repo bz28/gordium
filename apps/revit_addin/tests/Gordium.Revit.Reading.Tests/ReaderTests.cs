@@ -638,6 +638,21 @@ public sealed class ReaderTests(RealWorker worker) : IClassFixture<RealWorker>
     }
 
     [Fact]
+    public void A_loop_held_only_by_a_hole_is_never_dropped()
+    {
+        // loops that cross (never a valid face's, review round 2 of PR #320): a U-shaped outline, a bar across its
+        // notch with corners in both arms (a hole of the U), and a box inside the bar within the notch, held by the bar
+        // alone: it is an outline of its own, never dropped
+        LoopCurve L(double x, double y) => new(new(x, y, 0), true);
+        var u = new List<LoopCurve> { L(0, 0), L(10, 0), L(10, 10), L(7, 10), L(7, 3), L(3, 3), L(3, 10), L(0, 10) };
+        var bar = new List<LoopCurve> { L(1, 8), L(9, 8), L(9, 9), L(1, 9) };
+        var box = new List<LoopCurve> { L(4, 8.2), L(6, 8.2), L(6, 8.8), L(4, 8.8) };
+        var e = new RevitElement { UniqueId = "odd", BuiltInCategory = "OST_Floors", Category = "Floors" };
+        var g = Read.Walk([new SolidItem([new FaceRecord("PlanarFace", [u, bar, box], [])], [])], Transform3.Identity, e);
+        Assert.Equal(2, g.Faces.Count);
+    }
+
+    [Fact]
     public void An_island_inside_a_hole_is_its_own_face()
     {
         LoopCurve L(double x, double y) => new(new(x, y, 0), true);

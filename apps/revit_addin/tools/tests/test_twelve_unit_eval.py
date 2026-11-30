@@ -222,11 +222,12 @@ def test_with_each_faces_loops_split_the_yards_pass_with_the_hand_worked_figures
     for rid, figures in want["passes"].items():
         assert rows[rid]["Error"] == "PASS", (rid, rows[rid].get("Why"))
         for k, v in figures.items():
-            assert measured[k]["value"] == pytest.approx(v, abs=0.01), (rid, k)
+            assert measured[k]["value"] == pytest.approx(v, abs=0.002), (rid, k)
     for rid in want["needs_review"]:
         assert rows[rid]["Error"] == "NEEDS REVIEW", rid
         assert "closed solid" not in str(rows[rid].get("Why")), rid
     assert not any("closed solid" in str(r.get("Why")) for r in rows.values())
+    assert all(rid not in rows for rid in want["not_applicable"])          # no row: it doesn't apply
     assert measured["building_area"]["value"] == pytest.approx(want["building_area"], abs=0.01)
 
 

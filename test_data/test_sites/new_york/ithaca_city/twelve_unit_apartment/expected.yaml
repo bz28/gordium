@@ -234,8 +234,9 @@ zoning:
   closed_solid_rows: [R-3a.stories, R-3a.height, R-3a.lot_coverage, R-3a.front_yard, R-3a.side_yards, R-3a.rear_yard,
                       R-3a.yard_projections, R-3a.accessory_buildings]
   if_faces_split:
-    passes: {R-3a.front_yard: {front_yard: 12.08}, R-3a.side_yards: {side_yard_smaller: 7.77, side_yard_larger: 155.42},
-             R-3a.rear_yard: {rear_yard: 34.93}}
+    passes: {R-3a.front_yard: {front_yard: 12.082}, R-3a.side_yards: {side_yard_smaller: 7.766, side_yard_larger: 155.423},
+             R-3a.rear_yard: {rear_yard: 34.933}}
+    not_applicable: [R-3a.accessory_buildings]      # the lot has no accessory building
     building_area: 4337.375
     # still needing review, each for its own reason (never the outline): the lot area needs a survey (it passes with
     # the lot as drawn), and the height, stories and eaves need the grade plane, which the Toposolid doesn't give yet
