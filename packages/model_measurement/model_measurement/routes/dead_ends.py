@@ -1412,7 +1412,10 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None, untraced=fr
                 out[k].stop = out[k].stop or Stop("door_off_legs", name=door.name).reason
             continue
         if door.exit_kind and door.exit_id in untraced:   # a stair not traced to its door out: no end of a dead
-            continue                                       # end (the routes' merge review: it closed one at 0 ft)
+            why = Stop("exits_not_traced", names=door.exit_id).reason   # end (it closed one at 0 ft), nor measured
+            for k in in_floor:                             # past it (a skeptic: a fail where it isn't known, the
+                out[k].stop = out[k].stop or why           # stair perhaps an exit after all): its corridors' dead
+            continue                                       # ends aren't worked out
         if door.exit_kind:
             for reading in att.values():
                 reading.setdefault(nodes[0], []).append({door.exit_id})

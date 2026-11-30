@@ -947,8 +947,9 @@ def _untraced(story, discharging) -> set:
     out, so none is counted an exit (#345's merge review: the dead ends closed at such a stair's door read 0 ft where
     35.5 is real, and the story's exit count counted it for the two-exit rules: a false pass on main). On every story
     (a skeptic: a balcony door to outside switched the rule off, every stair counted again)."""
-    return {d.exit_id for d in story.doors.values() if d.exit_kind in ENTERED_EXITS and d.exit_id in d.sides
-            and (story.level, d.exit_id) not in (discharging or {})}
+    traced = discharging or {}                           # (a skeptic: an exit_id not its room's is never traced)
+    return {d.exit_id for d in story.doors.values() if d.exit_kind in ENTERED_EXITS
+            and (d.exit_id not in d.sides or (story.level, d.exit_id) not in traced)}
 
 
 def _two_ways_out(level, exits, discharging) -> bool:

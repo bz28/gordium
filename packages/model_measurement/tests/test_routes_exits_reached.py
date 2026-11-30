@@ -684,3 +684,19 @@ def test_an_untraced_stair_withholds_the_storys_routed_figures_even_beside_a_doo
     balcony["doors"].append(door("bal", (-0.25, 5), (0, 1), ("b0", "outside")))
     (story,) = [s for s in measure(balcony)["parts"]["story"] if s["id"] == "L1"]
     assert "story_exit_count" not in story["measures"] and "aren't traced" in story["not_measured"]["story_exit_count"]
+
+
+def test_an_untraced_stair_named_by_another_id_or_standing_in_a_corridor_is_never_passed_on():
+    """Skeptic B on the untraced-stair fix: a stair door whose exit_id isn't its room's (the decision doc allows the
+    stair's own id) was never untraced, so it counted; and a dead end measured as if an untraced stair weren't there
+    (the middle stair traced, SE not) gave a fail where it isn't known. The first is untraced; the second leaves the
+    corridors' dead ends unmeasured."""
+    other_id = discharged(_upper_two_stairs(), ("SW", "SE"))
+    for x in other_id["doors"]:
+        if x["id"] == "dE":
+            x["exit_id"] = "StairEast"
+    (l1,) = [s for s in measure(other_id)["parts"]["story"] if s["id"] == "L1"]
+    assert "story_exit_count" not in l1["measures"]
+    one = measure(discharged(_upper_two_stairs(), ("SW",)))
+    (c,) = [p for p in one["parts"]["corridor"] if p["id"] == "c"]
+    assert "aren't traced" in c["not_measured"]["corridor_dead_end_length"]
