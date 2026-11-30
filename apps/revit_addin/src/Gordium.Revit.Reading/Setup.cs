@@ -165,6 +165,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         var noun = SetupWords.Noun(use);
         var follows = draft?.Chosen(Marks.FollowsBuildingCode) is { } f ? f == "Yes" : Marks.YesNo(SetupFacts.Get(model, Marks.FollowsBuildingCode));
         var governs = SetupSteps.BuildingCodeGoverns(use, follows, options);
+        // a core fact chosen but not saved (an occupancy group, the sprinkler system...) may change what settles: every
+        // fact shown until the next check says again
+        if (draft is not null && SetupFacts.AlwaysAsked.Any(m => draft.Chosen(m) is not null))
+            settles = null;
         var fields = SetupFacts.Fields(model, options, draft, noun, governs, settles).Select(f =>
             f.Mark == Marks.StreetEdge && streetOnLot == false && f.Current is not null && f.Problem is null
                 ? f with { Problem = SetupSteps.StreetOffLot } : f).ToList();

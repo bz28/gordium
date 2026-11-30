@@ -36,6 +36,10 @@ public sealed class SetupSettlesTests
         var draft = new SetupDraft();
         draft.Choose(Marks.TownhouseUnits, "No");
         Assert.Contains(Marks.TownhouseUnits, Shown(settles, draft: draft));
+        // a core fact chosen but not saved may change what settles: every fact shown until the next check says again
+        var core = new SetupDraft();
+        core.Choose(Marks.SprinklerSystem, "NFPA 13R");
+        Assert.Contains(Marks.CareFacility, Shown(settles, draft: core));
     }
 
     [Fact]

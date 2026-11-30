@@ -9,7 +9,7 @@ import json
 
 import pytest
 
-from design_checker import setup_facts
+from design_checker import code_scope, setup_facts
 from design_checker.__main__ import answer
 from rule_format.rulebook import REPO
 
@@ -21,8 +21,8 @@ CORE = {"occupancy_groups": ["R-2"], "sprinkler_system": "nfpa_13r", "stories_ab
         "existing_building_work": False}
 # the audit's "settle nothing for a four-unit R-2" (its distinct-questions paragraph), the building facts among them
 NOTHING = ("care_facility", "townhouse_units", "service_corridors", "separate_means_of_egress",
-           "other_level_egress_into_corridors", "occupant_load_increased", "merchandise_pads",
-           "corridors_within_dwelling_units")
+           "other_level_egress_into_corridors", "occupant_load_increased", "merchandise_pads")
+# (corridors within dwelling units, the audit's tenth, is read by the routes' own measuring: always asked)
 # the audit's facts that settle rows here (each its count of rows as the last one left), the building facts
 SETTLES = ("assembly_fixed_seating", "assembly_spaces", "special_egress_spaces", "high_rise_building",
            "aircraft_related_occupancy", "underground_building", "stages_or_platforms", "nfpa_13r_heights_within",
@@ -53,21 +53,48 @@ def test_the_apartment_asks_only_the_facts_that_can_settle_a_row(core):
     assert not asked & set(setup_facts.CORE)                   # the form asks those whatever this says
 
 
+def test_a_fact_only_a_rule_over_parts_reads_is_found_with_its_parts_kinds():
+    """Table 1020.3's corridor width row reads corridors within dwelling units beside the corridor's own width: with
+    the part's measure kinds (as the check's part_outcome gives them), stating it no settles a row in review."""
+    from rule_format.rulebook import REPO as _r, load
+    rules = [r for r in load(_r / "regulations/jurisdictions/new_york/new_york_state_building/5_building_code_rules/"
+                                  "drafted/general.yaml")["rules"] if r["id"] == "general.bc_table_1020_3_corridor_width"]
+    assert rules and "corridors_within_dwelling_units" in str(rules[0])
+    from rule_format.rulebook import Context, _kinds
+    allowed = Context.for_jurisdiction(_r / "regulations/jurisdictions/new_york/new_york_state_building").allowed()
+    values = {"occupancy_group": "R-2", "ambulatory_care_facility": False, "special_egress_spaces": False,
+              "occupancy_group_i4": False, "other_occupancy_present": True}
+    parts = {"corridor": [{"id": "c", "measures": {"corridor_width": 40, "corridor_occupant_load": 60}}]}
+    alt = {**values, "corridors_within_dwelling_units": False}
+    assert setup_facts._moves(setup_facts._formulas(rules), {"corridors_within_dwelling_units"}, values, alt, parts,
+                              _kinds(allowed), allowed)
+    assert "corridors_within_dwelling_units" in setup_facts.MEASURED_FROM       # and the routes read it: always asked
+
+
 def test_a_stated_fact_is_never_asked_again(core):
     stated = {**CORE, "mezzanines": False, "assembly_spaces": False}
     asked = set(_ask(stated)["setup_facts"])
     assert "mezzanines" not in asked and "assembly_spaces" not in asked
 
 
-@pytest.mark.parametrize("fact", NOTHING)
-def test_each_fact_left_out_moves_no_row_stated_either_way(core, fact):
-    """The property behind leaving a fact out: stated Yes or No, the check's every result is the same as with it
-    blank (whole checks run again, never the module's own reading)."""
-    base = core["egress"]["results"]
-    for v in (True, False):
-        now = _ask({**CORE, fact: v})["egress"]["results"]
-        moved = {k: (base[k], now.get(k)) for k in base if base[k] != now.get(k)}
-        assert not moved, (fact, v, moved)
+def _rows(result):
+    return {(r.get("rule"), r.get("id")): r.get("outcome") for r in result["egress"]["rows"]}
+
+
+def test_each_fact_left_out_moves_no_row_stated_any_way(core):
+    """The property behind leaving a fact out, over every fact the module leaves out (not a list written here): stated
+    each way it takes, the check's every rule result and every part's row are the same as with it blank (whole checks
+    run again, never the module's own reading)."""
+    left_out = set(setup_facts.candidates(CORE)) - set(core["setup_facts"])
+    assert set(NOTHING) <= left_out
+    base, rows = core["egress"]["results"], _rows(core)
+    for fact in sorted(left_out):
+        for v in setup_facts.answers(code_scope.FACTS[fact]):
+            now = _ask({**CORE, fact: v})
+            moved = {k: (base[k], now["egress"]["results"].get(k)) for k in base if base[k] != now["egress"]["results"].get(k)}
+            assert not moved, (fact, v, moved)
+            moved_rows = {k: (o, _rows(now).get(k)) for k, o in rows.items() if o != _rows(now).get(k)}
+            assert not moved_rows, (fact, v, moved_rows)
 
 
 def test_the_property_catches_a_fact_that_moves_a_row(core):

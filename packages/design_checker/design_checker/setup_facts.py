@@ -18,6 +18,11 @@ Each fact is tried with the other blank facts left blank, and with every other b
 answer, and the one a fact often needs beside it: assembly spaces settle Section 1030's flags only once fixed seating
 is answered too).
 
+A rule over parts is tried on each part drawn, with each part measure's kind as the check gives it
+(rule_format.parts.measure_kinds): a fact only such a rule reads beside a part's measure (corridors within dwelling
+units beside a corridor's width) is found as the check finds it. A fact the routes' own measuring reads
+(MEASURED_FROM) is always asked.
+
 A fact read by more than formulas is tried there too, and kept wherever that reading moves: the code choice
 (code_scope.decide: which book governs), and the occupant loads (occupant_load.apply: the floor-area ceiling's facts,
 the 1004.5.1 increase, the corridors other levels reach), measured again on a copy with the fact stated each way. So
@@ -44,7 +49,10 @@ ANSWERS = {
     "count": (1, 2, 3, 4, 5, 6, 8, 12, 40),
 }
 # facts the occupant loads read beside the formulas (occupant_load.py: the ceiling's three, the increase, the corridors)
-LOAD_FACTS = (*occupant_load.NO_FACTS, "occupant_load_increased", occupant_load.OTHER_LEVELS)
+LOAD_FACTS = (*occupant_load.NO_FACTS, "occupant_load_increased", occupant_load.OTHER_LEVELS, "assembly_spaces")
+# facts the routes' own measuring reads (model_measurement/routes: which corridors are shared, which spaces exit
+# straight outside), measured once per check: never left out (measuring the routes again per answer is too slow)
+MEASURED_FROM = ("corridors_within_dwelling_units",)
 
 
 def answers(kind: str) -> list:
@@ -100,6 +108,9 @@ def settling(law: dict, measured: dict | None, values: dict, allowed: dict, stat
     blank = candidates(stated)
     out = set()
     for fact in blank:
+        if fact in MEASURED_FROM:
+            out.add(fact)
+            continue
         # two worlds for the other blank facts: left blank, and every blank yes/no answered no (a fact that settles a
         # row only beside another's answer: assembly spaces beside fixed seating, 1030's flags)
         others_no = {f: False for f in blank if f != fact and code_scope.FACTS[f] == "yes_no"}
@@ -145,7 +156,8 @@ def _moves(formulas, changed, values, alt_values, parts, kinds, allowed=None) ->
     doesn't comply: rule_format.rulebook._outcome, as the check works it out). A part whose measure the rule reads is
     given as readings (decided over every combination of them) is taken as settled wherever a formula of the rule
     comes out otherwise: never left out for want of the combinations."""
-    from rule_format.rulebook import _outcome
+    from rule_format.parts import measure_kinds
+    from rule_format.rulebook import _kinds, _outcome
     seen = set()
     for rule, _, used in formulas:
         if id(rule) in seen or not used & changed:
@@ -156,13 +168,20 @@ def _moves(formulas, changed, values, alt_values, parts, kinds, allowed=None) ->
         kind = rule.get("for_each")
         whole = {k: v for k, v in rule.items() if k not in ("for_each", "within", "when_none")}
         parts_here = [{}] if not isinstance(kind, str) else [p or {} for p in parts.get(kind) or []]
+        try:                                         # each part measure's kind, as the check's part_outcome gives it
+            extra = measure_kinds(kind) if isinstance(kind, str) else None
+        except (KeyError, ValueError, OSError):
+            extra = None
+        here_kinds = _kinds(allowed or {}, extra) if extra else kinds
         for part in parts_here:
             own = part.get("measures") or {}
             if names & set(part.get("readings") or {}):
-                if any(_value(t, {**values, **own}, kinds) != _value(t, {**alt_values, **own}, kinds) for t in texts):
+                if any(_value(t, {**values, **own}, here_kinds) != _value(t, {**alt_values, **own}, here_kinds)
+                       for t in texts):
                     return True
                 continue
-            if _outcome(whole, {**values, **own}, allowed or {}) == "needs_review" and                     _outcome(whole, {**alt_values, **own}, allowed or {}) != "needs_review":
+            if _outcome(whole, {**values, **own}, allowed or {}, extra) == "needs_review" and \
+                    _outcome(whole, {**alt_values, **own}, allowed or {}, extra) != "needs_review":
                 return True
     return False
 

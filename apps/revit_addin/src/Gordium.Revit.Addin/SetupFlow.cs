@@ -75,7 +75,9 @@ internal static class SetupRun
     {
         try
         {
-            return SetupScreen.Build(RevitMarks.Model(doc), null, _options, settles: Settled(doc)).Fields;
+            // every fact (never the last check's settles): the pane's cards name the fields their asks need, and
+            // What changed compares every fact before and after
+            return SetupScreen.Build(RevitMarks.Model(doc), null, _options).Fields;
         }
         catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
         {
