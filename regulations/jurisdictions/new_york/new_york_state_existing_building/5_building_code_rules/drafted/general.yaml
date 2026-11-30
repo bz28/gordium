@@ -1243,7 +1243,9 @@ rules:
     story on which there is a work area; BCNYS 1006.3: all spaces on a story), as the sleeping rooms'' reach is worked
     out, never by the story''s exit count, which doesn''t show each room reaches two; the exits must surely lead out on
     the story itself (on a story with no door to outside, whether its stairs reach the exit discharge isn''t shown) and
-    be half the story''s diagonal apart (1007.1.1 without sprinklers, the most it asks). Otherwise the figure isn''t
+    be half the story''s diagonal apart (1007.1.1 without sprinklers, the most it asks); never through a door between
+    corridor rooms, which may lead into another tenant''s own corridor (1016.2.1). Table 1006.3.3 is quoted for two, its
+    1 to 500 row: the number of exits by occupant load (3 from 501) is 804.5.1''s own flag. Otherwise the figure isn''t
     given and items 1 to 7 are a person''s check, as drafted; so in practice it never fails (the figure is given only
     at two or more: the one-exit and no-exit examples are its formula''s). A story with no work area passes (804.5.1
     asks of stories on which there is one). Hand-drafted in a Claude Code session (2026-11-29; measured 2026-11-30).'
