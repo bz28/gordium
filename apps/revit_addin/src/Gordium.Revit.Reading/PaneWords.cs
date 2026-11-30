@@ -189,7 +189,7 @@ public static class PaneWords
     public const string CheckWithout = "Check without them";
 
     /// <summary>The form's one line on why it is shown (the Save promise is in the footer).</summary>
-    public const string SetupWhy = "Gordium reads the geometry. These are design decisions it can't see in the model.";
+    public const string SetupWhy = "Design decisions Gordium can't see in the model.";
 
     // ---- the results' top (change 7) ---------------------------------------------------------------------------
 

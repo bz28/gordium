@@ -113,18 +113,18 @@ public static class SetupSteps
         if (f.Mark == Marks.LotSurveyed)
             return shown switch
             {
-                "No" => "Tax map lines are ±2 ft, so lot area and coverage will need review.",
+                "No" => "Lot area and coverage will need review (±2 ft).",
                 "Yes" => "Lot area and coverage are measured from the surveyed line.",
                 _ => "A survey, or traced from the tax map?",
             };
         if (f.Mark == Marks.StreetEdge)
             return "Click the lot edge along the street in a plan.";
         if (f.Mark == Marks.OccupancyGroups)
-            return "As the Building Code's Chapter 3 classifies the building.";
+            return "As the Building Code's Chapter 3 classifies it.";
         if (f.Mark == Marks.SprinklerSystem)
             return "The system the whole building is equipped with.";
         if (f.Mark == Marks.ProjectWork)
-            return "An addition, renovation or change of use is existing work.";
+            return "An alteration, addition or change of use is existing.";
         return null;
     }
 
