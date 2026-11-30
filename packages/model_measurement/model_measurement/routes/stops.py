@@ -118,8 +118,8 @@ STOPS = {
     "exit_door_other_exit": "the door {name} leads straight outside from {room}, an exit's room, but is marked as "
                             "another exit's ({exit}): the drawing and the mark disagree, so the story's exits aren't "
                             "worked out",
-    "exits_joined": "the exit rooms {names} are joined to another (one exit), which the common path's pairs of "
-                    "exits don't read yet: it isn't worked out",
+    "exits_joined": "the exit rooms {names} are joined to another (one exit), which the common path's and the dead "
+                    "ends' pairs of exits don't read yet: they aren't worked out",
     "dead_end_unbounded": "from one of its closed ends no point of the corridors has routes along them to two "
                           "distinct exits: where its dead end ends isn't defined",
     "dead_end_open_room": "the corridor {via} opens onto {name} with no wall or door between (a room separation "

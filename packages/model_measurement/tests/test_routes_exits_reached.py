@@ -392,6 +392,8 @@ def test_a_vestibules_door_out_and_a_stair_into_a_passageway_are_no_extra_exits(
     assert len({story.exit_alias.get(x.exit_id, x.exit_id) for x in story.doors.values() if x.exit_kind}) == 2   # x,
     (sp,) = measure(into)["parts"]["story"]                                     # and the two joined: and the
     assert sp["measures"]["story_exit_count"] == 2 and "common_path_of_travel" not in sp["measures"]   # common path
+    (c,) = [x for x in measure(into)["parts"]["corridor"] if x["id"] == "c"]          # and the dead ends withheld
+    assert "corridor_dead_end_length" not in c["measures"] and "S" in c["not_measured"]["corridor_dead_end_length"]
     # withheld (a skeptic: its pairs of exits read the joined rooms as two)
     mark = corridor(exits=("x",))                        # marked as another door's (the front door's, x)
     mark["rooms"].append(room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True))

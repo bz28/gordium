@@ -323,6 +323,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
     sp = _part(story.level, story.name)
     parts["story"].append(sp)
     first_space = len(parts.get("space") or [])
+    first_corridor = len(parts.get("corridor") or [])
     routes = None
     if story.stops:
         why = Stop("story_not_measured", reasons="; ".join(story.stops)).reason
@@ -378,12 +379,15 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             parts["corridor"].append(cp)
     for u in unknown:
         _maybe_parts(u, story.level, parts)
-    if story.exit_alias and routes is not None:          # joined exit rooms: one exit, which the common path's
-        why = Stop("exits_joined", names=", ".join(sorted(story.exit_alias))).reason   # pairs of exits don't read
-        for part in [sp] + (parts.get("space") or [])[first_space:]:                 # yet (a skeptic: 33 ft read
-            for m in ("common_path_of_travel", *OCCUPIED.values(), "space_common_path"):   # where, one exit, the
-                if m in part["measures"]:                                            # whole 48.5 ft is it)
-                    del part["measures"][m]
+    if story.exit_alias and routes is not None:          # joined exit rooms: one exit, which the common path's and
+        names = ", ".join(sorted(story.rooms[e].name if story.rooms.get(e) is not None else e   # the dead ends'
+                                 for e in story.exit_alias))                                    # pairs of exits
+        why = Stop("exits_joined", names=names).reason                                          # don't read yet
+        for part in [sp] + (parts.get("space") or [])[first_space:] + (parts.get("corridor") or [])[first_corridor:]:
+            for m in ("common_path_of_travel", *OCCUPIED.values(), "space_common_path",        # (skeptics: 33 ft
+                      "corridor_dead_end_length", "corridor_dead_end_least_width"):           # read where 48.5;
+                if m in part["measures"]:                                                       # a 19.5 ft dead end
+                    del part["measures"][m]                                                     # where one exit
                     part["not_measured"][m] = why
     return access if routes is not None else None
 
