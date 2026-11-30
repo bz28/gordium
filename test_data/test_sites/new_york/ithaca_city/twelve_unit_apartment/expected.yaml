@@ -133,7 +133,8 @@ results:
     why: "each first flight's stretch one tread depth past its bottom riser holds the frame of the stair's door, 1 in proud of the wall face and 3 in into the stretch, from the floor up: something standing there across the line is never read as overhead"
   general.bc_1031_2_escape_opening_where_required:
     truth: complies                  # R-2 with two exits on every story: 1031.2 doesn't ask for one (and each bedroom has a casement anyway)
-    gordium: {pass: 21}
+    gordium: {pass: 7, needs_review: 14}
+    why: "Levels 2 and 3 have no door outside, so a stair there counts as an exit only where traced story by story to its own exterior exit door at the level of exit discharge (PR #345): Stair 1's door out on Level 1 (D22) isn't marked an exterior exit door, and Stair 2 discharges through the corridor (1028.2), so neither is traced and their 14 bedrooms' reach to two exits isn't worked out (README finding 12)"
   general.bc_1023_2_exit_enclosure_walls_rating:
     truth: not_applicable            # a room that is no exit enclosure and holds no stair
     except:                          # the enclosures: every wall typed 1 hr, under four stories

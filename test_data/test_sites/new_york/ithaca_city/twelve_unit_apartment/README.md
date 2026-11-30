@@ -90,7 +90,8 @@ door heights comply from the stamped clear openings; three of the four stairs' s
 risers and comply (the planted one reads 7.5 in and fails), and all four read their 11 in treads and comply; and since
 the stair rooms are read, each story's exit count and exit separation (1007.1.1), Levels 2 and 3's travel (1017.2) and
 single-exit limits (1006.3.4.1), the dead ends but the two planted ones (1020.5), 19 spaces' common paths (Table
-1006.2.1), 7 doors' swings (1010.1.2.1) and every bedroom's escape opening rule (1031.2) comply. **No false pass**
+1006.2.1), 7 doors' swings (1010.1.2.1) and Level 1's 7 bedrooms' escape opening rule (1031.2) comply (Levels 2 and
+3's 14: finding 12). **No false pass**
 among the 18 measured egress rules and
 the 1005.7.1 flag worked by hand in `expected.yaml` (the answer's other rows weren't worked by hand; the reviewers'
 spot checks of its other passes, panic hardware and the zoning rows, found them right).
@@ -176,6 +177,14 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
 11. **Wording:** the four Stair rows read "Gordium stair 6.667" x 11" (run 1 of 2)" (the stair type's name): which
    stair isn't said; before the stair rooms were read, the cause card "Mark the exit count in the model (102 results)"
    asked for a mark that doesn't exist (the cause was finding 1).
+12. **Levels 2 and 3's bedrooms' escape opening rule (1031.2) needs review** (since PR #345 met the stair rooms read,
+   merge train 2026-11-30): on a story with no door outside, a stair counts as an exit only where it is traced, story
+   by story, to its own exterior exit door at the level of exit discharge. Stair 1's door out on Level 1 (D22) isn't
+   marked an exterior exit door (Gordium: Exit), and Stair 2 discharges through the corridor (1028.2 allows it for
+   half the interior exit stairways, but a corridor is never traced as a stair's own), so neither stair is traced and
+   the 14 upper bedrooms' reach to two exits isn't worked out (it read "two exits" before; now not measured, the only
+   value that moved). With D22 marked, Stair 1 traces and Stair 2 still doesn't, so the rows stay at needs review
+   (checked). Cautious, never a pass; each bedroom has a casement, but the escape openings aren't read yet.
 
 Among the rules worked by hand, no answer was wrong in the sense of a false pass or a false failure; every difference
 from the truth is Gordium being more cautious, for the reasons above.
