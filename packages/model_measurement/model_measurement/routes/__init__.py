@@ -112,7 +112,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     unknown = [u for u in _listed(description, "unknown_spaces") if isinstance(u, dict)]
     parts = {k: [] for k in KINDS}
     toward = {}                                     # door id -> the side egress travel goes into, or why not known
-    discharging = _discharging(floor.stories, description)
+    discharging = _discharging(floor.stories, description, ground)
     for level, story in floor.stories.items():
         uses = {rid: (items.get(rid) or {}).get("use") for rid in story.rooms}
         here = [u for u in unknown if u.get("level") == level]
@@ -772,6 +772,18 @@ EXITS_REACHED = "exits_reached"
 SHAFT = 0.5                  # an exit room overlapping one on the next story by this share of the smaller: one shaft
 
 
+def _lowest_grade(ground) -> float | None:
+    """The stated ground's lowest elevation, in inches (story_place.ground_of's: flat, or finished spot grades), or
+    None where none is stated."""
+    if not isinstance(ground, dict):
+        return None
+    if isinstance(ground.get("flat"), (int, float)):
+        return float(ground["flat"]) * 12
+    spots = [p[2] for p in ground.get("spots") or [] if isinstance(p, (list, tuple)) and len(p) == 3
+             and isinstance(p[2], (int, float))]
+    return min(spots) * 12 if spots else None
+
+
 def _own_doors_out(stories: dict) -> dict:
     """Where the levels can't be ordered (no all_levels, an entry not read): no stair traced story to story, but each
     exit room with its own door marked an exterior exit door at the level of exit discharge on its story still
@@ -789,7 +801,7 @@ def _own_doors_out(stories: dict) -> dict:
     return out
 
 
-def _discharging(stories: dict, description) -> dict:
+def _discharging(stories: dict, description, ground: dict | None = None) -> dict:
     """{(level, exit room id): the rooms with a door out it discharges by, {(level, room id)}}: the exit enclosures and
     passageways (a room a door marked one enters, by `exit_id`) that surely lead their occupants out: one with an
     exterior exit door at the level of exit discharge of its own on its story (it discharges by itself, and with the
@@ -862,29 +874,18 @@ def _discharging(stories: dict, description) -> dict:
         for e in rooms[lid]:
             if (lid, e) in own:
                 out[(lid, e)] = {(lid, canon[lid][e])}
-    for i, lid in enumerate(order):                    # a stair's door out, derived (the coordinator: as few marks as
-        story = stories.get(lid)                       # possible): at the stair's foot, the lowest story its shaft is
-        if story is None:                              # drawn on, a door from its room straight to outside not marked
-            continue                                   # otherwise; never at a story with its shaft below (a roof's
-        under = stories.get(order[i - 1]) if i > 0 else None  # or a balcony's door, at the top or on the way up)
-        below = [r.outline for r in under.rooms.values() if r is not None] if under is not None else []
-        here = _inches(description, seen[lid])
-        low = _inches(description, seen[order[i - 1]]) if i > 0 else None
-        for e in stairs[lid]:
-            if (lid, e) in own:
-                continue
-            shape = rooms[lid][e]
-            inside = lambda x, y, shape=shape: shape.contains(Point(x, y))
-            points = [q for run_ in runs for q in run_]
-            if any(shape.intersection(o).area > SAME * SAME for o in below):   # a room under it (the stair may run on
-                if here is None or low is None or not (                         # down): only where the model's runs
-                        any(here < z <= here + TOP_STEP and inside(x, y) for x, y, z in points) and   # start here
-                        not any(low < z < here and inside(x, y) for x, y, z in points)):            # and none below
-                    continue
+    lowest = order[0] if order else None               # a stair's door out, derived (the coordinator: as few marks
+    grade = _lowest_grade(ground)                       # as possible): an unmarked door from its room straight
+    floor_at = _inches(description, seen[lowest]) if lowest is not None else None   # outside, only on the lowest
+    story = stories.get(lowest) if lowest is not None else None   # level listed, its floor not below the stated
+    if story is not None and grade is not None and floor_at is not None and floor_at >= grade - SAME:   # ground (a
+        for e in stairs[lowest]:                         # skeptic: a podium's, a balcony's, an areaway's door, a
+            if (lowest, e) in own:                       # level not drawn below, runs only upward: none derived; no
+                continue                                 # ground stated, none)
             if any(set(d.sides) == {e, OUTSIDE} and not d.exit_kind for d in story.doors.values()):
-                own.add((lid, e))
-                out[(lid, e)] = {(lid, canon[lid][e])}
-                derived.add((lid, e))
+                own.add((lowest, e))
+                out[(lowest, e)] = {(lowest, canon[lowest][e])}
+                derived.add((lowest, e))
     changed = True
     while changed:                                     # story by story, either way, between stories drawn next to
         changed = False                                # each other

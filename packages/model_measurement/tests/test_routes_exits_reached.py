@@ -699,13 +699,14 @@ def test_a_stairs_door_straight_outside_at_its_foot_is_its_door_out_unmarked():
     for x in d["doors"]:
         if x["id"] in ("L1WO", "L1EO"):
             x.pop("exit_kind", None), x.pop("exit_id", None)
-    traced = _discharging(read(d).stories, d)
+    traced = _discharging(read(d).stories, d, {"flat": 0})    # the eval's ground: flat at 0
     assert traced[("L2", "L2SW")] == {("L1", "L1SW")} and traced[("L2", "L2SE")] == {("L1", "L1SE")}
-    assert [s["measures"].get("story_exit_count") for s in measure(d)["parts"]["story"]] == [2, 2]
+    assert [s["measures"].get("story_exit_count") for s in measure(d, ground={"flat": 0})["parts"]["story"]] == [2, 2]
+    assert ("L1", "L1SW") not in _discharging(read(d).stories, d)   # no ground stated: nothing derived
     roof = discharged(_upper_two_stairs(), ("SW",))                # SE drawn below too, with no door out there,
     roof["rooms"].append(_r0("SE_0", rect(36, -6.5, 44.5, -0.5)))   # and a door straight outside from SE upstairs
     roof["doors"].append(door("seo", (44.75, -3.5), (0, 1), ("SE", "outside")))
-    assert ("L1", "SE") not in _discharging(read(roof).stories, roof)
+    assert ("L1", "SE") not in _discharging(read(roof).stories, roof, {"flat": -10})
 def test_an_untraced_stair_named_by_another_id_or_standing_in_a_corridor_is_never_passed_on():
     """Skeptic B on the untraced-stair fix: a stair door whose exit_id isn't its room's (the decision doc allows the
     stair's own id) was never untraced, so it counted; and a dead end measured as if an untraced stair weren't there
