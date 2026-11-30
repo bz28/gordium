@@ -95,10 +95,11 @@ def _holds(check, values, kinds) -> bool:
         return False
 
 
-# rules the walk must see met at least once (a walk that never reaches a met pass would prove nothing for them)
-MOVES = {"general.bc_903_2_8_group_r_sprinklers", "general.bc_905_3_1_class_iii_by_height",
-         "general.bc_907_2_1_1_group_a_voice_alarm", "general.bc_table_1020_2_i2", "general.bc_table_1020_2_i4",
-         "general.bc_1010_2_8_panic_hardware"}
+# rules the walk must see met at least once (a walk that never reaches a met pass would prove nothing for them).
+# Not 905.3.1: its review_when reads facts the walk leaves unknown, so it never passes there; its met is pinned by
+# test_a_met_part_quotes_the_statement_and_has_no_figures
+MOVES = {"general.bc_903_2_8_group_r_sprinklers", "general.bc_907_2_1_1_group_a_voice_alarm",
+         "general.bc_table_1020_2_i2", "general.bc_table_1020_2_i4", "general.bc_1010_2_8_panic_hardware"}
 
 
 RULES = _reading_stated({r["id"]: r for r in load(RULEBOOK)["rules"]})
