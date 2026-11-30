@@ -42,7 +42,11 @@ SILL = "general.r319_2_3_escape_opening_max_sill_height"
 
 
 def ranch():
-    return yaml.safe_load(RANCH.read_text(encoding="utf-8"))
+    """The ranch as drawn, stated a new house (the Setup's Project work: New building), as egress_house.HOUSE states
+    every test house: an existing or unstated one is held to Appendix BO's guard (test_existing_house.py)."""
+    house = yaml.safe_load(RANCH.read_text(encoding="utf-8"))
+    house["building"] = {"existing_building_work": False, **(house.get("building") or {})}
+    return house
 
 
 def sill_too_high():
