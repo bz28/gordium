@@ -195,7 +195,7 @@ def test_window_openings(ctx, rules, where):
         got = _row(r, "window", {"window_operable": op, "window_marked_escape": esc, "window_room_sleeping": sleeping,
                                  "window_room_basement": basement,
                                  "window_sill_above_floor": floor, "window_sill_above_grade": grade,
-                                 "window_sill_above_grade_least": least, "window_passes_4_in_sphere": sphere,
+                                 "window_sill_above_grade_least": least, "window_admits_4_in_sphere": sphere,
                                  **_devices(dev)}, group, ctx)
         wrong = ((got == "pass" and not (reach is True and complies is True))
                  or (got == "fail" and not (reach is True and surely_not))

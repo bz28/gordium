@@ -40,3 +40,29 @@ def test_a_window_with_no_id_keeps_none_and_never_passes():
     assert got[0]["id"] is None
     rows = parts.rows(_rule(), {"window": got}, {"occupancy_group": "R-2"}, Context.for_jurisdiction(NY).allowed())
     assert [r["outcome"] for r in rows] == ["needs_review"]
+
+
+def _one_floor():
+    """One room at 0 with a window 78 in up, the ground at 0, "no stairs" and one level listed: R-2."""
+    d = _desc(frame={"left": 0, "right": 30, "bottom": 78, "top": 118}, fall_prevention="none")
+    d["rooms"][0]["floor_elevation"] = 0
+    d["stairs"] = []
+    d["levels"] = [{"id": "L1", "name": "Level 1", "elevation": 0}]
+    return d
+
+
+def test_a_count_of_stories_the_check_gives_refuses_no_stairs_for_the_windows():
+    """Confirming skeptic of round 4 (P2): a count of two stories given only in the check's values made the stair
+    rules refuse "no stairs" while the windows took it (a sill 78 in above the floor, maybe 24 in above an undrawn
+    landing, read not applicable). The check's count reaches the windows now."""
+    assert egress._escape_openings(_one_floor())["parts"]["window"][0]["measures"]["window_sill_above_floor"] == 78.0
+    got = egress._escape_openings(_one_floor(), 2)["parts"]["window"][0]
+    assert "window_sill_above_floor" not in got["measures"]
+
+
+def test_levels_whose_ids_cant_be_read_count_as_more_than_one():
+    """Confirming skeptic of round 4 (P3): two levels with no ids read as one."""
+    d = _one_floor()
+    d["levels"] = [{"name": "Level 1", "elevation": 0}, {"name": "Level 2", "elevation": 120}]
+    got = egress._escape_openings(d)["parts"]["window"][0]
+    assert "window_sill_above_floor" not in got["measures"]

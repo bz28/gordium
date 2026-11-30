@@ -25915,7 +25915,7 @@ rules:
     - part: os1
       outcome: pass
     expect: pass
-    note: The triangle under the bottom rail passes a 5 inch sphere only.
+    note: The triangle under the bottom rail lets only a 5 inch sphere through.
   - given:
       occupancy_group: R-2
     parts:
@@ -25988,7 +25988,7 @@ rules:
   title: Window fall prevention at sills under 36 inches (BCNYS 1015.8)
   applies_when: occupancy_group in ["R-2", "R-3", "mixed"] and window_operable and window_sill_above_floor < 36 and window_sill_above_grade
     > 72
-  check: (not window_passes_4_in_sphere and ((not window_marked_escape and not window_room_sleeping and not window_room_basement)
+  check: (not window_admits_4_in_sphere and ((not window_marked_escape and not window_room_sleeping and not window_room_basement)
     or window_sill_above_grade_least >= 900)) or window_fall_prevention_device_f2090 or (window_sill_above_grade_least >=
     900 and window_fall_prevention_device_f2006)
   review_when:
@@ -25996,11 +25996,11 @@ rules:
     reason: 'A building of two or more groups: whether the window is in its Group R-2 or R-3 part isn''t known, so a person
       checks.'
   - when: window_opening_control_device_f2090 and window_sill_above_grade_least < 900 and not window_fall_prevention_device_f2090
-      and (window_passes_4_in_sphere or window_marked_escape or window_room_sleeping or window_room_basement)
+      and (window_admits_4_in_sphere or window_marked_escape or window_room_sleeping or window_room_basement)
     reason: 'An ASTM F2090 window opening control device (item 1.3) complies only where, released, it doesn''t reduce the
       window''s net clear opening below the area 1031.3.1 asks of an emergency escape and rescue opening, which the model
       doesn''t show: a person checks.'
-  - when: not window_passes_4_in_sphere and (window_marked_escape or window_room_sleeping or window_room_basement) and window_sill_above_grade_least
+  - when: not window_admits_4_in_sphere and (window_marked_escape or window_room_sleeping or window_room_basement) and window_sill_above_grade_least
       < 900 and not window_fall_prevention_device_f2090
     reason: 'Its opening stops a 4 inch sphere (item 1.1), but item 1.1 is only for an opening not required for emergency
       escape or rescue, and this one is in a sleeping room or a basement, or marked as its escape opening: whether 1031.2
@@ -26061,7 +26061,7 @@ rules:
           window_sill_above_floor: 24
           window_sill_above_grade: 150
           window_sill_above_grade_least: 150
-          window_passes_4_in_sphere: true
+          window_admits_4_in_sphere: true
           window_fall_prevention_device_f2090: true
           window_opening_control_device_f2090: false
           window_fall_prevention_device_f2006: false
@@ -26084,7 +26084,7 @@ rules:
           window_sill_above_floor: 24
           window_sill_above_grade: 150
           window_sill_above_grade_least: 150
-          window_passes_4_in_sphere: true
+          window_admits_4_in_sphere: true
           window_fall_prevention_device_f2090: false
           window_opening_control_device_f2090: false
           window_fall_prevention_device_f2006: false
@@ -26092,7 +26092,7 @@ rules:
     - part: w1
       outcome: fail
     expect: fail
-    note: A 24 inch sill 12 1/2 feet up, stated with no device, and a 4 inch sphere passes.
+    note: A 24 inch sill 12 1/2 feet up, stated with no device, and a 4 inch sphere gets through.
   - given:
       occupancy_group: R-2
     parts:
@@ -26107,7 +26107,7 @@ rules:
           window_sill_above_floor: 24
           window_sill_above_grade: 150
           window_sill_above_grade_least: 150
-          window_passes_4_in_sphere: true
+          window_admits_4_in_sphere: true
     rows:
     - part: w1
       outcome: needs_review
@@ -26127,7 +26127,7 @@ rules:
           window_sill_above_floor: 24
           window_sill_above_grade: 150
           window_sill_above_grade_least: 150
-          window_passes_4_in_sphere: false
+          window_admits_4_in_sphere: false
           window_fall_prevention_device_f2090: false
           window_opening_control_device_f2090: false
           window_fall_prevention_device_f2006: false
@@ -26150,7 +26150,7 @@ rules:
           window_sill_above_floor: 24
           window_sill_above_grade: 150
           window_sill_above_grade_least: 150
-          window_passes_4_in_sphere: false
+          window_admits_4_in_sphere: false
           window_fall_prevention_device_f2090: false
           window_opening_control_device_f2090: false
           window_fall_prevention_device_f2006: false
@@ -26173,7 +26173,7 @@ rules:
           window_sill_above_floor: 24
           window_sill_above_grade: 150
           window_sill_above_grade_least: 150
-          window_passes_4_in_sphere: true
+          window_admits_4_in_sphere: true
           window_fall_prevention_device_f2090: false
           window_opening_control_device_f2090: true
           window_fall_prevention_device_f2006: false
@@ -26196,7 +26196,7 @@ rules:
           window_sill_above_floor: 24
           window_sill_above_grade: 960
           window_sill_above_grade_least: 960
-          window_passes_4_in_sphere: true
+          window_admits_4_in_sphere: true
           window_fall_prevention_device_f2090: false
           window_opening_control_device_f2090: true
           window_fall_prevention_device_f2006: false
@@ -26219,7 +26219,7 @@ rules:
           window_sill_above_floor: 24
           window_sill_above_grade: 960
           window_sill_above_grade_least: 960
-          window_passes_4_in_sphere: true
+          window_admits_4_in_sphere: true
           window_fall_prevention_device_f2090: false
           window_opening_control_device_f2090: false
           window_fall_prevention_device_f2006: true
@@ -26242,7 +26242,7 @@ rules:
           window_sill_above_floor: 24
           window_sill_above_grade: 960
           window_sill_above_grade_least: 880
-          window_passes_4_in_sphere: true
+          window_admits_4_in_sphere: true
           window_fall_prevention_device_f2090: false
           window_opening_control_device_f2090: false
           window_fall_prevention_device_f2006: true
@@ -26265,7 +26265,7 @@ rules:
           window_sill_above_floor: 24
           window_sill_above_grade: 880
           window_sill_above_grade_least: 860
-          window_passes_4_in_sphere: true
+          window_admits_4_in_sphere: true
           window_fall_prevention_device_f2090: false
           window_opening_control_device_f2090: false
           window_fall_prevention_device_f2006: true
@@ -26288,7 +26288,7 @@ rules:
           window_sill_above_floor: 24
           window_sill_above_grade: 150
           window_sill_above_grade_least: 150
-          window_passes_4_in_sphere: false
+          window_admits_4_in_sphere: false
           window_fall_prevention_device_f2090: false
           window_opening_control_device_f2090: false
           window_fall_prevention_device_f2006: false
@@ -26311,7 +26311,7 @@ rules:
           window_sill_above_floor: 36
           window_sill_above_grade: 150
           window_sill_above_grade_least: 150
-          window_passes_4_in_sphere: true
+          window_admits_4_in_sphere: true
           window_fall_prevention_device_f2090: false
           window_opening_control_device_f2090: false
           window_fall_prevention_device_f2006: false
@@ -26334,7 +26334,7 @@ rules:
           window_sill_above_floor: 24
           window_sill_above_grade: 72
           window_sill_above_grade_least: 72
-          window_passes_4_in_sphere: true
+          window_admits_4_in_sphere: true
           window_fall_prevention_device_f2090: false
           window_opening_control_device_f2090: false
           window_fall_prevention_device_f2006: false
@@ -26357,7 +26357,7 @@ rules:
           window_sill_above_floor: 24
           window_sill_above_grade: 150
           window_sill_above_grade_least: 150
-          window_passes_4_in_sphere: true
+          window_admits_4_in_sphere: true
           window_fall_prevention_device_f2090: false
           window_opening_control_device_f2090: false
           window_fall_prevention_device_f2006: false
@@ -26380,7 +26380,7 @@ rules:
           window_sill_above_floor: 24
           window_sill_above_grade: 150
           window_sill_above_grade_least: 150
-          window_passes_4_in_sphere: true
+          window_admits_4_in_sphere: true
           window_fall_prevention_device_f2090: false
           window_opening_control_device_f2090: false
           window_fall_prevention_device_f2006: false
@@ -26403,7 +26403,7 @@ rules:
           window_sill_above_floor: 24
           window_sill_above_grade: 150
           window_sill_above_grade_least: 150
-          window_passes_4_in_sphere: true
+          window_admits_4_in_sphere: true
           window_fall_prevention_device_f2090: false
           window_opening_control_device_f2090: false
           window_fall_prevention_device_f2006: false
@@ -26425,7 +26425,7 @@ rules:
     above the grade, for whether 1015.8 reaches it, the highest over the lowest ground (more than 72 inches at any point on
     sloping ground: Gordium''s cautious reading, as 1015.2''s ''at any point''), and for item 2''s 75 feet or more the least,
     the lowest over the highest ground. Item 1.1''s ''provided that the opening is not required for emergency escape or rescue''
-    passes only a window marked as no escape opening in a room stated no sleeping room and known not to be in a basement;
+    is met only by a window marked as no escape opening in a room stated no sleeping room and known not to be in a basement;
     any other is a review (1031.2''s question). On sloping ground 75 feet up at one point and less at another, a review. The
     model''s windows settle the building only where it says its openings are every window (a row stands for those it may leave
     out). The fall prevention is the architect''s statement; not stated, every row in reach needs review.'

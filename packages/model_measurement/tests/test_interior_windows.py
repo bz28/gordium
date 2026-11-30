@@ -38,7 +38,7 @@ def test_a_low_sill_high_above_the_ground_is_measured():
     assert p["measures"]["window_sill_above_grade"] == 140.0
     assert p["measures"]["window_sill_above_grade_least"] == 140.0
     assert p["measures"]["window_room_sleeping"] is False
-    assert p["measures"]["window_passes_4_in_sphere"] is True          # 28 in clear by 40 in, seen straight on
+    assert p["measures"]["window_admits_4_in_sphere"] is True          # 28 in clear by 40 in, seen straight on
     assert all(p["not_measured"][m] == NOT_STATED for m in STATED)
     assert p["more"]["room"] == "r"
 
@@ -76,7 +76,7 @@ def test_doors_are_no_windows_and_an_undecided_operation_is_one():
 def test_a_fixed_window_doesnt_open_and_no_sphere_passes():
     p = one(desc(operation="fixed", hinged=None))
     assert p["measures"]["window_operable"] is False
-    assert p["measures"]["window_passes_4_in_sphere"] is False
+    assert p["measures"]["window_admits_4_in_sphere"] is False
     assert "window_sill_above_floor" in p["not_measured"]
 
 
@@ -113,16 +113,16 @@ def test_a_sphere_passes_only_where_the_opening_is_4_in_both_ways(clear, operati
         d = desc(operation=operation, hinged=None, sashes=[{"left": clear, "right": 30, "bottom": 140, "top": 180}])
     p = one(d)
     if expect is None:
-        assert "window_passes_4_in_sphere" not in p["measures"]
-        assert "slant" in p["not_measured"]["window_passes_4_in_sphere"]
+        assert "window_admits_4_in_sphere" not in p["measures"]
+        assert "slant" in p["not_measured"]["window_admits_4_in_sphere"]
     else:
-        assert p["measures"]["window_passes_4_in_sphere"] is expect
+        assert p["measures"]["window_admits_4_in_sphere"] is expect
 
 
 def test_a_frame_under_4_in_passes_no_sphere_whatever_opens():
     p = one(desc(frame={"left": 0, "right": 3.5, "bottom": 140, "top": 180},
                  hinged={"side": "left", "open_angle": 90, "sash_width": 3.5, "sash_thickness": 1, "hinge_offset": 0}))
-    assert p["measures"]["window_passes_4_in_sphere"] is False
+    assert p["measures"]["window_admits_4_in_sphere"] is False
 
 
 @pytest.mark.parametrize("stated", sorted(FALL_PREVENTION))
@@ -143,7 +143,7 @@ def test_missing_figures_are_no_value_never_a_guess():
     del d["rooms"]
     assert "window_sill_above_floor" in one(d)["not_measured"]
     p = one(desc(frame=None))
-    assert not {"window_sill_above_floor", "window_sill_above_grade", "window_passes_4_in_sphere"} & set(p["measures"])
+    assert not {"window_sill_above_floor", "window_sill_above_grade", "window_admits_4_in_sphere"} & set(p["measures"])
 
 
 def test_openings_not_a_list_give_no_windows_with_the_reason():

@@ -404,7 +404,7 @@ def _reads_escape(law: dict) -> bool:
                for r in law.get("rules") or [])
 
 
-def _escape_openings(interior) -> dict:
+def _escape_openings(interior, stated_stories=None) -> dict:
     """The interior measuring of the description's rooms and escape openings alone (BUILDING_ESCAPE_KINDS): run on
     the description with its doors given as none, its stairs and guards left out, and no `has_none` (a house's
     claims, never a building's), so its only parts and problems are the sleeping rooms' and openings' own (the
@@ -431,7 +431,7 @@ def _escape_openings(interior) -> dict:
                 part["id"] = f"{part['id']} ({words})"
                 if isinstance(part.get("within"), str):
                     part["within"] = f"{part['within']} (sleeping room)"
-    windows = measure_windows(whole)                        # 1015.8: every window, its own kind
+    windows = measure_windows(whole, stated_stories)        # 1015.8: every window, its own kind (review round 4)
     for part in windows["parts"] or []:
         if isinstance(part, dict) and isinstance(part.get("id"), str):     # a window with no id keeps none (its rows
             part.setdefault("more", {})["described_id"] = part["id"]        # say so), as the openings' loop above
@@ -468,7 +468,7 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
                 # each flight's room (in an exit stair enclosure, so no dwelling-unit exception reaches it) and its
                 # risers, for the Building Code's stair rules alone (section group 7c)
                 stair_rooms.apply(inside[0]["parts"].get("stair"), interior, got["parts"].get("space"))
-            inside += [_escape_openings(interior)] if escape else []
+            inside += [_escape_openings(interior, _routes_stories(interior, values))] if escape else []
             problems = [str(p) for p in got["problems"]]
             parts = dict(got["parts"])
             refused = {}

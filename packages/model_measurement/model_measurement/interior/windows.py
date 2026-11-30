@@ -47,7 +47,7 @@ FALL_PREVENTION = {
 STATED = ("window_fall_prevention_device_f2090", "window_opening_control_device_f2090",
           "window_fall_prevention_device_f2006")
 CLEAR = ("window_sill_above_floor", "window_sill_above_grade", "window_sill_above_grade_least",
-         "window_passes_4_in_sphere")
+         "window_admits_4_in_sphere")
 NOT_STATED = ("the window's fall prevention isn't stated (an ASTM F2090 window fall prevention device or window "
               "opening control device, an ASTM F2006 window fall prevention device, or none)")
 NOT_A_LIST = "the windows weren't read: the model's openings aren't given as a list"
@@ -63,10 +63,10 @@ STAIR_IN_ROOM = ("a stair stands in the window's room, so the floor below the wi
 LEAST_HIGH = ("the least the window's bottom stands above the ground is 75 feet or more, but a roof, deck or balcony "
               "below it would make it less, and the model doesn't say nothing stands between")
 SPHERE_UNKNOWN = ("the window's clear opening is under 4 in one way, seen straight on, but a 4 in sphere may "
-                  "still pass at a slant past its open sash: whether one passes isn't known")
+                  "still get through at a slant past its open sash: whether one does isn't known")
 
 
-def measure_windows(description) -> dict:
+def measure_windows(description, stated_stories=None) -> dict:
     """{"parts": [window part, ...] or None, "problems": [...]}: one part per window of the description's openings, in
     the interior measuring's shape (id, name, measures, not_measured, more: its room's id as `room`). None, with the reason,
     where the openings aren't a list (every 1015.8 row then needs review)."""
@@ -92,7 +92,7 @@ def measure_windows(description) -> dict:
             operation = None                         # it may be a window: measured as one, its operation unread
         if operation is not None and IS_DOOR.get(operation) is True:
             continue                                 # a door: 1015.8 is about windows
-        parts.append(_window(o, operation, reader, rooms, stair_points(description, reader)))
+        parts.append(_window(o, operation, reader, rooms, stair_points(description, reader, stated_stories)))
     # a window the model leaves out has no row of its own; `openings: []` says there are none at all (the format's own
     # claim of none), so only a list that holds some needs the statement that it holds every one
     if description["openings"] and description.get("openings_complete") is not True:
@@ -101,12 +101,13 @@ def measure_windows(description) -> dict:
     return {"parts": parts, "problems": problems}
 
 
-def stair_points(description, reader):
+def stair_points(description, reader, stated_stories=None):
     """Every plan point of every flight's nosings, or None where a stair or other way between floors may stand anywhere:
     the nosings can't be read; a ramp, alternating tread device or ship's ladder isn't said to be none (one in the room
     puts the walking surface below a window above its floor: Gordium's reading, as the stairs'); or "no stairs" is said
-    where the building may have another floor: more than one level listed (`levels`, `all_levels`), a stated count of
-    stories above one, no level listed at all, or floors at different heights or a ground the Building Code's landing
+    where the building may have another floor: more than one level listed (`levels`, `all_levels`, as the routes count
+    them: an id that can't be read is one more), a stated count of stories above one (the description's, or the
+    check's `stated_stories`, as the stair rules read it), no level listed at all, or floors at different heights or a ground the Building Code's landing
     doesn't allow (as the interior measuring refuses the claim; review rounds 3 and 4)."""
     stairs = description.get("stairs")
     if not isinstance(stairs, list):
@@ -116,12 +117,12 @@ def stair_points(description, reader):
     if not stairs:
         from model_measurement.interior import BUILDING_LANDING, _stairs_against_floors
         try:
-            ids = {lv.get("id") for key in ("levels", "all_levels") for lv in (description.get(key) or [])
-                   if isinstance(lv, dict)}
+            from model_measurement.routes import _levels_listed
             stories = (description.get("building") or {}).get("stories_above_grade_plane")
-            if len(ids) != 1 or (stories is not None and not (type(stories) is int and stories <= 1)):
-                return None
-            if _stairs_against_floors(description, reader, landing=BUILDING_LANDING):
+            if len(_levels_listed(description)) != 1 or (
+                    stories is not None and not (type(stories) is int and stories <= 1)):
+                return None                   # the levels as the routes count them, an unreadable one among them
+            if _stairs_against_floors(description, reader, stated_stories, landing=BUILDING_LANDING):
                 return None
         except Exception:                             # never a crash, never a guess
             return None
@@ -167,7 +168,7 @@ def _window(o: dict, operation, reader, rooms, stairs=()) -> dict:
             measures.pop("window_operable", None)
             stopped["window_operable"] = f"the window is marked fixed, but its clear opening says otherwise: {s.reason}"
     if clear == NONE:
-        measures["window_passes_4_in_sphere"] = False                  # nothing opens: no sphere passes
+        measures["window_admits_4_in_sphere"] = False                  # nothing opens: no sphere passes
         for m in ("window_sill_above_floor", "window_sill_above_grade", "window_sill_above_grade_least"):
             stopped[m] = "the window has no clear opening (it doesn't open)"
     elif clear is not None:
@@ -198,11 +199,11 @@ def _window(o: dict, operation, reader, rooms, stairs=()) -> dict:
         try:
             passes = _sphere(o, operation, reader, right - left, top - bottom)
             if passes is None:
-                stopped["window_passes_4_in_sphere"] = SPHERE_UNKNOWN
+                stopped["window_admits_4_in_sphere"] = SPHERE_UNKNOWN
             else:
-                measures["window_passes_4_in_sphere"] = passes
+                measures["window_admits_4_in_sphere"] = passes
         except Stop as s:
-            stopped["window_passes_4_in_sphere"] = s.reason
+            stopped["window_admits_4_in_sphere"] = s.reason
     stopped["window_room_basement"] = BASEMENT
     stated = o.get("fall_prevention")
     if stated is None:
