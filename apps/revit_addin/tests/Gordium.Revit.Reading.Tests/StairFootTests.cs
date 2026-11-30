@@ -96,6 +96,21 @@ public sealed class StairFootTests
         house.AddNear("s1", FakeHouse.Boxed(new("foot2", "OST_Floors", "Floor", Faces: house.StairBox(st, -2, 0, -1.5, 1.5, -1, 0))));
         house.AddNear("s1", FakeHouse.Boxed(new("foot3", "OST_Floors", "Floor", Faces: house.StairBox(st, -4, -2, -1.5, 1.5, -1, 0))));
         Assert.Equal(0.0, Flight(Read(house))["bottom_elevation"]!.GetValue<double>(), 9);
+
+        // review round 4: the drop covered by a cabinet's top flush with the floor, or by a floor divided into parts
+        // (an excluded part a hole its faces don't show): neither is floor, refused
+        foreach (var cover in new[]
+                 {
+                     new NearbyElement("cab", "OST_Casework", "Cabinet", Faces: house.StairBox(st, -3, -2, -1.5, 1.5, -7.5 / 12, 0)),
+                     new NearbyElement("parts", "OST_Floors", "Floor", Faces: house.StairBox(st, -3, -2, -1.5, 1.5, -1, 0)) { HasParts = true },
+                 })
+        {
+            house = FakeHouse.Draw(Two);
+            house.SetRun("s1", r => r with { Near = r.Near!.Where(e => e.UniqueId != "foot-s1").ToList() });
+            house.AddNear("s1", FakeHouse.Boxed(new("foot2", "OST_Floors", "Floor", Faces: house.StairBox(st, -2, 0, -1.5, 1.5, -1, 0))));
+            house.AddNear("s1", FakeHouse.Boxed(cover));
+            Assert.Null(Flight(Read(house))["bottom_elevation"]);
+        }
     }
 
     [Fact]
