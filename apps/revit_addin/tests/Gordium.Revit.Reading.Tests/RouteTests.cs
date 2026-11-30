@@ -559,14 +559,14 @@ public sealed class RouteTests
         var round = Face(3, 1, big, inside);
         round = round with { Loops = round.Loops.Select(l => l.Select(c => c with { IsLine = false }).ToList()).ToList() };
         floor.AddOver("A", new NearbyElement("round", "OST_Casework", "Round desk", Faces: [round]) { Banded = [round] });
-        Assert.Contains("has a hole a foot or more across", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
+        Assert.Contains("has a hole with a curved edge", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
         // its skeptic: a round ring as Revit draws circles, each of two half arcs (two points a loop): refused the same way
         floor = new FakeFloor();
         LoopCurve Arc(double x, double y) => new(floor.Fake.Place(x, y, 3), false);
         var halves = new SurfaceRecord(true, floor.Fake.Place(0, 0, 1) - floor.Fake.Place(0, 0, 0),
             [[Arc(10, 6), Arc(14, 6)], [Arc(11, 6), Arc(13, 6)]], [floor.Fake.Place(10, 6, 3), floor.Fake.Place(14, 6, 3), floor.Fake.Place(11, 6, 3), floor.Fake.Place(13, 6, 3)]);
         floor.AddOver("A", new NearbyElement("halves", "OST_Casework", "Round desk", Faces: [halves]) { Banded = [halves] });
-        Assert.Contains("has a hole a foot or more across", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
+        Assert.Contains("has a hole with a curved edge", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
         // its second skeptic: a counter with a basin (the rim's top open 2 by 2 ft, the basin's floor a face of its own
         // under the opening) shuts no floor in: read
         floor = new FakeFloor();
@@ -587,14 +587,30 @@ public sealed class RouteTests
             [big.Select(q => new LoopCurve(floor.Fake.Place(q.X, q.Y, 3), true)).ToList(), [Arc(12, 6)]],
             [.. big.Select(q => floor.Fake.Place(q.X, q.Y, 3)), floor.Fake.Place(12, 6, 3)]);
         floor.AddOver("A", new NearbyElement("one", "OST_Casework", "Counter", Faces: [one]) { Banded = [one] });
-        Assert.Contains("a round one whose size isn't read", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
-        // a desk with a round grommet (3 in, two half arcs) is read
+        Assert.Contains("whose size isn't read", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
+        // a desk with a round grommet (3 in, two half arcs): its size never read by its arc starts, refused (the fourth
+        // skeptic: a 350 degree arc's starts are 2 in apart; the cautious side)
         floor = new FakeFloor();
         var grommeted = new SurfaceRecord(true, floor.Fake.Place(0, 0, 1) - floor.Fake.Place(0, 0, 0),
             [big.Select(q => new LoopCurve(floor.Fake.Place(q.X, q.Y, 2.5), true)).ToList(), [Arc(11, 5), Arc(11.25, 5)]],
             [.. big.Select(q => floor.Fake.Place(q.X, q.Y, 2.5)), floor.Fake.Place(11, 5, 2.5), floor.Fake.Place(11.25, 5, 2.5)]);
         floor.AddOver("A", new NearbyElement("desk3", "OST_Furniture", "Desk", Faces: [grommeted]) { Banded = [grommeted] });
-        Assert.Equal(2, Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray().Count);
+        Assert.Contains("has a hole with a curved edge", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
+
+        // the fourth skeptic: a straight-edged ledge a C whose arms hold the hole's corners while its channel (x 10 to
+        // 12.5, y 5.25 to 6.75) runs into the hole: it doesn't hold the whole hole, refused; and a face of two big holes,
+        // one covered by a shelf inside it, the other a staff well: refused
+        floor = new FakeFloor();
+        var work = Face(2.5, 1, big, inside);
+        var ledge = Face(3.5, 1, [(10, 4), (15, 4), (15, 8), (10, 8), (10, 6.75), (12.5, 6.75), (12.5, 5.25), (10, 5.25)]);
+        floor.AddOver("A", new NearbyElement("cashier", "OST_Casework", "Cashier desk", Faces: [work, ledge]) { Banded = [work, ledge] });
+        Assert.Contains("has a hole a foot or more across", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
+        floor = new FakeFloor();
+        List<(double X, double Y)> wide = [(1, 0.5), (19, 0.5), (19, 9), (1, 9)], cubby = [(2, 1), (2, 3), (4, 3), (4, 1)], well = [(8, 5), (8, 8), (12, 8), (12, 5)];
+        var both = Face(3, 1, wide, cubby, well);
+        var inCubby = Face(2, 1, cubby);
+        floor.AddOver("A", new NearbyElement("two-holes", "OST_Casework", "Counter", Faces: [both, inCubby]) { Banded = [both, inCubby] });
+        Assert.Contains("has a hole a foot or more across", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
     }
 
     [Fact]

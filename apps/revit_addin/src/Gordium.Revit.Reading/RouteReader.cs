@@ -491,11 +491,11 @@ public static class RouteReader
     internal static List<List<P2>> Outers(List<List<P2>> loops) =>
         loops.Where((l, i) => !loops.Where((o, j) => j != i && Within(l, o) && (j < i || !Within(o, l))).Any()).ToList();
 
-    /// <summary>A hole of the face (a loop strictly within another: a copy of a loop isn't one, review round 4) a foot
-    /// or more across both ways by its plan box, or null.</summary>
-    internal static List<P2>? BigHole(List<List<P2>> loops) =>
+    /// <summary>The holes of the face (a loop strictly within another: a copy of a loop isn't one, review round 4) a foot
+    /// or more across both ways by their plan boxes.</summary>
+    internal static List<List<P2>> BigHoles(List<List<P2>> loops) =>
         loops.Where((l, i) => loops.Where((o, j) => j != i && Within(l, o) && !Within(o, l)).Any())
-             .FirstOrDefault(l => l.Max(q => q.X) - l.Min(q => q.X) >= 1 && l.Max(q => q.Y) - l.Min(q => q.Y) >= 1);
+             .Where(l => l.Max(q => q.X) - l.Min(q => q.X) >= 1 && l.Max(q => q.Y) - l.Min(q => q.Y) >= 1).ToList();
 
     /// <summary>Whether loop <paramref name="a"/> lies within loop <paramref name="b"/> (a face's loops never cross):
     /// none of its corners outside b, and one inside it, or, every corner on b's edge, an edge's middle inside.</summary>
@@ -734,20 +734,13 @@ public static class RouteReader
                         var raw = f.Loops.Select(l => l.Select(c => model.InternalToShared.Apply(c.Start)).Select(q => new P2(q.X, q.Y)).ToList()).ToList();
                         static double Wide(List<P2> l) => l.Count == 0 ? 0 : (l.Max(q => q.X) - l.Min(q => q.X)) * (l.Max(q => q.Y) - l.Min(q => q.Y)) + l.Max(q => q.X) - l.Min(q => q.X) + l.Max(q => q.Y) - l.Min(q => q.Y);
                         var widest = raw.OrderByDescending(Wide).FirstOrDefault();
-                        foreach (var l in raw.Where(l => !ReferenceEquals(l, widest)))
+                        // any loop but its widest is a hole (or a piece) whose size its arc starts never tell (a circle
+                        // of one closed arc is one point, a 350 degree arc two points 2 in apart: the fourth skeptic):
+                        // it may be floor the element shuts in, never filled by the hull, so it refuses
+                        if (raw.Any(l => !ReferenceEquals(l, widest)))
                         {
-                            if (l.Count < 2)                    // a circle of one closed arc: where it is isn't known
-                            {
-                                why = $"{InteriorReader.Named(e)} has a hole in it, a round one whose size isn't read, which may be floor it shuts in";
-                                return null;
-                            }
-                            // a round hole 6 in or more across (by its arc starts, never more than it is): no other face's
-                            // cover is judged exactly against it (the third skeptic), so it refuses as it is
-                            if (l.Max(q => q.X) - l.Min(q => q.X) >= 0.5 || l.Max(q => q.Y) - l.Min(q => q.Y) >= 0.5)
-                            {
-                                why = $"{InteriorReader.Named(e)} has a hole a foot or more across in it, which may be floor it shuts in";
-                                return null;
-                            }
+                            why = $"{InteriorReader.Named(e)} has a hole with a curved edge in it, whose size isn't read, which may be floor it shuts in";
+                            return null;
                         }
                         outlines = Hull(InteriorReader.Shared(model, f.Points).Select(q => new P2(q.X, q.Y))) is { } arc ? new() { arc } : new();
                     }
@@ -763,7 +756,7 @@ public static class RouteReader
                         // drawn twice, the first kept
                         outlines = Outers(loops);
                         faceHoles.AddRange(loops.Where((l, i) => loops.Where((o, j) => j != i && Within(l, o) && !Within(o, l)).Any()));
-                        if (BigHole(loops) is { } hole)
+                        foreach (var hole in BigHoles(loops))           // every one (the fourth skeptic)
                             big.Add((k, hole));
                         // each footprint kept must be a simple outline (a hole within one adds nothing, whatever its shape:
                         // review round 1)
@@ -790,7 +783,10 @@ public static class RouteReader
                     shapes.Add(shape);
                 }
             }
-            if (big.FirstOrDefault(b => !faces.Any(r => r.Face != b.Face && r.Outers.Any(o => Within(b.Hole, o))
+            // a cover holds the whole hole, by area (the fourth skeptic: a C whose arms hold a hole's corners while its
+            // channel runs into the hole has every corner within it)
+            if (big.FirstOrDefault(b => !faces.Any(r => r.Face != b.Face
+                                                        && r.Outers.Any(o => PlanGeometry.OverlapArea(b.Hole, o) is { } on && on >= PlanGeometry.Area(b.Hole) * (1 - 1e-9))
                                                         && !r.Holes.Any(h => PlanGeometry.OverlapArea(h, b.Hole) is not { } ov || ov > 1e-9))).Hole is not null)
             {
                 why = $"{InteriorReader.Named(e)} has a hole a foot or more across in it, which may be floor it shuts in";
