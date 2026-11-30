@@ -1685,9 +1685,11 @@ internal static class RevitInterior
         var n = (int)Math.Clamp(Math.Ceiling(sweep / step), 2, 512);
         var mid = c.Evaluate(0.5, true);
         var inward = (a.Center - mid).Normalize() * Math.Min(a.Radius / 2, 1.0 / 192);
-        if (f.Project(mid + inward) is not { } on || on.Distance > 1e-6)
+        // on the face's whole surface, its holes and edges aside (round 4: Face.Project gives null, or the nearest edge
+        // point, for a point off the face, so a round hole was never read), then whether that point is on the face
+        if (f.GetSurface() is not { } surface || !surface.Project(mid + inward, out var uv, out var off) || off > 1e-6)
             return null;
-        if (f.IsInside(on.UVPoint))
+        if (f.IsInside(uv))
         {
             // bulging out: the circumscribed polygon's corners at the half steps (each chord a tangent: the outline holds
             // the arc), its ends the arc's own (the start's tangent meets the first corner)
