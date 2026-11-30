@@ -667,11 +667,11 @@ def test_a_ring_reached_by_one_stem_is_a_dead_end_from_its_farthest_point():
 
 def test_a_closed_branch_off_the_ring_measures_its_real_way_out():
     """The branch t was 23 ft (its closed end to r2's centre line), the ring taken as two ways. By hand: 108 - 85 = 23 ft
-    up t, half the ring 70 ft, the stem 46 ft: 139 ft. The ring's own farthest point is where t joins it, so it gives
-    no dead end of its own."""
+    up t, half the ring 70 ft, the stem 46 ft: 139 ft. The ring's own farthest point is where t joins it: it is a
+    dead end of its own too, 116 ft from there (review round 2: its far side's width counts), never left out."""
     got = _longest(measure(_lollipop(branch=True)))
-    assert ft(got["t"]) == pytest.approx(139, abs=0.1)
-    assert {k for k, v in got.items() if v} == {"t"}
+    assert ft(got["t"]) == pytest.approx(139, abs=0.1) and ft(got["r2"]) == pytest.approx(116, abs=0.1)
+    assert {k for k, v in got.items() if v} == {"t", "r2"}
 
 
 def test_a_ring_with_two_ways_to_the_corridor_is_no_dead_end():
@@ -729,3 +729,38 @@ def test_a_loops_farthest_point_inside_a_step_is_measured():
                                 passages=passages))
     assert not any("on no stretch" in (c.stop or "") for c in found.values())
     assert ft(max(d.length[WITHOUT] for c in found.values() for d in c.dead_ends)) > 100
+
+
+def test_a_loop_meeting_inside_a_door_between_corridors_is_measured_from_its_farther_end():
+    """Review round 2: a ring whose two ways back meet inside a door between two corridor rooms (r1 split by door y at
+    x 30, r2 by door x at x 40) put the start on no floor and made every corridor need review: it starts at the door's
+    farther end now. By hand about 116 ft (the plain ring's), less the door's half width."""
+    rooms = [room("m", rect(0, 0, 80, 6)), room("s", rect(37, 6, 43, 46)),
+             room("r1w", rect(20, 46, 29.75, 52)), room("r1e", rect(30.25, 46, 60, 52)),
+             room("r2w", rect(20, 82, 39.75, 88)), room("r2e", rect(40.25, 82, 60, 88)),
+             room("r3", rect(20, 52, 26, 82)), room("r4", rect(54, 52, 60, 82))]
+    passages = [(("m", "s"), [(37, 6), (43, 6)]), (("s", "r1e"), [(37, 46), (43, 46)]),
+                (("r1w", "r3"), [(20, 52), (26, 52)]), (("r1e", "r4"), [(54, 52), (60, 52)]),
+                (("r3", "r2w"), [(20, 82), (26, 82)]), (("r4", "r2e"), [(54, 82), (60, 82)])]
+    doors = [door("a", (-0.25, 3), (0, 1), ("m", "outside"), exit_id="A"),
+             door("b", (80.25, 3), (0, 1), ("m", "outside"), exit_id="B"),
+             door("x", (40, 85), (0, 1), ("r2w", "r2e")), door("y", (30, 49), (0, 1), ("r1w", "r1e"))]
+    found = measure(description(rooms, doors, passages=passages))
+    assert not any("on no stretch" in (c.stop or "") for c in found.values()), {k: c.stop for k, c in found.items()}
+    assert ft(max(dd.length[WITHOUT] for c in found.values() for dd in c.dead_ends)) == pytest.approx(116, abs=0.5)
+
+
+def test_a_loop_whose_branch_joins_at_its_meeting_point_still_counts_its_narrow_side():
+    """Review round 2: the ring's two ways back meet where the closed branch t joins, so the ring had no start of its
+    own and its 4 ft side (r4, x 56 to 60) was in no dead end's least width; now the ring's own dead end has it."""
+    d = _lollipop(branch=True)
+    for r in d["rooms"]:
+        if r["id"] == "r4":
+            r["floor"] = [list(p) for p in rect(56, 52, 60, 82)]
+    for pz in d["passages"]:
+        if set(pz["rooms"]) == {"r1", "r4"}:
+            pz["line"] = [[56, 52], [60, 52]]
+        if set(pz["rooms"]) == {"r4", "r2"}:
+            pz["line"] = [[56, 82], [60, 82]]
+    widths = [ft(dd.width[WITHOUT]) for c in measure(d).values() for dd in c.dead_ends]
+    assert min(widths) == pytest.approx(4, abs=0.1)

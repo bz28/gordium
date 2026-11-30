@@ -576,23 +576,6 @@ class _Graph:
         self.adj[v].append(k)
         return True
 
-    def reach(self, start, att, cut_node=None, cut_edge=None) -> set:
-        seen, stack, got = {start}, [start], set()
-        while stack:
-            n = stack.pop()
-            for s in att.get(n, []):
-                got |= s
-            for k in self.adj[n]:
-                if k == cut_edge:
-                    continue
-                u, v = self.edges[k][:2]
-                w = v if u == n else u
-                if w == cut_node or w in seen:
-                    continue
-                seen.add(w)
-                stack.append(w)
-        return got
-
     def component(self, start) -> set:
         seen, stack = {start}, [start]
         while stack:
@@ -604,12 +587,6 @@ class _Graph:
                     seen.add(w)
                     stack.append(w)
         return seen
-
-
-def _two_ways(ways) -> bool:
-    """Routes in two different directions each reach a distinct exit."""
-    ways = [w for w in ways if w]
-    return any(len(ways[i] | ways[j]) >= 2 for i in range(len(ways)) for j in range(i + 1, len(ways)))
 
 
 def _apart(g: _Graph, att: dict, from_node=None, from_edge=None) -> bool:
@@ -728,15 +705,19 @@ def _farthest_points(g: _Graph, att: dict) -> list:
     for k, (u, v, w, *_) in enumerate(g.edges):  # the shortest routes back meet inside it
         if u in dist and v in dist and u != v and abs(dist[u] - dist[v]) < w - SAME and not edge_end[k]:
             cuts.append((k, (dist[u] + dist[v] + w) / 2 - dist[u]))
-    for n in dist:                               # the shortest routes back meet at a node (not a closed end)
-        if n in sources or len(g.adj[n]) < 2:
+    cut_at = {n for k, _ in cuts for n in g.edges[k][:2]}
+    for n in dist:                               # the shortest routes back meet at a node: two or more lead back
+        if n in sources or len(g.adj[n]) < 2 or n in cut_at:      # from it, a branch on beyond it or not (round 2)
             continue
-        others = [(g.edges[k][1] if g.edges[k][0] == n else g.edges[k][0], g.edges[k][2]) for k in g.adj[n]]
-        if all(m in dist and dist[m] + w >= dist[n] - SAME and dist[m] <= dist[n] + SAME for m, w in others) and \
-                not any(abs(dist.get(m, math.inf) - dist[n]) < w - SAME for m, w in others):
+        back = [k for k in g.adj[n] if (m := g.edges[k][1] if g.edges[k][0] == n else g.edges[k][0]) in dist
+                and abs(dist[m] + g.edges[k][2] - dist[n]) <= SAME]
+        if len(back) >= 2:
             out.append(n)
     for k, along in cuts:
-        u, v, w = g.edges[k][:3]
+        u, v, w, leg = g.edges[k][:4]
+        if leg is None and k not in g.steps:     # inside a door between two corridors: on no floor; its farther end
+            out.append(u if dist[u] >= dist[v] else v)   # (the cautious one, review round 2)
+            continue
         t = along / w
         p = tuple(g.xy[u][i] + t * (g.xy[v][i] - g.xy[u][i]) for i in range(2))
         out.append(_split(g, k, p, t))
