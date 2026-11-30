@@ -74,10 +74,15 @@ def check_parts(rules: list[dict], given, values: dict, allowed: dict, has_none:
                 if _key(rule, n) not in set_aside[claim]:
                     set_aside[claim].append(_key(rule, n))
             _met(rule, row, values, allowed)
-            row["line"] = line(row, rule, values, allowed, why_not.get((row["part"], row["id"])))
+            # what no answer can change the row by, worked out once, so its line, its grouped title and its cards
+            # name the same facts (panel_data.worked_out); never a crash: a problem asks every fact, as before
+            worked = _worked(rule, row, given, values, allowed)
             open_[id(row)] = unsettled(row, rule, given, values, allowed, why_not.get((row["part"], row["id"])),
-                                       more.get((row["part"], row["id"])), refused)
-            panel[id(row)] = _panel(rule, row, open_[id(row)], given, values, allowed, more, why_not)
+                                       more.get((row["part"], row["id"])), refused, worked)
+            if (open_[id(row)] or {}).get("gordium") in (NOT_READ, NOT_MEASURED):
+                worked = NOT_WORKED          # Gordium's gap: its card names every measure it doesn't read yet
+            row["line"] = line(row, rule, values, allowed, why_not.get((row["part"], row["id"])), worked)
+            panel[id(row)] = _panel(rule, row, open_[id(row)], given, values, allowed, more, why_not, worked)
         out += got
         key = _key(rule, n)          # two rules with one id (never validated so): one answer from both, never kinder
         results[key] = parts.rule_result(got + [{"outcome": results[key]}] if key in results else got)
@@ -131,7 +136,30 @@ def _met(rule: dict, row: dict, values: dict, allowed: dict) -> None:
         row["reason"] = present.MET_WHY.format(stated="; ".join(said))
 
 
-def _panel(rule, row, open_, given, values, allowed, more, why_not) -> dict:
+NOT_WORKED = (frozenset(), (), None)     # panel_data.NOT_WORKED: nothing worked out, every fact asked
+
+
+def _worked(rule, row, given, values, allowed) -> tuple:
+    """panel_data.worked_out for a row, or NOT_WORKED (never a crash: a problem working it out asks every fact the
+    row reads, as before, never fewer)."""
+    from design_checker import panel_data
+    try:
+        part = _part(given, row["part"], row["id"]) if isinstance(given, dict) else None
+        got = panel_data.worked_out(rule, row, part, values, allowed)
+        return got if isinstance(got, tuple) and len(got) == 3 else NOT_WORKED
+    except Exception:
+        return NOT_WORKED
+
+
+def _hidden(worked) -> tuple:
+    """(the measures left unasked, the reviews that hold whatever they are) of a worked_out answer: none where
+    nothing was worked out."""
+    if not worked or worked[2] is None:
+        return frozenset(), ()
+    return frozenset(worked[0]), tuple(worked[1])
+
+
+def _panel(rule, row, open_, given, values, allowed, more, why_not, worked=None) -> dict:
     """A row's causes, how far off and limit as a length, and its rule's sources (panel_data): never a status, never
     a crash (a problem here leaves the row as it was, its words whole)."""
     from design_checker import panel_data
@@ -139,7 +167,8 @@ def _panel(rule, row, open_, given, values, allowed, more, why_not) -> dict:
     part = _part(given, row["part"], row["id"]) if isinstance(given, dict) else None
     out = {"sources": panel_data.sources(rule)}
     try:
-        cs = panel_data.causes(rule, row, open_, part, more.get(key), why_not.get(key), values, allowed, GORDIUM_GAPS)
+        cs = panel_data.causes(rule, row, open_, part, more.get(key), why_not.get(key), values, allowed, GORDIUM_GAPS,
+                               worked)
         if cs:
             out["causes"] = cs
     except Exception:
@@ -314,7 +343,7 @@ def not_sent_words(kind: str) -> str:
 
 
 def unsettled(row: dict, rule: dict, given, values: dict, allowed: dict, why_not: dict | None,
-              more: dict | None = None, refused: dict | None = None) -> dict | None:
+              more: dict | None = None, refused: dict | None = None, asks: tuple | None = None) -> dict | None:
     """Why a needs-review row isn't settled, for grouping the results (docs/decisions/2026-11-16_results_grouping.md);
     None for any other row. Words only: the row's status is parts.rows', never changed here.
 
@@ -327,7 +356,9 @@ def unsettled(row: dict, rule: dict, given, values: dict, allowed: dict, why_not
     A row with a concern, or one reading anything measured, is never Gordium's gap: what was measured can show a
     problem, so it is shown to the architect, never folded away (principle 4). `more`: the part's values the
     measuring works out but doesn't give the rules yet (a stair's riser variation): they count as measured here,
-    and a check that fails on them is a concern too (words only: the rules never read them)."""
+    and a check that fails on them is a concern too (words only: the rules never read them). `asks`: the row's
+    panel_data.worked_out answer: a measure no answer to which can change the row isn't listed (to give, not read
+    yet), as its cards don't ask it; whether the row is Gordium's gap is told from every measure missing, as before."""
     if row.get("outcome") != "needs_review":
         return None
     unread = _unread(rule, given)
@@ -350,8 +381,17 @@ def unsettled(row: dict, rule: dict, given, values: dict, allowed: dict, why_not
             return {"gordium": None, "measures": [], "gaps": [], "notes": [],
                     "inputs": [not_taken_words(k) if k in (refused if isinstance(refused, dict) else {})
                                else not_sent_words(k) for k in drawn], "decide": False}
-        return {"gordium": None, "measures": [], "gaps": [], "inputs": [], "notes": [row["reason"]],
-                "decide": False}
+        # a row worked out (panel_data.worked_out: an open question's readings, or the rule's own reviews) names what
+        # its cards ask: each fact that can change it, to give; and where the rule's own review holds whatever is
+        # stated and no answer to the question moves it, that review, as its card says, in place of the question
+        hidden, held = _hidden(asks)
+        kept = list(asks[2]) if asks and asks[2] is not None else []
+        said = "; ".join(dict.fromkeys(held)) if held and parts.is_reading_words(row["reason"]) else row["reason"]
+        why = why_not or {}
+        gone = [m for m in kept if why.get(m) in GORDIUM_GAPS]
+        return {"gordium": None, "measures": [_words(rule, m) for m in kept], "gaps": [_words(rule, m) for m in gone],
+                "inputs": [why[m] if m in why else f"{_words(rule, m)} not measured (or not usable)" for m in kept
+                           if m not in gone], "notes": [said], "decide": False}
     why_not = why_not or {}
     try:
         from rule_format.rulebook import _kinds
@@ -374,12 +414,15 @@ def unsettled(row: dict, rule: dict, given, values: dict, allowed: dict, why_not
     found = [r for r in why_not.values() if r not in GORDIUM_GAPS + NOT_ASKED]
     if missing and len(gaps) == len(missing) and not measured and not concern and not found and not waits:
         return {"gordium": NOT_MEASURED, "kind": rule.get("for_each"), "measures": [_words(rule, m) for m in gaps]}
-    out = {"gordium": None, "measures": [_words(rule, m) for m in missing],
-           "gaps": [_words(rule, m) for m in gaps if m not in worked],
+    hidden = _hidden(asks)[0]
+    shown = [m for m in missing if m not in hidden]
+    out = {"gordium": None, "measures": [_words(rule, m) for m in shown],
+           "gaps": [_words(rule, m) for m in gaps if m not in worked and m not in hidden],
            "worked": [f"{_words(rule, m)} {_n(v)}{_unit(rule, m)}" for m, v in worked.items()],
            "inputs": [why_not[m] if m in why_not else f"{_words(rule, m)} not measured (or not usable)"
-                      for m in missing if m not in gaps],
-           "decide": not missing}       # every measure known, still needs review: a person's judgment (review_when, a flag)
+                      for m in shown if m not in gaps],
+           # every measure that can change it known, still needs review: a person's judgment (review_when, a flag)
+           "decide": not shown}
     if concern:
         out["concern"] = concern
     if question:
@@ -467,34 +510,42 @@ def label(row: dict) -> str:
     return (row["part"].replace("_", " ").capitalize() + "s") if isinstance(row.get("part"), str) else "Parts"
 
 
-def line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | None = None) -> str:
+def line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | None = None,
+         asks: tuple | None = None) -> str:
     """One line naming the part and why: "Bedroom 2 › Window 5: net clear area 5.1 sq ft, needs ≥ 5.7 sq ft".
     `why_not`: the part's measuring's reason for each measure it has no value for (its `not_measured`), said
     wherever the line names that measure as not measured. A row whose measures stand on a reading to confirm
     (`confirm`, parts.rows) says it after the line, never in place of its comparison; so does one whose figure stands
     on the architect's statement (`architect_stated`: the rooms marked not occupied a travel figure leaves out), and
-    one whose figure rests on a reading and another requirement (`rests_on`: the dwelling units on a story, 1016.2.1)."""
-    text = _line(row, rule, values, allowed, why_not)
+    one whose figure rests on a reading and another requirement (`rests_on`: the dwelling units on a story, 1016.2.1).
+    `asks`: the row's panel_data.worked_out answer: a row in review names only the measures that can change it, as
+    its cards ask them; where none can, the rule's own review that holds whatever they are."""
+    text = _line(row, rule, values, allowed, why_not, asks)
     said = [str(c) for key in ("confirm", "architect_stated", "rests_on") for c in row.get(key) or []]
     return f"{text} ({'; '.join(said)})" if said else text
 
 
-def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | None = None) -> str:
+def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | None = None,
+          asks: tuple | None = None) -> str:
     head = label(row)
     why_not = why_not or {}
 
     def gone(m: str) -> str:
         return f"{_words(rule, m)} (not measured: {why_not[m]})" if m in why_not else _words(rule, m)
     # what a row decided under an open question's readings waits on beside the question (parts._under_readings), in
-    # the order to act on: the facts first, then the question, unless the question decides it whatever they are
+    # the order to act on: the facts first, then the question, unless the question decides it whatever they are; only
+    # those some answer to can change the row (the others its cards don't ask: panel_data.worked_out; merge train 2)
+    hidden, held = _hidden(asks)
     waits = [m for m in (row.get(parts.WAITS_ON) if isinstance(row.get(parts.WAITS_ON), list) else [])
-             if isinstance(m, str)]
+             if isinstance(m, str) and m not in hidden]
     if waits and parts.is_reading_words(row["reason"]):
         if row.get(parts.QUESTION_FIRST):
             return f"{head}: {row['reason']}; and {_missing_words(rule, waits, why_not)}"
         return f"{head}: {_missing_words(rule, waits, why_not)}; then {row['reason']}"
-    if row["reason"]:
-        return f"{head}: {row['reason']}"
+    if row["reason"]:                    # (an open question no answer to which moves the row, beside the rule's own
+        # review holding whatever is stated: that review, as its card says)
+        return f"{head}: " + ("; ".join(dict.fromkeys(held)) if held and parts.is_reading_words(row["reason"])
+                              else row["reason"])
     if row["outcome"] == "needs_review" and waits:     # they decide it whatever the answer: only they are said
         return f"{head}: {_missing_words(rule, waits, why_not)}"
     if row["outcome"] == "fail":
@@ -510,10 +561,14 @@ def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | No
         from rule_format.rulebook import _kinds
         kinds = _kinds(allowed, parts.measure_kinds(rule.get("for_each")))
         known = {**parts.building_values(values), **row["values"]}
-        # the part's measures and the building's the rule reads (stories, use…): each one missing or unusable
-        missing = [m for m in sorted(parts.formula_names(rule)) if not _usable(known.get(m), kinds.get(m))]
+        # the part's measures and the building's the rule reads (stories, use…): each one missing or unusable that
+        # some answer to can change the row (the others its cards don't ask: panel_data.worked_out)
+        missing = [m for m in sorted(parts.formula_names(rule)) if not _usable(known.get(m), kinds.get(m))
+                   and m not in hidden]
         if missing:
             return f"{head}: {_missing_words(rule, missing, why_not)}"
+        if held:                         # the law's own review, holding whatever the measures not asked are
+            return f"{head}: " + "; ".join(dict.fromkeys(held))
         return f"{head}: {_title(rule)}: needs review"
     return f"{head}: {_title(rule)}" + (": complies" if row["outcome"] == "pass" else ": not applicable")
 
