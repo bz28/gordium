@@ -1238,8 +1238,23 @@ public static class StairReader
             var area = PlanGeometry.Area(ahead);
             foreach (var e in run.Near!)
             {
-                if (!InDesign(e) || Own(e) || NotPhysical(e) || OwnStairNothingOfItsOwn(e) || Railings.Contains(e.BuiltInCategory) || e.Faces is null)
+                if (!InDesign(e) || Own(e) || NotPhysical(e) || OwnStairNothingOfItsOwn(e) || Railings.Contains(e.BuiltInCategory))
                     continue;
+                // what can't be read (a mesh, a geometry Revit refused) there refuses, by its box, or with none wherever
+                // it is (review round 3: a trim drawn as a mesh)
+                if (e.GeometryFailed || e.Faces is null)
+                {
+                    if (e.Box is { } box)
+                    {
+                        var h = Hull(box);
+                        if (h.Z1 > last.Z + Sixteenth && h.Z0 < headZ - Sixteenth
+                            && PlanGeometry.OverlapArea(ahead, Rect(h.S0, h.S1, h.A0, h.A1)) is not (null or <= 0))
+                            return $"the geometry of {Named(e)} over the last tread, ahead of the floor at its head, couldn't be read";
+                    }
+                    else if (e.GeometryFailed)
+                        return $"the geometry of {Named(e)} near its head couldn't be read, and where it stands isn't known";
+                    continue;
+                }
                 foreach (var f in e.Faces)
                 {
                     var pts = f.Points.Select(_t.Apply).ToList();
