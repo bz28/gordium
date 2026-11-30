@@ -136,6 +136,10 @@ public sealed record ResultModel(Verdict State, string Headline, string Checked,
     /// <summary>Why the results are stale (<see cref="Stale"/> says it in words), or null while they stand.</summary>
     public StaleReason? StaleKind { get; init; }
 
+    /// <summary>The building facts the check said a Setup answer can still settle a row with (<see cref="SetupSettles"/>),
+    /// or null: the Setup form then asks every one.</summary>
+    public IReadOnlySet<string>? SetupFacts { get; init; }
+
     /// <summary>The worker's cause cards, in its order (<see cref="CauseCards.Read"/>): "Fix these first".</summary>
     public IReadOnlyList<CauseCard> Causes { get; init; } = [];
 
@@ -204,6 +208,7 @@ public static class ResultRows
                                Counts(result), groups, ResultText.InsideWords(inside))
         {
             Code = WhichCode.Read(result.Raw), Causes = CauseCards.Read(result), Views = ResultViews.Build(result),
+            SetupFacts = SetupSettles.Read(result.Raw),
         };
     }
 

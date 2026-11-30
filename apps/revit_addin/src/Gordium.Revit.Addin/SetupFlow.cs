@@ -56,7 +56,17 @@ internal static class SetupRun
     private static string? _streetWords;
     private static bool? _streetOnLot;
 
-    private static SetupScreen Screen() => SetupScreen.Build(_model!, _sides, _options, Draft, _streetWords, _streetOnLot);
+    private static SetupScreen Screen() => SetupScreen.Build(_model!, _sides, _options, Draft, _streetWords, _streetOnLot,
+                                                             _doc is null ? null : Settled(_doc));
+
+    /// <summary>The building facts each project's last check said can still settle a row (its answer's setup_facts),
+    /// by project: the form asks only those, its always-asked facts and what is set. None kept: every fact.</summary>
+    private static readonly Dictionary<string, IReadOnlySet<string>?> Settles = new(StringComparer.Ordinal);
+
+    /// <summary>Keeps a check's setup_facts for its project (null: every fact asked again).</summary>
+    internal static void Checked(Document doc, IReadOnlySet<string>? settles) => Settles[Key(doc)] = settles;
+
+    private static IReadOnlySet<string>? Settled(Document doc) => Settles.TryGetValue(Key(doc), out var s) ? s : null;
 
     /// <summary>The project's facts as the Setup form's fields (Revit's thread, when a check's answer is shown): what
     /// "Answer N questions about the project" asks with in the results (UI polish changes 22, 23), read now from the
@@ -65,7 +75,7 @@ internal static class SetupRun
     {
         try
         {
-            return SetupScreen.Build(RevitMarks.Model(doc), null, _options).Fields;
+            return SetupScreen.Build(RevitMarks.Model(doc), null, _options, settles: Settled(doc)).Fields;
         }
         catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
         {

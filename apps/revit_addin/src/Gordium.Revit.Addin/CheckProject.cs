@@ -399,6 +399,8 @@ public sealed class CheckProjectCommand : IExternalCommand
             files = $"Logged to {Trial.LogPath()}";
         // the project's facts as the Setup form's fields: what the questions card asks with, and what What changed says
         // the architect changed since the check before (UI polish change 40)
+        if (run.Model is not null)                         // what the Setup form asks from now on (setup_facts)
+            SetupRun.Checked(doc, run.Model.SetupFacts);
         var questions = model?.Views is not null ? SetupRun.Questions(doc) : null;
         ResultsPane.Show(ui, doc, new PanelContent(doc.Title, when, model,
                                                    StreetEdges.MissingAsShown(run.Prepared.Missing, ask), marksAdded, labels, files,
