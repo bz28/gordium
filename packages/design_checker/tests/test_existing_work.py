@@ -315,6 +315,12 @@ def test_a_porch_drawn_as_a_room_is_read_in_the_building_area_and_out_of_it():
     maybe["rooms"][2]["name"] = "Front porch"
     why = existing_work.level_contradiction({"alteration_level": "level_2"}, maybe)
     assert why and "57 percent" in why, why
+    # one the floor refuses (no level, a level not listed, an id another room shares) is read each way too (round 3)
+    for odd in ({"level": None}, {"level": "L9"}, {"id": "bed"}):
+        refused = rooms(True, False, False)
+        refused["rooms"][2].update(odd)
+        why = existing_work.level_contradiction({"alteration_level": "level_2"}, refused)
+        assert why and "57 percent" in why, (odd, why)
     # more rooms that may be outdoors than are read each way: the level isn't read, saying why
     many = rooms(True, False, False)
     many["rooms"] += [{"id": f"p{i}", "name": "Porch", "level": "L1", "floor": _sq(0, 20 + i, 1, 21 + i)}

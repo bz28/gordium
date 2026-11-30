@@ -335,7 +335,7 @@ def level_contradiction(building, interior, values=None) -> str | None:
     # the share is read both ways, and either contradicting the level takes it away (review round 1 of the outdoor
     # rooms PR: counted, a porch hid a Level 2 over 50 percent)
     # (and every room that may be one, each in and out: review round 2)
-    maybe = sorted(outdoor.outdoor_ids(interior, unclear=True))
+    maybe = outdoor.maybe_outdoors(interior)
     if len(maybe) > OUTDOOR_MOST:
         return LEVEL_UNREAD.format(level=LEVEL_WORDS[level], n=len(maybe)) if work_area_share(interior) else None
     rooms = interior.get("rooms") if isinstance(interior, dict) else None
@@ -343,7 +343,7 @@ def level_contradiction(building, interior, values=None) -> str | None:
     for k in range(len(maybe) + 1):
         for out in itertools.combinations(maybe, k):
             kept = interior if not out else {**interior, "rooms": [
-                r for r in rooms if not (isinstance(r, dict) and r.get("id") in out)]}
+                r for r in rooms if not any(r is o for o in out)]}          # by the room itself: ids may be shared
             readings.append((bool(out), work_area_share(kept)))
     got = next(((o, g) for o, g in readings if g is not None
                 and (level == "level_1" or (level == "level_2") == (g["share"] > 0.5))), None)

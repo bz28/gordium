@@ -12,9 +12,10 @@ Which rooms are outdoors, and only these (OUTDOOR):
 - a room that states no function and whose whole name is one of those words, matched as the function vocabulary
   matches a typed word (Gordium.Revit.Reading's RoomFunctions.Of: the word or its id, in any case, spaces around it
   trimmed): "Porch", " BALCONY ". A name is read for nothing else, and never in part.
-Never a room whose id another room shares, or whose level isn't one the description lists: the floor's reading
-refuses those as it always did (review round 1: taken out, the duplicate went unsaid and a missing level stopped
-nothing).
+Never a room whose id another room shares, whose level isn't one the description lists, or whose sleeping or use
+mark the floor can't read ("yes", a use not of its list): the floor's reading refuses those as it always did (review
+rounds 1 and 3: taken out, the duplicate went unsaid, a missing level stopped nothing, a sleeping porch's travel read
+0). A sleeping mark left out is no mark (the add-in sends none where Gordium: Sleeping room isn't set).
 
 Which can't be told (each leaves its story's routes, and everything read from them, at needs review, saying why):
 - a room that states no function and whose name holds one of those words' roots anywhere, run into other letters or
@@ -53,6 +54,7 @@ import re
 from collections import Counter
 
 from model_measurement.routes.dwelling_units import NOT_DWELLING
+from model_measurement.routes.floor import USES
 
 OUTSIDE = "outside"
 OUTDOOR = ("porch", "balcony", "deck", "terrace")
@@ -115,42 +117,69 @@ def _name(room: dict) -> str:
     return room["name"] if _text(room.get("name")) and room["name"].strip() else room["id"]
 
 
-def _sorted(description) -> tuple[dict, dict]:
-    """({id: room} of the rooms taken out as outdoors, {id: (room, why)} of those that can't be told): the module's
-    words. A room whose id another shares, or on no listed level, is in neither (the floor refuses it as it is); a
-    room reading outdoors yet marked sleeping or a day care is one that can't be told (review round 2: taken out, its
-    sleeping travel read 0)."""
+def _marks_read(r: dict) -> bool:
+    """Whether a room reading outdoors states its sleeping and use marks so the floor would read them (sleeping true
+    or false, or left out; a use of the list, or none): a mark it can't read leaves it for the floor to
+    refuse, as it always did (review round 3)."""
+    sleeping, use = r.get("sleeping"), r.get("use")
+    # a sleeping mark left out (the add-in sends none where Gordium: Sleeping room isn't set) is no mark: the
+    # function or name says the room is outdoors, and an outdoor room is no sleeping room of the routes
+    return (isinstance(sleeping, bool) or "sleeping" not in r) and (use is None or _text(use) and use in USES)
+
+
+def _sorted(description) -> tuple[dict, dict, list]:
+    """({id: room} of the rooms taken out as outdoors, {id: (room, why)} of those that can't be told, [the rooms that
+    read outdoors but are left for the floor to refuse]): the module's words. A room whose id another shares, on no
+    listed level, or whose sleeping or use mark can't be read, is left as it is (the floor refuses it); a room reading
+    outdoors yet marked sleeping or a day care is one that can't be told (review round 2: taken out, its sleeping
+    travel read 0)."""
     listed = ", ".join(OUTDOOR)
     rooms = description.get("rooms") if isinstance(description, dict) else None
     if not isinstance(rooms, list):
-        return {}, {}
+        return {}, {}, []
     ids = Counter(r["id"] for r in rooms if isinstance(r, dict) and _text(r.get("id")))
     given = description.get("levels")
     levels = {lv.get("id") for lv in given if isinstance(lv, dict) and _text(lv.get("id"))} \
         if isinstance(given, list) else set()
-    gone, unclear = {}, {}
+    gone, unclear, refused = {}, {}, []
     for r in rooms:
-        if not (isinstance(r, dict) and _text(r.get("id")) and ids[r["id"]] == 1):
+        if not isinstance(r, dict):
             continue
         got = outdoors(r)
         if got is True:
             mark = "a sleeping room" if r.get("sleeping") is True else "a day care" if r.get("use") == "day_care" \
                 else None
-            if mark:
-                word = r["function"] if _text(r.get("function")) else _name(r)
+            if not (_text(r.get("id")) and ids[r["id"]] == 1 and _text(r.get("level")) and r["level"] in levels):
+                refused.append(r)                    # the floor refuses it; the work area's share reads it both ways
+            elif mark:
+                fn = r.get("function")
+                word = fn if _text(fn) and fn.strip() else _name(r)
                 unclear[r["id"]] = (r, MARKED_INDOORS.format(name=_name(r), word=repr(word), mark=mark))
-            elif _text(r.get("level")) and r["level"] in levels:
+            elif not _marks_read(r):
+                refused.append(r)
+            else:
                 gone[r["id"]] = r
+            continue
+        if not (_text(r.get("id")) and ids[r["id"]] == 1):
+            if got:
+                refused.append(r)
+            continue
         elif isinstance(got, tuple):
             unclear[r["id"]] = (r, UNCLEAR_NAME.format(name=_name(r), word=got[1], listed=listed) if got[0] == "name"
                                 else UNCLEAR_FUNCTION.format(name=_name(r), fn=got[1], listed=listed))
-    return gone, unclear
+    return gone, unclear, refused
 
 
-def outdoor_ids(description, unclear: bool = False) -> set:
-    """The ids of the rooms taken out as outdoors, and with `unclear` those that can't be told too."""
-    gone, maybe = _sorted(description)
-    return set(gone) | (set(maybe) if unclear else set())
+def outdoor_ids(description) -> set:
+    """The ids of the rooms taken out as outdoors."""
+    return set(_sorted(description)[0])
+
+
+def maybe_outdoors(description) -> list:
+    """Every room that is or may be outdoors (taken out, can't be told, or left for the floor to refuse), as the
+    description's own room objects: a room whose id another shares is told apart from it."""
+    gone, unclear, refused = _sorted(description)
+    return list(gone.values()) + [r for r, _ in unclear.values()] + refused
 
 
 def indoors(description):
@@ -160,7 +189,7 @@ def indoors(description):
     or has no rooms list, is returned as it is."""
     if not isinstance(description, dict) or not isinstance(description.get("rooms"), list):
         return description, []
-    gone, unclear = _sorted(description)
+    gone, unclear, _ = _sorted(description)
     stops = [((r.get("level"),), why) for r, why in unclear.values()]
     keep = [r for r in description["rooms"] if not (isinstance(r, dict) and _text(r.get("id")) and r["id"] in gone)]
     if not gone:

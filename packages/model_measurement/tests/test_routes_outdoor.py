@@ -312,4 +312,29 @@ def test_a_porch_marked_in_the_work_area_is_in_it_and_so_is_its_door():
 def test_the_ids_taken_out_and_those_that_may_be_outdoors():
     desc = house()
     desc["rooms"].append(room("f", rect(0, 20.5, 20, 26), use="other", name="Front porch"))
-    assert outdoor.outdoor_ids(desc) == {"e"} and outdoor.outdoor_ids(desc, unclear=True) == {"e", "f"}
+    assert outdoor.outdoor_ids(desc) == {"e"}
+    assert [r["id"] for r in outdoor.maybe_outdoors(desc)] == ["e", "f"]
+
+
+@pytest.mark.parametrize("mark", [{"sleeping": "yes"}, {"sleeping": 1}, {"sleeping": None}, {"use": "Day care"}, {"use": ["day_care"]}])
+def test_a_porch_whose_sleeping_or_use_mark_cant_be_read_is_refused_as_before(mark):
+    """Review round 3: a mark the floor can't read ("yes", a list) took the porch out, its sleeping travel read 0."""
+    desc = house(east=mark, outer_door=False)
+    assert outdoor.outdoor_ids(desc) == set()
+    assert "story_exit_count" not in _story(desc)["measures"]
+
+
+@pytest.mark.parametrize("how", [{"function": "porch"}, {}])
+def test_a_porch_with_no_sleeping_mark_is_outdoors(how):
+    """The add-in sends no sleeping mark where Gordium: Sleeping room isn't set: the function, or the name, says the
+    room is outdoors, and an outdoor room is no sleeping room of the routes (review round 3, both skeptics)."""
+    desc = house(**how, outer_door=False)
+    del desc["rooms"][1]["sleeping"]
+    assert outdoor.outdoor_ids(desc) == {"e"}
+    assert _story(desc)["measures"]["story_exit_count"] == 1
+
+
+def test_a_porch_marked_slept_in_with_a_blank_function_is_named_by_its_name():
+    r = {"id": "e", "name": "Porch", "function": " ", "sleeping": True, "level": "L1"}
+    _, why = outdoor.indoors({"levels": [{"id": "L1"}], "rooms": [r]})[1][0]
+    assert "says 'Porch'" in why, why
