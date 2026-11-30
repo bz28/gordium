@@ -27,8 +27,8 @@ public sealed class SetupSettlesTests
         Assert.Contains(Marks.Mezzanines, shown);
         Assert.DoesNotContain(Marks.CareFacility, shown);                 // settles no row of the last check
         Assert.DoesNotContain(Marks.TownhouseUnits, shown);
-        foreach (var core in SetupFacts.AlwaysAsked)
-            Assert.Contains(core, shown);
+        foreach (var always in SetupFacts.AlwaysAsked)
+            Assert.Contains(always, shown);
         // every fact that isn't a building fact (the lot's, the zone, the use) is shown as before
         Assert.All(every.Where(m => !m.Feeds.StartsWith("building.", StringComparison.Ordinal)), m => Assert.Contains(m, shown));
         // a fact set, or chosen but not saved, is never hidden

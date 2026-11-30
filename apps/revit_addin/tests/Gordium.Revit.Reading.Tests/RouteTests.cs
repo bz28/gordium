@@ -556,7 +556,7 @@ public sealed class RouteTests
         floor = new FakeFloor();
         floor.Rooms[i] = floor.Rooms[i] with { Under = [new NearbyElement("slab", "OST_Floors", "Floor", GeometryFailed: true)] };
         read = InteriorReader.Read(floor.Model());
-        Assert.Equal(1, Room(read, "A")["floor_unconfirmed"]!.AsArray().Count);
+        Assert.Single(Room(read, "A")["floor_unconfirmed"]!.AsArray());
     }
 
     [Fact]
