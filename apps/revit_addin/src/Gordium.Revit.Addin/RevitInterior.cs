@@ -1503,7 +1503,8 @@ internal static class RevitInterior
                     return new NearbyElement(e.UniqueId, cat.ToString(), e.Name, (e as FamilyInstance)?.Host?.UniqueId,
                                              faces, failed, BoxOf(e), Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id))
                     {
-                        HasParts = cat is BuiltInCategory.OST_Floors or BuiltInCategory.OST_Roofs && PartUtils.HasAssociatedParts(doc, e.Id),
+                        // any element divided into parts (a structural foundation's slab too: the foot's landing PR)
+                        HasParts = PartUtils.HasAssociatedParts(doc, e.Id),
                     };
                 });
                 if (band is not null)

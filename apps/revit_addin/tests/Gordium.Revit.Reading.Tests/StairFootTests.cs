@@ -103,6 +103,9 @@ public sealed class StairFootTests
                  {
                      new NearbyElement("cab", "OST_Casework", "Cabinet", Faces: house.StairBox(st, -3, -2, -1.5, 1.5, -7.5 / 12, 0)),
                      new NearbyElement("parts", "OST_Floors", "Floor", Faces: house.StairBox(st, -3, -2, -1.5, 1.5, -1, 0)) { HasParts = true },
+                     // its skeptic: a structural foundation's slab divided into parts, and a mass flush with the floor
+                     new NearbyElement("pad", "OST_StructuralFoundation", "Slab", Faces: house.StairBox(st, -3, -2, -1.5, 1.5, -1, 0)) { HasParts = true },
+                     new NearbyElement("mass", "OST_Mass", "Mass", Faces: house.StairBox(st, -3, -2, -1.5, 1.5, -1, 0)),
                  })
         {
             house = FakeHouse.Draw(Two);
