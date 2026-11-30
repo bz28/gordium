@@ -1554,10 +1554,11 @@ def _open_rooms(story, g, legs, att, in_floor, floors) -> dict:
             if fl is None or fl.floor is None or LineString([fl.frame.to((mid.x, mid.y)), fl.frame.to(
                     (near.x, near.y))]).within(fl.floor.buffer(2 * SAME)):
                 seen_from.append(k)
-        if seen_from:
-            k = min(seen_from, key=lambda k: seg.distance(stretch[k]))
-            if not edge_end[k]:
-                flood(k, (a, b) if a in corridor_rooms else (b, a))
+        if seen_from:                                      # every one tied nearest (round 5: the lower-numbered
+            least = min(seg.distance(stretch[k]) for k in seen_from)   # won, and a mirrored plan read otherwise)
+            for k in seen_from:
+                if seg.distance(stretch[k]) <= least + SAME and not edge_end[k]:
+                    flood(k, (a, b) if a in corridor_rooms else (b, a))
     return out
 
 

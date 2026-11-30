@@ -1373,3 +1373,23 @@ def test_a_room_open_behind_nested_recesses_beside_another_corridor_leaves_the_d
          door("ne", (40.25, 13), (0, 1), ("n", "outside"), exit_id="D")],
         passages=[(("m", "L"), [(3.8, 8.7), (6.2, 8.7)])]))
     assert got["m"].stop is not None and "opens onto L" in got["m"].stop and not got["m"].dead_ends
+
+
+@pytest.mark.parametrize("mirror", [False, True])
+def test_a_room_open_where_the_dead_and_live_stretches_are_equally_near_reads_the_same_mirrored(mirror):
+    """Review round 5 (a skeptic): nested recesses straddling the stair door S (x 30) of a 12 ft corridor m, a lobby open
+    at their back, as near the dead stretch as the live one: the lower-numbered edge won, so the plan read needs review
+    and, mirrored, 30 ft measured. Every stretch tied nearest is tested: needs review both ways."""
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    w, x0, x1 = 12, 24, 36
+    floor = unary_union([Polygon(rect(0, 0, 60, w)), Polygon(rect(x0, w, x1, w + 0.9)),
+                         Polygon(rect(x0 + 2, w + 0.9 - 0.01, x1 - 2, w + 1.8))])
+    poly = [(round(x, 4), round(y, 4)) for x, y in list(floor.exterior.coords)[:-1]]
+    back = w + 1.8
+    got = measure(description([room("m", poly), room("L", rect(x0 + 3, back, x1 - 3, back + 8), use="lobby")],
+                              [door("a", (-0.25, w / 2) if mirror else (60.25, w / 2), (0, 1), ("m", "outside"),
+                                    exit_id="A"),
+                               door("s", (30, -0.25), (1, 0), ("m", "outside"), exit_id="S")],
+                              passages=[(("m", "L"), [(x0 + 3, back), (x1 - 3, back)])]))
+    assert got["m"].stop is not None and "opens onto L" in got["m"].stop and not got["m"].dead_ends
