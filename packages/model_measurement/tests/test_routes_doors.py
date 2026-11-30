@@ -979,3 +979,25 @@ def test_a_mezzanine_drawn_along_a_flights_side_is_no_room_the_flight_stands_ove
     b = [[[8, 3.5 - 0.5 * n, 5 + 0.625 * (n + 1)], [12, 3.5 - 0.5 * n, 5 + 0.625 * (n + 1)]] for n in range(8)]
     desc["stairs"] = [{"id": "A", "nosings": a}, {"id": "B", "nosings": b}]
     assert _why(_parts(desc)["mx"], "moe_door_occupant_load").startswith("another story's occupants may pass")
+
+
+def test_a_room_under_a_higher_one_at_a_nosings_end_is_no_room_the_flights_stand_over():
+    """Skeptic G: skeptic F's U stair with a mezzanine p at the landing's height alongside flight B and a room m one
+    6 in step down off the landing's end, the two meeting at B's foot's end: m covered that point but p is the room
+    counted there, so m was left out and never counted a stair room either; its door read m alone."""
+    rooms = [room("h1", rect(0, -1, 12, 8), use="other", level="L1", floor_elevation=0),
+             room("p", rect(12, -1, 20, 3.5), use="other", level="L1", floor_elevation=5),
+             room("m", rect(12, 3.5, 20, 9), use="other", level="L1", floor_elevation=4.5),
+             room("h2", rect(-7, -3, 40, 40), use="other", level="L2", floor_elevation=10)]
+    doors = [door("hx", (-0.25, 6), (0, 1), ("h1", "outside"), exit_id="HX", level="L1"),
+             door("px", (20.25, 1), (0, 1), ("p", "outside"), exit_id="PX", level="L1"),
+             door("mx", (20.25, 6), (0, 1), ("m", "outside"), exit_id="MX", level="L1"),
+             door("h2x", (-7.25, 14), (0, 1), ("h2", "outside"), exit_id="H2", level="L2")]
+    desc = description(rooms, doors)
+    desc["levels"] = [{"id": "L1", "name": "Level 1", "elevation": 0}, {"id": "L2", "name": "Level 2", "elevation": 10}]
+    desc.update(NONE_BETWEEN)
+    desc["building"] = {"stories_above_grade_plane": 2}
+    a = [[[0, 0.5 * n, 0.625 * (n + 1)], [4, 0.5 * n, 0.625 * (n + 1)]] for n in range(8)]
+    b = [[[8, 3.5 - 0.5 * n, 5 + 0.625 * (n + 1)], [12, 3.5 - 0.5 * n, 5 + 0.625 * (n + 1)]] for n in range(8)]
+    desc["stairs"] = [{"id": "A", "nosings": a}, {"id": "B", "nosings": b}]
+    assert _why(_parts(desc)["mx"], "moe_door_occupant_load").startswith("another story's occupants may pass")

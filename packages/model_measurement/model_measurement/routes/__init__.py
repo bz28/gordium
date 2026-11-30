@@ -1205,8 +1205,11 @@ def _flight_lands_unroomed(description) -> bool:
                 ends = [here] + [Point(fx, fy) for j in joined for fx, fy, _ in flights[j][0]]
                 stood = [(Point(x2, y2), z2) for k in [i, *joined] for pts in nosings_of[k] for x2, y2, z2 in pts]
                 if any(abs(level - z) <= RISER and any(floor.distance(q) <= LANDING for q in ends)
-                       and not any(level <= z2 + 1 / 16 and floor.covers(q) for q, z2 in stood)
-                       for floor, level in rooms):          # a room the flights stand over: at or below a nosing
+                       and not any(level <= z2 + 1 / 16 and floor.covers(q)
+                                   and level >= max(lv for f, lv in rooms if lv <= z2 + 1 / 16 and f.covers(q))
+                                   for q, z2 in stood)
+                       for floor, level in rooms):          # a room the flights stand over: the highest at or below
+                                                            # a nosing, as rooms_holding_stairs counts it
                     return True                   # a room beside the landing at about its height: it may be entered
         return False
     except Exception:                                     # never a crash, never a guess
