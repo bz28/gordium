@@ -158,13 +158,7 @@ def test_each_stated_fact_is_provided_or_a_classification(ctx, tmp_path):
     assert stated_problems(PROPOSED) == []
     assert ctx.provided() == ctx.stated() - {"occupancy_group"}
     bad = tmp_path / "p.yaml"
-    bad.write_text("a:
-  unit: yes_no
-  stated: true
-b:
-  unit: yes_no
-  fact: provided
-", encoding="utf-8")
+    bad.write_text("a:\n  unit: yes_no\n  stated: true\nb:\n  unit: yes_no\n  fact: provided\n", encoding="utf-8")
     got = stated_problems(bad)
     assert any(p.startswith("a: a stated fact says which kind") for p in got)
     assert any(p.startswith("b: only a stated fact") for p in got)
