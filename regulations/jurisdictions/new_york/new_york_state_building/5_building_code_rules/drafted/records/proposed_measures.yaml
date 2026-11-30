@@ -1071,7 +1071,8 @@ stories_connected_most:
   meaning: 'The most stories an interior exit stairway or ramp of the building can connect (2025 BCNYS 1023.2: "The number
     of stories connected by the interior exit stairways or ramps shall include any basements, but not any mezzanines";
     202 STORY and BASEMENT: a cellar is a basement, a habitable attic a story): the fewer of the model''s levels holding
-    rooms (where every level of the model holds rooms or is marked Gordium: Not a story) and the architect''s stories
+    rooms and one more for a story that may stand under the lowest (where every level of the model holds rooms or is
+    marked Gordium: Not a story) and the architect''s stories
     above grade plane where the building states it has no basement and no habitable attic (Gordium: This house has no
     basements, Gordium: This house has no habitable attics); not known otherwise'
   unit: count

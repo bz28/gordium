@@ -227,8 +227,8 @@ def test_1023_2_stories_connected_from_the_levels_or_the_stated_facts():
     interior = copy.deepcopy(_with_stair_rooms_read(REQUEST)["interior"])
     assert code_scope.levels_with_rooms(interior) is None                      # the Roof level: nothing on it
     interior["all_levels"][-1]["not_a_story"] = True
-    assert code_scope.levels_with_rooms(interior) == 3
-    assert code_scope.stories_connected_most({}, interior) == 3
+    assert code_scope.levels_with_rooms(interior) == 4                         # 3, and one may stand under the lowest
+    assert code_scope.stories_connected_most({}, interior) == 4
     del interior["all_levels"][-1]["not_a_story"]
     assert code_scope.stories_connected_most({"stories_above_grade_plane": 3}, interior) is None
     interior["has_none"] = NO_BASEMENT[:1]                                    # a habitable attic not ruled out
@@ -250,7 +250,7 @@ def test_1023_2_stories_connected_from_the_levels_or_the_stated_facts():
     # floors more than 4 ft apart, an enclosed space with no room)
     whole = copy.deepcopy(_with_stair_rooms_read(REQUEST)["interior"])
     whole["all_levels"][-1]["not_a_story"] = True
-    assert code_scope.levels_with_rooms(whole) == 3
+    assert code_scope.levels_with_rooms(whole) == 4
     top = whole["levels"][-1]["id"]
     for spoil in ("room off the levels", "floors apart", "unknown space", "floor not read", "level's rooms all up",
                   "an id not text"):
@@ -278,4 +278,11 @@ def test_1023_2_stories_connected_from_the_levels_or_the_stated_facts():
     assert code_scope.field_of("stories_connected_most", known) == "has_none: habitable_attic"
     known = code_scope.building_measures({"stories_above_grade_plane": 3}, REQUEST["interior"])
     assert code_scope.field_of("stories_connected_most", known) == "has_none: basement"
+    # a tick stated but not taken (an enclosed space with no room may be a basement): never asked again
+    refused = copy.deepcopy(REQUEST["interior"])
+    refused["has_none"] = NO_BASEMENT
+    refused["unknown_spaces"] = [{"id": "u", "name": "void", "level": refused["levels"][0]["id"]}]
+    known = code_scope.building_measures({"stories_above_grade_plane": 3}, refused)
+    if "stories_connected_most" not in known:
+        assert code_scope.field_of("stories_connected_most", known) is None
 

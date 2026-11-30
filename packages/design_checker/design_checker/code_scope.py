@@ -443,7 +443,8 @@ def stories_connected_most(facts: dict, interior) -> int | None:
     """The most stories an interior exit stairway or ramp can connect (1023.2: "The number of stories connected by the
     interior exit stairways or ramps shall include any basements, but not any mezzanines"), the fewer of two bounds,
     each sound: the model's own (`levels_with_rooms`: where the model lists every level, each holding rooms or marked
-    not a story, the levels holding rooms, a mezzanine's too); and the architect's (the stated stories above grade
+    not a story, the levels holding rooms, a mezzanine's too, and one more for a story that may stand under the
+    lowest with no level of its own); and the architect's (the stated stories above grade
     plane, only where the building also states it has no basement, a cellar counting as one, and no habitable attic,
     which RCNYS R316.3 may leave out of the stories above grade plane yet the Building Code counts as a story: Revit's
     Gordium: This house has no basements and Gordium: This house has no habitable attics). None (not known) where
@@ -480,6 +481,8 @@ def levels_with_rooms(interior) -> int | None:
     if any(max(z) - min(z) > 48.0 for k, z in floors.items() if k in held):
         return None                              # one level's floors more than 4 ft apart: two stories, maybe
     floors = {k: z for k, z in floors.items() if k in held}
+    # a story with no level of its own may stand under the lowest (an undercroft, parking on stilts: story_place's
+    # place_under_lowest, which needs the ground this count doesn't read): one more, always
     count = 0
     for lv in interior["all_levels"]:
         if not isinstance(lv, dict) or not isinstance(lv.get("id"), str):
@@ -488,7 +491,7 @@ def levels_with_rooms(interior) -> int | None:
             count += 1
         elif lv.get("not_a_story") is not True:
             return None
-    return count or None
+    return count + 1 if count else None
 
 
 def _stated_stories_connected(facts: dict, interior) -> int | None:
@@ -510,11 +513,16 @@ def stories_connected_ask(interior) -> str | None:
         claims, _ = has_none(interior) if isinstance(interior, dict) else ({}, [])
     except (TypeError, AttributeError, KeyError, ValueError):
         claims = {}
+    stated = {e.get("kind") for e in (interior.get("has_none") or [] if isinstance(interior, dict) else [])
+              if isinstance(e, dict)}
     for kind in ("basement", "habitable_attic"):
         claim = claims.get(kind)
         if not claim or claim.get("reading") is not False:
-            return f"has_none: {kind}"
+            return REFUSED if kind in stated else f"has_none: {kind}"   # ticked but not taken: no tick to ask
     return None
+
+
+REFUSED = "refused"           # stories_connected_ask: a tick stated but not taken (has_none's reason): none to ask
 
 
 # 903.3.1.2 item 1 (p.274 line 17): "Four stories or fewer above grade plane"
@@ -700,7 +708,8 @@ def field_of(measure: str, values: dict | None = None) -> str | None:
     if measure == "stories_connected_most":          # 1023.2: the stories, then no basement (and no habitable attic:
         if not isinstance(values, dict) or values.get("stories_above_grade_plane") is None:     # the ask's words say)
             return "building.stories_above_grade_plane"
-        return values.get("stories_connected_ask") or "has_none: basement"
+        ask = values.get("stories_connected_ask") or "has_none: basement"
+        return None if ask == REFUSED else ask
     return f"building.{DERIVED[measure][0]}" if measure in DERIVED else None
 
 
