@@ -196,6 +196,24 @@ public sealed class RouteTests
         Assert.Equal([], StoryStops(Routes(read)));
     }
 
+    /// <summary>Each door's bottom, its level's elevation and its Sill Height in shared coordinates (which story a door
+    /// to the outside leaves from: story_place.building), under turned and moved coordinates too; left out where its
+    /// Sill Height isn't read.</summary>
+    [Fact]
+    public void A_doors_sill_elevation_is_its_levels_elevation_and_its_sill_height_in_shared_coordinates()
+    {
+        var turn = Transform3.TurnThenMove(Math.PI / 6, new Xyz(875_000.25, -12_345.5, 400.0));
+        var floor = new FakeFloor(turn);
+        var i = floor.Openings.FindIndex(o => o.UniqueId == U("dE"));
+        floor.Openings[i] = floor.Openings[i] with { SillHeight = 1.5 };
+        var j = floor.Openings.FindIndex(o => o.UniqueId == U("dB"));
+        floor.Openings[j] = floor.Openings[j] with { SillHeight = null };
+        var read = InteriorReader.Read(floor.Model());
+        Assert.Equal(0.0, Door(read, "dA")["sill_elevation"]!.GetValue<double>(), 9);   // the level at 0, sill 0
+        Assert.Equal(1.5, Door(read, "dE")["sill_elevation"]!.GetValue<double>(), 9);
+        Assert.Null(Door(read, "dB")["sill_elevation"]);
+    }
+
     // ---- a room's marks: the architect's word alone, unset is left out -----------------------------------------
 
     [Fact]

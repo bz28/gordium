@@ -118,7 +118,10 @@ def ground_of(facts: dict | None, unsafe_flat: str | None = None) -> dict:
 
 
 def _number(v) -> bool:
-    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+    try:
+        return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+    except OverflowError:                                # a whole number too big for a float: no length
+        return False
 
 
 # --- the stories ----------------------------------------------------------------------------------------------------
@@ -146,39 +149,10 @@ def places(description: dict, reader, levels: dict, stories: dict, ground: dict 
         if lid not in floors:                                # a level with no rooms (a roof): not a story placed
             for f in FACTS:
                 out[lid]["not_measured"][f] = Stop("place_story_no_rooms", name=stories[lid].name).reason
-    every = description.get("all_levels")               # every level of the model, one with nothing on it too
-    if not isinstance(every, list):
-        return none(Stop("place_levels_not_all").reason)
-    elevation, names, not_stories = {}, {}, set()
-    for item in every:
-        try:
-            if not isinstance(item.get("id"), str) or item["id"] in elevation:
-                raise KeyError
-            elevation[item["id"]] = reader.length(item.get("elevation"), "its elevation")
-            names[item["id"]] = item["name"] if isinstance(item.get("name"), str) else item["id"]
-        except (InteriorStop, KeyError, TypeError, AttributeError):
-            name = item.get("name") if isinstance(item, dict) and isinstance(item.get("name"), str) else "?"
-            return none(Stop("place_level_not_read", name=name).reason)
-        said = item.get(NOT_A_STORY)                     # the architect's "not a story" (a datum, a roof level)
-        if said is not None and said is not False:       # (left out, None or false: not said, tried both ways)
-            if said is not True:
-                return none(Stop("place_not_a_story_not_read", name=names[item["id"]], got=repr(said)).reason)
-            not_stories.add(item["id"])
-    if any(lid not in elevation for lid in stories):
-        return none(Stop("place_levels_not_all").reason)
-    for lid in sorted(not_stories):                      # said not a story, yet rooms or a space with no room on it
-        if lid in floors or any(isinstance(u, dict) and u.get("level") == lid
-                                for u in description.get("unknown_spaces") or []):
-            return none(Stop("place_not_a_story_has_rooms", name=names[lid]).reason)
-    for item in description.get("levels") if isinstance(description.get("levels"), list) else []:
-        lid = item.get("id") if isinstance(item, dict) else None
-        if isinstance(lid, str) and lid in elevation:    # the stories' levels and every level must agree on a height
-            try:
-                z = reader.length(item.get("elevation"), "its elevation")
-            except (InteriorStop, TypeError, AttributeError):
-                return none(Stop("place_level_not_read", name=names[lid]).reason)
-            if abs(z - elevation[lid]) > SAME:
-                return none(Stop("place_levels_disagree", name=names[lid]).reason)
+    listed, why = _every_level(description, reader, stories, floors)
+    if why:
+        return none(why)
+    elevation, names, not_stories = listed
     for lid, (f_lo, f_hi) in list(floors.items()):       # the level's own floor too: an enclosed space with no
         z = elevation[lid]                               # room drawn in it is on it, its floor not given
         floors[lid] = (min(f_lo, z), max(f_hi, z))
@@ -245,6 +219,292 @@ def places(description: dict, reader, levels: dict, stories: dict, ground: dict 
             got["not_measured"][f] = (Stop("place_either_levels", name=stories[lid].name, could=could, levels=maybe)
                                       if maybe else Stop("place_either", name=stories[lid].name, could=could)).reason
     return out
+
+
+# --- the building's levels: how many stories it can have, and nothing below its level of exit discharge ----------
+
+ABOVE_LOWEST = "stories_above_lowest_at_most"
+NONE_BELOW = "no_level_below_exit_discharge"
+NO_INTERMEDIATE = "no_intermediate_level"
+BUILDING_FACTS = (ABOVE_LOWEST, NONE_BELOW, NO_INTERMEDIATE)
+STORIES_UNREAD = "can't be read"      # the words of a stated story count the check couldn't read (egress._routes_stories)
+OUTSIDE = "outside"                    # a door's side that is the outside (routes/floor.py's OUTSIDE)
+OUT_EXITS = ("exterior_at_discharge", "exterior_stair_or_ramp")   # an exit that leads out, whatever its sides say
+BUILDING_READING = ("Gordium's reading: a story stands only where the model has a level for it (a level with nothing "
+                    "drawn on it counted as one, unless the architect marks it Gordium: Not a story)")
+COUNT_WORDS = ("every level of the model is listed ({levels}{set_aside}); counting each as a story, the building has "
+               "at most {n} {stories}, so {above}")
+BELOW_WORDS = ("nothing lies below {lowest} (no level, room floor or stair foot, every stair read and no ramp or "
+               "ladder{set_aside}), and every door to the outside ({doors}) is on it at its floor, so it is the "
+               "building's only level of exit discharge, with nothing below it")
+SET_ASIDE = "; {names} set aside as no story, as the architect marks {them} with Gordium: Not a story"
+INTERMEDIATE_WORDS = {1: "with one story, no level has stories both above and below it",
+                      2: "with at most two stories and every door to the outside at the lowest one's floor, no level "
+                         "has stories both above and below it"}
+
+
+def building(description, reader, stories, ground, problems=(), stated=None, ways_unread=True) -> dict:
+    """The building's level facts the flags of BCNYS 1005.6, 1009.2.1 and 1023.8 read, from the model's levels
+    (rule_format's proposed measures): {"measures": {...}, "not_measured": {fact: why}, "more": {words, levels...}}.
+
+    - stories_above_lowest_at_most: how many levels the model has, the levels the architect states are no story
+      (`not_a_story`) left out, less one: every other level may be a story (one with nothing drawn on it too: an open
+      parking story; a mezzanine's or a roof's level not marked counts too: only ever more), so no story stands more
+      than that many stories above another, the lowest included (1009.2.1: "four or more stories above or below a
+      level of exit discharge", "three or more stories above the level of exit discharge").
+    - no_level_below_exit_discharge: true only where nothing lies below the lowest level (no other level, no room's
+      floor, no stair's foot), rooms are drawn on it, and every door to the outside the model has (a door with
+      `outside` on a side, or one marked an exterior exit, whatever its sides) is on it, its bottom (`sill_elevation`:
+      its level and Sill Height, as the Revit reader sends it) and its room's floor at that level's own height: so the
+      lowest story is the building's one level of exit discharge (BCNYS 202 LEVEL OF EXIT DISCHARGE: "The story at the
+      point at which an exit terminates and an exit discharge begins": an exit ends where a door leads out), and no
+      story or stairway is below it (1023.8). Never measured no: where any of that doesn't hold (a door out on an upper
+      story: a hillside's second level of exit discharge, or a balcony's; a door out with its bottom between two
+      floors: a split entry), it isn't measured.
+    - no_intermediate_level: no level has stories both above and below it (1005.6: "the means of egress from stories
+      above and below converge at an intermediate level"): true with one level that may be a story, or two where
+      no_level_below_exit_discharge holds (a split entry's door between the two keeps it unmeasured). Never no.
+
+    Each rests on the model holding every level of the building (`all_levels`: the Revit reader sends every level,
+    one with nothing drawn on it too, and sends rooms only where no linked model, unloaded link or closed workset
+    could hold one), and on BUILDING_READING (a story stands where the model has a level for it). None is measured
+    where the description isn't read whole (`problems`, floor.read's stops), every level isn't listed or read, a
+    level's rooms have floors more than SPREAD apart (two stories drawn on one level), the lowest level is more than
+    6 ft above the lowest finished ground stated (an undercroft with no level may stand under it) or the highest more
+    than 6 ft below the highest (a basement drawn alone), the stairs aren't read (`stairs` left out or not a list:
+    "not read", never none; `[]` is none) or one goes below the lowest level or above the highest (a floor with no
+    level of its own), or the check gives the building more stories than the model has levels (`stated`: (count,
+    words), routes._stories_of: a model holding only some floors). And none where no finished ground is stated (flat
+    ground or spot grades: routes.story_place.ground_of's; the story places need it too), so a model of some upper
+    floors, or of a basement alone, is never taken for the whole building; nor where a way to another floor may be
+    anywhere (`ways_unread`, the routes' own _stair_points: the stairs not read, "no stairs" beside two or more
+    levels, or a ramp, alternating tread device or ship's ladder not said none: 1023.8 names stairways and ramps)."""
+    out = {"measures": {}, "not_measured": {}, "more": {}}
+
+    def none(reason, facts=BUILDING_FACTS):
+        for f in facts:
+            out["not_measured"].setdefault(f, reason)
+        return out
+
+    if problems:                                         # a room or space not placed on a level may be a story's
+        return none(Stop("place_description", reasons="; ".join(problems)).reason)
+    if not stories:
+        return none(Stop("place_no_rooms").reason)
+    floors, why = _floors(description, reader, stories)
+    if why:
+        return none(why)
+    listed, why = _every_level(description, reader, stories, floors)
+    if why:
+        return none(why)
+    elevation, names, not_stories = listed
+    for lid, (f_lo, f_hi) in list(floors.items()):       # the level's own floor too (an enclosed space on it)
+        f_lo, f_hi = min(f_lo, elevation[lid]), max(f_hi, elevation[lid])
+        if f_hi - f_lo > SPREAD:
+            return none(Stop("place_story_spread", name=stories[lid].name, spread=f"{(f_hi - f_lo) / FT:g} ft").reason)
+        floors[lid] = (f_lo, f_hi)
+    maybe = {lid: z for lid, z in elevation.items() if lid not in not_stories}     # each may be a story
+    low, high = min(maybe.values()), max(maybe.values())
+    lows, why = _ground_ends(ground, description, reader)
+    if why:
+        return none(why)
+    if not lows or not isinstance(ground, dict) or not ({"flat", "spots"} & set(ground)):   # no finished ground
+        return none(ground.get("none") if isinstance(ground, dict) and isinstance(ground.get("none"), str)
+                    else Stop("no_ground").reason)
+    block = description.get("building") if isinstance(description.get("building"), dict) else {}
+    told = block.get("stories_above_grade_plane")
+    if (told is not None and not _number(told)) or \
+            (isinstance(stated, tuple) and len(stated) == 2 and STORIES_UNREAD in str(stated[1])):
+        return none(Stop("levels_stories_unread").reason)     # a count that can't be read may be any count
+    if ways_unread:                                      # a stair, ramp or ladder that may go anywhere
+        return none(Stop("levels_stairs_not_read").reason)
+    if lows and low > lows[0] + 6 * FT + SAME:          # an undercroft with no level may be under it
+        return none(Stop("place_under_lowest", gap=f"{(low - lows[0]) / FT:g} ft").reason)
+    if lows and high < lows[1] - 6 * FT - SAME:          # a basement drawn alone: stories with no level above it
+        return none(Stop("levels_under_ground", gap=f"{(lows[1] - high) / FT:g} ft").reason)
+    if lows and low < lows[1] - 6 * FT - SAME:           # the lowest level a basement: the story count stated above
+        # grade plane can't be held against every level, and its door out may be an areaway's
+        return none(Stop("levels_lowest_under_ground", gap=f"{(lows[1] - low) / FT:g} ft").reason)
+    count = len(maybe)
+    if isinstance(stated, tuple) and len(stated) == 2 and isinstance(stated[0], (int, float)) and stated[0] > count:
+        return none(Stop("levels_fewer_than_stated", count=count, said=str(stated[1]).format(n=_count(stated[0]))).reason)
+    feet, tops, why = _stair_ends(description, reader)
+    if why:
+        return none(why)
+    order = sorted(maybe, key=lambda lid: (maybe[lid], names[lid]))
+    if any(z < low - SAME for z in feet):
+        return none(Stop("levels_stair_below", lowest=names[order[0]]).reason)
+    if any(z > high + SAME for z in tops):               # a floor up there with no level: its doors out not read
+        return none(Stop("levels_stair_above", highest=names[order[-1]]).reason)
+    marked = sorted(names[lid] for lid in not_stories)
+    set_aside = SET_ASIDE.format(names=" and ".join(marked), them="it" if len(marked) == 1 else "them") if marked else ""
+    shown = {"levels": [names[lid] for lid in order], "levels_reading": BUILDING_READING}
+    if not_stories:
+        shown["levels_not_stories"] = marked
+        shown["levels_not_stories_said"] = NOT_A_STORY_WORDS
+    out["more"] = shown
+    out["measures"][ABOVE_LOWEST] = count - 1
+    shown["count_words"] = COUNT_WORDS.format(
+        levels=", ".join(f"{names[lid]} at {maybe[lid] / FT:g} ft" for lid in order), set_aside=set_aside, n=count,
+        stories="story" if count == 1 else "stories",
+        above="no story is above another" if count == 1 else
+        f"no story is more than {count - 1} {'story' if count == 2 else 'stories'} above another")
+    why, doors = _nothing_below(description, reader, floors, elevation, names, maybe, low)
+    at_ground = [names[lid] for lid in order if maybe[lid] > low + SAME and lows and maybe[lid] <= lows[1] + 6 * FT + SAME]
+    if not why and at_ground:                            # an upper floor near the ground (a hillside): it may open onto
+        why = Stop("levels_upper_at_ground", name=at_ground[0]).reason      # it, a level of exit discharge too
+    if why:
+        none(why, (NONE_BELOW,))
+    else:
+        out["measures"][NONE_BELOW] = True
+        lowest = [lid for lid in order if maybe[lid] <= low + SAME]
+        shown["lowest_story"] = " and ".join(names[lid] for lid in lowest)
+        shown["doors_to_outside"] = doors
+        shown["below_words"] = BELOW_WORDS.format(lowest=shown["lowest_story"], doors=", ".join(doors),
+                                                  set_aside=set_aside)
+    if count == 1 or count == 2 and out["measures"].get(NONE_BELOW) is True:
+        out["measures"][NO_INTERMEDIATE] = True
+        shown["intermediate_words"] = INTERMEDIATE_WORDS[count]
+    else:
+        none(why if count == 2 else Stop("levels_intermediate", n=count).reason, (NO_INTERMEDIATE,))
+    return out
+
+
+def _count(n) -> str:
+    """A count in words a person reads ("3"), never a crash on a number too big for a float."""
+    return str(n) if isinstance(n, int) else f"{n:g}"
+
+
+def _nothing_below(description, reader, floors, elevation, names, maybe, low) -> tuple:
+    """(None, the names of the doors to the outside) where nothing lies below the lowest level and every door to the
+    outside is on it at its floor (building's words), else (why not, None)."""
+    lowest = {lid for lid, z in maybe.items() if z <= low + SAME}
+    if not lowest & set(floors):                         # a level with nothing drawn below the rooms: may be a story
+        return Stop("levels_lowest_no_rooms", name=" and ".join(sorted(names[lid] for lid in lowest))).reason, None
+    for lid, (f_lo, _) in floors.items():
+        if f_lo < low - SAME:                            # a room's floor below the lowest level (a sunken room too)
+            return Stop("levels_room_below", name=names[lid]).reason, None
+    rooms = {r["id"]: r for r in description.get("rooms") or [] if isinstance(r, dict) and isinstance(r.get("id"), str)}
+    known = set(rooms) | {u["id"] for u in description.get("unknown_spaces") or []
+                          if isinstance(u, dict) and isinstance(u.get("id"), str)}
+    doors = description.get("doors")
+    if not isinstance(doors, list):
+        return Stop("levels_doors_not_read").reason, None
+    out = []
+    for d in doors:
+        name = d.get("name") if isinstance(d, dict) and isinstance(d.get("name"), str) else None
+        name = name or (d.get("id") if isinstance(d, dict) and isinstance(d.get("id"), str) else None) or "?"
+        sides = d.get("sides") if isinstance(d, dict) else None
+        if not isinstance(d, dict) or d.get("level") not in elevation or not isinstance(sides, list) or \
+                len(sides) != 2 or not all(isinstance(x, str) and (x == OUTSIDE or x in known) for x in sides):
+            return Stop("levels_door_not_read", name=name).reason, None   # a side that is neither outside nor a room
+        if OUTSIDE not in sides and d.get("exit_kind") not in OUT_EXITS:
+            continue
+        if d["level"] not in lowest:                     # a door out on another story: another level of exit discharge?
+            return Stop("levels_door_outside_above", name=name, level=names[d["level"]]).reason, None
+        try:
+            bottom = reader.length(d.get("sill_elevation"), "the door's bottom")
+        except InteriorStop:
+            bottom = None
+        if bottom is None or abs(bottom - low) > SAME:   # its bottom between two floors (a split entry), or not read
+            return Stop("levels_door_raised", name=name).reason, None
+        inside = next((x for x in sides if x != OUTSIDE), None)
+        room = rooms.get(inside)
+        try:
+            z = reader.length(room.get("floor_elevation"), "its floor's elevation") if room else None
+        except InteriorStop:
+            z = None
+        if z is None or abs(z - low) > SAME:             # from a raised or sunken room, or not known
+            return Stop("levels_door_room_raised", name=name).reason, None
+        out.append(name)
+    for p in description.get("passages") or []:
+        if isinstance(p, dict) and isinstance(p.get("rooms"), list) and OUTSIDE in p["rooms"]:
+            return Stop("levels_passage_outside").reason, None
+    if not out:
+        return Stop("levels_no_door_outside").reason, None
+    return None, out
+
+
+def _ground_ends(ground, description, reader) -> tuple:
+    """((the lowest, the highest finished ground stated, in inches) or (), None), or ((), why) where it can't be read:
+    the flat ground, the spot grades, and the ground stated at an opening or an area well's floor."""
+    ground = ground if isinstance(ground, dict) else {}
+    zs = []
+    if "flat" in ground and not _number(ground.get("flat")):
+        return (), Stop("no_ground").reason
+    if _number(ground.get("flat")):
+        zs.append(ground["flat"] * FT)
+    elif "spots" in ground:
+        spots = ground.get("spots") or []
+        if not isinstance(spots, (list, tuple)) or not all(isinstance(p, (list, tuple)) and len(p) == 3 and all(_number(v) for v in p) for p in spots):
+            return (), Stop("ground_spots_not_read").reason
+        zs += [p[2] * FT for p in spots]
+    stated = _stated_ground(description, reader)
+    if stated is None:
+        return (), Stop("ground_openings_not_read").reason
+    zs += stated
+    return ((min(zs), max(zs)) if zs else ()), None
+
+
+def _stair_ends(description, reader) -> tuple:
+    """(every flight's foot, every flight's top nosing, in inches) of the description's stairs, or ([], [], why) where
+    they aren't read: the list left out or not a list (the format's "not read", never none), or a flight whose foot or
+    nosings can't be read. An empty list is none."""
+    stairs = description.get("stairs")
+    if not isinstance(stairs, list):
+        return [], [], Stop("levels_stairs_not_read").reason
+    feet, tops = [], []
+    for n, st in enumerate(stairs, 1):
+        try:
+            foot = reader.length(st.get("bottom_elevation"), "the flight's foot")
+            zs = [reader.length(e[2], "a nosing") for nosing in st.get("nosings") or [] for e in nosing]
+            if not zs:
+                raise KeyError
+            feet.append(min([foot] + zs))                # a nosing below its foot reaches down that far too
+            tops.append(max(zs))
+        except (InteriorStop, TypeError, IndexError, AttributeError, KeyError):
+            return [], [], Stop("levels_stair_not_read", n=n).reason
+    return feet, tops, None
+
+
+def _every_level(description, reader, stories, floors) -> tuple:
+    """Every level of the model (`all_levels`), read: ({id: elevation in inches}, {id: name}, {ids the architect
+    states are no story}), or why not: the list not given (a level with nothing drawn on it may be a story), a level
+    not read, a story's level not in it, a not-a-story mark not read or disagreeing with rooms (or an enclosed space
+    with no room) on its level, or the stories' levels and the list giving one level two heights. `floors`: _floors'."""
+    every = description.get("all_levels")               # every level of the model, one with nothing on it too
+    if not isinstance(every, list):
+        return None, Stop("place_levels_not_all").reason
+    elevation, names, not_stories = {}, {}, set()
+    for item in every:
+        try:
+            if not isinstance(item.get("id"), str) or item["id"] in elevation:
+                raise KeyError
+            elevation[item["id"]] = reader.length(item.get("elevation"), "its elevation")
+            names[item["id"]] = item["name"] if isinstance(item.get("name"), str) else item["id"]
+        except (InteriorStop, KeyError, TypeError, AttributeError):
+            name = item.get("name") if isinstance(item, dict) and isinstance(item.get("name"), str) else "?"
+            return None, Stop("place_level_not_read", name=name).reason
+        said = item.get(NOT_A_STORY)                     # the architect's "not a story" (a datum, a roof level)
+        if said is not None and said is not False:       # (left out, None or false: not said, tried both ways)
+            if said is not True:
+                return None, Stop("place_not_a_story_not_read", name=names[item["id"]], got=repr(said)).reason
+            not_stories.add(item["id"])
+    if any(lid not in elevation for lid in stories):
+        return None, Stop("place_levels_not_all").reason
+    for lid in sorted(not_stories):                      # said not a story, yet rooms or a space with no room on it
+        if lid in floors or any(isinstance(u, dict) and u.get("level") == lid
+                                for u in description.get("unknown_spaces") or []):
+            return None, Stop("place_not_a_story_has_rooms", name=names[lid]).reason
+    for item in description.get("levels") if isinstance(description.get("levels"), list) else []:
+        lid = item.get("id") if isinstance(item, dict) else None
+        if isinstance(lid, str) and lid in elevation:    # the stories' levels and every level must agree on a height
+            try:
+                z = reader.length(item.get("elevation"), "its elevation")
+            except (InteriorStop, TypeError, AttributeError):
+                return None, Stop("place_level_not_read", name=names[lid]).reason
+            if abs(z - elevation[lid]) > SAME:
+                return None, Stop("place_levels_disagree", name=names[lid]).reason
+    return (elevation, names, not_stories), None
 
 
 def _maybe_mezzanine(story, below) -> bool:

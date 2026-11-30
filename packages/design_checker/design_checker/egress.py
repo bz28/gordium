@@ -294,7 +294,7 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
     sections, items, rows, results, ids, readings = [], [], [], {}, set(), {}
     for law in run:
         measured = None if waiting else _measured(law, interior, readings, ground, values)
-        law_values, law_allowed = _law_values(law, values, allowed, building, interior)
+        law_values, law_allowed = _law_values(law, values, allowed, building, interior, measured)
         # rules that can't be used are said whether or not rooms are drawn: never hidden behind "waiting"
         block = {**{k: values[k] for k in code_scope.FACTS if k in values},
                  **(building if isinstance(building, dict) else {})}
@@ -506,13 +506,13 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
                 # 8d: the law's limits, which comply; 1007.1.1's separation with the law's own kinds (Chapter 9)
                 escape_openings.link(parts, interior, law.get("rules"), law.get("kinds"), facts)
             readings[kind] = {"parts": parts, "problems": problems, "not_checked": [], "has_none": {},
-                              "refused": refused}
+                              "refused": refused, "building": got.get("building")}
         else:
             readings[kind] = measure_interior(interior, stated_stories=_stated_stories(interior, values))
     return readings[kind]
 
 
-def _law_values(law: dict, values: dict, allowed: dict, building, interior=None) -> tuple[dict, dict]:
+def _law_values(law: dict, values: dict, allowed: dict, building, interior=None, measured=None) -> tuple[dict, dict]:
     """The building values and allowed values a law's rules read: the check's own, and for the Building Code the
     building block's measures (code_scope.building_measures: occupancy group, sprinkler system...). A proposed
     measure's kind (the law's drafted/records/proposed_measures.yaml) is added only for one given a value, so a law
@@ -520,7 +520,9 @@ def _law_values(law: dict, values: dict, allowed: dict, building, interior=None)
     hasn't stated is an unknown its rules read as their worked examples do (rule_format: three-valued, "True or
     unknown is True"), never a whole formula unread: a travel distance within every limit isn't held for an
     unstated balcony increase it doesn't need (2026-11-23). `interior`, the description checked, gives the rooms'
-    functions (code_scope.assembly_spaces_from_rooms: section group 9h)."""
+    functions (code_scope.assembly_spaces_from_rooms: section group 9h). `measured`, the law's parts as _measured gives
+    them: the routes' building measures from the model's levels (model_measurement.routes.story_place.building: the
+    most stories the building can have, nothing below its level of exit discharge), each only where measured."""
     is_bc = law.get("scope") == code_scope.BUILDING or bool(law.get("runs_for"))   # the EBCNYS reads the same facts
     if is_bc:
         if law.get("runs_for") and existing_work.level_contradiction(building, interior, values):
@@ -532,12 +534,37 @@ def _law_values(law: dict, values: dict, allowed: dict, building, interior=None)
             building = {k: v for k, v in building.items() if k not in split}       # stated two ways: neither read
             values = {k: v for k, v in values.items() if k not in split}
         given = {k: values[k] for k in code_scope.FACTS if k in values}
-        values = {**values, **code_scope.building_measures({**given, **(building if isinstance(building, dict) else {})},
-                                                           interior)}
+        stated = code_scope.building_measures({**given, **(building if isinstance(building, dict) else {})}, interior)
+        values = {**values, **stated, **_stated_over_measured(_measured_building(measured)["measures"], stated)}
         if values.get("use") in code_scope.CARE_LOT_USES:   # a day care use shows care, whatever is stated
             values["care_facility"] = True
     kinds = {k: v for k, v in (law.get("kinds") or {}).items() if (is_bc or k in values) and k not in allowed}
     return values, ({**allowed, **kinds} if kinds else allowed)
+
+
+# what the architect states that the model's levels can't show, over the levels' facts: a floor more than 30 ft below
+# the level of exit discharge (405.1: underground_building), a floor more than 75 ft up (202: high_rise_building)
+STATED_OVER = {"underground_building": ("stories_above_lowest_at_most", "no_level_below_exit_discharge",
+                                        "no_intermediate_level"),
+               "high_rise_building": ("stories_above_lowest_at_most", "no_level_below_exit_discharge",
+                                      "no_intermediate_level")}
+
+
+def _stated_over_measured(measures: dict, stated: dict) -> dict:
+    """The routes' building measures but those a stated fact says the model doesn't hold every floor for: a stated
+    underground building has floors below its level of exit discharge, a stated high-rise more stories than a model of
+    a few levels holds, so the levels' facts are left out (unknown: their flags stay a person's check)."""
+    drop = {m for fact, ms in STATED_OVER.items() if stated.get(fact) is True for m in ms}
+    return {k: v for k, v in measures.items() if k not in drop}
+
+
+def _measured_building(measured) -> dict:
+    """The routes' building measures (story_place.building's {measures, not_measured, more}), or none where the law
+    isn't measured from the routes (the house code's interior measuring gives none)."""
+    got = (measured or {}).get("building") if isinstance(measured, dict) else None
+    if not isinstance(got, dict) or not isinstance(got.get("measures"), dict):
+        return {"measures": {}, "not_measured": {}, "more": {}}
+    return got
 
 
 def _scope_items(law: dict, scope: dict) -> list[dict]:
@@ -605,7 +632,8 @@ def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()
     # a rule not written for each part is never dropped in silence: its own needs-review row and answer
     for n, rule in enumerate(law["rules"], 1):
         if isinstance(rule, dict) and not part_rules.is_part_rule(rule) and rule.get("kind") == "flag":
-            out.append(_flag_item(law, rule, each_part._key(rule, n), values, allowed, results, stated))
+            out.append(_flag_item(law, rule, each_part._key(rule, n), values, allowed, results, stated,
+                                  _measured_building(measured)))
         elif isinstance(rule, dict) and not part_rules.is_part_rule(rule):
             key = each_part._key(rule, n)
             results[key] = part_rules.rule_result([{"outcome": "needs_review"}] + ([{"outcome": results[key]}]
@@ -631,14 +659,35 @@ FLAG_NOT_APPLICABLE = "Not applicable: {when} is not so, as stated ({names})"
 # a flag whose requirement a fact the architect states meets (its met_when: docs/decisions/2026-11-30_met_as_stated.md):
 # never "complies" (Gordium didn't verify it), never "not applicable" (it applies, and is met as the architect says)
 FLAG_MET = present.MET_WHY
+# a flag set aside on what the model's levels show: the levels' own words, never the formula or "as stated"
+FLAG_MEASURED = "Not applicable, as the model's levels show: {how}"
+# a flag the model's levels couldn't settle: why, after the person's check
+FLAG_UNMEASURED = " Gordium couldn't settle whether this applies from the model's levels: {why}."
+# each measured building fact's words, and the words of the facts it stands on (story_place.building's `more`)
+MEASURED_WORDS = {"stories_above_lowest_at_most": ("count_words",), "no_level_below_exit_discharge": ("below_words",),
+                  "no_intermediate_level": ("count_words", "below_words", "intermediate_words")}
+
+
+def _measured_words(names, measured_building) -> str:
+    """How the routes measured the building measures among `names` (story_place.building's words, then Gordium's
+    reading of the levels), or "" where none is read."""
+    more = (measured_building or {}).get("more") or {}
+    measures = (measured_building or {}).get("measures") or {}
+    said = list(dict.fromkeys(more[k] for n in sorted(names) if n in MEASURED_WORDS and n in measures
+                              for k in MEASURED_WORDS[n] if isinstance(more.get(k), str)))
+    if not said:
+        return ""
+    return "; ".join(said) + ". " + str(more.get("levels_reading") or "").rstrip(".") + "."
 
 
 def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, results: dict,
-               stated=frozenset()) -> dict:
+               stated=frozenset(), measured_building: dict | None = None) -> dict:
     """A flag written for the whole building (no for_each: the Building Code's classification and allowances): its
     own line, needs review with the rule's words for what to check, or not applicable where its applies_when is
     stated false (outcome() over the building's values, as a zoning flag), or met as stated where its met_when holds
-    on the facts the architect states (present.MET, quoting the statement). Never a pass."""
+    on the facts the architect states (present.MET, quoting the statement). Never a pass. Where its applies_when reads
+    a building measure the routes measured from the model's levels (`measured_building`, _measured_building's), its
+    words say how it was measured, Gordium's reading of the levels with them."""
     from rule_format.rulebook import MET, _outcome
     answer = _outcome(rule, values, allowed)
     results[key] = part_rules.rule_result([{"outcome": answer}] + ([{"outcome": results[key]}] if key in results
@@ -649,12 +698,22 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
         when = str(rule.get("applies_when"))
         status, why = present.NOT_APPLICABLE, FLAG_NOT_APPLICABLE.format(
             when=when, names=", ".join(f"{n}: {values[n]}" for n in sorted(formula_names(when)) if n in values))
+        how = _measured_words(formula_names(when), measured_building)
+        if how:
+            why = FLAG_MEASURED.format(how=how)
     elif answer == MET:
         stated = code_scope.stated_words(formula_names(rule["met_when"]), values)
         status, why = (present.MET, FLAG_MET.format(stated="; ".join(stated))) if stated else \
             (present.REVIEW, FLAG_WHY.format(note=" ".join(str(note).split())))   # never met without its statement
     else:
         status, why = present.REVIEW, FLAG_WHY.format(note=" ".join(str(note).split()))
+        when = rule.get("applies_when")
+        unsettled = dict.fromkeys((measured_building or {}).get("not_measured", {}).get(n)
+                                  for n in (sorted(formula_names(when)) if isinstance(when, str) and when.strip() else [])
+                                  if n in MEASURED_WORDS and n not in values)
+        unsettled.pop(None, None)
+        if unsettled:
+            why += FLAG_UNMEASURED.format(why="; ".join(unsettled))
     item = _own_item(law, f"{law['short'].lower()}.{key}", law["short"], status, why)
     waiting = _waiting_facts(rule, values, allowed, stated) if status == present.REVIEW else []
     met = {"met_as_stated": {"stated": code_scope.stated_words(formula_names(rule["met_when"]), values)}} \

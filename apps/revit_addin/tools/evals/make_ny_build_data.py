@@ -428,7 +428,10 @@ def interior_of() -> dict:
                                      "source": "eval_marks.yaml door_types (an eval assumption: no maker named)"},
                     "plan": {"centre": list(d["at"]), "along": list(d["along"]),
                              "clear_width": a["door"]["clear_width_in"] / 12, "wall_thickness": t},
-                    "sides": [s if s == "outside" else f"{L}{s}" for s in d["sides"]]}
+                    "sides": [s if s == "outside" else f"{L}{s}" for s in d["sides"]],
+                    # its bottom, its level's elevation and its Sill Height (0: every door stands on its floor), as
+                    # RouteReader.cs sends it (story_place.building: which story a door to the outside leaves from)
+                    "sill_elevation": lv["elevation"]}
             if "exit" in d:
                 # the enclosure's room on this story (RouteReader.ExitId: the room every door of which is the exit's)
                 door["exit_kind"], door["exit_id"] = words[d["exit"]], f"{L}{d['sides'][1]}"
