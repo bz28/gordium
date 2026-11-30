@@ -534,13 +534,14 @@ public static class InteriorReader
         if (model.Interior is not { Stairs: { } stairs })
             return owners;
         var inDesign = stairs.Where(s => SiteReader.InDesignChecked(model, s.PhaseDemolished, s.DesignOption)).ToList();
+        // each element its own owner too (review round 3): Revit's solid test may list a run or a railing's part alone
         foreach (var s in inDesign)
             foreach (var id in s.Runs.Select(r => r.UniqueId).Concat(s.Landings).Concat(s.Supports).Prepend(s.UniqueId))
-                Add(id, [s.UniqueId]);
+                Add(id, [s.UniqueId, id]);
         foreach (var r in model.Interior.Railings ?? [])
             if (SiteReader.InDesignChecked(model, r.PhaseDemolished, r.DesignOption) && inDesign.Where(s => StairReader.OnStair(s, r)).ToList() is { Count: > 0 } on)
                 foreach (var id in r.Parts.Select(p => p.UniqueId).Prepend(r.UniqueId))
-                    Add(id, [r.UniqueId, .. on.Select(s => s.UniqueId)]);
+                    Add(id, [r.UniqueId, id, .. on.Select(s => s.UniqueId)]);
         return owners;
     }
 
