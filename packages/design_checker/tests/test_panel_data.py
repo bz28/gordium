@@ -601,9 +601,9 @@ def test_a_rows_own_review_reason_is_shown_once_beside_a_fact_past_its_readings(
                                                        "reason": "A person checks the load."}]}
     row = {"outcome": "needs_review", "id": "L1", "values": {}, "reason": "A person checks the load."}
     got = panel_data.causes(rule, row, {}, part, {}, {}, {}, maine[1], ())
-    assert [c["key"] for c in got] == ["reason:A person checks the load."], got
+    assert [c["key"] for c in got] == ["review_when:A person checks the load."], got
     # (the fact past the readings can't change the row, its review holding whatever it is: no longer asked, Ben's
-    # rule, panel_data.unasked; one that can is asked beside the review, as before)
+    # rule, panel_data.unasked, and the review is said as itself; one that can is asked beside it, as before)
     can = {**rule, "review_when": [{"when": "story_occupant_load > 10 and existing_change_of_use",
                                     "reason": "A person checks the load."}]}
     got = panel_data.causes(can, row, {}, part, {}, {}, {}, maine[1], ())
@@ -619,7 +619,7 @@ def test_a_rows_own_review_reason_is_shown_once_beside_a_fact_past_its_readings(
     read = {**rule, "applies_when": "story_occupant_load > 0"}
     row = {"outcome": "needs_review", "id": "L1", "values": {}, "reason": "A person checks the load."}
     got = panel_data.causes(read, row, {}, part, {}, {}, {}, maine[1], ())
-    assert "A person checks the load." in [c["words"] for c in got], got
+    assert "review_when:A person checks the load." in [c["key"] for c in got], got
     odd = {"id": "o", "kind": "rule", "for_each": "story", "check": "story_exit_count >= 2", "review_when": ["oops"]}
     got = panel_data.causes(odd, {"outcome": "needs_review", "id": "L1", "values": {}, "reason": None}, {}, None, {},
                             {}, {}, maine[1], ())

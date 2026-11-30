@@ -294,7 +294,6 @@ def needed(rule: dict, known: dict, kinds: dict, depth: int = 3, readings: dict 
 
 
 MAX_ASK_TRIALS = 1024     # more rule evaluations than this (a row's facts' settings x its readings): every fact asked
-MAX_ASK_TEXT = 12         # a text fact with more allowed values than this can't be tried at each: every fact asked
 _BLANK = object()
 
 
@@ -315,12 +314,14 @@ def unasked(rule: dict, known: dict, kinds: dict, allowed: dict, part: dict | No
 
     Every measure the rule reads with no usable value is tried blank and at each value it can be stated as (yes and
     no; a text fact's listed values), every one with every other, under each combination of the part's readings
-    (parts.reading_combinations). A measure is left unasked only where, whatever the others are stated as, leaving
-    it blank gives the row the status stating it any way gives; and only where leaving every such measure blank
-    gives, at every setting of the rest, the status stating everything does (never two left out that only settle
-    the row together). Where any is a number or open text (it can't be tried at every value), the readings can't be
-    combined, or the settings are more than MAX_ASK_TRIALS, every one is asked, as before: never a question hidden
-    on a guess. Words and data only: the row's status is parts.rows', never changed here."""
+    (parts.reading_combinations). A measure is left unasked only where, whatever the others are, blank or stated
+    (the row's own state among them), leaving it blank gives the row the status stating it any way gives: no answer
+    to it ever changes the row (review round 2: tried only with the others stated, a fact that settles the row
+    alone, from where it stands, was hidden beside another that does too). So leaving every such measure blank
+    together changes nothing either (each, blanked in turn, keeps every status). Where any is a number or open text
+    (it can't be tried at every value), the readings can't be combined, or the settings are more than
+    MAX_ASK_TRIALS, every one is asked, as before: never a question hidden on a guess. Words and data only: the
+    row's status is parts.rows', never changed here."""
     from design_checker.each_part import _usable
     none = set(), [], None
     if not isinstance(part, dict):
@@ -342,7 +343,7 @@ def unasked(rule: dict, known: dict, kinds: dict, allowed: dict, part: dict | No
         k = kinds.get(m)
         if k == "boolean":
             ways.append((False, True))
-        elif isinstance(k, frozenset) and 0 < len(k) <= MAX_ASK_TEXT and all(isinstance(v, str) for v in k):
+        elif isinstance(k, frozenset) and k and all(isinstance(v, str) for v in k):   # (MAX_ASK_TRIALS caps them)
             ways.append(tuple(sorted(k)))
         else:
             return none
@@ -357,10 +358,8 @@ def unasked(rule: dict, known: dict, kinds: dict, allowed: dict, part: dict | No
     full = [p for p in status if _BLANK not in p]
     out = set()
     for i, m in enumerate(blank):
-        if all(status[p[:i] + (_BLANK,) + p[i + 1:]] == status[p] for p in full):
+        if all(status[p[:i] + (_BLANK,) + p[i + 1:]] == status[p] for p in status):
             out.add(m)
-    if any(status[tuple(_BLANK if m in out else v for m, v in zip(blank, p))] != status[p] for p in full):
-        return none                          # left blank together they could change it: every one asked
     held = []
     if len(out) == len(blank):               # nothing it reads changes it: the law's own review, if one holds at every
         from rule_format.rulebook import _condition   # setting, is its reason (else every fact is asked, as before)
@@ -480,7 +479,8 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
                        if isinstance(r, dict) and isinstance(r.get("named"), dict) for t in r["named"]})
         add({"kind": DECIDE, "key": "question:" + ",".join(tags), "words": row["reason"], "elements": own_id,
              "questions": tags})
-    elif not flag and row.get("reason") and not out:
+    elif not flag and row.get("reason") and not out and " ".join(str(row["reason"]).split()) not in always:
+        # (a reason that is a review holding whatever is stated is said below, as that review: review round 2)
         add({"kind": DECIDE, "key": f"reason:{row['reason']}", "words": row["reason"], "elements": own_id})
     if flag:
         add({"kind": DECIDE, "key": "flag", "words": FLAG_WORDS, "elements": own_id})
