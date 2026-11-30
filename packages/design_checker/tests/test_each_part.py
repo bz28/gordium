@@ -381,3 +381,27 @@ def test_the_pane_has_a_card_for_every_fact_the_line_names():
     assert item["status"] == present.REVIEW and "open question" not in item["reason"]
     named = ["sprinklered_9_7", "sprinkler_supervised_9_7", "existing_change_of_use", "day_care_existing"]
     assert [c["measure"] for c in item["causes"] if c.get("measure")] == named
+
+
+def test_the_pane_asks_for_the_facts_in_the_lines_order():
+    """Review round 4: the cards came in panel_data.needed's order (the check before the review conditions), the
+    line in the rule's own (a review condition before the check). The facts the row waits on come first now, in
+    the line's order."""
+    from rule_format.rulebook import REPO, load
+    maine = REPO / "regulations/jurisdictions/maine/maine_state"
+    rule = {r["id"]: r for r in load(maine / "5_building_code_rules/drafted/general.yaml")["rules"]}[
+        "general.nfpa_16_2_5_2_dead_end"]
+    rule = copy.deepcopy(rule) | {"check": "corridor_dead_end_length <= 20 or sprinklered_9_7",
+                                  "review_when": [{"when": "existing_change_of_use", "reason": "r"}],
+                                  "applies_when": "nfpa_day_care_occupancy"}
+    item = _dead_end_rows(30.0, 25.0, values={"nfpa_day_care_occupancy": True}, rule=rule)
+    assert item["reason"] == ("Corridor 1: existing change of use, sprinklered 9 7 not measured (or not usable)")
+    assert [c["measure"] for c in item["causes"] if c.get("measure")] == ["existing_change_of_use", "sprinklered_9_7"]
+
+
+def test_a_waits_on_that_isnt_a_list_is_read_as_none():
+    """Review round 4: a waits_on given as text is never read letter by letter."""
+    row = {"rule": "r", "part": "corridor", "id": "c", "name": "Corridor 1", "within": None, "outcome": "needs_review",
+           "reason": None, "values": {}, "none": False, "unknown": [], "waits_on": "sprinklered_9_7"}
+    assert each_part.line(row, {"id": "r", "for_each": "corridor", "check": "sprinklered_9_7"}, {}, {}) == \
+        "Corridor 1: sprinklered 9 7 not measured (or not usable)"
