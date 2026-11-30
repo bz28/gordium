@@ -6,7 +6,9 @@ namespace Gordium.Revit.Reading;
 
 /// <summary>How a row, a group or a count is coloured: red, amber, green, or grey (a rule set aside with its
 /// reason). Never green for anything but what the worker said complies.</summary>
-public enum Tone { Fails, Review, Complies, Neutral }
+/// <summary>A result's colour: red, amber, green (what Gordium checked complies), the marked colour (met as the
+/// architect states it: never green), grey.</summary>
+public enum Tone { Fails, Review, Complies, Neutral, Met }
 
 /// <summary>One of the law's own sentences a row was decided on, and where it is ("R319.2.2, 2025 Residential
 /// Code of New York State (RCNYS), PDF p.102").</summary>
@@ -278,16 +280,17 @@ public static class ResultRows
     {
         Verdict.DoesNotComply => Tone.Fails,
         Verdict.Complies => Tone.Complies,
+        Verdict.MetAsStated => Tone.Met,
         Verdict.NotApplicable => Tone.Neutral,
         _ => Tone.Review,
     };
 
-    /// <summary>The most cautious tone of the rows: red, then amber, green, grey; grey for none.</summary>
+    /// <summary>The most cautious tone of the rows: red, then amber, met as stated, green, grey; grey for none.</summary>
     private static Tone Worst(IEnumerable<ResultRow> rows)
     {
         var tones = rows.Select(r => r.Tone).ToList();
         return tones.Contains(Tone.Fails) ? Tone.Fails : tones.Contains(Tone.Review) ? Tone.Review
-             : tones.Contains(Tone.Complies) ? Tone.Complies : Tone.Neutral;
+             : tones.Contains(Tone.Met) ? Tone.Met : tones.Contains(Tone.Complies) ? Tone.Complies : Tone.Neutral;
     }
 
     /// <summary>One row, as the worker answered it.</summary>

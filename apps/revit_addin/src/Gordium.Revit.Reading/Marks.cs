@@ -621,7 +621,7 @@ public static class Marks
         "Gordium: Manual fire alarm system", new("3c5000c1-8c14-497b-bea7-94c8f5397204"), MarkValueKind.YesNo,
         MarkBinding.Instance, [ProjectInformation], "building.manual_fire_alarm_system",
         "Yes when the building is equipped throughout with a manual fire alarm system that activates the occupant notification system in accordance with BCNYS Section 907.5 (manual fire alarm boxes, to NFPA 72). " +
-        "Yes: the sections that require only that system are met and set aside: Group A (907.2.1, in a building stated as one group: with two or more, Group E's assembly portions have Group E's system, a person's check), Group B (907.2.2), Group F (907.2.4), Group M (907.2.7.1), Group R-1 (907.2.8.1), Group R-2 (907.2.9.1) and Group S public and self-storage (907.2.10.1). " +
+        "Yes: the sections that require only that system show as Met (as you stated): Group A (907.2.1, in a building stated as one group: with two or more, Group E's assembly portions have Group E's system, a person's check), Group B (907.2.2), Group F (907.2.4), Group M (907.2.7.1), Group R-1 (907.2.8.1), Group R-2 (907.2.9.1) and Group S public and self-storage (907.2.10.1). " +
         "Groups E, H and I's sections ask more (a voice/alarm system, smoke detection) and stay a person's check. A system in only part of the building, or one whose boxes an exception leaves out: leave it blank. " +
         "No: there is none; each of those sections is a person's check (where it applies turns on floors, loads and units the model may not hold). Blank: as for No.");
 
@@ -656,7 +656,7 @@ public static class Marks
         "Gordium: Smokeproof enclosures", new("6a1d8f3e-2b47-4c59-9e0a-7d3c5b81f2a4"), MarkValueKind.Text,
         MarkBinding.Instance, [ProjectInformation], "building.smokeproof_enclosures",
         "Which of the building's interior exit stairways and ramps are smokeproof enclosures in accordance with BCNYS Sections 909.20 and 1023.12 (a vestibule or an open exterior balcony, or the pressurization alternative of 909.20.4), one of: " + SmokeproofWords.Table.Listed + ". " +
-        "All: the requirement that interior exit stairways and ramps be smokeproof enclosures is met as stated and set aside (1023.12; 403.5.4 in a high-rise); 909.20's details, 1023.12.1's termination and 1023.12.2's access stay a person's check, and so do 405.7.2 (it asks every required stairway, not only interior exit ones) and 412.2.2.1 (it also asks Section 1011). " +
+        "All: the requirement that interior exit stairways and ramps be smokeproof enclosures shows as Met (as you stated) (1023.12; 403.5.4 in a high-rise); 909.20's details, 1023.12.1's termination and 1023.12.2's access stay a person's check, and so do 405.7.2 (it asks every required stairway, not only interior exit ones) and 412.2.2.1 (it also asks Section 1011). " +
         "None: 1023.12.1's termination and 1023.12.2's access, a smokeproof enclosure's own, are set aside where no section can require one: the building stated not an underground building, not a high-rise and not an aircraft-related occupancy (405.7.2, 403.5.4 and 412.2.2.1 hold their stairways to 1023.12's requirements), while 909.20's checks all stay (909.6.3 holds every pressurized stairway to them, smokeproof or not) and so do the requirements to provide them (1023.12, 403.5.4, 405.7.2, 412.2.2.1). " +
         "Some: every check shows. Blank: every check shows.");
 

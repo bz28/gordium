@@ -242,7 +242,8 @@ public static class ComplianceSummary
             h.Append("<a class=\"law-ref\" href=\"#law-").Append(law.ToString(CultureInfo.InvariantCulture)).Append("\">")
              .Append(law.ToString(CultureInfo.InvariantCulture)).Append(".</a> ");
         h.Append(E(row.Name));
-        if (status is PanelStatus.Fails or PanelStatus.Review)
+        // why it isn't a pass: what fails or needs review, and what met as stated rests on (the statement it quotes)
+        if (status is PanelStatus.Fails or PanelStatus.Review or PanelStatus.MetAsStated)
         {
             if (row.Reason is { Length: > 0 } reason && !row.ReasonIsFigures)
                 h.Append("<div class=\"why muted\">").Append(E(reason)).Append("</div>");
