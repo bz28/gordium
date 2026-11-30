@@ -702,8 +702,9 @@ internal static class RevitInterior
         };
     }
 
-    /// <summary>A run: its own faces, path and numbers, and everything around it (its box widened 2 ft in plan, from 2
-    /// ft under it up), each with its faces, box, phase and option, logged enough that a failing run explains itself.</summary>
+    /// <summary>A run: its own faces, path and numbers, and everything around it (its box widened
+    /// <see cref="StairReader.Around"/> in plan, from 2 ft under it up: the landing's depth in front of its first riser
+    /// among it), each with its faces, box, phase and option, logged enough that a failing run explains itself.</summary>
     private static RunRecord RunOf(Document doc, Stairs stairs, StairsRun run)
     {
         var words = new List<string>();
@@ -725,8 +726,8 @@ internal static class RevitInterior
         var box = run.get_BoundingBox(null);
         List<NearbyElement>? near = null;
         if (box is not null)
-            near = Near("inside.stair_run.near", doc, run.Id, new Outline(new XYZ(box.Min.X - 2, box.Min.Y - 2, box.Min.Z - 2),
-                                                  new XYZ(box.Max.X + 2, box.Max.Y + 2, box.Max.Z + 1000)), null);
+            near = Near("inside.stair_run.near", doc, run.Id, new Outline(new XYZ(box.Min.X - StairReader.Around, box.Min.Y - StairReader.Around, box.Min.Z - 2),
+                                                  new XYZ(box.Max.X + StairReader.Around, box.Max.Y + StairReader.Around, box.Max.Z + 1000)), null);
         var up = faces?.Count(f => f.Planar && f.Normal.Z > 1 - 1e-6) ?? -1;
         words.Add($"run {run.Id.Value} {run.StairsRunStyle}: base {run.BaseElevation:0.######}, top {run.TopElevation:0.######} (relative), " +
                   $"risers {run.ActualRisersNumber}, treads {run.ActualTreadsNumber}, begins/ends with riser {run.BeginsWithRiser}/{run.EndsWithRiser}, " +

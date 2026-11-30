@@ -59,6 +59,10 @@ public static class StairReader
     /// travel"; IBC 1011.6 asks no less of a stair 36 in wide).</summary>
     public const double Landing = 3.0;
 
+    /// <summary>How far round a run its surroundings are gathered in plan (ft, the add-in's RevitInterior.RunOf): the
+    /// landing's depth in front of its first riser, and a foot more (the run's box starts at its first riser).</summary>
+    public const double Around = Landing + 1.0;
+
     /// <summary>The deepest a riser board's top may be along the run (ft): 2 in, a fifth of the shallowest tread
     /// the code allows (10 in), and four times Revit's default riser (1/2 in).</summary>
     public const double RiserBoard = 2.0 / 12;
@@ -533,11 +537,14 @@ public static class StairReader
             // a floor found whole there, below the first tread or above the last, and at the head nothing of the run's
             // own standing above it (a riser board proud of the floor would be the real top nosing, unread)
             double? bottom = null, headZ = null;
-            if (TopAt(foot, baseZ, out var footWhy, landing: Rect(first.S - Landing, first.S, first.Right, first.Left)) is { } fz)
+            var landing = Rect(first.S - Landing, first.S, first.Right, first.Left);
+            if (TopAt(foot, baseZ, out var footWhy, landing: landing) is { } fz)
             {
                 _ev["foot"] = fz;
                 if (fz >= first.Z - Sixteenth)
                     Out("bottom_elevation", footWhy = $"the floor in front of its first riser is {In(fz - first.Z)} from its first tread: no riser there to measure");
+                else if (FootProblem(landing, fz) is { } atFoot)
+                    Out("bottom_elevation", footWhy = atFoot);
                 else
                     bottom = fz;
             }
@@ -836,6 +843,89 @@ public static class StairReader
         {
             var xy = XY(s, a);
             return new JsonArray(xy[0]!.GetValue<double>(), xy[1]!.GetValue<double>(), z);
+        }
+
+        /// <summary>Why the floor in front of the first riser isn't one landing a landing's depth deep (null when it
+        /// is): over <paramref name="landing"/> (36 in in front of the first riser, the flight's width) the floor's flat
+        /// tops at <paramref name="fz"/> must cover it all (a drop there, a step down 2 ft out, is a riser the flight
+        /// doesn't count), and nothing whatever its category (furniture, casework, specialty equipment, a generic model
+        /// drawn as a step) may stand on it from 1/16 in to a foot over it (a step on it is a riser the flight doesn't
+        /// count; what is higher is overhead, read as the stretch past the bottom riser's headroom). This stair's own run
+        /// and railings (a handrail's extension past the bottom riser, a newel), and doors and windows (a leaf drawn open
+        /// over it is no step), don't count; an element whose geometry wasn't read counts by its box, or, with none,
+        /// refuses.</summary>
+        private string? FootProblem(List<P2> landing, double fz)
+        {
+            const double Edge = 1.0 / 16 / 12;
+            // what stands on it: anything over (s0, s1) x (a0, a1) from 1/16 in over the floor up to a foot, taken 1/16 in
+            // in from its sides and from the riser (a wall's face on the side line, the riser's own line)
+            double s0 = landing.Min(p => p.X) + Edge, s1 = landing.Max(p => p.X) - Edge;
+            double a0 = landing.Min(p => p.Y) + Edge, a1 = landing.Max(p => p.Y) - Edge;
+            double z0 = fz + Sixteenth, z1 = fz + InteriorReader.SlabBand;
+            bool Within(double ps0, double ps1, double pa0, double pa1, double pz0, double pz1) =>
+                ps0 < s1 && ps1 > s0 && pa0 < a1 && pa1 > a0 && pz0 < z1 && pz1 > z0;
+            var tops = new List<List<List<P2>>>();
+            foreach (var e in run.Near!)
+            {
+                if (!InDesign(e) || Own(e) || OwnStairNothingOfItsOwn(e)
+                    || e.BuiltInCategory is "OST_Rooms" or "OST_RoomSeparationLines" or "OST_Doors" or "OST_Windows")
+                    continue;
+                if (_railingOf.TryGetValue(e.UniqueId, out var rail) && OnStair(stair, rail))
+                    continue;                                       // this stair's railing: its extension, its newel
+                if (e.GeometryFailed || e.Faces is null)
+                {
+                    if (e.Box is { } box)
+                    {
+                        var h = Hull(box);
+                        if (Within(h.S0, h.S1, h.A0, h.A1, h.Z0, h.Z1))
+                            return $"the geometry of {Named(e)} in front of its first riser couldn't be read";
+                    }
+                    else if (e.GeometryFailed)
+                        return $"the geometry of {Named(e)} near its first riser couldn't be read, and where it stands isn't known";
+                    continue;
+                }
+                foreach (var f in e.Faces)
+                {
+                    var pts = f.Points.Select(_t.Apply).ToList();
+                    if (pts.Count == 0)
+                        continue;
+                    var loc = pts.Select(p => Local(new P2(p.X, p.Y))).ToList();
+                    // a curved face, or one with a curved edge, by its element's box too (its bulge is among no point)
+                    var curved = !f.Planar || f.Loops.Any(l => l.Any(c => !c.IsLine));
+                    if (Within(loc.Min(p => p.X), loc.Max(p => p.X), loc.Min(p => p.Y), loc.Max(p => p.Y), pts.Min(p => p.Z), pts.Max(p => p.Z))
+                        || (curved && e.Box is { } cb && Hull(cb) is var ch && Within(ch.S0, ch.S1, ch.A0, ch.A1, ch.Z0, ch.Z1)))
+                        return $"{Named(e)} stands on the floor in front of its first riser, within a landing's depth (36 in): " +
+                               "a step there is a riser the flight doesn't count";
+                    // the floor's flat tops at its height (within 1/16 in), for the drop
+                    if (!curved && TurnedNormal(f.Normal).Z > 1 - 1e-9 && f.Loops.Count > 0 && pts.All(p => Math.Abs(p.Z - fz) <= Sixteenth))
+                        tops.Add(f.Loops.Select(l => l.Select(c => Local(Plan(c.Start))).ToList()).OrderByDescending(PlanGeometry.Area).ToList());
+                }
+            }
+            // the floor at its height over the whole landing: whatever of it is left uncovered is a drop, an edge or an opening
+            if (PlanGeometry.Triangulate(landing) is not { } tris)
+                return "the landing in front of its first riser couldn't be worked out";
+            var left = tris.Select(t => t.ToList()).ToList();
+            foreach (var loops in tops)
+            {
+                if (PlanGeometry.Subtract(left, loops[0]) is not { } next)
+                    return "a floor top in front of its first riser isn't a simple outline";
+                foreach (var hole in loops.Skip(1))                 // a hole in the top is still open
+                    foreach (var piece in left)
+                    {
+                        if (PlanGeometry.Overlap(piece, hole) is not { } inHole)
+                            return "a floor top in front of its first riser isn't a simple outline";
+                        next.AddRange(inHole);
+                    }
+                left = next;
+            }
+            var open = left.Sum(PlanGeometry.Area);
+            if (open > PlanGeometry.Area(landing) * 1e-6)
+            {
+                var nearest = _treads[0].S - left.SelectMany(q => q).Max(q => q.X);
+                return $"the floor in front of its first riser isn't at its height for a landing's depth (36 in): {open * 144:0.#} sq in of it, " +
+                       $"from {In(nearest)} out, is lower, an edge or an opening (a drop there is a riser the flight doesn't count)";
+            }
+            return null;
         }
 
         /// <summary>The loops (an outer loop, then its holes) cover the whole of <paramref name="strip"/>.</summary>
