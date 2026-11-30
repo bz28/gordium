@@ -204,6 +204,24 @@ public sealed class UStairTests
     }
 
     [Fact]
+    public void A_toposolid_whose_box_reaches_over_the_flight_is_read_as_any_solid_is()
+    {
+        // the ground under house 2's stair, rising far behind it (its box over the flight): wholly under the flight,
+        // nothing of it is overhead and the overhead is still read (the twelve-unit building's lot, Revit 2027.4)
+        var house = FakeHouse.Draw(Two);
+        var st = house.StairDrawing("s1");
+        var under = house.StairBox(st, -5, 20, -5, 5, -3, -0.5);
+        var high = house.StairBox(st, 30, 40, -5, 5, -3, 16);                 // the lot rising out of the flight's way
+        house.AddNear("s1", new NearbyElement("topo", "OST_Toposolid", "Grassland", Faces: [.. under, .. high]));
+        var read = Read(house);
+        Assert.Equal(Flight(Read(FakeHouse.Draw(Two)), "s1")["overhead"]!.ToJsonString(), Flight(read, "s1")["overhead"]!.ToJsonString());
+        // ground standing across the flight (a stair dug into a slope): refused, never passed over
+        house = FakeHouse.Draw(Two);
+        house.AddNear("s1", new NearbyElement("topo", "OST_Toposolid", "Grassland", Faces: house.StairBox(st, 6, 20, -5, 5, -3, 12)));
+        Assert.Contains("crosses the flight", Note(Read(house), "s1", "overhead"));
+    }
+
+    [Fact]
     public void The_stretch_one_tread_depth_past_the_bottom_riser_is_read_overhead_too()
     {
         // house 2: the upper floor's underside, 9 ft up, runs back past its bottom riser (s 0) over the floor at the foot

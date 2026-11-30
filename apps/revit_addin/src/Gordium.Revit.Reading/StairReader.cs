@@ -1472,7 +1472,10 @@ public static class StairReader
                     why = "the stair's own geometry (its runs, landings and supports together) can't be told apart run by run over this flight";
                     return null;
                 }
-                var known = InteriorReader.Building.Contains(e.BuiltInCategory) || InteriorReader.NotBuilding.Contains(e.BuiltInCategory);
+                // the ground (a Toposolid) too: its faces are judged as any solid's, so ground over the flight is its
+                // headroom and ground across it refuses it (its box reaches over a stair on a lot rising behind it)
+                var known = InteriorReader.Building.Contains(e.BuiltInCategory) || InteriorReader.NotBuilding.Contains(e.BuiltInCategory)
+                            || e.BuiltInCategory == "OST_Toposolid";
                 if (!known && e is { GeometryFailed: false, Faces.Count: 0 })
                     continue;
                 if (Extent(e) is not { } hull || hull.S1 <= start + Sixteenth || hull.S0 >= _back - Sixteenth
