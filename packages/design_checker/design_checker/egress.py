@@ -45,7 +45,7 @@ from model_measurement.interior.read import FORMAT as INTERIOR_FORMAT
 from model_measurement.interior.stops import Stop as InteriorStop
 import model_measurement.interior as interior_landing
 from model_measurement.routes import measure as measure_routes
-from model_measurement.routes import stair_rooms
+from model_measurement.routes import outdoor, stair_rooms
 from rule_format import parts as part_rules
 from rule_format.formula import names as formula_names
 from rule_format.labels import load_pieces
@@ -452,7 +452,9 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
                 block = interior.get("building")
                 stated = {**{k: v for k, v in (values or {}).items() if k in code_scope.FACTS},
                           **(block if isinstance(block, dict) else {})}       # as _law_values merges them
-                occupant_load.apply(got["parts"], interior, occupant_load.factors_of(factors), block, stated)
+                # the rooms the routes read: an outdoor room (a porch, balcony, deck or terrace) holds no load
+                occupant_load.apply(got["parts"], outdoor.indoors(interior)[0], occupant_load.factors_of(factors),
+                                    block, stated)
             inside = [_stairs_and_guards(interior, _stated_stories(interior, values))] if stairs else []
             if stairs:
                 # each flight's room (in an exit stair enclosure, so no dwelling-unit exception reaches it) and its

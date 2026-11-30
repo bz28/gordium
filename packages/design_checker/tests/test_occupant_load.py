@@ -994,3 +994,22 @@ def test_an_exit_stating_a_function_may_seat_people(fn):
     occupant_load.assembly_seating(parts2, desc, FACTORS)
     assert parts2["story"][0]["measures"][occupant_load.SEATING_STORY] is False
 
+
+
+def test_a_porch_is_no_room_of_the_loads_so_it_never_hides_a_room_unseen():
+    """Rooms that are outdoors (model_measurement/routes/outdoor.py): the loads read the rooms the routes read, so a
+    porch drawn as a room is neither a room with a load nor a room left unplaced, which made every story's seating
+    possible (a room unseen may seat people) and its travel rows need review. The living room's load is its own."""
+    rooms = [room("liv", rect(0, 0, 20, 20), use="other", function="business", name="Living room"),
+             room("e", rect(20.5, 0, 28.5, 20), use="other", name="Porch")]
+    doors = [door("front", (-0.25, 10), (0, 1), ("liv", "outside"), exit_id="A"),
+             door("in", (20.25, 10), (0, 1), ("liv", "e"))]
+    law = {"scope": code_scope.BUILDING, "folder": str(NY), "rules": []}
+    desc = description(rooms, doors)
+    desc["story_outlines"] = [{"level": "L1", "outer": rect(-0.5, -0.5, 20.5, 20.5), "inner": rect(0, 0, 20, 20)}]
+    got = egress._measured(law, desc, {})
+    story = got["parts"]["story"][0]
+    assert story["measures"][occupant_load.SEATING_STORY] is False
+    assert [p["id"] for p in got["parts"]["space"]] == ["liv"]
+    assert _values(got["parts"]["space"][0], "space_occupant_load") == pytest.approx([400 / 150, 400 / 7])
+    assert _values(story, "story_occupant_load") == pytest.approx([400 / 150, 400 / 7])

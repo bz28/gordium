@@ -31,7 +31,9 @@ beside each row that reads it, never holding a pass.
 The pieces (decision 11): floor.py reads each story's floor, zones and rings (decisions 1, 1a, 10); paths.py draws
 decision 2's routes; remote.py gives decision 3's travel figure; common_path.py decision 5's; dead_ends.py decision
 6's dead ends and corridor widths; straight.py decision 7's remoteness and diagonal; areas.py decision 8's areas;
-story_place.py each story's place against the grade plane; spaces.py the rooms grouped into spaces (rooms exiting
+story_place.py each story's place against the grade plane; outdoor.py the rooms that are outdoors (a porch,
+balcony, deck or terrace drawn as a room: read as the outside, never as indoor floor area or a room of the routes);
+spaces.py the rooms grouped into spaces (rooms exiting
 outside, here); dwelling_units.py the dwelling units on a story (docs/decisions/2026-11-25_story_facts_from_the_model.md).
 Here: the story's exit count (distinct `exit_id`s); each space's exit access doors (a door from which a permitted
 route reaches an exit without coming back into the room, never one into a closet or toilet: such a door reaches
@@ -54,7 +56,7 @@ from model_measurement.interior.stops import Stop as InteriorStop
 from model_measurement.routes import areas, dead_ends, dwelling_units, spaces, story_place, straight
 from model_measurement.routes.common_path import _TravelOnly, at_point, story_figure
 from model_measurement import fire_rating
-from model_measurement.routes import stair_rooms, work_area
+from model_measurement.routes import outdoor, stair_rooms, work_area
 from model_measurement.routes.doors import door_parts, enclosure_sides
 from model_measurement.routes.floor import CLEARANCE, OUTSIDE, READING, read, region
 from model_measurement.routes.paths import FOOT, StoryRoutes, _Leg
@@ -100,11 +102,19 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     isn't taken (_stair_points)."""
     out = {"format": MEASURED_FORMAT, "units": {"travel": "ft", "corridor_width": "in", "area": "sf"},
            "parts": {k: None for k in KINDS}, "problems": []}
+    whole = description                 # the stairs and levels are read from it whole (a deck's stair is a stair)
+    description, beyond = outdoor.indoors(whole)        # a porch, balcony, deck or terrace room: the outside
     floor = read(description)
     out["problems"] = list(floor.stops)
+    for level, why in beyond:                           # what can't be told about one: its story needs review
+        story = floor.stories.get(level) if isinstance(level, str) else None
+        if story is not None:
+            story.stops.append(why)
+        elif why not in out["problems"]:
+            out["problems"].append(why)
     if not floor.stories:
         return out
-    stairs = _stair_points(description, stated_stories, ground)
+    stairs = _stair_points(whole, stated_stories, ground)
     placed = story_place.places(description, Reader(description["units"]),
                                 {lid: s.name for lid, s in floor.stories.items()}, floor.stories, ground,
                                 floor.stops)
@@ -128,8 +138,8 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
                   and d.get("exit_kind") in ENTERED_EXITS and isinstance(d.get("exit_id"), str)}
     not_occupied = {r.get("id") for r in _listed(description, "rooms") if isinstance(r, dict)
                     and r.get("not_occupied") is True}
-    holding = stair_rooms.rooms_holding_stairs(description)
-    if description.get("stairs") == [] and len(_levels_listed(description)) > 1:
+    holding = stair_rooms.rooms_holding_stairs(whole)
+    if whole.get("stairs") == [] and len(_levels_listed(whole)) > 1:
         # "no stairs" where the building may have another story isn't taken here either (as _stair_points refuses it):
         # a stair room drawn before its flights may hold one (the second skeptics' check of PR D)
         holding = None
