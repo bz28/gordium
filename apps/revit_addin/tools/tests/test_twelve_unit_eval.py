@@ -43,6 +43,26 @@ def result():
     return _answer(copy.deepcopy(REQUEST))
 
 
+
+def test_the_rows_have_their_check_sets(result):
+    """Every rule row carries the check set `python -m rule_format` validates for its rule, and the view lists the
+    sets (moved from design_checker's test_ui_data.py, which checked the building again on its own: 219 s on CI once
+    the stair rooms were read; here it reads this module's one check)."""
+    from design_checker import present
+    from rule_format import check_sets
+    rows, problems = check_sets.placements()
+    assert problems == []
+    placed = {(r["folder"], r["id"]): r["set"] for r in rows}
+    items = result["view"]["items"]
+    ruled = [i for i in items if i.get("rule")]
+    assert ruled and all(i.get("check_set") for i in ruled), [i["id"] for i in ruled if not i.get("check_set")][:5]
+    for i in ruled:
+        folder = "new_york/ithaca_city" if i.get("group") != present.LAW_GROUP else i["law_key"]
+        assert i["check_set"] == placed[(folder, i["rule"])], i["id"]
+    assert all("check_set" not in i for i in items if not i.get("rule"))
+    assert {i["check_set"] for i in ruled if i.get("group") != present.LAW_GROUP} == {"zoning"}
+    assert result["view"]["check_sets"] == check_sets.catalog()
+
 def _named(key: str, row: dict) -> bool:
     """A row named by an expected.yaml key: its id exactly, or its name ending in the key ("(D47)", "(S1-1)"), so
     "(C-2)" names "CORRIDOR (C-2)" and never "CORRIDOR (C-2) (dead end 2)"."""
