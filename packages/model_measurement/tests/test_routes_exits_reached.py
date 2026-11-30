@@ -331,3 +331,17 @@ def test_an_outline_at_the_walls_inside_faces_never_shows_the_rooms_exits_apart(
     assert true["two"] is True and true["remoteness_ratio"] < 0.5, true
     got = reached(upper_story_bedroom(rect(0, 0, 60, 28)))["b"]
     assert got["two"] is False and "isn't at least 3.5 in outside its inner one" in got["why"], got
+
+
+def test_a_stairs_door_out_marked_with_its_own_id_is_the_same_exit_as_its_enclosure():
+    """A skeptic on the untraced-stair fix (a false pass on main): the Revit reader gives a marked door out its own exit
+    id, so the four-unit eval's Level 1, its two stairs' doors out marked, counted 4 exits (enclosure and door out each)
+    for the three- and four-exit rules. A stair's door straight outside is its discharge, the same exit: 2."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "apps/revit_addin/tools/evals"))
+    import make_ny_build_data as build
+    d = build.interior_of()
+    for x in d["doors"]:
+        if x["id"] in ("L1WO", "L1EO"):
+            x["exit_kind"], x["exit_id"] = "exterior_at_discharge", x["id"]   # as Revit sends it: the door's own
+    stories = {s["id"]: s for s in measure(d)["parts"]["story"]}
+    assert stories["L1"]["measures"]["story_exit_count"] == 2
