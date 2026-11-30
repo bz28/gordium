@@ -93,7 +93,7 @@ results:
   general.bc_table_1006_2_1_r2:
     truth: complies                  # every space: 5 or fewer occupants, its common path about 45 ft or less
     gordium: {pass: 19, needs_review: 38}
-    why: "each toilet, closet, room others pass through and room a story's assembly may hold has its occupant load left to a person (not measured); Level 1's two stair rooms' common paths aren't measured (the 3 in slot behind each landing, as for 1017.2)"
+    why: "each toilet, closet, room others pass through and room a story's assembly may hold has its occupant load left to a person (not measured); Stair 2's Level 1 room's common path isn't measured (the 3 in slot behind its landing, as for 1017.2)"
   general.bc_table_1020_2_r:
     truth: complies                  # corridor walls 1 hr (typed), 1/2 hr needed for Group R with a sprinkler system
     gordium: {pass: 5}

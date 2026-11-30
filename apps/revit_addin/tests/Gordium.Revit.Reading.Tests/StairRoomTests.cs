@@ -129,6 +129,22 @@ public sealed class StairRoomTests
     }
 
     [Fact]
+    public void A_stair_over_a_room_it_doesnt_stand_in_is_no_footprint_of_its_own()
+    {
+        // review round 2: a hall under a flight (the flight 5 ft up, above the 4 ft Revit's solid test looks to): the
+        // stair isn't standing in the hall, so what of it is in the band stays a thing the reader doesn't read there,
+        // and the hall's obstructions aren't sent (its story unmeasured), as before this reading of stair rooms
+        var (model, floor) = WithStair(f =>
+        {
+            f.AddOver("A", new NearbyElement("run-1", "OST_StairsRuns", "Run", Faces: f.Prism([(12, 3), (16, 3), (16, 6), (12, 6)], 5, 9)));
+        });
+        var read = InteriorReader.Read(model);
+        Assert.NotNull(Room(read, "A")["floor"]);
+        Assert.Null(Room(read, "A")["obstructions"]);
+        Assert.Contains("Run", FakeFloor.Note(read, "A", "obstructions"));
+    }
+
+    [Fact]
     public void A_sleeping_room_holding_a_stair_is_left_out_as_before()
     {
         // its floor area would count the stair
@@ -201,6 +217,23 @@ public sealed class StairRoomTests
         Assert.Contains("no one slab top covers", FakeFloor.Note(read, "S", "floor_elevation"));
         Assert.Null(Room(read, "S")["obstructions"]);
         Assert.Contains("a stair stands in it and its floor isn't confirmed", FakeFloor.Note(read, "S", "obstructions"));
+
+        // nothing of the stair rising above this floor (no railing on it, its handrails on the walls), nothing standing
+        // in the room (review round 2): the stairwell is still a void, and the ceilings still left out
+        (model, _) = WithStair(f =>
+        {
+            var i = f.RoomIndex("S");
+            f.Rooms[i] = f.Rooms[i] with
+            {
+                Under = [SlabWithOpening(f)], Inside = [],
+                Over = f.Rooms[i].Over!.Where(e => e.UniqueId is not ("stair-1" or "run-1" or "rail-1")).ToList(),
+            };
+        }, railing: false, runFrom: -10, runTo: -0.5);
+        read = InteriorReader.Read(model);
+        Assert.Equal(0.0, Room(read, "S")["floor_elevation"]!.GetValue<double>(), 9);
+        Assert.Contains(Outlines(Room(read, "S")), o => Math.Abs(PlanGeometry.Area(o) - 24) < 1e-9);
+        Assert.Null(Room(read, "S")["ceilings"]);
+        Assert.Contains("a stair passes through an opening in its floor", FakeFloor.Note(read, "S", "ceilings"));
 
         // the stairwell and a second opening no stair comes up through (review round 1): the floor isn't confirmed,
         // never confirmed with the second opening left as floor to walk across
