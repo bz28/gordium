@@ -24,7 +24,8 @@ FLAG = "general.bc_1007_1_2_three_or_more_exits"
 STATED = {"occupied_outdoor_areas": False, "mezzanines": False, "loads_not_by_area": False,
           "special_egress_spaces": False}
 LEVELS = {"measures": {"stories_above_lowest_at_most": 1}, "not_measured": {},
-          "more": {"levels": ["Level 1", "Level 2"], "level_ids": ["L1", "L2"], "level_elevations_ft": [0, 10]}}
+          "more": {"levels": ["Level 1", "Level 2"], "level_ids": ["L1", "L2"], "level_elevations_ft": [0, 10],
+                   "level_floors_ft": [[0, 0], [10, 10]]}}
 
 
 def story(sid, load=None, readings=None, bound=None, if_stated=None):
@@ -77,7 +78,10 @@ def test_the_greatest_of_every_storys_load_reading_and_ceiling_rounded_up():
      {**STATED, "assembly_fixed_seating": True}),
     # review round 3: two levels 3 ft apart may be one story (a split level), its load both levels' together
     ("two levels that may be one story", [story("L1", load=300), story("L2", load=300)],
-     {**LEVELS, "more": {**LEVELS["more"], "level_elevations_ft": [0, 3]}}, STATED),
+     {**LEVELS, "more": {**LEVELS["more"], "level_floors_ft": [[0, 0], [3, 3]]}}, STATED),
+    # review round 4: the levels 10 ft apart, but the upper rooms' floors sunk to 6.5 ft: the floors are what count
+    ("floors closer than the levels", [story("L1", load=300), story("L2", load=300)],
+     {**LEVELS, "more": {**LEVELS["more"], "level_floors_ft": [[0, 0], [6.5, 10]]}}, STATED),
     ("the levels' heights not given", [story("L1", load=10), story("L2", load=10)],
      {**LEVELS, "more": {"levels": ["Level 1", "Level 2"], "level_ids": ["L1", "L2"]}}, STATED),
     ("a reading not a number", [story("L1", load=10), story("L2", readings=[10, "many"])], LEVELS, STATED),
@@ -112,7 +116,8 @@ def test_the_value_is_never_under_what_any_story_can_hold():
                 parts.append(story(sid, bound=v))
                 top = max(top, v)
         levels = {"measures": {"stories_above_lowest_at_most": n - 1},
-                  "more": {"levels": ids, "level_ids": ids, "level_elevations_ft": [10 * i for i in range(n)]}}
+                  "more": {"levels": ids, "level_ids": ids, "level_elevations_ft": [10 * i for i in range(n)],
+                           "level_floors_ft": [[10 * i, 10 * i] for i in range(n)]}}
         got = greatest_story_load({"story": parts}, levels, STATED)["measures"][GREATEST]
         assert got >= top and got - top < 1
 

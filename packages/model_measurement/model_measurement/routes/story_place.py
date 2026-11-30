@@ -338,7 +338,10 @@ def building(description, reader, stories, ground, problems=(), stated=None, way
     marked = sorted(names[lid] for lid in not_stories)
     set_aside = SET_ASIDE.format(names=" and ".join(marked), them="it" if len(marked) == 1 else "them") if marked else ""
     shown = {"levels": [names[lid] for lid in order], "level_ids": list(order),
-             "level_elevations_ft": [round(maybe[lid] / FT, 6) for lid in order], "levels_reading": BUILDING_READING}
+             "level_elevations_ft": [round(maybe[lid] / FT, 6) for lid in order],
+             # each level's lowest and highest floor (its rooms', its own height among them)
+             "level_floors_ft": [[round(f / FT, 6) for f in floors.get(lid, (maybe[lid], maybe[lid]))] for lid in order],
+             "levels_reading": BUILDING_READING}
     if not_stories:
         shown["levels_not_stories"] = marked
         shown["levels_not_stories_said"] = NOT_A_STORY_WORDS

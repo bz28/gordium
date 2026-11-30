@@ -1287,7 +1287,8 @@ story_occupant_loads_at_most:
     to a whole person. Measured only where every level of the model that may be a story is drawn with rooms (every level
     listed) and the building states no occupied outdoor areas (an occupiable roof''s own count), no mezzanine (1004.2.2),
     no area counted by seats, lanes or actual load and no special egress space (402.8.2), whatever path each story''s load
-    took, and isn''t stated a high-rise or underground (stories the model doesn''t hold).
+    took, isn''t stated to have fixed seating or to be a high-rise or underground (stories the model doesn''t hold), and
+    no two levels'' floors are closer than 7 ft 6 in (1208.2''s least ceiling height: they may be one story).
     An upper bound: a rule may be set aside on it, never failed'
   unit: count
   needed_by:
