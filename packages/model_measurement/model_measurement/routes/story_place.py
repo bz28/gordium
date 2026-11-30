@@ -321,6 +321,9 @@ def building(description, reader, stories, ground, problems=(), stated=None, way
         return none(Stop("place_under_lowest", gap=f"{(low - lows[0]) / FT:g} ft").reason)
     if lows and high < lows[1] - 6 * FT - SAME:          # a basement drawn alone: stories with no level above it
         return none(Stop("levels_under_ground", gap=f"{(lows[1] - high) / FT:g} ft").reason)
+    if lows and low < lows[1] - 6 * FT - SAME:           # the lowest level a basement: the story count stated above
+        # grade plane can't be held against every level, and its door out may be an areaway's
+        return none(Stop("levels_lowest_under_ground", gap=f"{(lows[1] - low) / FT:g} ft").reason)
     count = len(maybe)
     if isinstance(stated, tuple) and len(stated) == 2 and isinstance(stated[0], (int, float)) and stated[0] > count:
         return none(Stop("levels_fewer_than_stated", count=count, said=str(stated[1]).format(n=_count(stated[0]))).reason)
@@ -346,6 +349,9 @@ def building(description, reader, stories, ground, problems=(), stated=None, way
         above="no story is above another" if count == 1 else
         f"no story is more than {count - 1} {'story' if count == 2 else 'stories'} above another")
     why, doors = _nothing_below(description, reader, floors, elevation, names, maybe, low)
+    at_ground = [names[lid] for lid in order if maybe[lid] > low + SAME and lows and maybe[lid] <= lows[1] + 6 * FT + SAME]
+    if not why and at_ground:                            # an upper floor near the ground (a hillside): it may open onto
+        why = Stop("levels_upper_at_ground", name=at_ground[0]).reason      # it, a level of exit discharge too
     if why:
         none(why, (NONE_BELOW,))
     else:

@@ -509,7 +509,8 @@ def _law_values(law: dict, values: dict, allowed: dict, building, interior=None,
 
 # what the architect states that the model's levels can't show, over the levels' facts: a floor more than 30 ft below
 # the level of exit discharge (405.1: underground_building), a floor more than 75 ft up (202: high_rise_building)
-STATED_OVER = {"underground_building": ("no_level_below_exit_discharge", "no_intermediate_level"),
+STATED_OVER = {"underground_building": ("stories_above_lowest_at_most", "no_level_below_exit_discharge",
+                                        "no_intermediate_level"),
                "high_rise_building": ("stories_above_lowest_at_most", "no_level_below_exit_discharge",
                                       "no_intermediate_level")}
 
@@ -620,7 +621,6 @@ def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()
 
 FLAG_WHY = "A person checks this (Gordium doesn't decide it): {note}"
 FLAG_NOT_APPLICABLE = "Not applicable: {when} is not so, as stated ({names})"
-# a flag set aside on a building measure the model's levels give (story_place.building): how it was measured
 # a flag set aside on what the model's levels show: the levels' own words, never the formula or "as stated"
 FLAG_MEASURED = "Not applicable, as the model's levels show: {how}"
 # a flag the model's levels couldn't settle: why, after the person's check

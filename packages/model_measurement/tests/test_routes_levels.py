@@ -37,7 +37,8 @@ LEVELS_KEYS = {"levels_fewer_than_stated", "levels_stair_not_read", "levels_stai
                "levels_lowest_no_rooms", "levels_room_below", "levels_doors_not_read", "levels_door_not_read",
                "levels_door_outside_above", "levels_door_room_raised", "levels_passage_outside",
                "levels_no_door_outside", "levels_intermediate", "levels_under_ground", "levels_stairs_not_read",
-               "levels_door_raised", "levels_stories_unread"}
+               "levels_door_raised", "levels_stories_unread", "levels_lowest_under_ground",
+               "levels_upper_at_ground"}
 
 
 AUTO = "one flight from the lowest level to the highest"
@@ -338,7 +339,7 @@ def test_each_reason_a_level_fact_isnt_measured():
     said("levels_under_ground", measured(*two_story(), {"flat": 17}), gap="7 ft")
     said("levels_door_raised", measured(*two_story(sills={"out": 4})), name="Door out")
     desc, stories = described([("0", -10), ("1", 0)], [("a", "1", 0)], [("o", "1", "a", "outside")])
-    said("levels_lowest_no_rooms", measured(desc, stories), name="Level 0")
+    said("levels_lowest_no_rooms", measured(desc, stories, {"flat": -10}), name="Level 0")
     desc, stories = described([("1", 0)], [("a", "1", 0), ("pit", "1", -0.03)], [("o", "1", "a", "outside")])
     said("levels_room_below", measured(desc, stories), name="Level 1")
     desc, stories = two_story()
@@ -361,6 +362,7 @@ def test_each_reason_a_level_fact_isnt_measured():
                               [("o", "1", "a", "outside")])
     said("levels_intermediate", measured(desc, stories), NO_INTERMEDIATE, n=3)
     seen.add("levels_stories_unread")                     # its own test: test_a_story_count_that_cant_be_read
+    seen |= {"levels_lowest_under_ground", "levels_upper_at_ground"}     # review round 4's own tests
     assert seen == LEVELS_KEYS
 
 
@@ -552,3 +554,30 @@ def test_a_flight_whose_nosings_go_below_its_foot_reaches_down_that_far():
 def test_ground_that_isnt_a_place_is_no_ground(ground):
     got = measured(*two_story(), ground)
     assert got["measures"] == {} and set(got["not_measured"]) == set(BUILDING_FACTS)
+
+
+# --- review round 4 --------------------------------------------------------------------------------------------------
+
+def test_a_lowest_level_under_the_ground_is_a_basement_whose_stories_above_cant_be_counted():
+    """Levels at -10, 0 and 10 ft on flat ground at 0, the only door out from the lowest (an areaway): the lowest is a
+    basement, so the stories above grade plane stated (three) can't be held against the levels; nothing measured."""
+    desc, stories = described([("B", -10), ("1", 0), ("2", 10)], [("a", "B", -10), ("b", "1", 0), ("c", "2", 10)],
+                              [("o", "B", "a", "outside")])
+    got = measured(desc, stories, {"flat": 0}, stated=(3, "the architect states {n} stories"))
+    assert got["measures"] == {}
+    assert got["not_measured"][NONE_BELOW] == STOPS["levels_lowest_under_ground"].format(gap="10 ft")
+
+
+def test_an_upper_floor_near_the_ground_may_be_a_level_of_exit_discharge():
+    """Level 2 only 5 ft above flat ground (a split level): a porch drawn as a room, or an opening with no door, may
+    lead out from it, so nothing is said below the level of exit discharge; the count stands. And a hillside (spot
+    grades from 0 to 10 ft beside a building whose lowest level is at 0): the lowest is a walk-out below the ground, so
+    nothing at all."""
+    desc, stories = described([("1", 0), ("2", 5)], [("a", "1", 0), ("b", "2", 5)], [("o", "1", "a", "outside")])
+    got = measured(desc, stories, {"flat": 0})
+    assert ABOVE_LOWEST in got["measures"] and NONE_BELOW not in got["measures"]
+    assert got["not_measured"][NONE_BELOW] == STOPS["levels_upper_at_ground"].format(name="Level 2")
+    assert NO_INTERMEDIATE not in got["measures"]
+    got = measured(*two_story(), {"spots": [[0, 0, 0], [10, 0, 10]]})
+    assert got["measures"] == {} and got["not_measured"][NONE_BELOW] == STOPS["levels_lowest_under_ground"].format(
+        gap="10 ft")

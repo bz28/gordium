@@ -233,6 +233,12 @@ STOPS = {
                           "stories",
     "levels_stories_unread": "a story count given for the building can't be read (not a number): the model may not "
                              "hold every floor",
+    "levels_lowest_under_ground": "the lowest level is {gap} below the highest ground stated (a basement): the stories "
+                                  "above grade plane can't be told from the levels, and its door out may be an "
+                                  "areaway's",
+    "levels_upper_at_ground": "{name} is within 6 ft of the highest ground stated (a hillside): it may open onto the "
+                              "ground, a level of exit discharge above the lowest, so the stories below it can't be "
+                              "ruled out",
     "levels_intermediate": "the model has {n} levels that may be stories: one may have stories both above and below "
                            "it",
     "ground_buildings_apart":"the stories' outlines come apart in {count} pieces (separate buildings?): which spot "
