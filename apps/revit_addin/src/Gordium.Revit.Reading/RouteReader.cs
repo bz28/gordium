@@ -484,8 +484,13 @@ public static class RouteReader
 
     /// <summary>A face's loops in plan, shared coordinates, cleaned (a loop with no area dropped).</summary>
     private static List<List<P2>> PlanLoops(RevitModel model, SurfaceRecord f) =>
-        f.Loops.Select(l => PlanGeometry.Clean(l.Select(c => model.InternalToShared.Apply(c.Start)).Select(q => new P2(q.X, q.Y)).ToList()))
+        f.Loops.Select(l => PlanGeometry.Clean(l.SelectMany(c => c.Along is { } along ? along.Prepend(c.Start) : new[] { c.Start })
+                                                   .Select(model.InternalToShared.Apply).Select(q => new P2(q.X, q.Y)).ToList()))
             .OfType<List<P2>>().ToList();
+
+    /// <summary>A flat face read exactly in plan: every edge a line, or a curve sent with points along it (at most an inch
+    /// apart: its outline within a hair of the curve's).</summary>
+    private static bool Exact(SurfaceRecord f) => f.Loops.All(l => l.All(c => c.IsLine || c.Along is { Count: > 0 }));
 
     /// <summary>The loops not within another (the footprints), a loop given twice kept once.</summary>
     internal static List<List<P2>> Outers(List<List<P2>> loops) =>
@@ -731,7 +736,7 @@ public static class RouteReader
                 {
                     if (Math.Abs(InteriorReader.Turned(model, f.Normal).Z) <= 1e-9)
                         continue;                            // a side: no footprint of its own
-                    if (f.Loops.Any(l => l.Any(c => !c.IsLine)))
+                    if (!Exact(f))
                     {
                         // an arc edge: its hull. A loop besides its outline is a hole (or a piece) whose size and place
                         // its arcs' starts never tell (a circle of one arc is one point; a 350 degree arc's starts are 2 in
@@ -769,7 +774,7 @@ public static class RouteReader
                     outlines = Hull(InteriorReader.Shared(model, f.Points).Select(q => new P2(q.X, q.Y))) is { } hull ? new() { hull } : new();
                 // only a flat face of straight edges covers a hole: its outlines exact (a curved face's hull, or an arc-
                 // edged face's, may reach over floor it doesn't cover: the third skeptic)
-                faces.Add((k, f.Planar && !f.Loops.Any(l => l.Any(c => !c.IsLine)) ? outlines : new(), faceHoles));
+                faces.Add((k, f.Planar && Exact(f) ? outlines : new(), faceHoles));
                 foreach (var shape in outlines)                  // none: a face with no area in plan
                 {
                     if (AreaIn(shape) is not { } a)

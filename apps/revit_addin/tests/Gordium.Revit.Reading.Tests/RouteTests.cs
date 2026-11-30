@@ -628,6 +628,50 @@ public sealed class RouteTests
     }
 
     [Fact]
+    public void A_curved_edge_sent_with_points_along_it_is_read_exactly()
+    {
+        // the arc-points PR: a curve's points along it (an inch apart) make a round face's outline exact, so its holes are
+        // judged as a straight face's are, and its concave floor isn't filled by a hull
+        var floor = new FakeFloor();
+        List<LoopCurve> Arc(double cx, double cy, double r, double z, double a0, double a1, bool reverse = false)
+        {
+            var n = (int)Math.Ceiling(r * Math.Abs(a1 - a0) * 12);
+            var ts = Enumerable.Range(0, n).Select(i => a0 + (a1 - a0) * i / n).ToList();
+            if (reverse)
+                ts = ts.Select(t => a0 + a1 - t).ToList();
+            Xyz At(double t) => floor.Fake.Place(cx + r * Math.Cos(t), cy + r * Math.Sin(t), z);
+            return [new(At(ts[0]), false, ts.Skip(1).Select(At).ToList())];
+        }
+        List<LoopCurve> Circle(double cx, double cy, double r, double z, bool reverse = false) =>
+            reverse ? [.. Arc(cx, cy, r, z, Math.PI, 2 * Math.PI, true), .. Arc(cx, cy, r, z, 0, Math.PI, true)]
+                    : [.. Arc(cx, cy, r, z, 0, Math.PI), .. Arc(cx, cy, r, z, Math.PI, 2 * Math.PI)];
+        SurfaceRecord Top(double z, params List<LoopCurve>[] loops) =>
+            new(true, floor.Fake.Place(0, 0, 1) - floor.Fake.Place(0, 0, 0), loops.ToList(),
+                loops.SelectMany(l => l.SelectMany(c => c.Along!.Prepend(c.Start))).ToList());
+
+        // a round desk, 5 ft across, its inside 3 ft across: a person may stand there, refused
+        var ring = Top(3, Circle(12, 5, 2.5, 3), Circle(12, 5, 1.5, 3, reverse: true));
+        floor.AddOver("A", new NearbyElement("ring", "OST_Casework", "Round desk", Faces: [ring]) { Banded = [ring] });
+        Assert.Contains("has a hole a person may stand in", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
+
+        // a round grommet 3 in across in a round table 4 ft across: filled
+        floor = new FakeFloor();
+        var table = Top(2.5, Circle(12, 5, 2, 2.5), Circle(12, 5, 0.125, 2.5, reverse: true));
+        floor.AddOver("A", new NearbyElement("table", "OST_Furniture", "Table", Faces: [table]) { Banded = [table] });
+        Assert.Equal(2, Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray().Count);
+
+        // half a ring (outer 2.5 ft, inner 1.5 ft): its own outline, never the half disc a hull would fill
+        floor = new FakeFloor();
+        List<LoopCurve> half = [.. Arc(12, 5, 2.5, 3, 0, Math.PI), new(floor.Fake.Place(9.5, 5, 3), true), .. Arc(12, 5, 1.5, 3, Math.PI, 0), new(floor.Fake.Place(13.5, 5, 3), true)];
+        var halfTop = Top(3, half);
+        floor.AddOver("A", new NearbyElement("half", "OST_Casework", "Half desk", Faces: [halfTop]) { Banded = [halfTop] });
+        var outline = Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray()
+            .Select(o => o!["outline"]!.AsArray().Select(p => new P2(p![0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList())
+            .OrderByDescending(PlanGeometry.Area).First();
+        Assert.Equal(Math.PI * (2.5 * 2.5 - 1.5 * 1.5) / 2, PlanGeometry.Area(outline), 1);   // 6.28 sq ft, not the 9.8 of a half disc
+    }
+
+    [Fact]
     public void A_piece_crossing_the_floor_or_drawn_in_2D_alone_is_never_dropped()
     {
         // review round 1, P0: a wall standing in the room from 1 ft under its floor to 10 ft up has no flat face in the

@@ -1669,6 +1669,14 @@ internal static class RevitInterior
         return unreadable ? (null, true) : (faces, failed);
     }
 
+    /// <summary>Points along a curve between its ends, at most an inch apart (at most 512 of them): a curved edge's bulge,
+    /// which its start never shows (the arc-points PR).</summary>
+    private static List<Xyz> Along(Curve c)
+    {
+        var n = (int)Math.Clamp(Math.Ceiling(c.Length * 12), 2, 512);
+        return Enumerable.Range(1, n - 1).Select(i => P(c.Evaluate(i / (double)n, true))).ToList();
+    }
+
     /// <summary>A face as the reader's record, or null when Revit can't give its edges or its triangles.</summary>
     private static SurfaceRecord? Surface(Face f)
     {
@@ -1677,10 +1685,11 @@ internal static class RevitInterior
             if (f.GetEdgesAsCurveLoops() is not { } edges)
                 return null;
             var loops = edges
-                .Select(l => (IReadOnlyList<LoopCurve>)l.Select(c => new LoopCurve(P(c.GetEndPoint(0)), c is Line)).ToList()).ToList();
+                .Select(l => (IReadOnlyList<LoopCurve>)l.Select(c => new LoopCurve(P(c.GetEndPoint(0)), c is Line, c is Line ? null : Along(c))).ToList()).ToList();
             ReadSteps.Count("inside.faces");
             if (f is PlanarFace pf)
-                return new SurfaceRecord(true, P(pf.FaceNormal), loops, loops.SelectMany(l => l.Select(c => c.Start)).ToList());
+                return new SurfaceRecord(true, P(pf.FaceNormal), loops,
+                    loops.SelectMany(l => l.SelectMany(c => c.Along is { } along ? along.Prepend(c.Start) : new[] { c.Start })).ToList());
             ReadSteps.Count("inside.faces_triangulated");
             if (ReadSteps.Time("inside.triangulate", () => f.Triangulate()) is not { Vertices: { Count: > 0 } vertices })
                 return null;
