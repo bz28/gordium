@@ -675,6 +675,7 @@ def test_a_door_between_corridors_in_a_dead_end_is_its_least_width():
                                  door("x", (30, 8.25), (1, 0), ("m", "d"))]))
     (de,) = found["d"].dead_ends
     assert ft(de.length[WITHOUT]) == pytest.approx(34.5, abs=0.1) and ft(de.width[WITHOUT]) == pytest.approx(3)
+    assert de.door[WITHOUT] is True and de.mouth[WITHOUT] == pytest.approx((30 * 12, 8.5 * 12))   # mouth: d's side
 
 
 def test_casework_in_a_corners_outer_quarter_narrows_the_turn_to_its_gap():
@@ -830,6 +831,7 @@ def test_a_dead_end_left_only_through_doors_is_as_wide_as_the_narrower_door(widt
                         door("x2", (43, 10.25), (1, 0), ("m", "d"), width=widths[1])]
     (de,) = measure(description([room("m", rect(0, 0, 80, 10)), room("d", rect(30, 10.5, 50, 40.5))], ds))["d"].dead_ends
     assert ft(de.length[WITHOUT]) == pytest.approx(30, abs=0.1) and ft(de.width[WITHOUT]) == pytest.approx(3)
+    assert de.door[WITHOUT] is True                      # a door's width is its least (a rule failing on it reviews)
 
 
 @pytest.mark.parametrize("y0", [23, 13])
@@ -1084,3 +1086,87 @@ def test_where_three_ways_back_meet_each_counts_in_the_least_width(pinch):
     found = measure(_grid(edges, at(2, 0), pinch=pinch))
     assert not any(c.stop for c in found.values())
     assert min(ft(d.width[WITHOUT]) for c in found.values() for d in c.dead_ends) == pytest.approx(5, abs=0.1)
+
+
+# ---- review round 4 (2026-11-30): the floor before point C, doors along a wall, float noise, a hall behind --------
+
+def test_a_hall_and_an_opening_between_a_dead_end_and_point_c_are_its_own():
+    """Round 4 (a cold reviewer): one room: m (x 0 to 80, y 0 to 10, an exit at each end), a 6 in wall (y 10 to 10.5)
+    with a 4 ft opening (x 32 to 36), a hall v (x 10 to 60, y 10.5 to 20.5) closed at both ends, and a 12 ft branch s
+    (x 28 to 40) north from v to y 33.5. Every way out of s and v passes the opening: by hand each dead end is 4 ft at
+    its least (s: 33.5 - 5 = 28.5 ft). The mouth is where the walk enters m, point C's corridor; before, everything
+    past s's own stretch was left out and s read 12 ft (28.5 < 30), v 10."""
+    poly = [(0, 0), (80, 0), (80, 10), (36, 10), (36, 10.5), (60, 10.5), (60, 20.5), (40, 20.5), (40, 33.5),
+            (28, 33.5), (28, 20.5), (10, 20.5), (10, 10.5), (32, 10.5), (32, 10), (0, 10)]
+    found = measure(description([room("c", poly)], [door("a", (-0.25, 5), (0, 1), ("c", "outside"), exit_id="A"),
+                                                    door("b", (80.25, 5), (0, 1), ("c", "outside"), exit_id="B")]))
+    des = found["c"].dead_ends
+    assert len(des) == 3 and all(ft(d.width[WITHOUT]) == pytest.approx(4) for d in des)
+    (s,) = [d for d in des if ft(d.start[1]) == pytest.approx(33.5, abs=0.1)]
+    assert ft(s.length[WITHOUT]) == pytest.approx(28.5, abs=0.1)
+
+
+@pytest.mark.parametrize("xs", [(25, 30), (22, 58)])
+def test_a_dead_end_corridor_reached_only_through_doors_along_its_wall_is_as_wide_as_the_narrower(xs):
+    """Round 4: a 14 ft dead-end corridor d (x 20 to 60, y 10.5 to 24.5) beside m, joined only by two 3 ft doors in the
+    6 in wall. The dead end from d's east end stops at the nearer door, where it can also run on along d to the other:
+    no door was walked and it read 14 ft (30 ft passed as under 35). Every way out of d passes a door: by hand 3 ft."""
+    ds = _exits_m5() + [door(f"x{i}", (x, 10.25), (1, 0), ("m", "d"), width=3.0) for i, x in enumerate(xs)]
+    des = measure(description([room("m", rect(0, 0, 80, 10)), room("d", rect(20, 10.5, 60, 24.5))], ds))["d"].dead_ends
+    assert des and all(ft(d.width[WITHOUT]) == pytest.approx(3) for d in des)
+
+
+def test_benches_beside_a_door_in_a_plain_corridors_side_wall_count_by_their_gap():
+    """Round 4: a 12 ft dead-end corridor d (x 20 to 52, y 10.5 to 22.5) reached from m by an 11 ft door at x 40 in its
+    south wall; 2 ft benches staggered on its two walls east of the door (x 44 to 46 on the north wall, x 46.5 to 48.5
+    on the south). Cutting away everything past the door's wall left that side with no wall, the gap gave up, and the
+    cut across read 10 ft (23.5 ft passed as under 25); only the door's own width is cut now. By hand: the east dead
+    end, 12 ft along y 16.5 and 11.5 across the door, between (46, 20.5) and (46.5, 12.5): sqrt(0.5^2 + 8^2) = 8.016."""
+    d = room("d", rect(20, 10.5, 52, 22.5))
+    d["obstructions"] = [_casework(rect(44, 20.5, 46, 22.5)), _casework(rect(46.5, 10.5, 48.5, 12.5))]
+    ds = _exits_m5() + [door("x", (40, 10.25), (1, 0), ("m", "d"), width=11.0)]
+    des = measure(description([room("m", rect(0, 0, 80, 10)), d], ds))["d"].dead_ends
+    (de,) = [x for x in des if ft(x.length[WITHOUT]) == pytest.approx(23.5, abs=0.1)]
+    assert ft(de.width[WITHOUT]) == pytest.approx(math.hypot(0.5, 8), abs=0.01)
+    assert de.door[WITHOUT] is False                     # the benches' gap, not the 11 ft door, is its least width
+
+
+def _benches(hall_gap=None, noise=None, seed=0):
+    """Round 3's staggered benches in a 12 ft branch (by hand 8.016 ft), with a hall of the same floor `hall_gap` ft
+    behind the branch's end wall (reached by a corridor far east), or every coordinate moved by up to `noise` ft."""
+    import random
+    s = room("s", rect(30, 10, 42, 29))
+    s["obstructions"] = [_casework(rect(30, 23, 32, 25)), _casework(rect(40, 25.5, 42, 27.5))]
+    rooms, passages = [room("m", rect(0, 0, 80, 10)), s], [(("m", "s"), [(30, 10), (42, 10)])]
+    if hall_gap is not None:
+        y0 = 29 + hall_gap
+        rooms += [room("r", rect(70, 10, 78, y0)), room("h", rect(20, y0, 78, y0 + 8))]
+        passages += [(("m", "r"), [(70, 10), (78, 10)]), (("r", "h"), [(70, y0), (78, y0)])]
+    desc = description(rooms, _exits_m5(), passages=passages)
+    if noise:
+        rng = random.Random(seed)
+        move = lambda p: [p[0] + rng.uniform(-noise, noise), p[1] + rng.uniform(-noise, noise)]
+        for r in desc["rooms"]:
+            r["floor"] = [move(p) for p in r["floor"]]
+            for o in r["obstructions"]:
+                o["outline"] = [move(p) for p in o["outline"]]
+        for p in desc["passages"]:
+            p["line"] = [move(q) for q in p["line"]]
+    return measure(desc)["s"].dead_ends
+
+
+@pytest.mark.parametrize("gap", [0.5, 2.0])
+def test_a_hall_behind_a_dead_ends_end_wall_never_hides_its_benches_gap(gap):
+    """Round 4: a hall of the same floor just behind the branch's end wall made the gap give up (floor past its closed
+    end) and the cut across read 10 ft; floor its window can't reach from the walk is wall there. By hand 8.016."""
+    (de,) = _benches(hall_gap=gap)
+    assert ft(de.width[WITHOUT]) == pytest.approx(math.hypot(8, 0.5), abs=0.01)
+
+
+@pytest.mark.parametrize("seed", range(1, 9))
+def test_float_noise_in_a_plans_coordinates_never_hides_the_benches_gap(seed):
+    """Round 4: every coordinate moved by up to 1e-12 ft (a real model's float noise) left a hairline of wall across
+    the closed end, joining the walk's two sides: the gap gave up in about half the seeds and read 10 ft. The closed
+    end's cut starts a hair inside the floor, and the window's walls are the floor's unclipped. By hand 8.016."""
+    (de,) = _benches(noise=1e-12, seed=seed)
+    assert ft(de.width[WITHOUT]) == pytest.approx(math.hypot(8, 0.5), abs=0.01)
