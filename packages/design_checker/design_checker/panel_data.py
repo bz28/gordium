@@ -586,8 +586,9 @@ def unasked(rule: dict, known: dict, kinds: dict, allowed: dict, part: dict | No
             return none
     ways = {m: finite.get(m) or tried.get(m) for m in blank}       # (None: a measure no live formula reads, unbounded)
     # the same rule on the same values (a story's two levels, a building's spaces alike): worked out once per check
-    key = repr((MAX_ASK_TRIALS, question, rule.get("kind"), rule.get("for_each"), _texts(rule),
-                [w.get("reason") if isinstance(w, dict) else w for w in rule.get("review_when") or []],
+    key = repr((MAX_ASK_TRIALS, question, rule.get("kind"), rule.get("for_each"), rule.get("applies_when"),
+                rule.get("check"), [(w.get("when"), w.get("reason")) if isinstance(w, dict) else w
+                                    for w in rule.get("review_when") or []],
                 sorted((n, type(base.get(n)).__name__, repr(base.get(n))) for n in names if n in base),
                 blank, sorted(live), [ways[m] for m in blank], repr(combos),
                 sorted((n, repr(kinds.get(n))) for n in names)))
@@ -671,7 +672,7 @@ def _unasked(rule: dict, base: dict, kinds: dict, allowed: dict, blank: list, li
         every = [ways[m] for m in blank]     # (a measure that can't be tried, or too many settings: none is said)
         tryable = all(w is not None for w in every) and math.prod(len(w) for w in every) * len(combos) <= MAX_ASK_TRIALS
         full = list(itertools.product(*every)) if tryable else []
-        for w in rule.get("review_when") if tryable else []:
+        for w in (rule.get("review_when") or []) if tryable else []:
             try:
                 if isinstance(w, dict) and all(_condition(w["when"], {**base, **dict(zip(blank, p)), **c}, kinds)
                                                and parts.part_outcome(rule, {**base, **dict(zip(blank, p)), **c},

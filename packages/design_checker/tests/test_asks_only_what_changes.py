@@ -687,3 +687,33 @@ def test_a_fact_only_a_settled_formula_or_an_unreached_one_reads_is_never_tried(
     assert panel_data._live(rule, {}, kinds, [{}]) == {"fc", "sprinklered_9_7", "stories"}
     assert panel_data._live(rule, {"fc": True}, kinds, [{}]) == set()
     assert panel_data._live(rule | {"applies_when": "stories > 3"}, {"fc": True}, kinds, [{}]) == {"stories"}
+
+
+def test_a_question_row_with_no_review_condition_is_worked_out(maine):
+    """Review round 2 of #350: a rule with no review condition, every fact left unasked beside its open question
+    (30 ft or 15 ft: it fails or complies whatever the change of use is): worked out, never a crash that asks all."""
+    rule, allowed = maine
+    rule = copy.deepcopy(rule) | {"check": "corridor_dead_end_length <= 20 or (existing_change_of_use and "
+                                           "corridor_dead_end_length <= 10)"}
+    rule.pop("review_when", None)
+    given = readings_of((30.0, "with_door"), (15.0, "without_door"))
+    item = item_of(rule, given, DAY_CARE, allowed)
+    assert item["status"] == present.REVIEW
+    assert [c["key"].split(":")[0] for c in item["causes"]] == ["question"] and not asked(item), item["causes"]
+    (row,) = parts.rows(rule, given, DAY_CARE, allowed)
+    panel_data._WORKED.clear()
+    assert panel_data.worked_out(rule, row, given["corridor"][0], DAY_CARE, allowed) == (
+        {"existing_change_of_use"}, [], [])
+
+
+def test_two_flags_whose_formulas_read_alike_in_other_places_are_worked_out_each_on_its_own():
+    """Review round 2 of #350: a flag whose applies_when reads `f or g` and one whose check reads the same: the first
+    can leave `g` unasked (f stated yes sets nothing aside), the second asks it (what its person decides with),
+    whichever is worked out first (the answers kept for rows alike are kept by each formula's place)."""
+    kinds = {"f": "boolean", "g": "boolean"}
+    part = {"id": "s", "measures": {}}
+    applies = {"kind": "flag", "for_each": "stair", "applies_when": "f or g"}
+    check = {"kind": "flag", "for_each": "stair", "check": "f or g"}
+    panel_data._WORKED.clear()
+    assert panel_data.unasked(applies, {"f": True}, kinds, kinds, part, set())[0] == {"g"}
+    assert panel_data.unasked(check, {"f": True}, kinds, kinds, part, set()) == (set(), [], ["g"])
