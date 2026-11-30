@@ -291,7 +291,7 @@ a drawn ceiling.
 |---|---|---|
 | a flight | Each `StairsRun` of a component `Stairs`, every one sent (the list only as section 2's "all the stairs" allows). A winder or spiral run (the format measures only straight flights) is sent with no `nosings` and no `spiral`, so its measures have no value and its rules need review | A sketched (non-component) stair: the whole `stairs` list left out (not read) |
 | `spiral` | Whether the flight is a spiral stairway (R202: "a plan view of closed circular form and uniform section-shaped treads, attached to and radiating from a minimum-diameter supporting column"). `false` only for a run whose `StairsRun.StairsRunStyle` is `Straight` (the Revit 2027 API's members: Straight, Winder, Spiral, Sketched) and whose nosings are sent (its drawn treads read straight and rectangular, square to the run); the measuring code takes it only for a flight it measures straight. **Never `true`** (review round 1, 2026-11-20): Revit's `Spiral` style is every arc run, any sweep and radius, a curved stair too, and `stair_spiral` true sets every R318.7 rule with `applies_when: not stair_spiral` aside (width, headroom, risers, treads, the open-riser sphere): a false-pass path. Every other run, or a straight run whose nosings are left out: not sent, with its reason (the spiral rules and those turning on it need review) | Telling R202's spiral (a column, closed circular form) from the run's geometry, before `true` is ever sent |
-| `bottom_elevation` | The top face of the floor or landing drawn in front of the first riser, in the same shared coordinates as the nosings, **as drawn** (Ben, 2026-11-20, Q1: R318.7.5.1 measures a riser "vertically between leading edges of the adjacent treads", so a floor standing off the run's own base makes the first riser taller or shorter, and that is what is checked). No floor or landing face found whole there, or one at or above the first tread: not sent (the flight's measures need review). The top nosing is the edge of the floor or landing at the head, as drawn, the same way: none found whole there, one at or under the top tread, one over the last tread short of the riser line, or **any of the run's own geometry above it** (a riser board standing proud of a lower floor, a lip that would be the real top nosing): no `nosings` | Finding the floor face under the first riser |
+| `bottom_elevation` | The top face of the floor or landing drawn in front of the first riser, in the same shared coordinates as the nosings, **as drawn** (Ben, 2026-11-20, Q1: R318.7.5.1 measures a riser "vertically between leading edges of the adjacent treads", so a floor standing off the run's own base makes the first riser taller or shorter, and that is what is checked). No floor or landing face found whole there, or one at or above the first tread: not sent (the flight's measures need review). **And a landing's depth (36 in, R311.7.6) in front of the first nosing** (Gordium's reading: from the nosing, the farther, so a landing just 36 in from the riser may need review, never pass short) must be that floor at its height all over, with nothing standing on it from 1/16 in to a foot up, whatever its category (a step drawn as casework, furniture, specialty equipment or a generic model; this stair's own railings, doors and windows aside): a drop or a step there is a riser the flight doesn't count, so `bottom_elevation` isn't sent (whatever stands there, a baseboard proud of a side wall too: a person checks; 1/16 in at the sides and the riser aside) (PR: the foot's landing; a run's surroundings are gathered 4 ft round it for this). The top nosing is the edge of the floor or landing at the head, as drawn, the same way: none found whole there, one at or under the top tread, one over the last tread short of the riser line, or **any of the run's own geometry above it** (a riser board standing proud of a lower floor, a lip that would be the real top nosing): no `nosings` | Finding the floor face under the first riser |
 | `nosings` | From the run's drawn geometry: the front edge of each tread's top face, bottom to top, then the landing or floor edge at the top | That tread top faces are separate planar faces in the run's solid; nosing profiles (a rounded nosing) |
 | cross-check | The stair's typed `Stairs.ActualRiserHeight` and `Stairs.ActualTreadDepth`, and the run's `StairsRun.ActualRisersNumber`, against the run's own drawn risers (its base to its top through its treads: equal by construction) and treads: more than 1/16 in apart, the flight is sent without `nosings` (its rules need review). The risers sent are the drawn ones, the first and last to the floors (above) | |
 | `sides` | The reader searches the whole band on each side of the flight, from well inside the tread ends to past them, from the treads up to the headroom height, for anything at all. A wall face found there is the side line; else a railing's inside face above handrail height. `open` only when that search finds nothing (a wall or railing missed would make the stair look wider than it is: R318.7.1). Anything found that it can't read exactly (a generic model, a curved face): `sides` left out, the width needs review | Searching that band exactly |
@@ -339,14 +339,17 @@ table above needed settling:
   whose levels don't divide evenly sends its taller or shorter end riser, and R318.7.5.1 judges it). A winder, spiral or sketched run sends neither `nosings` nor `bottom_elevation` (only straight flights
   are measured; its foot is read with the first straight tread, which a turning run hasn't).
 - *Sides*: the band on each side, from the flight's middle to 6 in past the tread ends, from 1 in under the line of
-  nosings to 80 in over it (from the first nosing to the top one). The innermost wall face there facing the flight is
-  the side line, if it covers the whole band; nothing there is `open`; anything else (furniture and fixtures too, a
+  nosings to 80 in over it (from the first nosing to the top one). The innermost wall faces there facing the flight,
+  in one plane (one wall a story stacked up a stair enclosure: the twelve-unit building, PR #324), are the side line, if
+  together they cover the whole band, each wall judged for anything else it carries; nothing there (but this stair's
+  railing read as its handrail on that side, below) is `open`; anything else (furniture and fixtures too, a
   column, a pipe in front of the wall, a railing, the stair's own support over its treads or rising 34 in over them)
   leaves `sides` out (review round 1: a cabinet or a light is in a stair's way, unlike a room's ceiling, so stairs
   never set furniture and fixtures aside, beside or overhead). Extents are read from flat faces' corners (exact), else from Revit's box (only ever bigger).
 - *Handrails and guards*: railings are read in step 5 with the guards (the same reading of a Railing's geometry), so
   step 4 sends no `handrails` (the width at the handrail and the handrail sides need review) and a railing beside or
-  over a flight leaves its `sides` or `overhead` out. **As built in step 5** (`StairReader.cs`): a railing on the
+  over a flight leaves its `sides` or `overhead` out. **As built in step 5** (`StairReader.cs`; widened since PR
+  #324, below: open sides, the flight's plan alone, an unset top rail mark): a railing on the
   stair (it lists it, or hosts it) standing in a side's band where a wall face is found, every part read exactly
   (flat faces, straight edges: a polyhedron's extremes are its corners), every point between the wall face and the
   flight's middle and none more than 38 in (the highest a handrail may be) over the line of nosings, and nothing of
@@ -357,8 +360,13 @@ table above needed settling:
   railing is set aside overhead. Its `handrails` entries are its handrails (`GetHandRails`) and its top rail where
   the type says `Gordium: Top rail is handrail` Yes (unset with a top rail: `handrails` left out), each the plan line
   of its edge nearest the middle from its first point along the run to its last. `handrails` is sent only on the
-  tick "these are all the guards and handrails" and with both sides read; with none found, `[]`. Anything else
-  beside the flight (a railing on an open side, which is a guard along a stair; a railing not the stair's; a round
+  tick "these are all the guards and handrails" and with both sides read; with none found, `[]`. **Since PR #324**: a
+  railing is judged only over the flight's own plan (Revit runs one railing round a U stair's landing and up the next
+  flight), and one with any of it beyond that plan, or on a side with no wall (the railing along a U stair's well, then
+  that side's handrail and the side `open`), is never counted beside a wall, so the guards stay unread; with its type's
+  Top rail is handrail unset the side is still read (the railing stands wholly at or under handrail height) and
+  `handrails` left out. Anything else
+  beside the flight (a railing not the stair's; a round
   handrail, whose curved faces aren't read exactly; one rising past 38 in or reaching past the middle) leaves `sides`
   and `handrails` out, and, being a railing on a stair not read as a handrail, the `guards` too. A stair railing at
   or under 38 in over the nosings is never the headroom. Two exactness fixes came with it: a sloped face at the head
@@ -369,8 +377,12 @@ table above needed settling:
   (`PlanGeometry.Subtract`); an element with some of its flat pieces over the flight under the line of nosings and
   some over it crosses the flight and leaves `overhead` out; one wholly under it (a slab under the stair) is set aside.
 - *The stair element itself*: its geometry may be all its components together. With one run and no landing or
-  support it is the run; else, if it has faces, a flight's sides and overhead are left out until the trial shows how
-  Revit gives it (to check).
+  support it is the run; with its faces exactly its runs', landings' and supports' (each found near the run and read),
+  face for face, it has no geometry of its own and each part is read as itself (Revit 2027.4, the twelve-unit
+  building: 87 faces, its runs' 36 and 35 and its landing's 16; PR #324); else a flight's sides and overhead are left
+  out. Overhead is read over 1011.3's stretch one tread depth past the bottom riser too, against the line of nosings
+  carried down at its first slope, never below the floor at the foot; the ground, and another stair's railing wholly
+  more than 80 in over the line, are read as solids.
 - *Nothing that could be a stair unread* (section 2): no stair not made of components (`Stairs.IsByComponent`), no
   multistory stair (`MultistoryStairsId`, or any `MultistoryStairs`), nothing else in Stairs, Railings or Generic
   Models (an in-place or loadable family, a DirectShape), no closed workset, no unloaded link, no link holding links,

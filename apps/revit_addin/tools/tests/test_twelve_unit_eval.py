@@ -2,9 +2,9 @@
 check request the add-in sent from the model built and marked in Revit 2027.4 (revit_check_site_request.json),
 checked by today's checker, against the hand-worked expected.yaml: the Building Code governs; no measured egress
 rule's row is kinder than the hand-worked truth (never a false pass); each rule's rows come out as recorded (a
-change, kinder or more cautious, is a change to look at and record, never the truth adjusted); and once the stair
-rooms' floors are read (what the Revit reader leaves out today), the three planted mistakes fail with the hand-worked
-figures. Plain code, no AI."""
+change, kinder or more cautious, is a change to look at and record, never the truth adjusted); and the three planted
+mistakes fail with the hand-worked figures, read from the Revit model itself (since the stair rooms are read: README
+finding 1). Plain code, no AI."""
 
 from __future__ import annotations
 
@@ -20,7 +20,6 @@ REPO = Path(__file__).resolve().parents[4]
 SITE = REPO / "test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment"
 EXPECTED = yaml.safe_load((SITE / "expected.yaml").read_text(encoding="utf-8"))
 REQUEST = json.loads((SITE / "revit_check_site_request.json").read_text(encoding="utf-8"))
-LOT = yaml.safe_load((SITE / "lot.yaml").read_text(encoding="utf-8"))
 
 # one word per verdict, and how far each goes toward a pass (compare_check_result.py's: a verdict of 2 where the truth
 # is under 2 is a false pass)
@@ -42,32 +41,6 @@ def _answer(request: dict) -> dict:
 @pytest.fixture(scope="module")
 def result():
     return _answer(copy.deepcopy(REQUEST))
-
-
-def _with_stair_rooms_read(request: dict) -> dict:
-    """The request with each stair room's floor given: its enclosure in the building's plan (make_twelve_unit_building:
-    Stair 1 x 0 to 16, Stair 2 x 28 to 44, y 32 to 40), moved by lot.yaml's building_origin, at its level."""
-    ox, oy = LOT["building_origin"]
-    enclosures = {"STAIR 1 (": (0, 32, 16, 40), "STAIR 2 (": (28, 32, 44, 40)}
-    levels = {lv["id"]: lv["elevation"] for lv in request["interior"]["levels"]}
-    out = copy.deepcopy(request)
-    done = 0
-    for room in out["interior"]["rooms"]:
-        for prefix, (x0, y0, x1, y1) in enclosures.items():
-            if room["name"].startswith(prefix):
-                assert "floor" not in room                        # read today, this stand-in would be needless
-                room["floor"] = [[x0 + ox, y0 + oy], [x1 + ox, y0 + oy], [x1 + ox, y1 + oy], [x0 + ox, y1 + oy]]
-                room["floor_elevation"] = levels[room["level"]]
-                room["holes"], room["obstructions"] = [], []
-                room["floor_unconfirmed"] = []           # a stand-in: on its slab, as if no opening
-                done += 1
-    assert done == 6
-    return out
-
-
-@pytest.fixture(scope="module")
-def stair_rooms_read():
-    return _answer(_with_stair_rooms_read(REQUEST))
 
 
 def _named(key: str, row: dict) -> bool:
@@ -103,17 +76,15 @@ def test_every_rule_worked_by_hand_gives_rows(result, rule):
     assert any(r["rule"] == rule for r in result["egress"]["rows"]), f"{rule} gave no row"
 
 
-def test_no_row_is_kinder_than_the_hand_worked_truth(result, stair_rooms_read):
-    # a false pass: complies or not applicable where the truth is neither (needs review where it fails is cautious);
-    # today's answer, and the answer once the stair rooms are read (where most rows are decided)
+def test_no_row_is_kinder_than_the_hand_worked_truth(result):
+    # a false pass: complies or not applicable where the truth is neither (needs review where it fails is cautious)
     assert not _kinder(result), f"false pass: {_kinder(result)}"
-    assert not _kinder(stair_rooms_read), f"false pass once the stair rooms are read: {_kinder(stair_rooms_read)}"
 
 
-def test_each_corridors_west_dead_end_is_its_own_row_and_complies(stair_rooms_read):
+def test_each_corridors_west_dead_end_is_its_own_row_and_complies(result):
     # review round 1: "(C-2)" must not name "CORRIDOR (C-2) (dead end 2)", the 2.25 ft west end, which complies
     rule = EXPECTED["results"]["general.bc_1020_5_dead_end_other_groups"]
-    west = [r for r in stair_rooms_read["egress"]["rows"]
+    west = [r for r in result["egress"]["rows"]
             if r["rule"] == "general.bc_1020_5_dead_end_other_groups" and r["name"].endswith("(dead end 2)")]
     assert len(west) == 2
     for r in west:
@@ -134,29 +105,28 @@ def test_each_rules_rows_come_out_as_recorded(result, rule):
     assert dict(collections.Counter(r["outcome"] for r in rows)) == EXPECTED["results"][rule]["gordium"]
 
 
-def test_every_except_names_a_row(result, stair_rooms_read):
+def test_every_except_names_a_row(result):
     # by the same naming _truth applies (review round 2: a substring here let a key no row is named by pass)
-    for answer in (result, stair_rooms_read):
-        for rule, e in EXPECTED["results"].items():
-            rows = [r for r in answer["egress"]["rows"] if r["rule"] == rule]
-            for key in e.get("except") or {}:
-                assert any(_named(key, r) for r in rows), (rule, key)
+    for rule, e in EXPECTED["results"].items():
+        rows = [r for r in result["egress"]["rows"] if r["rule"] == rule]
+        for key in e.get("except") or {}:
+            assert any(_named(key, r) for r in rows), (rule, key)
 
 
-def test_once_the_stair_rooms_are_read_the_planted_mistakes_fail_with_the_hand_worked_figures(stair_rooms_read):
-    rows = stair_rooms_read["egress"]["rows"]
-    for f in EXPECTED["if_stair_rooms_read"]["fails"]:
+def test_the_planted_mistakes_fail_with_the_hand_worked_figures(result):
+    rows = result["egress"]["rows"]
+    for f in EXPECTED["planted"]["fails"]:
         got = [r for r in rows if r["rule"] == f["rule"] and _named(f["part"], r) and r["outcome"] == "fail"]
         assert got, f
         for k, v in f["figure"].items():
             assert any(r["values"].get(k) == pytest.approx(v, abs=1e-6) for r in got), (f, [r["values"] for r in got])
     # nothing else fails: every other failing row would be a mistake not planted
-    planted = {(f["rule"], f["part"]) for f in EXPECTED["if_stair_rooms_read"]["fails"]}
+    planted = {(f["rule"], f["part"]) for f in EXPECTED["planted"]["fails"]}
     others = [(r["rule"], r["name"]) for r in rows if r["outcome"] == "fail"
               and not any(rule == r["rule"] and _named(part, r) for rule, part in planted)]
     assert not others, others
-    stories = {p["name"]: p for p in stair_rooms_read["egress"]["interior"]["parts"]["story"]}
-    for level, want in EXPECTED["if_stair_rooms_read"]["figures"].items():
+    stories = {p["name"]: p for p in result["egress"]["interior"]["parts"]["story"]}
+    for level, want in EXPECTED["planted"]["figures"].items():
         m = stories[level]["measures"]
         assert m["exit_remoteness_ratio"] == pytest.approx(want["exit_remoteness_ratio"], abs=5e-5)
         assert m["egress_travel_distance"] <= want["egress_travel_distance_at_most"]
@@ -168,7 +138,7 @@ def test_once_the_stair_rooms_are_read_the_planted_mistakes_fail_with_the_hand_w
     paths = {r["name"]: r["values"]["space_common_path"] for r in rows if r["rule"] == "general.bc_table_1006_2_1_r2"
              and r["values"].get("space_common_path") is not None}
     assert paths and max(paths.values()) <= EXPECTED["hand_work"]["common_path_at_most"]
-    for room, c in EXPECTED["if_stair_rooms_read"]["common_path"].items():
+    for room, c in EXPECTED["planted"]["common_path"].items():
         got = [v for name, v in paths.items() if name.endswith(f"({room})")]
         assert len(got) == 1, room
         assert got[0] == pytest.approx(c["gordium"], abs=0.05), room
@@ -191,7 +161,7 @@ def test_1023_2_asks_one_hour_of_a_three_story_enclosure_only_once_no_basement_m
     basement, three stories connect at most, so the 1 hr walls meet what the stories ask, and only the floors' ratings
     (not read) and the walls' completeness are left; with four stories stated, four may connect. Never a pass at 1 hr:
     every enclosure row needs review whichever is stated."""
-    request = copy.deepcopy(_with_stair_rooms_read(REQUEST))
+    request = copy.deepcopy(REQUEST)
     if stated != "as sent":
         request["interior"]["has_none"] = NO_BASEMENT
     if stated.endswith("four stories"):
@@ -285,8 +255,7 @@ def test_1023_2_stories_connected_from_the_levels_or_the_stated_facts():
     stories ask 1 hr of the stories (only the floors' ratings left), four don't say so."""
     from design_checker import code_scope
     from rule_format import formula, parts
-    assert code_scope.levels_with_rooms(REQUEST["interior"]) is None          # its stair rooms' floors unread
-    interior = copy.deepcopy(_with_stair_rooms_read(REQUEST)["interior"])
+    interior = copy.deepcopy(REQUEST["interior"])                             # its stair rooms read (#319)
     assert code_scope.levels_with_rooms(interior) is None                      # the Roof level: nothing on it
     interior["all_levels"][-1]["not_a_story"] = True
     assert code_scope.levels_with_rooms(interior) == 4                         # 3, and one may stand under the lowest
@@ -310,7 +279,7 @@ def test_1023_2_stories_connected_from_the_levels_or_the_stated_facts():
         assert (formula.evaluate(fewer, values, kinds), formula.evaluate(other, values, kinds)) == want, n
     # review round 2: the levels' count refuses what story_place refuses (a room on no listed level, one level's
     # floors more than 4 ft apart, an enclosed space with no room)
-    whole = copy.deepcopy(_with_stair_rooms_read(REQUEST)["interior"])
+    whole = copy.deepcopy(REQUEST["interior"])
     whole["all_levels"][-1]["not_a_story"] = True
     assert code_scope.levels_with_rooms(whole) == 4
     top = whole["levels"][-1]["id"]
