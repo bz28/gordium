@@ -775,3 +775,31 @@ def test_stairs_joining_one_passageway_below_through_its_doors_are_one_exit_abov
     assert reached(d)["b0"]["two"] is False
     (l1,) = [s for s in measure(d)["parts"]["story"] if s["id"] == "L1"]
     assert l1["measures"]["story_exit_count"] == 1
+
+
+def test_round_3_a_derived_door_out_needs_its_rooms_floor_the_ground_a_step_below_and_to_lead_out():
+    """Derive round 3 (a skeptic): rooms not a list crashed; a stair room with no floor height of its own was derived
+    from its level's; a door 5 ft over the ground (a deck: steps the model doesn't show) was derived; a door onto
+    "outside" inside the building's outline (an open undercroft) was derived. None derived now."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "apps/revit_addin/tools/evals"))
+    import copy
+    import make_ny_build_data as build
+    from model_measurement.routes import _discharging
+    from model_measurement.routes.floor import read
+    base = build.interior_of()
+    for x in base["doors"]:
+        if x["id"] in ("L1WO", "L1EO"):
+            x.pop("exit_kind", None), x.pop("exit_id", None)
+    assert ("L1", "L1SW") in _discharging(read(base).stories, base, {"flat": 0})          # the control: derived
+    bad = copy.deepcopy(base)
+    bad["rooms"] = 5
+    _discharging(read(base).stories, bad, {"flat": 0})                                    # no crash
+    no_floor = copy.deepcopy(base)
+    for r in no_floor["rooms"]:
+        r.pop("floor_elevation", None)
+    assert ("L1", "L1SW") not in _discharging(read(no_floor).stories, no_floor, {"flat": 0})
+    assert ("L1", "L1SW") not in _discharging(read(base).stories, base, {"flat": -5})     # 5 ft over the ground
+    under = copy.deepcopy(base)                                                           # the outline runs on past
+    for o in under.get("story_outlines") or []:                                           # the west door
+        o["outer"] = [[x - 20 if x <= 0 else x, y] for x, y in o["outer"]]
+    assert ("L1", "L1SW") not in _discharging(read(under).stories, under, {"flat": 0})

@@ -775,7 +775,16 @@ EXITS_REACHED = "exits_reached"
 SHAFT = 0.5                  # an exit room overlapping one on the next story by this share of the smaller: one shaft
 
 
-AT_GRADE = 72.0              # in: a floor at most this above the ground is at it (BCNYS 202 STORY ABOVE GRADE PLANE's 6 ft)
+AT_GRADE = 7.75             # in: a floor at most this above the ground is at it (round 3: BCNYS 1010.1.5's largest step
+                             # at an exterior door; a door higher needs steps the model doesn't show)
+
+
+def _past_the_outline(story, d) -> bool:
+    """Whether a point just past the door's wall (6 in beyond its faces), on either side, lies outside the story's outer
+    outline: the door truly leads out of the building (round 3: an open undercroft inside it, sent as outside, isn't)."""
+    reach = d.thickness / 2 + 6
+    probes = [(d.centre[0] + s * d.normal[0] * reach, d.centre[1] + s * d.normal[1] * reach) for s in (1, -1)]
+    return any(not story.outer.contains(Point(q)) for q in probes)
 
 
 def _lowest_grade(ground) -> float | None:
@@ -892,17 +901,23 @@ def _discharging(stories: dict, description, ground: dict | None = None) -> dict
     grade = _lowest_grade(ground)                       # as possible): an unmarked door from its room straight
     floor_at = _inches(description, seen[lowest]) if lowest is not None else None   # outside, only on the lowest
     story = stories.get(lowest) if lowest is not None else None   # level listed, its floor not below the stated
-    floors_of = {r["id"]: r.get("floor_elevation") for r in description.get("rooms") or []
+    listed_rooms = description.get("rooms")         # (round 3: rooms not a list crashed)
+    floors_of = {r["id"]: r.get("floor_elevation") for r in (listed_rooms if isinstance(listed_rooms, list) else [])
                  if isinstance(r, dict) and isinstance(r.get("id"), str)}
     if story is not None and grade is not None and floor_at is not None:   # (a skeptic: a podium's, a balcony's, an
         for e in stairs[lowest]:                         # areaway's door, a level not drawn below, runs only upward:
             if (lowest, e) in own:                       # none derived; no ground stated, none)
                 continue
-            own_floor = floors_of.get(e)                 # round 2: the stair room's own floor (a sunk one), at the
-            at = _inches(description, own_floor) if isinstance(own_floor, (int, float)) else floor_at   # ground: not
-            if at is None or not grade - SAME <= at <= grade + AT_GRADE:   # below it, nor over 6 ft above (a deck
-                continue                                                   # far up: STORY ABOVE GRADE PLANE's 6 ft)
-            if any(set(d.sides) == {e, OUTSIDE} and not d.exit_kind for d in story.doors.values()):
+            own_floor = floors_of.get(e)                 # the stair room's own floor (round 2: a sunk one; round 3:
+            if not isinstance(own_floor, (int, float)) or isinstance(own_floor, bool):   # none given, none derived:
+                continue                                 # the reader leaves it out where something is odd)
+            at = _inches(description, own_floor)         # at the ground: not below it, nor over a step above
+            if at is None or not grade - SAME <= at <= grade + AT_GRADE:
+                continue
+            if story.outer is None:                      # round 3: no outline read, the door's far side unknown
+                continue
+            if any(set(d.sides) == {e, OUTSIDE} and not d.exit_kind and _past_the_outline(story, d)
+                   for d in story.doors.values()):
                 own.add((lowest, e))
                 out[(lowest, e)] = {(lowest, canon[lowest][e])}
                 derived.add((lowest, e))
@@ -963,7 +978,8 @@ def _discharging(stories: dict, description, ground: dict | None = None) -> dict
                         out[(lid, e)] = ways
                         changed = True
             through = {}                               # the coordinator (1006.3: exits joined below are one on every
-            for e, g in walked_into.get(lid, {}).items():   # story above): a stair whose room opens by a door or an
+            for e, g in (walked_into.get(lid, {}) if lid == lowest else {}).items():   # story above; round 3: only
+                # on the lowest level, the stairs' feet, never joined above a dead foot): a stair whose room opens by a door or an
                 through.setdefault(g, []).append(e)    # opening into a traced exit room discharges through it, one
             for group_rooms in through.values():       # exit with it
                 ways = set().union(*(out.get((lid, e), set()) for e in group_rooms))
