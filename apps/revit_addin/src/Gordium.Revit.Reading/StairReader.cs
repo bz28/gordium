@@ -992,12 +992,12 @@ public static class StairReader
 
         /// <summary>The top of the one floor or landing covering the whole strip (in the frame's own plan), within a
         /// foot of <paramref name="claimed"/>; null with why when none, several at different heights, a sloped or curved
-        /// one, or one covering only part of it. At the foot (<paramref name="underSlab"/>), a top lying wholly under a
-        /// slab (another element's flat underside and flat top each covering the whole strip, the top higher) is under
-        /// that slab, never a floor anyone stands on: set aside (the twelve-unit building's Level 1: the Toposolid's top,
-        /// 6 in down, under the floor slab at the foot of each first flight, Revit 2027.4). Never at the head (review
-        /// round 1 of the first-flights PR): there a slab under a finish floor may reach on past it over the last tread,
-        /// a ledge under the top nosing that nothing else reads.</summary>
+        /// one, or one covering only part of it. At the foot (<paramref name="underSlab"/>), the ground's top (a
+        /// Toposolid, a topography) lying wholly under a slab (another element's flat underside and flat top each covering
+        /// the whole strip, the top higher) is under that slab, never a floor anyone stands on: set aside (the twelve-unit
+        /// building's Level 1: the Toposolid's top, 6 in down, under the floor slab at the foot of each first flight,
+        /// Revit 2027.4). Nothing else is (a step in front of the first riser hides no floor), and never at the head
+        /// (review round 1: a slab under a finish floor there is read with the head's own checks).</summary>
         private double? TopAt(List<P2> strip, double claimed, out string? why, bool underSlab = false)
         {
             why = null;
@@ -1006,6 +1006,8 @@ public static class StairReader
             // underside covering the whole strip
             var found = new List<(double Z, double Lo, double Hi, List<List<P2>> Loops, string By, string Id, string? Problem)>();
             var undersides = new List<(double Z, string Id)>();
+            var ground = run.Near!.Where(e => e.BuiltInCategory is "OST_Toposolid" or "OST_Topography").Select(e => e.UniqueId)
+                .ToHashSet(StringComparer.Ordinal);
             bool Whole(List<List<P2>> loops) =>
                 PlanGeometry.OverlapArea(strip, loops[0]) is { } a && a >= area * (1 - 1e-9)
                 && loops.Skip(1).All(hole => PlanGeometry.OverlapArea(strip, hole) is { } ha && ha <= area * 1e-9);
@@ -1074,7 +1076,9 @@ public static class StairReader
             // a slab over the strip: an element's flat top and flat underside each over all of it, the top the higher;
             // whatever of another element lies at or under that underside is under the slab
             var slabs = !underSlab ? [] : undersides.Where(u => found.Any(x => x.Id == u.Id && x.Problem is null && x.Z > u.Z + Sixteenth && Whole(x.Loops))).ToList();
-            var hidden = found.Where(x => slabs.Any(u => u.Id != x.Id && x.Hi <= u.Z + Sixteenth)).ToList();
+            // and only the ground's (review round 4: a step or platform in front of the first riser, its top and
+            // underside over the 1 in strip, would hide the floor under it, a riser unread)
+            var hidden = found.Where(x => ground.Contains(x.Id) && slabs.Any(u => u.Id != x.Id && x.Hi <= u.Z + Sixteenth)).ToList();
             if (hidden.Count > 0)
                 _ev["tops_under_a_slab"] = new JsonArray(hidden.Select(x => (JsonNode)$"{x.By} at {In(x.Hi - claimed)} from the run").Distinct().ToArray());
             var tops = found.Except(hidden).ToList();
@@ -1201,14 +1205,14 @@ public static class StairReader
                     if (n.Z >= 1 - 1e-9 && zs.All(z => Math.Abs(z - headZ) <= Sixteenth))
                         tops.AddRange(over);                        // a top at the head's height: the floor's nosing
                     else if (n.Z <= -(1 - 1e-9))
-                        return Refused(e);                          // a flat underside at the head's height: something on the floor
+                        return $"{Named(e)} rests on the floor at its head over the last tread (its underside at the head's height): its last tread isn't read exactly";
                     else if (zs.All(z => z <= headZ + Sixteenth))
                     {
                         under.AddRange(over);                       // under the head's height: under its nosing, or not
                         underBy.Add($"{Named(e)} from {In(over.SelectMany(q => q).Min(q => q.X) - last.S)} past the last nosing");
                     }
                     else
-                        return Refused(e);
+                        return $"{Named(e)} crosses the head's height over the last tread: its last tread isn't read exactly";
                 }
             }
             if (underBy.Count > 0)

@@ -488,7 +488,8 @@ public sealed class StairTests
         var read = Read(house);
         Assert.Null(Flight(read, "s1")!["nosings"]);
         // read to the floor's edge (its foremost projection), the last tread is drawn 8.5 in, the typed 10: refused
-        Assert.Contains("is drawn 8.5 in deep", Note(read, "s1", "nosings"));
+        var why = Note(read, "s1", "nosings")!;
+        Assert.True(why.Contains("is drawn 8.5 in deep", StringComparison.Ordinal), why);
         Assert.Contains(InteriorTests.Problems(house, read), p => p.Contains("s1 stair_tread_depth not measured"));
     }
 
