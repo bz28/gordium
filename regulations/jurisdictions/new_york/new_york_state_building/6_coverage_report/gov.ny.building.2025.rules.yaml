@@ -3221,6 +3221,107 @@ pieces:
     heading: Externally illuminated exit signs › Power source
     rules:
     - general.bc_1013_6_3_exit_sign_power_source
+  '1014.1':
+    label: flag
+    heading: Handrails › Where required
+    rules:
+    - general.bc_1014_1_handrails_strength
+  '1014.2':
+    label: flag
+    heading: Handrails › Height
+    rules:
+    - general.bc_1014_2_handrail_height
+  '1014.3':
+    label: flag
+    heading: Handrails › Lateral location
+    rules:
+    - general.bc_1014_3_handrail_lateral_location
+  '1014.4':
+    label: flag
+    heading: Handrails › Handrail graspability
+    rules:
+    - general.bc_1014_4_handrail_graspability
+  1014.4.1:
+    label: flag
+    heading: Handrail graspability › Type I
+    rules:
+    - general.bc_1014_4_1_type_i_handrails
+  1014.4.2:
+    label: flag
+    heading: Handrail graspability › Type II
+    rules:
+    - general.bc_1014_4_2_type_ii_handrails
+  '1014.5':
+    label: flag
+    heading: Handrails › Continuity
+    rules:
+    - general.bc_1014_5_handrail_continuity
+  '1014.6':
+    label: flag
+    heading: Handrails › Fittings
+    rules:
+    - general.bc_1014_6_handrail_fittings
+  '1014.7':
+    label: flag
+    heading: Handrails › Handrail extensions
+    rules:
+    - general.bc_1014_7_handrail_extensions
+  '1014.8':
+    label: flag
+    heading: Handrails › Clearance
+    rules:
+    - general.bc_1014_8_handrail_clearance
+  '1014.9':
+    label: flag
+    heading: Handrails › Projections
+    rules:
+    - general.bc_1014_9_handrail_projections
+  '1014.10':
+    label: flag
+    heading: Handrails › Intermediate handrails
+    rules:
+    - general.bc_1014_10_intermediate_handrails
+  '1015.2':
+    label: flag
+    heading: Guards › Where required
+    rules:
+    - general.bc_1015_2_guards_where_required
+  1015.2.1:
+    label: flag
+    heading: Where required › Glazing
+    rules:
+    - general.bc_1015_2_1_glazed_guards
+  '1015.3':
+    label: rule
+    heading: Guards › Height
+    rules:
+    - general.bc_1015_3_guard_height
+  '1015.4':
+    label: rule
+    heading: Guards › Opening limitations
+    rules:
+    - general.bc_1015_4_guard_openings
+    - general.bc_1015_4_guard_stair_triangle
+  '1015.5':
+    label: flag
+    heading: Guards › Screen porches
+    rules:
+    - general.bc_1015_5_screen_porches
+  '1015.6':
+    label: flag
+    heading: Guards › Mechanical equipment, systems and devices
+    rules:
+    - general.bc_1015_6_equipment_guards
+  '1015.7':
+    label: flag
+    heading: Guards › Roof access
+    rules:
+    - general.bc_1015_7_roof_hatch_guards
+  '1015.8':
+    label: rule
+    heading: Guards › Window openings
+    rules:
+    - general.bc_1015_8_window_openings
   '1016.2':
     label: rule
     heading: Egress through intervening spaces

@@ -94,6 +94,24 @@ Guard is not a part kind in `rule_format/parts.yaml` yet: these are measured so 
 
 Not measured yet: a stair guard's openings (R321.1.3 Exceptions 1 and 2: the 6 in triangle at each step, the 4 3/8 in sphere): no value. Whether a guard is required (more than 30 in above the floor below, R321.1.1) is the rule's question, not a measure here.
 
+## Windows (`window`, the Building Code's 1015.8)
+
+Every opening the description gives whose operation isn't a door's (`side_hinged_door` and `sliding_door` are doors; fixed, pivot, tilt-turn and `other` may be windows, so they are measured as windows: more windows, never fewer), for 2025 BCNYS 1015.8 (window openings), read by the Building Code check alone (`model_measurement/interior/windows.py`). The clear opening is the escape openings' own (above), each figure taken the way that brings 1015.8 in, since it asks the most of a low sill high above the ground.
+
+| Measure | How | Serves |
+|---|---|---|
+| `window_operable` (yes/no) | Its operation isn't `fixed`; an operation that can't be read, or one marked `fixed` whose maker's clear opening opens: no value | 1015.8 "operable window" |
+| `window_marked_escape` (yes/no) | The opening's `escape` mark; not given: no value | 1015.8 item 1.1 "provided that the opening is not required for emergency escape or rescue": only a window marked no escape opening, in a room stated no sleeping room and known not to be in a basement, is surely not required |
+| `window_sill_above_floor` (in) | The lowest bottom the clear opening could have (the drawn one and the maker's, where both are given and agree within 1/16 in) less its room's finished floor; a bottom more than 1/16 in below the floor, or a stair standing in the room (a nosing within its floor, the stairs not given, "no stairs" said beside floors at different heights, or the ramps not said to be none: the window may be over a landing or a ramp; Gordium's reading, the 36 inches is from the walking surface below), no value | 1015.8 "less than 36 inches (914 mm) above the finished floor" |
+| `window_sill_above_grade` (in) | The highest bottom less the lowest `ground_outside` given (or the floor of an `area_well` drawn there, where lower). A roof, deck or balcony below the window standing higher than the ground makes the true drop smaller, never larger | 1015.8 "more than 72 inches (1829 mm) above the finished grade or other surface below on the exterior" (whether it reaches the window: on sloping ground, more than 72 inches at any point, Gordium's cautious reading, as 1015.2's "at any point") |
+| `window_sill_above_grade_least` (in) | The lowest bottom less the highest `ground_outside` given (on sloping ground, the uphill side), given only where under 75 ft: a roof, deck or balcony between can only lower it, so 75 ft or more isn't known (review round 2) | 1015.8 item 2's "75 feet (22,860 mm) or more": only a window 75 ft up at every point leaves item 1 (review round 1) |
+| `window_room_basement` (yes/no) | Not worked out yet: no value | 1015.8 item 1.1: 1031.2 asks basements an escape opening |
+| `window_room_sleeping` (yes/no) | Its room's `sleeping` flag; a room not given, given twice or with no flag: no value | 1015.8 item 1.1: a sleeping room's window may be its required escape opening, so item 1.1 passes only a window marked no escape opening in a room stated no sleeping room |
+| `window_admits_4_in_sphere` (yes/no) | Yes where the clear opening is 4 in or more both ways; no where nothing opens, where a sliding window's opening (its frame less its sashes, exactly as drawn, no maker's opening given) is under 4 in either way, or where the frame itself is; otherwise no value (a hinged or maker's opening is seen straight on, and a sphere may pass at a slant) | 1015.8 items 1.1 and 2.2 "a 4-inch-diameter (102 mm) sphere" |
+| `window_fall_prevention_device_f2090`, `window_opening_control_device_f2090`, `window_fall_prevention_device_f2006` (yes/no) | The opening's `fall_prevention`, the architect's statement: the one it names is yes and the others no; `none`, all no; not given, or a word Gordium doesn't know: no value | 1015.8 items 1.2, 1.3, 2.1 and 2.3 |
+
+Unless the description states `openings_complete: true`, one more window part, nothing measured, stands for the windows the model may leave out, so 1015.8 never settles the building on the windows sent alone (review round 2).
+
 ## The exit door (`egress_door`)
 
 | Measure | How | Serves |

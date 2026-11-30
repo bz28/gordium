@@ -337,3 +337,18 @@ means_of_egress_door:
     moe_door_corridor_rating_hours: {unit: count, meaning: "For a door with a side marked corridor (moe_door_to_corridor), the larger of those corridors' stated corridor_fire_rating_hours (Table 716.1(2): a door in a rated corridor wall); not measured where any corridor side's rating isn't stated, where both sides are corridors (a door across a corridor, a horizontal exit), or where the other side may be a shaft"}
     moe_door_required_rating_hours: {unit: count, meaning: "The fire protection rating Table 716.1(2) asks of the door, in hours, from the required rating and kind of every wall it is in (an exit enclosure's, a corridor's, a shaft's, a fire barrier's, a fire wall's: up to 3 hours): never measured yet (a later step), so the door rules on Table 716.1(2) never pass"}
     moe_door_to_room_under_10_sf: {unit: yes_no, meaning: "One side of the door is a room with under 10 sq ft of floor inside its walls (2025 Building Code of New York State 1010.1.1 exception 3: 'storage closets less than 10 square feet')"}
+
+window:
+  meaning: "A window of the building: every opening the interior description gives whose operation isn't a door's (2025 Building Code of New York State 1015.8, window openings; model_measurement/interior/windows.py)"
+  measures:
+    window_operable:          {unit: yes_no, meaning: "The window can be opened (its operation isn't fixed)"}
+    window_marked_escape:     {unit: yes_no, meaning: "The architect marks the window as its room's emergency escape and rescue opening"}
+    window_sill_above_floor:  {unit: in, meaning: "Height of the bottom of the window's clear opening (fully open) above the finished floor of the room it opens from: the lowest the bottom could be"}
+    window_sill_above_grade:  {unit: in, meaning: "Height of the bottom of the window's clear opening above the finished grade or other surface below it on the exterior: the highest the bottom could be, over the lowest ground given outside it (or the floor of an area well drawn there, where lower)"}
+    window_sill_above_grade_least: {unit: in, meaning: "Height of the bottom of the window's clear opening above the finished grade or other surface below it on the exterior: the lowest bottom over the highest ground given outside it (for 1015.8 item 2's 75 feet or more), given only where under 75 feet, since a roof or balcony between would make it less"}
+    window_room_sleeping:     {unit: yes_no, meaning: "The room the window opens from is stated a sleeping room"}
+    window_room_basement:     {unit: yes_no, meaning: "The room the window opens from is in a basement (a story that is not a story above grade plane): not worked out yet"}
+    window_admits_4_in_sphere: {unit: yes_no, meaning: "A 4-inch-diameter sphere can pass through the window's opening in its largest opened position (yes where its clear opening is 4 in or more both ways; no where nothing opens, a sliding window's drawn opening or the frame itself is under 4 in)"}
+    window_fall_prevention_device_f2090: {unit: yes_no, meaning: "The architect states the window's opening is provided with a window fall prevention device that complies with ASTM F2090"}
+    window_opening_control_device_f2090: {unit: yes_no, meaning: "The architect states the window's opening is provided with a window opening control device that complies with ASTM F2090"}
+    window_fall_prevention_device_f2006: {unit: yes_no, meaning: "The architect states the window is provided with a window fall prevention device that complies with ASTM F2006"}
