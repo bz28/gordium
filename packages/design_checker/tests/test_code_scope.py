@@ -207,7 +207,8 @@ def test_a_house_is_checked_exactly_as_it_was_before_the_building_code_was_inher
     before["laws"] = [law for law in before["laws"] if law["key"] == "new_york/new_york_state"]
     for law in before["laws"]:
         law["scope"] = None                                   # as the folder was: no scope, always run
-    values = {"use": "one_family_detached", "stories": 1, "dwelling_units": 1, **DRAWN}
+    # a new house (stated so): an unstated or existing one is held to Appendix BO's guard, on its own law
+    values = {"use": "one_family_detached", "stories": 1, "dwelling_units": 1, "existing_building_work": False, **DRAWN}
     for interior in (ranch(), None, dict(ranch(), rooms=[])):
         old = egress.check(before, interior, values, ALLOWED)
         new = egress.check(found, interior, values, ALLOWED)

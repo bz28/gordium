@@ -1,0 +1,699 @@
+# The 2025 Residential Code of New York State's measured rules (kind rule: the ones that can pass), each walked against
+# its own Appendix BO (Existing Buildings and Structures), which governs work on an existing house (R102.6.1, R102.6.2;
+# 19 NYCRR 1227.2(d)(1)): can any provision of Appendix BO, for any kind of work (repair, Level 1 or Level 2
+# alteration, addition, change of occupancy, historic building), be STRICTER on the rule's subject, so work on an
+# existing house could pass the rule and fail Appendix BO? `stricter`: yes (the sections and their words);
+# `not_stricter`: Appendix BO says the same, is looser, or says nothing on the subject.
+# design_checker/existing_work.py reads it: for work on an existing house, or where whether the project is one isn't
+# stated, a pass of a stricter rule needs review; the other rules' passes stand (Appendix BO holds new work to this
+# code, BO101.1, BO105.2). When unsure, stricter.
+# Readings the walk rests on (docs/decisions/2026-11-30_existing_houses_which_law.md):
+# - BO102.1 ("shall not make the building any less compliant with this code ... than it was") and BO105.1 ("less
+#   compliant with the provisions of this code for new construction") measure against this code: an element that
+#   meets the code's limit is not less compliant, so they make no pass wrong.
+# - BO104.1.1 and BO105.1.3 ("maintains the level of fire and life safety protection provided") and BO105.8 (Section
+#   702 of the Property Maintenance Code of New York State, not brought in) aren't limits on any one rule's subject:
+#   the guard's one line for the house says a person checks them, so the result never reads as complying.
+# - BO102.1.2 (no feature installed against the codes of its day may stay) and every allowance for an existing
+#   condition (BO105.10.1, BO107.2.1, BO107.2.2, BO109.8, R318.7.9, R319.5) only relax: they change fails, never a
+#   pass.
+# Walked by hand in a Claude Code session (claude-opus-5-5, 2026-11-30) from the book's own words (kept outside the
+# repo: only short quotes here; Appendix BO is on PDF pages 964 to 975). Drafts: approval is deferred.
+# Walk of the 93 measured RCNYS rules: 21 stricter.
+rules:
+- id: general.r318_2_egress_door_per_dwelling_unit
+  verdict: not_stricter
+  bo: []
+  quote: Minor reductions in the clear opening dimensions of replacement doors and windows that result from the use of different
+    materials shall be allowed. (BO105.2.2)
+  why: 'Appendix BO holds new egress doors to this code (BO105.2) and allows minor reductions in a replacement door''s clear
+    opening (BO105.2.2): never stricter than R318.2.'
+- id: general.r318_2_egress_door_side_hinged
+  verdict: not_stricter
+  bo: []
+  quote: Minor reductions in the clear opening dimensions of replacement doors and windows that result from the use of different
+    materials shall be allowed. (BO105.2.2)
+  why: 'Appendix BO holds new egress doors to this code (BO105.2) and allows minor reductions in a replacement door''s clear
+    opening (BO105.2.2): never stricter than R318.2.'
+- id: general.r318_2_egress_door_clear_width
+  verdict: not_stricter
+  bo: []
+  quote: Minor reductions in the clear opening dimensions of replacement doors and windows that result from the use of different
+    materials shall be allowed. (BO105.2.2)
+  why: 'Appendix BO holds new egress doors to this code (BO105.2) and allows minor reductions in a replacement door''s clear
+    opening (BO105.2.2): never stricter than R318.2.'
+- id: general.r318_2_egress_door_clear_height
+  verdict: not_stricter
+  bo: []
+  quote: Minor reductions in the clear opening dimensions of replacement doors and windows that result from the use of different
+    materials shall be allowed. (BO105.2.2)
+  why: 'Appendix BO holds new egress doors to this code (BO105.2) and allows minor reductions in a replacement door''s clear
+    opening (BO105.2.2): never stricter than R318.2.'
+- id: general.r318_7_8_stair_handrail_one_side
+  verdict: not_stricter
+  bo: []
+  quote: If a stair or any portion of a stair is altered, a handrail and guard, where required, shall be provided in accordance
+    with Sections R318 and R320. (BO105.10.6)
+  why: 'Appendix BO sends an altered stair''s handrails to R318 and R320 (BO105.10.6) and relaxes a historic building''s
+    (BO109.8.5): the same limits or looser.'
+- id: general.r319_2_1_escape_opening_min_net_clear_area
+  verdict: not_stricter
+  bo: []
+  quote: Emergency escape and rescue openings complying with Section R319 shall be provided in existing basements undergoing
+    a reconfiguration of space to create habitable space or new sleeping rooms. (BO105.11)
+  why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
+    (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
+- id: general.r319_2_2_escape_opening_min_net_clear_height
+  verdict: not_stricter
+  bo: []
+  quote: Emergency escape and rescue openings complying with Section R319 shall be provided in existing basements undergoing
+    a reconfiguration of space to create habitable space or new sleeping rooms. (BO105.11)
+  why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
+    (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
+- id: general.r319_2_2_escape_opening_min_net_clear_width
+  verdict: not_stricter
+  bo: []
+  quote: Emergency escape and rescue openings complying with Section R319 shall be provided in existing basements undergoing
+    a reconfiguration of space to create habitable space or new sleeping rooms. (BO105.11)
+  why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
+    (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
+- id: general.r319_2_3_escape_opening_max_sill_height
+  verdict: not_stricter
+  bo: []
+  quote: Emergency escape and rescue openings complying with Section R319 shall be provided in existing basements undergoing
+    a reconfiguration of space to create habitable space or new sleeping rooms. (BO105.11)
+  why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
+    (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
+- id: general.r319_2_4_under_projection_openable_path
+  verdict: not_stricter
+  bo: []
+  quote: Emergency escape and rescue openings complying with Section R319 shall be provided in existing basements undergoing
+    a reconfiguration of space to create habitable space or new sleeping rooms. (BO105.11)
+  why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
+    (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
+- id: general.r319_3_escape_door_side_hinged_or_sliding
+  verdict: not_stricter
+  bo: []
+  quote: Emergency escape and rescue openings complying with Section R319 shall be provided in existing basements undergoing
+    a reconfiguration of space to create habitable space or new sleeping rooms. (BO105.11)
+  why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
+    (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
+- id: general.r319_4_area_well_required
+  verdict: not_stricter
+  bo: []
+  quote: Emergency escape and rescue openings complying with Section R319 shall be provided in existing basements undergoing
+    a reconfiguration of space to create habitable space or new sleeping rooms. (BO105.11)
+  why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
+    (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
+- id: general.r319_4_2_area_well_ladder_over_44
+  verdict: not_stricter
+  bo: []
+  quote: Emergency escape and rescue openings complying with Section R319 shall be provided in existing basements undergoing
+    a reconfiguration of space to create habitable space or new sleeping rooms. (BO105.11)
+  why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
+    (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
+- id: general.r320_2_handrail_height_34_38
+  verdict: not_stricter
+  bo: []
+  quote: If a stair or any portion of a stair is altered, a handrail and guard, where required, shall be provided in accordance
+    with Sections R318 and R320. (BO105.10.6)
+  why: 'Appendix BO sends an altered stair''s handrails to R318 and R320 (BO105.10.6) and relaxes a historic building''s
+    (BO109.8.5): the same limits or looser.'
+- id: general.r320_4_handrail_wall_clearance
+  verdict: not_stricter
+  bo: []
+  quote: If a stair or any portion of a stair is altered, a handrail and guard, where required, shall be provided in accordance
+    with Sections R318 and R320. (BO105.10.6)
+  why: 'Appendix BO sends an altered stair''s handrails to R318 and R320 (BO105.10.6) and relaxes a historic building''s
+    (BO109.8.5): the same limits or looser.'
+- id: general.r321_1_2_guard_height_open_side_not_stair
+  verdict: not_stricter
+  bo: []
+  quote: 'In work areas, guards shall be designed and installed in accordance with Section R321. Guards shall be provided:
+    1. At all locations where required by Section R321.1.1. 2. At or where the existing guards are deemed dangerous by the
+    building official. (BO105.10.7)'
+  why: 'Appendix BO sends guards in work areas to R321 (BO105.10.7) and relaxes a historic building''s (BO109.8.5, BO109.8.6):
+    the same heights or looser.'
+- id: general.r321_1_2_guard_height_stair_open_side
+  verdict: not_stricter
+  bo: []
+  quote: 'In work areas, guards shall be designed and installed in accordance with Section R321. Guards shall be provided:
+    1. At all locations where required by Section R321.1.1. 2. At or where the existing guards are deemed dangerous by the
+    building official. (BO105.10.7)'
+  why: 'Appendix BO sends guards in work areas to R321 (BO105.10.7) and relaxes a historic building''s (BO109.8.5, BO109.8.6):
+    the same heights or looser.'
+- id: general.r321_1_2_guard_height_stair_guard_as_handrail
+  verdict: not_stricter
+  bo: []
+  quote: 'In work areas, guards shall be designed and installed in accordance with Section R321. Guards shall be provided:
+    1. At all locations where required by Section R321.1.1. 2. At or where the existing guards are deemed dangerous by the
+    building official. (BO105.10.7)'
+  why: 'Appendix BO sends guards in work areas to R321 (BO105.10.7) and relaxes a historic building''s (BO109.8.5, BO109.8.6):
+    the same heights or looser.'
+- id: general.r315_2_sleeping_loft_floor_area_limit
+  verdict: not_stricter
+  bo: []
+  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
+  why: 'Appendix BO says nothing stricter on this subject: new work meets this code (BO105.2), and the appendix''s own stair,
+    landing and guard provisions (BO105.10) don''t reach it.'
+- id: general.r315_2_sleeping_loft_ceiling_height_limit
+  verdict: not_stricter
+  bo: []
+  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
+  why: 'Appendix BO says nothing stricter on this subject: new work meets this code (BO105.2), and the appendix''s own stair,
+    landing and guard provisions (BO105.10) don''t reach it.'
+- id: general.r315_3_sleeping_loft_clear_height_below
+  verdict: not_stricter
+  bo: []
+  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
+  why: 'Appendix BO says nothing stricter on this subject: new work meets this code (BO105.2), and the appendix''s own stair,
+    landing and guard provisions (BO105.10) don''t reach it.'
+- id: general.r315_3_sleeping_loft_ceiling_height
+  verdict: not_stricter
+  bo: []
+  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
+  why: 'Appendix BO says nothing stricter on this subject: new work meets this code (BO105.2), and the appendix''s own stair,
+    landing and guard provisions (BO105.10) don''t reach it.'
+- id: general.r315_5_2_2_sleeping_loft_stair_riser_height
+  verdict: stricter
+  bo:
+  - BO105.10.4
+  quote: Where risers are added to an existing stair, the tread and riser dimension of the added risers shall match the
+    existing stair. (BO105.10.4)
+  why: 'Risers added to an existing stair match the existing stair''s: an added 7 1/2 in riser on an existing 8 in stair
+    passes R318.7.5.1 (8 1/4 in, 3/8 in variation) and fails BO105.10.4. Which risers are added, and the existing stair''s
+    dimensions, aren''t in the model. Alternating tread devices, ship''s ladders and a sleeping loft''s stair are walked
+    as stairs too (when unsure, stricter).'
+- id: general.r321_1_1_guard_required_open_side
+  verdict: stricter
+  bo:
+  - BO105.10.7
+  quote: 'In work areas, guards shall be designed and installed in accordance with Section R321. Guards shall be provided:
+    1. At all locations where required by Section R321.1.1. 2. At or where the existing guards are deemed dangerous by the
+    building official. (BO105.10.7)'
+  why: 'In a work area the building official may require a guard where an existing guard is dangerous (item 2), where R321.1.1
+    needs none (a drop of 30 in or less): the rule''s "no guard required" can be wrong. The official''s judgment isn''t
+    in the model.'
+- id: general.r319_4_1_area_well_min_area
+  verdict: not_stricter
+  bo: []
+  quote: Emergency escape and rescue openings complying with Section R319 shall be provided in existing basements undergoing
+    a reconfiguration of space to create habitable space or new sleeping rooms. (BO105.11)
+  why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
+    (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
+- id: general.r319_4_1_area_well_min_projection
+  verdict: not_stricter
+  bo: []
+  quote: Emergency escape and rescue openings complying with Section R319 shall be provided in existing basements undergoing
+    a reconfiguration of space to create habitable space or new sleeping rooms. (BO105.11)
+  why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
+    (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
+- id: general.r319_4_1_area_well_min_width
+  verdict: not_stricter
+  bo: []
+  quote: Emergency escape and rescue openings complying with Section R319 shall be provided in existing basements undergoing
+    a reconfiguration of space to create habitable space or new sleeping rooms. (BO105.11)
+  why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
+    (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
+- id: general.r319_4_1_area_well_allows_full_opening
+  verdict: not_stricter
+  bo: []
+  quote: Emergency escape and rescue openings complying with Section R319 shall be provided in existing basements undergoing
+    a reconfiguration of space to create habitable space or new sleeping rooms. (BO105.11)
+  why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
+    (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
+- id: general.r315_5_2_1_sleeping_loft_stair_clear_width_at_or_above_handrail
+  verdict: not_stricter
+  bo: []
+  quote: Existing basement stairs and handrails not otherwise being altered or modified shall be permitted to maintain their
+    current clear width at, above and below existing handrails. (BO105.10.1)
+  why: 'Appendix BO lets an existing basement stair keep its width (BO105.10.1) and a historic building''s widths stand
+    (BO109.8.1): only looser.'
+- id: general.r315_5_2_1_sleeping_loft_stair_clear_width_below_handrail
+  verdict: not_stricter
+  bo: []
+  quote: Existing basement stairs and handrails not otherwise being altered or modified shall be permitted to maintain their
+    current clear width at, above and below existing handrails. (BO105.10.1)
+  why: 'Appendix BO lets an existing basement stair keep its width (BO105.10.1) and a historic building''s widths stand
+    (BO109.8.1): only looser.'
+- id: general.r318_7_1_stair_clear_width_above_handrail
+  verdict: not_stricter
+  bo: []
+  quote: Existing basement stairs and handrails not otherwise being altered or modified shall be permitted to maintain their
+    current clear width at, above and below existing handrails. (BO105.10.1)
+  why: 'Appendix BO lets an existing basement stair keep its width (BO105.10.1) and a historic building''s widths stand
+    (BO109.8.1): only looser.'
+- id: general.r318_7_1_stair_clear_width_at_handrail
+  verdict: not_stricter
+  bo: []
+  quote: Existing basement stairs and handrails not otherwise being altered or modified shall be permitted to maintain their
+    current clear width at, above and below existing handrails. (BO105.10.1)
+  why: 'Appendix BO lets an existing basement stair keep its width (BO105.10.1) and a historic building''s widths stand
+    (BO109.8.1): only looser.'
+- id: general.r318_7_2_stair_headroom
+  verdict: stricter
+  bo:
+  - BO105.10.2
+  quote: Headroom height on existing basement stairs being altered or modified shall not be reduced below the existing stairway
+    finished headroom. (BO105.10.2)
+  why: 'A basement stair altered in an existing house keeps at least the headroom it had: an existing 7 ft 2 in reduced
+    to 6 ft 9 in passes R318.7''s 6 ft 8 in and fails BO105.10.2. Whether the stair is an existing basement stair being
+    altered, and its headroom before, aren''t in the model.'
+- id: general.r318_7_3_stair_vertical_rise_max
+  verdict: not_stricter
+  bo: []
+  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
+  why: 'Appendix BO says nothing stricter on this subject: new work meets this code (BO105.2), and the appendix''s own stair,
+    landing and guard provisions (BO105.10) don''t reach it.'
+- id: general.r318_7_5_1_stair_riser_height_max
+  verdict: stricter
+  bo:
+  - BO105.10.4
+  quote: Where risers are added to an existing stair, the tread and riser dimension of the added risers shall match the
+    existing stair. (BO105.10.4)
+  why: 'Risers added to an existing stair match the existing stair''s: an added 7 1/2 in riser on an existing 8 in stair
+    passes R318.7.5.1 (8 1/4 in, 3/8 in variation) and fails BO105.10.4. Which risers are added, and the existing stair''s
+    dimensions, aren''t in the model. Alternating tread devices, ship''s ladders and a sleeping loft''s stair are walked
+    as stairs too (when unsure, stricter).'
+- id: general.r318_7_5_1_stair_riser_variation_max
+  verdict: stricter
+  bo:
+  - BO105.10.4
+  quote: Where risers are added to an existing stair, the tread and riser dimension of the added risers shall match the
+    existing stair. (BO105.10.4)
+  why: 'Risers added to an existing stair match the existing stair''s: an added 7 1/2 in riser on an existing 8 in stair
+    passes R318.7.5.1 (8 1/4 in, 3/8 in variation) and fails BO105.10.4. Which risers are added, and the existing stair''s
+    dimensions, aren''t in the model. Alternating tread devices, ship''s ladders and a sleeping loft''s stair are walked
+    as stairs too (when unsure, stricter).'
+- id: general.r318_7_5_2_stair_tread_depth_min
+  verdict: stricter
+  bo:
+  - BO105.10.4
+  quote: Where risers are added to an existing stair, the tread and riser dimension of the added risers shall match the
+    existing stair. (BO105.10.4)
+  why: 'Risers added to an existing stair match the existing stair''s: an added 7 1/2 in riser on an existing 8 in stair
+    passes R318.7.5.1 (8 1/4 in, 3/8 in variation) and fails BO105.10.4. Which risers are added, and the existing stair''s
+    dimensions, aren''t in the model. Alternating tread devices, ship''s ladders and a sleeping loft''s stair are walked
+    as stairs too (when unsure, stricter).'
+- id: general.r318_7_5_2_stair_tread_variation_max
+  verdict: stricter
+  bo:
+  - BO105.10.4
+  quote: Where risers are added to an existing stair, the tread and riser dimension of the added risers shall match the
+    existing stair. (BO105.10.4)
+  why: 'Risers added to an existing stair match the existing stair''s: an added 7 1/2 in riser on an existing 8 in stair
+    passes R318.7.5.1 (8 1/4 in, 3/8 in variation) and fails BO105.10.4. Which risers are added, and the existing stair''s
+    dimensions, aren''t in the model. Alternating tread devices, ship''s ladders and a sleeping loft''s stair are walked
+    as stairs too (when unsure, stricter).'
+- id: general.r319_1_sleeping_room_escape_opening_operable
+  verdict: not_stricter
+  bo: []
+  quote: Emergency escape and rescue openings complying with Section R319 shall be provided in existing basements undergoing
+    a reconfiguration of space to create habitable space or new sleeping rooms. (BO105.11)
+  why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
+    (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
+- id: general.r319_1_basement_escape_opening_operable
+  verdict: not_stricter
+  bo: []
+  quote: Emergency escape and rescue openings complying with Section R319 shall be provided in existing basements undergoing
+    a reconfiguration of space to create habitable space or new sleeping rooms. (BO105.11)
+  why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
+    (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
+- id: general.r319_1_habitable_attic_escape_opening_operable
+  verdict: not_stricter
+  bo: []
+  quote: Emergency escape and rescue openings complying with Section R319 shall be provided in existing basements undergoing
+    a reconfiguration of space to create habitable space or new sleeping rooms. (BO105.11)
+  why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
+    (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
+- id: general.r319_1_loft_room_escape_opening_operable
+  verdict: not_stricter
+  bo: []
+  quote: Emergency escape and rescue openings complying with Section R319 shall be provided in existing basements undergoing
+    a reconfiguration of space to create habitable space or new sleeping rooms. (BO105.11)
+  why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
+    (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
+- id: general.r319_1_escape_opening_opens_to_public_way_or_yard
+  verdict: not_stricter
+  bo: []
+  quote: Emergency escape and rescue openings complying with Section R319 shall be provided in existing basements undergoing
+    a reconfiguration of space to create habitable space or new sleeping rooms. (BO105.11)
+  why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
+    (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
+- id: general.r318_3_exterior_door_landing_each_side
+  verdict: not_stricter
+  bo: []
+  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
+  why: 'Appendix BO says nothing of the landings and floors at exterior doors: new work meets this code (BO105.2).'
+- id: general.r318_3_exterior_door_landing_width
+  verdict: not_stricter
+  bo: []
+  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
+  why: 'Appendix BO says nothing of the landings and floors at exterior doors: new work meets this code (BO105.2).'
+- id: general.r318_3_exterior_door_landing_depth
+  verdict: not_stricter
+  bo: []
+  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
+  why: 'Appendix BO says nothing of the landings and floors at exterior doors: new work meets this code (BO105.2).'
+- id: general.r318_3_exterior_door_landing_slope
+  verdict: not_stricter
+  bo: []
+  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
+  why: 'Appendix BO says nothing of the landings and floors at exterior doors: new work meets this code (BO105.2).'
+- id: general.r318_3_1_egress_door_inside_floor_drop
+  verdict: not_stricter
+  bo: []
+  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
+  why: 'Appendix BO says nothing of the landings and floors at exterior doors: new work meets this code (BO105.2).'
+- id: general.r318_3_1_egress_door_outside_floor_drop
+  verdict: not_stricter
+  bo: []
+  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
+  why: 'Appendix BO says nothing of the landings and floors at exterior doors: new work meets this code (BO105.2).'
+- id: general.r318_3_2_other_exterior_door_floor_elevation
+  verdict: not_stricter
+  bo: []
+  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
+  why: 'Appendix BO says nothing of the landings and floors at exterior doors: new work meets this code (BO105.2).'
+- id: general.r318_7_6_stair_top_landing
+  verdict: stricter
+  bo:
+  - BO105.10.3
+  quote: Landings serving existing basement stairs being altered or modified shall not be reduced below the existing stairway
+    landing depth and width. (BO105.10.3)
+  why: 'A basement stair altered in an existing house keeps at least the landing depth and width it had: a 42 in landing
+    cut to 36 in passes R318.7.6 and fails BO105.10.3; a top landing removed where R318.7.6''s exception for a door that
+    doesn''t swing over the stair lets the new rule pass reduces it to none. The landings before aren''t in the model.'
+- id: general.r318_7_6_stair_bottom_landing
+  verdict: stricter
+  bo:
+  - BO105.10.3
+  quote: Landings serving existing basement stairs being altered or modified shall not be reduced below the existing stairway
+    landing depth and width. (BO105.10.3)
+  why: 'A basement stair altered in an existing house keeps at least the landing depth and width it had: a 42 in landing
+    cut to 36 in passes R318.7.6 and fails BO105.10.3; a top landing removed where R318.7.6''s exception for a door that
+    doesn''t swing over the stair lets the new rule pass reduces it to none. The landings before aren''t in the model.'
+- id: general.r318_7_6_garage_top_landing_drop
+  verdict: not_stricter
+  bo: []
+  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
+  why: 'Appendix BO says nothing stricter on this subject: new work meets this code (BO105.2), and the appendix''s own stair,
+    landing and guard provisions (BO105.10) don''t reach it.'
+- id: general.r318_7_6_top_landing_width
+  verdict: stricter
+  bo:
+  - BO105.10.3
+  quote: Landings serving existing basement stairs being altered or modified shall not be reduced below the existing stairway
+    landing depth and width. (BO105.10.3)
+  why: 'A basement stair altered in an existing house keeps at least the landing depth and width it had: a 42 in landing
+    cut to 36 in passes R318.7.6 and fails BO105.10.3; a top landing removed where R318.7.6''s exception for a door that
+    doesn''t swing over the stair lets the new rule pass reduces it to none. The landings before aren''t in the model.'
+- id: general.r318_7_6_bottom_landing_width
+  verdict: stricter
+  bo:
+  - BO105.10.3
+  quote: Landings serving existing basement stairs being altered or modified shall not be reduced below the existing stairway
+    landing depth and width. (BO105.10.3)
+  why: 'A basement stair altered in an existing house keeps at least the landing depth and width it had: a 42 in landing
+    cut to 36 in passes R318.7.6 and fails BO105.10.3; a top landing removed where R318.7.6''s exception for a door that
+    doesn''t swing over the stair lets the new rule pass reduces it to none. The landings before aren''t in the model.'
+- id: general.r318_7_6_deck_stair_bottom_landing_width
+  verdict: not_stricter
+  bo: []
+  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
+  why: 'Appendix BO says nothing stricter on this subject: new work meets this code (BO105.2), and the appendix''s own stair,
+    landing and guard provisions (BO105.10) don''t reach it.'
+- id: general.r318_7_6_straight_run_landing_depth
+  verdict: stricter
+  bo:
+  - BO105.10.3
+  quote: Landings serving existing basement stairs being altered or modified shall not be reduced below the existing stairway
+    landing depth and width. (BO105.10.3)
+  why: 'A basement stair altered in an existing house keeps at least the landing depth and width it had: a 42 in landing
+    cut to 36 in passes R318.7.6 and fails BO105.10.3; a top landing removed where R318.7.6''s exception for a door that
+    doesn''t swing over the stair lets the new rule pass reduces it to none. The landings before aren''t in the model.'
+- id: general.r318_7_11_1_spiral_stair_clear_width
+  verdict: not_stricter
+  bo: []
+  quote: Existing basement stairs and handrails not otherwise being altered or modified shall be permitted to maintain their
+    current clear width at, above and below existing handrails. (BO105.10.1)
+  why: 'Appendix BO lets an existing basement stair keep its width (BO105.10.1) and a historic building''s widths stand
+    (BO109.8.1): only looser.'
+- id: general.r318_7_11_1_spiral_stair_walkline_radius
+  verdict: not_stricter
+  bo: []
+  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
+  why: 'Appendix BO says nothing stricter on this subject: new work meets this code (BO105.2), and the appendix''s own stair,
+    landing and guard provisions (BO105.10) don''t reach it.'
+- id: general.r318_7_11_1_spiral_stair_tread_depth
+  verdict: stricter
+  bo:
+  - BO105.10.4
+  quote: Where risers are added to an existing stair, the tread and riser dimension of the added risers shall match the
+    existing stair. (BO105.10.4)
+  why: 'Risers added to an existing stair match the existing stair''s: an added 7 1/2 in riser on an existing 8 in stair
+    passes R318.7.5.1 (8 1/4 in, 3/8 in variation) and fails BO105.10.4. Which risers are added, and the existing stair''s
+    dimensions, aren''t in the model. Alternating tread devices, ship''s ladders and a sleeping loft''s stair are walked
+    as stairs too (when unsure, stricter).'
+- id: general.r318_7_11_1_spiral_stair_identical_treads
+  verdict: not_stricter
+  bo: []
+  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
+  why: 'Appendix BO says nothing stricter on this subject: new work meets this code (BO105.2), and the appendix''s own stair,
+    landing and guard provisions (BO105.10) don''t reach it.'
+- id: general.r318_7_11_1_spiral_stair_rise
+  verdict: stricter
+  bo:
+  - BO105.10.4
+  quote: Where risers are added to an existing stair, the tread and riser dimension of the added risers shall match the
+    existing stair. (BO105.10.4)
+  why: 'Risers added to an existing stair match the existing stair''s: an added 7 1/2 in riser on an existing 8 in stair
+    passes R318.7.5.1 (8 1/4 in, 3/8 in variation) and fails BO105.10.4. Which risers are added, and the existing stair''s
+    dimensions, aren''t in the model. Alternating tread devices, ship''s ladders and a sleeping loft''s stair are walked
+    as stairs too (when unsure, stricter).'
+- id: general.r318_7_11_1_spiral_stair_headroom
+  verdict: stricter
+  bo:
+  - BO105.10.2
+  quote: Headroom height on existing basement stairs being altered or modified shall not be reduced below the existing stairway
+    finished headroom. (BO105.10.2)
+  why: 'A basement stair altered in an existing house keeps at least the headroom it had: an existing 7 ft 2 in reduced
+    to 6 ft 9 in passes R318.7''s 6 ft 8 in and fails BO105.10.2. Whether the stair is an existing basement stair being
+    altered, and its headroom before, aren''t in the model.'
+- id: general.r318_7_12_atd_clear_width
+  verdict: not_stricter
+  bo: []
+  quote: Existing basement stairs and handrails not otherwise being altered or modified shall be permitted to maintain their
+    current clear width at, above and below existing handrails. (BO105.10.1)
+  why: 'Appendix BO lets an existing basement stair keep its width (BO105.10.1) and a historic building''s widths stand
+    (BO109.8.1): only looser.'
+- id: general.r318_7_12_atd_not_in_means_of_egress
+  verdict: not_stricter
+  bo: []
+  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
+  why: 'Appendix BO says nothing stricter on this subject: new work meets this code (BO105.2), and the appendix''s own stair,
+    landing and guard provisions (BO105.10) don''t reach it.'
+- id: general.r318_7_12_1_atd_tread_depth
+  verdict: stricter
+  bo:
+  - BO105.10.4
+  quote: Where risers are added to an existing stair, the tread and riser dimension of the added risers shall match the
+    existing stair. (BO105.10.4)
+  why: 'Risers added to an existing stair match the existing stair''s: an added 7 1/2 in riser on an existing 8 in stair
+    passes R318.7.5.1 (8 1/4 in, 3/8 in variation) and fails BO105.10.4. Which risers are added, and the existing stair''s
+    dimensions, aren''t in the model. Alternating tread devices, ship''s ladders and a sleeping loft''s stair are walked
+    as stairs too (when unsure, stricter).'
+- id: general.r318_7_12_1_atd_projected_tread_depth
+  verdict: stricter
+  bo:
+  - BO105.10.4
+  quote: Where risers are added to an existing stair, the tread and riser dimension of the added risers shall match the
+    existing stair. (BO105.10.4)
+  why: 'Risers added to an existing stair match the existing stair''s: an added 7 1/2 in riser on an existing 8 in stair
+    passes R318.7.5.1 (8 1/4 in, 3/8 in variation) and fails BO105.10.4. Which risers are added, and the existing stair''s
+    dimensions, aren''t in the model. Alternating tread devices, ship''s ladders and a sleeping loft''s stair are walked
+    as stairs too (when unsure, stricter).'
+- id: general.r318_7_12_1_atd_tread_width
+  verdict: not_stricter
+  bo: []
+  quote: Existing basement stairs and handrails not otherwise being altered or modified shall be permitted to maintain their
+    current clear width at, above and below existing handrails. (BO105.10.1)
+  why: 'Appendix BO lets an existing basement stair keep its width (BO105.10.1) and a historic building''s widths stand
+    (BO109.8.1): only looser.'
+- id: general.r318_7_12_1_atd_riser_height
+  verdict: stricter
+  bo:
+  - BO105.10.4
+  quote: Where risers are added to an existing stair, the tread and riser dimension of the added risers shall match the
+    existing stair. (BO105.10.4)
+  why: 'Risers added to an existing stair match the existing stair''s: an added 7 1/2 in riser on an existing 8 in stair
+    passes R318.7.5.1 (8 1/4 in, 3/8 in variation) and fails BO105.10.4. Which risers are added, and the existing stair''s
+    dimensions, aren''t in the model. Alternating tread devices, ship''s ladders and a sleeping loft''s stair are walked
+    as stairs too (when unsure, stricter).'
+- id: general.r318_7_12_1_atd_angle
+  verdict: not_stricter
+  bo: []
+  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
+  why: 'Appendix BO says nothing stricter on this subject: new work meets this code (BO105.2), and the appendix''s own stair,
+    landing and guard provisions (BO105.10) don''t reach it.'
+- id: general.r318_7_12_1_atd_first_tread_at_floor
+  verdict: not_stricter
+  bo: []
+  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
+  why: 'Appendix BO says nothing stricter on this subject: new work meets this code (BO105.2), and the appendix''s own stair,
+    landing and guard provisions (BO105.10) don''t reach it.'
+- id: general.r318_7_13_ship_ladder_clear_width
+  verdict: not_stricter
+  bo: []
+  quote: Existing basement stairs and handrails not otherwise being altered or modified shall be permitted to maintain their
+    current clear width at, above and below existing handrails. (BO105.10.1)
+  why: 'Appendix BO lets an existing basement stair keep its width (BO105.10.1) and a historic building''s widths stand
+    (BO109.8.1): only looser.'
+- id: general.r318_7_13_ship_ladder_egress_use
+  verdict: not_stricter
+  bo: []
+  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
+  why: 'Appendix BO says nothing stricter on this subject: new work meets this code (BO105.2), and the appendix''s own stair,
+    landing and guard provisions (BO105.10) don''t reach it.'
+- id: general.r318_7_13_1_ships_ladder_tread_depth
+  verdict: stricter
+  bo:
+  - BO105.10.4
+  quote: Where risers are added to an existing stair, the tread and riser dimension of the added risers shall match the
+    existing stair. (BO105.10.4)
+  why: 'Risers added to an existing stair match the existing stair''s: an added 7 1/2 in riser on an existing 8 in stair
+    passes R318.7.5.1 (8 1/4 in, 3/8 in variation) and fails BO105.10.4. Which risers are added, and the existing stair''s
+    dimensions, aren''t in the model. Alternating tread devices, ship''s ladders and a sleeping loft''s stair are walked
+    as stairs too (when unsure, stricter).'
+- id: general.r318_7_13_1_ships_ladder_tread_plus_nosing
+  verdict: stricter
+  bo:
+  - BO105.10.4
+  quote: Where risers are added to an existing stair, the tread and riser dimension of the added risers shall match the
+    existing stair. (BO105.10.4)
+  why: 'Risers added to an existing stair match the existing stair''s: an added 7 1/2 in riser on an existing 8 in stair
+    passes R318.7.5.1 (8 1/4 in, 3/8 in variation) and fails BO105.10.4. Which risers are added, and the existing stair''s
+    dimensions, aren''t in the model. Alternating tread devices, ship''s ladders and a sleeping loft''s stair are walked
+    as stairs too (when unsure, stricter).'
+- id: general.r318_7_13_1_ships_ladder_riser_height
+  verdict: stricter
+  bo:
+  - BO105.10.4
+  quote: Where risers are added to an existing stair, the tread and riser dimension of the added risers shall match the
+    existing stair. (BO105.10.4)
+  why: 'Risers added to an existing stair match the existing stair''s: an added 7 1/2 in riser on an existing 8 in stair
+    passes R318.7.5.1 (8 1/4 in, 3/8 in variation) and fails BO105.10.4. Which risers are added, and the existing stair''s
+    dimensions, aren''t in the model. Alternating tread devices, ship''s ladders and a sleeping loft''s stair are walked
+    as stairs too (when unsure, stricter).'
+- id: general.r318_8_1_ramp_max_slope_egress_door
+  verdict: not_stricter
+  bo: []
+  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
+  why: 'Appendix BO says nothing stricter on this subject: new work meets this code (BO105.2), and the appendix''s own stair,
+    landing and guard provisions (BO105.10) don''t reach it.'
+- id: general.r318_8_1_ramp_max_slope_other
+  verdict: not_stricter
+  bo: []
+  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
+  why: 'Appendix BO says nothing stricter on this subject: new work meets this code (BO105.2), and the appendix''s own stair,
+    landing and guard provisions (BO105.10) don''t reach it.'
+- id: general.r318_8_1_ramp_max_slope_infeasible
+  verdict: not_stricter
+  bo: []
+  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
+  why: 'Appendix BO says nothing stricter on this subject: new work meets this code (BO105.2), and the appendix''s own stair,
+    landing and guard provisions (BO105.10) don''t reach it.'
+- id: general.r318_8_2_ramp_landings_present
+  verdict: not_stricter
+  bo: []
+  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
+  why: 'Appendix BO says nothing stricter on this subject: new work meets this code (BO105.2), and the appendix''s own stair,
+    landing and guard provisions (BO105.10) don''t reach it.'
+- id: general.r318_8_2_ramp_landing_width
+  verdict: not_stricter
+  bo: []
+  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
+  why: 'Appendix BO says nothing stricter on this subject: new work meets this code (BO105.2), and the appendix''s own stair,
+    landing and guard provisions (BO105.10) don''t reach it.'
+- id: general.r318_8_2_ramp_landing_depth
+  verdict: not_stricter
+  bo: []
+  quote: Newly constructed elements, components and systems shall comply with the requirements of this code. (BO105.2)
+  why: 'Appendix BO says nothing stricter on this subject: new work meets this code (BO105.2), and the appendix''s own stair,
+    landing and guard provisions (BO105.10) don''t reach it.'
+- id: general.r318_8_3_ramp_handrail_one_side
+  verdict: not_stricter
+  bo: []
+  quote: If a stair or any portion of a stair is altered, a handrail and guard, where required, shall be provided in accordance
+    with Sections R318 and R320. (BO105.10.6)
+  why: 'Appendix BO sends an altered stair''s handrails to R318 and R320 (BO105.10.6) and relaxes a historic building''s
+    (BO109.8.5): the same limits or looser.'
+- id: general.r319_4_2_1_area_well_ladder_width
+  verdict: not_stricter
+  bo: []
+  quote: Emergency escape and rescue openings complying with Section R319 shall be provided in existing basements undergoing
+    a reconfiguration of space to create habitable space or new sleeping rooms. (BO105.11)
+  why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
+    (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
+- id: general.r319_4_2_1_area_well_ladder_projection
+  verdict: not_stricter
+  bo: []
+  quote: Emergency escape and rescue openings complying with Section R319 shall be provided in existing basements undergoing
+    a reconfiguration of space to create habitable space or new sleeping rooms. (BO105.11)
+  why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
+    (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
+- id: general.r319_4_2_1_area_well_ladder_rung_spacing
+  verdict: not_stricter
+  bo: []
+  quote: Emergency escape and rescue openings complying with Section R319 shall be provided in existing basements undergoing
+    a reconfiguration of space to create habitable space or new sleeping rooms. (BO105.11)
+  why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
+    (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
+- id: general.r319_4_2_1_area_well_ladder_full_height
+  verdict: not_stricter
+  bo: []
+  quote: Emergency escape and rescue openings complying with Section R319 shall be provided in existing basements undergoing
+    a reconfiguration of space to create habitable space or new sleeping rooms. (BO105.11)
+  why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
+    (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
+- id: general.r319_4_2_2_area_well_steps_requirements
+  verdict: not_stricter
+  bo: []
+  quote: Emergency escape and rescue openings complying with Section R319 shall be provided in existing basements undergoing
+    a reconfiguration of space to create habitable space or new sleeping rooms. (BO105.11)
+  why: 'Appendix BO asks escape openings "complying with Section R319" (BO105.11, BO105.13, BO106.7) and only relaxes them
+    (BO105.2.2, BO105.2.3, BO107.2.1, R319.5): never stricter than R319''s limits.'
+- id: general.r319_6_addition_sleeping_room_escape_opening
+  verdict: not_stricter
+  bo: []
+  quote: Where existing buildings with the addition are within the scope of this code, additions shall comply with this
+    section and other applicable provisions of this code for new construction or as permitted by this appendix. (BO106.1)
+  why: 'An addition meets this code for new construction (BO106.1): the same limit.'
+- id: general.r320_3_handrail_projection
+  verdict: not_stricter
+  bo: []
+  quote: If a stair or any portion of a stair is altered, a handrail and guard, where required, shall be provided in accordance
+    with Sections R318 and R320. (BO105.10.6)
+  why: 'Appendix BO sends an altered stair''s handrails to R318 and R320 (BO105.10.6) and relaxes a historic building''s
+    (BO109.8.5): the same limits or looser.'
+- id: general.r320_5_handrail_continuity
+  verdict: not_stricter
+  bo: []
+  quote: If a stair or any portion of a stair is altered, a handrail and guard, where required, shall be provided in accordance
+    with Sections R318 and R320. (BO105.10.6)
+  why: 'Appendix BO sends an altered stair''s handrails to R318 and R320 (BO105.10.6) and relaxes a historic building''s
+    (BO109.8.5): the same limits or looser.'
+- id: general.r320_5_handrail_end_returned
+  verdict: not_stricter
+  bo: []
+  quote: If a stair or any portion of a stair is altered, a handrail and guard, where required, shall be provided in accordance
+    with Sections R318 and R320. (BO105.10.6)
+  why: 'Appendix BO sends an altered stair''s handrails to R318 and R320 (BO105.10.6) and relaxes a historic building''s
+    (BO109.8.5): the same limits or looser.'
+- id: general.r320_5_handrail_return_gap
+  verdict: not_stricter
+  bo: []
+  quote: If a stair or any portion of a stair is altered, a handrail and guard, where required, shall be provided in accordance
+    with Sections R318 and R320. (BO105.10.6)
+  why: 'Appendix BO sends an altered stair''s handrails to R318 and R320 (BO105.10.6) and relaxes a historic building''s
+    (BO109.8.5): the same limits or looser.'

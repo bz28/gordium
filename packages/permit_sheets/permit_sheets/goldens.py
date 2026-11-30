@@ -75,8 +75,15 @@ def facts_of(name: str) -> dict:
 
 
 def interior_of(name: str):
+    """The house's interior description, stated a new building (the Setup's Project work: New building): every golden
+    house is a made-up or transcribed new house, so the guard for work on an existing house (Appendix BO,
+    design_checker/existing_work.py) stays out of its sheets."""
     path = HOUSES[name][0]
-    return None if path is None else yaml.safe_load((REPO / path).read_text(encoding="utf-8"))
+    if path is None:
+        return None
+    house = yaml.safe_load((REPO / path).read_text(encoding="utf-8"))
+    house["building"] = {**(house.get("building") or {}), "existing_building_work": False}
+    return house
 
 
 def project_of(name: str) -> dict:

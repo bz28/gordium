@@ -22,7 +22,9 @@ architect's statements (the building block's `existing_building_work` and `exist
   its own limit, which a later part checks. Passes come back as the EBCNYS's own rules are drafted (parts c to g) and
   a fact says what the work is.
 
-Only the Building Code's law is guarded (state.yaml scope building_code); a house's code is a later plan."""
+The Residential Code's law (state.yaml scope residential_code) has its own guard, for work on an existing house:
+Appendix BO governs it (19 NYCRR 1227.2(d)(1); R102.6.1), and only the passes of the rules Appendix BO can make
+stricter need review (`_apply_house`; docs/decisions/2026-11-30_existing_houses_which_law.md)."""
 
 from __future__ import annotations
 
@@ -78,6 +80,50 @@ ASK_WORDS = ("New building, or work on an existing building? {said}: stated a ne
              "passes stand")
 ASK_SAID = {False: "Not stated (Gordium: Project work)",
             True: "Gordium: Project work can't be read (see the question line)"}
+
+# ---- a house: the Residential Code's answers for work on an existing house --------------------------------------
+# Work on an existing house the Residential Code covers is governed by that code's Appendix BO, not the Existing
+# Building Code (19 NYCRR 1227.2(d)(1); R102.6.1, R102.6.2; docs/decisions/2026-11-30_existing_houses_which_law.md).
+# Appendix BO holds new work to the code for new construction (BO101.1, BO105.2) and only relaxes most subjects, so
+# a pass stands, except on the rules the walk (the law's records) finds it can make stricter: an altered basement
+# stair's headroom and landings, risers added to an existing stair, a guard the building official may require
+# (BO105.10.2 to BO105.10.4, BO105.10.7). Those passes need review for work stated existing, or where it isn't stated;
+# fails stand (a fail is never a false pass); one line says Appendix BO governs, or asks the question.
+HOUSE_SCOPE = "residential_code"
+HOUSE_RECORDS = (REPO / "regulations/jurisdictions/new_york/new_york_state/records/"
+                 "rcnys_rules_appendix_bo_can_tighten.yaml")
+HOUSE_QUESTION_ID = "existing_house.question"
+HOUSE_QUESTION_NAME = "New house, or work on an existing house?"
+HOUSE_QUESTION_WHY = ("{said}. Work on an existing house (an alteration, a change of use, an addition or a repair) is "
+                      "governed by the Residential Code's Appendix BO (R102.6.1, R102.6.2), which can be stricter "
+                      "than a new house's limits, so until it is stated in a word Gordium reads, these rows don't "
+                      "pass: {rows}. Stated a new building, their passes stand")
+HOUSE_GOVERNS_ID = "existing_house.governs"
+HOUSE_GOVERNS_NAME = "Work on an existing house: Appendix BO governs"
+HOUSE_GOVERNS_WHY = ("Stated work on an existing house, so the Residential Code's Appendix BO governs the work "
+                     "(R102.6.1, R102.6.2; 19 NYCRR 1227.2(d)(1)). Gordium checks the Residential Code's limits for "
+                     "new work, not Appendix BO's own yet: where Appendix BO can be stricter, a pass needs review "
+                     "({rows}). A person checks that the work keeps the existing level of fire and life safety "
+                     "protection (BO104.1.1, BO105.1.3), the means of egress against Section 702 of the Property "
+                     "Maintenance Code of New York State (BO105.8), and the Fire Code of New York State, which "
+                     "binds every existing building (19 NYCRR 1225.2)")
+HOUSE_EXISTING_PASS = ("The Residential Code's limit is met, but this is an existing house: Appendix BO governs this "
+                       "work and can be stricter here ({sections}). Gordium doesn't check it yet: a person checks")
+HOUSE_UNSTATED_PASS = ("The Residential Code's limit is met, but whether this is a new house {said}: for an existing "
+                       "house Appendix BO can be stricter here ({sections}). Stated a new building, this pass stands")
+HOUSE_ASK_WORDS = ("New house, or work on an existing house? {said}: stated a new building, the Residential Code's "
+                   "passes stand")
+HOUSE_CONFIRM_WORDS = ("Check this against the Residential Code's Appendix BO, which governs work on an existing "
+                       "house (R102.6.1): Gordium checks the limits for new work, not Appendix BO's yet")
+HOUSE_CONFIRM_HEADLINE = "Check against Appendix BO"
+HOUSE_CONFIRM_TOPIC = "Residential Code of New York State, Appendix BO (Existing Buildings and Structures)"
+
+
+@functools.lru_cache(maxsize=1)
+def house_tightened() -> dict[str, list[str]]:
+    """The RCNYS rule ids Appendix BO can make stricter, each with the Appendix BO sections that can (the walk)."""
+    data = load(HOUSE_RECORDS) or {}
+    return {r["id"]: list(r.get("bo") or []) for r in data.get("rules") or [] if r.get("verdict") == "stricter"}
 # stated work on an existing building: nothing is missing from the model; the Existing Building Code governs, which
 # the architect checks the design against (a person's check under "confirm against the code", one card for every
 # turned row, never "needs something from you": the coordinator, 2026-11-29)
@@ -126,15 +172,19 @@ def facts(given: dict) -> tuple[bool | None, str | None]:
     return (existing if isinstance(existing, bool) else None), (method if method in METHODS else None)
 
 
-def cause(existing: bool | None, elements=(), unread: bool = False) -> dict:
+def cause(existing: bool | None, elements=(), unread: bool = False, house: bool = False) -> dict:
     """The one cause of a row the guard turns (panel_data's shape, which ui_data makes the row's ask): not stated,
     the Setup question, a fact the architect states (a question on Project Information, never a person's check);
     stated work on an existing building, a person's check of the design against the Existing Building Code, which
-    governs (confirm: nothing is missing from the model, so never "needs something from you")."""
+    governs (confirm: nothing is missing from the model, so never "needs something from you"); for a house
+    (`house`), the same against the Residential Code's Appendix BO."""
     if existing is None:
-        return {"kind": "mark", "key": f"fact:{EXISTING}", "words": ASK_WORDS.format(said=ASK_SAID[unread]),
-                "elements": [],
+        return {"kind": "mark", "key": f"fact:{EXISTING}",
+                "words": (HOUSE_ASK_WORDS if house else ASK_WORDS).format(said=ASK_SAID[unread]), "elements": [],
                 "measure": EXISTING, "field": f"building.{EXISTING}"}
+    if house:
+        return {"kind": "confirm", "key": f"confirm:{EXISTING}:house", "words": HOUSE_CONFIRM_WORDS,
+                "elements": list(elements), "headline": HOUSE_CONFIRM_HEADLINE, "topic": HOUSE_CONFIRM_TOPIC}
     return {"kind": "confirm", "key": f"confirm:{EXISTING}", "words": CONFIRM_WORDS, "elements": list(elements),
             "headline": CONFIRM_HEADLINE, "topic": CONFIRM_TOPIC}
 
@@ -153,7 +203,7 @@ def _how_far(words, passed: bool):
     return words if words.endswith("see why") else words + "; see why"
 
 
-def _review(i: dict, why: str, existing: bool | None, unread: bool = False) -> dict:
+def _review(i: dict, why: str, existing: bool | None, unread: bool = False, house: bool = False) -> dict:
     """An item turned to needs review: its reason first, the Building Code's own words kept after it (less the word
     "complies"), its one cause the guard's and its how far off said for a row in review."""
     reason = _turned(i.get("reason"), why)
@@ -162,7 +212,7 @@ def _review(i: dict, why: str, existing: bool | None, unread: bool = False) -> d
     part = i.get("part") if isinstance(i.get("part"), dict) else {}
     own = [part["id"]] if isinstance(part.get("id"), str) else []
     out = {**i, "status": present.REVIEW, "mark": present.MARK[present.REVIEW], "reason": reason, "detail": detail,
-           "causes": [cause(existing, own, unread)]}
+           "causes": [cause(existing, own, unread, house)]}
     out.pop("open", None)                # the measuring's why-in-review: not this row's (it passed or failed)
     if "how_far" in out:
         out["how_far"] = _how_far(out["how_far"], i.get("status") == present.COMPLIES)
@@ -173,7 +223,9 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
           values: dict | None = None) -> list[dict]:
     """The law's items with the guard applied (rows and results changed in place to match); `building`: the
     description's building block, `values` the check's (`stated`); `own_item(id, name, status, reason)` makes the
-    law's own line. A law other than the Building Code's is returned as it is."""
+    law's own line. The Residential Code's law has its own guard (`_apply_house`); any other is returned as it is."""
+    if law.get("scope") == HOUSE_SCOPE:
+        return _apply_house(law, items, rows, results, building, own_item, values)
     if law.get("scope") != SCOPE:
         return items
     given, bad = stated(building, values)
@@ -231,6 +283,54 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
                                GOVERNS_WHY.format(method=METHOD_WORDS[method] if method or not bad
                                                   else "the method can't be read: " + "; ".join(bad))))
         out[0]["causes"] = [cause(True)]
+    return out
+
+
+def _apply_house(law: dict, items: list[dict], rows: list[dict], results: dict, building, own_item,
+                 values: dict | None) -> list[dict]:
+    """The Residential Code's items for work on an existing house (rows and results changed in place to match):
+    stated new, unchanged; stated existing or not stated, a pass of a rule Appendix BO can make stricter
+    (house_tightened) needs review, every other answer stands, and one line says Appendix BO governs or asks."""
+    given, bad = stated(building, values)
+    existing, _ = facts(given)
+    unread = existing is None and any(isinstance(d, dict) and EXISTING in d for d in (building, values))
+    if existing is False:
+        return items
+    stricter = house_tightened()
+    names = {r["id"]: r for r in law.get("rules") or [] if isinstance(r, dict)}
+
+    def why(rule_id: str | None, outcome: str | None) -> str | None:
+        if outcome != "pass" or rule_id not in stricter or (names.get(rule_id) or {}).get("kind") != "rule":
+            return None
+        sections = ", ".join(stricter[rule_id])
+        if existing is None:
+            return HOUSE_UNSTATED_PASS.format(sections=sections, said=SAID[unread])
+        return HOUSE_EXISTING_PASS.format(sections=sections)
+
+    out = []
+    for i in items:
+        w = why(i.get("rule"), "pass" if i.get("status") == present.COMPLIES else None)
+        out.append(_review(i, w, existing, unread, house=True) if w else i)
+    for r in rows:
+        w = why(r.get("rule"), r.get("outcome"))
+        if w:
+            r["outcome"] = "needs_review"
+            r["reason"] = _turned(r.get("reason"), w)
+            r["line"] = _turned(r.get("line"), w)
+    for key, outcome in list(results.items()):
+        if why(key, outcome):
+            results[key] = "needs_review"
+    changed = sorted({i["rule"] for i, before in zip(out, items) if i is not before and i.get("rule")})
+    turned = (", ".join(names[c].get("title") or c for c in changed)) if changed else "none passed in this check"
+    if existing is None:
+        out.insert(0, own_item(HOUSE_QUESTION_ID, HOUSE_QUESTION_NAME, present.REVIEW, HOUSE_QUESTION_WHY.format(
+            said=(CANT_READ.format(bad="; ".join(bad)) if unread
+                  else NOT_STATED + (f" ({'; '.join(bad)})" if bad else "")), rows=turned)))
+        out[0]["causes"] = [cause(None, (), unread, house=True)]
+    else:
+        out.insert(0, own_item(HOUSE_GOVERNS_ID, HOUSE_GOVERNS_NAME, present.REVIEW,
+                               HOUSE_GOVERNS_WHY.format(rows=turned)))
+        out[0]["causes"] = [cause(True, house=True)]
     return out
 
 
