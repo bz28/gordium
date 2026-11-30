@@ -328,7 +328,7 @@ public sealed class DoorGuardTests
             var read = Read(house);
             Assert.Null(Flight(read, "s1")["handrails"]);
             Assert.Null(Flight(read, "s1")["sides"]);
-            Assert.Contains("a top rail not marked Gordium: Top rail is handrail Yes", Note(read, "run-s1", "sides"));
+            Assert.Contains("a top rail marked Gordium: Top rail is handrail No", Note(read, "run-s1", "sides"));
             var problems = InteriorTests.Problems(house, read);
             Assert.Contains(problems, p => p.Contains("s1 stair_clear_width_at_handrail not measured"));
             Assert.DoesNotContain(problems, p => p.Contains("stair_clear_width_at_handrail = 36"));

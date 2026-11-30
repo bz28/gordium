@@ -347,7 +347,8 @@ table above needed settling:
   never set furniture and fixtures aside, beside or overhead). Extents are read from flat faces' corners (exact), else from Revit's box (only ever bigger).
 - *Handrails and guards*: railings are read in step 5 with the guards (the same reading of a Railing's geometry), so
   step 4 sends no `handrails` (the width at the handrail and the handrail sides need review) and a railing beside or
-  over a flight leaves its `sides` or `overhead` out. **As built in step 5** (`StairReader.cs`): a railing on the
+  over a flight leaves its `sides` or `overhead` out. **As built in step 5** (`StairReader.cs`; widened since PR
+  #324, below: open sides, the flight's plan alone, an unset top rail mark): a railing on the
   stair (it lists it, or hosts it) standing in a side's band where a wall face is found, every part read exactly
   (flat faces, straight edges: a polyhedron's extremes are its corners), every point between the wall face and the
   flight's middle and none more than 38 in (the highest a handrail may be) over the line of nosings, and nothing of
