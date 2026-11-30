@@ -842,9 +842,10 @@ public static class InteriorReader
         // an arc edge on a face facing up: its bulge between its ends is among no face's points (review round 2), so
         // wherever the ground's box reaches over the room's and above its floor, it isn't read exactly
         var box = e.Box is { } b ? Box3.Turned(b.Min, b.Max, b.Transform is { } own ? model.InternalToShared.After(own) : model.InternalToShared) : (Box3?)null;
-        if ((e.Faces ?? []).Any(f => f.Loops.Any(l => l.Any(c => !c.IsLine)) && Turned(model, f.Normal).Z > 1e-9)
+        // a curved face too: it bows between the points it is given (review round 3)
+        if ((e.Faces ?? []).Any(f => !f.Planar || (f.Loops.Any(l => l.Any(c => !c.IsLine)) && Turned(model, f.Normal).Z > 1e-9))
             && (box is not { } bx || (bx.Max.Z > floor + Sixteenth && Reaches(model, e.Box!, plan))))
-            return $"a top face of {Named(e)} (the ground) has a curved edge, and its box reaches over it above its floor: its height there isn't read exactly";
+            return $"a face of {Named(e)} (the ground) is curved or has a curved edge, and its box reaches over it above its floor: its height there isn't read exactly";
         foreach (var f in e.Faces ?? [])
         {
             var pts = Shared(model, f.Points);
@@ -917,6 +918,11 @@ public static class InteriorReader
                 why = inRoom;
                 return null;
             }
+            // wholly under the floor over the room: nothing of it is over the floor, so none of its faces is a ceiling
+            // (review round 3: a bottom face with a hole where a basement cuts through it, read by its outer loop alone,
+            // was a ceiling 4 ft over the basement's floor)
+            if (ground)
+                continue;
             foreach (var f in e.Faces)
             {
                 var pts = Shared(model, f.Points);

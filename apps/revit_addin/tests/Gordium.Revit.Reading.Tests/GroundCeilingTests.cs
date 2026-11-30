@@ -6,8 +6,9 @@ namespace Gordium.Revit.Reading.Tests;
 /// <summary>A Toposolid whose box reaches over the rooms (the twelve-unit apartment building's finding 4,
 /// test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/README.md: the lot rises behind the building, so the
 /// ground's box is over every room, and 36 rooms' ceilings were left out though the ground is below every floor). The
-/// ground is read as any solid is, its undersides over the floor a ceiling, only where its top over the room's plan is
-/// at or under the floor; ground standing in a room, or a curved top over it, still leaves its ceilings out. The fake
+/// ground is passed over where its top over the room's plan is at or under the floor (then none of it is over the
+/// floor); ground standing in a room, or a curved face or edge where its box reaches over the room, still leaves the
+/// ceilings out. The fake
 /// story's office A (RouteDrawing.cs: x 0 to 20, y 0 to 9.5, its floor at 0, its ceiling 9 ft up).</summary>
 public sealed class GroundCeilingTests
 {
@@ -53,7 +54,7 @@ public sealed class GroundCeilingTests
         floor.AddOver("A", g with { Faces = faces.Select((x, k) => k == 1 ? x with { Planar = false } : x).ToList() });
         read = InteriorReader.Read(floor.Model());
         Assert.Null(Room(read, "A")["ceilings"]);
-        Assert.Contains("(the ground) reaches over it above its floor", FakeFloor.Note(read, "A", "ceilings"));
+        Assert.Contains("(the ground) is curved or has a curved edge", FakeFloor.Note(read, "A", "ceilings"));
 
         // review round 1: a top sloping across the room, a foot under the floor at x 0 and 3 in over it at x 20: its
         // highest over the room is at a corner of its part there, read on the slope's own plane
@@ -77,5 +78,21 @@ public sealed class GroundCeilingTests
         read = InteriorReader.Read(floor.Model());
         Assert.Null(Room(read, "A")["ceilings"]);
         Assert.Contains("has a curved edge", FakeFloor.Note(read, "A", "ceilings"));
+
+        // review round 3: ground a basement cuts through (its top 3 ft up and its underside 1 ft up, each with a hole
+        // round office A): no face of it over the room, so its underside, read by its outer loop alone, is no ceiling
+        floor = new FakeFloor();
+        var before = Room(InteriorReader.Read(floor.Model()), "A")["ceilings"]!.ToJsonString();
+        SurfaceRecord Holed(double z, int up)
+        {
+            List<(double X, double Y)> outer = [(-20, -20), (60, -20), (60, 40), (-20, 40)], hole = [(-1, -1), (21, -1), (21, 11), (-1, 11)];
+            LoopCurve L((double X, double Y) p) => new(floor.Fake.Place(p.X, p.Y, z), true);
+            return new SurfaceRecord(true, floor.Fake.Place(0, 0, up) - floor.Fake.Place(0, 0, 0),
+                [outer.Select(L).ToList(), Enumerable.Reverse(hole).Select(L).ToList()],
+                [.. outer.Select(p => floor.Fake.Place(p.X, p.Y, z)), .. hole.Select(p => floor.Fake.Place(p.X, p.Y, z))]);
+        }
+        floor.AddOver("A", FakeHouse.Boxed(new NearbyElement("topo", "OST_Toposolid", "Grassland", Faces: [Holed(3, 1), Holed(1, -1)])));
+        read = InteriorReader.Read(floor.Model());
+        Assert.Equal(before, Room(read, "A")["ceilings"]!.ToJsonString());
     }
 }
