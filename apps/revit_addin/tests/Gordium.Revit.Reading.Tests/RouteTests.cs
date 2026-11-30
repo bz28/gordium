@@ -560,6 +560,20 @@ public sealed class RouteTests
         round = round with { Loops = round.Loops.Select(l => l.Select(c => c with { IsLine = false }).ToList()).ToList() };
         floor.AddOver("A", new NearbyElement("round", "OST_Casework", "Round desk", Faces: [round]) { Banded = [round] });
         Assert.Contains("has a hole a foot or more across", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
+        // its skeptic: a round ring as Revit draws circles, each of two half arcs (two points a loop): refused the same way
+        floor = new FakeFloor();
+        LoopCurve Arc(double x, double y) => new(floor.Fake.Place(x, y, 3), false);
+        var halves = new SurfaceRecord(true, floor.Fake.Place(0, 0, 1) - floor.Fake.Place(0, 0, 0),
+            [[Arc(10, 6), Arc(14, 6)], [Arc(11, 6), Arc(13, 6)]], [floor.Fake.Place(10, 6, 3), floor.Fake.Place(14, 6, 3), floor.Fake.Place(11, 6, 3), floor.Fake.Place(13, 6, 3)]);
+        floor.AddOver("A", new NearbyElement("halves", "OST_Casework", "Round desk", Faces: [halves]) { Banded = [halves] });
+        Assert.Contains("has a hole a foot or more across", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
+        // a desk with a round grommet (3 in, two half arcs) is read
+        floor = new FakeFloor();
+        var grommeted = new SurfaceRecord(true, floor.Fake.Place(0, 0, 1) - floor.Fake.Place(0, 0, 0),
+            [big.Select(q => new LoopCurve(floor.Fake.Place(q.X, q.Y, 2.5), true)).ToList(), [Arc(11, 5), Arc(11.25, 5)]],
+            [.. big.Select(q => floor.Fake.Place(q.X, q.Y, 2.5)), floor.Fake.Place(11, 5, 2.5), floor.Fake.Place(11.25, 5, 2.5)]);
+        floor.AddOver("A", new NearbyElement("desk3", "OST_Furniture", "Desk", Faces: [grommeted]) { Banded = [grommeted] });
+        Assert.Equal(2, Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray().Count);
     }
 
     [Fact]

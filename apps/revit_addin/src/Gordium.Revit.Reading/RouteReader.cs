@@ -722,9 +722,14 @@ public static class RouteReader
                         continue;                            // a side: no footprint of its own
                     if (f.Loops.Any(l => l.Any(c => !c.IsLine)))
                     {
-                        // an arc edge: its hull; a round ring's hole (its chords' outline) a foot or more across may be
-                        // floor it shuts in, which the hull fills (review round 4: a round reception desk, staff inside)
-                        if (BigHole(PlanLoops(model, f)) is not null)
+                        // an arc edge: its hull; a round ring's hole may be floor it shuts in, which the hull fills
+                        // (review round 4: a round reception desk, staff inside). Its arcs are given by their starts
+                        // alone (a circle of two half arcs: two points), so any loop but the face's widest refuses
+                        // unless its points lie within 6 in both ways (a grommet), at least two of them
+                        var raw = f.Loops.Select(l => l.Select(c => model.InternalToShared.Apply(c.Start)).Select(q => new P2(q.X, q.Y)).ToList()).ToList();
+                        static double Wide(List<P2> l) => l.Count == 0 ? 0 : (l.Max(q => q.X) - l.Min(q => q.X)) * (l.Max(q => q.Y) - l.Min(q => q.Y)) + l.Max(q => q.X) - l.Min(q => q.X) + l.Max(q => q.Y) - l.Min(q => q.Y);
+                        var widest = raw.OrderByDescending(Wide).FirstOrDefault();
+                        if (raw.Any(l => !ReferenceEquals(l, widest) && (l.Count < 2 || l.Max(q => q.X) - l.Min(q => q.X) >= 0.5 || l.Max(q => q.Y) - l.Min(q => q.Y) >= 0.5)))
                         {
                             why = $"{InteriorReader.Named(e)} has a hole a foot or more across in it, which may be floor it shuts in";
                             return null;
