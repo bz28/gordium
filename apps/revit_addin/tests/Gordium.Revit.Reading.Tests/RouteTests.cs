@@ -544,6 +544,16 @@ public sealed class RouteTests
         Assert.Equal(4, outlines.Count);                                                    // the desk, the counter, the U, the square
         Assert.Contains(outlines, o => o.Contains((12.0, 2.0)));
         Assert.Contains(outlines, o => o.Contains((17.0, 3.0)) && o.Contains((18.0, 3.0)));
+
+        // review round 3: a hole a foot or more across (a ring counter's inside, 2 by 2 ft, staff standing in it) may be
+        // floor it shuts in: the room's obstructions are refused; a grommet (3 in) is filled
+        floor = new FakeFloor();
+        List<(double X, double Y)> big = [(10, 4), (15, 4), (15, 8), (10, 8)], inside = [(11, 5), (11, 7), (13, 7), (13, 5)], grommet = [(11, 5), (11, 5.25), (11.25, 5.25), (11.25, 5)];
+        floor.AddOver("A", new NearbyElement("ring", "OST_Casework", "Ring counter", Faces: [Face(3, 1, big, inside)]) { Banded = [Face(3, 1, big, inside)] });
+        Assert.Contains("has a hole a foot or more across", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
+        floor = new FakeFloor();
+        floor.AddOver("A", new NearbyElement("desk2", "OST_Furniture", "Desk", Faces: [Face(2.5, 1, big, grommet)]) { Banded = [Face(2.5, 1, big, grommet)] });
+        Assert.Equal(2, Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray().Count);
     }
 
     [Fact]

@@ -711,12 +711,19 @@ public static class RouteReader
                     {
                         // every outline of the face, none only its largest (a face in two pieces, a top cut in two by a
                         // gap, is two footprints: the smaller one lost was floor a route crossed where something stands);
-                        // a hole in it is still stood on (the footprint is whole, the cautious side)
+                        // a hole in it too small to stand in (under a foot across: a grommet) is filled; a larger one may
+                        // be floor shut in by it (a ring counter, staff inside), which a filled footprint would never
+                        // sample: refused (review round 3)
                         var loops = f.Loops.Select(l => PlanGeometry.Clean(l.Select(c => model.InternalToShared.Apply(c.Start)).Select(q => new P2(q.X, q.Y)).ToList()))
                             .OfType<List<P2>>().ToList();
                         // a loop within another is a hole (or an island in one): the outer footprint holds it; of a loop
                         // drawn twice, the first kept
                         outlines = loops.Where((l, i) => !loops.Where((o, j) => j != i && Within(l, o) && (j < i || !Within(o, l))).Any()).ToList();
+                        if (loops.Where(l => !outlines.Contains(l)).FirstOrDefault(l => l.Max(q => q.X) - l.Min(q => q.X) >= 1 && l.Max(q => q.Y) - l.Min(q => q.Y) >= 1) is not null)
+                        {
+                            why = $"{InteriorReader.Named(e)} has a hole a foot or more across in it, which may be floor it shuts in";
+                            return null;
+                        }
                         // each footprint kept must be a simple outline (a hole within one adds nothing, whatever its shape:
                         // review round 1)
                         if (outlines.Any(l => !PlanGeometry.IsSimple(l)))
