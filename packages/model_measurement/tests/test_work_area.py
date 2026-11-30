@@ -277,7 +277,10 @@ def test_a_story_with_no_door_to_outside_is_never_shown_to_reach_two_exits():
         r["in_work_area"] = True
     (story,) = measure(desc)["parts"]["story"]
     assert work_area.STORY_EXITS not in story["measures"]
-    assert "no door on the story leads outside" in story["not_measured"][work_area.STORY_EXITS]
+    # (merge train 2: since #345 and #355, a stair not traced to its door out is no exit at all, so the reach says
+    # so before this test's own reason is reached; either way the figure is withheld)
+    why = story["not_measured"][work_area.STORY_EXITS]
+    assert "no door on the story leads outside" in why or "not traced" in why, why
 
 
 def test_a_story_with_no_room_of_the_work_area_passes_on_its_work_area_alone():

@@ -555,10 +555,15 @@ def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | No
         return f"{head}: " + ("; ".join(dict.fromkeys(held)) if held and parts.is_reading_words(row["reason"])
                               else row["reason"])
     if row["outcome"] == "needs_review" and waits_on:  # they decide it whatever the answer: only they are said, those
-        if waits:                                       # some answer to can change it; where none can, the review that
-            return f"{head}: {_missing_words(rule, waits, why_not)}"   # holds whatever they are, as its card says,
-        if held:                                        # never the readings' own measure as not measured (merge
-            return f"{head}: " + "; ".join(dict.fromkeys(held))        # train 2)
+        # its cards ask (worked out: each some answer to can change it, in the line's order), else the ones it waits on;
+        # where none can, the review that holds whatever they are, as its card says; never the readings' own measure
+        # as not measured (merge train 2, round 1)
+        kept = list(asks[2]) if asks and asks[2] is not None else None
+        named = waits if kept is None else [m for m in waits_on if m in kept] + [m for m in kept if m not in waits_on]
+        if named:
+            return f"{head}: {_missing_words(rule, named, why_not)}"
+        if held:
+            return f"{head}: " + "; ".join(dict.fromkeys(held))
         return f"{head}: {_missing_words(rule, waits_on, why_not)}"
     if row["outcome"] == "fail":
         known = {**parts.building_values(values), **row["values"]}
