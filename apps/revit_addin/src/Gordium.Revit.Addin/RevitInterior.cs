@@ -649,7 +649,10 @@ internal static class RevitInterior
             Stairs => "a stair not made of components",
             _ => $"another element ({e.GetType().Name})",
         },
-        Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id), BoxOf(e), NestedIn(e), RevitMarks.Values(e));
+        Id(e.DemolishedPhaseId), Id(e.DesignOption?.Id), BoxOf(e), NestedIn(e), RevitMarks.Values(e),
+        // Gordium's own spot and finished grade markers (RevitRead.Mark): points it placed, never a stair (the
+        // twelve-unit test building, 2026-11-29: its four spot grades stopped every stair being read)
+        GradeMarker: e is DirectShape { ApplicationId: RevitRead.MarkApplication, ApplicationDataId: RevitRead.SpotMark or RevitRead.FinishedMark });
 
     /// <summary>The family instances <paramref name="e"/> is nested in, innermost first (<c>FamilyInstance.SuperComponent</c>
     /// to the top), each with its category and box; empty when it isn't nested.</summary>
