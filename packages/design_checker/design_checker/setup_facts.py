@@ -27,7 +27,9 @@ units beside a corridor's width) is found as the check finds it. A fact the rout
 
 A fact read by more than formulas is tried there too, and kept wherever that reading moves: the code choice
 (code_scope.decide: which book governs), and the occupant loads (occupant_load.apply: the floor-area ceiling's facts,
-the 1004.5.1 increase, the corridors other levels reach), measured again on a copy with the fact stated each way (beside the facts as stated). So
+the 1004.5.1 increase, the corridors other levels reach), measured again on a copy with the fact stated each way (beside the facts as stated;
+the greatest story load's own facts, GREATEST_FACTS, beside the other blank facts answered no too: it is measured only
+once each of them is stated no). So
 a fact is left out only where no answer to it, alone or beside the other blank facts answered no, changes a row's
 answer, the governing code or any occupant load, and it shares no formula of a rule in review with another blank
 fact (facts a row needs answered together are all asked).
@@ -181,7 +183,8 @@ def _together(formulas, blank, values, allowed, parts, stated=None, interior=Non
 def _settles(fact, world, as_stated, law, measured, values, allowed, interior, decide, base_code, formulas, parts,
              kinds) -> bool:
     """Whether some answer to `fact` settles a row in `world` (the stated facts, or them with other blank facts
-    answered): the code choice or the occupant loads move (only where the world is what is stated), or a rule's row
+    answered): the code choice or the occupant loads move (only where the world is what is stated; the greatest story
+    load in either world, for its own facts), or a rule's row
     in review is settled (_moves)."""
     stated_measures = code_scope.building_measures(world, interior)
     here = dict(values)

@@ -228,4 +228,5 @@ def test_the_greatest_story_loads_facts_all_blank_are_each_asked(monkeypatch):
               "existing_building_work": False, "high_rise_building": False}
     got = setup_facts.settling({"rules": rules}, measured, {"occupancy_group": "B", "high_rise_building": False},
                                allowed, stated, {"rooms": []}, None)
-    assert set(occupant_load.GREATEST_FACTS) <= got, set(occupant_load.GREATEST_FACTS) - got
+    assert set(setup_facts.GREATEST_FACTS) <= got, set(setup_facts.GREATEST_FACTS) - got   # fixed seating too
+    assert set(occupant_load.GREATEST_FACTS) | {"assembly_fixed_seating"} <= set(setup_facts.GREATEST_FACTS)
