@@ -685,11 +685,11 @@ public static class Marks
         "For work on an existing building: Yes when the work area includes exits or corridors shared by more than one tenant (EBCNYS 804.1: Section 804's means of egress requirements then apply to a Level 2 alteration). No when it doesn't. Blank: Section 804's checks show.");
 
     /// <summary>Whether a room is in the work area (<c>rooms[].in_work_area</c>, EBCNYS 202 WORK AREA: the reconfigured
-    /// spaces as the construction documents show them).</summary>
+    /// spaces as the construction documents show them; for a house, RCNYS BO103.1 WORK AREA: any alteration work).</summary>
     public static readonly MarkDefinition WorkArea = new(
         "Gordium: Work area", new("60ce0c5a-e111-4ad4-b309-94a62f96161c"), MarkValueKind.YesNo, MarkBinding.Instance,
         [Rooms], "rooms[].in_work_area",
-        "For work on an existing building: Yes when this room is in the work area, a space reconfigured as the construction documents show (EBCNYS 202). No when it isn't. Gordium measures the work area's share of the floor area drawn against the stated alteration level. Blank: not known.");
+        "For work on an existing building: Yes when this room is in the work area, a space reconfigured as the construction documents show (EBCNYS 202). For a house, Yes when any alteration work is done in this room, a stair standing in it or rising from it included (Appendix BO, BO103.1). No when it isn't. Gordium measures the work area's share of the floor area drawn against the stated alteration level; for a house, it checks the ceiling height of each room marked Yes, and a stair whose rooms are all marked No keeps its stair passes. Blank: not known.");
 
     /// <summary>Whether the project is a new building or work on an existing building (<c>building.existing_building_work</c>,
     /// the 2025 Existing Building Code of New York State, 19 NYCRR Part 1227): one of <see cref="ProjectWorkWords"/>.</summary>

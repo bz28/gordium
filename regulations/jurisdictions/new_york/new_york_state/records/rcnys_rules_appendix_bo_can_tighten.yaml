@@ -4,7 +4,10 @@
 # alteration, addition, change of occupancy, bed and breakfast conversion, historic building), be STRICTER on the
 # rule's subject, so work on an existing house could pass the rule and fail Appendix BO?
 # `stricter`: yes (the sections and their words);
-# `not_stricter`: Appendix BO says the same, is looser, or says nothing on the subject.
+# `not_stricter`: Appendix BO says the same, is looser, or says nothing on the subject;
+# `appendix_bo`: the rule is Appendix BO's own limit for an existing house (the finished basement bedroom's ceiling
+#   height, R313.1.2 and BO105.9): its pass stands for work stated existing, and needs review where whether the house
+#   is new isn't stated (a new house's own limit is stricter); `bo` names its sections.
 # design_checker/existing_work.py reads it: for work on an existing house, or where whether the project is one isn't
 # stated, a pass of a stricter rule needs review (and its not applicable where `turns` says so); the other rules'
 # passes stand (Appendix BO holds new work to this code, BO101.1, BO105.2). When unsure, stricter.
@@ -27,7 +30,11 @@
 #   pass.
 # Walked by hand in a Claude Code session (claude-opus-5-5, 2026-11-30) from the book's own words (kept outside the
 # repo: only short quotes here; Appendix BO is on PDF pages 964 to 975). Drafts: approval is deferred.
-# Walk of the 93 measured RCNYS rules: 27 stricter.
+# Walk of the 93 measured RCNYS rules: 27 stricter. The finished basement bedroom (2026-11-30) adds one of Appendix BO's
+# own (appendix_bo), and two lifts the guard reads from the rooms marked in the work area: a stair whose rooms are all
+# marked out of it keeps the passes of the stair rules here reached only through BO105.10.2 to BO105.10.4, and R319.1's
+# fail for a sleeping room on a story wholly out of it needs review (BO105.11; docs/decisions/
+# 2026-11-30_finished_basement_bedroom.md).
 rules:
 - id: general.r318_2_egress_door_per_dwelling_unit
   verdict: not_stricter
@@ -750,3 +757,12 @@ rules:
     with Sections R318 and R320. (BO105.10.6)
   why: 'Appendix BO sends an altered stair''s handrails to R318 and R320 (BO105.10.6) and relaxes a historic building''s
     (BO109.8.5): the same limits or looser.'
+- id: general.r313_1_2_work_area_room_ceiling_height
+  verdict: appendix_bo
+  bo:
+  - BO105.9
+  quote: Where a habitable attic or habitable space is created in an existing building, ceiling heights shall be not less
+    than 6 feet 8 inches (2032 mm). (BO105.9)
+  why: 'Appendix BO''s own limit (R313.1.2 says the same of a basement or a habitable attic): it holds only for an existing
+    house, so its pass stands for work stated existing, and needs review where whether the house is new isn''t stated (a
+    new house''s rooms are held to R313.1''s 7 ft). Appendix BO sets it, so it can''t be stricter than itself.'

@@ -11016,3 +11016,265 @@ rules:
       The AI failed a handrail outside Type I''s or Type II''s dimensions, which may still provide equivalent graspability
       (a judgment). Each is now a flag on a handrail outside its dimensions, for a person. Cause r320_6_equivalent_graspability,
       resolutions.yaml.'
+- id: general.r313_1_2_work_area_room_ceiling_height
+  kind: rule
+  topic: existing_buildings
+  title: 'Existing house, room in the work area: ceiling height (R313.1.2, BO105.9)'
+  check: work_area_room_ceiling_height >= 80
+  review_when:
+  - when: not (work_area_room_ceiling_height >= 80) and not work_area_room_ceiling_flat
+    reason: 'Under 6 ft 8 in somewhere, but what is over the room isn''t one height: a sloped ceiling needs 5 ft over the
+      room''s required floor area and 6 ft 8 in over half of it (exception 1), and beams, girders, ducts or other obstructions
+      may come down to 6 ft 4 in (exception 2). Which parts are which isn''t in the model: a person checks.'
+  - when: not (work_area_room_ceiling_height >= 80) and not work_area_room_sleeping
+    reason: 'Under 6 ft 8 in, and the room isn''t marked a sleeping room: a bathroom, toilet room or laundry room needs 6
+      ft 4 in, and a closet, hall or storage room isn''t habitable space, which these sections reach. What the room is isn''t
+      in the model: a person checks.'
+  for_each: work_area_room
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.residential.2025.pdf
+    page: 97
+    lines:
+    - 26
+    - 28
+    quote: R313.1.2 Habitable attics and basements in existing buildings. Where a habitable attic or habitable space in a
+      basement is created in an existing building, ceiling height shall not be less than 6 feet 8 inches (2032 mm). Bathrooms,
+      toilet rooms and laundry rooms shall have a ceiling height of not less than 6 feet 4 inches (1930 mm).
+  - file: gov.ny.residential.2025.pdf
+    page: 970
+    lines:
+    - 21
+    - 23
+    quote: '[NY] BO105.9 Ceiling height. Where a habitable attic or habitable space is created in an existing building, ceiling
+      heights shall be not less than 6 feet 8 inches (2032 mm). Bathrooms, toilet rooms, and laundry rooms shall have a ceiling
+      height of not less than 6 feet 4 inches (1930 mm).'
+  - file: gov.ny.residential.2025.pdf
+    page: 97
+    lines:
+    - 29
+    - 34
+    quote: 'Exceptions: 1. For rooms with sloped ceilings, the required floor area of the room shall have a ceiling height
+      of not less than 5 feet (1524 mm) and not less than 50 percent of the required floor area shall have a ceiling height
+      of not less than 6 feet 8 inches (2032 mm). 2. At beams, girders, ducts or other obstructions, the ceiling height shall
+      be not less than 6 feet 4 inches (1930 mm) from the finished floor.'
+  examples:
+  - given: {}
+    parts:
+      work_area_room:
+      - id: bed
+        name: Basement bedroom
+        measures:
+          work_area_room_ceiling_height: 82
+          work_area_room_ceiling_flat: true
+          work_area_room_sleeping: true
+    rows:
+    - part: bed
+      outcome: pass
+    expect: pass
+    note: 'A bedroom finished in an existing basement, its ceiling 6 ft 10 in everywhere: at least 6 ft 8 in.'
+  - given: {}
+    parts:
+      work_area_room:
+      - id: bed
+        name: Basement bedroom
+        measures:
+          work_area_room_ceiling_height: 80
+          work_area_room_ceiling_flat: true
+          work_area_room_sleeping: true
+    rows:
+    - part: bed
+      outcome: pass
+    expect: pass
+    note: 'Exactly 6 ft 8 in: not less than 6 ft 8 in.'
+  - given: {}
+    parts:
+      work_area_room:
+      - id: bed
+        name: Basement bedroom
+        measures:
+          work_area_room_ceiling_height: 78
+          work_area_room_ceiling_flat: true
+          work_area_room_sleeping: true
+    rows:
+    - part: bed
+      outcome: fail
+    expect: fail
+    note: 'A flat ceiling at 6 ft 6 in over a bedroom: under 6 ft 8 in, and no exception reaches a ceiling that is one height.'
+  - given: {}
+    parts:
+      work_area_room:
+      - id: bed
+        name: Basement bedroom
+        measures:
+          work_area_room_ceiling_height: 77
+          work_area_room_ceiling_flat: false
+          work_area_room_sleeping: true
+    rows:
+    - part: bed
+      outcome: needs_review
+    expect: needs_review
+    note: 'A beam at 6 ft 5 in under a higher ceiling: exception 2 lets it come down to 6 ft 4 in, if it is a beam.'
+  - given: {}
+    parts:
+      work_area_room:
+      - id: bath
+        name: Basement bathroom
+        measures:
+          work_area_room_ceiling_height: 77
+          work_area_room_ceiling_flat: true
+          work_area_room_sleeping: false
+    rows:
+    - part: bath
+      outcome: needs_review
+    expect: needs_review
+    note: 'A room that isn''t a bedroom at 6 ft 5 in: a bathroom needs only 6 ft 4 in.'
+  - given: {}
+    parts:
+      work_area_room:
+      - id: rec
+        name: Recreation room
+        measures:
+          work_area_room_ceiling_height: 90
+          work_area_room_ceiling_flat: false
+          work_area_room_sleeping: false
+    rows:
+    - part: rec
+      outcome: pass
+    expect: pass
+    note: 'Everything over the room at least 6 ft 8 in, whatever the room is: every limit R313.1.2 sets is met.'
+  - given: {}
+    parts:
+      work_area_room: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: No room is marked in the work area.
+  notes: 'Appendix BO''s own limit, for habitable space created in an existing house: R313.1.2 for a basement or a habitable
+    attic, BO105.9 for any habitable space (the same heights). Read over each room the architect marks in the work area (Gordium:
+    Work area): Gordium''s reading is that a room marked in the work area of an existing house is space the work creates or
+    reconfigures (BO103.1 RECONFIGURATION OF SPACE: "a change of a space from nonhabitable to habitable or from non-sleeping
+    to sleeping"), a reading to confirm. Its answers stand only for a house stated existing (design_checker/existing_work.py;
+    the walk''s verdict appendix_bo): a new house is held to R313.1''s 7 ft, so not stated, a pass needs review. A room already
+    habitable whose ceiling the work lowers, and a room in an addition (new construction, R313.1), are the house''s Appendix
+    BO line''s person''s check. BO105.9''s exception 1 prints "6 feet 8 inches (2134 mm)": 6 feet 8 inches governs (its label''s
+    notes). Hand-drafted in a Claude Code session (2026-11-30): docs/decisions/2026-11-30_finished_basement_bedroom.md.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.r310_3_smoke_alarms
+  kind: flag
+  topic: alarms
+  title: 'Smoke alarms: bedrooms, sleeping areas, each story (R310.3, BO102.4)'
+  sources:
+  - file: gov.ny.residential.2025.pdf
+    page: 95
+    lines:
+    - 40
+    - 44
+    quote: '[NY] R310.3 Location. Smoke alarms shall be installed in the following locations: 1. In each sleeping room. 2.
+      Outside each separate sleeping area in the immediate vicinity of the bedrooms. 3. On each additional story of the dwelling
+      unit, including basements and habitable attics and not including crawl spaces and uninhabitable attics. In dwelling
+      units with split levels and without an intervening door between the adjacent levels, a'
+  - file: gov.ny.residential.2025.pdf
+    page: 95
+    lines:
+    - 29
+    - 30
+    quote: R310.2.2 Alterations, repairs and additions. Where alterations, repairs or additions requiring a permit occur,
+      the individual dwelling unit shall be equipped with smoke alarms located as required for new dwellings.
+  - file: gov.ny.residential.2025.pdf
+    page: 96
+    lines:
+    - 8
+    - 9
+    quote: R310.3.1 Installation near cooking appliances. Smoke alarms shall be installed not less than 10 feet (3048 mm)
+      horizontally from a permanently installed cooking appliance.
+  - file: gov.ny.residential.2025.pdf
+    page: 96
+    lines:
+    - 12
+    - 13
+    quote: '[NY] R310.4 Interconnection. Where more than one smoke alarm is required to be installed within an individual
+      dwelling unit in accordance with Section R310.3, the alarm devices shall be interconnected in such a manner that the
+      actuation of one alarm will acti-'
+  - file: gov.ny.residential.2025.pdf
+    page: 96
+    lines:
+    - 24
+    - 26
+    quote: '[NY] R310.6 Power source. Smoke alarms and heat detection shall receive their primary power from the building
+      wiring where such wiring is served from a commercial source and, where primary power is interrupted, shall receive power
+      from a battery. Wiring shall be permanent and without a disconnecting switch other than those required for overcurrent
+      protection.'
+  - file: gov.ny.residential.2025.pdf
+    page: 96
+    lines:
+    - 30
+    - 31
+    quote: 2. Smoke alarms and heat detection installed in accordance with Section R310.2.2 shall be permitted to be battery
+      powered.
+  - file: gov.ny.residential.2025.pdf
+    page: 964
+    lines:
+    - 39
+    - 43
+    quote: '[NY] BO102.4 Smoke alarms. Smoke alarms shall be provided where required by Section R310.2.2. Exceptions: 1. In
+      other than bed and breakfast dwellings, smoke alarms in existing areas shall not be required to be interconnected and
+      hard wired where interior wall or ceiling finishes are not removed to expose the structure. 2. Smoke alarms shall not
+      be required to be interconnected where battery-operated alarms are permitted.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: Smoke alarms aren't read from the model yet. A person checks one in each sleeping room, one outside each separate
+      sleeping area near the bedrooms, and one on each story, the basement included (R310.3), each at least 10 ft from a permanently
+      installed cooking appliance (R310.3.1), interconnected where more than one is required (R310.4), on the building wiring
+      with a battery backup (R310.6). For work on an existing house that needs a permit, the whole dwelling unit gets them,
+      not only the work area (R310.2.2, BO102.4); they may be battery powered (R310.6 exception 2), and existing ones in areas
+      whose finishes stay needn't be interconnected or hard-wired (BO102.4 exception 1).
+  notes: 'Every house needs smoke alarms where R310.3 places them; R310.2.2 and BO102.4 bring a whole existing dwelling unit
+    up to them when work needing a permit is done. A flag until the Revit add-in reads Fire Alarm Devices (then each room
+    and story can be counted). Hand-drafted in a Claude Code session (2026-11-30): docs/decisions/2026-11-30_finished_basement_bedroom.md.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.r311_1_carbon_monoxide_alarms
+  kind: flag
+  topic: alarms
+  title: Carbon monoxide alarms (R311.1, BO102.5, BO105.12)
+  sources:
+  - file: gov.ny.residential.2025.pdf
+    page: 96
+    lines:
+    - 53
+    - 53
+    quote: '[NY] R311.1 General. Carbon monoxide alarms shall be provided in accordance with Section 915 of the Fire Code
+      of New York State.'
+  - file: gov.ny.residential.2025.pdf
+    page: 964
+    lines:
+    - 44
+    - 49
+    quote: '[NY] BO102.5 Carbon monoxide alarms. Carbon monoxide alarms shall be provided where required by Section R311.1.
+      Exceptions: 1. In other than bed and breakfast dwellings, carbon monoxide alarms shall be permitted to be battery-operated
+      when installed in buildings without commercial power or an on-site electrical power system, or in buildings where existing
+      inte- rior wall or ceiling finishes are not removed to expose the structure. 2. Carbon monoxide alarms shall not be
+      required to be interconnected where battery-operated alarms are permitted.'
+  - file: gov.ny.residential.2025.pdf
+    page: 970
+    lines:
+    - 52
+    - 56
+    quote: '[NY] BO105.12 New or relocated fuel-burning appliance. When a new fuel-burning appliance is added to, installed
+      in, or attached to an existing dwelling unit, or when an existing fuel-burning appliance is relocated to a different
+      room or space in an existing dwell- ing unit, the dwelling unit shall be provided with additional carbon monoxide alarms
+      to accommodate the new or relocated fuel- burning appliance. The selection, design, and location of the additional carbon
+      monoxide alarms shall comply with the requirements of Section R311.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Carbon monoxide alarms aren''t read from the model, and their rules are another code''s: R311.1 sends them to Section
+      915 of the Fire Code of New York State, which Gordium doesn''t hold. A person checks them. For work on an existing house,
+      BO102.5 asks them where R311.1 does (battery ones allowed where the existing finishes stay, then not interconnected),
+      and a new or relocated fuel-burning appliance (a gas range, a furnace, a water heater) brings more (BO105.12).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-30): docs/decisions/2026-11-30_finished_basement_bedroom.md.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
