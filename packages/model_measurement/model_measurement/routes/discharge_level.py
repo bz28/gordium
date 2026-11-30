@@ -111,7 +111,7 @@ def _links(story, e, exits) -> list:
         if e in d.sides and OUTSIDE not in d.sides:
             other = next((s for s in d.sides if s != e), None)
             if other and other not in exits and story.rooms.get(other) is not None:
-                out.append((other, tuple(d.centre)))
+                out.append((other, _past(d, other)))
     for a, b, line in story.passages:
         if e in (a, b):
             other = b if a == e else a
@@ -119,6 +119,14 @@ def _links(story, e, exits) -> list:
                 mid = line.interpolate(0.5, normalized=True)
                 out.append((other, (mid.x, mid.y)))
     return out
+
+
+def _past(d, room) -> tuple:
+    """The point just past a door's wall, 1 in, on `room`'s side (skeptic B: from the door's centre, in the wall, a
+    line at a slant clipped the corridor's wall: a 72.5 ft corridor read as not seeing its end doors)."""
+    side = d.face.get(room, 0)
+    reach = d.thickness / 2 + 1
+    return (d.centre[0] + side * d.normal[0] * reach, d.centre[1] + side * d.normal[1] * reach)
 
 
 def _door_rect(d) -> Polygon:
@@ -185,7 +193,7 @@ def _areas(story, e, links, exits, facts, access_feet, diagonal) -> Credit:
                        + [_door_rect(d) for d in story.doors.values()
                           if set(d.sides) <= rooms | {e, OUTSIDE} and set(d.sides) & rooms]).buffer(SAME)
     seen = next((d for _, p in links for d in sorted(doors, key=lambda x: x.name)
-                 if area.covers(LineString([p, d.centre]))), None)
+                 if area.covers(LineString([p, _past(d, next(s for s in d.sides if s != OUTSIDE))]))), None)
     if seen is None:
         return Credit(False, f"no exterior exit door is seen in a straight line from {name}'s door (1.1's readily "
                              "visible, Gordium's reading)")
@@ -291,10 +299,11 @@ def _widths(story, e, description, inches_of) -> tuple | None:
     return (min(got), max(got)) if got else None
 
 
-def _share(story, credited, own, description, inches_of) -> str:
-    """'' where the credited stairs are known within 1028.2's 50 percent of the number and width; else why."""
+def _share(story, credited, own, description, inches_of, counted=True) -> str:
+    """'' where the credited stairs are known within 1028.2's 50 percent of the number and width; else why.
+    `counted` False: the width alone (the number is the caller's, by distinct exits)."""
     total = len(credited) + len(own)
-    if 2 * len(credited) > total:
+    if counted and 2 * len(credited) > total:
         return (f"{len(credited)} of the level's {total} interior exit stairs would discharge through it, over 1028.2's "
                 "50 percent of their number")
     w = {s: _widths(story, s, description, inches_of) for s in credited | own}

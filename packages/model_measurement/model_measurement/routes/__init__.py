@@ -963,14 +963,14 @@ def _discharging(stories: dict, description, ground: dict | None = None, facts: 
                 out[(lowest, e)] = {(lowest, canon[lowest][e])}
                 derived.add((lowest, e))
     readings, whys = {}, {}                            # BCNYS 1028.2 exceptions 1 and 2: a stair at the ground with
-    if story is not None and grade is not None and floor_at is not None:   # no door out of its own, opening into the
-        candidates = []                                # level of exit discharge, credited only where each condition
-        for e in stairs[lowest]:                       # is known (discharge_level.py)
-            own_floor = floors_of.get(e)
+    if story is not None and floor_at is not None:     # no door out of its own, opening into the level of exit
+        candidates = []                                # discharge, credited only where each condition is known
+        for e in stairs[lowest]:                       # (discharge_level.py): its room's floor that level's (skeptic
+            own_floor = floors_of.get(e)               # B: the ground a step below the front door isn't asked; the
             if (lowest, e) in own or not isinstance(own_floor, (int, float)) or isinstance(own_floor, bool):
-                continue
+                continue                               # level's marked exterior exit doors are its discharge)
             at = _inches(description, own_floor)
-            if at is not None and grade - SAME <= at <= grade + AT_GRADE:
+            if at is not None and floor_at - SAME <= at <= floor_at + AT_GRADE:
                 candidates.append(e)
         inside = list(rooms[lowest].values())
         feet = []                                      # 1.4: each exit access stair's last tread on this level (a
@@ -1062,6 +1062,17 @@ def _discharging(stories: dict, description, ground: dict | None = None, facts: 
                     if ways and not ways <= out.get((lid, e), set()):
                         out[(lid, e)] = out.get((lid, e), set()) | ways
                         changed = True
+    credited = {(lowest, canon[lowest][e]) for e in readings}
+    if credited:                                       # skeptic B: 1028.2's half is of the stairs serving each story
+        over = _over_half(stories, order, lowest, out, credited, description)   # (two short stairs at the ground
+        if over:                                       # made the tall ones half; a scissor pair counted two)
+            for e in list(readings):
+                whys[e] = over
+                del readings[e]
+            for k in list(out):
+                out[k] = out[k] - credited
+                if not out[k]:
+                    del out[k]
     for e in readings:                                 # on its own level it is no exit: it leads only back into the
         out.pop((lowest, e), None)                     # level (that story's figures aren't worked out with it)
     traced = _Traced(out)
@@ -1070,6 +1081,32 @@ def _discharging(stories: dict, description, ground: dict | None = None, facts: 
     traced.through = {(lowest, e): discharge_level.HERE.format(stair=stories[lowest].rooms[e].name)
                       for e in readings}
     return traced
+
+
+def _over_half(stories, order, lowest, out, credited, description) -> str:
+    """'' where, on every story above the level of exit discharge, the exits through the level (traced to a credited
+    stair) are within 1028.2's half of that story's exits, by number (distinct exits: stairs traced to one door-out
+    room are one) and by width (each exit by its stair's nosings at the level, the handrail allowance either way:
+    discharge_level._share); else why."""
+    story = stories[lowest]
+    for lid in order:
+        if lid == lowest or stories.get(lid) is None:
+            continue
+        ways = {frozenset(v) for (lv, _), v in out.items() if lv == lid and v}
+        if not ways:
+            continue
+        through = {w for w in ways if w & credited}
+        if not through:
+            continue
+        if 2 * len(through) > len(ways):
+            return (f"{len(through)} of the {len(ways)} exits of {stories[lid].name} would discharge through the "
+                    "level of exit discharge, over 1028.2's 50 percent of their number")
+        rooms_of = lambda ws: {e for w in ws for (lv, e) in w if lv == lowest and e in story.rooms}
+        why = discharge_level._share(story, rooms_of(through), rooms_of(ways - through), description,
+                                     lambda v: _inches(description, v), counted=False)
+        if why:
+            return f"{stories[lid].name}: {why}"
+    return ""
 
 
 def _treads(description) -> list:

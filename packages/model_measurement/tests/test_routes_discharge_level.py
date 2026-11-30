@@ -199,3 +199,31 @@ def test_skeptic_a_the_rooms_common_paths_and_the_dead_ends_stand_on_the_reading
     out = measure(building(), ground=GROUND, facts=FACTS)
     spaces = [p for p in out["parts"]["space"] if p["id"].startswith("b") and "space_common_path" in p["measures"]]
     assert spaces and all("1028.2" in p["rests_on"]["space_common_path"] for p in spaces)
+
+
+def test_skeptic_b_the_sight_line_starts_past_the_doors_not_in_their_walls():
+    """1028 round 1, skeptic B: from the door's centre, inside its wall, a line at a slant clipped the corridor's wall
+    (the twelve-unit's 72.5 ft corridor read as not seeing its end doors): it starts just past the stair's door, in
+    the room it opens into, and ends just inside the door out."""
+    d = building()
+    for r in d["rooms"]:
+        if r["id"] == "L":
+            r["floor"], r["use"] = [list(p) for p in rect(0, 0, 44.5, 6)], "corridor"
+    for x in d["doors"]:
+        if x["id"] == "lo":
+            x["plan"]["centre"] = [-0.25, 3]
+    l1 = _l1(d)
+    assert l1["measures"].get("story_exit_count") == 2, l1["not_measured"].get("story_exit_count")
+
+
+def test_skeptic_b_the_half_is_of_each_storys_exits_a_scissor_pair_one():
+    """1028.2's half is of the stairs serving each story, counted as exits (a scissor pair, one root, is one): two of a
+    story's three exits through the level is over, whatever the ground level's four stair rooms say."""
+    from types import SimpleNamespace
+    from model_measurement.routes import _over_half
+    stories = {"L0": SimpleNamespace(name="L0", rooms={}), "L2": SimpleNamespace(name="L2", rooms={})}
+    out = {("L2", "A"): {("L0", "A")}, ("L2", "A2"): {("L0", "A")}, ("L2", "C"): {("L0", "C")},
+           ("L2", "D"): {("L0", "D")}}
+    assert "2 of the 3 exits of L2" in _over_half(stories, ["L0", "L2"], "L0", out, {("L0", "C"), ("L0", "D")}, {})
+    out[("L2", "B")] = {("L0", "B")}
+    assert "2 of the" not in _over_half(stories, ["L0", "L2"], "L0", out, {("L0", "C"), ("L0", "D")}, {})
