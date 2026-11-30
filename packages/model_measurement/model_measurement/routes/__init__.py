@@ -1299,16 +1299,30 @@ def _corridor_parts(rid, name, story, found, room, item=None) -> list:
 def _dead_end_rooms(d, story) -> list:
     """Every corridor room a dead end runs through, its own (where its closed end is) first: a dead end drawn across two
     rooms (a corridor split where a work area ends, EBCNYS 804.8) is in each (more than an inch of its centre line
-    within the room's outline, under either reading)."""
+    within the room's outline, under either reading). Its centre line only up to its mouth (dead_ends._mouth): the run
+    on to point C crosses the corridor it joins, whose floor that is (review round 3 of 804.8: a branch drawn as its own
+    room borrowed half the main corridor's width, so a T needed review across the work area's line)."""
     out = [d.room]
+    lines = [_to_mouth(line, (getattr(d, "mouth", None) or {}).get(r)) for r, line in d.line.items()]
     for rid, room in sorted(story.rooms.items()):
         if rid == d.room or room is None or room.use != "corridor":
             continue
-        for line in d.line.values():
+        for line in lines:
             if len(line) >= 2 and LineString(line).intersection(room.outline).length > 1.0:
                 out.append(rid)
                 break
     return out
+
+
+def _to_mouth(line, mouth) -> list:
+    """The centre line from the closed end to the mouth: cut on its last stretch within an inch of the mouth; the
+    whole line where there is no mouth, or none comes that near (never a room left out on a doubt)."""
+    if mouth is None or len(line) < 2:
+        return list(line)
+    for i in range(len(line) - 2, -1, -1):
+        if LineString([line[i], line[i + 1]]).distance(Point(mouth)) <= 1.0:
+            return list(line[:i + 1]) + [tuple(mouth)]
+    return list(line)
 
 
 def _not_measured_yet(parts: dict) -> None:

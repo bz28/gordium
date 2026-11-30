@@ -221,3 +221,25 @@ def test_a_story_with_no_room_of_the_work_area_has_no_figure():
     assert story["measures"]["story_has_work_area"] is False
     assert work_area.WORK_EXITS not in story["measures"]
     assert "no room on" in story["not_measured"][work_area.WORK_EXITS]
+
+
+def test_a_branch_drawn_as_its_own_room_is_in_that_room_alone():
+    """Review round 3 of 804.8: a T, the branch x (x 20 to 28, y 8 to 48) drawn as its own room off the corridor y (a
+    60 ft run, 8 ft wide, an exit at each end). Its dead end runs from x's closed end down to point C on y's centre line,
+    the last 4 ft across y's floor, so it read as in both rooms and, with x marked in the work area and y out, needed a
+    person's check. The run past the mouth (y 8) is the corridor it joins: by hand, 40 ft in x alone; x in, y out, the
+    dead end is in the work area; x out, y in, it isn't."""
+    sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+    from routes_layouts import description, door, rect, room
+    doors = [door("a", (-0.25, 4), (0, 1), ("y", "outside"), exit_id="A"),
+             door("b", (60.25, 4), (0, 1), ("y", "outside"), exit_id="B")]
+
+    def corridors(xm, ym):
+        rooms = [room("y", rect(0, 0, 60, 8), in_work_area=ym), room("x", rect(20, 8, 28, 48), in_work_area=xm)]
+        desc = description(rooms, doors, passages=[(("y", "x"), [(20, 8), (28, 8)])])
+        parts = measure(desc)["parts"]
+        return {c["id"]: c for c in parts["corridor"]}
+    x = corridors(True, False)["x"]
+    assert x["more"]["dead_end"]["rooms"] == ["x"] and abs(x["measures"]["corridor_dead_end_length"] - 44) < 0.01
+    assert x["measures"]["corridor_in_work_area"] is True
+    assert corridors(False, True)["x"]["measures"]["corridor_in_work_area"] is False
