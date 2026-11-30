@@ -323,7 +323,11 @@ def unasked(rule: dict, known: dict, kinds: dict, allowed: dict, part: dict | No
     together changes nothing either (each, blanked in turn, keeps every status). Where any is a number or open text
     (it can't be tried at every value), the readings can't be combined, or the settings are more than
     MAX_ASK_TRIALS, every one is asked, as before: never a question hidden on a guess. Words and data only: the
-    row's status is parts.rows', never changed here."""
+    row's status is parts.rows', never changed here.
+
+    A flag is worked out the same way: parts.rows gives it needs review wherever its applies_when isn't false, so a
+    figure no answer to which can set it aside is left unasked, and all of them may be (its own card, FLAG_WORDS,
+    always remains: the person decides with the law's words; Ben's rule, under his standing autonomy)."""
     from design_checker.each_part import _usable
     none = set(), [], None
     if not isinstance(part, dict):
@@ -363,6 +367,8 @@ def unasked(rule: dict, known: dict, kinds: dict, allowed: dict, part: dict | No
         if all(status[p[:i] + (_BLANK,) + p[i + 1:]] == status[p] for p in status):
             out.add(m)
     held = []
+    if rule.get("kind") == "flag":           # a flag: a person decides wherever it applies, its own card (FLAG_WORDS)
+        return out, held, [m for m in blank if m not in out]      # always shown, so its figures may all be left out
     if len(out) == len(blank):               # nothing it reads changes it: the law's own review, if one holds at every
         from rule_format.rulebook import _condition   # setting, is its reason (else every fact is asked, as before)
         for w in rule.get("review_when") or []:
@@ -379,9 +385,48 @@ def unasked(rule: dict, known: dict, kinds: dict, allowed: dict, part: dict | No
     return out, held, [m for m in blank if m not in out]
 
 
+NOT_WORKED = (frozenset(), (), None)     # unasked's answer where nothing is worked out: every fact asked, as before
+
+
+def worked_out(rule: dict, row: dict, part: dict | None, building: dict, allowed: dict) -> tuple:
+    """unasked's (left unasked, reviews that hold, the others) for one part's row in review, worked out once per row
+    (each_part.check_parts) so its line, its grouped title and its cards name the same facts; NOT_WORKED where the row
+    isn't worked out: not in review, the rule's "none" row, no part, nothing missing on the walk (`needed`; a flag:
+    any figure it reads), or something besides the rule holding it in review (a part, or the part it sits in, that may
+    not be of its kind; a reading to confirm or a has-none claim; readings that can't be combined: its reason says so
+    and the walk's own facts are asked, as before: review round 3). Gordium's own gap (unsettled's not read or not
+    measured) is the caller's to set aside."""
+    if row.get("outcome") != "needs_review" or row.get("none") or not isinstance(part, dict):
+        return NOT_WORKED
+    kind = rule.get("for_each")
+    own = set(parts.measure_kinds(kind))
+    kinds = _kinds(allowed, parts.measure_kinds(kind))
+    known = {**parts.building_values(building), **(row.get("values") or {})}
+    said = " ".join(row["reason"].split()) if isinstance(row.get("reason"), str) else ""
+    left = f"; {said}; "                          # the rule's own reviews, joined (parts._own_reviews), taken out
+    for r in sorted({" ".join(str(w.get("reason") or "").split()) for w in rule.get("review_when") or []
+                     if isinstance(w, dict)} - {""}, key=len, reverse=True):   # whole, though one holds "; "
+        left = left.replace(f"; {r}; ", "; ")      # (review round 4)
+    if said and not parts.is_reading_words(said) and left.strip("; ") != "":
+        return NOT_WORKED
+    from design_checker.each_part import _usable
+    if rule.get("kind") == "flag":
+        try:
+            missing = [m for m in parts.formula_names(rule) if not _usable(known.get(m), kinds.get(m))]
+        except (formula.FormulaError, AttributeError, TypeError):
+            return NOT_WORKED
+    else:
+        readings = part.get("readings") if isinstance(part.get("readings"), dict) else {}
+        missing = needed(rule, known, kinds, readings=readings)
+    if not missing:
+        return NOT_WORKED
+    return unasked(rule, known, kinds, allowed, part, own)
+
+
 def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: dict | None, why_not: dict | None,
-           building: dict, allowed: dict, gaps: tuple) -> list[dict]:
-    """A needs-review part row's causes, in the order to act on them (see the module's note); [] for any other."""
+           building: dict, allowed: dict, gaps: tuple, worked: tuple | None = None) -> list[dict]:
+    """A needs-review part row's causes, in the order to act on them (see the module's note); [] for any other.
+    `worked`: worked_out's answer for the row, where the caller has it (else it is worked out here)."""
     if row.get("outcome") != "needs_review":
         return []
     out, keys = [], set()
@@ -418,23 +463,17 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
         except formula.FormulaError:
             missing = []
     readings = (part or {}).get("readings") if isinstance((part or {}).get("readings"), dict) else {}
+    if not flag:                   # a rule: only what its formulas reach on these values (needed), past its readings
+        missing = needed(rule, known, kinds, readings=readings)
     always = []
-    if not flag:                   # a rule: only what its formulas reach on these values (needed), past its readings,
-        missing = needed(rule, known, kinds, readings=readings)   # and only what some answer to can change its status
-        # worked out only where the rule itself holds the row in review: where something besides it does (a part, or
-        # the part it sits in, that may not be of its kind; a reading to confirm or a has-none claim; readings that
-        # can't be combined), its reason says so and the walk's own facts are asked, as before (review round 3)
-        said = " ".join(row["reason"].split()) if isinstance(row.get("reason"), str) else ""
-        left = f"; {said}; "                          # the rule's own reviews, joined (parts._own_reviews), taken out
-        for r in sorted({" ".join(str(w.get("reason") or "").split()) for w in rule.get("review_when") or []
-                         if isinstance(w, dict)} - {""}, key=len, reverse=True):   # whole, though one holds "; "
-            left = left.replace(f"; {r}; ", "; ")      # (review round 4)
-        outside = bool(said) and not parts.is_reading_words(said) and left.strip("; ") != ""
-        if missing and not row.get("none") and not outside and o.get("gordium") not in ("not_read", "not_measured"):
-            mute, always, kept = unasked(rule, known, kinds, allowed, part, own)
+    if o.get("gordium") not in ("not_read", "not_measured"):   # (Gordium's gap: its own card says what isn't read)
+        # and only what some answer to can change its status, where the row is worked out (worked_out)
+        mute, always, kept = worked if worked is not None else worked_out(rule, row, part, building, allowed)
+        always = list(always)
+        if kept is not None:
             # and each that can change it which the walk didn't reach (it stops at a listed text, or 3 facts deep):
             # never a row left asking nothing while a fact would settle it (review round 1)
-            missing = [m for m in missing if m not in mute] + [m for m in kept or [] if m not in missing]
+            missing = [m for m in missing if m not in mute] + [m for m in kept if m not in missing]
     rooms = {}
     for m in missing:
         found = ((more or {}).get(m) or {}).get("room_ids_not_measured") if isinstance((more or {}).get(m), dict) \
