@@ -6,8 +6,8 @@ Outcome order (never a false pass):
                                       "Met (as you stated)", never a pass; docs/decisions/2026-11-30_met_as_stated.md)
   3. kind is "flag"                -> needs_review (an architect must judge it)
   4. any review_when true          -> needs_review
-  5. check true / false            -> pass / fail (a rule whose check is its met_when, reading only facts the
-                                      architect states: its pass is met_as_stated, met_as_stated())
+  5. check true / false            -> pass / fail (a part's pass that the facts the architect states settle alone is
+                                      shown met as stated: design_checker/each_part._met)
 A missing or unusable measurement, or a value the formula can't evaluate -> needs_review
 """
 
@@ -112,14 +112,7 @@ def outcome(rule: dict, values: dict, allowed: dict[str, set]) -> str:
     here, so code that doesn't know about parts can never pass one (its rows: parts.rows)."""
     if parts.is_part_rule(rule):
         return "needs_review"
-    return met_as_stated(rule, _outcome(rule, values, allowed))
-
-
-def met_as_stated(rule: dict, result: str) -> str:
-    """A rule's result as shown: a pass of a rule whose check is its met_when (it reads only facts the architect
-    states) is met as stated, never "complies"; every other result as it is. Only a pass is ever relabelled, so
-    nothing moves between needs review and settled (docs/decisions/2026-11-30_met_as_stated.md)."""
-    return MET if result == "pass" and rule.get("kind") == "rule" and isinstance(rule.get("met_when"), str) else result
+    return _outcome(rule, values, allowed)
 
 
 def _kinds(allowed: dict, extra: dict | None = None) -> dict:
@@ -1214,7 +1207,7 @@ def _rule_problems(rule: dict, district: str, ctx: Context) -> list[str]:
     expects = {ex.get("expect") for ex in examples or [] if isinstance(ex.get("expect"), str)}
     if rule.get("kind") == "rule" and not {"pass", "fail"} <= expects:
         p.append("a 'rule' needs worked examples that pass and that fail, so its check is really exercised")
-    if "met_when" in rule and rule.get("kind") == "flag" and not {MET, "needs_review"} <= expects:
+    if "met_when" in rule and not {MET, "needs_review"} <= expects:
         p.append("a flag with a met_when needs worked examples met as stated and needing review, so its met_when is "
                  "really exercised")
     # a rule for each part: each example is a small design, its building's measures in `given` and its parts' in
@@ -1254,32 +1247,19 @@ def _rule_problems(rule: dict, district: str, ctx: Context) -> list[str]:
 
 
 def _met_when_problems(rule: dict, ctx: "Context") -> list[str]:
-    """A met_when ("Met (as you stated)": docs/decisions/2026-11-30_met_as_stated.md) reads only facts the architect
-    states: measures whose record says `stated: true` (Gordium never measures them nor works them out from the model).
-    It goes on:
-    - a flag written for the whole building with no check (a drafted check is no statement; a part's measures come
-      from the model): met_when true is met as stated, where the flag would otherwise be set aside or need review;
-    - a rule whose check reads only such facts, where it is the check itself, word for word: the rule's pass rests on
-      the statement alone, so it is shown met as stated, never "complies". Such a rule must carry it (a pass that
-      rests only on what the architect states is never "complies"); a check that reads anything measured never may.
-    Its formula is checked with the rule's others."""
-    stated = ctx.stated()
-    check = rule.get("check")
-    by_statement = rule.get("kind") == "rule" and isinstance(check, str) and _parses(check) and         bool(formula.names(check)) and formula.names(check) <= stated
+    """A met_when ("Met (as you stated)": docs/decisions/2026-11-30_met_as_stated.md) goes only on a flag written for
+    the whole building: never on a rule (its check decides it from the model), a flag keeping a drafted check, or a
+    rule for each part (a part's measures come from the model). It reads only facts the architect states: measures
+    whose record says `stated: true` (Gordium never measures them nor works them out from the model). Its formula is
+    checked with the rule's others."""
     if "met_when" not in rule:
-        return ["its check reads only facts the architect states, so its pass is met as stated: give it a met_when, "
-                "the check word for word"] if by_statement else []
+        return []
     p = []
-    if rule.get("kind") == "rule":
-        if not (isinstance(rule["met_when"], str) and isinstance(check, str)
-                and " ".join(rule["met_when"].split()) == " ".join(check.split())):
-            p.append("a rule's met_when is its check, word for word (its pass then rests on the statement alone)")
-    else:
-        if "check" in rule:
-            p.append("met_when goes only on a flag without a check (a check decides from the model; a drafted check is "
-                     "no statement)")
-        if parts.is_part_rule(rule):
-            p.append("met_when goes only on a flag for the whole building, never one for each part (for_each)")
+    if rule.get("kind") != "flag" or "check" in rule:
+        p.append("met_when goes only on a flag without a check (a check decides from the model; a drafted check is "
+                 "no statement)")
+    if parts.is_part_rule(rule):
+        p.append("met_when goes only on a flag for the whole building, never one for each part (for_each)")
     if not isinstance(rule["met_when"], str):
         return p                                        # said with the rule's other formulas
     try:
@@ -1287,7 +1267,7 @@ def _met_when_problems(rule: dict, ctx: "Context") -> list[str]:
     except FormulaError:
         return p                                        # said with the rule's other formulas
     p += [f"met_when reads '{n}', which isn't a fact the architect states (its measure's record has no 'stated: "
-          f"true'): a met result is never decided by what Gordium measures" for n in sorted(names - stated)]
+          f"true'): a met result is never decided by what Gordium measures" for n in sorted(names - ctx.stated())]
     return p
 
 

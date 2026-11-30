@@ -13603,7 +13603,6 @@ rules:
   title: Corridor rating, I-2 (BCNYS Table 1020.2)
   applies_when: occupancy_group in ["I-2"]
   check: sprinklered_903_3_1_1
-  met_when: sprinklered_903_3_1_1
   review_when:
   - when: not sprinklered_903_3_1_1 and (sprinklered_903_3_1_2 or sprinklered_903_3_1_3)
     reason: 'Stated with an NFPA 13R or 13D system and no NFPA 13: note c counts 903.3.1.2 only where allowed, which the sprinkler

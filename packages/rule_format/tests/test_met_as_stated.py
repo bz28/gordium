@@ -52,7 +52,7 @@ def book():
 
 def test_exactly_these_flags_are_met_as_stated(book):
     """The set-asides that mean "a stated fact meets the requirement" (the decision's list), and no other rule."""
-    assert sorted(rid for rid, r in book.items() if "met_when" in r and r["kind"] == "flag") == sorted(BEFORE)
+    assert sorted(rid for rid, r in book.items() if "met_when" in r) == sorted(BEFORE)
     assert all(book[rid]["kind"] == "flag" and "check" not in book[rid] for rid in BEFORE)
 
 
@@ -110,7 +110,7 @@ def test_a_met_when_goes_only_on_a_whole_building_flag_and_reads_only_stated_fac
     assert _met_when_problems(flag, ctx) == []
     assert _rule_problems(flag, "general", ctx) == []
     # a rule (its check decides it from the model) or a flag with a drafted check: refused
-    assert any("word for word" in p for p in _met_when_problems(dict(flag, kind="rule", check="dwelling_units > 0"), ctx))
+    assert any("only on a flag" in p for p in _met_when_problems(dict(flag, kind="rule", check="dwelling_units > 0"), ctx))
     assert any("only on a flag" in p for p in _met_when_problems(dict(flag, check="dwelling_units > 0"), ctx))
     # a flag for each part: refused
     assert any("for each part" in p for p in _met_when_problems(dict(flag, for_each="space"), ctx))
@@ -134,6 +134,7 @@ def test_the_stated_facts_are_only_the_architects_statements(ctx):
     assert ctx.stated() == {"manual_fire_alarm_system", "smokeproof_enclosures", "emergency_voice_alarm_system",
                             "sprinklered_903_3_1_1", "sprinklered_903_3_1_2", "sprinklered_903_3_1_3",
                             "standpipe_class_i", "standpipe_class_iii", "occupancy_group"}
+    assert code_scope.STATED == ctx.stated()        # the checker's own list of them (each_part._met reads it)
     from_rooms = {"assembly_spaces", "assembly_fixed_seating", *code_scope.ROOM_SHOWS.values()}
     assert not ctx.stated() & from_rooms
     # each worked out from one stated fact alone, which the rooms never set

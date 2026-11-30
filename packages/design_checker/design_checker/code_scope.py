@@ -272,7 +272,29 @@ def stated_words(names, values: dict) -> list[str]:
             word = (STATED_WORDS.get(n) or {}).get(value) if isinstance(value, bool) else None
         if word is not None:
             out.setdefault(fact, f"{MARK[fact].removeprefix('Gordium: ')} = {word}")
+    if "sprinklered_903_3_1_2" in names and values.get("sprinklered_903_3_1_2") is True:
+        # an NFPA 13R system counts only within 903.3.1.2's limits, as stated: those statements are quoted too
+        stories, within = values.get("stories_above_grade_plane"), values.get("nfpa_13r_heights_within")
+        if type(stories) in (int, float):
+            out.setdefault("stories_above_grade_plane", f"{MARK['stories_above_grade_plane'].removeprefix('Gordium: ')} = "
+                                                        f"{int(stories) if stories == int(stories) else stories}")
+        if within is True:
+            out.setdefault("nfpa_13r_heights_within", f"{MARK['nfpa_13r_heights_within'].removeprefix('Gordium: ')} = Yes")
     return list(out.values())
+
+
+def _stated_measures() -> frozenset:
+    """The measures the architect states and Gordium never measures nor works out from the model (`stated: true` in
+    measures.yaml or the Building Code's proposed measures): what a part's pass may rest on alone to be met as stated
+    (each_part._met). The same list the rule format reads (rulebook.Context.stated; a test keeps them one)."""
+    from rule_format.rulebook import PROPOSED_MEASURES, REPO, STATED_MEASURES, load
+    records = load(REPO / "regulations/jurisdictions/new_york/new_york_state_building/5_building_code_rules" /
+                   PROPOSED_MEASURES) or {}
+    return frozenset(STATED_MEASURES) | frozenset(n for n, m in records.items() if isinstance(m, dict)
+                                                  and m.get("stated") is True)
+
+
+STATED = _stated_measures()
 
 
 # Gordium's reading for a house where these aren't stated (strong common practice, shown as a reading to confirm:

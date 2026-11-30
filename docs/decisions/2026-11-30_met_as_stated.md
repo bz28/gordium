@@ -26,11 +26,11 @@ and 403.5.4 aside. That reads as if Gordium ignored the rule. The requirement do
    code section holding one is never shown green. Where results are ranked by caution, it comes after needs review
    and before complies: the architect's word alone is never kinder than what Gordium checked.
 3. **Permit sheets print `MET (STATED BY THE ARCHITECT)`.**
-4. **It never appears where a measured check could have decided.** It comes only from a `met_when`: a flag's, or the
-   check of a rule that reads only stated facts. The rule format refuses a `met_when`:
-   - on a flag that keeps a drafted check, or a flag for each part (a part's measures come from the model);
-   - on a rule, unless it is the rule's check word for word and that check reads only stated facts (see "Passes
-     that rest on a statement alone" below);
+4. **It never appears where a measured check could have decided.** It comes only from a flag's `met_when`, or from a
+   rule's pass that the stated facts alone settle. The rule format refuses a `met_when`:
+   - on a rule, or on a flag that keeps a drafted check (a check decides from the model; a rule's pass resting on a
+     statement alone is found result by result instead: "Passes that rest on a statement alone" below);
+   - on a rule for each part (a part's measures come from the model);
    - that reads any measure whose record lacks `stated: true`. Only facts the architect states and Gordium never
      measures or works out from the model carry it. Today that is nine building facts in the Building Code's
      `proposed_measures.yaml`: `manual_fire_alarm_system`, `smokeproof_enclosures`, `emergency_voice_alarm_system`,
@@ -81,30 +81,34 @@ The coordinator's decision: "Complies" means Gordium checked it from the model. 
 architect's statement reads "Met (as you stated)", quoting the statement. A pass that mixes measured figures with a
 stated fact stays "Complies", with the stated fact in its reasons.
 
-- **Which rules:** every rule whose check reads only `stated: true` facts. There are 15:
-  - 903.2.1.1, 903.2.1.2, 903.2.1.3, 903.2.1.4, 903.2.3, 903.2.4, 903.2.5.1, 903.2.6, 903.2.7, 903.2.8 and 903.2.9, each on a stated sprinkler system;
-  - 905.3.1, on a stated standpipe class;
-  - 907.2.1.1 for one Group A, and 907.2.3, each on a stated voice/alarm system;
-  - Table 1020.2's Group I-2 row, on a stated NFPA 13 system.
+- **Decided result by result, not rule by rule.** Each part's pass is checked again (`each_part._met`): would the
+  rule's check hold on the stated facts alone, with every measured value and every other fact unknown? (Unknown is
+  handled as everywhere else, by three-valued logic: true whatever those are.) The stated facts are those marked
+  `stated: true` (`code_scope.STATED`, one list with the rule format's: a test keeps them the same).
+  - **Met as stated:** the check holds on the stated facts alone. For example, 903.2.8 on a stated NFPA 13 system,
+    905.3.1 on a stated Class III standpipe, or Table 1020.2's I-4 row on a stated NFPA 13 system with the corridor's
+    rating not measured.
+  - **Stays "Complies":** the pass needs a measured value. For example, the I-4 row with no sprinkler system and a
+    measured 1-hour rating.
 
-  Each carries a `met_when` that is its check, word for word. The format requires it: a rule whose check reads only
-  stated facts and has no met_when is refused, so a new one can't slip in as "complies". A check that reads anything
-  measured may not have one.
-- **How:** only a pass is relabelled (`rulebook.met_as_stated`, and `each_part._met` for each part's row), never a
-  fail or a needs review. The rule's review_when and its applies_when come first, exactly as before. A part's pass is
-  relabelled only where its statement can be quoted; otherwise it stays as it was. A met part shows no "how far" (no
-  measured figure decided it).
+  First review round: deciding by rule ("a check that reads only stated facts") missed Table 1020.2's mixed rows and
+  1010.2.8, which pass on the statement alone in some designs.
+- **Only a pass is relabelled,** never a fail or a needs review, and only with its statement. The rule's applies_when
+  and review_when come first, exactly as before. A met part shows no "how far" figure, because no measurement decided
+  it. An NFPA 13R system's pass quotes the limits it counts within too: the stories above grade plane, and "13R
+  heights within limits = Yes".
 - **Work on an existing building:** the guard turns a rule's pass to needs review. It turns a pass met as stated the
   same way (`existing_work._as_pass`), so no row moves from needs review to settled. A flag's met is left alone, as its
   not applicable was.
 - **Four more facts are `stated: true`:** `sprinklered_903_3_1_2` (NFPA 13R, counted only where its limits are stated
   within), `sprinklered_903_3_1_3` (NFPA 13D), `standpipe_class_i` and `standpipe_class_iii`. Each is worked out
   only from stated facts.
-- **How we know:** `packages/design_checker/tests/test_met_as_stated_passes.py` walks each of the 15 rules through
-  the checker's own path, with and without its met_when.
-  - It covers each group, every fact it reads yes, no or not stated, and its part's measures.
-  - Every row and every rule answer is the same, but for a pass, which is met exactly where the statement is quoted.
-  - It also pins the format's guards, a met part's words, and the existing-building guard.
+- **How we know:** `packages/design_checker/tests/test_met_as_stated_passes.py` walks every rule whose check reads a
+  stated fact (72) through the checker's own path, with and without the stated list.
+  - It covers each group, every fact the rule reads (yes, no or not stated), and its part's measures.
+  - Every row and every rule answer is the same, but for a pass. A pass becomes met exactly where the check holds on
+    the stated facts alone and the statement is quoted.
+  - It also pins the I-4 row both ways, the 13R quote, a met part's words, and the existing-building guard.
 
 ## What else is unchanged
 
