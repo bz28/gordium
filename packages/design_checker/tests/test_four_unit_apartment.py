@@ -470,7 +470,8 @@ def test_the_manual_fire_alarm_mark_stated_on_the_apartment(no_mall, laws):
         interior["building"] = {**interior["building"], "manual_fire_alarm_system": value, **NO_MALL}
         now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
         moved[value] = {k: (no_mall["results"][k], now[k]) for k in no_mall["results"] if no_mall["results"][k] != now[k]}
-    assert moved[True] == {"general.bc_907_2_9_1_group_r2_fire_alarm": ("needs_review", "not_applicable")}
+    # met as stated (docs/decisions/2026-11-30_met_as_stated.md): the requirement applies and the architect states it met
+    assert moved[True] == {"general.bc_907_2_9_1_group_r2_fire_alarm": ("needs_review", "met_as_stated")}
     assert moved[False] == {}
 
 
@@ -507,7 +508,7 @@ def test_the_smokeproof_mark_stated_on_the_apartment(no_mall, laws):
         interior["building"] = {**interior["building"], "smokeproof_enclosures": value, **NO_MALL}
         now = egress.check(laws, interior, VALUES, ALLOWED)["results"]
         moved[value] = {k: (no_mall["results"][k], now[k]) for k in no_mall["results"] if no_mall["results"][k] != now[k]}
-    assert moved[True] == {rid: ("needs_review", "not_applicable") for rid in (
+    assert moved[True] == {rid: ("needs_review", "met_as_stated") for rid in (
         "general.bc_1023_12_smokeproof_enclosures", "general.bc_403_5_4_smokeproof_enclosures")}
     assert moved[False] == {}
     # stated not underground, not a high-rise and not aircraft-related too, None sets aside a smokeproof enclosure's
