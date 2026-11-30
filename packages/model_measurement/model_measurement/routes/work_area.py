@@ -179,6 +179,14 @@ def annotate(parts: dict, description: dict) -> None:
                  "two exits without passing through that unit isn't shown (BCNYS 1016.2.1)")   # through ... units")
             continue
         _work_area_exits(sp, [r for r in here if rooms[r].get("use") != "corridor"], parts, marked, rooms)
+        if STORY_EXITS in sp["measures"] and any(rooms[r].get("use") == "corridor" for r in here):
+            sp.setdefault("rests_on", {})[STORY_EXITS] = SHARED_HALLS   # what a figure of two rests on, shown with
+                                                                        # the answer (no tenant mark: the coordinator)
+
+
+SHARED_HALLS = ("Gordium's reading, to confirm: the rooms marked corridor with no Gordium: Unit mark are counted as "
+                "shared, so each room reaches its exits along them without passing through another tenant's or dwelling "
+                "unit's space (BCNYS 1016.2.1); mark a tenant's or a unit's own corridor with Gordium: Unit if it isn't.")
 
 
 def _work_area_exits(sp: dict, here: list, parts: dict, marked: dict, rooms: dict) -> None:

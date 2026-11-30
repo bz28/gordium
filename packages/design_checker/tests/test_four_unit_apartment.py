@@ -1370,7 +1370,7 @@ def test_804_5_1_1_needs_review_on_the_apartment_whose_stairs_this_story_cant_sh
     assert rows(None) == {"L1": "needs_review", "L2": "needs_review"}
 
 
-def _corridor_story(tenant_hall=False):
+def _corridor_story(tenant_hall=False, rows=False):
     """A corridor with an exterior exit door at each end, 35.5 ft apart, and three rooms off it, every room in the work
     area under stated Level 3 (test_routes_exits_reached.corridor). `tenant_hall`: its east exit instead in a back
     corridor of another tenant's, entered by an ordinary door from the public one (or, "passage", joined to it by an
@@ -1395,7 +1395,8 @@ def _corridor_story(tenant_hall=False):
     desc["building"] = {**desc.get("building", {}), "existing_building_work": True, "existing_building_method":
                         "work_area", "alteration_level": "level_3", "change_of_occupancy": False}
     got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED)
-    return {r["id"]: r["outcome"] for r in got["rows"] if r["rule"] == "general.ebc_804_5_1_1_single_exit_buildings"}
+    mine = [r for r in got["rows"] if r["rule"] == "general.ebc_804_5_1_1_single_exit_buildings"]
+    return mine if rows else {r["id"]: r["outcome"] for r in mine}
 
 
 def test_804_5_1_1_passes_a_story_whose_every_room_reaches_two_exits():
@@ -1406,6 +1407,8 @@ def test_804_5_1_1_passes_a_story_whose_every_room_reaches_two_exits():
     assert _corridor_story() == {"L1": "pass"}
     assert _corridor_story(tenant_hall=True) == {"L1": "needs_review"}
     assert _corridor_story(tenant_hall="passage") == {"L1": "needs_review"}   # joined by an opening (round 3)
+    (row,) = _corridor_story(rows=True)                        # the pass says what it rests on: the corridor, with no
+    assert any("no Gordium: Unit mark are counted as shared" in w for w in row.get("rests_on") or []), row   # unit
 
 
 def test_smokeproof_enclosures_are_required_only_where_a_section_requires_them(no_mall, laws):
