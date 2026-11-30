@@ -322,6 +322,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
     aren't measured."""
     sp = _part(story.level, story.name)
     parts["story"].append(sp)
+    first_space = len(parts.get("space") or [])
     routes = None
     if story.stops:
         why = Stop("story_not_measured", reasons="; ".join(story.stops)).reason
@@ -377,6 +378,13 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             parts["corridor"].append(cp)
     for u in unknown:
         _maybe_parts(u, story.level, parts)
+    if story.exit_alias and routes is not None:          # joined exit rooms: one exit, which the common path's
+        why = Stop("exits_joined", names=", ".join(sorted(story.exit_alias))).reason   # pairs of exits don't read
+        for part in [sp] + (parts.get("space") or [])[first_space:]:                 # yet (a skeptic: 33 ft read
+            for m in ("common_path_of_travel", *OCCUPIED.values(), "space_common_path"):   # where, one exit, the
+                if m in part["measures"]:                                            # whole 48.5 ft is it)
+                    del part["measures"][m]
+                    part["not_measured"][m] = why
     return access if routes is not None else None
 
 

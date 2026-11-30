@@ -248,8 +248,10 @@ def _same_exit(story) -> None:
             if room is None:
                 continue
             mine = top(room)
+            others = {x.exit_id for kk, x in story.doors.items() if kk != k and x.exit_kind}
             if d.exit_id != mine and d.exit_id != room:
-                if d.exit_id in entered and top(d.exit_id) != mine:   # marked as another exit's (a skeptic): the
+                if d.exit_id in others and (d.exit_id not in group or top(d.exit_id) != mine):     # marked as another exit's (an exit room's, or
+                    # another door's, the front door's: a skeptic): the
                     story.stops.append(Stop("exit_door_other_exit", name=d.name,              # drawing and the mark
                                             room=story.rooms[room].name, exit=d.exit_id).reason)   # disagree, never
                     continue                                                                    # one taken over
@@ -269,7 +271,12 @@ def _vestibule_of(story, room, door_id, entered):
     for a, b, _ in story.passages:
         if room in (a, b):
             others |= {a, b} - {room}
-    return next(iter(others)) if len(others) == 1 and others <= entered else None
+    if len(others) != 1 or not others <= entered:
+        return None
+    exit_room = next(iter(others))                    # an exit room with a door out of its own: the room beside it is
+    if any(set(d.sides) == {exit_room, OUTSIDE} for d in story.doors.values()):   # no vestibule of it (a skeptic: a
+        return None                                   # corridor so read took the front door's id, a false fail)
+    return exit_room
 
 
 def _finish(stops, stories) -> Floor:
