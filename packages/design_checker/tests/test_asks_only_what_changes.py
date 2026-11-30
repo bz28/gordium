@@ -313,7 +313,8 @@ def test_a_review_held_where_the_rule_may_not_apply_never_stands_for_the_questio
     rule, allowed = maine
     rule = copy.deepcopy(rule) | {"applies_when": "corridor_dead_end_length > 26",
                                   "check": "corridor_dead_end_length <= 40",
-                                  "review_when": [{"when": "sprinklered_9_7 or not sprinklered_9_7", "reason": "Held."}]}
+                                  "review_when": [{"when": "sprinklered_9_7 or not sprinklered_9_7",
+                                                   "reason": "Held."}]}
     item = item_of(rule, readings_30_25(), DAY_CARE, allowed)
     assert item["status"] == present.REVIEW
     assert any(c["key"].startswith("question:") for c in item["causes"]), item["causes"]
