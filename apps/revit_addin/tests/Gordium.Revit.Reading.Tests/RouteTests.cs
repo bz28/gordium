@@ -505,16 +505,16 @@ public sealed class RouteTests
     {
         // a counter whose top and bottom Revit gives as one face of two outlines (a top cut in two by a gap, x 10 to 12
         // and 14 to 15): both stand in a route's way (the smaller was lost: floor a route crossed where something stands);
-        // and a ring-shaped one (x 10 to 14, y 5 to 8, a hole 11 to 13 by 6 to 7): its outline whole, never the hole
+        // and a ring-shaped one (x 10 to 14, y 5 to 8, a hole 11 to 13 by 6 to 6.75): its outline whole, never the hole
         var floor = new FakeFloor();
         SurfaceRecord Face(double z, int up, params List<(double X, double Y)>[] loops) =>
             new(true, floor.Fake.Place(0, 0, up) - floor.Fake.Place(0, 0, 0),
                 loops.Select(l => l.Select(q => new LoopCurve(floor.Fake.Place(q.X, q.Y, z), true)).ToList()).ToList(),
                 loops.SelectMany(l => l.Select(q => floor.Fake.Place(q.X, q.Y, z))).ToList());
         List<(double X, double Y)> a = [(10, 1), (12, 1), (12, 2), (10, 2)], b = [(14, 1), (15, 1), (15, 2), (14, 2)];
-        // the hole pinched where its two halves meet (12, 6.5), not a simple outline: within the ring, it adds nothing,
-        // so it never refuses the room (review round 1)
-        List<(double X, double Y)> ring = [(10, 5), (14, 5), (14, 8), (10, 8)], hole = [(11, 6), (11, 7), (12, 6.5), (13, 7), (13, 6), (12, 6.5)];
+        // the hole pinched where its two halves meet (12, 6.375), not a simple outline: within the ring, it adds nothing,
+        // so it never refuses the room (review round 1); 9 in high, too small to stand in (round 3)
+        List<(double X, double Y)> ring = [(10, 5), (14, 5), (14, 8), (10, 8)], hole = [(11, 6), (11, 6.75), (12, 6.375), (13, 6.75), (13, 6), (12, 6.375)];
         floor.AddOver("A", new NearbyElement("two", "OST_Casework", "Counter", Faces: [Face(3, 1, a, b), Face(0, -1, a, b)])
         {
             Banded = [Face(3, 1, a, b), Face(InteriorReader.Sixteenth, -1, a, b)],
@@ -529,7 +529,7 @@ public sealed class RouteTests
         Assert.Contains(outlines, o => o.Contains((15.0, 2.0)));                            // the smaller piece
         Assert.Contains(outlines, o => o.Contains((12.0, 2.0)));
         Assert.Contains(outlines, o => o.Contains((14.0, 8.0)));
-        Assert.DoesNotContain(outlines, o => o.Contains((13.0, 7.0)));                      // no hole as a footprint
+        Assert.DoesNotContain(outlines, o => o.Contains((13.0, 6.75)));                     // no hole as a footprint
 
         // review round 2: a loop given twice is one footprint, never none; and a piece in a U-shaped one's notch, each
         // of its corners on the U's edges (x 16 to 19, y 1 to 4, its notch 17 to 18 by 2 to 4 holding a square 17 to 18
