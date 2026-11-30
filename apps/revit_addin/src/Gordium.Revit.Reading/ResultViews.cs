@@ -130,6 +130,98 @@ public sealed record ResultViewsModel(string Summary, string Headline, IReadOnly
     /// <summary>The scope note (change 24), said once where it matters (the questions card and the book in By code),
     /// or null when no row says its rules are drafted for one group only.</summary>
     public string? Scope { get; init; }
+
+    /// <summary>The check sets the answer sends and what the architect chose to see first (<see cref="ResultViews.Filtered"/>),
+    /// or null when the answer sends none (an older worker: nothing is filtered).</summary>
+    public CheckSetsShown? Sets { get; init; }
+
+    /// <summary>The answer the views were made from, kept so the views can be made again for another choice.</summary>
+    internal CheckResult? Source { get; init; }
+
+    /// <summary>What to fix's groups of every result, whatever the check sets (a result's detail asks what its own asks
+    /// are, wherever it is listed: <see cref="ResultViews.CardsOf"/>), or null when it is <see cref="Fix"/>.</summary>
+    internal IReadOnlyList<FixGroup>? WholeFix { get; init; }
+}
+
+/// <summary>One check set as the picker lists it: its set, whether it is on, and its results (each counted once).</summary>
+public sealed record SetCount(CheckSet Set, bool On, int Fails, int Review, int Results)
+{
+    /// <summary>"2 fail · 29 need review", or "41 results" when nothing in it fails or needs review, or "No results".</summary>
+    public string Words => Results == 0 ? "No results"
+        : Fails == 0 && Review == 0 ? (Results == 1 ? "1 result" : $"{Results} results")
+        : string.Join(" · ", new[] { Fails > 0 ? $"{Fails} {(Fails == 1 ? "fails" : "fail")}" : null,
+                                     Review > 0 ? $"{Review} {(Review == 1 ? "needs review" : "need review")}" : null }.OfType<string>());
+}
+
+/// <summary>What the check-set choice did to the views (the design's safety rules, each pinned in CheckSetsTests; rule 4's
+/// partial-summary stamp is part 3's): which sets are on, how many results are in sets turned off (always said in the headline), the
+/// fails in sets turned off (never hidden: one line with Show), and the next phase to suggest once nothing in this one
+/// needs the architect (suggested, never required).</summary>
+/// <param name="Catalog">The sets and presets.</param>
+/// <param name="Choice">What the architect chose.</param>
+/// <param name="Counts">Each set in order, on or off, with its results.</param>
+/// <param name="Off">How many results are in sets turned off, the fails among them included.</param>
+/// <param name="OffFails">The results that fail in sets turned off, in the answer's order.</param>
+/// <param name="Next">The preset after this one, suggested when nothing shown fails or needs something from the
+/// architect; else null.</param>
+public sealed record CheckSetsShown(CheckSetCatalog Catalog, CheckSetChoice Choice, IReadOnlyList<SetCount> Counts, int Off,
+                                    IReadOnlyList<ResultRow> OffFails, PhasePreset? Next)
+{
+    /// <summary>Whether every set is on: the permit view.</summary>
+    public bool IsAll => Choice.IsAll(Catalog);
+
+    /// <summary>The fails in sets turned off, in words: "2 fail in sets you've turned off", saying where they are when
+    /// all of them are in an earlier phase than the one shown ("Schematic design has 2 that fail: fix them before
+    /// Design development?").</summary>
+    public string? OffFailsWords
+    {
+        get
+        {
+            if (OffFails.Count == 0)
+                return null;
+            var n = OffFails.Count;
+            var head = n == 1 ? "1 result fails in a set you've turned off" : $"{n} results fail in sets you've turned off";
+            var shown = Choice.PresetShown(Catalog) is { } p && p != CheckSetCatalog.All ? Catalog.Preset(p) : null;
+            var sets = OffFailSets.Select(Catalog.PresetOf).Distinct().ToList();
+            if (shown is not null && sets.Count == 1 && sets[0] is { } earlier
+                && IndexOf(earlier) < IndexOf(shown))
+                return $"{head}: {Choice.NameOf(earlier.Key, Catalog)} has {(n == 1 ? "1 that fails" : $"{n} that fail")}. " +
+                       $"Fix {(n == 1 ? "it" : "them")} before {Choice.NameOf(shown.Key, Catalog)}?";
+            return head + ".";
+        }
+    }
+
+    /// <summary>The sets the fails turned off are in.</summary>
+    public IReadOnlyList<string> OffFailSets { get; init; } = [];
+
+    /// <summary>The ids of every result in a set turned off, the fails among them included.</summary>
+    public IReadOnlySet<string> OffIds { get; init; } = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>Whether a result is listed in a view of this choice: in a set turned on, in no set, or failing (a
+    /// fail is never left out).</summary>
+    public bool Listed(ResultRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return !OffIds.Contains(row.Id) || row.Verdict == Verdict.DoesNotComply;
+    }
+
+    /// <summary>The sets turned off, by name, in the pane's order.</summary>
+    public IReadOnlyList<string> OffNames => [.. Counts.Where(c => !c.On).Select(c => c.Set.Name)];
+
+    private int IndexOf(PhasePreset p) => Catalog.Presets.ToList().FindIndex(x => x.Key == p.Key);
+
+    /// <summary>The headline's own sentence for what is off ("410 more results are in sets you haven't turned on."),
+    /// or null when every set is on or nothing is in the sets off (the fails off are said in the headline itself).</summary>
+    public string? OffWords
+    {
+        get
+        {
+            var more = Off - OffFails.Count;
+            if (IsAll || more <= 0)
+                return null;
+            return more == 1 ? "1 more result is in a set you haven't turned on." : $"{more} more results are in sets you haven't turned on.";
+        }
+    }
 }
 
 /// <summary>Names in the code's order: runs of digits compared as numbers ("Chapter 7 · 716" before "Chapter 10 ·
@@ -182,36 +274,118 @@ public static class ResultViews
     /// <summary>Both views of a check's answer. Every row of the answer is in both, once per place it is asked about
     /// in "What to fix" (a row waiting on two asks is in both cards, and once in each group's count) and exactly once
     /// in "By code".</summary>
-    public static ResultViewsModel Build(CheckResult result)
+    /// <remarks>Both views of a check's answer for a check-set choice (<see cref="CheckSetChoice"/>): "What to fix" lists
+    /// the results in the sets turned on, and every result of no set; By code stays the whole code, every row in its
+    /// place. The safety rules (docs/decisions/2026-11-29_check_sets.md): nothing here changes a verdict or what the
+    /// checker ran; the questions about the project are asked from every result, whatever is on; a result that fails
+    /// in a set turned off is never hidden (counted in the headline as a fail, and listed under one line with Show:
+    /// <see cref="CheckSetsShown.OffFails"/>); the headline and the summary line always say how many are off.</remarks>
+    public static ResultViewsModel Build(CheckResult result, CheckSetChoice? choice = null)
     {
         ArgumentNullException.ThrowIfNull(result);
+        choice ??= CheckSetChoice.All;
         var rows = result.Items.Select(i => (Item: i, Row: ResultRows.Row(i))).ToList();
         var scoped = rows.Where(r => DraftedForOneGroup(r.Item.Raw)).ToList();
-        var fix = FixGroups(rows);
+        var catalog = CheckSetCatalog.Of(result.Raw);
+        var on = catalog is null ? null : choice.On(catalog).ToHashSet(StringComparer.Ordinal);
+        // a row is off only when its set is one the catalog knows and the choice turned off: a row of no set, or of a
+        // set the add-in doesn't know (a later worker's), is always shown
+        bool IsOff((CheckItem Item, ResultRow Row) r) =>
+            on is not null && CheckSetCatalog.SetOf(r.Item.Raw) is { } s && catalog!.Set(s) is not null && !on.Contains(s);
+        var off = rows.Where(IsOff).ToList();
+        var shown = off.Count == 0 ? rows : rows.Where(r => !IsOff(r)).ToList();
+        var offFails = off.Where(r => r.Row.Verdict == Verdict.DoesNotComply).ToList();
+        var fix = FixGroups(shown);
+        var wholeFix = off.Count > 0 ? FixGroups(rows) : null;
+        if (wholeFix is not null)
+        {
+            // the questions about the project are asked from every result (safety rule 5: a fact is never filtered)
+            var asked = wholeFix.Where(g => g.Kind == FixKind.Answer).ToList();
+            fix = [.. fix.Where(g => g.Kind != FixKind.Answer).Concat(asked).OrderBy(g => g.Kind)];
+        }
+        // what the headline is said of: the results shown and every fail, wherever it is (a fail is never filtered)
+        var said = shown.Concat(offFails).ToList();
+        var saidIds = said.Select(r => r.Row.Id).ToHashSet(StringComparer.Ordinal);
         // the results in review that wait on a question of the questions card (never more than there are)
         var answers = fix.Where(g => g.Kind == FixKind.Answer).ToList();
         // a follow-up held back until its parent is answered still waits on the questions (on its parent): its rows
         // are the group's; only the questions shown are "the question(s) below"
-        var onQuestions = answers.SelectMany(g => g.Rows)
+        var onQuestions = answers.SelectMany(g => g.Rows).Where(r => saidIds.Contains(r.Id))
                                  .Where(r => r.Verdict == Verdict.NeedsReview).Select(r => r.Id).Distinct(StringComparer.Ordinal).Count();
-        var said = rows.Select(r => (r.Row.Verdict, Str(r.Item.Raw, "rule") ?? r.Row.Id)).ToList();
+        var headlineRows = said.Select(r => (r.Row.Verdict, Str(r.Item.Raw, "rule") ?? r.Row.Id)).ToList();
         // the results in review that need something the architect can do: each counted once, whatever else it asks
         // (counted as the list groups them, so the list reads in the headline's two parts); an answer with no asks
         // at all (an older checker) isn't told apart: every result in review is said to need something, as before
-        var review = rows.Where(r => r.Row.Verdict == Verdict.NeedsReview).ToList();
+        var review = said.Where(r => r.Row.Verdict == Verdict.NeedsReview).ToList();
         int? fromYou = review.All(r => Asks(r.Item.Raw).Count == 0) ? null
-            : fix.Where(g => FromYou(g.Kind)).SelectMany(g => g.Rows)
+            : fix.Where(g => FromYou(g.Kind)).SelectMany(g => g.Rows).Where(r => saidIds.Contains(r.Id))
                  .Where(r => r.Verdict == Verdict.NeedsReview).Select(r => r.Id).Distinct(StringComparer.Ordinal).Count();
-        return new ResultViewsModel(Summary(rows.Select(r => r.Row.Verdict)),
-                                    Headline(said, onQuestions, answers.Sum(g => ProjectQuestions.Of(g, null).Count), fromYou),
-                                    fix, CodeTree(result, rows, scoped.Select(r => r.Row).ToHashSet()))
+        CheckSetsShown? sets = null;
+        if (catalog is not null)
+        {
+            var counts = catalog.Sets.Select(s =>
+            {
+                var mine = rows.Where(r => CheckSetCatalog.SetOf(r.Item.Raw) == s.Key).Select(r => r.Row).ToList();
+                return new SetCount(s, on!.Contains(s.Key), mine.Count(r => r.Verdict == Verdict.DoesNotComply),
+                                    mine.Count(r => r.Verdict == Verdict.NeedsReview), mine.Count);
+            }).ToList();
+            // the next phase, suggested once nothing shown fails or needs something from the architect (never required)
+            var at = choice.PresetShown(catalog) is { } p && p != CheckSetCatalog.All
+                ? catalog.Presets.ToList().FindIndex(x => x.Key == p) : -1;
+            var settled = !said.Any(r => r.Row.Verdict == Verdict.DoesNotComply) && (fromYou ?? review.Count) == 0;
+            sets = new CheckSetsShown(catalog, choice, counts, off.Count, [.. offFails.Select(r => r.Row)],
+                                      settled && at >= 0 && at + 1 < catalog.Presets.Count ? catalog.Presets[at + 1] : null)
+            {
+                OffFailSets = [.. offFails.Select(r => CheckSetCatalog.SetOf(r.Item.Raw)!).Distinct(StringComparer.Ordinal)],
+                OffIds = off.Select(r => r.Row.Id).ToHashSet(StringComparer.Ordinal),
+            };
+        }
+        var model = new ResultViewsModel(SummaryOf(said.Select(r => r.Row.Verdict), sets),
+                                         Headline(headlineRows, onQuestions, answers.Sum(g => ProjectQuestions.Of(g, null).Count), fromYou),
+                                         fix, CodeTree(result, rows, scoped.Select(r => r.Row).ToHashSet()))
         {
             Scope = scoped.Count == 0 ? null : ScopeWords(scoped.Count),
             Scoped = scoped.Select(r => r.Row.Id).ToHashSet(StringComparer.Ordinal),
-            HeadlineRows = said,
+            HeadlineRows = headlineRows,
             OnQuestions = onQuestions,
             FromYou = fromYou,
+            Sets = sets,
+            Source = result,
+            WholeFix = wholeFix,
         };
+        return model with { Headline = WithSets(model.Headline, sets, fix.Any(g => g.Kind == FixKind.Answer)) };
+    }
+
+    /// <summary>The same answer's views for another check-set choice (the picker's chips and toggles), or the model as
+    /// it is when it wasn't made from an answer it kept.</summary>
+    public static ResultViewsModel Filtered(ResultViewsModel model, CheckSetChoice choice)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return model.Source is { } source ? Build(source, choice) : model;
+    }
+
+    /// <summary>The summary line of the results said, and how many are in sets turned off ("· 410 in sets turned
+    /// off"): what is off is always counted.</summary>
+    private static string SummaryOf(IEnumerable<Verdict> verdicts, CheckSetsShown? sets)
+    {
+        var words = Summary(verdicts);
+        var more = sets is null || sets.IsAll ? 0 : sets.Off - sets.OffFails.Count;
+        return more > 0 ? $"{words} · {more} in sets turned off" : words;
+    }
+
+    /// <summary>The headline with the phase it is said of first ("Schematic design: …") and what is off after (safety
+    /// rule 2: always counted), unchanged when every set is on.</summary>
+    public static string WithSets(string headline, CheckSetsShown? sets, bool questions = false)
+    {
+        if (sets is null || sets.IsAll)
+            return headline;
+        // with sets turned off, never "complies": only what is shown is settled (safety rule 4, said in the pane too)
+        if (headline.StartsWith(AllComply, StringComparison.Ordinal))
+            headline = ShownSettled;
+        else if (headline == NoResults)
+            headline = questions ? OnlyQuestions : NoneShown;
+        var said = $"{sets.Choice.Title(sets.Catalog)}: {headline}";
+        return sets.OffWords is { } offWords ? $"{said} {offWords}" : said;
     }
 
     /// <summary>Whether a group's work is something the architect does in Revit or for the model: a question, a mark, a
@@ -227,8 +401,9 @@ public static class ResultViews
     public static string HeadlineOf(ResultViewsModel model, IReadOnlyList<SetupField>? fields, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(model);
-        return Headline(model.HeadlineRows, model.OnQuestions,
-                        model.Fix.Where(g => g.Kind == FixKind.Answer).Sum(g => ProjectQuestions.Of(g, fields, draft).Count), model.FromYou);
+        return WithSets(Headline(model.HeadlineRows, model.OnQuestions,
+                                 model.Fix.Where(g => g.Kind == FixKind.Answer).Sum(g => ProjectQuestions.Of(g, fields, draft).Count), model.FromYou),
+                        model.Sets, model.Fix.Any(g => g.Kind == FixKind.Answer));
     }
 
     // ---- the scope note (change 24) ---------------------------------------------------------------------------
@@ -345,11 +520,28 @@ public static class ResultViews
         if (notChecked > 0)
             return $"Nothing fails and nothing needs review, but {Results(notChecked)} {(notChecked == 1 ? "is" : "are")} not checked yet by Gordium: check {(notChecked == 1 ? "it" : "them")} by hand.";
         return all.Count == 0
-            ? "Gordium gave no results for this project."
-            : "Every result Gordium checked complies. Gordium doesn't check every part of the code: see By code for what it covers.";
+            ? NoResults
+            : AllComply + " Gordium doesn't check every part of the code: see By code for what it covers.";
     }
 
     private static string Results(int n) => n == 1 ? "1 result" : $"{n} results";
+
+    /// <summary>The headline's words when the check gave no results.</summary>
+    public const string NoResults = "Gordium gave no results for this project.";
+
+    /// <summary>The headline's words, with check sets turned off, when nothing is listed: the sets are off, not the
+    /// results missing.</summary>
+    public const string NoneShown = "Nothing is listed: no check set holding a result is turned on. Choose a phase or turn on a set.";
+
+    /// <summary>The same, when the questions about the project are still listed (they are always asked).</summary>
+    public const string OnlyQuestions = "Only the questions about the project are listed: no check set holding a result is turned on. Choose a phase or turn on a set.";
+
+    /// <summary>The headline's words when every result complies: said only with every check set on.</summary>
+    public const string AllComply = "Every result Gordium checked complies.";
+
+    /// <summary>The headline's words, with check sets turned off, when nothing shown fails, needs review or isn't
+    /// checked: never "complies", since the sets off weren't looked at here.</summary>
+    public const string ShownSettled = "Nothing in the sets turned on fails or needs review. That isn't the whole check: turn on All sets before relying on it.";
 
     // ---- "What to fix" ------------------------------------------------------------------------------------------
 
@@ -502,7 +694,8 @@ public static class ResultViews
                                                  SetupDraft? draft = null)
     {
         ArgumentNullException.ThrowIfNull(model);
-        return [.. model.Fix.SelectMany(g => g.Kind == FixKind.Answer ? ProjectQuestions.Of(g, fields, draft).Select(q => q.Card) : g.Cards)
+        // every result's own asks, wherever the check sets list it (a result opened from By code or a search too)
+        return [.. (model.WholeFix ?? model.Fix).SelectMany(g => g.Kind == FixKind.Answer ? ProjectQuestions.Of(g, fields, draft).Select(q => q.Card) : g.Cards)
                             .Where(c => c.Rows.Any(r => r.Id == rowId))];
     }
 

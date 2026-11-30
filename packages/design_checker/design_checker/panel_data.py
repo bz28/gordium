@@ -61,7 +61,11 @@ MEASURE_FIELDS = {"moe_door_leaves": "doors[].leaves",
                   # a corridor's facts its room states (model_measurement.routes CORRIDOR_STATED); in Revit the room marks
                   # Gordium: Corridor rating minutes (sent in hours) and Gordium: Smoke partition walls
                   "corridor_fire_rating_hours": "rooms[].fire_rating_hours",
-                  "corridor_walls_smoke_partitions": "rooms[].walls_smoke_partitions"}
+                  "corridor_walls_smoke_partitions": "rooms[].walls_smoke_partitions",
+                  # the work area of work on an existing building: the room's own mark, Revit's Gordium: Work area
+                  # (model_measurement/routes/work_area.py; part c3 of the Existing Building Code plan)
+                  "space_in_work_area": "rooms[].in_work_area", "corridor_in_work_area": "rooms[].in_work_area",
+                  "moe_door_in_work_area": "rooms[].in_work_area", "story_has_work_area": "rooms[].in_work_area"}
 # a part's measure a field of the description states, as a host's mark gives it: {measure: (the field, the mark its
 # reasons name)}. Its cause is that mark only where the measuring's reason names the mark (its "not given" and "can't
 # read" reasons do; any other is the drawing's or Gordium's, as before: a latch's electric lock isn't asked, a drawn
@@ -329,7 +333,12 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             missing = []
     readings = (part or {}).get("readings") if isinstance((part or {}).get("readings"), dict) else {}
     if not flag:                   # a rule: only what its formulas reach on these values (needed), past its readings
-        missing = needed(rule, known, kinds, readings=readings)
+        # each fact the row's line names beside its open question (parts.WAITS_ON) first, in the line's order, even
+        # past where `needed` stops looking (review rounds 3 and 4: four facts in the line, three cards; the cards in
+        # another order than the line's), then any other `needed` finds
+        waits = [m for m in (row.get(parts.WAITS_ON) if isinstance(row.get(parts.WAITS_ON), list) else [])
+                 if isinstance(m, str)]
+        missing = list(dict.fromkeys(waits + needed(rule, known, kinds, readings=readings)))
     rooms = {}
     for m in missing:
         found = ((more or {}).get(m) or {}).get("room_ids_not_measured") if isinstance((more or {}).get(m), dict) \
@@ -367,7 +376,8 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             # a mark set on other elements than this row's (a story's occupant load waits on its rooms' function marks:
             # occupant_load.FUNCTION_ROOMS) names those elements, never the row's own (a level can't hold a room mark)
             held = (more or {}).get(m)
-            on = held.get("room_ids_without_function") if isinstance(held, dict) else None
+            got = held if isinstance(held, dict) else {}
+            on = got.get("room_ids_without_function") or got.get("room_ids_unmarked")
             add({"kind": MARK, "key": f"mark:{kind}:{m}", "words": f"{_words(rule, m)}: {why}",
                  "elements": list(on) if on else own_id,
                  "measure": m, **({"field": field} if (field := field_of_why(m, why)) else {})})
@@ -429,7 +439,9 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
     if not out:                                       # never a row in review without a cause to act on
         add({"kind": DECIDE, "key": f"reason:{row.get('reason') or rule.get('id')}",
              "words": row.get("reason") or "needs review", "elements": own_id})
-    return out
+    if row.get(parts.QUESTION_FIRST):                 # the open question decides it whatever the facts turn out to be
+        out.sort(key=lambda c: not c["key"].startswith("question:"))   # (parts._waits): its card first, as the
+    return out                                        # row's line says it (review round 1)
 
 
 def sources(rule: dict) -> list[dict]:
