@@ -1208,9 +1208,14 @@ public static class StairReader
                     }
                     var walls = plane.Select(x => x.E.UniqueId).ToHashSet(StringComparer.Ordinal);
                     // this stair's railing beside the wall, at or under handrail height: its handrail, not its side
-                    var others = inBand.Where(x => !walls.Contains(x.E.UniqueId)
-                                                   && !(side == "left" ? x.H.A0 >= w.A - Sixteenth : x.H.A1 <= w.A + Sixteenth)
-                                                   && InTheWay(x.E, sign, mid, w.A, s0, s1)
+                    // the walls of the plane too, without their faces in it (review round 2: a sweep on a stacked wall, with
+                    // no flat face toward the stair, stood into the width unjudged)
+                    var inPlane = plane.Select(x => x.F).ToHashSet();
+                    NearbyElement Judged(NearbyElement e) => walls.Contains(e.UniqueId) && e.Faces is { } fs
+                        ? e with { Faces = fs.Where(f => !inPlane.Contains(f)).ToList() } : e;
+                    var others = inBand.Where(x => (walls.Contains(x.E.UniqueId)
+                                                    || !(side == "left" ? x.H.A0 >= w.A - Sixteenth : x.H.A1 <= w.A + Sixteenth))
+                                                   && InTheWay(Judged(x.E), sign, mid, w.A, s0, s1)
                                                    && !(Railings.Contains(x.E.BuiltInCategory) && HandrailBeside(x.E, side, sign, w.A, mid))).ToList();
                     if (others.Count > 0)
                     {
@@ -1473,6 +1478,7 @@ public static class StairReader
             var pieces = new JsonArray();
             foreach (var e in run.Near!)
             {
+                var clear = false;
                 if (!InDesign(e) || Own(e) || NotPhysical(e))   // a pendant light, a cabinet: in the headroom too
                     continue;
                 if (OwnStair(e))
@@ -1499,14 +1505,17 @@ public static class StairReader
                         continue;
                     // this stair's own railing, neither: it may stand at the flight's side, not over it (review round 1:
                     // a railing with no balusters over the treads read as a ceiling 34 in up), so it refuses the overhead
-                    if (r is not null && OnStair(stair, r))
+                    if (r is null || OnStair(stair, r))
                     {
                         why = $"a railing ({Named(e)}) reaches over it and isn't read as its handrail";
                         return null;
                     }
-                    // any other railing (the next stair's, up over this flight) is judged face by face as any solid is:
-                    // its undersides over the flight are its headroom, and one across the line of nosings refuses it
+                    // a railing on another stair (the next stair's, up over this flight) is judged face by face as any
+                    // solid is, its undersides over the flight its headroom, only where all of it over the flight is more
+                    // than 80 in over the line (review round 2: a wall handrail hosted on a level, 36 in up, would be read
+                    // as a ceiling): nearer, it refuses as before
                     known = true;
+                    clear = true;
                 }
                 if (!known)
                 {
@@ -1518,7 +1527,7 @@ public static class StairReader
                     why = $"the geometry of {Named(e)} over it couldn't be read";
                     return null;
                 }
-                bool above = false, under = false;
+                bool above = false, under = false, near = false;
                 var mine = new List<JsonArray>();
                 foreach (var f in e.Faces)
                 {
@@ -1579,6 +1588,7 @@ public static class StairReader
                         else
                         {
                             above = true;
+                            near |= gaps.Any(g => g < SideHeight);
                             if (n.Z < 0)                            // an underside over the flight
                                 mine.Add(new JsonArray(piece.Select(q => (JsonNode)Point3(q.X, q.Y, Z(q))).ToArray()));
                         }
@@ -1588,6 +1598,11 @@ public static class StairReader
                 {
                     why = $"{Named(e)} crosses the flight, or the stretch one tread depth past its bottom riser (part of it is under the line of its " +
                           "nosings or the floor there, part over it)";
+                    return null;
+                }
+                if (clear && near)
+                {
+                    why = $"a railing ({Named(e)}) of another stair reaches within 80 in over its nosings and isn't read as its handrail";
                     return null;
                 }
                 foreach (var piece in mine)

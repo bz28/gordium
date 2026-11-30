@@ -585,9 +585,8 @@ public sealed class StairTests
                      (h => new("m", "OST_Mass", "Mass", Faces: h.StairBox(h.StairDrawing("s1"), 3, 4, -1, 1, 12, 13)), "a category Gordium doesn't read"),
                      (h => new("d", "OST_DuctCurves", "Duct", Faces: h.StairBox(h.StairDrawing("s1"), 3, 4, -1, 1, 12, 13)) { GeometryFailed = true }, "couldn't be read"),
                      (h => new("x", "OST_StructuralFraming", "Beam", Faces: h.StairBox(h.StairDrawing("s1"), 3, 4, -1, 1, 1, 13)), "crosses the flight"),
-                     // a railing that isn't the stair's, read as any solid (its own handrail, beside the wall, is set
-                     // aside): across the line of nosings
-                     (h => new("hr", "OST_RailingHandRail", "Handrail", Faces: h.StairBox(h.StairDrawing("s1"), 0, 12.5, -0.2, 0.2, 3.5, 3.6)), "crosses the flight"),
+                     // a railing that isn't the stair's (its own handrail, beside the wall, is set aside)
+                     (h => new("hr", "OST_RailingHandRail", "Handrail", Faces: h.StairBox(h.StairDrawing("s1"), 0, 12.5, -0.2, 0.2, 3.5, 3.6)), "a railing"),
                  })
         {
             var house = FakeHouse.Draw(Two);
