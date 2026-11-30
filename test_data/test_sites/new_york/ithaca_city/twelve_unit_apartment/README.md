@@ -108,9 +108,17 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
    automatic landing) a 3 in slot runs down to the floor, closed in by the landing and the walls, and no walk reaches
    it (the route code's `walk_shut`); so 1017.2 and 1006.3.4.1 need review on Level 1, and so does the common path in
    Level 1's two stair rooms.
-2. **A stair with a landing has its sides and headroom left out** ("its runs, landings and supports together can't be
-   told apart"): every U stair, so stair width, headroom and handrails need review on all 8 flights. Revit gives each
-   run and landing as its own element (`GetStairsRuns`, `GetStairsLandings`).
+2. **Fixed: a stair with a landing has its sides and headroom read.** They were left out ("its runs, landings and
+   supports together can't be told apart") on every U stair. Revit gives each run and landing as its own element, and
+   the stair element's geometry is exactly theirs, face for face (87 faces: its runs' 36 and 35 and its landing's 16),
+   so each part is now read as itself. With that, a side is the wall faces of one plane together (the enclosure's walls
+   stand one a story), the railing along the well is the flight's handrail on its open side (so the guards stay
+   unread: it may be a guard), a railing Revit runs round the landing and up the next flight is judged over this
+   flight's plan alone, the next stair's railing over a flight is read as any solid, and so is the Toposolid whose box
+   reaches over it; 1011.3's stretch one tread depth past the bottom riser is read overhead too. Each second flight's
+   width (45 in) and headroom (8 ft 6 3/4 in to 9 ft) comply. The handrails still aren't sent: Top rail is handrail
+   isn't set on the railing type (the trial's marks request can't reach a railing type); the sides are read all the
+   same, since the railings stand wholly at or under handrail height.
 3. **Each stair's first flight isn't read**: the landing's 3/4 in nosing (Revit's default run type) reaches back over
    the flight's last tread; on Level 1 the Toposolid under the slab is also read as a second floor at the foot. So
    risers and treads are read on 4 of 8 flights, and the planted stair's first flight is unread.
