@@ -803,3 +803,18 @@ def test_round_3_a_derived_door_out_needs_its_rooms_floor_the_ground_a_step_belo
     for o in under.get("story_outlines") or []:                                           # the west door
         o["outer"] = [[x - 20 if x <= 0 else x, y] for x, y in o["outer"]]
     assert ("L1", "L1SW") not in _discharging(read(under).stories, under, {"flat": 0})
+
+
+def test_round_4_merged_stairs_withhold_the_common_path():
+    """Derive round 4 (a skeptic): the common path's pairs of exits read stairs merging below as two, so it was measured
+    to where the routes to their doors part (14.7 ft where, one exit, the whole travel is it). Withheld where any merge
+    happens, the story's and each space's."""
+    m = _below(_upper_two_stairs(), [("P", rect(-9, -6.5, 44.5, -0.5), "other"), ("h0", rect(-9, 0, 44.5, 6), "corridor")],
+               [("hp", (10, -0.25), (1, 0), ("h0", "P"), {"exit_id": "P", "kind": "exit_passageway"}),
+                ("pout", (-9.25, -3.5), (0, 1), ("P", "outside"), {"exit_id": "P"})])
+    m["stairs"] = [{"id": f"run{k}", "name": "run", "nosings": [[[x, -6, -10 + 0.6 * n], [x + 6, -6, -10 + 0.6 * n]]
+                                                              for n in range(1, 16)]} for k, x in ((0, -8), (1, 37))]
+    out = measure(m)
+    (l1,) = [s for s in out["parts"]["story"] if s["id"] == "L1"]
+    assert "common_path_of_travel" not in l1["measures"]
+    assert all("space_common_path" not in p["measures"] for p in out["parts"]["space"] if p["id"].startswith("b"))

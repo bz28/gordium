@@ -379,6 +379,13 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             parts["corridor"].append(cp)
     for u in unknown:
         _maybe_parts(u, story.level, parts)
+    if routes is not None and _distinct_exits(story.level, routes.exits, discharging) < len(routes.exits):
+        why = Stop("exits_merge_below").reason           # round 4 (a skeptic): the common path's pairs of exits read
+        for part in [sp] + (parts.get("space") or [])[first_space:]:   # merged stairs as two (14.7 ft where, one
+            for m in ("common_path_of_travel", *OCCUPIED.values(), "space_common_path"):   # exit, 140 is it)
+                if m in part["measures"]:
+                    del part["measures"][m]
+                    part["not_measured"][m] = why
     untraced = _untraced(story, discharging) if routes is not None else set()
     if untraced:                                         # the coordinator's decision: on a story with a stair not
         why = Stop("exits_not_traced", names=", ".join(sorted(untraced))).reason   # traced to its door out, no
@@ -775,8 +782,9 @@ EXITS_REACHED = "exits_reached"
 SHAFT = 0.5                  # an exit room overlapping one on the next story by this share of the smaller: one shaft
 
 
-AT_GRADE = 7.75             # in: a floor at most this above the ground is at it (round 3: BCNYS 1010.1.5's largest step
-                             # at an exterior door; a door higher needs steps the model doesn't show)
+AT_GRADE = 0.5              # in: a floor at most this above the ground is at it (round 4: the project's own reading,
+                             # docs/interior: 1/2 in at a landing, BCNYS 1010.1.4; a step more needs what the model
+                             # doesn't show)
 
 
 def _past_the_outline(story, d) -> bool:
