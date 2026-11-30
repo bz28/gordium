@@ -21,7 +21,7 @@ is also read by a person from the whole printed sentence, without seeing numbers
 import datetime
 from pathlib import Path
 
-from .rulebook import STATE_SETTINGS, Context, kept_text, load, read_jsonl, verification_files
+from .rulebook import LAW_KEY, STATE_SETTINGS, Context, kept_text, load, read_jsonl, verification_files
 
 SCOPES = ("residential_code", "building_code")   # a state.yaml `scope`: design_checker/code_scope.py CODES
 VERIFICATION = "text_verification.yaml"
@@ -48,10 +48,12 @@ def state_settings_problems(folder: Path, ctx: Context) -> list[str]:
     except Exception as e:  # reported, never raised
         return [f"{STATE_SETTINGS} can't be read ({type(e).__name__}: {e})"]
     if not isinstance(s, dict) or set(s) - {"name", "law", "results_title", "scope", "waiting_why", "plain_words",
-                                            "runs_for"}:
-        return [f"{STATE_SETTINGS} must be a mapping of name, law, results_title, scope, waiting_why, plain_words and "
-                f"runs_for only"]
+                                            "runs_for", "cites"}:
+        return [f"{STATE_SETTINGS} must be a mapping of name, law, results_title, scope, waiting_why, plain_words, "
+                f"runs_for and cites only"]
     out = [] if isinstance(s.get("name"), str) and s["name"].strip() else ["no name"]
+    if "cites" in s:
+        out += cites_problems(Path(folder), s["cites"])
     if "plain_words" in s and s["plain_words"] is not True:     # said with the file's other problems, never alone
         out.append("plain_words must be true (the rulebook's architect-visible words carry no engineer's key), "
                    "or left out")
@@ -73,6 +75,40 @@ def state_settings_problems(folder: Path, ctx: Context) -> list[str]:
         return out + ["law names no document"]
     return out + [f"law.{k}: {v!r} is not in 1_source_documents/sources.yaml" for k, v in law.items()
                   if v not in ctx.sources]
+
+
+def cites_problems(folder: Path, cites) -> list[str]:
+    """What's wrong with a state.yaml `cites` (cross-law citation, docs/decisions/2026-11-29_cross_law_citation.md):
+    a list of other state law folders, each once, as <state>/<name> from regulations/jurisdictions (each has a
+    state.yaml), and no chain of cites that comes back to this law (a law's rules are checked against what it cites,
+    so the two would each wait on the other)."""
+    folder = Path(folder)
+    if not (isinstance(cites, list) and cites and all(isinstance(c, str) for c in cites)):
+        return ["cites must be a list of the state law folders this law's rules may quote, as <state>/<name>"]
+    root = folder.parents[1]
+    here = f"{folder.parent.name}/{folder.name}"
+    out = [f"cites names {c} twice" for c in sorted({c for c in cites if cites.count(c) > 1})]
+    for c in cites:
+        if c == here:
+            out.append(f"cites names this law itself ({c})")
+        elif not LAW_KEY.fullmatch(c) or not (root / c / STATE_SETTINGS).is_file():
+            out.append(f"cites {c!r} is no state law folder (regulations/jurisdictions/<state>/<name> with a "
+                       f"{STATE_SETTINGS})")
+    seen, todo = set(), [c for c in cites if c != here and LAW_KEY.fullmatch(c)]
+    while todo:                          # every law reached through cites, to find one that comes back here
+        c = todo.pop()
+        if c in seen:
+            continue
+        seen.add(c)
+        try:
+            more = (load(root / c / STATE_SETTINGS) or {}).get("cites") or []
+        except Exception:
+            continue                     # its own check says why
+        more = more if isinstance(more, list) else []
+        if here in more:
+            out.append(f"cites {c}, which cites this law back: a law can't be checked against a law that waits on it")
+        todo += [m for m in more if isinstance(m, str) and LAW_KEY.fullmatch(m)]
+    return out
 
 
 def verification_problems(folder: Path, ctx: Context) -> tuple[list[str], list[str]]:

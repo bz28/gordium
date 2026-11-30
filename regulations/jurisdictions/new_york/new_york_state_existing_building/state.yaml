@@ -21,5 +21,9 @@ runs_for: existing_building_work      # a check runs it only where the building 
                                       # building (Gordium: Project work), never for a house the Residential Code
                                       # covers (a later plan): design_checker/existing_work.py runs
 
+cites:                                # law folders its rules may quote beside its own (cross-law citation,
+  - new_york/new_york_state_building  # docs/decisions/2026-11-29_cross_law_citation.md): the Building Code,
+                                      # whose sections (1020.5, 1006.3.4...) this book sends its reader to
+
 law:                                  # the documents in 1_source_documents/sources.yaml, by what they are
   existing_building_code: gov.ny.existing.2025.pdf    # 2025 Existing Building Code of New York State (kept outside the repo)

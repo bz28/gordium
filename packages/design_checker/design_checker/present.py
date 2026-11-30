@@ -22,7 +22,8 @@ from pathlib import Path
 from rule_export.workbook import citer, page_link, sections_lookup
 from rule_format import formula
 from rule_format.place import places as _places
-from rule_format.rulebook import MEASURE_KINDS, REPO, _jsonl_rows, load, open_question_tags, outcome, research_entries
+from rule_format.rulebook import (MEASURE_KINDS, REPO, _jsonl_rows, cited_folders, load, open_question_tags, outcome,
+                                  research_entries)
 
 from design_checker import reading_set, rhino_logic, site_json
 
@@ -2483,11 +2484,16 @@ def law_quote_sources(items: list[dict]) -> None:
             continue
         key = i.get("law_key")
         if key not in docs:
-            path = REPO / "regulations/jurisdictions" / str(key) / "1_source_documents/sources.yaml"
-            try:
-                docs[key] = {x["file"]: x for x in load(path)["documents"]} if key and path.exists() else {}
-            except Exception:
-                docs[key] = {}
+            folder = REPO / "regulations/jurisdictions" / str(key)
+            docs[key] = {}
+            # its own documents, then those of each law it cites (state.yaml `cites`), as its rules may quote them
+            for top in [folder] + ([c for _, c in cited_folders(folder)] if key else []):
+                path = top / "1_source_documents/sources.yaml"
+                try:
+                    found = {x["file"]: x for x in load(path)["documents"]} if key and path.exists() else {}
+                except Exception:
+                    found = {}
+                docs[key] = found | docs[key]          # its own first: a name two laws share is never cited
         for q, s in zip(quotes, srcs):
             if not isinstance(q, dict) or not isinstance(s, dict) or "file" in q:
                 continue
