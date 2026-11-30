@@ -63,3 +63,35 @@ def test_a_rooms_not_occupied_is_written_only_where_the_file_states_it():
     assert not any(e.get("room") == "33" and e.get("mark") == "Gordium: Not occupied" for e in entries)
     with pytest.raises(tool.BadMarks):
         tool.request({"by": "x", "rooms": [{"number": "32", "sleeping": False, "not_occupied": "yes"}]}, "m", "c")
+
+
+def test_any_other_mark_named_on_a_room_door_or_window_is_written_and_a_bad_one_refused():
+    # the twelve-unit test building's marks (make_twelve_unit_building.py): a room's Function and Unit, a door's
+    # Hardware and its type's Leaves, a window's Operation, each named under `marks`
+    base = {"by": "eval", "rooms": [{"number": "101-1", "sleeping": True, "use": "Other", "lockable": True,
+                                     "pass_through": False,
+                                     "marks": {"Gordium: Function": "Residential", "Gordium: Unit": "101"}}],
+            "element_marks": [{"door": "D01", "marks": {"Gordium: Hardware": "Other latch or lock", "Gordium: Leaves": 1},
+                               "why": "w"},
+                              {"window": "WN01", "marks": {"Gordium: Operation": "Casement"}, "why": "w"}]}
+    entries = tool.request(base, "m.rvt", "c.rvt")["marks"]
+    assert {"room": "101-1", "mark": "Gordium: Function", "value": "Residential"} in entries
+    assert {"room": "101-1", "mark": "Gordium: Unit", "value": "101"} in entries
+    assert {"door": "D01", "mark": "Gordium: Leaves", "value": 1} in entries
+    assert {"window": "WN01", "mark": "Gordium: Operation", "value": "Casement"} in entries
+    for bad in ({"Gordium: Leaves": 1.5}, {"Leaves": 1}, {"Gordium: Unit": None}, {}):
+        with pytest.raises(tool.BadMarks):
+            tool.request({**base, "element_marks": [{"door": "D01", "marks": bad, "why": "w"}]}, "m.rvt", "c.rvt")
+    for item in ({"door": "D01", "window": "WN01", "marks": {"Gordium: Leaves": 1}, "why": "w"},   # two elements
+                 {"door": "D01", "marks": {"Gordium: Leaves": 1}}):                                # no why
+        with pytest.raises(tool.BadMarks):
+            tool.request({**base, "element_marks": [item]}, "m.rvt", "c.rvt")
+
+
+def test_the_twelve_unit_marks_make_a_request():
+    marks = yaml.safe_load((REPO / "test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/eval_marks.yaml")
+                           .read_text(encoding="utf-8"))
+    entries = tool.request(marks, "m.rvt", "c.rvt")["marks"]
+    assert sum(e.get("mark") == "Gordium: Function" for e in entries) == 3 * 11
+    assert sum(e.get("mark") == "Gordium: Hardware" for e in entries) == 60
+    assert len(tool.check_request(marks, "c.rvt")["marks"]) == len(marks["project_information"])

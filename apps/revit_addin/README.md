@@ -768,7 +768,13 @@ LS1.0: 122 walls, 52 doors, 67 windows, 25 rooms, a floor; feet, origin at the S
    its level (a door or window is on its wall's); `floors` (each slab's level, outline, thickness and top offset) in
    place of the footprint; `ceilings` (thin solids in Ceilings whose undersides are the rooms' ceilings, as Record
    houses draws them); `separations` (room separation lines); `lot` (a property line) and `spot_grades` (Gordium's
-   spot-grade markers); `type_suffix` (what the door and window types are named after). A door with no `swing_dir` is
+   spot-grade markers); `type_suffix` (what the door and window types are named after). Since the twelve-unit test
+   building (`tools/evals/make_twelve_unit_building.py`, 2026-11-29): a door's `fire_rating` (its type's Fire Rating, a
+   type per rating); a floor's `openings` (a stairwell, cut through it); `stairs`, each a component stair from its
+   base level to its top level, its straight runs on their paths (each its risers' treads long, at the height the
+   runs before it reach), a landing Revit makes between each two runs and the railings Revit adds, each stair's
+   risers, riser height, tread and runs read back and logged (one unlike the data is a failure); and `toposolid`, the
+   finished ground as one Toposolid through its points. A door with no `swing_dir` is
    left as Revit places it, never flipped on a guess. The template's levels the data doesn't have are deleted. The
    steps of the eval: [the runbook, section 8](../../docs/revit/windows_trial_runbook.md#8-the-new-york-eval).
 
