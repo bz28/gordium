@@ -18,6 +18,13 @@ worked without listing them (decision 5, amended 2026-11-22): for each exit the 
 point. The point's common path is the least over the pairs of distinct exits it has routes to. One exit on the story
 (or one the point reaches): the common path is the travel distance.
 
+**A dead end is one path** (decision 5, amended 2026-11-29: `_past_dead_ends`). 202: "to that point where the
+occupants have separate and distinct access to two exits"; in a dead end there is no second way, however the two
+shortest routes fan out across its width. Where both routes of a pair come into one dead end (dead_ends.py, its
+defined reading) from its closed side, the pair's figure runs on to the farther point where they leave it (or reach
+their exit), never past the shorter route's exit. Both going on along a corridor whose dead ends aren't worked out:
+needs review.
+
 The story's figure is worked exactly as decision 3's (remote.farthest, the same samples, triangles and cluster
 margins): the law's figure changes no faster than you walk, and Gordium's routes are one pair a person could take, so
 its figure at a sample is never less than the law's. Lengths in inches.
@@ -29,7 +36,12 @@ from dataclasses import dataclass, field
 from itertools import combinations
 
 import numpy as np
+import shapely.prepared
+from shapely.geometry import LineString, Point
+from shapely.ops import substring, unary_union
 
+from model_measurement.routes import dead_ends
+from model_measurement.routes.floor import SAME
 from model_measurement.routes.paths import (EPS, TIE, Route, StoryRoutes, Tied, Tight, _down, _piece_length, _show,
                                             _tidy, exact)
 from model_measurement.routes.remote import Remote, farthest
@@ -547,17 +559,203 @@ def _at_point(routes: StoryRoutes, point, drawn: bool) -> CommonPath:
         (e, got), = unions.items()
         return CommonPath(got.one.length, (e,), [got.one], None)
     best, rows = None, routes.__dict__.setdefault("_piece_rows", {})     # each piece's rows, for this measure()
+    unclear = []                       # (what the pair's routes share, the stop): its figure is never less than that
     for e1, e2 in combinations(sorted(unions), 2):
         length, x, a, b = farthest_shared(unions[e1], unions[e2], rows)
+        try:
+            on = _past_dead_ends(routes, p, unions[e1], unions[e2], length if x is not None else 0.0)
+        except Stop as s:
+            unclear.append((length if x is not None else 0.0, s))
+            continue
+        if on is not None:                               # a dead end runs it on (the routes drawn whole)
+            length, x, a, b = on[0], on[1], None, None
         if best is None or length < best[0]:
             best = (length, (e1, e2), x, a, b)
+    # a pair whose dead ends aren't known may still not be the least: it stops the point only where no settled pair
+    # is at or under what its routes share (its own figure can only be more, never less)
+    for shared_at_least, s in unclear:
+        if best is None or shared_at_least < best[0]:
+            raise s
     length, pair, x, a, b = best
     if not drawn:
         return CommonPath(0.0 if x is None else length, pair, [], p if x is None else x)
     if x is None:                                        # they share only the start
         return CommonPath(0.0, pair, [unions[pair[0]].one, unions[pair[1]].one], p)
+    if a is None:                                        # run on to the end of a dead end: the routes themselves
+        return CommonPath(length, pair, [unions[pair[0]].one, unions[pair[1]].one], x)
     return CommonPath(length, pair, [_through(unions[pair[0]], a[0], a[1], p),
                                      _through(unions[pair[1]], b[0], b[1], p)], x)
+
+
+# --- a dead end is one path ------------------------------------------------------------------------------------------
+
+READING = dead_ends.WITHOUT     # the dead ends' defined reading (open question 7): a door into a room never ends one
+ARC_STEP = 0.1                  # in: an arc is read against a dead end's floor as chords at most this far off it
+DEAD_END_FLOOR_UNKNOWN = ("where one of its dead ends ends can't be drawn across its floor (its floor runs on "
+                          "round the cut)")
+
+
+@dataclass
+class _DeadEndFloor:
+    name: str                  # the corridor's
+    floor: object              # shapely: the dead end's floor (dead_ends.DeadEnd.floor), exit doors' halves in
+    open_edge: object          # where its edge is open floor
+    exits: object              # the exit doors' halves on it (a route ends there, never comes in)
+    box: tuple
+    reach: object = None       # the floor grown by a hair (1e-6 in): a route along a wall, rounded off it, is on it
+
+    def __post_init__(self):
+        if self.reach is None:
+            self.reach = self.floor.buffer(1e-6)
+
+
+def dead_end_floors(routes: StoryRoutes) -> tuple:
+    """The story's dead ends' floors, and what isn't worked out: [(the corridors' names, why, their floor prepared)],
+    one entry per group of corridors joined together (dead_ends.Corridor.group) holding a corridor whose dead ends
+    aren't worked out (dead_end_unbounded among them: a corridor none of whose points has routes along it in two
+    directions, which the dead-end rule itself leaves to a person), or a dead end whose floor can't be cut off. From
+    dead_ends.corridors, worked once per story's routes (routes/__init__ reads it too)."""
+    got = routes.__dict__.get("_dead_end_floors")
+    if got is None:
+        found = corridors_of(routes)
+        story = routes.story
+        halves = [d.half(k) for d in story.doors.values() if d.exit_kind for k in d.face if k in story.rooms]
+        floors, open_groups = [], {}
+
+        def add(name, f, open_edge):
+            near = [h for h in halves if h.intersects(f)]
+            floors.append(_DeadEndFloor(name, f, open_edge, unary_union(near) if near else None, f.bounds))
+
+        for c in found.values():
+            room = story.rooms.get(c.room)
+            name = room.name if room is not None else c.room
+            group = c.group or frozenset([c.room])
+            if c.stop and room is not None:
+                open_groups.setdefault(group, c.stop)
+            for d in c.dead_ends:
+                f = d.floor.get(READING)
+                if f is not None and not f.is_empty:
+                    add(name, f, d.open_edge.get(READING))
+                elif d.length.get(READING, 0.0) > 0:     # its floor can't be cut off: its corridors unknown
+                    open_groups.setdefault(group, DEAD_END_FLOOR_UNKNOWN)
+        unknown = []
+        for group, why in open_groups.items():
+            shapes = [story.rooms[m].outline for m in group if story.rooms.get(m) is not None]
+            shapes += [d.half(k) for d in story.doors.values() if not d.exit_kind and all(x in group for x in d.sides)
+                       for k in d.sides]
+            listed = sorted(story.rooms[m].name for m in group if story.rooms.get(m) is not None)
+            names = ("the corridor " if len(listed) == 1 else "the corridors ") + ", ".join(listed)
+            unknown.append((names, why, shapely.prepared.prep(unary_union(shapes).buffer(SAME))))
+        got = routes.__dict__["_dead_end_floors"] = (floors, unknown)
+    return got
+
+
+def corridors_of(routes: StoryRoutes) -> dict:
+    """dead_ends.corridors for the story's routes, the rooms' own uses: worked once (routes/__init__ reads it too)."""
+    got = routes.__dict__.get("_corridors")
+    if got is None:
+        story = routes.story
+        uses = {k: r.use for k, r in story.rooms.items() if r is not None}
+        got = routes.__dict__["_corridors"] = dead_ends.corridors(story, uses, routes)
+    return got
+
+
+def _past_dead_ends(routes, p, a: Tied, b: Tied, length) -> tuple | None:
+    """Decision 5, amended 2026-11-29: a dead end is one path. Where both routes come into one dead end from its
+    closed side (start in it, or come in through a door in its walls, never through where it opens on), they haven't
+    parted for good until both are out of it: the common path runs on to the farther of the two points where they
+    leave it (or reach their exit), never past the shorter route's exit. (length, the point it ends at), or None
+    where no dead end runs it on. Two routes that both go on along a corridor whose dead ends aren't worked out stop
+    (needs review): whether they part for good inside a dead end there isn't known."""
+    floors, unknown = dead_end_floors(routes)
+    for name, why, prepared in unknown:
+        if _beyond(a, prepared, length) and _beyond(b, prepared, length):
+            raise Stop("common_path_dead_ends_unknown", name=name, why=why)
+    best = None
+    for f in floors:
+        ins = [_inside(t, f) for t in (a, b)]
+        if not all(ins) or not all(_from_closed_side(p, f, got) for got in ins):
+            continue
+        top = max((max(ins[0], key=lambda s: s[2]), max(ins[1], key=lambda s: s[2])), key=lambda s: s[2])
+        end, at = top[2] + 2 * SAME, top[3]          # 1/8 in: the cut's width (1/16 in) and the chords: never short
+        short = min(a.length, b.length)
+        if end > short:
+            one = (a if a.length <= b.length else b).one
+            end, at = short, (_ends(one.pieces[-1])[1] if one.pieces else at)
+        if end > length + TOL and (best is None or end > best[0]):
+            best = (end, at)
+    return best
+
+
+def _beyond(t: Tied, prepared, length) -> bool:
+    """Whether some route of the union passes over this floor farther than `length` from the start (each piece taken
+    from that far on only)."""
+    for q, off in t.pieces:
+        most = _most_along(q)
+        if off + most <= length + TOL:
+            continue
+        line = _as_line(q)
+        if off < length:                                 # the piece from `length` on
+            line = substring(line, (length - off) * line.length / most if most > 0 else 0.0, line.length)
+        if prepared.intersects(line):
+            return True
+    return False
+
+
+def _from_closed_side(p, f: _DeadEndFloor, got) -> bool:
+    """Whether a route comes onto a dead end's floor from its closed side: it starts on it, or one of its stretches
+    there begins on the floor's edge away from where it opens on (through a door in its walls). A stretch going on
+    from where another ended (the next piece of the route) is no way in, nor is one begun on an exit door's half (the
+    route reaching its exit from outside the dead end)."""
+    for i, (d0, q0, _, _) in enumerate(got):
+        if d0 <= TOL:
+            return True
+        if any(j != i and abs(d1 - d0) <= SLACK and math.dist(q1, q0) <= SLACK for j, (_, _, d1, q1) in enumerate(got)):
+            continue                                     # the route going on, piece to piece (never itself)
+        where = Point(q0)
+        if f.exits is not None and f.exits.distance(where) <= 2 * SAME:
+            continue
+        if f.open_edge is None or f.open_edge.is_empty or f.open_edge.distance(where) > 2 * SAME:
+            return True
+    return False
+
+
+def _inside(t: Tied, f: _DeadEndFloor) -> list:
+    """The union's stretches on a dead end's floor: [(travel in, point in, travel out, point out), ...]."""
+    memo = t.__dict__.setdefault("_on_dead_ends", {})
+    key = id(f)
+    if key in memo:
+        return memo[key][1]
+    out = []
+    x0, y0, x1, y1 = f.box
+    for q, off in t.pieces:
+        bx = _box(q)
+        if bx[0] > x1 + TOL or x0 > bx[2] + TOL or bx[1] > y1 + TOL or y0 > bx[3] + TOL:
+            continue
+        line = _as_line(q)
+        n = line.length
+        if n <= 0:
+            continue
+        scale = _most_along(q) / n
+        got = f.reach.intersection(line)
+        for g in getattr(got, "geoms", [got]):
+            if g.is_empty or g.geom_type != "LineString":
+                continue
+            ends = sorted((line.project(Point(c)) for c in (g.coords[0], g.coords[-1])))
+            out.append((off + ends[0] * scale, line.interpolate(ends[0]).coords[0],
+                        off + ends[1] * scale, line.interpolate(ends[1]).coords[0]))
+    memo[key] = (f, out)                       # f kept: its id is never reused while the memo holds it
+    return out
+
+
+def _as_line(piece) -> LineString:
+    if piece[0] == "line":
+        return LineString([piece[1], piece[2]])
+    _, c, r, a0, sweep = piece
+    step = 2 * math.acos(max(-1.0, 1 - ARC_STEP / r)) if r > ARC_STEP else math.pi / 2
+    n = max(2, int(math.ceil(abs(sweep) / step)) + 1)
+    return LineString([(c[0] + r * math.cos(a0 + sweep * k / (n - 1)), c[1] + r * math.sin(a0 + sweep * k / (n - 1)))
+                       for k in range(n)])
 
 
 # --- the story's figure ----------------------------------------------------------------------------------------------

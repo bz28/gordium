@@ -138,7 +138,11 @@ def test_an_exit_reached_only_through_another_units_room_never_counts():
     story = out["parts"]["story"][0]
     assert story["measures"]["egress_travel_distance"] > 0           # the routes walk through nb (they reach y)
     got = {p["id"]: p["more"].get(EXITS_REACHED) for p in out["parts"]["space"]}
-    assert got["b0"]["two"] is False and got["b0"]["doors"] == {"e0": ["x"]}, got["b0"]
+    assert got["b0"]["two"] is False, got["b0"]
+    # its own common path needs review (its half of the corridor reaches one exit along it, so whether it is one dead
+    # end isn't known: common_path.py, decision 5 amended 2026-11-29), so whether every point reaches a door out isn't
+    # known either: still one exit, never two
+    assert "whose dead ends aren't worked out" in got["b0"]["why"], got["b0"]
     # a lock-off: b0 and b1 joined by a door, each with its own door to the whole corridor
     desc = corridor()
     desc["doors"].append(door("j", (11.75, 5), (0, 1), ("b0", "b1")))

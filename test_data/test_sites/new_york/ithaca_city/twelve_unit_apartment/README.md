@@ -125,12 +125,13 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
    still waits on a survey of the lot, and height, stories and eaves on the grade plane; the eighth, accessory
    buildings, doesn't apply (the lot has none). The committed request is
    re-recorded at the next Revit build.
-10. **The common path stops short inside a dead end** (a measuring bug in merged code, for its own PR): unit x02's
+10. **The common path stopped short inside a dead end** (fixed since: decision 5 of
+   `docs/decisions/2026-11-20_route_measurement.md`, amended 2026-11-29, "a dead end is one path"): unit x02's
    entry is in the dead end east of Stair 2 on the corridor's south wall, so its routes to the two stairs part a few
-   degrees apart just inside the corridor, and Gordium ends the common path there (decision 5 of
-   `docs/decisions/2026-11-20_route_measurement.md`): 34.7 ft for its bedroom 1, where the law (202, "separate and
-   distinct access to two exits") runs it to Stair 2's door, about 45 ft. x03, whose entry is in the north wall,
-   gets the right 44. No false pass here (125 ft), but a unit across a long dead end near the limit could pass.
+   degrees apart just inside the corridor, and Gordium ended the common path there: 34.7 ft for its bedroom 1, where
+   the law (202, "separate and distinct access to two exits") runs it to Stair 2's door, about 45 ft. It now gives
+   45.5 (x03's 46.0), its routes 12 in clear of every corner. No false pass here (125 ft), but a unit across a long
+   dead end near the limit could have passed.
 11. **Wording:** the four Stair rows read "Gordium stair 6.667" x 11" (run 1 of 2)" (the stair type's name): which
    stair isn't said; the cause card "Mark the exit count in the model (102 results)" asks for a mark that doesn't
    exist (the cause is finding 1).
