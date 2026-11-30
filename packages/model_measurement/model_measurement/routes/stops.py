@@ -118,6 +118,9 @@ STOPS = {
     "exit_door_other_exit": "the door {name} leads straight outside from {room}, an exit's room, but is marked as "
                             "another exit's ({exit}): the drawing and the mark disagree, so the story's exits aren't "
                             "worked out",
+    "exits_by_area_count": "the story's areas reach different exits ({rooms} reach {n}, through no other room's): "
+                           "whether each space reaches enough is a person's check (BCNYS 1006.3.3, all spaces; "
+                           "1006.2.1's spaces with one exit), so the story's exit count isn't worked out",
     "exits_by_area": "the story's areas reach different exits (a room with a door out of its own opening inside only "
                      "into an exit, two tenants sharing a stair): how far apart each area's exits are isn't worked "
                      "out",

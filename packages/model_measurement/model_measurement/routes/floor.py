@@ -334,8 +334,40 @@ def _vestibules(story, entered, top=lambda e: e) -> tuple:
                 joined.append(frozenset(through))        # into a passageway with doors out of both)
         elif len(exits_) >= 2 and exits_ & passageways:
             joined.append(frozenset(exits_))
-    areas = [rooms for rooms, _ in groups if not rooms <= set(found)]
+    areas = _areas(story, entered, near, set(found))
     return found, joined, areas
+
+
+def _areas(story, entered, near, behind) -> list:
+    """The story's areas: rooms joined through rooms a route may cross (decision 1a), never through an exit room, a
+    vestibule behind one, or outside (a skeptic: a bedroom with its own door out joined the corridor's areas, its door
+    counted the corridor's). A room no route crosses is an end of the area beside it, its own doors out none of that
+    area's; one beside none is an area of its own. Closets and rooms nobody occupies are no area of their own."""
+    def own(r):
+        room = story.rooms.get(r)
+        return room is not None and r not in entered and r not in behind
+
+    crossable = {r for r in near if own(r) and story.rooms[r].crossable}
+    out, seen = [], set()
+    for start in sorted(crossable):
+        if start in seen:
+            continue
+        rooms, todo = set(), [start]
+        while todo:
+            r = todo.pop()
+            if r in rooms:
+                continue
+            rooms.add(r)
+            todo += [q for q in near.get(r, ()) if q in crossable and q not in rooms]
+        seen |= rooms
+        out.append(rooms)
+    beside = {q for rooms in out for r in rooms for q in near.get(r, ())}
+    for r in sorted(x for x in near if own(x) and x not in crossable and x not in beside):
+        room = story.rooms[r]
+        if room.not_occupied or room.use == "closet":
+            continue
+        out.append({r})
+    return out
 
 
 def _finish(stops, stories) -> Floor:

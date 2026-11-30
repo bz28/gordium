@@ -549,16 +549,17 @@ def test_confirming_a_vestibule_beyond_a_passageway_the_stair_opens_into_is_no_e
     assert len({story.exit_alias.get(x.exit_id, x.exit_id) for x in story.doors.values() if x.exit_kind}) == 2
 
 
-def test_each_area_of_the_story_counts_the_exits_it_reaches_and_the_story_the_fewest():
+def test_each_area_of_the_story_counts_the_exits_it_reaches_and_areas_that_differ_need_review():
     """BCNYS 1006.3.3: "all spaces located on a story ... shall have access to the required number of separate and
     distinct exits". The coordinator, and its skeptic: a room with no use (or an office's) opening inside only into a
     stair the corridor reaches too, with a door out of its own, counted a third exit (on main): its door out is no exit
-    of the corridor's. Each area (rooms joined without passing through an exit room) counts its own, the story the
-    fewest: 2, its remoteness not worked out (the areas' exits differ). A lobby so placed is the stair's vestibule: 2,
-    measured. A room between two stairs with a door out, the corridor without one: 1, never 3; a unit with a bedroom
-    opening into the one stair with its own door out, the corridor without a front door: 1, never 2."""
-    def story(rooms, doors, exits=("x",), wide=53):
-        d = corridor(exits=exits)
+    of the corridor's. Each area (rooms joined through rooms a route may cross, never through an exit room) counts its
+    own; where areas reach different exits, whether each space reaches enough is a person's check (1006.2.1 allows
+    some spaces one exit), never the story's count. A lobby so placed is the stair's vestibule: 2, measured. A bedroom
+    off the corridor with its own door out is an end of the corridor's area, its door none of the corridor's: 1, never
+    2 (the skeptic's false pass, on main too)."""
+    def story(rooms, doors, exits=("x",), wide=53, **k):
+        d = corridor(exits=exits, **k)
         d["rooms"] += [room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True)] + rooms
         d["doors"] += [door("dS", (35.75, -3.5), (0, 1), ("c", "S"), exit_id="S", kind="exit_enclosure")] + doors
         d["story_outlines"] = [outline(-0.5, -7, wide, 18.5)]
@@ -568,17 +569,11 @@ def test_each_area_of_the_story_counts_the_exits_it_reaches_and_the_story_the_fe
               door("vo", (52.25, -3.5), (0, 1), ("V", "outside"), exit_id="vo")]
     for use in (None, "other", "workroom"):
         sp = story([room("V", rect(44.5, -6.5, 52, -0.5), use=use, lockable=True)], behind)
-        assert sp["measures"]["story_exit_count"] == 2, use
+        assert "story_exit_count" not in sp["measures"], use
+        assert "reach different exits" in sp["not_measured"]["story_exit_count"], use
         assert "reach different exits" in sp["not_measured"]["exit_remoteness_ratio"], use
     sp = story([room("V", rect(44.5, -6.5, 52, -0.5), use="lobby")], behind)
     assert sp["measures"]["story_exit_count"] == 2 and "exit_remoteness_ratio" in sp["measures"]
-    sp = story([room("V", rect(44.5, -6.5, 52, -0.5), use=None, lockable=True),
-                room("T", rect(52.5, -6.5, 60, -0.5), use="other", lockable=True)],
-               [door("sv", (44.25, -3.5), (0, 1), ("S", "V"), exit_id="S", kind="exit_enclosure"),
-                door("vt", (52.25, -3.5), (0, 1), ("V", "T"), exit_id="T", kind="exit_enclosure"),
-                door("vo", (48, -6.75), (1, 0), ("V", "outside"), exit_id="vo")], exits=(), wide=61)
-    assert sp["measures"]["story_exit_count"] == 1        # the corridor reaches S alone (T and vo only through S)
-    sp = story([room("U", rect(44.5, -6.5, 52, -0.5), use="other", lockable=True, sleeping=True)],
-               [door("su", (44.25, -3.5), (0, 1), ("S", "U"), exit_id="S", kind="exit_enclosure"),
-                door("uo", (52.25, -3.5), (0, 1), ("U", "outside"), exit_id="uo")], exits=())
+    d = corridor(exits=("x",), bedroom_exit=True)
+    (sp,) = measure(d)["parts"]["story"]
     assert sp["measures"]["story_exit_count"] == 1

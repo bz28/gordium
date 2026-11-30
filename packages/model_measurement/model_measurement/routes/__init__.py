@@ -495,21 +495,29 @@ def _try(part, name, work):
 
 
 def _area_exits(story) -> list:
-    """[{exit}]: for each area of the story (floor.Story.exit_areas), the exits its rooms' doors lead into, joined
-    exit rooms as one; an area with none left out (its rooms' routes say they reach no exit)."""
+    """[(rooms, {exit})]: for each area of the story (floor.Story.exit_areas), the exits its rooms' doors and
+    openings lead into (an opening into an exit room too, a skeptic), joined exit rooms as one."""
+    entered = {d.exit_id for d in story.doors.values() if d.exit_kind in ENTERED_EXITS and d.exit_id in d.sides}
     out = []
     for rooms in getattr(story, "exit_areas", None) or []:
         got = {story.exit_alias.get(d.exit_id, d.exit_id) for d in story.exits() if set(d.sides) & rooms}
-        if got:
-            out.append(got)
+        got |= {story.exit_alias.get(x, x) for a, b, _ in story.passages for x in (a, b)
+                if x in entered and {a, b} & rooms}
+        out.append((rooms, got))
     return out
 
 
 def _story_routes(sp, story, routes, uses, items, access) -> dict:
     m, more = sp["measures"], sp["more"]
     areas = _area_exits(story)                    # each area's own exits (1006.3.3: "all spaces ... shall have
-    m["story_exit_count"] = min(len(x) for x in areas) if areas else         len({story.exit_alias.get(e, e) for e in routes.exits})   # access"): the fewest any reaches (a skeptic: an
-    apart = len({frozenset(x) for x in areas}) > 1   # office behind a stair, its door out none of the corridor's)
+    apart = len({frozenset(x) for _, x in areas}) > 1   # access"): where areas reach different exits (an office behind
+    if apart:                                     # a stair, two tenants, a room with no way in), whether each
+        fewest = min(areas, key=lambda a: (len(a[1]), sorted(a[0])))   # reaches enough is per space (1006.2.1 may
+        sp["not_measured"]["story_exit_count"] = Stop(   # allow one exit): a person's check, never the story's count
+            "exits_by_area_count", rooms=", ".join(sorted(story.rooms[r].name for r in fewest[0])),
+            n=len(fewest[1])).reason
+    else:
+        m["story_exit_count"] = len(areas[0][1]) if areas else len({story.exit_alias.get(e, e) for e in routes.exits})
     travel = _try(sp, "egress_travel_distance", lambda: farthest(routes))
     if travel is not None:
         m["egress_travel_distance"] = _feet(travel.figure)
