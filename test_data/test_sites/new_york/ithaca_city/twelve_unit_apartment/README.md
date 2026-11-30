@@ -108,7 +108,11 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
 6. **Asked a stated fact again** (the second check, before Rooms let for profit was set): the lot-area row asked
    for the dwelling units and whether it is a conversion, both stated, beside the rooms let for profit it lacked. With
    all three set (the committed request) it asks nothing more.
-7. **A door's occupant load isn't measured**, so 1010.1.2.1 needs review on all 60 doors although none serves 50.
+7. **A door's occupant load wasn't measured** (fixed since: `routes/serves.py` finds the rooms whose egress may, and
+   must, pass through each door, and `design_checker/occupant_load.py` adds their loads), so 1010.1.2.1 needed
+   review on all 60 doors although none serves 50. It still does here, for a stated reason: with a flight's
+   nosings unread (finding 3) a stair may stand in any room, and ramps aren't ruled out, so another story's
+   occupants may pass through every door. Once the stairs are read, each door's load is the rooms' it serves.
 8. **1023.2** reads 2 hr and leaves a 1 hr enclosure (all a building under four stories needs) to a person; and while
    any flight's nosings are unread it reviews every room of the building (57 rows) as possibly holding a stair. The
    top story's stair rooms and corridor (and Level 1's Stair 2) carry no wall ratings at all: the reader can't tell

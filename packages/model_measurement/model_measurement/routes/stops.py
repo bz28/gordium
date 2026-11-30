@@ -287,6 +287,16 @@ STOPS = {
     "door_swing_not_read": "the door {name} says it swings into {got}, not one of the two sides it joins",
     "door_not_on_routes": "the door {name} isn't one the routes read (its story's routes need review, or it isn't "
                           "placed): which way egress travel goes through it isn't known",
+    # the occupant load a door serves (routes/serves.py; design_checker/occupant_load.py adds the rooms' loads)
+    "door_load_not_on_routes": "the door {name} isn't one the routes read (its story's routes need review, or it "
+                               "isn't placed): whose egress passes through it isn't known",
+    "door_load_rooms_unread": "a room on the story isn't read ({names}): whose egress passes through each door isn't "
+                              "known",
+    "door_load_unknown_space": "the story has an enclosed space with no room drawn in it ({names}): what it holds and "
+                               "which doors its occupants pass isn't known",
+    "door_load_other_levels": "another story's occupants may pass through the door {name} (a stair, ramp or other way "
+                              "between stories may stand in {rooms}, or an exit stair may discharge through it: "
+                              "1004.2.3, 1005.4, 1005.6), so its story's rooms alone don't give its occupant load",
     "door_operation_not_given": "the door {name} doesn't say how it operates (side-hinged, sliding, folding, pocket)",
     "door_operation_other": "the door {name}'s operation is given as other: whether it is a pivoted or balanced door "
                             "(swinging) or another kind isn't known",

@@ -578,6 +578,7 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
         "CORRIDOR_FUNCTION": (ol.CORRIDOR_FUNCTION.format(name="c", f="business"), model),
         "GROSS_NOT_MEASURED": (ol.GROSS_NOT_MEASURED, model), "AREAS_OVER": (ol.AREAS_OVER, model),
         "UNREAD_ROOMS": (ol.UNREAD_ROOMS, model),                   # a room of the description that can't be read
+        "DOOR_ROOMS_OPEN": (ol.DOOR_ROOMS_OPEN.format(names="k"), model),     # a door's, as a story's (its rooms')
         # section group 4: a corridor's (asked on the corridor, below: _asked_corridor)
         "CORRIDOR_NOT_RULED_OUT": (ol.CORRIDOR_NOT_RULED_OUT, "mark"),    # Gordium: Other levels reach corridors
         "CORRIDOR_OTHER_LEVELS": (ol.CORRIDOR_OTHER_LEVELS, by_hand),
@@ -588,6 +589,7 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
     fragments = {"QUESTION", "LOWER", "UPPER", "FUNCTION_STATED", "FUNCTION_FIELD", "FUNCTION_ROOMS", "LOAD_STATED",
                  "STORY_STATED", "STORY_FUNCTION", "OTHER_LEVELS", "OTHER_LEVELS_FIELD", "CORRIDOR_QUESTION", "CORRIDOR_NONE", "CORRIDOR_STORY", "CORRIDOR_BY_HAND",
                  "CORRIDOR_READINGS", "FUNCTIONS_ONLY",     # the readings' own words: a load given, never asked
+                 "DOOR_QUESTION", "DOOR_MUST", "DOOR_MAY", "DOOR_READINGS",     # a door's two readings' (the same)
                  # the ceiling's (a load bounded, never a reason a load isn't given; BOUND_FACT_WHY is a fact's ask)
                  "NOT_BY_AREA", "OUTDOOR", "MEZZANINES", "BOUND", "IF_STATED",
                  "BOUND_WHY", "BOUND_FACT_WHY",
@@ -617,6 +619,8 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
         ("the room's floor area isn't measured", model),
         (ol.STORY_OPEN.format(names="k") + ol.STORY_FUNCTION, function),            # a room with no function
         (ol.STORY_OPEN.format(names="k") + ": " + ol.STORY_STATED, by_hand),       # one sent elsewhere
+        (ol.DOOR_ROOMS_OPEN.format(names="k") + ol.STORY_FUNCTION, function),      # a door's room with no function
+        (ol.DOOR_ROOMS_OPEN.format(names="k") + ": " + ol.LOAD_STATED, by_hand),   # one sent elsewhere
         # round 8: a name or value a reason quotes never reads as a mark ("Supermarket", a function "market")
         (ol.STORY_OPEN.format(names="Supermarket"), model), (ol.UNKNOWN.format(f="market"), model),
         (ol.CORRIDOR_FUNCTION.format(name="Landmark hall", f="business"), model),
@@ -993,4 +997,81 @@ def test_an_exit_stating_a_function_may_seat_people(fn):
     parts2 = copy.deepcopy(parts)
     occupant_load.assembly_seating(parts2, desc, FACTORS)
     assert parts2["story"][0]["measures"][occupant_load.SEATING_STORY] is False
+
+
+# ---- the occupant load each door serves (1004.2, 1010.1.2.1): the rooms whose egress passes through it ------------
+
+def _door_floor(k1_fn="classroom", k2_fn="classroom", k1_size=20, second_exit=False):
+    """model_measurement's test_routes_doors._floor (one story, no stair, ramp or ladder): k1 0 to 20 by 6.5 to
+    6.5 + k1_size (classroom, 20 net per occupant), k2 20.5 to 40 by 6.5 to 26.5, a closet off k1, the exit in the
+    corridor's south wall; a second exit B at its east end where asked."""
+    import test_routes_doors as doors
+    desc = doors._floor()
+    desc["rooms"][1]["floor"] = [list(p) for p in rect(0, 6.5, 20, 6.5 + k1_size)]
+    desc["rooms"][3]["floor"] = [list(p) for p in rect(0, 7 + k1_size, 4, 10 + k1_size)]
+    desc["doors"][3]["plan"]["centre"] = [2, 6.75 + k1_size]
+    for r, fn in ((desc["rooms"][1], k1_fn), (desc["rooms"][2], k2_fn)):
+        if fn is not None:
+            r["function"] = fn
+    if second_exit:
+        desc["doors"].append(door("y", (40.25, 3), (0, 1), ("c", "outside"), exit_id="B"))
+    return desc
+
+
+def _door_loads(desc):
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False})
+    return {d["id"]: d for d in parts["means_of_egress_door"]}
+
+
+def test_each_doors_load_is_the_rooms_whose_egress_passes_through_it():
+    """By hand (classroom, 20 sq ft net each): k1 400 / 20 = 20, with the closet it serves (no load of its own);
+    k2 390 / 20 = 19.5; the exit door both, 39.5; the closet's door none."""
+    got = _door_loads(_door_floor())
+    assert _values(got["d1"], "moe_door_occupant_load") == pytest.approx([20])
+    assert _values(got["d2"], "moe_door_occupant_load") == pytest.approx([19.5])
+    assert _values(got["x"], "moe_door_occupant_load") == pytest.approx([39.5])
+    assert _values(got["dc"], "moe_door_occupant_load") == pytest.approx([0])
+
+
+def test_with_two_exits_a_door_is_two_readings_the_least_and_the_most_it_serves():
+    """Exit B at the corridor's east end: no room must leave by A's door, every room may: 0 and 39.5."""
+    x = _door_loads(_door_floor(second_exit=True))["x"]
+    assert _values(x, "moe_door_occupant_load") == pytest.approx([0, 39.5])
+    assert x["not_measured"]["moe_door_occupant_load"].startswith("given as two readings (0.0, the rooms")
+
+
+def test_a_room_whose_load_isnt_worked_out_leaves_every_door_it_may_pass_unmeasured():
+    """k2 with no function: its door's load and the exit door's aren't worked out (never 20 alone); k1's is."""
+    got = _door_loads(_door_floor(k2_fn=None))
+    for k in ("d2", "x"):
+        assert not _values(got[k], "moe_door_occupant_load"), k
+        assert got[k]["not_measured"]["moe_door_occupant_load"] == (occupant_load.DOOR_ROOMS_OPEN.format(names="k2")
+                                                                    + occupant_load.STORY_FUNCTION)
+    assert _values(got["d1"], "moe_door_occupant_load") == pytest.approx([20])
+
+
+def test_1010_1_2_1_passes_a_door_swinging_against_egress_under_50_and_fails_it_at_50_or_more():
+    """k1's door swinging into k1 (against egress travel, which goes into the corridor): at 20 it may (1010.1.2.1
+    asks the swing only at 50 or more); k1 55 ft deep, 1,100 / 20 = 55: it must, and it fails."""
+    from rule_format import parts as rule_parts
+    from rule_format.place import place
+    from rule_format.published import frozen
+    from rule_format.rulebook import joined_rulebook
+    ithaca = REPO / "regulations/jurisdictions/new_york/ithaca_city"
+    folder, book = next((f, b) for f, b in place(ithaca).inherited_rulebooks() if f.name == "new_york_state_building")
+    published = frozen(folder, book)
+    rule = next(r for r in joined_rulebook(book, published["book"])["rules"]
+                if r["id"] == "general.bc_1010_1_2_1_direction_of_swing")
+    allowed = {**ALLOWED, **published["kinds"]}
+    building = {"occupancy_group": "B", "occupied_outdoor_areas": False}
+    for size, want in ((20, "pass"), (55, "fail")):
+        desc = _door_floor(k1_size=size)
+        desc["doors"][1].update(swings_into="k1", operation="side_hinged")
+        d1 = _door_loads(desc)["d1"]
+        assert d1["measures"]["moe_door_swings_with_egress"] is False and d1["measures"]["moe_door_swinging"] is True
+        load = _values(d1, "moe_door_occupant_load")
+        assert load == pytest.approx([size * 20 / 20])
+        values = {**building, **d1["measures"], "moe_door_occupant_load": float(load[0])}
+        assert rule_parts.part_outcome(rule, values, allowed) == want, size
 

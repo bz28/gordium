@@ -59,6 +59,7 @@ from model_measurement.routes.doors import door_parts, enclosure_sides
 from model_measurement.routes.floor import CLEARANCE, OUTSIDE, READING, read, region
 from model_measurement.routes.paths import FOOT, StoryRoutes, _Leg
 from model_measurement.routes.remote import farthest
+from model_measurement.routes.serves import door_serves
 from model_measurement.routes.stops import Stop
 
 MEASURED_FORMAT = "gordium.routes_measured/1"
@@ -112,18 +113,23 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     unknown = [u for u in _listed(description, "unknown_spaces") if isinstance(u, dict)]
     parts = {k: [] for k in KINDS}
     toward = {}                                     # door id -> the side egress travel goes into, or why not known
+    serves = {}                                     # door id -> whose egress passes through it (serves.py), or why not
+    holding = stair_rooms.rooms_holding_stairs(description)   # the rooms a flight stands in (None: not known)
+    if description.get("stairs") == [] and len(_levels_listed(description)) > 1:
+        holding = None                                # "no stairs" where there may be another story isn't taken
     for level, story in floor.stories.items():
         uses = {rid: (items.get(rid) or {}).get("use") for rid in story.rooms}
         here = [u for u in unknown if u.get("level") == level]
-        toward.update(_egress_sides(story, _story_parts(story, uses, items, here, parts, clearance,
-                                                        description.get("building"), stairs,
-                                                        _links_listed(description))))
+        access = _story_parts(story, uses, items, here, parts, clearance, description.get("building"), stairs,
+                              _links_listed(description))
+        toward.update(_egress_sides(story, access))
+        serves.update(door_serves(story, access, holding, any(not st.get("points") for st in stairs), _is_exit, here))
     for sp in parts["story"]:                            # where each story sits against the grade plane
         got = placed[sp["id"]]
         sp["measures"].update(got["measures"])
         sp["not_measured"].update(got["not_measured"])
         sp["more"].update(got["more"])
-    parts["means_of_egress_door"] = door_parts(description, floor, toward)   # every door given (section group 6a)
+    parts["means_of_egress_door"] = door_parts(description, floor, toward, serves)   # every door (section group 6a)
     exit_rooms = {d.get("exit_id") for d in _listed(description, "doors") if isinstance(d, dict)
                   and d.get("exit_kind") in ENTERED_EXITS and isinstance(d.get("exit_id"), str)}
     not_occupied = {r.get("id") for r in _listed(description, "rooms") if isinstance(r, dict)

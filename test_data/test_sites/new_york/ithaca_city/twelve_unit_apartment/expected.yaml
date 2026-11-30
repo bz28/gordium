@@ -109,7 +109,7 @@ results:
   general.bc_1010_1_2_1_direction_of_swing:
     truth: complies                  # every door serves under 50 (hand_work.story_occupant_load)
     gordium: {needs_review: 60}
-    why: "a door's occupant load isn't measured yet, and the routes (which side is egress) aren't measured (finding 1)"
+    why: "each door's occupant load is the rooms' whose egress passes through it (routes/serves.py), but another story's occupants may pass through every door here (a flight's nosings unread, finding 3, so a stair may stand anywhere; ramps not ruled out), and the routes (which side is egress) aren't measured (finding 1)"
   general.bc_1011_5_2_riser_height:
     truth: complies
     except:                          # PLANTED: Stair 2, Level 2 to Level 3, 7.5 in risers (both its flights)
