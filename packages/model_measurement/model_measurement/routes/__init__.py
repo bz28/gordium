@@ -398,14 +398,14 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             if m in sp["measures"]:
                 sp.setdefault("rests_on", {})[m] = "; ".join(sorted(leans.values()))
     if untraced:                                         # the coordinator's decision: on a story with a stair not
-        why = Stop("exits_not_traced", names=", ".join(sorted(untraced))).reason   # traced to its door out, no
+        why = Stop("exits_not_traced", names=_room_names(story, untraced)).reason   # traced to its door out, no
         here = [w for (lv, e), w in (getattr(discharging, "through", None) or {}).items()
                 if lv == story.level and e in untraced]
         if here or whys:                                 # (1028.2: what the level of exit discharge's credit lacks)
             why += " (" + "; ".join(here + [whys[e] for e in sorted(whys)]) + ")"
         for part in [sp] + (parts.get("space") or [])[first_space:]:               # figure that routes to it
             for m in UNTRACED_WITHHELD:
-                base = Stop("exits_not_traced", names=", ".join(sorted(untraced))).reason
+                base = Stop("exits_not_traced", names=_room_names(story, untraced)).reason
                 if m in part["measures"] or part["not_measured"].get(m) == base:
                     part["measures"].pop(m, None)
                     part["not_measured"][m] = why
@@ -519,7 +519,7 @@ def _try(part, name, work):
 def _story_routes(sp, story, routes, uses, items, access, untraced=frozenset(), discharging=None) -> dict:
     m, more = sp["measures"], sp["more"]
     if untraced:                                 # a stair not traced to its door out may not be an exit at all
-        sp["not_measured"]["story_exit_count"] = Stop("exits_not_traced", names=", ".join(sorted(untraced))).reason
+        sp["not_measured"]["story_exit_count"] = Stop("exits_not_traced", names=_room_names(story, untraced)).reason
     else:
         m["story_exit_count"] = _distinct_exits(story.level, routes.exits, discharging)
     travel = _try(sp, "egress_travel_distance", lambda: farthest(routes))
@@ -1095,6 +1095,11 @@ def _nosings(description) -> list:
         if mids:
             out.append(mids)
     return out
+
+
+def _room_names(story, ids) -> str:
+    """The rooms by their names, as the architect reads them (never Revit's ids), each id where it isn't a room."""
+    return ", ".join(sorted(story.rooms[e].name if story.rooms.get(e) is not None else e for e in ids))
 
 
 def _untraced(story, discharging) -> set:

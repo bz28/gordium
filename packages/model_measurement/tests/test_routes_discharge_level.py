@@ -124,3 +124,13 @@ def test_more_than_half_the_stairs_through_the_level_is_no_credit():
     d["doors"] = [x for x in d["doors"] if x["id"] != "wo"]     # SW has no door out: 1 of 1 through the level
     l1 = _l1(d)
     assert "story_exit_count" not in l1["measures"]
+
+
+def test_the_reasons_name_the_stairs_as_the_architect_does():
+    """The stairs not traced are named by their rooms' names, never the ids (in Revit, UniqueIds)."""
+    d = building()
+    for r in d["rooms"]:
+        if r["id"] == "SE":
+            r["name"] = "Stair East"
+    why = _l1(d, facts={})["not_measured"]["story_exit_count"]
+    assert "Stair East" in why and "SE " not in why and "SE," not in why
