@@ -144,8 +144,14 @@ STOPS = {
                              "passes through are that room's, not measured here",
     "passed_door_elsewhere": "{door} of {name} opens into {room}, through which no route reaches an exit: its egress "
                              "may also run that way, so the rooms it passes through aren't known",
-    "passed_exit_unclear": "a door of {name} is marked an exit whose room is neither side of it, so its way out isn't "
-                           "known",
+    "passed_exit_unclear": "the door {door}, on {name}'s way out, is marked an exit but isn't where its kind says (an "
+                           "exit entered as a room that is neither side of it, or an exterior exit with no outside "
+                           "side), so its way out isn't known",
+    "passed_exit_behind": "an exit is reached from {name}'s way out only through {room}, a room no route crosses (a "
+                          "store room, a kitchen, a room that can be locked): the rooms its egress passes through "
+                          "aren't known",
+    "passed_function_on_the_way": "a room on {name}'s way out states the function of a kitchen, store room or bedroom "
+                                  "({rooms}): which it is isn't known",
     "passed_unit_inside": "{name} may be a dwelling or sleeping unit drawn as one room (its function is residential, "
                           "dormitory or institutional sleeping, or isn't stated as one that is no dwelling's): its "
                           "bedrooms, bathrooms and closets aren't drawn, so what its egress passes through isn't known",

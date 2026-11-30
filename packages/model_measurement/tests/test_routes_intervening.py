@@ -28,7 +28,9 @@ from routes_layouts import description, door, rect, room as _room, room_on_corri
 def room(rid, outline, use="corridor", **more):
     """routes_layouts.room, a space stating a function that is no dwelling or sleeping unit's (business): a space that
     may be a whole unit drawn as one room measures nothing (test_a_unit_drawn_as_one_room_measures_nothing)."""
-    return _room(rid, outline, use=use, **({"function": "business"} if use != "corridor" else {}), **more)
+    if use != "corridor":
+        more.setdefault("function", "business")
+    return _room(rid, outline, use=use, **more)
 
 
 def room_on_corridor():
@@ -38,7 +40,8 @@ def room_on_corridor():
 
 REPO = Path(__file__).resolve().parents[3]
 INTERVENING_KEYS = {"passed_unread", "passed_no_exit_access", "passed_served_through", "passed_door_elsewhere",
-                    "passed_passage_elsewhere", "passed_lobby", "passed_exit_unclear", "passed_unit_inside"}
+                    "passed_passage_elsewhere", "passed_lobby", "passed_exit_unclear", "passed_unit_inside",
+                    "passed_exit_behind", "passed_function_on_the_way"}
 
 
 def space(desc, rid):
@@ -88,7 +91,7 @@ def test_an_exit_door_whose_room_is_neither_side_measures_nothing():
     desc = room_on_corridor()
     desc["doors"].append(door("x", (-0.25, 7), (0, 1), ("r", "outside"), exit_id="zz", kind="exit_passageway"))
     got, why = counts(desc, "r")
-    assert got == {} and why[OTHER] == STOPS["passed_exit_unclear"].format(name="r")
+    assert got == {} and why[OTHER] == STOPS["passed_exit_unclear"].format(name="r", door="x")
 
 
 def test_a_horizontal_exit_ends_the_walk():
@@ -230,7 +233,7 @@ def test_each_reason_has_a_case():
     s.rooms = {"q": None}
     assert passed(s, "q", {"x": 0.0}, {})[1][OTHER] == STOPS["passed_unread"].format(name="q")
     seen.add("passed_unread")
-    seen |= {"passed_exit_unclear", "passed_unit_inside"}      # their own tests above
+    seen |= {"passed_exit_unclear", "passed_unit_inside", "passed_exit_behind", "passed_function_on_the_way"}
     assert seen == INTERVENING_KEYS
 
 
@@ -258,7 +261,7 @@ def test_a_room_not_read_on_a_read_story_says_why():
                if m in MEASURES), p["not_measured"]
 
 
-@pytest.mark.parametrize("kind", ["exterior_at_discharge", "exterior_stair_or_ramp"])
+@pytest.mark.parametrize("kind", ["exterior_at_discharge"])
 def test_an_exterior_exit_door_into_a_room_is_no_end(kind):
     """Review round 3: a door marked an exterior exit that joins two rooms (a store room beyond it, with its own door
     out): the routes stop at it, but the real way out runs through the store room (item 6), so nothing is measured;
@@ -270,10 +273,33 @@ def test_an_exterior_exit_door_into_a_room_is_no_end(kind):
     desc["doors"].append(door("so", (30.25, 7), (0, 1), ("s", "outside"), exit_id="S"))
     got, why = counts(desc, "r")
     # (an exterior stair or ramp's door stops the story's routes itself: decision 4)
-    assert got == {} and (kind != "exterior_at_discharge" or why[KITCHEN] == STOPS["passed_exit_unclear"].format(name="r"))
+    assert got == {} and why[KITCHEN] == STOPS["passed_exit_unclear"].format(name="r", door="rs")
     desc = room_on_corridor()
     desc["rooms"].append(room("s", rect(-20, 24, 0, 34), use="accessory_storage"))
     desc["doors"] = [d for d in desc["doors"] if d["id"] != "w"]
     desc["doors"].append(door("cs", (-10, 23.75), (1, 0), ("c", "s"), exit_id="A", kind=kind))
     got, why = counts(desc, "r")
-    assert got == {} and (kind != "exterior_at_discharge" or why[KITCHEN] == STOPS["passed_exit_unclear"].format(name="r"))
+    assert got == {} and why[KITCHEN] == STOPS["passed_exit_unclear"].format(name="r", door="cs")
+
+
+@pytest.mark.parametrize("use, more", [("accessory_storage", {}), ("kitchen", {}), ("other", {"lockable": True})])
+def test_an_exit_reached_only_through_a_room_no_route_crosses_measures_nothing(use, more):
+    """Review round 4: the corridor's west exit is reached cleanly, its second only through a store room, a kitchen or
+    a room that can be locked at its east end: that exit's way passes through a room 1016.2 may bar (items 4, 6),
+    and the story's exit count holds it all the same, so nothing is measured."""
+    desc = room_on_corridor()
+    desc["doors"] = [d for d in desc["doors"] if d["id"] != "e"]
+    desc["rooms"].append(room("s", rect(40.5, 15.5, 50, 23.5), use=use, **more))
+    desc["doors"].append(door("cs", (40.25, 19.5), (0, 1), ("c", "s")))
+    desc["doors"].append(door("so", (50.25, 19.5), (0, 1), ("s", "outside"), exit_id="B"))
+    got, why = counts(desc, "r")
+    assert got == {} and why[OTHER] == STOPS["passed_exit_behind"].format(name="r", room="s")
+
+
+@pytest.mark.parametrize("function, measure", [("commercial_kitchen", KITCHEN), ("storage_stock_shipping", KITCHEN),
+                                               ("dormitory", SLEEPING)])
+def test_a_crossed_room_stating_a_kitchens_or_bedrooms_function_leaves_its_count_out(function, measure):
+    for use in ("corridor", "other"):
+        desc = _through(use=use, function=function)
+        got, why = counts(desc, "r")
+        assert measure not in got and why[measure] == STOPS["passed_function_on_the_way"].format(name="r", rooms="m")

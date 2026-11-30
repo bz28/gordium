@@ -16,8 +16,8 @@ shall not pass through kitchens, storage rooms, closets or spaces used for simil
 
 A space that may be a whole dwelling or sleeping unit drawn as one room (any function but one dwelling_units.py lists
 as no dwelling's, NOT_DWELLING: a residential, dormitory or institutional sleeping one, none, one misspelt or not a
-word; a room marked sleeping too: a hotel or dormitory room is a whole sleeping unit, its bathroom not drawn) measures
-nothing: its
+word; a room marked sleeping and stating such a function too: a hotel or dormitory room is a whole sleeping unit,
+its bathroom not drawn) measures nothing: its
 bedrooms, bathrooms and closets aren't drawn, and item 5 is about what a unit's sleeping areas' egress passes. A space
 that is itself an exit (an exit stair's enclosure, an exit passageway) passes through nothing on its way to an exit:
 it is one (1016.2 governs the exit access).
@@ -35,7 +35,8 @@ locked), so neither of those two counts is measured; none can be locked, a kitch
 toilet (each is end-only), so those counts are 0. A lobby is known by its stated use: an enclosed elevator lobby the architect marks a
 corridor, not lockable, is taken as the corridor it is said to be (the architect's statement).
 
-Measured only where the space's way out is all the routes show: every door of the space is an exit's, its exit
+Measured only where the space's way out is all the routes show (and no exit is reached only through a room no route crosses, from a
+room on the way: a store room at a corridor's end with the story's second exit beyond it): every door of the space is an exit's, its exit
 access door (a route from it reaches an exit), a door to the outside (no room), or a door into a closet, storeroom or
 toilet it serves (decision 1a's `served_by`: that room's egress runs through this one, not the other way); every
 passage of it opens into a crossable zone through which a route reaches an exit. A door to the outside not marked an
@@ -57,6 +58,45 @@ SLEEPING = "space_egress_sleeping_through_sleeping_or_toilet"
 MEASURES = (LOCKED, OTHER, LOBBY, KITCHEN, SLEEPING)
 ENTERED = ("exit_enclosure", "exit_passageway")         # exits entered as rooms (routes._is_exit's)
 OUT = ("exterior_at_discharge", "exterior_stair_or_ramp")  # exits that lead outside
+# Table 1004.5's functions a crossed room may state that item 6 (kitchens, storage) or item 5 (sleeping areas) bars,
+# whatever its use says (a room marked corridor that states a kitchen's function: which is right isn't known)
+KITCHEN_FUNCTIONS = ("commercial_kitchen", "storage_stock_shipping", "accessory_storage_mechanical", "warehouse",
+                     "library_stack")
+SLEEPING_FUNCTIONS = ("residential", "dormitory", "institutional_sleeping")
+
+
+def _exit_beyond(story, crossed, seen, own, rid=None):
+    """The name of a room no route crosses that a crossed zone opens into (a door or an opening) and through which an
+    exit is reached (it, or a room beyond it, holds an exit's door), else None: such an exit is reached only through a
+    room 1016.2 may bar (a store room, a kitchen, a room that can be locked), and the story's exit count holds it all
+    the same."""
+    zones = list(seen) + ([own] if own is not None else [])
+    walked = {r for z in zones for r in z.rooms} | {rid}
+    edges = {}
+    for d in story.doors.values():
+        if not d.exit_kind and len(d.sides) == 2:
+            a, b = d.sides
+            edges.setdefault(a, set()).add(b)
+            edges.setdefault(b, set()).add(a)
+    for a, b, _ in story.passages:
+        edges.setdefault(a, set()).add(b)
+        edges.setdefault(b, set()).add(a)
+    has_exit = {s for d in story.doors.values() if d.exit_kind for s in d.sides}
+    for r in crossed:
+        for first in edges.get(r, ()):
+            if first in walked or first == OUTSIDE or story.zone_of.get(first) is not None:
+                continue
+            todo, met = [first], {first}
+            while todo:
+                x = todo.pop()
+                if x in has_exit:
+                    room = story.rooms.get(first)
+                    return room.name if room is not None else first
+                for y in edges.get(x, ()):
+                    if y not in met and y not in walked and y != OUTSIDE:
+                        met.add(y)
+                        todo.append(y)
+    return None
 
 
 def _placed(d) -> bool:
@@ -86,8 +126,9 @@ def passed(story, rid, access, uses, items=None) -> tuple:
         return none(Stop("passed_served_through", name=name, room=story.rooms[story.served_by[rid]].name).reason)
     entered = [d for d in story.doors.values() if rid in d.sides and d.exit_kind in ENTERED]
     is_exit = any(d.exit_id == rid for d in entered)
-    if not is_exit and any(not _placed(d) for d in story.doors.values() if rid in d.sides and d.exit_kind):
-        return none(Stop("passed_exit_unclear", name=name).reason)      # an exit door the routes can't place
+    odd = next((d for d in story.doors.values() if rid in d.sides and d.exit_kind and not _placed(d)), None)
+    if not is_exit and odd is not None:                  # an exit door the routes can't place
+        return none(Stop("passed_exit_unclear", name=name, door=odd.name).reason)
     item = (items or {}).get(rid) or {}
     fn = item.get("function")
     if not is_exit and not (isinstance(fn, str) and fn in NOT_DWELLING):
@@ -128,7 +169,7 @@ def passed(story, rid, access, uses, items=None) -> tuple:
         for did in zone.doors:
             d = story.doors.get(did)
             if d is not None and d.exit_kind and not _placed(d):
-                return none(Stop("passed_exit_unclear", name=name).reason)  # an end the routes can't trust
+                return none(Stop("passed_exit_unclear", name=name, door=d.name).reason)   # an end it can't trust
             if d is None or d.exit_kind:
                 continue                                 # an exit: an end, never passed through
             for s in d.sides:
@@ -136,9 +177,18 @@ def passed(story, rid, access, uses, items=None) -> tuple:
                 if z is not None and z.crossable and z is not own and not any(z is x for x in seen):
                     todo.append(z)
     crossed = sorted({r for z in seen for r in z.rooms if r != rid})
+    behind = _exit_beyond(story, crossed, seen, own, rid)
+    if behind is not None:                               # an exit reached only through a room no route crosses
+        return none(Stop("passed_exit_behind", name=name, room=behind).reason)
     others = [r for r in crossed if uses.get(r) != "corridor"]
     got = {OTHER: len(others), KITCHEN: 0, SLEEPING: 0}
     why = {}
+    fns = {r: ((items or {}).get(r) or {}).get("function") for r in crossed}
+    for measure, listed in ((KITCHEN, KITCHEN_FUNCTIONS), (SLEEPING, SLEEPING_FUNCTIONS)):
+        named = [story.rooms[r].name for r, f in fns.items() if f in listed and story.rooms.get(r) is not None]
+        if named:                                        # a crossed room stating a kitchen's or a bedroom's function
+            got.pop(measure)
+            why[measure] = Stop("passed_function_on_the_way", name=name, rooms=", ".join(named)).reason
     lobbies = [story.rooms[r].name for r in crossed if uses.get(r) == "lobby" and story.rooms.get(r) is not None]
     if lobbies:                                          # an elevator lobby's door may be electrically locked
         why[LOCKED] = why[LOBBY] = Stop("passed_lobby", name=name, lobbies=", ".join(lobbies)).reason
