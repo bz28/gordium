@@ -640,3 +640,17 @@ def test_round_6_a_stair_beyond_the_wall_is_no_proof():
         d["doors"].append(_d0("xo", (44.75, -3.5), (0, 1), ("X", "outside"), exit_id="X"))
         d["stairs"].append(y_stair())
         assert reached(d)["b0"]["two"] is False
+
+
+def test_round_7_a_stair_rising_from_elsewhere_over_the_room_under_it_is_no_proof():
+    """Skeptic round 7 on the stair trace (the same on main): SE stops on this story; its real stair rises north from a
+    hall N0 (no door out) and its top flight passes over LR (SE's footprint below, its own door out; LR's outline runs
+    under the flight, a soffit above the 4 ft line). The flight arrived in SE and stood in both rooms, so LR read as
+    SE's room. Now the stair's foot (within 24 in of the lower level) must stand in both too: it stands in N0."""
+    d = discharged(_upper_two_stairs(), ("SW",))
+    d["story_outlines"] = [outline(-9.5, -25.5, 45, 18.5)]
+    d["rooms"] += [_r0("LR", rect(36, -6.5, 44.5, -0.5)), _r0("N0", rect(36, -22, 44.5, -7))]
+    d["doors"].append(_d0("lro", (44.75, -3.5), (0, 1), ("LR", "outside"), exit_id="LR"))
+    d["stairs"].append({"id": "T", "name": "SE's stair", "nosings": [
+        [[37, -16 + 0.9167 * k, -10 + 0.625 * k], [43.5, -16 + 0.9167 * k, -10 + 0.625 * k]] for k in range(1, 17)]})
+    assert reached(d)["b0"]["two"] is False

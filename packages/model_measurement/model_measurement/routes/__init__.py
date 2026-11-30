@@ -848,16 +848,18 @@ def _discharging(stories: dict, description) -> dict:
                     upper, lower = (shape, None) if j < i else (None, shape)   # the stair's own room on the higher
                     def run(other, upper=upper, lower=lower, low=low, high=high):
                         """Round 5: one step, a grade change or a unit's stair landing beside the stair was its proof;
-                        round 6: a stair beyond its wall (4.5 in) was, its nosings' ends within 6 in. Now one run of
-                        the model's stairs arrives at the higher level inside the stair's own room there and, lower
-                        down, stands in both rooms: each nosing by its middle, strictly inside."""
+                        round 6: a stair beyond its wall (4.5 in) was, its nosings' ends within 6 in; round 7: a stair
+                        rising from a neighbour's hall, its upper flight over a room under the stair. Now the model's
+                        stairs arrive at the higher level inside the stair's own room there, and start (a nosing within
+                        24 in of the lower level) inside both: the stair's plan and the room below. Each nosing by its
+                        middle, strictly inside."""
                         if low is None or high is None:
                             return False
                         up, down = (upper or other), (lower or other)
                         inside = lambda poly, x, y: poly.contains(Point(x, y))
-                        return any(any(high - TOP_STEP <= z <= high + 1 and inside(up, x, y) for x, y, z in run_) and
-                                   any(low < z <= high - TOP_STEP and inside(up, x, y) and inside(down, x, y)
-                                       for x, y, z in run_) for run_ in runs)
+                        points = [q for run_ in runs for q in run_]
+                        return any(high - TOP_STEP <= z <= high + 1 and inside(up, x, y) for x, y, z in points) and any(
+                            low < z <= low + TOP_STEP and inside(up, x, y) and inside(down, x, y) for x, y, z in points)
                     for f, other in rooms[order[j]].items():   # model gives stands in both, between the two levels:
                         both = shape.intersection(other)       # an exit passageway the stair runs on into
                         if f not in stairs[order[j]] and both.area >= SHAFT * min(shape.area, other.area) and \
