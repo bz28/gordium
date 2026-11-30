@@ -7,8 +7,6 @@ up; and nothing where a story's occupants may be missed (a level drawn with no r
 occupied outdoor area or a mezzanine not stated no). The flag it feeds, walked over every value, is set aside only
 at 500 or fewer, never failed; and the four-unit apartment's flag is set aside on its 1,800 sq ft stories' ceiling."""
 
-import copy
-import json
 import sys
 
 import pytest
@@ -22,7 +20,8 @@ import make_ny_build_data as build  # noqa: E402
 
 NY = REPO / "regulations/jurisdictions/new_york/new_york_state_building"
 FLAG = "general.bc_1007_1_2_three_or_more_exits"
-STATED = {"occupied_outdoor_areas": False, "mezzanines": False}
+STATED = {"occupied_outdoor_areas": False, "mezzanines": False, "loads_not_by_area": False,
+          "special_egress_spaces": False}
 LEVELS = {"measures": {"stories_above_lowest_at_most": 1}, "not_measured": {},
           "more": {"levels": ["Level 1", "Level 2"], "level_ids": ["L1", "L2"]}}
 
@@ -64,7 +63,14 @@ def test_the_greatest_of_every_storys_load_reading_and_ceiling_rounded_up():
     ("an occupiable roof stated", [story("L1", load=10), story("L2", load=10)], LEVELS,
      {**STATED, "occupied_outdoor_areas": True}),
     ("a mezzanine not ruled out", [story("L1", load=10), story("L2", load=10)], LEVELS,
-     {"occupied_outdoor_areas": False}),
+     {**STATED, "mezzanines": None}),
+    # review round 1: a mall's or fixed seats' load is never its rooms' (402.8.2.1, 1004.6), whatever the path
+    ("loads not by area stated", [story("L1", load=10), story("L2", load=10)], LEVELS,
+     {**STATED, "loads_not_by_area": True}),
+    ("loads not by area blank", [story("L1", load=10), story("L2", load=10)], LEVELS,
+     {**STATED, "loads_not_by_area": None}),
+    ("a mall may be in it", [story("L1", load=10), story("L2", load=10)], LEVELS,
+     {**STATED, "special_egress_spaces": None}),
     ("a reading not a number", [story("L1", load=10), story("L2", readings=[10, "many"])], LEVELS, STATED),
     ("a load not a number", [story("L1", load=True), story("L2", load=10)], LEVELS, STATED),
 ])
@@ -107,8 +113,15 @@ def test_the_flag_is_set_aside_only_at_500_or_fewer():
     assert rule["kind"] == "flag" and "check" not in rule           # never a pass, never a fail
     for n, want in ((None, "needs_review"), (0, "not_applicable"), (360, "not_applicable"), (500, "not_applicable"),
                     (501, "needs_review"), (1001, "needs_review")):
-        values = {} if n is None else {GREATEST: n}
+        values = {"occupancy_group": "R-2"} if n is None else {GREATEST: n, "occupancy_group": "R-2"}
         assert outcome(rule, values, ctx.allowed()) == want, n
+    # 403.5.2 (review round 1): a building other than Group R-2 more than 420 ft high takes one more interior exit
+    # stairway than 1006.3 asks, so where it may be one (a high-rise of another group), 360 is no reason to set aside
+    for group, high, want in (("B", True, "needs_review"), ("B", None, "needs_review"), ("B", False, "not_applicable"),
+                              ("R-2", True, "not_applicable"), ("mixed", True, "needs_review")):
+        values = {GREATEST: 360, "occupancy_group": group, **({} if high is None else {"high_rise_building": high})}
+        assert outcome(rule, values, ctx.allowed()) == want, (group, high)
+    assert outcome(rule, {GREATEST: 360}, ctx.allowed()) == "needs_review"      # the group not stated
 
 
 def test_the_apartments_flag_is_set_aside_on_its_stories_ceiling():

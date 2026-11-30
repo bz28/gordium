@@ -475,13 +475,20 @@ GREATEST_WORDS = ("no story holds more than {n} occupants ({each}), every level 
 GREATEST_NOT = {
     "levels": "every level of the model isn't known to be drawn (a story with nothing drawn may hold occupants): {why}",
     "level_empty": "{name} has no rooms drawn: a story whose occupants aren't counted may be on it",
-    "fact": "the building doesn't state {what}, so a story's count may not be all the occupants it serves",
+    "fact": "Gordium needs the building to state {what} (it is blank, or stated otherwise): a story's count may "
+            "otherwise miss occupants it serves",
     "story": "the occupant load of {name} isn't worked out, nor bounded by its floor area: {why}",
 }
 GREATEST_FACTS = {OUTDOOR: "that its occupants use no outdoor areas (Gordium: Occupied outdoor areas: an occupiable "
                            "roof has its own exits, 1006.3.3)",
                   MEZZANINES: "that it has no mezzanine (Gordium: Mezzanines: a mezzanine's occupants add to a room "
-                              "on an adjacent level, 1004.2.2)"}
+                              "on an adjacent level, 1004.2.2)",
+                  # whatever path a story's load took: a mall's own load is its gross leasable area's (402.8.2.1), fixed
+                  # seats count by the seat (1004.6), never its rooms' functions
+                  NOT_BY_AREA: "that it has no area counted by seats, lanes or actual load (Gordium: Loads not by area: "
+                               "fixed seats, 1004.6; bowling lanes; concentrated business use, 1004.8; a mall, 402.8.2)",
+                  "special_egress_spaces": "that it has no space with exits or a travel limit of its own (Gordium: "
+                                           "Special egress spaces: a covered or open mall's load is its own, 402.8.2)"}
 
 
 def greatest_story_load(parts: dict, levels: dict | None, building: dict | None) -> dict:
@@ -491,10 +498,11 @@ def greatest_story_load(parts: dict, levels: dict | None, building: dict | None)
     building states no area counted by seats, lanes or actual load, no occupied outdoor areas, no mezzanine; never a
     ceiling only stating facts would prove), rounded up to a whole person (500.4 is 501 people). Measured only where
     every level of the model that may be a story is one with rooms (`levels`: the routes' building level facts,
-    story_place.building, whose count is measured only where every level is listed), and the building states no
-    occupied outdoor areas (an occupiable roof, 1006.3.3's "each story and occupiable roof") and no mezzanine
-    (1004.2.2 adds a mezzanine's occupants to a room on an adjacent level) whatever the path: a story's count may
-    otherwise miss occupants it serves. An upper bound only: the flag it feeds is set aside on it, never failed."""
+    story_place.building, whose count is measured only where every level is listed), and the building states, whatever
+    the path, no occupied outdoor areas (an occupiable roof, 1006.3.3's "each story and occupiable roof"), no mezzanine
+    (1004.2.2 adds a mezzanine's occupants to a room on an adjacent level), no area counted by seats, lanes or actual
+    load and no special egress space (a mall's load is its own, 402.8.2.1): a story's count may otherwise miss
+    occupants it serves. An upper bound only: the flag it feeds is set aside on it, never failed."""
     out = {"measures": {}, "not_measured": {}, "more": {}}
 
     def none(why):

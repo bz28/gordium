@@ -293,6 +293,7 @@ occupancy_group:
   - general.bc_1007_1_1_remoteness
   - general.bc_1007_1_1_space_remoteness
   - general.bc_1007_1_2_space_three_or_more
+  - general.bc_1007_1_2_three_or_more_exits
   - general.bc_1008_2_2_group_i2_exterior_landings
   - general.bc_1008_2_illumination_required
   - general.bc_1009_3_2_stairway_width
@@ -886,6 +887,7 @@ high_rise_building:
   unit: yes_no
   needed_by:
   - general.bc_1006_3_3_story_exits
+  - general.bc_1007_1_2_three_or_more_exits
   - general.bc_1023_12_1_smokeproof_termination
   - general.bc_1023_12_2_smokeproof_access
   - general.bc_403_1_high_rise_buildings
