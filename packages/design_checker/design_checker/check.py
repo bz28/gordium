@@ -1114,8 +1114,9 @@ def check_site(site: dict, facts: dict, name: str = "model", report_path: Path |
             "egress": {k: law[k] for k in ("rows", "results", "interior", "interior_sha256")},
             "which_code": egress.which_code(law),      # which New York code governs the building (code_scope.py)
             # the Building Code's building facts a Setup answer can still settle a row with (setup_facts.py): the
-            # Revit Setup form asks only these, its core and what is set; None: every one (no Building Code run)
-            "setup_facts": law.get("setup_facts")}
+            # Revit Setup form asks only these, its core and what is set; left out where no Building Code ran (the
+            # form then asks every one)
+            **({"setup_facts": law["setup_facts"]} if law.get("setup_facts") is not None else {})}
 
 
 def _story_ground(facts: dict) -> dict:
