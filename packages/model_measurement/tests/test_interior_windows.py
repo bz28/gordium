@@ -21,7 +21,7 @@ def desc(**kw):
     return {"format": "gordium.interior/1", "units": "in",
             "rooms": [{"id": "r", "name": "Living", "sleeping": False, "floor": [[0, 0], [120, 0], [120, 120], [0, 120]],
                        "floor_elevation": 120, "ceiling_height": 96}],
-            "openings": [w], "openings_complete": True, "ramps": [],
+            "openings": [w], "openings_complete": True, "ramps": [], "alternating_tread_devices": [], "ships_ladders": [],
             "stairs": [{"id": "far", "nosings": [[[500, 0, 7], [500, 36, 7]], [[510, 0, 14], [510, 36, 14]]]}]}   # a stair away from the room (an upper floor has one)
 
 
@@ -209,4 +209,35 @@ def test_no_stairs_beside_floors_at_different_heights_or_ramps_not_said_none_lea
     assert one(d)["not_measured"]["window_sill_above_floor"] == STAIR_IN_ROOM
     d = desc()
     del d["ramps"]
+    assert one(d)["not_measured"]["window_sill_above_floor"] == STAIR_IN_ROOM
+    for other in ("alternating_tread_devices", "ships_ladders"):
+        d = desc()
+        del d[other]
+        assert one(d)["not_measured"]["window_sill_above_floor"] == STAIR_IN_ROOM, other
+
+
+def _one_floor(**building):
+    """A one-story description saying "no stairs": the room and the ground at 0, one level listed."""
+    d = desc(ground_outside=0)
+    d["rooms"][0]["floor_elevation"] = 0
+    d["openings"][0]["frame"] = {"left": 0, "right": 30, "bottom": 20, "top": 60}
+    d["stairs"] = []
+    d["levels"] = [{"id": "L1", "name": "Level 1", "elevation": 0}]
+    if building:
+        d["building"] = building
+    return d
+
+
+def test_no_stairs_is_taken_only_for_a_one_story_building_one_level_listed():
+    """Review round 4 (P2): "no stairs" beside a stated count of two stories, or two levels listed, was taken for the
+    windows though the routes and the stair rules refuse it (a window 78 in above its floor, 24 in above an undrawn
+    landing, read not applicable)."""
+    assert one(_one_floor())["measures"]["window_sill_above_floor"] == 20.0
+    assert one(_one_floor(stories_above_grade_plane=1))["measures"]["window_sill_above_floor"] == 20.0
+    assert one(_one_floor(stories_above_grade_plane=2))["not_measured"]["window_sill_above_floor"] == STAIR_IN_ROOM
+    d = _one_floor()
+    d["levels"].append({"id": "L2", "name": "Level 2", "elevation": 120})
+    assert one(d)["not_measured"]["window_sill_above_floor"] == STAIR_IN_ROOM
+    d = _one_floor()
+    del d["levels"]
     assert one(d)["not_measured"]["window_sill_above_floor"] == STAIR_IN_ROOM

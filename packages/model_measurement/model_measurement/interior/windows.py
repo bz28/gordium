@@ -102,17 +102,26 @@ def measure_windows(description) -> dict:
 
 
 def stair_points(description, reader):
-    """Every plan point of every flight's nosings, or None where a stair or ramp may stand anywhere: the nosings can't be
-    read, "no stairs" is said beside floors at different heights (as the interior measuring refuses it, review round
-    3), or the ramps aren't said to be none (a ramp in the room puts the walking surface below a window above its
-    floor: Gordium's reading, as the stairs')."""
+    """Every plan point of every flight's nosings, or None where a stair or other way between floors may stand anywhere:
+    the nosings can't be read; a ramp, alternating tread device or ship's ladder isn't said to be none (one in the room
+    puts the walking surface below a window above its floor: Gordium's reading, as the stairs'); or "no stairs" is said
+    where the building may have another floor: more than one level listed (`levels`, `all_levels`), a stated count of
+    stories above one, no level listed at all, or floors at different heights or a ground the Building Code's landing
+    doesn't allow (as the interior measuring refuses the claim; review rounds 3 and 4)."""
     stairs = description.get("stairs")
-    if not isinstance(stairs, list) or description.get("ramps") != []:
+    if not isinstance(stairs, list):
+        return None
+    if any(description.get(k) != [] for k in ("ramps", "alternating_tread_devices", "ships_ladders")):
         return None
     if not stairs:
-        from model_measurement.interior import _stairs_against_floors
+        from model_measurement.interior import BUILDING_LANDING, _stairs_against_floors
         try:
-            if _stairs_against_floors(description, reader):
+            ids = {lv.get("id") for key in ("levels", "all_levels") for lv in (description.get(key) or [])
+                   if isinstance(lv, dict)}
+            stories = (description.get("building") or {}).get("stories_above_grade_plane")
+            if len(ids) != 1 or (stories is not None and not (type(stories) is int and stories <= 1)):
+                return None
+            if _stairs_against_floors(description, reader, landing=BUILDING_LANDING):
                 return None
         except Exception:                             # never a crash, never a guess
             return None

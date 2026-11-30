@@ -19,7 +19,7 @@ def _desc(**window):
             "rooms": [{"id": "r", "name": "Living", "sleeping": False, "floor": [[0, 0], [120, 0], [120, 120], [0, 120]],
                        "floor_elevation": 120, "ceiling_height": 96}],
             "openings": [w, {"id": "d", "name": "Door", "room": "r", "escape": False, "operation": "side_hinged_door"}],
-            "openings_complete": True, "ramps": [],
+            "openings_complete": True, "ramps": [], "alternating_tread_devices": [], "ships_ladders": [],
             "stairs": [{"id": "far", "nosings": [[[500, 0, 7], [500, 36, 7]], [[510, 0, 14], [510, 36, 14]]]}]}   # a stair away from the room (an upper floor has one)
 
 

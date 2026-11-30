@@ -712,7 +712,9 @@ rules:
   why: 'For a replacement window the EBCNYS asks an ASTM F2090 device only where the window would pass a 4 inch sphere
     (item 4), its sill is under 36 inches above the floor and over 72 inches above the grade (items 3.1 and 5), and
     allows an ASTM F2006 device above 75 feet (its exception): each way the rule passes (an F2090 fall prevention device,
-    a sphere limit, F2006 at 75 feet or more) meets it, so it is never stricter.'
+    a sphere limit, F2006 at 75 feet or more) meets it. One edge: the EBCNYS allows F2006 only "more than 75
+    feet" up, the rule at 75 feet or more, but the rule never sees a window exactly 75 feet up (its least drop is given
+    only under 75 feet), so no pass it gives is stricter there.'
 - id: general.bc_1031_2_escape_opening_where_required
   verdict: stricter
   ebcnys:
