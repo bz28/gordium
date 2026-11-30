@@ -440,7 +440,8 @@ public sealed class StairTests
         house.AddNear("s", new("rail", "OST_StairsRailing", "Guard", Faces: house.StairBox(st, 0, 9.75, -1.6, -1.5, -8, 0)));
         var read = Read(house);
         Assert.Null(Flight(read, "s")!["sides"]);
-        Assert.Contains("where there is no wall: a guard along a stair isn't read yet", Note(read, "s", "sides"));
+        // a railing on no stair on its open side (a guard along it): never its handrail there
+        Assert.Contains("where there is no wall, and isn't read as its handrail there", Note(read, "s", "sides"));
 
         house = FakeHouse.Draw(Three);
         house.AddNear("s", new("col", "OST_Columns", "Column", Faces: house.StairBox(st, 4, 4.5, -1.9, -1.6, -8.25, 0)));
@@ -584,8 +585,9 @@ public sealed class StairTests
                      (h => new("m", "OST_Mass", "Mass", Faces: h.StairBox(h.StairDrawing("s1"), 3, 4, -1, 1, 12, 13)), "a category Gordium doesn't read"),
                      (h => new("d", "OST_DuctCurves", "Duct", Faces: h.StairBox(h.StairDrawing("s1"), 3, 4, -1, 1, 12, 13)) { GeometryFailed = true }, "couldn't be read"),
                      (h => new("x", "OST_StructuralFraming", "Beam", Faces: h.StairBox(h.StairDrawing("s1"), 3, 4, -1, 1, 1, 13)), "crosses the flight"),
-                     // a railing that isn't the stair's (its own handrail, beside the wall, is set aside)
-                     (h => new("hr", "OST_RailingHandRail", "Handrail", Faces: h.StairBox(h.StairDrawing("s1"), 0, 12.5, -0.2, 0.2, 3.5, 3.6)), "a railing"),
+                     // a railing that isn't the stair's, read as any solid (its own handrail, beside the wall, is set
+                     // aside): across the line of nosings
+                     (h => new("hr", "OST_RailingHandRail", "Handrail", Faces: h.StairBox(h.StairDrawing("s1"), 0, 12.5, -0.2, 0.2, 3.5, 3.6)), "crosses the flight"),
                  })
         {
             var house = FakeHouse.Draw(Two);
@@ -615,7 +617,9 @@ public sealed class StairTests
         var over = Flight(Read(house), "s1")!["overhead"]!.AsArray();
         var area = over.Select(piece => piece!.AsArray().Select(p => new P2(p![0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList())
             .Sum(PlanGeometry.Area);
-        Assert.Equal(2.0 * 3.0, area, 9);                    // s 0..2 across the 3 ft width; the opening, nothing
+        // s 0..2 across the 3 ft width; the opening, nothing; and 1011.3's stretch past the bottom riser, a tread
+        // depth (10 in) and 1/16 in, the floor there under it all
+        Assert.Equal(2.0 * 3.0 + (10.0 + 1.0 / 16) / 12 * 3.0, area, 9);
         Assert.Contains(InteriorTests.Problems(house, Read(house)), p => p.Contains("s1 stair_headroom not measured"));   // the rest open to the sky
     }
 

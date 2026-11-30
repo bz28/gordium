@@ -283,6 +283,11 @@ public static class StairReader
         private readonly Dictionary<string, string> _accepted = new(StringComparer.Ordinal);
         private readonly HashSet<string> _refused = new(StringComparer.Ordinal);
 
+        // the railings read as this flight's handrail on a side with no wall (a U stair's inner railing along its
+        // well): its handrail, never a railing beside a wall, so never left out of the guards (GuardReader reads the
+        // guards only when every railing on a stair is beside a wall)
+        private readonly HashSet<string> _open = new(StringComparer.Ordinal);
+
         // the flight's frame, in shared coordinates: s up the run, a across it to the left looking up
         private P2 _o;
         private P2 _u;
@@ -292,6 +297,34 @@ public static class StairReader
         private readonly List<(double S, double Right, double Left, double Z)> _treads = [];
         private double _back;
         private double _headZ;
+        private double? _bottom;
+
+        /// <summary>1011.3's stretch past the bottom riser (stair_rooms.py, headroom_past_bottom): how far back from the
+        /// first nosing the overhead is read (the deepest tread, or where the line of nosings carried down at its first
+        /// slope meets the floor at the foot, the farther, and 1/16 in more), and where that line meets the floor; null
+        /// when the floor at the foot isn't read or the flight has one tread (no first slope).</summary>
+        private (double Back, double Meets)? PastBottom()
+        {
+            if (_bottom is not { } floor || _treads.Count < 2)
+                return null;
+            var slope = (_treads[1].Z - _treads[0].Z) / (_treads[1].S - _treads[0].S);
+            if (slope <= 0)
+                return null;
+            var meets = Math.Max(0, (_treads[0].Z - floor) / slope);
+            var ss = _treads.Select(x => x.S).Append(_back).ToList();
+            var deepest = ss.Zip(ss.Skip(1), (a, b) => b - a).Max();
+            return (Math.Max(deepest, meets) + Sixteenth, meets);
+        }
+
+        /// <summary>What headroom is measured from at s: the line of nosings over the flight; before the first nosing,
+        /// that line carried down at its first slope, never below the floor at the foot (<see cref="PastBottom"/>).</summary>
+        private double Reference(double s)
+        {
+            if (s >= _treads[0].S || _bottom is not { } floor || _treads.Count < 2)
+                return Line(s);
+            var slope = (_treads[1].Z - _treads[0].Z) / (_treads[1].S - _treads[0].S);
+            return Math.Max(floor, _treads[0].Z - (_treads[0].S - s) * slope);
+        }
 
         private void Out(string field, string why) => notes.Add(new(run.UniqueId, field, why));
 
@@ -327,6 +360,55 @@ public static class StairReader
         private bool OwnStair(NearbyElement e) => e.UniqueId == stair.UniqueId;
 
         private bool StairIsThisRun => stair.Runs.Count == 1 && stair.Landings.Count == 0 && stair.Supports.Count == 0;
+
+        private bool? _shownByParts;
+
+        /// <summary>The stair element's own geometry is exactly its parts' (this run's faces and each other run's,
+        /// landing's and support's, every one found near it and read), face for face: then the stair element is
+        /// nothing of its own, and each part is judged as itself (another run, a landing beside or over this flight).
+        /// A U stair's runs and landing are each their own element in Revit (<c>GetStairsRuns</c>,
+        /// <c>GetStairsLandings</c>); its stair element's geometry is all of them together (the twelve-unit
+        /// building, Revit 2027.4: 87 faces, its two runs' 36 and 35 and its landing's 16). Anything else (a part not
+        /// found or not read, a face of the stair's own) leaves it the stair's own geometry, which can't be told apart
+        /// run by run.</summary>
+        private bool ShownByParts(NearbyElement own)
+        {
+            if (_shownByParts is { } known)
+                return known;
+            _shownByParts = false;
+            if (own.GeometryFailed || own.Faces is null || run.Faces is null)
+                return false;
+            var near = run.Near!.Where(InDesign).GroupBy(e => e.UniqueId, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+            var parts = new List<IReadOnlyList<SurfaceRecord>> { run.Faces };
+            foreach (var id in stair.Runs.Select(r => r.UniqueId).Where(id => id != run.UniqueId).Concat(stair.Landings).Concat(stair.Supports))
+            {
+                if (!near.TryGetValue(id, out var part) || part.GeometryFailed || part.Faces is null)
+                    return false;
+                parts.Add(part.Faces);
+            }
+            var left = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var f in own.Faces)
+                left[FaceKey(f)] = left.GetValueOrDefault(FaceKey(f)) + 1;
+            foreach (var f in parts.SelectMany(p => p))
+            {
+                var k = FaceKey(f);
+                if (left.GetValueOrDefault(k) == 0)
+                    return false;
+                left[k]--;
+            }
+            _shownByParts = left.Values.All(n => n == 0);
+            return _shownByParts.Value;
+        }
+
+        /// <summary>A face as its points, each to a millionth of a foot, in order: two faces with the same are the same
+        /// face.</summary>
+        private static string FaceKey(SurfaceRecord f) =>
+            (f.Planar ? "p" : "c") + string.Join(";", f.Points.Select(p => string.Create(CultureInfo.InvariantCulture,
+                $"{Math.Round(p.X, 6)},{Math.Round(p.Y, 6)},{Math.Round(p.Z, 6)}")).Order(StringComparer.Ordinal));
+
+        /// <summary>The stair element itself when it is no geometry of its own: a stair of this one run, or one whose
+        /// geometry is exactly its parts' (<see cref="ShownByParts"/>), each part then read as itself.</summary>
+        private bool OwnStairNothingOfItsOwn(NearbyElement e) => OwnStair(e) && (StairIsThisRun || ShownByParts(e));
 
         /// <summary>The height of the line of nosings at s (level with its ends beyond them).</summary>
         private double Line(double s)
@@ -439,6 +521,7 @@ public static class StairReader
                 Out("bottom_elevation", footWhy!);
             if (bottom is { } b)
                 _flight["bottom_elevation"] = b;
+            _bottom = bottom;
 
             if (TopAt(head, topZ, out var headWhy) is { } hz)
             {
@@ -470,11 +553,12 @@ public static class StairReader
             if (sides is not null)
             {
                 _flight["sides"] = sides;
-                use.BesideWall.UnionWith(_accepted.Keys);
+                use.BesideWall.UnionWith(_accepted.Keys.Where(k => !_open.Contains(k)));
             }
             else
                 Out("sides", sidesWhy!);
             use.Refused.UnionWith(_refused);
+            use.Refused.UnionWith(_open);
             if (sides is null)
                 use.Refused.UnionWith(_accepted.Keys);              // not read beside a wall after all: never a handrail only
             if (Handrails(sides is not null, out var railsWhy) is { } rails)
@@ -492,11 +576,17 @@ public static class StairReader
 
         // ---- the railings beside it (step 5) ------------------------------------------------------------------
 
-        /// <summary>Whether a railing element in a side's band is this stair's handrail beside the wall there: a railing
-        /// on this stair, every part read exactly, every point between the wall face (1/16 in to spare) and the flight's
-        /// middle, and none higher over the line of nosings than a handrail may be (38 in). Then it is inside the width
-        /// at the handrail and never narrows the width above it. Remembered per railing; a railing not so is refused.</summary>
-        private bool HandrailBeside(NearbyElement e, string side, int sign, double wallA, double mid)
+        /// <summary>Whether a railing element in a side's band is this stair's handrail on that side: a railing on this
+        /// stair, every part read exactly, and of it, over the flight's plan on that side (from the other side's tread
+        /// ends to the wall face, 1/16 in to spare, or with no wall, to this side's tread ends: <see cref="RailRegion"/>),
+        /// every point between the flight's middle and there, none higher over the line of nosings than a handrail may
+        /// be (38 in), and something of it there. Then it is inside the width at the handrail and never narrows the
+        /// width above it. What of it lies beyond the flight's plan (a railing Revit runs round a U stair's landing and
+        /// up the next flight, or along its well past the tread ends) is no part of this flight's width or headroom.
+        /// Remembered per railing; a railing not so is refused. With no wall (<paramref name="wallA"/> null) it is the
+        /// handrail along an open side (a U stair's inner railing): never a railing beside a wall, so the guards stay
+        /// unread while it stands there (<see cref="_open"/>).</summary>
+        private bool HandrailBeside(NearbyElement e, string side, int sign, double? wallA, double mid)
         {
             if (!_railingOf.TryGetValue(e.UniqueId, out var r))
                 return false;
@@ -504,12 +594,15 @@ public static class StairReader
                 return was == side;
             if (_refused.Contains(r.UniqueId))
                 return false;
-            var ok = OnStair(stair, r) && ExactPoints(r) is { } pts && pts.Count > 0 && pts.Select(_t.Apply).All(p =>
-            {
-                var q = Local(new P2(p.X, p.Y));
-                return sign * (q.Y - wallA) <= Sixteenth && sign * (q.Y - mid) >= 0
-                       && p.Z <= Line(Math.Clamp(q.X, _treads[0].S, _back)) + HandrailHigh + Sixteenth;
-            });
+            var (a0, a1) = RailRegion(sign, wallA);
+            var pts = OnStair(stair, r) && ExactPoints(r) is not null ? InPlan(r.Parts, a0, a1) : null;
+            var ok = pts is { Count: > 0 } && pts.All(q => sign * (q.Y - mid) >= 0
+                                                          && q.Z <= Line(Math.Clamp(q.X, _treads[0].S, _back)) + HandrailHigh + Sixteenth);
+            // the trial's record of each railing judged: how high over the nosings and how near the middle it comes
+            if (pts is { Count: > 0 })
+                (_ev["railings_judged"] ??= new JsonObject())![r.UniqueId] =
+                    $"{side}: up to {In(pts.Max(q => q.Z - Line(Math.Clamp(q.X, _treads[0].S, _back))))} over the nosings, " +
+                    $"{In(pts.Min(q => sign * (q.Y - mid)))} from the middle toward its side";
             // and nothing of it that isn't sent as a handrail (a top rail marked No or unset, a newel post, a baluster)
             // stands farther toward the middle than the innermost handrail edge sent: the width at the handrail is
             // read from those edges alone (review round 1: a top rail marked No read the width at the handrail 36 in,
@@ -518,11 +611,14 @@ public static class StairReader
             {
                 var top = Marks.YesNo(r.TypeMarks.TryGetValue(Marks.TopRailIsHandrail.Guid, out var v) ? v : null);
                 bool Sent(RailingPart p) => p.Kind == RailingPartKind.Handrail || (p.Kind == RailingPartKind.TopRail && top is true);
-                List<double> As(IEnumerable<RailingPart> parts) => parts.SelectMany(p => p.Solids!.SelectMany(s => s)).SelectMany(f => f.Points)
-                    .Select(_t.Apply).Select(p => Local(new P2(p.X, p.Y)).Y).ToList();
-                var sent = As(r.Parts.Where(Sent));
-                var rest = As(r.Parts.Where(p => !Sent(p)));
-                if (sent.Count == 0)
+                var sent = InPlan(r.Parts.Where(Sent), a0, a1)!.Select(q => q.Y).ToList();
+                var rest = InPlan(r.Parts.Where(p => !Sent(p)), a0, a1)!.Select(q => q.Y).ToList();
+                // its type's Top rail is handrail not set: the railing is still wholly at or under handrail height over
+                // the flight, so never narrows the width above it, and the side is read; which of it is a handrail isn't
+                // stated, so the flight's handrails aren't sent (Handrails)
+                if (top is null && r.Parts.Any(p => p.Kind == RailingPartKind.TopRail && p.Solids is { Count: > 0 }))
+                    ok = true;
+                else if (sent.Count == 0)
                     ok = false;
                 else
                 {
@@ -531,10 +627,95 @@ public static class StairReader
                 }
             }
             if (ok)
+            {
                 _accepted[r.UniqueId] = side;
+                _regions[r.UniqueId] = (a0, a1);
+                if (wallA is null)
+                    _open.Add(r.UniqueId);
+            }
             else
                 _refused.Add(r.UniqueId);
             return ok;
+        }
+
+        // each railing read as a handrail: the part of the flight's plan across the run its handrail is read over
+        private readonly Dictionary<string, (double A0, double A1)> _regions = new(StringComparer.Ordinal);
+
+        /// <summary>Across the run, the part of the flight's plan a railing on one side is judged over: from the other
+        /// side's tread ends to this side's wall face (1/16 in to spare), or with no wall to its own tread ends.</summary>
+        private (double A0, double A1) RailRegion(int sign, double? wallA)
+        {
+            double lo = _treads.Min(x => x.Right), hi = _treads.Max(x => x.Left);
+            return sign > 0 ? (lo - Sixteenth, (wallA ?? hi) + Sixteenth) : ((wallA ?? lo) - Sixteenth, hi + Sixteenth);
+        }
+
+        /// <summary>The parts' points over the flight's plan from its first nosing to its top one and from
+        /// <paramref name="a0"/> to <paramref name="a1"/> across it, in the flight's frame (s, a, height): each face
+        /// clipped to that plan exactly (a flat face's part there at its corners, its plane's height at each; an upright
+        /// face's piece of plan clipped, its outline up the run cut to that piece, the highest and lowest there). Every
+        /// face is flat with straight edges (<see cref="ExactPoints"/>). Null when a face can't be clipped.</summary>
+        private List<Xyz>? InPlan(IEnumerable<RailingPart> parts, double a0, double a1)
+        {
+            double s0 = _treads[0].S, s1 = _back;
+            var rect = Rect(s0, s1, a0, a1);
+            var got = new List<Xyz>();
+            foreach (var f in parts.SelectMany(p => p.Solids ?? []).SelectMany(x => x))
+            {
+                var pts = f.Points.Select(_t.Apply).ToList();
+                if (pts.Count == 0 || f.Loops.Count == 0)
+                    continue;
+                var n = TurnedNormal(f.Normal);
+                if (Math.Abs(n.Z) <= 1e-9)
+                {
+                    var plan = pts.Select(q => Local(new P2(q.X, q.Y))).ToList();
+                    var p0 = plan.MinBy(q => q.X * 1e6 + q.Y)!;
+                    var far = plan.MaxBy(q => (q.X - p0.X) * (q.X - p0.X) + (q.Y - p0.Y) * (q.Y - p0.Y))!;
+                    if (Math.Abs(far.X - p0.X) < 1e-9)
+                    {
+                        // square across the run: in the plan where its piece is, at every height it has
+                        if (p0.X < s0 || p0.X > s1 || Math.Max(p0.Y, far.Y) < a0 || Math.Min(p0.Y, far.Y) > a1)
+                            continue;
+                        double ya = Math.Clamp(Math.Min(p0.Y, far.Y), a0, a1), yb = Math.Clamp(Math.Max(p0.Y, far.Y), a0, a1);
+                        foreach (var z in new[] { pts.Min(q => q.Z), pts.Max(q => q.Z) })
+                        {
+                            got.Add(new Xyz(p0.X, ya, z));
+                            got.Add(new Xyz(p0.X, yb, z));
+                        }
+                        continue;
+                    }
+                    if (Clip(p0, far, s0, s1, a0, a1) is not { } seg)
+                        continue;
+                    double A(double at) => p0.Y + (at - p0.X) / (far.X - p0.X) * (far.Y - p0.Y);
+                    var sz = f.Loops.Select(l => l.Select(c => _t.Apply(c.Start)).Select(q => new P2(S(new P2(q.X, q.Y)), q.Z)).ToList())
+                        .OrderByDescending(PlanGeometry.Area).First();
+                    double zLo = pts.Min(q => q.Z) - 1, zHi = pts.Max(q => q.Z) + 1;
+                    var cut = PlanGeometry.Clean(sz) is { } clean && PlanGeometry.IsSimple(clean)
+                        ? PlanGeometry.Overlap(clean, Rect(Math.Min(seg.Sa, seg.Sb), Math.Max(seg.Sa, seg.Sb), zLo, zHi)) : null;
+                    if (cut is null || cut.Count == 0)
+                    {
+                        // a face with no area up the run in that piece, or an outline up the run that isn't simple: its
+                        // ends there, at its least and greatest heights anywhere (only ever reaching higher than it does)
+                        foreach (var at in new[] { seg.Sa, seg.Sb })
+                            foreach (var z in new[] { pts.Min(q => q.Z), pts.Max(q => q.Z) })
+                                got.Add(new Xyz(at, A(at), z));
+                        continue;
+                    }
+                    foreach (var q in cut.SelectMany(c => c))
+                        got.Add(new Xyz(q.X, A(q.X), q.Y));
+                    continue;
+                }
+                var loops = f.Loops.Select(l => l.Select(c => Local(Plan(c.Start))).ToList()).OrderByDescending(PlanGeometry.Area).ToList();
+                var over = PlanGeometry.Overlap(rect, loops[0]);
+                foreach (var hole in loops.Skip(1))
+                    over = over is null ? null : PlanGeometry.Subtract(over, hole);
+                if (over is null)
+                    return null;
+                var n2 = Local(new P2(_o.X + n.X, _o.Y + n.Y));
+                var q0 = Local(new P2(pts[0].X, pts[0].Y));
+                foreach (var q in over.SelectMany(c => c))
+                    got.Add(new Xyz(q.X, q.Y, pts[0].Z - (n2.X * (q.X - q0.X) + n2.Y * (q.Y - q0.Y)) / n.Z));
+            }
+            return got;
         }
 
         /// <summary>A railing on this stair read exactly whose every point is at or under handrail height (38 in) over the
@@ -582,9 +763,12 @@ public static class StairReader
                     why = $"{Marks.TopRailIsHandrail.Name} isn't set on the type of railing \"{r.Name ?? r.UniqueId}\": whether its top rail is a handrail isn't stated";
                     return null;
                 }
+                var (a0, a1) = _regions[uid];
                 foreach (var p in r.Parts.Where(p => p.Kind == RailingPartKind.Handrail || (p.Kind == RailingPartKind.TopRail && top is true)))
                 {
-                    var pts = p.Solids!.SelectMany(s => s).SelectMany(f => f.Points).Select(_t.Apply).Select(q => Local(new P2(q.X, q.Y))).ToList();
+                    // its edge over the flight's plan on its side alone (a railing run round the landing and up the next
+                    // flight is that flight's handrail there, never this one's)
+                    var pts = InPlan([p], a0, a1)!.Select(q => new P2(q.X, q.Y)).ToList();
                     if (pts.Count == 0)
                         continue;
                     var inner = side == "left" ? pts.Min(q => q.Y) : pts.Max(q => q.Y);
@@ -773,7 +957,7 @@ public static class StairReader
             var tops = new List<(double Z, List<List<P2>> Loops, string By)>();
             foreach (var e in run.Near!)
             {
-                if (!InDesign(e) || Own(e) || InteriorReader.NotBuilding.Contains(e.BuiltInCategory) || (OwnStair(e) && StairIsThisRun))
+                if (!InDesign(e) || Own(e) || InteriorReader.NotBuilding.Contains(e.BuiltInCategory) || OwnStairNothingOfItsOwn(e))
                     continue;
                 if (e.GeometryFailed || e.Faces is null)
                 {
@@ -879,7 +1063,7 @@ public static class StairReader
                 plan.Count > 0 && PlanGeometry.OverlapArea(tread, Rect(plan.Min(p => p.X), plan.Max(p => p.X), plan.Min(p => p.Y), plan.Max(p => p.Y))) is not (null or <= 0);
             foreach (var e in run.Near!)
             {
-                if (!InDesign(e) || Own(e) || NotPhysical(e) || (OwnStair(e) && StairIsThisRun))
+                if (!InDesign(e) || Own(e) || NotPhysical(e) || OwnStairNothingOfItsOwn(e))
                     continue;
                 // what can't be read (a mesh, a geometry Revit refused) at the head's height over the last tread refuses
                 // the nosings, as TopAt does: by its box, or, with none, whatever its extent (review round 2)
@@ -969,7 +1153,7 @@ public static class StairReader
                         continue;
                     if (OwnStair(e))
                     {
-                        if (StairIsThisRun)
+                        if (OwnStairNothingOfItsOwn(e))
                             continue;
                         why = "the stair's own geometry (its runs, landings and supports together) can't be told apart run by run beside this flight";
                         return null;
@@ -1004,29 +1188,39 @@ public static class StairReader
                 }
                 if (best is { } w)
                 {
-                    if (WallCoversBand(w.F) is { } gap)
+                    // the wall faces in that plane facing the flight: one wall a story stacked up the stair (the
+                    // twelve-unit building's enclosure walls, Revit 2027.4) runs the band together
+                    var plane = WallFacesAt(inBand, sign, w.A, bandA0, bandA1);
+                    if (WallCoversBand(plane.Select(x => x.F).ToList()) is { } gap)
                     {
-                        why = $"the {side} wall face beside it ({Named(w.E)}) {gap}";
+                        why = $"the {side} wall face beside it ({string.Join(", ", plane.Select(x => Named(x.E)).Distinct())}) {gap}";
                         return null;
                     }
+                    var walls = plane.Select(x => x.E.UniqueId).ToHashSet(StringComparer.Ordinal);
                     // this stair's railing beside the wall, at or under handrail height: its handrail, not its side
-                    var others = inBand.Where(x => x.E.UniqueId != w.E.UniqueId
+                    var others = inBand.Where(x => !walls.Contains(x.E.UniqueId)
                                                    && !(side == "left" ? x.H.A0 >= w.A - Sixteenth : x.H.A1 <= w.A + Sixteenth)
-                                                   && !(Railings.Contains(x.E.BuiltInCategory) && HandrailBeside(x.E, side, sign, w.A, mid))
-                                                   && InTheWay(x.E, sign, mid, w.A, s0, s1)).ToList();
+                                                   && InTheWay(x.E, sign, mid, w.A, s0, s1)
+                                                   && !(Railings.Contains(x.E.BuiltInCategory) && HandrailBeside(x.E, side, sign, w.A, mid))).ToList();
                     if (others.Count > 0)
                     {
                         why = BesideWords(others[0].E, side);
                         return null;
                     }
-                    sides[side] = new JsonArray(XY(w.S0, w.A), XY(w.S1, w.A));
+                    sides[side] = new JsonArray(XY(plane.Min(x => x.S0), w.A), XY(plane.Max(x => x.S1), w.A));
                 }
-                else if (inBand.FirstOrDefault(x => InTheWay(x.E, sign, mid, aOut, s0, s1)) is { E: not null } first)
+                // no wall: this stair's railing at or under handrail height, standing on the flight's half on this side
+                // (a U stair's inner railing along its well), is its handrail there, and the side is open (its tread
+                // ends); anything else in the way leaves the side out
+                else if (inBand.FirstOrDefault(x => InTheWay(x.E, sign, mid, aOut, s0, s1)
+                                                    && !(Railings.Contains(x.E.BuiltInCategory) && HandrailBeside(x.E, side, sign, null, mid))) is { E: not null } first)
                 {
                     foreach (var x in inBand.Where(x => Railings.Contains(x.E.BuiltInCategory)))
                         RefuseRailing(x.E);                         // on a side with no wall: a guard along a stair
                     why = Railings.Contains(first.E.BuiltInCategory)
-                        ? $"a railing ({Named(first.E)}) stands on its {side} side, where there is no wall: a guard along a stair isn't read yet"
+                        ? $"a railing ({Named(first.E)}) stands on its {side} side, where there is no wall, and isn't read as its handrail there (it isn't " +
+                          "on this stair, rises more than 38 in over the nosings, reaches past the middle, can't be read exactly, or has a part not sent " +
+                          "as a handrail standing farther in than its handrail)"
                         : BesideWords(first.E, side);
                     return null;
                 }
@@ -1034,6 +1228,30 @@ public static class StairReader
                     sides[side] = "open";
             }
             return sides;
+        }
+
+        /// <summary>Every wall face in the band facing the flight across the run in the plane <paramref name="a"/> (1/16 in
+        /// to spare): the walls standing one above another up the stair.</summary>
+        private List<(NearbyElement E, SurfaceRecord F, double S0, double S1)> WallFacesAt(
+            List<(NearbyElement E, (double S0, double S1, double A0, double A1, double Z0, double Z1) H)> inBand, int sign, double a,
+            double bandA0, double bandA1)
+        {
+            var faces = new List<(NearbyElement, SurfaceRecord, double, double)>();
+            foreach (var (e, _) in inBand.Where(x => x.E.BuiltInCategory == "OST_Walls"))
+                foreach (var f in e.Faces ?? [])
+                {
+                    if (!f.Planar || f.Points.Count == 0)
+                        continue;
+                    var n = TurnedNormal(f.Normal);
+                    if (sign * (n.X * _v.X + n.Y * _v.Y) > -(1 - 1e-6))
+                        continue;
+                    var local = f.Points.Select(_t.Apply).Select(p => Local(new P2(p.X, p.Y))).ToList();
+                    var fa = local.Average(p => p.Y);
+                    if (fa < bandA0 || fa > bandA1 || Math.Abs(fa - a) > Sixteenth || local.Any(p => Math.Abs(p.Y - a) > Sixteenth))
+                        continue;
+                    faces.Add((e, f, local.Min(p => p.X), local.Max(p => p.X)));
+                }
+            return faces;
         }
 
         /// <summary>Whether any part of the element stands in a side's band between the flight's middle and
@@ -1186,22 +1404,28 @@ public static class StairReader
             return (local.Min(p => p.X), local.Max(p => p.X), local.Min(p => p.Y), local.Max(p => p.Y), pts.Min(p => p.Z), pts.Max(p => p.Z));
         }
 
-        /// <summary>Whether the wall face runs the whole band: from the first nosing to the top one, from 1 in under the
-        /// line of nosings to 80 in over it (null), else what it misses.</summary>
-        private string? WallCoversBand(SurfaceRecord f)
+        /// <summary>Whether the wall faces in one plane together run the whole band: from the first nosing to the top
+        /// one, from 1 in under the line of nosings to 80 in over it (null), else what they miss. Each face's outline is
+        /// taken out of the band; an opening in any face over the band is an opening beside the flight.</summary>
+        private string? WallCoversBand(List<SurfaceRecord> faces)
         {
-            if (f.Loops.Any(l => l.Any(c => !c.IsLine)))
+            if (faces.Any(f => f.Loops.Any(l => l.Any(c => !c.IsLine))))
                 return "has a curved edge";
-            var sz = f.Loops.Select(l => l.Select(c => _t.Apply(c.Start)).Select(p => new P2(S(new P2(p.X, p.Y)), p.Z)).ToList())
-                .OrderByDescending(PlanGeometry.Area).ToList();
             double s0 = _treads[0].S, s1 = _back;
             var cuts = _treads.Select(x => x.S).Append(_back).Where(s => s > s0 && s < s1).Prepend(s0).Append(s1).ToList();
             var band = cuts.Select(s => new P2(s, Line(s) - Inch)).Concat(Enumerable.Reverse(cuts).Select(s => new P2(s, Line(s) + SideHeight))).ToList();
             var area = PlanGeometry.Area(band);
-            if (PlanGeometry.OverlapArea(band, sz[0]) is not { } covered || covered < area * (1 - 1e-9))
+            var rest = PlanGeometry.Overlap(band, band);
+            foreach (var f in faces)
+            {
+                var sz = f.Loops.Select(l => l.Select(c => _t.Apply(c.Start)).Select(p => new P2(S(new P2(p.X, p.Y)), p.Z)).ToList())
+                    .OrderByDescending(PlanGeometry.Area).ToList();
+                if (sz.Skip(1).Any(hole => PlanGeometry.OverlapArea(band, hole) is not { } h || h > area * 1e-9))
+                    return "has an opening beside the flight";
+                rest = rest is null ? null : PlanGeometry.Subtract(rest, sz[0]);
+            }
+            if (rest is null || rest.Sum(PlanGeometry.Area) > area * 1e-9)
                 return "doesn't run the whole flight from its treads to 80 in over them";
-            if (sz.Skip(1).Any(hole => PlanGeometry.OverlapArea(band, hole) is not { } h || h > area * 1e-9))
-                return "has an opening beside the flight";
             return null;
         }
 
@@ -1227,9 +1451,15 @@ public static class StairReader
         {
             why = null;
             double lo = _treads.Min(x => x.Right), hi = _treads.Max(x => x.Left);
-            var plan = Rect(_treads[0].S, _back, lo, hi);
+            // over the flight, and over 1011.3's stretch one tread depth past its bottom riser (the floor in front of
+            // it), each judged against what headroom is measured from there (Reference)
+            var past = PastBottom();
+            var start = _treads[0].S - (past?.Back ?? 0);
+            var plan = Rect(start, _back, lo, hi);
             var planArea = PlanGeometry.Area(plan);
             var nosingS = _treads.Select(x => x.S).Append(_back).ToList();
+            if (past is { } pb)
+                nosingS.AddRange([_treads[0].S - pb.Meets, start]);
             var pieces = new JsonArray();
             foreach (var e in run.Near!)
             {
@@ -1237,7 +1467,7 @@ public static class StairReader
                     continue;
                 if (OwnStair(e))
                 {
-                    if (StairIsThisRun || e is { GeometryFailed: false, Faces.Count: 0 })
+                    if (OwnStairNothingOfItsOwn(e) || e is { GeometryFailed: false, Faces.Count: 0 })
                         continue;
                     why = "the stair's own geometry (its runs, landings and supports together) can't be told apart run by run over this flight";
                     return null;
@@ -1245,17 +1475,18 @@ public static class StairReader
                 var known = InteriorReader.Building.Contains(e.BuiltInCategory) || InteriorReader.NotBuilding.Contains(e.BuiltInCategory);
                 if (!known && e is { GeometryFailed: false, Faces.Count: 0 })
                     continue;
-                if (Extent(e) is not { } hull || hull.S1 <= _treads[0].S + Sixteenth || hull.S0 >= _back - Sixteenth
-                    || hull.A1 <= lo + Sixteenth || hull.A0 >= hi - Sixteenth || hull.Z1 <= Line(Math.Max(hull.S0, _treads[0].S)) + Sixteenth)
+                if (Extent(e) is not { } hull || hull.S1 <= start + Sixteenth || hull.S0 >= _back - Sixteenth
+                    || hull.A1 <= lo + Sixteenth || hull.A0 >= hi - Sixteenth || hull.Z1 <= Reference(Math.Max(hull.S0, start)) + Sixteenth)
                     continue;                                       // nowhere over the flight's plan, or wholly under it
                 if (Railings.Contains(e.BuiltInCategory))
                 {
-                    // this stair's railing read as its handrail beside a wall (no higher than 38 in over the nosings):
-                    // inside the stairway's width at the handrail, never its headroom
+                    // this stair's railing read as its handrail (no higher than 38 in over the nosings): inside the
+                    // stairway's width at the handrail, never its headroom
                     if (_railingOf.TryGetValue(e.UniqueId, out var r) && (_accepted.ContainsKey(r.UniqueId) || LowRailing(r)))
                         continue;
-                    why = $"a railing ({Named(e)}) reaches over it and isn't read as its handrail beside a wall";
-                    return null;
+                    // any other railing (the next stair's, up over this flight) is judged face by face as any solid is:
+                    // its undersides over the flight are its headroom, and one across the line of nosings refuses it
+                    known = true;
                 }
                 if (!known)
                 {
@@ -1278,7 +1509,7 @@ public static class StairReader
                     {
                         var local = pts.Select(p => Local(new P2(p.X, p.Y))).ToList();
                         if (PlanGeometry.OverlapArea(plan, Rect(local.Min(p => p.X), local.Max(p => p.X), local.Min(p => p.Y), local.Max(p => p.Y))) is not (null or <= 0)
-                            && pts.Max(p => p.Z) > Line(local.Min(p => p.X)) - Inch)
+                            && pts.Max(p => p.Z) > Reference(local.Min(p => p.X)) - Inch)
                         {
                             why = $"a curved face of {Named(e)} is over it, which isn't read exactly";
                             return null;
@@ -1320,7 +1551,7 @@ public static class StairReader
                             foreach (var s in nosingS.Where(s => (s - a.X) * (s - b.X) < 0))
                                 check.Add(new P2(s, a.Y + (s - a.X) / (b.X - a.X) * (b.Y - a.Y)));
                         }
-                        var gaps = check.Select(q => Z(q) - Line(q.X)).ToList();
+                        var gaps = check.Select(q => Z(q) - Reference(q.X)).ToList();
                         if (gaps.All(g => g <= Sixteenth))
                             under = true;                           // under the treads, or at them
                         else if (gaps.Any(g => g <= Sixteenth))
@@ -1335,7 +1566,8 @@ public static class StairReader
                 }
                 if (above && under)
                 {
-                    why = $"{Named(e)} crosses the flight (part of it is under the line of its nosings, part over it)";
+                    why = $"{Named(e)} crosses the flight, or the stretch one tread depth past its bottom riser (part of it is under the line of its " +
+                          "nosings or the floor there, part over it)";
                     return null;
                 }
                 foreach (var piece in mine)

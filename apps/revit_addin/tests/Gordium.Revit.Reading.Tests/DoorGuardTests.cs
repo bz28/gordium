@@ -319,9 +319,9 @@ public sealed class DoorGuardTests
     [Fact]
     public void The_top_rail_is_a_handrail_only_where_its_type_says_so()
     {
-        // unset or No, the top rail is no handrail sent, yet it narrows the width at the handrail: the railing is
-        // refused, and the width at the handrail is not measured, never the full 36 in (review round 1: a false pass)
-        foreach (var marks in new[] { new Dictionary<Guid, MarkValue>(), new() { [Marks.TopRailIsHandrail.Guid] = new(true, 0) } })
+        // No, the top rail is no handrail sent, yet it narrows the width at the handrail: the railing is refused, and
+        // the width at the handrail is not measured, never the full 36 in (review round 1: a false pass)
+        foreach (var marks in new[] { new Dictionary<Guid, MarkValue> { [Marks.TopRailIsHandrail.Guid] = new(true, 0) } })
         {
             var house = FakeHouse.Draw(Two);
             house.SetRailing("railing-s1-right", r => r with { TypeMarks = marks });
@@ -334,6 +334,18 @@ public sealed class DoorGuardTests
             Assert.DoesNotContain(problems, p => p.Contains("stair_clear_width_at_handrail = 36"));
             Assert.Contains(read.GuardsNotRead, w => w.Contains("isn't read as a handrail beside a wall"));
         }
+        // unset (the twelve-unit building's railings: PR #311's marks request can't stamp a railing type): the railing,
+        // wholly at or under handrail height, never narrows the width above it, so the sides are read; which of it is a
+        // handrail isn't stated, so no handrail is sent and the width at the handrail is not measured, never 36 in
+        var unset = FakeHouse.Draw(Two);
+        unset.SetRailing("railing-s1-right", r => r with { TypeMarks = new Dictionary<Guid, MarkValue>() });
+        var got = Read(unset);
+        Assert.NotNull(Flight(got, "s1")["sides"]);
+        Assert.Null(Flight(got, "s1")["handrails"]);
+        Assert.Contains("isn't set on the type of railing", Note(got, "run-s1", "handrails"));
+        var found = InteriorTests.Problems(unset, got);
+        Assert.Contains(found, p => p.Contains("s1 stair_clear_width_at_handrail not measured"));
+        Assert.DoesNotContain(found, p => p.Contains("stair_clear_width_at_handrail = 36"));
     }
 
     [Fact]
