@@ -51,7 +51,7 @@ from shapely.geometry import Point
 from model_measurement.interior.openings import IS_DOOR
 from model_measurement.interior.read import Reader, name_of
 from model_measurement.interior.stops import Stop as InteriorStop
-from model_measurement.routes import areas, dead_ends, dwelling_units, spaces, story_place, straight
+from model_measurement.routes import areas, dead_ends, dwelling_units, intervening, spaces, story_place, straight
 from model_measurement.routes.common_path import _TravelOnly, at_point, story_figure
 from model_measurement import fire_rating
 from model_measurement.routes import stair_rooms
@@ -360,7 +360,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             parts["corridor"] += _corridor_parts(rid, name, story, found.get(rid), room, item)
             continue
         parts["space"].append(_space_part(rid, name, story, routes, room, access.get(rid), figures,
-                                          sp["not_measured"].get("common_path_of_travel")))
+                                          sp["not_measured"].get("common_path_of_travel"), uses))
         _enclosure_rating(parts["space"][-1], item)
         if routes is not None and rid in story.served_by:
             words = READING.format(rooms=f"{name} through {story.rooms[story.served_by[rid]].name}")
@@ -1134,7 +1134,7 @@ def _is_exit(story, rid) -> bool:
     return False
 
 
-def _space_part(rid, name, story, routes, room, access, figures, why_not) -> dict:
+def _space_part(rid, name, story, routes, room, access, figures, why_not, uses=None) -> dict:
     p = _part(rid, name, story.level)
     p["not_measured"]["space_occupant_load"] = Stop("stated_not_given", what=STATED["space_occupant_load"]).reason
     if room is None:
@@ -1157,6 +1157,10 @@ def _space_part(rid, name, story, routes, room, access, figures, why_not) -> dic
     else:
         p["measures"]["space_exit_count"] = len(access or {})
         p["more"]["exit_access"] = sorted(access or {})
+    # the rooms its routes pass through before an exit (1016.2: routes/intervening.py)
+    counts, why = intervening.passed(story, rid, access, uses or {})
+    p["measures"].update(counts)
+    p["not_measured"].update(why)
     common = figures.get(rid)
     if isinstance(common, Stop) or common is None:
         p["not_measured"]["space_common_path"] = common.reason if common is not None else why_not

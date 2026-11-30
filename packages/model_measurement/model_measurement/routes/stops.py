@@ -136,6 +136,18 @@ STOPS = {
                 "complies only if it complies under both, fails only if it fails under both, else needs review",
     "room_not_measured": "the room {name} isn't read: {reason}",
     "maybe_kind": "the enclosed space {name} has no room drawn in it: it may be a {kind}",
+    # the rooms a space's routes pass through (intervening.py: 1016.2)
+    "passed_unread": "the room {name} isn't read, so the rooms its egress passes through aren't known",
+    "passed_no_exit_access": "no route from {name} reaches an exit without crossing a room a route may not cross, so the "
+                             "rooms its egress passes through aren't known",
+    "passed_served_through": "{name}'s egress runs through {room}, the room it serves (Gordium's reading): the rooms it "
+                             "passes through are that room's, not measured here",
+    "passed_door_elsewhere": "{door} of {name} opens into {room}, a room no route crosses: its egress may also run "
+                             "through it, so the rooms it passes through aren't known",
+    "passed_passage_elsewhere": "{name} is joined with no door to a room no route crosses: its egress may also run "
+                                "through it, so the rooms it passes through aren't known",
+    "passed_lobby": "{name}'s egress may pass through the lobby {lobbies}: whether it is an elevator lobby whose exit "
+                    "access door is electrically locked (1016.2 item 4) isn't read",
     "exit_access_unclear": "the room {name} is joined by passages to other rooms a route may cross: which of its doors "
                            "lead out without coming back into it isn't worked out",
     "passage_in_ring": "the passage from the room {name} has its middle within 12 in of a corner: whether a route "
