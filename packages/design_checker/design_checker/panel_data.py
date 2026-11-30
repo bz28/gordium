@@ -298,8 +298,10 @@ _BLANK = object()
 
 
 def _status(rule: dict, values: dict, allowed: dict, combos: list) -> str:
-    """The row's status on these values, as parts.rows gives it under its readings' combinations: pass, fail or
-    not applicable only where every combination gives it, else needs review."""
+    """The row's status on these values under its readings' combinations, as parts.rows combines them: pass, fail or
+    not applicable only where every combination gives it, else needs review. Its rule's own outcome only: the proofs
+    rows adds where a measure is missing (fails whatever it is; bounds) aren't tried, so a fact is never hidden for
+    them; one may be hidden whose answer only settles early what answering the asked facts settles anyway."""
     got = {parts.part_outcome(rule, {**values, **c}, allowed) for c in combos}
     return got.pop() if len(got) == 1 and not got & {"needs_review"} else "needs_review"
 
@@ -366,7 +368,9 @@ def unasked(rule: dict, known: dict, kinds: dict, allowed: dict, part: dict | No
         for w in rule.get("review_when") or []:
             try:
                 if isinstance(w, dict) and all(_condition(w["when"], {**base, **dict(zip(blank, p)), **c}, kinds)
-                                               for p in full for c in combos):
+                                               and parts.part_outcome(rule, {**base, **dict(zip(blank, p)), **c},
+                                                                      allowed) == "needs_review"
+                                               for p in full for c in combos):   # (applying there: review round 4)
                     held.append(" ".join(str(w.get("reason") or REVIEW_WHEN_WORDS).split()))
             except Exception:
                 continue
@@ -420,11 +424,12 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
         # worked out only where the rule itself holds the row in review: where something besides it does (a part, or
         # the part it sits in, that may not be of its kind; a reading to confirm or a has-none claim; readings that
         # can't be combined), its reason says so and the walk's own facts are asked, as before (review round 3)
-        said = row.get("reason") if isinstance(row.get("reason"), str) else ""
-        own_reasons = {" ".join(str(w.get("reason") or "").split()) for w in rule.get("review_when") or []
-                       if isinstance(w, dict)}
-        outside = bool(said) and not parts.is_reading_words(said) and \
-            not all(" ".join(p.split()) in own_reasons for p in said.split("; "))
+        said = " ".join(row["reason"].split()) if isinstance(row.get("reason"), str) else ""
+        left = f"; {said}; "                          # the rule's own reviews, joined (parts._own_reviews), taken out
+        for r in sorted({" ".join(str(w.get("reason") or "").split()) for w in rule.get("review_when") or []
+                         if isinstance(w, dict)} - {""}, key=len, reverse=True):   # whole, though one holds "; "
+            left = left.replace(f"; {r}; ", "; ")      # (review round 4)
+        outside = bool(said) and not parts.is_reading_words(said) and left.strip("; ") != ""
         if missing and not row.get("none") and not outside and o.get("gordium") not in ("not_read", "not_measured"):
             mute, always, kept = unasked(rule, known, kinds, allowed, part, own)
             # and each that can change it which the walk didn't reach (it stops at a listed text, or 3 facts deep):

@@ -299,3 +299,33 @@ def test_a_part_that_may_not_be_one_asks_the_walks_facts_as_before(maine):
                            "maybe": "it may be a room"}]}
     item = item_of(rule, given, DAY_CARE, {**allowed, "use": {"one", "two"}})
     assert item["status"] == present.REVIEW and "existing_change_of_use" not in asked(item), item["causes"]
+
+
+def readings_30_25():
+    return {"corridor": [{"id": "c", "name": "Corridor 1", "measures": {}, "readings": {"corridor_dead_end_length": [
+        {"value": 30.0, "named": {"door_ends_dead_end": "without_door"}},
+        {"value": 25.0, "named": {"door_ends_dead_end": "with_door"}}]}}]}
+
+
+def test_a_review_held_where_the_rule_may_not_apply_never_stands_for_the_question(maine):
+    """Review round 4: the review holds whatever the sprinklers, but under the 25 ft reading the rule doesn't apply:
+    the open question can still change the row (to not applicable), so it is asked, never left out for the review."""
+    rule, allowed = maine
+    rule = copy.deepcopy(rule) | {"applies_when": "corridor_dead_end_length > 26",
+                                  "check": "corridor_dead_end_length <= 40",
+                                  "review_when": [{"when": "sprinklered_9_7 or not sprinklered_9_7", "reason": "Held."}]}
+    item = item_of(rule, readings_30_25(), DAY_CARE, allowed)
+    assert item["status"] == present.REVIEW
+    assert any(c["key"].startswith("question:") for c in item["causes"]), item["causes"]
+
+
+def test_a_rows_own_review_with_a_semicolon_in_it_is_still_the_rules_own(maine):
+    """Review round 4: a review reason holding "; " (as Maine 16.2.5.2's own does) is the rule's own, whole: the row
+    is worked out, so the fact no answer moves isn't asked and the review is its cause."""
+    rule, allowed = maine
+    rule = copy.deepcopy(rule) | {"check": "corridor_dead_end_length <= 40", "review_when": [
+        {"when": "sprinklered_9_7", "reason": "Sprinklered."},
+        {"when": "corridor_dead_end_length > 20", "reason": "Over 20 ft; a person checks."}]}
+    item = item_of(rule, readings_30_25(), DAY_CARE, allowed)
+    assert item["status"] == present.REVIEW
+    assert [c["words"] for c in item["causes"]] == ["Over 20 ft; a person checks."], item["causes"]
