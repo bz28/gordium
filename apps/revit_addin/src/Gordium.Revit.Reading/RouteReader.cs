@@ -713,9 +713,14 @@ public static class RouteReader
             }
             var shapes = new List<List<P2>>();
             var meets = false;
-            foreach (var f in e.Banded)
+            // each face's footprints and holes, and the holes a foot or more across: one is floor the element shuts in
+            // unless another face of it covers it (a basin's floor under a rim's opening: its skeptic)
+            var faces = new List<(int Face, List<List<P2>> Outers, List<List<P2>> Holes)>();
+            var big = new List<(int Face, List<P2> Hole)>();
+            foreach (var (f, k) in e.Banded.Select((f, k) => (f, k)))
             {
                 List<List<P2>> outlines;
+                var faceHoles = new List<List<P2>>();
                 if (f.Planar)
                 {
                     if (Math.Abs(InteriorReader.Turned(model, f.Normal).Z) <= 1e-9)
@@ -729,10 +734,18 @@ public static class RouteReader
                         var raw = f.Loops.Select(l => l.Select(c => model.InternalToShared.Apply(c.Start)).Select(q => new P2(q.X, q.Y)).ToList()).ToList();
                         static double Wide(List<P2> l) => l.Count == 0 ? 0 : (l.Max(q => q.X) - l.Min(q => q.X)) * (l.Max(q => q.Y) - l.Min(q => q.Y)) + l.Max(q => q.X) - l.Min(q => q.X) + l.Max(q => q.Y) - l.Min(q => q.Y);
                         var widest = raw.OrderByDescending(Wide).FirstOrDefault();
-                        if (raw.Any(l => !ReferenceEquals(l, widest) && (l.Count < 2 || l.Max(q => q.X) - l.Min(q => q.X) >= 0.5 || l.Max(q => q.Y) - l.Min(q => q.Y) >= 0.5)))
+                        foreach (var l in raw.Where(l => !ReferenceEquals(l, widest)))
                         {
-                            why = $"{InteriorReader.Named(e)} has a hole a foot or more across in it, which may be floor it shuts in";
-                            return null;
+                            if (l.Count < 2)                    // a circle of one closed arc: where it is isn't known
+                            {
+                                why = $"{InteriorReader.Named(e)} has a hole in it, a round one whose size isn't read, which may be floor it shuts in";
+                                return null;
+                            }
+                            double x0 = l.Min(q => q.X), x1 = l.Max(q => q.X), y0 = l.Min(q => q.Y), y1 = l.Max(q => q.Y);
+                            List<P2> box = [new(x0, y0), new(x1, y0), new(x1, Math.Max(y1, y0 + 1e-3)), new(x0, Math.Max(y1, y0 + 1e-3))];
+                            faceHoles.Add(box);
+                            if (x1 - x0 >= 0.5 || y1 - y0 >= 0.5)
+                                big.Add((k, box));
                         }
                         outlines = Hull(InteriorReader.Shared(model, f.Points).Select(q => new P2(q.X, q.Y))) is { } arc ? new() { arc } : new();
                     }
@@ -747,11 +760,9 @@ public static class RouteReader
                         // a loop within another is a hole (or an island in one): the outer footprint holds it; of a loop
                         // drawn twice, the first kept
                         outlines = Outers(loops);
-                        if (BigHole(loops) is not null)
-                        {
-                            why = $"{InteriorReader.Named(e)} has a hole a foot or more across in it, which may be floor it shuts in";
-                            return null;
-                        }
+                        faceHoles.AddRange(loops.Where((l, i) => loops.Where((o, j) => j != i && Within(l, o) && !Within(o, l)).Any()));
+                        if (BigHole(loops) is { } hole)
+                            big.Add((k, hole));
                         // each footprint kept must be a simple outline (a hole within one adds nothing, whatever its shape:
                         // review round 1)
                         if (outlines.Any(l => !PlanGeometry.IsSimple(l)))
@@ -763,6 +774,7 @@ public static class RouteReader
                 }
                 else
                     outlines = Hull(InteriorReader.Shared(model, f.Points).Select(q => new P2(q.X, q.Y))) is { } hull ? new() { hull } : new();
+                faces.Add((k, f.Planar ? outlines : new(), faceHoles));   // a curved face's hull covers nothing exactly
                 foreach (var shape in outlines)                  // none: a face with no area in plan
                 {
                     if (AreaIn(shape) is not { } a)
@@ -773,6 +785,12 @@ public static class RouteReader
                     meets |= a > roomArea * 1e-9;
                     shapes.Add(shape);
                 }
+            }
+            if (big.FirstOrDefault(b => !faces.Any(r => r.Face != b.Face && r.Outers.Any(o => Within(b.Hole, o))
+                                                        && !r.Holes.Any(h => PlanGeometry.OverlapArea(h, b.Hole) is not { } ov || ov > 1e-9))).Hole is not null)
+            {
+                why = $"{InteriorReader.Named(e)} has a hole a foot or more across in it, which may be floor it shuts in";
+                return null;
             }
             if (!meets)
                 continue;                                    // beside the room, or above the headroom

@@ -567,6 +567,13 @@ public sealed class RouteTests
             [[Arc(10, 6), Arc(14, 6)], [Arc(11, 6), Arc(13, 6)]], [floor.Fake.Place(10, 6, 3), floor.Fake.Place(14, 6, 3), floor.Fake.Place(11, 6, 3), floor.Fake.Place(13, 6, 3)]);
         floor.AddOver("A", new NearbyElement("halves", "OST_Casework", "Round desk", Faces: [halves]) { Banded = [halves] });
         Assert.Contains("has a hole a foot or more across", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
+        // its second skeptic: a counter with a basin (the rim's top open 2 by 2 ft, the basin's floor a face of its own
+        // under the opening) shuts no floor in: read
+        floor = new FakeFloor();
+        var rim = Face(3, 1, big, inside);
+        var basin = Face(2, 1, inside);
+        floor.AddOver("A", new NearbyElement("sink", "OST_Casework", "Counter with sink", Faces: [rim, basin]) { Banded = [rim, basin] });
+        Assert.Equal(3, Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray().Count);   // the desk, the rim, the basin
         // a desk with a round grommet (3 in, two half arcs) is read
         floor = new FakeFloor();
         var grommeted = new SurfaceRecord(true, floor.Fake.Place(0, 0, 1) - floor.Fake.Place(0, 0, 0),
