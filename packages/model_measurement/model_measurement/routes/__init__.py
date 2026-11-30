@@ -842,7 +842,7 @@ def _discharging(stories: dict, description, ground: dict | None = None) -> dict
     order = sorted(seen, key=seen.get)
     runs = _nosings(description)                       # [[(x, y, z) in], ...]: each stair run's nosings' midpoints
     rooms, stairs, own, doors_out = {}, {}, set(), {}  # level -> {exit room id: outline}, {exit enclosures}; rooms
-    out, canon, derived = {}, {}, set()               # with a door out of their own; {plain room with one: outline};
+    out, canon, derived, walked_into = {}, {}, set(), {}               # with a door out of their own; {plain room with one: outline};
                                                        # level -> {room: its joined group's room}
     for lid in order:
         story = stories.get(lid)
@@ -875,6 +875,16 @@ def _discharging(stories: dict, description, ground: dict | None = None) -> dict
             if top(x) != top(y):
                 group[top(x)] = top(y)
         canon[lid] = {e: top(e) for e in shapes}
+        dgroup = {e: e for e in rooms[lid]}            # exit rooms joined by a door or an opening (never only a wall
+                                                       # apart: a dead stair beside a live one)
+        def dtop(e, dgroup=dgroup):
+            while dgroup[e] != e:
+                e = dgroup[e]
+            return e
+        for x, y in [tuple(d.sides) for d in story.doors.values() if len(set(d.sides) & set(rooms[lid])) == 2] +                 [(x, y) for x, y, _ in story.passages if x in rooms[lid] and y in rooms[lid]]:
+            if dtop(x) != dtop(y):
+                dgroup[dtop(x)] = dtop(y)
+        walked_into[lid] = {e: dtop(e) for e in rooms[lid]}
         for e in rooms[lid]:
             if (lid, e) in own:
                 out[(lid, e)] = {(lid, canon[lid][e])}
@@ -951,6 +961,15 @@ def _discharging(stories: dict, description, ground: dict | None = None) -> dict
                 for e in group_rooms:
                     if ways and out.get((lid, e)) and out[(lid, e)] != ways:
                         out[(lid, e)] = ways
+                        changed = True
+            through = {}                               # the coordinator (1006.3: exits joined below are one on every
+            for e, g in walked_into.get(lid, {}).items():   # story above): a stair whose room opens by a door or an
+                through.setdefault(g, []).append(e)    # opening into a traced exit room discharges through it, one
+            for group_rooms in through.values():       # exit with it
+                ways = set().union(*(out.get((lid, e), set()) for e in group_rooms))
+                for e in group_rooms:
+                    if ways and not ways <= out.get((lid, e), set()):
+                        out[(lid, e)] = out.get((lid, e), set()) | ways
                         changed = True
     return out
 

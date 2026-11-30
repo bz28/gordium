@@ -754,3 +754,24 @@ def test_stairs_merging_below_are_one_exit_on_every_story(balcony):
     m["story_outlines"] = [outline(-9.5, -7, 45, 18.5)]                               # too: the merged pair's ratio
     upper = [s for s in measure(m)["parts"]["story"] if s["id"] == "L1"][0]           # (0.59) is never its separation
     assert upper["measures"]["story_exit_count"] == 2 and "exit_remoteness_ratio" not in upper["measures"]
+
+
+def test_stairs_joining_one_passageway_below_through_its_doors_are_one_exit_above():
+    """The coordinator (BCNYS 1006.3.3, p.316: the required number of exits "shall be maintained until arrival at the
+    exit discharge or a public way"): two stairs whose rooms below open by doors into one exit passageway P with one door
+    out are one exit on every story above. Before, their rooms below (no door out of their own) were untraced, so the
+    story above was withheld; now they discharge through P, one exit: the upper story counts 1, its rooms never two."""
+    d = _upper_two_stairs()
+    d["levels"] = d["levels"] + [{"id": "L0", "name": "L0", "elevation": -10}]
+    d["all_levels"] = [dict(x) for x in d["levels"]]
+    d["rooms"] += [_r0("SW_0", rect(-9, -6.5, -0.5, -0.5)), _r0("SE_0", rect(36, -6.5, 44.5, -0.5)),
+                   _r0("P", rect(-9, -14, 44.5, -7)), _r0("h0", rect(0, -6.5, 35.5, -0.5), use="corridor")]
+    d["doors"] += [_d0("hw", (-0.25, -3.5), (0, 1), ("h0", "SW_0"), exit_id="SW_0", kind="exit_enclosure"),
+                   _d0("he", (35.75, -3.5), (0, 1), ("h0", "SE_0"), exit_id="SE_0", kind="exit_enclosure"),
+                   _d0("wp", (-5, -6.75), (1, 0), ("SW_0", "P"), exit_id="P", kind="exit_passageway"),
+                   _d0("ep", (40, -6.75), (1, 0), ("SE_0", "P"), exit_id="P", kind="exit_passageway"),
+                   _d0("po", (-9.25, -10.5), (0, 1), ("P", "outside"), exit_id="P")]
+    d["story_outlines"] = [outline(-9.5, -7, 45, 18.5)] + [{**outline(-9.5, -14.5, 45, 0), "level": "L0"}]
+    assert reached(d)["b0"]["two"] is False
+    (l1,) = [s for s in measure(d)["parts"]["story"] if s["id"] == "L1"]
+    assert l1["measures"]["story_exit_count"] == 1

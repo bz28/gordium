@@ -531,12 +531,24 @@ area need review.
 | `egress_travel_distance_occupied`, `common_path_of_travel_occupied` | the same, over the rooms not marked `not_occupied` (decision 1b: NFPA 7.6.1(1), A.3.3.47), the rooms left out said beside each (`architect_stated`); the same numbers as the two above when none is marked |
 | `egress_travel_from_room_door` | from each **exit access door** of a room not marked `not_occupied` (decision 1b) (a door from which a permitted route reaches an exit without coming back into the room: the doors `space_exit_count` counts; never one into a closet or toilet) to the nearest exit, the greatest |
 | `egress_travel_in_sleeping_room` | from each point of a `sleeping` room to the nearest of that room's exit access doors (as above, never a closet or toilet door); a sleeping room with none needs review; 0 with no sleeping room on the story |
-| `story_exit_count`, `space_exit_count` | distinct `exit_id`s on the story; a space's doors and passages from which a permitted route reaches an exit without coming back into it, each counted once |
+| `story_exit_count`, `space_exit_count` | distinct exits on the story: those traced to a shared door-out room are one (see "Exits that join before discharge" below), and none counted while a stair isn't traced to a door out; a space's doors and passages from which a permitted route reaches an exit without coming back into it, each counted once |
 | `space_common_path` | decision 5 over the space's own points |
 | `exit_remoteness_ratio` | decision 7 |
 | `story_building_area`, `story_accessory_area`, `story_day_care_net_area` | decision 8 |
 | `corridor_width`, `corridor_dead_end_length`, `corridor_dead_end_least_width` | decision 6; the width is the least distance between the corridor's walls and obstructions (needs review where its walls step, widen or jog: decision 6 as amended 2026-11-22); a door swinging into it isn't in the description, so a rule needing the width with doors open needs review |
 | `story_occupant_load`, `space_occupant_load`, `corridor_occupant_load`, `corridor_fire_rating_hours`, `corridor_walls_smoke_partitions` | stated by the architect (a mark), as the branch defines them; the computed day-care load (decision 8) is shown beside a stated one |
+
+**Exits that join before discharge are one exit, on every story above (2026-11-30).** Two stairs whose enclosures
+open into one exit passageway, or into each other, on a story below, with one door out, are one exit on every story
+they serve. Answered by the law: BCNYS 1006.3.3 (p.316), "The required number of exits, or exit access stairways or
+ramps providing access to exits, from any story or occupiable roof shall be maintained until arrival at the exit
+discharge or a public way"; an exit passageway is itself an exit component (1024.1, p.348: "Exit passageways serving
+as an exit component in a means of egress system"), so stairs meeting in one before the exit discharge no longer
+keep their number. 1023.3's exception (p.346) lets a combination of stairways, ramps and passageways forming a
+continuous protected enclosure extend one stairway to the discharge, not keep two as two; 1005.6 (p.314, egress
+convergence) speaks of the capacity where stories above and below meet, never the number. Searched: 1006.3 to
+1006.3.4, 1005.4, 1005.6, 1023.3 and 1023.3.1, 1024.1 and 1024.2. Measured by the trace (routes `_discharging`): each
+exit's door-out rooms; exits sharing one are one (`_distinct_exits`, the sleeping rooms' reach, the remoteness).
 
 ## How we will know it is right
 
