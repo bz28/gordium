@@ -6,7 +6,8 @@ windows.py)."""
 
 import pytest
 
-from model_measurement.interior.windows import FALL_PREVENTION, NOT_A_LIST, NOT_GIVEN, NOT_STATED, STATED, measure_windows
+from model_measurement.interior.windows import (COMPLETE_PART, FALL_PREVENTION, LEAST_HIGH, NOT_A_LIST, NOT_COMPLETE,
+                                                 NOT_GIVEN, NOT_STATED, STAIR_IN_ROOM, STATED, measure_windows)
 
 
 def desc(**kw):
@@ -20,7 +21,7 @@ def desc(**kw):
     return {"format": "gordium.interior/1", "units": "in",
             "rooms": [{"id": "r", "name": "Living", "sleeping": False, "floor": [[0, 0], [120, 0], [120, 120], [0, 120]],
                        "floor_elevation": 120, "ceiling_height": 96}],
-            "openings": [w]}
+            "openings": [w], "openings_complete": True, "stairs": []}
 
 
 def one(d):
@@ -154,3 +155,43 @@ def test_openings_not_a_list_give_no_windows_with_the_reason():
     d["openings"].append("x")
     got = measure_windows(d)
     assert len(got["parts"]) == 2 and got["problems"] == ["opening 2 isn't a mapping: no window of it is measured"]
+
+
+def test_a_model_not_saying_its_openings_are_every_window_gives_a_row_for_those_it_may_leave_out():
+    """Review round 2 (P1): the Revit reader sends openings with a closed workset's or an unloaded link's windows left
+    out, so the windows sent alone never settle the building: one more part, nothing measured."""
+    d = desc()
+    del d["openings_complete"]
+    got = measure_windows(d)["parts"]
+    assert [p["id"] for p in got] == ["w", COMPLETE_PART]
+    assert not got[1]["measures"] and set(got[1]["not_measured"].values()) == {NOT_COMPLETE}
+
+
+def test_a_stair_in_the_windows_room_leaves_its_sill_above_the_floor_unknown():
+    """Review round 2: a window over a stair or landing stands over no room floor: its sill above the walking surface
+    isn't known (it read the room's floor, so a landing window 5 ft up read not applicable)."""
+    d = desc()
+    d["stairs"] = [{"id": "s", "nosings": [[[10, 10, 127], [10, 40, 127]], [[20, 10, 134], [20, 40, 134]]]}]
+    assert one(d)["not_measured"]["window_sill_above_floor"] == STAIR_IN_ROOM
+    del d["stairs"]
+    assert one(d)["not_measured"]["window_sill_above_floor"] == STAIR_IN_ROOM       # stairs not given: may be one
+
+
+def test_item_2s_least_drop_is_given_only_under_75_ft():
+    """Review round 2: a roof or balcony between can only lower the drop, so a least of 75 ft or more isn't known."""
+    p = one(desc(ground_outside=-800))
+    assert p["measures"]["window_sill_above_grade"] == 940.0
+    assert p["not_measured"]["window_sill_above_grade_least"] == LEAST_HIGH
+
+
+def test_a_fixed_window_with_no_frame_sent_stays_fixed():
+    """Review round 2 (P3): only a maker's opening that opens contradicts "fixed"; no frame sent leaves it fixed."""
+    p = one(desc(operation="fixed", hinged=None, frame=None))
+    assert p["measures"]["window_operable"] is False
+
+
+def test_no_openings_at_all_needs_no_statement_that_they_are_every_window():
+    d = desc()
+    d["openings"] = []
+    del d["openings_complete"]
+    assert measure_windows(d) == {"parts": [], "problems": []}

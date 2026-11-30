@@ -414,6 +414,7 @@ def _escape_openings(interior) -> dict:
     stated `sleeping: true` (or an enclosed space with no room drawn in it, a `maybe` whose every row needs review):
     never a room said not to be one."""
     left_out = ()
+    whole = interior                                  # the windows read its stairs and openings_complete too
     if isinstance(interior, dict):
         keep = {k: interior[k] for k in ("format", "units", "rooms", "openings", "unknown_spaces") if k in interior}
         interior = {**keep, "doors": []}
@@ -430,7 +431,7 @@ def _escape_openings(interior) -> dict:
                 part["id"] = f"{part['id']} ({words})"
                 if isinstance(part.get("within"), str):
                     part["within"] = f"{part['within']} (sleeping room)"
-    windows = measure_windows(interior)                     # 1015.8: every window, its own kind
+    windows = measure_windows(whole)                        # 1015.8: every window, its own kind
     for part in windows["parts"] or []:
         if isinstance(part, dict) and isinstance(part.get("id"), str):     # a window with no id keeps none (its rows
             part.setdefault("more", {})["described_id"] = part["id"]        # say so), as the openings' loop above

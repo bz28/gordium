@@ -18,7 +18,8 @@ def _desc(**window):
     return {"format": "gordium.interior/1", "units": "in",
             "rooms": [{"id": "r", "name": "Living", "sleeping": False, "floor": [[0, 0], [120, 0], [120, 120], [0, 120]],
                        "floor_elevation": 120, "ceiling_height": 96}],
-            "openings": [w, {"id": "d", "name": "Door", "room": "r", "escape": False, "operation": "side_hinged_door"}]}
+            "openings": [w, {"id": "d", "name": "Door", "room": "r", "escape": False, "operation": "side_hinged_door"}],
+            "openings_complete": True, "stairs": []}
 
 
 def _rule():

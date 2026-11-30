@@ -21931,7 +21931,8 @@ labels:
     label: rule
     topic: means_of_egress
     reason: 'Operable windows in Group R-2 and R-3 buildings whose clear opening''s bottom is less than 36 inches above the
-      floor and more than 72 inches above the grade or surface below: a 4 inch sphere limit or an ASTM F2090 device (75 feet
+      floor and more than 72 inches above the grade or surface below: a 4 inch sphere limit (below 75 feet only for an opening not required for emergency escape or rescue) or an ASTM
+      F2090 device (75 feet
       up or more: F2090 fall prevention, the sphere, or ASTM F2006). One rule per window the model gives (general.bc_1015_8_window_openings).'
     sources:
     - file: gov.ny.building.2025.pdf

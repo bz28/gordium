@@ -161,8 +161,8 @@ results:
     # floor 6 in above it), so 1015.8 doesn't reach them
     truth: does_not_comply
     except: {"(WN01)": not_applicable, "(WN02)": not_applicable, "(WN03)": not_applicable, "(WN04)": not_applicable, "(WN05)": not_applicable, "(WN06)": not_applicable, "(WN07)": not_applicable, "(WN08)": not_applicable, "(WN09)": not_applicable, "(WN10)": not_applicable, "(WN11)": not_applicable}
-    gordium: {needs_review: 33}
-    why: "no window's frame is sent, so no sill is measured, and no window's fall prevention is stated"
+    gordium: {needs_review: 34}
+    why: "no window's frame is sent, so no sill is measured, and no window's fall prevention is stated; the 34th row stands for the windows the model may leave out (it doesn't state its openings are every window)"
   general.bc_1015_3_guard_height:
     # section group 7f: one row, the open sides not read; Level 3's landing edges and the 6 in wells have no guard
     truth: does_not_comply

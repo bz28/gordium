@@ -135,6 +135,9 @@ def test_guard_openings(ctx, rules, where, rid, limit):
 
 
 DEVICES = ("f2090_fall", "f2090_control", "f2006", "none", UNSTATED)
+# (marked as its escape opening, in a sleeping room, in a basement): each way item 1.1's proviso may hold or not
+ROOM_CASES = ((False, False, False), (True, False, False), (False, True, False), (False, False, True),
+              (UNSTATED, False, False), (False, UNSTATED, False), (False, False, UNSTATED))
 FLOOR_SILLS = (0, 24, 35.9375, 36, UNSTATED)
 # (the most the bottom could stand above the grade, the least): on sloping ground the two differ
 GRADE_SILLS = ((60, 60), (72, 72), (72.0625, 72.0625), (150, 150), (899.9375, 899.9375), (900, 900), (1200, 1200),
@@ -170,17 +173,19 @@ def _known(v):
 @pytest.mark.parametrize("where", WHERE)
 def test_window_openings(ctx, rules, where):
     r, group, bad = rules["general.bc_1015_8_window_openings"], _group(where), []
-    for op, esc, sleeping, floor, (grade, least), sphere, dev in itertools.product(
-            TRI, TRI, TRI, FLOOR_SILLS, GRADE_SILLS, TRI, DEVICES):
+    for op, (esc, sleeping, basement), floor, (grade, least), sphere, dev in itertools.product(
+            TRI, ROOM_CASES, FLOOR_SILLS, GRADE_SILLS, TRI, DEVICES):
         reach = _all(group in ("R-2", "R-3") if group not in (UNSTATED, "mixed") else None, _known(op),
                      None if floor is UNSTATED else floor < 36, None if grade is UNSTATED else grade > 72)
         if group not in (UNSTATED, "mixed") and group not in ("R-2", "R-3"):
             reach = False
         high = None if least is UNSTATED else least >= 900          # 75 ft or more at every point
+        if grade is not UNSTATED and least is not UNSTATED and grade >= 900 > least:
+            high = None                     # 75 ft up at one point and less at another: the law doesn't say which
         # item 1.1 (item 1, below 75 ft): its opening stops a 4 in sphere and it isn't required for escape; item 2.2 has
-        # no proviso. Only a window marked no escape opening, in a room stated no sleeping room, is surely not required:
-        # window is surely not; a marked or sleeping room's window may or may not be (1031.2's question): never surely
-        not_required = True if (esc is False and sleeping is False) else None
+        # no proviso. Only a window marked no escape opening, in a room stated no sleeping room and no basement, is
+        # window is surely not; a marked, sleeping room's or basement's window may or may not be (1031.2's question)
+        not_required = True if (esc is False and sleeping is False and basement is False) else None
         sphere_ok = _all(_not(_known(sphere)), _either(not_required, high))
         fall = None if dev is UNSTATED else dev == "f2090_fall"
         f2006 = _all(high, None if dev is UNSTATED else dev == "f2006")
@@ -188,12 +193,13 @@ def test_window_openings(ctx, rules, where):
         complies = _either(sphere_ok, fall, f2006)
         surely_not = complies is False and control is False
         got = _row(r, "window", {"window_operable": op, "window_marked_escape": esc, "window_room_sleeping": sleeping,
+                                 "window_room_basement": basement,
                                  "window_sill_above_floor": floor, "window_sill_above_grade": grade,
                                  "window_sill_above_grade_least": least, "window_passes_4_in_sphere": sphere,
                                  **_devices(dev)}, group, ctx)
         wrong = (got == "pass" and not (reach is True and complies is True)) or                 (got == "fail" and not (reach is True and surely_not)) or                 (got == "not_applicable" and reach is not False) or (reach is False and got != "not_applicable")
         if wrong:
-            bad.append((where, op, esc, sleeping, floor, grade, least, sphere, dev, got))
+            bad.append((where, op, esc, sleeping, basement, floor, grade, least, sphere, dev, got))
     assert not bad, f"{len(bad)} wrong, e.g. {bad[:5]}"
 
 

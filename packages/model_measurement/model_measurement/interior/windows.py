@@ -12,11 +12,19 @@ high above the ground:
     area well drawn outside it where that is lower. The ground is the surface below, as the Revit reader reads it 1 in
     beyond the wall; a roof, deck or balcony below the window that stands higher than the ground makes the true drop
     smaller, so the figure is never too small (never a window set aside that 1015.8 reaches);
+  - above the floor: not known where a stair stands in the room (the floor below the window may be a landing or a
+    step: Gordium's reading, the 36 inches is from the walking surface below it) or the stairs aren't given;
+  - item 2's least is given only under 75 ft (a roof or balcony between can only lower it); at 75 ft or more it
+    isn't known unless nothing stands between, which no host says yet (review round 2);
   - a 4-inch sphere: passes (yes) where the clear opening is 4 in or more in both width and height; doesn't (no) where
     nothing opens, where a sliding window's opening (the frame less its sashes, exactly as drawn) is under 4 in either
     way, or where the frame itself is; otherwise not known (a hinged or maker-stated opening is seen straight on, and a
     sphere may pass at a slant past an open sash).
-A window whose operation names a door (`side_hinged_door`, `sliding_door`) isn't a window; one whose operation
+Unless the description states `openings_complete: true` (every window of the building is in its openings), one more
+part stands for the windows it may leave out, nothing measured, so 1015.8 never passes the building on the windows
+sent alone (review round 2: the Revit reader sends openings with a closed workset's or an unloaded link's left out).
+Whether a window's room is in a basement isn't worked out yet (item 1.1's proviso: 1031.2 asks basements an escape
+opening). A window whose operation names a door (`side_hinged_door`, `sliding_door`) isn't a window; one whose operation
 doesn't say (fixed, pivot, tilt-turn, other) is measured as a window, since it may be one (more windows, never fewer).
 Plain code, no AI.
 """
@@ -44,6 +52,16 @@ NOT_STATED = ("the window's fall prevention isn't stated (an ASTM F2090 window f
               "opening control device, an ASTM F2006 window fall prevention device, or none)")
 NOT_A_LIST = "the windows weren't read: the model's openings aren't given as a list"
 NOT_GIVEN = "the windows weren't read: the model doesn't give its openings (windows and doors)"
+NOT_COMPLETE = ("the model doesn't say its openings are every window of the building (a window on a closed workset or "
+                "in an unloaded link isn't sent), so windows it leaves out are a person's check")
+COMPLETE_PART = "windows the model may leave out"
+BASEMENT = ("whether the window's room is in a basement (a story that is not a story above grade plane, which 1031.2 "
+            "asks an escape opening of) isn't worked out yet")
+STAIR_IN_ROOM = ("a stair stands in the window's room, so the floor below the window may be a landing or a step, not "
+                 "the room's floor: its sill above the floor it stands over isn't known (Gordium's reading: 1015.8's "
+                 "36 inches is from the walking surface below the window)")
+LEAST_HIGH = ("the least the window's bottom stands above the ground is 75 feet or more, but a roof, deck or balcony "
+              "below it would make it less, and the model doesn't say nothing stands between")
 SPHERE_UNKNOWN = ("the window's clear opening is under 4 in one way, seen straight on, but a 4 in sphere may "
                   "still pass at a slant past its open sash: whether one passes isn't known")
 
@@ -74,11 +92,33 @@ def measure_windows(description) -> dict:
             operation = None                         # it may be a window: measured as one, its operation unread
         if operation is not None and IS_DOOR.get(operation) is True:
             continue                                 # a door: 1015.8 is about windows
-        parts.append(_window(o, operation, reader, rooms))
+        parts.append(_window(o, operation, reader, rooms, stair_points(description, reader)))
+    # a window the model leaves out has no row of its own; `openings: []` says there are none at all (the format's own
+    # claim of none), so only a list that holds some needs the statement that it holds every one
+    if description["openings"] and description.get("openings_complete") is not True:
+        parts.append({"id": COMPLETE_PART, "name": "Windows the model may leave out", "measures": {}, "more": {},
+                      "not_measured": {m: NOT_COMPLETE for m in ("window_operable", *CLEAR, *STATED)}})
     return {"parts": parts, "problems": problems}
 
 
-def _window(o: dict, operation, reader, rooms) -> dict:
+def stair_points(description, reader):
+    """Every plan point of every flight's nosings, or None where they can't be read (any stair may stand anywhere)."""
+    stairs = description.get("stairs")
+    if not isinstance(stairs, list):
+        return None
+    out = []
+    try:
+        for st in stairs:
+            for n, nosing in enumerate(st.get("nosings") or [], 1):
+                out += [(x, y) for x, y, _ in reader.points(nosing, 3, f"nosing {n}", 2)]
+            if not st.get("nosings"):
+                return None
+    except (Stop, AttributeError, TypeError):
+        return None
+    return out
+
+
+def _window(o: dict, operation, reader, rooms, stairs=()) -> dict:
     measures, stopped, more = {}, {}, {}
     if operation is None:
         try:
@@ -104,9 +144,9 @@ def _window(o: dict, operation, reader, rooms) -> dict:
         clear, bottoms = None, []
         for m in CLEAR:
             stopped[m] = s.reason
-        if operation == "fixed":                     # marked fixed, but its opening can't be read: it may open
+        if operation == "fixed" and s.key == "clear_differs":   # marked fixed, but the maker's opening opens
             measures.pop("window_operable", None)
-            stopped["window_operable"] = f"the window is marked fixed, but its clear opening can't be read: {s.reason}"
+            stopped["window_operable"] = f"the window is marked fixed, but its clear opening says otherwise: {s.reason}"
     if clear == NONE:
         measures["window_passes_4_in_sphere"] = False                  # nothing opens: no sphere passes
         for m in ("window_sill_above_floor", "window_sill_above_grade", "window_sill_above_grade_least"):
@@ -116,10 +156,12 @@ def _window(o: dict, operation, reader, rooms) -> dict:
         low, high = min(bottoms or [bottom]), max(bottoms or [bottom])
         try:
             sill = low - _floor_of(o.get("room"), rooms, reader)
+            if _stair_in(o.get("room"), rooms, reader, stairs):
+                raise _Unknown(STAIR_IN_ROOM)
             if sill < -BELOW:
                 raise Stop("sill_below_floor", sill=tidy(sill))
             measures["window_sill_above_floor"] = tidy(max(sill, 0.0))
-        except Stop as s:
+        except (Stop, _Unknown) as s:
             stopped["window_sill_above_floor"] = s.reason
         try:
             below = grounds(o, reader)
@@ -127,7 +169,11 @@ def _window(o: dict, operation, reader, rooms) -> dict:
             if isinstance(well, dict) and well.get("floor_elevation") is not None:
                 below.append(reader.length(well.get("floor_elevation"), "the area well's floor"))
             measures["window_sill_above_grade"] = tidy(high - min(below))
-            measures["window_sill_above_grade_least"] = tidy(low - max(grounds(o, reader)))
+            least = low - max(grounds(o, reader))
+            if least < 900 - 1e-9:                    # a surface between only lowers it: still under 75 ft
+                measures["window_sill_above_grade_least"] = tidy(least)
+            else:
+                stopped["window_sill_above_grade_least"] = LEAST_HIGH
         except Stop as s:
             stopped["window_sill_above_grade"] = stopped["window_sill_above_grade_least"] = s.reason
         try:
@@ -138,6 +184,7 @@ def _window(o: dict, operation, reader, rooms) -> dict:
                 measures["window_passes_4_in_sphere"] = passes
         except Stop as s:
             stopped["window_passes_4_in_sphere"] = s.reason
+    stopped["window_room_basement"] = BASEMENT
     stated = o.get("fall_prevention")
     if stated is None:
         stopped.update({m: NOT_STATED for m in STATED})
@@ -166,6 +213,26 @@ def _sphere(o, operation, reader, width, height):
         if right - left < SPHERE - AGREE or top - bottom < SPHERE - AGREE:
             return False                              # the frame's own opening is under 4 in
     return None
+
+
+class _Unknown(Exception):
+    """A figure that isn't known, with its reason."""
+
+    def __init__(self, reason):
+        self.reason = reason
+        super().__init__(reason)
+
+
+def _stair_in(room_id, rooms, reader, stairs) -> bool:
+    """Whether a stair may stand in the room: a nosing point within its floor (1 in to spare), or the stairs unread."""
+    if stairs is None:
+        return True
+    try:
+        floor = reader.outline(_room_of(room_id, rooms).get("floor"), "the room's floor").buffer(1.0)
+    except Stop:
+        return True
+    from shapely.geometry import Point
+    return any(floor.covers(Point(x, y)) for x, y in stairs)
 
 
 def _room_of(room_id, rooms) -> dict:
