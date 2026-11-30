@@ -231,6 +231,8 @@ STOPS = {
     "levels_door_raised": "the door {name} leads outside, but its bottom isn't at the lowest level's floor (a split "
                           "entry between two stories), or isn't read: the level of exit discharge may be between two "
                           "stories",
+    "levels_stories_unread": "a story count given for the building can't be read (not a number): the model may not "
+                             "hold every floor",
     "levels_intermediate": "the model has {n} levels that may be stories: one may have stories both above and below "
                            "it",
     "ground_buildings_apart":"the stories' outlines come apart in {count} pieces (separate buildings?): which spot "

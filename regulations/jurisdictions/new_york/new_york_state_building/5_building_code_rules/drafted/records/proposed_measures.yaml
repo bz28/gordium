@@ -1244,9 +1244,12 @@ stories_above_lowest_at_most:
     exit discharge"), as the model''s levels show it (measured, model_measurement/routes/story_place.py building): every
     level of the model listed (the Revit reader''s all_levels) and counted as a story but those the architect states are
     none (Gordium: Not a story), less one, so a mezzanine''s level or a roof level not marked counts too: only ever more.
-    Not measured where every level isn''t listed or read, the description isn''t read whole, one level''s rooms have
-    floors more than 4 ft apart, the lowest level is more than 6 ft above the lowest finished ground stated, a stair goes
-    below the lowest level or above the highest, or the check gives the building more stories than the model has levels.
+    Not measured where every level isn''t listed or read, the description isn''t read whole, no finished ground is
+    stated, one level''s rooms have floors more than 4 ft apart, the lowest level is more than 6 ft above the lowest
+    finished ground or the highest more than 6 ft below the highest, the stairs aren''t read (none drawn beside two or
+    more levels) or ramps, alternating tread devices or ship''s ladders aren''t said none, a stair goes below the lowest
+    level or above the highest, a story count given can''t be read, or the check gives the building more stories than
+    the model has levels; nor where the building is stated a high-rise.
     Gordium''s reading: a story stands where the model has a level for it'
   unit: count
   needed_by:
@@ -1255,8 +1258,9 @@ no_level_below_exit_discharge:
   meaning: 'Nothing of the building lies below its level of exit discharge (2025 BCNYS 202 LEVEL OF EXIT DISCHARGE: "The
     story at the point at which an exit terminates and an exit discharge begins"), as the model''s levels show it (measured,
     model_measurement/routes/story_place.py building): yes only where every level of the model is listed, no level, room
-    floor or stair foot lies below the lowest one, rooms are drawn on it, and every door to the outside is on it, each from
-    a room whose floor is at its height, so it is the one level of exit discharge. Never no: not measured otherwise (a door
+    floor or stair foot lies below the lowest one, rooms are drawn on it, and every door to the outside is on it, its
+    bottom (sill_elevation) and its room''s floor at that level''s height, so it is the one level of exit discharge;
+    and every condition stories_above_lowest_at_most is measured on holds, the building not stated underground. Never no: not measured otherwise (a door
     out from an upper story, a hillside''s or a balcony''s, included). Gordium''s reading: a story stands where the model
     has a level for it'
   unit: yes_no

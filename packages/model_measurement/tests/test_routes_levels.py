@@ -37,7 +37,7 @@ LEVELS_KEYS = {"levels_fewer_than_stated", "levels_stair_not_read", "levels_stai
                "levels_lowest_no_rooms", "levels_room_below", "levels_doors_not_read", "levels_door_not_read",
                "levels_door_outside_above", "levels_door_room_raised", "levels_passage_outside",
                "levels_no_door_outside", "levels_intermediate", "levels_under_ground", "levels_stairs_not_read",
-               "levels_door_raised"}
+               "levels_door_raised", "levels_stories_unread"}
 
 
 AUTO = "one flight from the lowest level to the highest"
@@ -360,6 +360,7 @@ def test_each_reason_a_level_fact_isnt_measured():
     desc, stories = described([("1", 0), ("2", 10), ("3", 20)], [("a", "1", 0), ("b", "2", 10), ("c", "3", 20)],
                               [("o", "1", "a", "outside")])
     said("levels_intermediate", measured(desc, stories), NO_INTERMEDIATE, n=3)
+    seen.add("levels_stories_unread")                     # its own test: test_a_story_count_that_cant_be_read
     assert seen == LEVELS_KEYS
 
 
@@ -512,3 +513,42 @@ def test_no_stairs_beside_two_levels_or_a_ramp_not_said_none_measures_nothing():
 def test_spot_grades_that_arent_a_list_are_never_a_crash():
     got = measured(*two_story(), {"spots": 5})
     assert got["measures"] == {} and got["not_measured"][NONE_BELOW] == STOPS["ground_spots_not_read"]
+
+
+# --- review round 3 --------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("told", ["5", "five", float("nan")])
+def test_a_story_count_that_cant_be_read_measures_nothing(told):
+    """A count the architect gives that isn't a number may be any count: the building's own block, or the check's
+    (egress._routes_stories' words)."""
+    desc, stories = two_story()
+    desc["building"] = {"stories_above_grade_plane": told}
+    got = measured(desc, stories)
+    assert got["measures"] == {} and got["not_measured"][NONE_BELOW] == STOPS["levels_stories_unread"]
+    desc, stories = two_story()
+    got = measured(desc, stories, stated=(2, "a story count the check gives can't be read, so the building may have {n} "
+                                             "stories"))
+    assert got["measures"] == {} and got["not_measured"][NONE_BELOW] == STOPS["levels_stories_unread"]
+
+
+def test_measure_hands_the_routes_own_stair_reading_to_the_level_facts():
+    """Through routes.measure, not the helper: two levels with no stairs drawn, or a ramp not said none, measure
+    nothing (the routes' _stair_points refuses both)."""
+    desc = _apartment()
+    assert measure(desc, ground=FLAT)["building"]["measures"]          # as drawn: measured
+    for change in ({"stairs": []}, {"ramps": [{"bottom_elevation": 0}]}):
+        d = {**_apartment(), **change}
+        got = measure(d, ground=FLAT)["building"]
+        assert got["measures"] == {} and got["not_measured"][NONE_BELOW] == STOPS["levels_stairs_not_read"], change
+
+
+def test_a_flight_whose_nosings_go_below_its_foot_reaches_down_that_far():
+    desc, stories = two_story(stairs=[(0, 10)])
+    desc["stairs"][0]["nosings"][0] = [[0, 0, -10], [3, 0, -10]]
+    assert measured(desc, stories)["not_measured"][NONE_BELOW] == STOPS["levels_stair_below"].format(lowest="Level 1")
+
+
+@pytest.mark.parametrize("ground", [{"flat": True}, {"flat": float("nan")}, {"flat": 10 ** 400}, {"spots": []}])
+def test_ground_that_isnt_a_place_is_no_ground(ground):
+    got = measured(*two_story(), ground)
+    assert got["measures"] == {} and set(got["not_measured"]) == set(BUILDING_FACTS)

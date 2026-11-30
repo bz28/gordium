@@ -118,7 +118,10 @@ def ground_of(facts: dict | None, unsafe_flat: str | None = None) -> dict:
 
 
 def _number(v) -> bool:
-    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+    try:
+        return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+    except OverflowError:                                # a whole number too big for a float: no length
+        return False
 
 
 # --- the stories ----------------------------------------------------------------------------------------------------
@@ -224,6 +227,7 @@ ABOVE_LOWEST = "stories_above_lowest_at_most"
 NONE_BELOW = "no_level_below_exit_discharge"
 NO_INTERMEDIATE = "no_intermediate_level"
 BUILDING_FACTS = (ABOVE_LOWEST, NONE_BELOW, NO_INTERMEDIATE)
+STORIES_UNREAD = "can't be read"      # the words of a stated story count the check couldn't read (egress._routes_stories)
 OUTSIDE = "outside"                    # a door's side that is the outside (routes/floor.py's OUTSIDE)
 OUT_EXITS = ("exterior_at_discharge", "exterior_stair_or_ramp")   # an exit that leads out, whatever its sides say
 BUILDING_READING = ("Gordium's reading: a story stands only where the model has a level for it (a level with nothing "
@@ -303,9 +307,14 @@ def building(description, reader, stories, ground, problems=(), stated=None, way
     lows, why = _ground_ends(ground, description, reader)
     if why:
         return none(why)
-    if not isinstance(ground, dict) or not ({"flat", "spots"} & set(ground)):     # no finished ground: never placed
-        return none((ground or {}).get("none") if isinstance(ground, dict) and isinstance(ground.get("none"), str)
+    if not lows or not isinstance(ground, dict) or not ({"flat", "spots"} & set(ground)):   # no finished ground
+        return none(ground.get("none") if isinstance(ground, dict) and isinstance(ground.get("none"), str)
                     else Stop("no_ground").reason)
+    block = description.get("building") if isinstance(description.get("building"), dict) else {}
+    told = block.get("stories_above_grade_plane")
+    if (told is not None and not _number(told)) or \
+            (isinstance(stated, tuple) and len(stated) == 2 and STORIES_UNREAD in str(stated[1])):
+        return none(Stop("levels_stories_unread").reason)     # a count that can't be read may be any count
     if ways_unread:                                      # a stair, ramp or ladder that may go anywhere
         return none(Stop("levels_stairs_not_read").reason)
     if lows and low > lows[0] + 6 * FT + SAME:          # an undercroft with no level may be under it
@@ -414,6 +423,8 @@ def _ground_ends(ground, description, reader) -> tuple:
     the flat ground, the spot grades, and the ground stated at an opening or an area well's floor."""
     ground = ground if isinstance(ground, dict) else {}
     zs = []
+    if "flat" in ground and not _number(ground.get("flat")):
+        return (), Stop("no_ground").reason
     if _number(ground.get("flat")):
         zs.append(ground["flat"] * FT)
     elif "spots" in ground:
@@ -438,10 +449,11 @@ def _stair_ends(description, reader) -> tuple:
     feet, tops = [], []
     for n, st in enumerate(stairs, 1):
         try:
-            feet.append(reader.length(st.get("bottom_elevation"), "the flight's foot"))
+            foot = reader.length(st.get("bottom_elevation"), "the flight's foot")
             zs = [reader.length(e[2], "a nosing") for nosing in st.get("nosings") or [] for e in nosing]
             if not zs:
                 raise KeyError
+            feet.append(min([foot] + zs))                # a nosing below its foot reaches down that far too
             tops.append(max(zs))
         except (InteriorStop, TypeError, IndexError, AttributeError, KeyError):
             return [], [], Stop("levels_stair_not_read", n=n).reason

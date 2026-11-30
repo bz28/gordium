@@ -501,10 +501,25 @@ def _law_values(law: dict, values: dict, allowed: dict, building, interior=None,
             building = {k: v for k, v in building.items() if k not in split}       # stated two ways: neither read
             values = {k: v for k, v in values.items() if k not in split}
         given = {k: values[k] for k in code_scope.FACTS if k in values}
-        values = {**values, **code_scope.building_measures({**given, **(building if isinstance(building, dict) else {})},
-                                                           interior), **_measured_building(measured)["measures"]}
+        stated = code_scope.building_measures({**given, **(building if isinstance(building, dict) else {})}, interior)
+        values = {**values, **stated, **_stated_over_measured(_measured_building(measured)["measures"], stated)}
     kinds = {k: v for k, v in (law.get("kinds") or {}).items() if (is_bc or k in values) and k not in allowed}
     return values, ({**allowed, **kinds} if kinds else allowed)
+
+
+# what the architect states that the model's levels can't show, over the levels' facts: a floor more than 30 ft below
+# the level of exit discharge (405.1: underground_building), a floor more than 75 ft up (202: high_rise_building)
+STATED_OVER = {"underground_building": ("no_level_below_exit_discharge", "no_intermediate_level"),
+               "high_rise_building": ("stories_above_lowest_at_most", "no_level_below_exit_discharge",
+                                      "no_intermediate_level")}
+
+
+def _stated_over_measured(measures: dict, stated: dict) -> dict:
+    """The routes' building measures but those a stated fact says the model doesn't hold every floor for: a stated
+    underground building has floors below its level of exit discharge, a stated high-rise more stories than a model of
+    a few levels holds, so the levels' facts are left out (unknown: their flags stay a person's check)."""
+    drop = {m for fact, ms in STATED_OVER.items() if stated.get(fact) is True for m in ms}
+    return {k: v for k, v in measures.items() if k not in drop}
 
 
 def _measured_building(measured) -> dict:

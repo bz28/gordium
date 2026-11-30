@@ -570,6 +570,19 @@ def test_nothing_below_its_level_of_exit_discharge_sets_three_flags_aside(got, l
         assert moved == {rid: ("not_applicable", "needs_review") for rid in LEVEL_FLAGS}
 
 
+@pytest.mark.parametrize("fact, kept", [("underground_building", ("general.bc_1009_2_1_elevators_required",)),
+                                        ("high_rise_building", ())])
+def test_a_stated_underground_or_high_rise_building_outranks_the_models_levels(laws, fact, kept):
+    """The architect states what the model's two levels can't hold: a floor more than 30 ft below the level of exit
+    discharge (405.1), or one more than 75 ft up (202). The levels' facts it speaks to are left out, so their flags are
+    a person's check again (a high-rise: all three; underground: 1005.6 and 1023.8, the count still standing)."""
+    desc = _with_stairs(build.interior_of())
+    desc["building"] = {**desc["building"], fact: True}
+    got = egress.check(laws, desc, VALUES, ALLOWED, ground=FLAT)["results"]
+    for rid in LEVEL_FLAGS:
+        assert got[rid] == ("not_applicable" if rid in kept else "needs_review"), (fact, rid, got[rid])
+
+
 # ---- the corridor's facts and asks (2026-11-26: the egress UI audit's finding 5) ----------------------------------------
 
 RATING_R = "general.bc_table_1020_2_r"
