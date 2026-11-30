@@ -707,3 +707,32 @@ def test_a_rooms_own_exit_settles_its_common_path_whatever_the_corridor():
     assert at_point(got, at(19, -6)).length == pytest.approx(0.0, abs=1e-9)
     assert at_point(got, at(11, -10)).length == pytest.approx(0.0, abs=1e-9)
 
+
+# --- review round 4 -------------------------------------------------------------------------------------------------
+
+def test_an_unclear_pair_sharing_less_than_the_settled_least_still_stops_the_point(monkeypatch):
+    """Review round 4: third_exit's room (from (0, 0) A and B share the walk to the corridor door, 18.236; C, in the
+    room's own wall, is seen directly). With every pair holding C unclear (sharing only the start, 0), the settled
+    pair (A, B) at 18.236 isn't the least for certain: the point stops, never 18.236."""
+    real = common_path._past_dead_ends
+
+    def unclear_c(routes_, p, a, b, length):
+        if "C" in (a.one.exit_id, b.one.exit_id):
+            raise Stop("common_path_dead_ends_unknown", name="the corridor c", why="test")
+        return real(routes_, p, a, b, length)
+
+    monkeypatch.setattr(common_path, "_past_dead_ends", unclear_c)
+    with pytest.raises(Stop) as stop:
+        at_point(routes(third_exit()), at(0, 0))
+    assert stop.value.key == "common_path_dead_ends_unknown"
+
+
+def test_an_error_cutting_a_dead_ends_floor_leaves_it_unknown_never_a_crash(monkeypatch):
+    def broken(*a, **k):
+        raise RuntimeError("a geometry error")
+
+    monkeypatch.setattr(dead_ends, "_dead_end_floor", broken)
+    with pytest.raises(Stop) as stop:
+        at_point(routes(dead_end(), clearance=0.0), at(50, -20.5))
+    assert stop.value.key == "common_path_dead_ends_unknown"
+
