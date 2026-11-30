@@ -491,7 +491,8 @@ def test_the_standpipe_mark_stated_on_the_apartment(no_mall, laws):
     assert moved(standpipe_system="class_ii") == {k: ("needs_review", "not_applicable") for k in aside[1:3]}
     assert moved(standpipe_system="class_i") == moved(standpipe_system="class_iii") == {}
     stated = moved(standpipe_system="class_iii", townhouse_units=False)
-    assert stated.get("general.bc_905_3_1_class_iii_by_height") == ("needs_review", "pass")
+    # its pass rests only on the stated class, a provided system: met as stated (docs/decisions/2026-11-30_met_as_stated.md)
+    assert stated.get("general.bc_905_3_1_class_iii_by_height") == ("needs_review", "met_as_stated")
 
 
 def test_the_smokeproof_mark_stated_on_the_apartment(no_mall, laws):
@@ -795,7 +796,7 @@ def test_903_2_8_fails_the_apartment_as_stated_and_follows_each_sprinkler_system
     only with a 13R system, 903.3.1.3's only with a 13D one; nothing outside Chapter 9 is compared here."""
     rows = [r for r in got["rows"] if r["rule"] == R_RULE]
     assert len(rows) == 2 and {r["outcome"] for r in rows} == {"fail"} and got["results"][R_RULE] == "fail"
-    cases = [({"sprinkler_system": "nfpa_13"}, "pass"),
+    cases = [({"sprinkler_system": "nfpa_13"}, "met_as_stated"),       # a pass on the stated system alone
              ({"sprinkler_system": "nfpa_13r", "stories_above_grade_plane": 2}, "needs_review"),
              ({"sprinkler_system": "nfpa_13r", "stories_above_grade_plane": 5}, "fail"),
              ({"sprinkler_system": "nfpa_13r"}, "needs_review"),
@@ -846,7 +847,8 @@ PANIC = "general.bc_1010_2_8_panic_hardware"
 
 def test_panic_hardware_as_sent_and_with_each_doors_hardware_stated(got):
     """Before: 1010.2.8 complies on every door, its hardware not stated: it asks panic or fire exit hardware only in
-    Groups A, E and H, and the building is one group, R-2. After, every door stated latched by an ordinary latch:
+    Groups A, E and H, and the building is one group, R-2 (a classification settles it, the code's own words: never
+    "met as stated", the coordinator's decision of 2026-11-30). After, every door stated latched by an ordinary latch:
     still every door complies, and nothing else changes; 1010.2.8.1's refrigeration rooms need review (special egress
     spaces not stated), and 1010.2.13's controlled egress (Groups I-1 and I-2) doesn't apply."""
     assert got["results"][PANIC] == "pass"

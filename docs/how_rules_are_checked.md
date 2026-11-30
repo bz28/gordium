@@ -48,7 +48,7 @@ For each rule, in this order:
 2. What it requires is a fact the architect states, and they state it (a manual fire alarm system throughout, every exit stairway a smokeproof enclosure) → **met (as you stated)**: never a pass, because Gordium didn't verify it; it quotes the statement and is counted apart from what complies ([decision](decisions/2026-11-30_met_as_stated.md))
 3. Something only an architect can judge → **needs review**
 4. A reason for caution (e.g. irregular lot) → **needs review**
-5. Otherwise the yes/no question → **pass** or **fail**
+5. Otherwise the yes/no question → **pass** or **fail**; a pass that rests only on what the architect states (a sprinkler system stated throughout, a standpipe class) reads **met (as you stated)**, because "complies" means Gordium checked it from the model
 
 If a measurement is missing or unusable (no value, not a real number, negative, text where a number belongs, a use name the city doesn't have), it is treated as unknown: the answer is **pass** or **fail** only if it would be the same whatever that measurement turns out to be (a 30 ft house complies with "at most 35 ft, or more with larger yards" whatever its yards are); otherwise → **needs review**. If the math can't be done (like dividing by zero, or comparing a number with text) → **needs review**. A rule file whose formula couldn't make sense for any value (a number compared with text) is refused when the rules are checked, before it is ever used.
 

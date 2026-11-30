@@ -9,13 +9,15 @@ present.state's, the same as the zoning rows'. Design: docs/decisions/2026-11-12
 import ast
 
 from rule_format import formula, parts
+from rule_format.formula import names as formula_names
 from rule_format.parts import part_outcome
+from rule_format.rulebook import MET
 
-from design_checker import present
+from design_checker import code_scope, present
 from model_measurement.interior import KINDS as INTERIOR_KINDS
 from model_measurement.interior.stops import STOPS
 
-STATUS = {"pass": present.COMPLIES, "fail": present.FAILS, "needs_review": present.REVIEW}
+STATUS = {"pass": present.COMPLIES, "fail": present.FAILS, "needs_review": present.REVIEW, MET: present.MET}
 UNIT_WORDS = {"sf": "sq ft", "count": "", "yes_no": "", "text": ""}
 SIGNS = {ast.GtE: "≥", ast.Gt: ">", ast.LtE: "≤", ast.Lt: "<"}
 MIRROR = {ast.GtE: ast.LtE, ast.Gt: ast.Lt, ast.LtE: ast.GtE, ast.Lt: ast.Gt}
@@ -71,6 +73,7 @@ def check_parts(rules: list[dict], given, values: dict, allowed: dict, has_none:
                 row["has_none"] = claim
                 if _key(rule, n) not in set_aside[claim]:
                     set_aside[claim].append(_key(rule, n))
+            _met(rule, row, values, allowed)
             row["line"] = line(row, rule, values, allowed, why_not.get((row["part"], row["id"])))
             open_[id(row)] = unsettled(row, rule, given, values, allowed, why_not.get((row["part"], row["id"])),
                                        more.get((row["part"], row["id"])), refused)
@@ -89,6 +92,43 @@ def check_parts(rules: list[dict], given, values: dict, allowed: dict, has_none:
             items[-1].update({k: v for k, v in got.items() if k != "sources"})
             items[-1]["detail"]["sources"] = got.get("sources") or []
     return {"rows": out, "results": results, "items": items, "set_aside": set_aside}
+
+
+def _met(rule: dict, row: dict, values: dict, allowed: dict) -> None:
+    """A part's pass that rests only on what the architect states: met as stated, quoting the statement, never
+    "complies" ("Complies" means Gordium checked it from the model; docs/decisions/2026-11-30_met_as_stated.md). It
+    does where the rule's check holds on the stated facts alone (code_scope.STATED: the sprinkler system, a standpipe
+    class, a voice/alarm system, the groups...), every measured value and every other fact left unknown (three-valued:
+    true whatever they are). A pass that needs anything measured stays a pass, and so does one that holds without a
+    provided fact (code_scope.PROVIDED: a system, a feature, a rating the architect says the building has): one the
+    model proves on its own, or one a classification (what kind of building it is) settles. Only a pass is relabelled, and only with its
+    statement: one that can't be quoted stays as it was, so nothing moves between needs review and settled."""
+    if row["outcome"] != "pass" or rule.get("kind") != "rule" or not isinstance(rule.get("check"), str):
+        return
+    from rule_format.formula import EvaluationError, FormulaError, MissingMeasure, evaluate
+    from rule_format.rulebook import _kinds
+    building = parts.building_values(values or {})
+    stated = {k: v for k, v in building.items() if k in code_scope.STATED}
+    try:
+        alone = evaluate(rule["check"], stated, _kinds(allowed or {}, parts.measure_kinds(rule.get("for_each"))))
+    except (MissingMeasure, EvaluationError, FormulaError, ArithmeticError):
+        return
+    if alone is not True:
+        return
+    # a pass that holds without what the architect says is provided (the part's measured values, the facts not
+    # stated, and what kind of building it is: its groups) is Gordium's own, "complies": the model proves it (review
+    # round 2), or a classification settles it, which decides whether a rule reaches the building and never meets it
+    # (1010.2.8's panic hardware isn't asked of Group R-2: the code's own words; the coordinator, 2026-11-30)
+    measured = {**{k: v for k, v in building.items() if k not in code_scope.PROVIDED}, **(row.get("values") or {})}
+    try:
+        if evaluate(rule["check"], measured, _kinds(allowed or {}, parts.measure_kinds(rule.get("for_each")))) is True:
+            return
+    except (MissingMeasure, EvaluationError, FormulaError, ArithmeticError):
+        pass
+    said =code_scope.stated_words(formula_names(rule["check"]) & code_scope.STATED, building)
+    if said:
+        row["outcome"] = MET
+        row["reason"] = present.MET_WHY.format(stated="; ".join(said))
 
 
 def _panel(rule, row, open_, given, values, allowed, more, why_not) -> dict:

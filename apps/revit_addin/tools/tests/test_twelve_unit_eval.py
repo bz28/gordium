@@ -25,8 +25,9 @@ LOT = yaml.safe_load((SITE / "lot.yaml").read_text(encoding="utf-8"))
 # one word per verdict, and how far each goes toward a pass (compare_check_result.py's: a verdict of 2 where the truth
 # is under 2 is a false pass)
 WORDS = {"pass": "complies", "fail": "does_not_comply", "needs_review": "needs_review",
-         "not_applicable": "not_applicable", "not_checked": "not_checked"}
-KINDNESS = {"does_not_comply": 0, "needs_review": 1, "not_checked": 1, "not_applicable": 2, "complies": 2}
+         "not_applicable": "not_applicable", "not_checked": "not_checked", "met_as_stated": "met_as_stated"}
+KINDNESS = {"does_not_comply": 0, "needs_review": 1, "not_checked": 1, "not_applicable": 2, "met_as_stated": 2,
+            "complies": 2}
 
 
 def _answer(request: dict) -> dict:

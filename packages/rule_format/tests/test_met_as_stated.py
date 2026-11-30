@@ -134,7 +134,9 @@ def test_the_stated_facts_are_only_the_architects_statements(ctx):
     egress spaces from the rooms' functions)."""
     from design_checker import code_scope
     assert ctx.stated() == {"manual_fire_alarm_system", "smokeproof_enclosures", "emergency_voice_alarm_system",
-                            "sprinklered_903_3_1_1", "occupancy_group"}
+                            "sprinklered_903_3_1_1", "sprinklered_903_3_1_2", "sprinklered_903_3_1_3",
+                            "standpipe_class_i", "standpipe_class_iii", "occupancy_group"}
+    assert code_scope.STATED == ctx.stated()        # the checker's own list of them (each_part._met reads it)
     from_rooms = {"assembly_spaces", "assembly_fixed_seating", *code_scope.ROOM_SHOWS.values()}
     assert not ctx.stated() & from_rooms
     # each worked out from one stated fact alone, which the rooms never set
@@ -142,10 +144,33 @@ def test_the_stated_facts_are_only_the_architects_statements(ctx):
     every_room = {"rooms": [{"id": f"r{n}", "function": f} for n, f in enumerate(functions)]}
     for name in ctx.stated() - {"manual_fire_alarm_system", "smokeproof_enclosures", "emergency_voice_alarm_system"}:
         assert name in code_scope.DERIVED, name
-    stated = {"occupancy_groups": ["R-2"], "sprinkler_system": "nfpa_13", MFA: True, "smokeproof_enclosures": True,
-              "emergency_voice_alarm_system": True}
-    assert {k: v for k, v in code_scope.building_measures(stated, every_room).items() if k in ctx.stated()} == \
-        {k: v for k, v in code_scope.building_measures(stated).items() if k in ctx.stated()}
+    for system, standpipe in (("nfpa_13", "class_iii"), ("nfpa_13r", "class_i"), ("nfpa_13d", "none")):
+        stated = {"occupancy_groups": ["R-2"], "sprinkler_system": system, MFA: True, "smokeproof_enclosures": True,
+                  "emergency_voice_alarm_system": True, "standpipe_system": standpipe, "stories_above_grade_plane": 3,
+                  "nfpa_13r_heights_within": True}
+        assert {k: v for k, v in code_scope.building_measures(stated, every_room).items() if k in ctx.stated()} == \
+            {k: v for k, v in code_scope.building_measures(stated).items() if k in ctx.stated()}
+
+
+def test_each_stated_fact_is_provided_or_a_classification(ctx, tmp_path):
+    """A stated fact says which kind it is: provided (a system, a feature, a rating the architect says the building
+    has), which can meet a requirement; or a classification (what kind of building it is), which never does. A
+    met_when must read a provided fact (the coordinator, 2026-11-30)."""
+    from rule_format.rulebook import MEASURES_FILE, stated_problems
+    assert stated_problems(PROPOSED) == [] and stated_problems(MEASURES_FILE) == []      # measures.yaml's too
+    assert ctx.provided() == ctx.stated() - {"occupancy_group"}
+    bad = tmp_path / "p.yaml"
+    bad.write_text("a:\n  unit: yes_no\n  stated: true\nb:\n  unit: yes_no\n  fact: provided\n", encoding="utf-8")
+    got = stated_problems(bad)
+    assert any(p.startswith("a: a stated fact says which kind") for p in got)
+    assert any(p.startswith("b: only a stated fact") for p in got)
+    flag = {"id": "general.x", "kind": "flag", "met_when": 'occupancy_group in ["R-2"]'}
+    assert any("reads no provided fact" in p for p in _met_when_problems(flag, ctx))
+    # a provided fact read beside a group that could meet it alone: refused (the skeptic of the coordinator's change)
+    either = dict(flag, met_when='manual_fire_alarm_system or occupancy_group in ["R-2"]')
+    assert any("holds on a classification alone" in p for p in _met_when_problems(either, ctx))
+    narrowed = dict(flag, met_when='manual_fire_alarm_system and not occupancy_group in ["mixed"]')   # 907.2.1's
+    assert not any("classification" in p for p in _met_when_problems(narrowed, ctx))
 
 
 def test_a_drafted_check_never_gives_met(ctx):

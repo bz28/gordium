@@ -2,11 +2,12 @@
 
 Outcome order (never a false pass):
   1. applies_when false            -> not_applicable
-  2. met_when true                 -> met_as_stated (a flag whose requirement a fact the architect states meets:
+  2. met_when true (a flag)        -> met_as_stated (a flag whose requirement a fact the architect states meets:
                                       "Met (as you stated)", never a pass; docs/decisions/2026-11-30_met_as_stated.md)
   3. kind is "flag"                -> needs_review (an architect must judge it)
   4. any review_when true          -> needs_review
-  5. check true / false            -> pass / fail
+  5. check true / false            -> pass / fail (a part's pass that the facts the architect states settle alone, and
+                                      the model doesn't prove on its own, is shown met as stated: each_part._met)
 A missing or unusable measurement, or a value the formula can't evaluate -> needs_review
 """
 
@@ -60,8 +61,27 @@ _MEASURE_RECORDS = yaml.safe_load(MEASURES_FILE.read_text(encoding="utf-8"))
 MEASURE_KINDS = {name: UNIT_KINDS.get(m["unit"], "number") for name, m in _MEASURE_RECORDS.items()}
 # the measures the architect states and Gordium never measures (`stated: true`): the only ones a met_when may read
 STATED_MEASURES = frozenset(n for n, m in _MEASURE_RECORDS.items() if isinstance(m, dict) and m.get("stated") is True)
+PROVIDED_MEASURES = frozenset(n for n in STATED_MEASURES if _MEASURE_RECORDS[n].get("fact") == "provided")
 # Measures a draft asked for that aren't in measures.yaml yet: listed for engineers, never used silently.
 PROPOSED_MEASURES = "drafted/records/proposed_measures.yaml"   # under the folder's rulebooks (rules_folder)
+
+
+FACT_KINDS = ("provided", "classification")
+
+
+def stated_problems(proposed: Path) -> list[str]:
+    """Each fact the architect states (`stated: true`) says which kind it is (`fact:` provided or classification), and
+    only a stated fact says one: what makes a pass "Met (as you stated)" (provided) and what never does
+    (classification) is written down, never guessed."""
+    out = []
+    for name, m in (load(proposed) or {}).items():
+        if not isinstance(m, dict):
+            continue
+        if m.get("stated") is True and m.get("fact") not in FACT_KINDS:
+            out.append(f"{name}: a stated fact says which kind it is, fact: one of {FACT_KINDS}")
+        if "fact" in m and m.get("stated") is not True:
+            out.append(f"{name}: only a stated fact (stated: true) says which kind it is")
+    return out
 
 
 def needed_by_problems(proposed: Path, rulebooks: list) -> list[str]:
@@ -131,12 +151,12 @@ def _outcome(rule: dict, values: dict, allowed: dict[str, set], extra: dict | No
             except MissingMeasure:
                 # not known to apply, but met as stated: "applies and not met" is false whatever the unknown is, so
                 # the stated fact settles it either way (set_aside_when)
-                if met(rule, values, kinds):
+                if rule.get("kind") == "flag" and met(rule, values, kinds):
                     return MET
                 raise
             if not applies:
                 return "not_applicable"
-        if met(rule, values, kinds):
+        if rule["kind"] == "flag" and met(rule, values, kinds):
             return MET
         if rule["kind"] == "flag":
             return "needs_review"
@@ -577,6 +597,12 @@ class Context:
     cites: list[str] = field(default_factory=list)
     cited: dict[str, str] = field(default_factory=dict)              # file -> the law folder it is cited from
     cited_sources: dict[str, dict] = field(default_factory=dict)     # file -> its law's sources.yaml entry
+
+    def provided(self) -> set[str]:
+        """The stated facts that say what the building has (a system, a feature, a rating: their record's `fact:
+        provided`): the only ones that can meet a requirement. The others stated are classifications (what kind of
+        building it is), which decide whether a rule reaches it, never that it is met."""
+        return {n for n in self.stated() if n in PROVIDED_MEASURES or (self.proposed.get(n) or {}).get("fact") == "provided"}
 
     def stated(self) -> set[str]:
         """The measures the architect states and Gordium never measures nor works out from the model (their record's
@@ -1335,7 +1361,33 @@ def _met_when_problems(rule: dict, ctx: "Context") -> list[str]:
         return p                                        # said with the rule's other formulas
     p += [f"met_when reads '{n}', which isn't a fact the architect states (its measure's record has no 'stated: "
           f"true'): a met result is never decided by what Gordium measures" for n in sorted(names - ctx.stated())]
+    if not names & ctx.provided():
+        p.append("met_when reads no provided fact (a system, a feature or a rating the architect states: `fact: "
+                 "provided`): a classification (what kind of building it is) decides whether a rule reaches the "
+                 "building, never that it is met")
+    elif (held := _met_by_classification(rule["met_when"], names - ctx.provided(), ctx)) is not None:
+        p.append(f"met_when holds on a classification alone ({held}, every provided fact unknown): only a provided "
+                 "fact meets a requirement")
     return p
+
+
+def _met_by_classification(met_when: str, classifications: set, ctx: "Context") -> dict | None:
+    """A setting of the classifications a met_when reads (each its listed values, or not stated) under which it holds
+    with every provided fact unknown, or None: a met_when the groups alone could make true is refused."""
+    allowed = ctx.allowed()
+    kinds = _kinds(allowed)
+    choices = []
+    for n in sorted(classifications):
+        values = allowed.get(n)
+        choices.append([None, *sorted(values)] if isinstance(values, (set, frozenset)) else [None, True, False])
+    for combo in itertools.islice(itertools.product(*choices), 4096):
+        values = {n: v for n, v in zip(sorted(classifications), combo) if v is not None}
+        try:
+            if formula.evaluate(met_when, values, kinds) is True:
+                return values
+        except (MissingMeasure, EvaluationError, FormulaError, ArithmeticError):
+            continue
+    return None
 
 
 def _cites_unverified(rule: dict, ctx: Context) -> bool:
