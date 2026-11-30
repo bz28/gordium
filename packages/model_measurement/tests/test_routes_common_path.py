@@ -514,7 +514,7 @@ def test_two_one_exit_wings_are_each_their_own_never_one():
          door("lw", (40.25, 2.5), (0, 1), ("w", "l")), door("le", (60.25, 2.5), (0, 1), ("l", "e"))])
     got = routes(desc, clearance=0.0)
     unknown = common_path.dead_end_floors(got)[1]
-    assert sorted(names for names, _, _ in unknown) == ["e", "w"]      # each wing on its own
+    assert sorted(names for names, _, _ in unknown) == ["the corridor e", "the corridor w"]   # each wing alone
     assert at_point(got, at(50, 2.5)).length == pytest.approx(0.0, abs=1e-9)
 
 
@@ -674,4 +674,36 @@ def test_two_corridors_not_worked_out_are_held_apart():
          door("lw", (40.25, 6), (0, 1), ("w", "l")), door("le", (60.25, 6), (0, 1), ("l", "e"))])
     got = routes(desc, clearance=0.0)
     assert at_point(got, at(50, 6)).length == pytest.approx(0.0, abs=1e-9)
+
+
+# --- review round 3 -------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("degrees", [0, 15, 90, 180, 270])
+def test_a_route_along_a_wall_rounded_a_hair_off_the_floor_is_still_on_it(degrees):
+    """Review round 3: the widening layout turned (no clearance): A's route runs along the corridor's wall between two
+    jambs, and turned, rounding put that stretch a hair outside the dead end's floor, so the route's one stretch left
+    on it began on A's own opening and the run-on was lost (12.925). Every angle: 21.446."""
+    poly = [(30.5, 0), (80, 0), (80, 9), (55, 9), (55, 5), (30.5, 5)]
+    desc = description(
+        [room("c1", rect(0, 0, 30, 5)), room("c2", poly), room("u", rect(40, -10.5, 50, -0.5), use="day_care")],
+        [door("x", (30.25, 2.5), (0, 1), ("c1", "c2")),
+         door("a", (55, -0.25), (1, 0), ("c2", "outside"), exit_id="A"),
+         door("b", (80.25, 4.5), (0, 1), ("c2", "outside"), exit_id="B"),
+         door("d", (45, -0.25), (1, 0), ("u", "c2"))])
+    got = routes(_turned(desc, degrees), clearance=0.0)
+    c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    p = at(50 * c + 10.5 * s, 50 * s - 10.5 * c)
+    want = math.hypot(5, 10.25) + 2 * math.hypot(1.5, 0.25) + 7
+    assert ft(at_point(got, p).length) == pytest.approx(want, abs=0.02)
+
+
+def test_a_rooms_own_exit_settles_its_common_path_whatever_the_corridor():
+    """Review round 3: one_way_corridor (its dead end unbounded, so routes along it need review) with an exit C in
+    room u's own east wall (centre (20.25, -5.5)): from (19, -6) the routes to C and to A part at the start, 0, and a
+    pair whose corridor isn't known can only share more: 0, never a review."""
+    desc = one_way_corridor()
+    desc["doors"].append(door("cx", (20.25, -5.5), (0, 1), ("u", "outside"), exit_id="C"))
+    got = routes(desc, clearance=0.0)
+    assert at_point(got, at(19, -6)).length == pytest.approx(0.0, abs=1e-9)
+    assert at_point(got, at(11, -10)).length == pytest.approx(0.0, abs=1e-9)
 

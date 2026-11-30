@@ -352,7 +352,7 @@ area need review.
    stretch; where it ends at point C in a crossing corridor, across the leg's width and along its walls carried on
    to it, so the crossing corridor's floor beside it is never the dead end's), and across any door between corridors
    its centre lines cross there; with its exit doors' halves (`dead_ends.DeadEnd.floor`). Leaving across the cut,
-   its own width (1/16 in) is added back, so the figure is never short by it. One the cut doesn't close off is
+   1/8 in is added back (the cut's own 1/16 in and the chords an arc is read by), so the figure is never short by it. A pair whose dead ends aren't known stops the point only where no settled pair is at or under what its routes share (round 3: a room's own exit settles it at 0 whatever the corridor). One the cut doesn't close off is
    unknown. Where both routes go on along one group of joined corridors (by passages or doors between corridors)
    holding a corridor whose dead ends aren't worked out (decision 6's reasons, "unbounded" among them: a corridor
    none of whose points has routes along it in two directions to two exits, which the dead-end rule itself leaves

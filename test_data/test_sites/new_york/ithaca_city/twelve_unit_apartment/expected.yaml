@@ -206,8 +206,8 @@ if_stair_rooms_read:
   # Gordium used to end it (34.73 and 34.74, README finding 10); since decision 5's amendment of 2026-11-29 (a dead end
   # is one path: docs/decisions/2026-11-20_route_measurement.md) both units' run on to Stair 2's door. Gordium's
   # figures are its routes', 12 in clear of every corner (decision 1), so a little longer than these straight-line
-  # hand figures: the test holds each within 0.5 ft under and 2 ft or 2 percent over (the decision note's eval
-  # tolerance for a common path).
+  # hand figures: the test holds each within 0.5 ft under (this eval's own) and 2 ft or 2 percent over (the decision
+  # note's eval tolerance for a common path).
   common_path:
     "203-1": {hand_worked: 44.6, gordium: 45.97}
     "303-1": {hand_worked: 44.6, gordium: 46.05}

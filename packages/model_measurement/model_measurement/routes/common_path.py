@@ -559,13 +559,23 @@ def _at_point(routes: StoryRoutes, point, drawn: bool) -> CommonPath:
         (e, got), = unions.items()
         return CommonPath(got.one.length, (e,), [got.one], None)
     best, rows = None, routes.__dict__.setdefault("_piece_rows", {})     # each piece's rows, for this measure()
+    unclear = []                       # (what the pair's routes share, the stop): its figure is never less than that
     for e1, e2 in combinations(sorted(unions), 2):
         length, x, a, b = farthest_shared(unions[e1], unions[e2], rows)
-        on = _past_dead_ends(routes, p, unions[e1], unions[e2], length if x is not None else 0.0)
+        try:
+            on = _past_dead_ends(routes, p, unions[e1], unions[e2], length if x is not None else 0.0)
+        except Stop as s:
+            unclear.append((length if x is not None else 0.0, s))
+            continue
         if on is not None:                               # a dead end runs it on (the routes drawn whole)
             length, x, a, b = on[0], on[1], None, None
         if best is None or length < best[0]:
             best = (length, (e1, e2), x, a, b)
+    # a pair whose dead ends aren't known may still not be the least: it stops the point only where no settled pair
+    # is at or under what its routes share (its own figure can only be more, never less)
+    for shared_at_least, s in unclear:
+        if best is None or shared_at_least < best[0]:
+            raise s
     length, pair, x, a, b = best
     if not drawn:
         return CommonPath(0.0 if x is None else length, pair, [], p if x is None else x)
@@ -592,6 +602,11 @@ class _DeadEndFloor:
     open_edge: object          # where its edge is open floor
     exits: object              # the exit doors' halves on it (a route ends there, never comes in)
     box: tuple
+    reach: object = None       # the floor grown by a hair (1e-6 in): a route along a wall, rounded off it, is on it
+
+    def __post_init__(self):
+        if self.reach is None:
+            self.reach = self.floor.buffer(1e-6)
 
 
 def dead_end_floors(routes: StoryRoutes) -> tuple:
@@ -628,7 +643,8 @@ def dead_end_floors(routes: StoryRoutes) -> tuple:
             shapes = [story.rooms[m].outline for m in group if story.rooms.get(m) is not None]
             shapes += [d.half(k) for d in story.doors.values() if not d.exit_kind and all(x in group for x in d.sides)
                        for k in d.sides]
-            names = ", ".join(sorted(story.rooms[m].name for m in group if story.rooms.get(m) is not None))
+            listed = sorted(story.rooms[m].name for m in group if story.rooms.get(m) is not None)
+            names = ("the corridor " if len(listed) == 1 else "the corridors ") + ", ".join(listed)
             unknown.append((names, why, shapely.prepared.prep(unary_union(shapes).buffer(SAME))))
         got = routes.__dict__["_dead_end_floors"] = (floors, unknown)
     return got
@@ -661,7 +677,7 @@ def _past_dead_ends(routes, p, a: Tied, b: Tied, length) -> tuple | None:
         if not all(ins) or not all(_from_closed_side(p, f, got) for got in ins):
             continue
         top = max((max(ins[0], key=lambda s: s[2]), max(ins[1], key=lambda s: s[2])), key=lambda s: s[2])
-        end, at = top[2] + 2 * SAME, top[3]          # the cut's width (1/16 in) and the chords' reading: never short
+        end, at = top[2] + 2 * SAME, top[3]          # 1/8 in: the cut's width (1/16 in) and the chords: never short
         short = min(a.length, b.length)
         if end > short:
             one = (a if a.length <= b.length else b).one
@@ -721,7 +737,7 @@ def _inside(t: Tied, f: _DeadEndFloor) -> list:
         if n <= 0:
             continue
         scale = _most_along(q) / n
-        got = f.floor.intersection(line)
+        got = f.reach.intersection(line)
         for g in getattr(got, "geoms", [got]):
             if g.is_empty or g.geom_type != "LineString":
                 continue

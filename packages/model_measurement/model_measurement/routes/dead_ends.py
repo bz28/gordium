@@ -88,8 +88,7 @@ class DeadEnd:
     floor: dict = field(default_factory=dict)
     # reading -> where that floor's edge is open floor (the corridor going on past where it ends), not a wall
     open_edge: dict = field(default_factory=dict)
-    # the corridors' whole floor its centre lines reach (plan): what the common path holds as unknown where the
-    # dead end's floor can't be cut off
+    # the corridors' whole floor its centre lines reach (plan): the floor its own is cut from (_dead_end_floor)
     corridors_floor: object = None
 
 
@@ -915,9 +914,13 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
             de.line[reading] = line
             comp = {m for n in g.component(leaf) if owner[n] is not None for m in floors[owner[n]].rooms}
             de.corridors_floor = de.corridors_floor or _component_floor(story, rooms, comp)
-            de.floor[reading], de.open_edge[reading] = _dead_end_floor(
-                story, legs, line, [g.edges[k][3] for k in walked if g.edges[k][3] is not None and k not in g.steps],
-                de.corridors_floor, _doors_on(story, g, leaf, walked, line))
+            try:                                           # an error cutting one: that one's floor unknown only
+                de.floor[reading], de.open_edge[reading] = _dead_end_floor(
+                    story, legs, line, [g.edges[k][3] for k in walked if g.edges[k][3] is not None and k not in g.steps],
+                    de.corridors_floor, _doors_on(story, g, leaf, walked, line))
+            except Exception:
+                logging.getLogger(__name__).exception("a dead end's floor not cut off")
+                de.floor[reading], de.open_edge[reading] = None, None
         out[room].dead_ends.append(de)
     _groups(out, groups, g, owner, floors, in_floor)
     return out
