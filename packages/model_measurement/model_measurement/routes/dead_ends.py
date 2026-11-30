@@ -957,11 +957,16 @@ def _least_width(legs, g, walked, floors, floor_of, start_floor, start, start_no
         first_leg = g.edges[walked[0]][3]
         start_cut = (legs[first_leg].across if lo == 0 and first_leg is not None and len(g.adj[nodes[0]]) == 1
                      else None)                        # a closed end: its end wall across its leg
-        if not at_c:                                   # it leaves this floor by a door between corridors where its
-            end = nodes[hi + 1]                        # corridor ends (nothing else meets there): past it, the door's
-            others = [k for k in g.adj[end] if k != walked[hi]]   # wall and the next corridor (review round 3)
-            if others and all(k in g.doors for k in others):
-                return pts, (start_cut, "door")        # cut at the door's own line: its wall is on neither side
+        if not at_c and walked[hi + 1] in g.doors:     # it leaves this floor by a door between corridors: on along
+            a, b = pts[-1], frame.to(g.xy[nodes[hi + 2]])   # the door's line to the floor's edge (its wall's face),
+            out = LineString([a, b]).intersection(floors[key].floor)   # cut there: past it the door's wall and the
+            piece = next((s for s in getattr(out, "geoms", [out])          # next corridor (review round 3)
+                          if s.geom_type == "LineString" and Point(a).distance(s) <= SAME), None)
+            if piece is not None:                      # (none: the door's node is on the wall's face already)
+                far = max(piece.coords, key=lambda c: math.dist(c, a))
+                if math.dist(far, a) > SAME:
+                    pts.append(tuple(far))
+            return pts, (start_cut, "door")
         return pts, (start_cut, "all" if at_c else None)
 
     fell_back, turns = False, []

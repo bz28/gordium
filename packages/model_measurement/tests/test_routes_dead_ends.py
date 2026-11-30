@@ -873,3 +873,19 @@ def test_staggered_casework_at_a_corner_beside_a_door_counts_by_its_gap():
     ds = _exits_m5() + [door("x", (40, 10.25), (1, 0), ("m", "d"), width=8.0)]
     (de,) = measure(description([room("m", rect(0, 0, 80, 10)), d], ds))["d"].dead_ends
     assert ft(de.length[WITHOUT]) == pytest.approx(55, abs=0.1) and ft(de.width[WITHOUT]) == pytest.approx(0.5, abs=0.01)
+
+
+def test_staggered_casework_beside_a_wide_door_in_a_side_wall_counts_by_its_gap():
+    """Round 3 (a skeptic): a dead-end corridor d, a 12 ft box (x 34 to 46, y 10.5 to 25.5) with a 12 ft arm east (y
+    13.5 to 25.5) to its closed end at x 52, reached from m through an 11 ft door at x 40 in its south wall; the door
+    meets d's centre line (y 18) in the middle of the box. Casework 1 ft deep on its two walls, staggered: x 45 to 46,
+    y 11 to 13.5, and x 34 to 35, y 13.75 to 15. The walk left the floor by the door mid-box, the gap gave up, and the
+    cut across read 11 ft: 26.5 ft passed as under 27.5. By hand people pass between (35, 13.75) and (45, 13.5):
+    sqrt(10^2 + 0.25^2) = 10.003 ft (2.5 x 10.003 = 25.008: the 20 ft limit holds). The walk is followed along the
+    door's line to the wall's face, and cut there."""
+    d = room("d", [(34, 10.5), (46, 10.5), (46, 13.5), (52, 13.5), (52, 25.5), (34, 25.5)])
+    d["obstructions"] = [_casework(rect(45, 11, 46, 13.5)), _casework(rect(34, 13.75, 35, 15))]
+    ds = _exits_m5() + [door("x", (40, 10.25), (1, 0), ("m", "d"), width=11.0)]
+    found = measure(description([room("m", rect(0, 0, 80, 10)), d], ds))["d"].dead_ends
+    (de,) = [x for x in found if ft(x.length[WITHOUT]) == pytest.approx(26.5, abs=0.1)]
+    assert ft(de.width[WITHOUT]) == pytest.approx(math.hypot(10, 0.25), abs=0.01)
