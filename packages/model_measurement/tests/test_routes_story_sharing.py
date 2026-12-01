@@ -74,7 +74,7 @@ def test_the_four_unit_apartments_route_measures_share_their_work(monkeypatch):
 
     monkeypatch.setattr(common_path, "_along", counted(common_path._along, "along"))
     monkeypatch.setattr(paths._Leg, "clear_to", counted(paths._Leg.clear_to, "clear_to"))
-    got = measure(interior)
+    got = measure(interior, ground={"flat": 0.0})  # the eval's stated ground (flat at 0): its stairs' doors out derived (merge train 2)
     assert [s["id"] for s in got["parts"]["story"]] == ["L1", "L2"]
     assert counts["along"] <= 200_000, counts             # main: 434,948; now 109,120
     assert counts["clear_to"] <= 21_500, counts           # main: 24,756; now 18,946

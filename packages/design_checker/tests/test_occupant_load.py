@@ -33,7 +33,7 @@ _MEASURED = {}
 def _routes(desc):
     """The apartment's routes measured once (a room's function changes no geometry, and measuring takes a minute)."""
     if "routes" not in _MEASURED:
-        _MEASURED["routes"] = measure(desc)
+        _MEASURED["routes"] = measure(desc, ground={"flat": 0.0})   # the eval's stated ground: its doors out derived
     return copy.deepcopy(_MEASURED["routes"])
 
 
@@ -407,7 +407,7 @@ def test_a_walk_over_group_3s_facts_never_passes_where_a_reading_or_a_load_not_w
     def run(desc, how=None):
         monkeypatch.setattr(occupant_load, "apply",
                             applied if how is None else lambda *a: _collapse(applied(*a), how))
-        return egress.check(laws, desc, values, ALLOWED)
+        return egress.check(laws, desc, values, ALLOWED, ground={"flat": 0.0})
 
     assert len(rules) >= 20
     for case in range(WALK_CASES):

@@ -460,6 +460,7 @@
 "packages/design_checker/tests/test_lookup_box.py::test_from_the_106_lookup_to_a_starting_house_that_complies_at_the_worst_case": 5.2,
 "packages/design_checker/tests/test_lookup_box.py::test_p0_the_height_bonus_never_complies_on_an_unsettled_lot_or_street_side[lot]": 4.3,
 "packages/design_checker/tests/test_lookup_box.py::test_p0_the_height_bonus_never_complies_on_an_unsettled_lot_or_street_side[street]": 4.0,
+"packages/design_checker/tests/test_met_as_stated_passes.py::test_only_a_pass_becomes_met_and_only_on_the_statement_alone[general.bc_1007_1_1_space_remoteness]": 97.0,
 "packages/design_checker/tests/test_met_as_stated_passes.py::test_only_a_pass_becomes_met_and_only_on_the_statement_alone[general.bc_1020_3_corridor_capacity]": 35.2,
 "packages/design_checker/tests/test_met_as_stated_passes.py::test_only_a_pass_becomes_met_and_only_on_the_statement_alone[general.bc_table_1006_3_4_2__h_i_r]": 30.1,
 "packages/design_checker/tests/test_moved_and_crossing.py::test_a_building_crossing_the_side_lot_line_does_not_comply_and_says_so": 2.4,
