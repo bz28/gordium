@@ -699,7 +699,7 @@ public static class Marks
         "One of: " + ProjectWorkWords.Table.Listed + ". Work on an existing building (an alteration, a change of use, an addition, a repair or a relocation) is governed by the 2025 Existing Building Code of New York State (19 NYCRR Part 1227: their repair, alteration, change of occupancy, addition and relocation comply with it), whose egress limits can be stricter than the Building Code's on some subjects. " +
         "An addition, a renovation or a change of use is existing building work, even where the new part is new construction. " +
         "New building: the Building Code's answers stand. Existing building work: every Building Code pass and fail needs review (a person checks it against the Existing Building Code). Blank: every pass needs review; fails stand. " +
-        "A house checked under the Residential Code: its answers don't change yet (a later plan).");
+        "A house checked under the Residential Code: its work is governed by the Residential Code's Appendix BO; stated existing building work, or blank, the rows Appendix BO can make stricter (stair headroom, landings and risers, a guard the building official may require, a bed and breakfast's escape openings, a loft's ceiling) need review; stated new, its answers stand.");
 
     /// <summary>The Existing Building Code's compliance method the applicant selects (<c>building.existing_building_method</c>,
     /// EBCNYS 301.3): one of <see cref="ExistingMethodWords"/>.</summary>

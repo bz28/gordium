@@ -4,7 +4,9 @@ grade plane (RCNYS R101.2 item 1). Every test house has three levels at most (te
 Orangetown house: basement, main and second floor, the attic unfinished), so three is a bound true of each. Without
 them a check can't tell which code governs, and runs both with a needs-review line (test_code_scope.py)."""
 
-HOUSE = {"use": "one_family_detached", "stories_above_grade_plane": 3}
+# Each test house is drawn as a new house, so it says so (existing_building_work: No); a house whose project work
+# isn't stated, or is stated existing, is held to Appendix BO's guard (design_checker/existing_work.py: test_existing_house.py)
+HOUSE = {"use": "one_family_detached", "stories_above_grade_plane": 3, "existing_building_work": False}
 
 # the place's own allowed values (its uses), as check_site passes them to egress.check: the code choice reads its uses
 # (code_scope.decide: a use the place doesn't list needs review), so a test passes these, never an empty stand-in
