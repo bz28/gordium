@@ -372,6 +372,7 @@ results:
   # 9 x 12 = 108 in over each apartment, each stair enclosure and the corridor, on both stories: at least 90 in, passes
   general.bc_1003_2_ceiling_height: pass
   general.bc_1003_2_ceiling_height_corridors: pass
+  general.bc_1003_2_ceiling_height_exterior: needs_review   # the exit discharge outside each stair's door: not measured
   # section group 9a: the rest of 1003's general means of egress and 1012's ramps, each a person's check (protruding objects, floor surfaces and levels, and ramps aren't in the model)
   general.bc_1003_3_1_headroom: needs_review
   general.bc_1003_3_2_post_mounted_objects: needs_review

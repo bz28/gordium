@@ -23943,7 +23943,8 @@ rules:
     brought in. Every room is checked, those marked not occupied too: the means of egress runs from any occupied portion
     (202 MEANS OF EGRESS, EXIT ACCESS), and a room no one occupies may still be one others'' way out passes through, which
     isn''t settled here, so it stays a person''s check (1006.2.1 exception 3 frees unoccupied mechanical rooms from the
-    common path only). Corridors: the rule after this one. Hand-drafted in a Claude Code session (2026-11-26, section group
+    common path only). Corridors: the rule after this one; the exterior means of egress (porches, balconies, the exit
+    discharge): the flag after that. Hand-drafted in a Claude Code session (2026-11-26, section group
     9a, a flag); made a rule 2026-12-01.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -24025,6 +24026,53 @@ rules:
     its corridor''s height). 1208.2 sets corridors at 7 feet 6 inches too, and corridors within a dwelling unit or sleeping
     unit in Group R at 7 feet (its exception 4): 1003.2''s exception 2, a person''s check. Hand-drafted in a Claude Code
     session (2026-12-01).'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1003_2_ceiling_height_exterior
+  kind: flag
+  topic: means_of_egress
+  title: Ceiling height of the exterior means of egress (BCNYS 1003.2)
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 310
+    lines:
+    - 32
+    - 34
+    quote: 1003.1 Applicability. The general requirements specified in Sections 1003 through 1015 shall apply to all three
+      elements of the means of egress system, in addition to those specific requirements for the exit access, the exit and
+      the exit discharge detailed else- where in this chapter.
+  - file: gov.ny.building.2025.pdf
+    page: 310
+    lines:
+    - 35
+    - 46
+    quote: '1003.2 Ceiling height. The means of egress shall have a ceiling height of not less than 7 feet 6 inches (2286
+      mm) above the finished floor. Exceptions: 1. Sloped ceilings in accordance with Section 1208.2. 2. Ceilings of dwelling
+      units and sleeping units within residential occupancies in accordance with Section 1208.2. 3. Allowable projections
+      in accordance with Section 1003.3. 4. Stair headroom in accordance with Section 1011.3. 5. Door height in accordance
+      with Section 1010.1.1. 6. Ramp headroom in accordance with Section 1012.5.2. 7. The clear height of floor levels in
+      vehicular and pedestrian traffic areas of public and private parking garages in accor- dance with Section 406.2.2.
+      8. Areas above and below mezzanine floors in accordance with Section 505.2.'
+  - file: gov.ny.building.2025.pdf
+    page: 43
+    lines:
+    - 7
+    - 7
+    quote: '[BE] EXIT DISCHARGE. That portion of a means of egress system between the termination of an exit and a public
+      way.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'The parts of the means of egress outside the building''s rooms and corridors, each at least 7 feet 6 inches under
+      any roof, canopy or beam over it (but as 1003.2''s exceptions allow): a porch, balcony, deck or terrace drawn as a
+      room (read as the outside, so no room of the checks above), an egress balcony (1021.1: headroom as for corridors),
+      the exit discharge from each exit door to the public way, and exterior stairs and ramps; their ceilings aren''t
+      measured, so a person''s check.'
+  notes: 'Hand-drafted in a Claude Code session (2026-12-01, review round 1 of the PR that measured 1003.2): the rooms and
+    corridors are measured by the two rules before this one, but 1003.1 applies 1003.2 to all three elements of the means
+    of egress, the exit discharge too (202 EXIT DISCHARGE), and a porch, balcony, deck or terrace drawn as a room is read
+    as the outside (no space or corridor of those rules), while an exterior walk, canopy or stair isn''t drawn as a room
+    at all: without this flag a 6 ft 6 in porch roof outside an exit door went unchecked while the rooms passed.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1003_3_1_headroom
