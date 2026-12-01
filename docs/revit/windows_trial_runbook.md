@@ -332,6 +332,15 @@ These are proposed numbers for Ben to confirm or change before day 1. They are l
   carry an interior description.
 - Which survey coordinates the description carries (scene 10), and what each Rhino layer becomes in Revit: the
   [reading design note](revit_reading_design.md) proposes both, and lists the rest of its "to check" items.
+- **Is an existing stair altered? Read it from Revit's phases** (the finished basement bedroom, PR #361; question
+  4.10 of [questions_for_architects.md](../questions_for_architects.md)). Appendix BO's BO105.10.2 to BO105.10.4 reach
+  a stair "being altered or modified", whatever the work area marks say, so Gordium's stair lift is off. Revit can
+  settle it without asking: each element's Phase Created and Phase Demolished show whether the stair, its runs,
+  landings and risers, or anything over the flight (a new soffit, beam or duct lowering its headroom) is new or
+  demolished in this project's last phase. A stair with no new or demolished element on or over it isn't altered.
+  Needs a C# reader change (send, for each flight, whether any element on it or over it is created or demolished in
+  the phase checked; `NearbyElement` already carries `PhaseDemolished`), verified in live Revit on a phased copy of a
+  model. It waits on the Smart App Control decision (no local C# builds until then).
 
 **Where the facts above come from.** Checked on 2026-11-05 on Autodesk's pages and the projects' own documents:
 Autodesk recommends 32 GB of RAM for Revit 2027; Revit has

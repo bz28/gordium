@@ -1,5 +1,5 @@
 # The full egress check on this house, worked by hand for EVERY rule in the New York State rulebook
-# (regulations/jurisdictions/new_york/new_york_state/5_building_code_rules/drafted/general.yaml, 115 rules),
+# (regulations/jurisdictions/new_york/new_york_state/5_building_code_rules/drafted/general.yaml, 115 rules then, 118 since the finished basement bedroom added 3, worked the same way),
 # BEFORE the checker was run on the house (this file is committed on its own, ahead of the checker's results).
 #
 # Two answers per rule, kept apart on purpose:
@@ -651,6 +651,23 @@ rules:
     predicted: not_applicable
     because: "has_none ships_ladder (house.yaml, A-2, A-3), marked as a reading: none to check, and its own needs-review item asks to confirm it"
 
+  # the finished basement bedroom (2026-11-30): three rules added to the rulebook after this file was first written,
+  # each worked by hand here before the checker ran on them
+  - id: general.r313_1_2_work_area_room_ceiling_height
+    truth: not_applicable
+    why: "a new house (the check states it new): Appendix BO's ceiling height for habitable space created in an existing house (R313.1.2, BO105.9) doesn't apply; a new house's rooms are R313.1's (not drafted yet)"
+    predicted: not_applicable
+    because: "no room carries a work-area mark (in_work_area), so there are no work_area_room parts and when_none is not applicable; stated new, the house guard sets Appendix BO's own rule not applicable"
+  - id: general.r310_3_smoke_alarms
+    truth: needs_review
+    why: "R310.3 places a smoke alarm in each sleeping room, outside each sleeping area and on each story; the sheets' alarm locations aren't read, so a person checks them"
+    predicted: needs_review
+    because: "a flag (no check formula): always for a person"
+  - id: general.r311_1_carbon_monoxide_alarms
+    truth: needs_review
+    why: "R311.1 sends carbon monoxide alarms to Section 915 of the Fire Code of New York State, not held by Gordium; a person checks them"
+    predicted: needs_review
+    because: "a flag (no check formula): always for a person"
 # Items the checker should add besides the rules' rows (predicted, from egress.py and expected.yaml):
 # (their names as the panel shows them; each needs review: the stairs weren't read; the bonus room's and basement's
 # marked windows aren't checked, not being in a sleeping room)
@@ -661,7 +678,7 @@ predicted_other_items:
   - "Basement window CW14 in areaway (north wall): not checked"
   - "Basement window CW14 in areaway (west wall): not checked"
   # PR #110: the egress sections Gordium has no rules for yet, listed so egress never reads complies while any is left
-  - "Not checked yet by Gordium: window fall protection (R321.2.1), hallway width (R318.6) and 84 more: check these by hand"
+  - "Not checked yet by Gordium: window fall protection (R321.2.1), hallway width (R318.6) and 94 more: check these by hand"
   # what house.yaml says the house has none of (has_none), one item each: not applicable with its source, or, for a
   # claim marked as a reading, needs review (confirm it)
   - "Sleeping lofts: not applicable"
