@@ -157,7 +157,8 @@ def rule_problems(rule: dict) -> list[str]:
 
 
 def never_fails(rule: dict) -> bool:
-    """Whether a rule can never fail: one of its review_when is exactly `not (<its check>)` (the same formula, read
+    """Whether a rule can never fail on a part (a "none" row still gives its when_none, `fail` too): one of its
+    review_when is exactly `not (<its check>)` (the same formula, read
     whole), so wherever the check is false the row needs review, and where it can't be worked out it needs review too
     (rulebook.outcome). For a requirement whose every exception only loosens its limit and none of which the model can
     settle (BCNYS 1003.2's ceiling height): it passes, or a person checks. Read from the formulas themselves, never

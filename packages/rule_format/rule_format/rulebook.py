@@ -1307,7 +1307,7 @@ def _rule_problems(rule: dict, district: str, ctx: Context) -> list[str]:
         if not {"pass", "needs_review"} <= expects:
             p.append("a 'rule' that never fails (a review_when 'not (<its check>)') needs worked examples that pass "
                      "and that need review, so its check is really exercised")
-        if "fail" in expects:
+        if "fail" in expects and rule.get("when_none") != "fail":     # (a "none" row fails by its when_none alone)
             p.append("a 'rule' that never fails (a review_when 'not (<its check>)') can't have an example that fails")
     elif rule.get("kind") == "rule" and not {"pass", "fail"} <= expects:
         p.append("a 'rule' needs worked examples that pass and that fail, so its check is really exercised")

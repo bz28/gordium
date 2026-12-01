@@ -594,3 +594,15 @@ def test_a_whole_building_rule_never_failing_still_needs_a_fail_example():
         "examples": [{"given": {"stories": 2}, "expect": "pass"}, {"given": {}, "expect": "needs_review"}]}
     assert parts.never_fails(whole)
     assert any("that pass and that fail" in p for p in validate(book(whole), CTX)), validate(book(whole), CTX)
+
+
+def test_a_never_failing_rule_whose_when_none_is_fail_shows_that_fail():
+    """Review round 3: with when_none fail, the example showing it (a "none" row, failing) was refused as "an example
+    that fails", and without it as no when_none shown: never valid. The none row's fail is its when_none's, not the
+    check's: allowed, while a part still never fails."""
+    rule = NEVER_FAILS | {"when_none": "fail",
+                          "examples": NEVER_FAILS["examples"][:2] + [{"given": {}, "parts": stairs(),
+                                                                      "rows": [{"outcome": "fail"}], "expect": "fail"}]}
+    assert validate(book(rule), CTX) == []
+    [row] = rows(rule, stairs(100), {}, ALLOWED)
+    assert row["outcome"] == "needs_review"

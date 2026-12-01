@@ -161,3 +161,32 @@ def test_the_flat_ceiling_height_is_read_in_the_descriptions_units():
     spaces = _parts(measure(d), "space")
     assert spaces["r1"]["measures"]["space_least_ceiling_height"] == 96.0
     assert spaces["r2"]["measures"]["space_least_ceiling_height"] == 84.0
+
+
+def _low_room(**more):
+    return room("x", rect(41, 0, 50, 20), use="business", ceiling_height=6, **more)
+
+
+@pytest.mark.parametrize("change, named", [
+    (lambda d: d["rooms"].append({k: v for k, v in _low_room().items() if k != "level"}), "x"),   # no level
+    (lambda d: d["rooms"].append(_low_room(level="L3")), "x"),                                   # not a level listed
+    (lambda d: d["doors"].append(door("dx", (40.25, 3), (0, 1), ("r3", "gone"))), "gone"),          # a room not given
+])
+def test_a_room_that_cant_be_placed_withholds_every_ceiling_height(ny, change, named):
+    """Review round 3: a room with no level, on a level the model doesn't list, or one a door names that isn't given,
+    is no part, so its 6 ft ceiling was no row and the rooms read passed. Every room's and corridor's height is
+    withheld then, naming it: both rules need review, never a pass."""
+    d = offices()
+    change(d)
+    got = measure(d)
+    for kind, m in (("space", "space_least_ceiling_height"), ("corridor", "corridor_least_ceiling_height")):
+        for p in got["parts"][kind]:
+            assert m not in p["measures"], (p["id"], p["measures"].get(m))
+            if p["id"] in ("r1", "r2", "c"):            # measured but for it (r3 keeps its own: no ceiling given)
+                assert named in p["not_measured"][m] and "can't be read or placed" in p["not_measured"][m]
+    assert _rows(ny, SPACES, got)["r1"]["outcome"] == "needs_review"
+    assert {r["outcome"] for r in _rows(ny, CORRIDORS, got).values()} == {"needs_review"}
+
+
+def test_a_door_to_the_outside_or_between_rooms_read_withholds_nothing(got):
+    assert _parts(got, "space")["r1"]["measures"]["space_least_ceiling_height"] == 96.0

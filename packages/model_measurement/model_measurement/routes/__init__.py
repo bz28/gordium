@@ -227,6 +227,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     # the work area of work on an existing building (EBCNYS), read from every room marked: a porch marked in it is in
     # it, its door too (review round 2: read without the outdoor rooms, a porch's door read as no door of it)
     work_area.annotate(parts, whole)
+    _withhold_ceilings(parts, floor, description)
     _not_measured_yet(parts)
     out["parts"] = parts
     return out
@@ -2098,6 +2099,34 @@ def _least_ceiling(p: dict, measure: str, item, reader) -> None:
         p["measures"][measure] = tidy(least_ceiling(item, reader, floor))
     except InteriorStop as s:
         p["not_measured"][measure] = s.reason
+
+
+def _withhold_ceilings(parts: dict, floor, description) -> None:
+    """BCNYS 1003.2 (review round 3): a room the floor's reading can't place on a story (no level, a level the model
+    doesn't list, an entry it can't read) or one a door or passage names that isn't given is no part, so its ceiling
+    is no row: the rooms read could all pass while it is 6 ft. Every room's and corridor's least ceiling height is
+    withheld then, naming the rooms, never a pass over the rooms read alone. (An outdoor room is the outside here:
+    the exterior flag's.)"""
+    placed = {rid for story in floor.stories.values() for rid in story.rooms}
+    unread = []
+    for n, r in enumerate(_listed(description, "rooms"), 1):
+        rid = r.get("id") if isinstance(r, dict) else None
+        if not isinstance(rid, str) or rid not in placed:
+            unread.append(name_of(r) if isinstance(r, dict) and rid is not None else f"room #{n}")
+    for key in ("doors", "passages"):
+        for d in _listed(description, key):
+            sides = (d.get("sides") if key == "doors" else d.get("rooms")) if isinstance(d, dict) else None
+            for side in sides if isinstance(sides, list) else []:
+                if isinstance(side, str) and side != OUTSIDE and side not in placed:
+                    unread.append(f"{side} (named by a {key[:-1]} but not given)")
+    if not unread:
+        return
+    why = Stop("ceiling_rooms_unread", reasons=", ".join(sorted(set(unread)))).reason
+    for kind, m in (("space", "space_least_ceiling_height"), ("corridor", "corridor_least_ceiling_height")):
+        for p in parts.get(kind) or []:
+            if m in p["measures"]:
+                del p["measures"][m]
+                p["not_measured"][m] = why
 
 
 def _space_part(rid, name, story, routes, room, access, figures, why_not, uses=None, items=None, reader=None) -> dict:
