@@ -948,6 +948,34 @@ def test_a_rooms_own_exit_count_is_withheld_beside_an_untraced_stair():
     assert b0["measures"]["space_exit_count"] == 1          # its one door out of the room, given as before
 
 
+def test_figures_resting_on_a_derived_door_out_say_so():
+    """The coordinator (after merge train 2): a pass that rests on a stair's door out derived from the model, not
+    marked, says so on its line, as 804.5.1.1's does (work_area.DERIVED_DOORS): the story's exit count, travel and
+    common path and each room's common path, on the four-unit with its ground stated flat. Marked, nothing is said."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "apps/revit_addin/tools/evals"))
+    import copy
+    import make_ny_build_data as build
+    base = build.interior_of()
+    for x in base["doors"]:
+        if x["id"] in ("L1WO", "L1EO"):
+            x.pop("exit_kind", None), x.pop("exit_id", None)
+    out = measure(base, ground={"flat": 0})
+    (l1,) = [s for s in out["parts"]["story"] if s["id"] == "L1"]
+    for m in ("story_exit_count", "egress_travel_distance", "common_path_of_travel"):
+        assert m in l1["measures"] and "worked out from the model" in l1["rests_on"][m], m
+    assert "flat at 0 ft" in l1["rests_on"]["story_exit_count"]
+    (l2,) = [s for s in out["parts"]["story"] if s["id"] == "L2"]       # (a skeptic: the stair rooms holding the
+    said = l2["rests_on"]["story_exit_count"]                           # doors, never the upper story's own)
+    assert "Stair West L1" in said and "L2" not in said.split("taken to discharge")[0], said
+    marked = copy.deepcopy(base)
+    for x in marked["doors"]:
+        if x["id"] in ("L1WO", "L1EO"):
+            room = next(s for s in x["sides"] if s != "outside")
+            x.update(exit_kind="exterior_at_discharge", exit_id=room)
+    (l1,) = [s for s in measure(marked, ground={"flat": 0})["parts"]["story"] if s["id"] == "L1"]
+    assert "worked out from the model" not in str(l1.get("rests_on") or {})
+
+
 def test_round_2_two_vestibules_two_doors_out_and_a_vestibule_into_a_passageway_are_no_extra_exits():
     """Overcounts round 2 (a skeptic; each a false pass on main): a stair out through two vestibules in a row, a
     vestibule with two doors out, and a stair through a vestibule into an exit passageway each counted 3 or 4 exits.
