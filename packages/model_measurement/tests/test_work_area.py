@@ -301,6 +301,12 @@ def test_a_story_with_no_door_to_outside_counts_its_rooms_two_exits_where_each_s
         r["in_work_area"] = True
     upper = next(p for p in measure(desc)["parts"]["story"] if p["id"] != "L0")
     assert work_area.STORY_EXITS not in upper["measures"]
+    desc = discharged(_upper_two_stairs(), ("SW", "SE"))      # traced by plan alone (no flights drawn): not shown
+    desc.pop("stairs")
+    for r in desc["rooms"]:
+        r["in_work_area"] = True
+    upper = next(p for p in measure(desc)["parts"]["story"] if p["id"] != "L0")
+    assert work_area.STORY_EXITS not in upper["measures"]
 
 def test_a_story_with_no_room_of_the_work_area_passes_on_its_work_area_alone():
     """Every room marked out: the story has no work area (804.5.1.1's rule passes it on story_has_work_area); its

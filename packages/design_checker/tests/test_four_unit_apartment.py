@@ -1501,9 +1501,9 @@ def test_804_8_a_dead_end_across_the_work_area_line_is_a_persons_check_never_a_m
 
 def test_804_5_1_1_needs_review_on_the_apartment_whose_stairs_this_story_cant_show_lead_out():
     """804.5.1.1 on the drawn apartment, every room in the work area under stated Level 3. Level 2 has no door to
-    outside: its stairs are shown to reach the exit discharge only where each is traced to its door out (BCNYS
-    1006.3.3; #351's guard, dropped where the trace shows it: the coordinator, after merge train 2): with the ground
-    stated they are, and it passes as Level 1 does; with none, needs review. Level 1's stairs may discharge back through the story (1028.1) where
+    outside: its stairs are shown to reach the exit discharge only where each is traced to its door out by a flight
+    drawn between the stories (BCNYS 1006.3.3; #351's guard, dropped where the trace shows it: the coordinator, after
+    merge train 2); the eval draws no flights, so its trace is by plan alone: needs review. Level 1's stairs may discharge back through the story (1028.1) where
     their doors out aren't known: with no ground stated nothing is derived, and it needs review too. (Merge train 2:
     with the eval's stated ground, flat at 0, each stair's door straight outside is derived as its discharge (#357),
     so every room of Level 1 reaches the two stairs, 0.599 of the diagonal apart: it passes where the building states
@@ -1520,10 +1520,10 @@ def test_804_5_1_1_needs_review_on_the_apartment_whose_stairs_this_story_cant_sh
                            ground=ground)
         rows.items = [i for i in got["items"] if i.get("rule") == "general.ebc_804_5_1_1_single_exit_buildings"]
         return {r["id"]: r["outcome"] for r in got["rows"] if r["rule"] == "general.ebc_804_5_1_1_single_exit_buildings"}
-    assert rows(False) == {"L1": "pass", "L2": "pass"}
+    assert rows(False) == {"L1": "pass", "L2": "needs_review"}
     # the pass says what it rests on: the stairs' doors out derived from the model, at the ground stated (the
     # coordinator, merge train 2), beside the corridors read as shared
-    (l1, _) = sorted((i for i in rows.items if i["status"] == present.COMPLIES), key=lambda i: i.get("id") or "")
+    (l1,) = [i for i in rows.items if i["status"] == present.COMPLIES]
     assert ("Stair East L1 and Stair West L1 are taken to discharge by their doors out worked out from the model, not "
             "marked" in l1["reason"] and "at the ground stated, flat at 0 ft" in l1["reason"]
             and "counted as shared" in l1["reason"]), l1["reason"]

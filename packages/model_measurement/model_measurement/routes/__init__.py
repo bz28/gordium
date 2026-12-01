@@ -1068,6 +1068,8 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
     got = _Traced(out)                                 # (merge train 2: what a figure resting on a derived door out
     got.unproven = frozenset(k for k in unproven if k in out)   # traced by plan alone (no flights drawn)
     got.derived = frozenset((lid, canon[lid][e]) for lid, e in derived)   # says, work_area.STORY_EXITS)
+    got.derived_names = {(lid, canon[lid][e]): stories[lid].rooms[canon[lid][e]].name for lid, e in derived
+                         if stories.get(lid) is not None and stories[lid].rooms.get(canon[lid][e]) is not None}
     flat = (ground or {}).get("flat") if isinstance(ground, dict) else None
     got.ground = f"flat at {flat:g} ft" if isinstance(flat, (int, float)) and not isinstance(flat, bool) else "stated"
     return got
@@ -1077,6 +1079,7 @@ class _Traced(dict):
     """_discharging's answer, with the door-out rooms of the stairs whose door out was derived from the model (#357),
     not marked, and the ground they were derived at, in words."""
     derived = frozenset()
+    derived_names: dict = {}                            # each derived root's room name (the stair room with the door)
     unproven = frozenset()                              # (level, stair) traced story to story by plan alone
     ground = ""
 
@@ -1179,7 +1182,10 @@ def _separate(story, reached, discharging=None) -> dict:
                        "shown (BCNYS 1016.2.1)"}
     got = {e for doors in (reached.get("doors") or {}).values() for e in doors}
     if not any(OUTSIDE in d.sides for d in story.doors.values()) and (
-            discharging is None or not got or any((story.level, e) not in discharging for e in got)):
+            discharging is None or not got or any((story.level, e) not in discharging
+                                                  or (story.level, e) in getattr(discharging, "unproven", ())
+                                                  for e in got)):   # (a skeptic: a trace by plan alone, no flight
+                                                                    # drawn between the stories, shows nothing)
         return {"why": "no door on the story leads outside, so whether its stairs or passageways reach the exit discharge "
                        "isn't shown on it (BCNYS 1006.3.3)"}   # (the coordinator, after merge train 2: shown where
                                                               # each exit it reaches is traced to its door out)
@@ -1190,9 +1196,10 @@ def _separate(story, reached, discharging=None) -> dict:
                        "(BCNYS 1007.1.1: half the diagonal, a third with sprinklers throughout)"
                 if isinstance(ratio, (int, float)) else "how far apart the exits it reaches are isn't measured"}
     derived = getattr(discharging, "derived", frozenset())   # (merge train 2: a count resting on a stair's door out
-    on = sorted({story.rooms[e].name if story.rooms.get(e) is not None else e       # derived from the model says so)
+    names = getattr(discharging, "derived_names", {})      # (a skeptic on #351's guard: the stair rooms holding the
+    on = sorted({names.get(r, r[1])                         # doors, never the upper story's own)
                  for got in (reached.get("doors") or {}).values() for e in got
-                 if (discharging or {}).get((story.level, e), set()) & derived})
+                 for r in (discharging or {}).get((story.level, e), set()) & derived})
     return {"count": reached["separate"], **({"derived": on, "ground": discharging.ground} if on else {})}
 
 
