@@ -1197,3 +1197,15 @@ def test_a_vestibule_holds_no_load_of_its_own():
     (story,) = parts["story"]                     # the story's load worked out (the kitchen's), never left open
     assert story["measures"].get("story_occupant_load") is not None or story.get("readings", {}).get(
         "story_occupant_load"), story["not_measured"].get("story_occupant_load")
+
+
+def test_a_vestibule_neither_seats_nor_lifts_the_storys_ceiling():
+    """The vestibule function's skeptic: a vestibule is none of Table 1004.5's functions, yet it is a way out only
+    (as a corridor or a closet with no function): it rules no seating in (a room beside it stating a residential
+    function rules it out as before) and leaves the story's floor-area ceiling proven, never dropping it."""
+    for room_ in ({"function": "vestibule"}, {"function": "vestibule", "use": "lobby"},
+                  {"function": "vestibule", "use": "closet"}):
+        assert occupant_load._may_seat(room_, FACTORS["functions"]) is False, room_
+    parts, desc = _story(functions=(None, "vestibule"))
+    occupant_load.apply(parts, desc, FACTORS, STATED)
+    assert _ceilings(parts)[0].get(occupant_load.BOUND) == 360
