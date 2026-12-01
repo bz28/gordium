@@ -448,8 +448,9 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
                     part["not_measured"][m] = why
     derived = getattr(discharging, "derived", frozenset())   # the coordinator (after merge train 2): every figure
     if routes is not None and derived and not untraced:     # routing to a stair whose door out was derived from the
-        names = sorted({story.rooms[e].name if story.rooms.get(e) is not None else e   # model, not marked, says so,
-                        for e in routes.exits if (discharging or {}).get((story.level, e), set()) & derived})   # as
+        names = sorted({getattr(discharging, "derived_names", {}).get(r, r[1])   # model, not marked, says so (the
+                        for e in routes.exits for r in (discharging or {}).get((story.level, e), set()) & derived})
+                        # stair rooms holding the doors: a skeptic, the upper stories named their own rooms) as
         if names:                                            # 804.5.1.1's does (work_area.DERIVED_DOORS)
             said = work_area.DERIVED_DOORS.format(
                 names=(", ".join(names[:-1]) + " and " + names[-1] + " are") if len(names) > 1 else f"{names[0]} is",
@@ -1078,6 +1079,8 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
                         changed = True
     got = _Traced(out)                                 # (merge train 2: what a figure resting on a derived door out
     got.derived = frozenset((lid, canon[lid][e]) for lid, e in derived)   # says, work_area.STORY_EXITS)
+    got.derived_names = {(lid, canon[lid][e]): stories[lid].rooms[canon[lid][e]].name for lid, e in derived
+                         if stories.get(lid) is not None and stories[lid].rooms.get(canon[lid][e]) is not None}
     flat = (ground or {}).get("flat") if isinstance(ground, dict) else None
     got.ground = f"flat at {flat:g} ft" if isinstance(flat, (int, float)) and not isinstance(flat, bool) else "stated"
     return got
@@ -1087,6 +1090,7 @@ class _Traced(dict):
     """_discharging's answer, with the door-out rooms of the stairs whose door out was derived from the model (#357),
     not marked, and the ground they were derived at, in words."""
     derived = frozenset()
+    derived_names: dict = {}                            # each derived root's room name (the stair room with the door)
     ground = ""
 
 

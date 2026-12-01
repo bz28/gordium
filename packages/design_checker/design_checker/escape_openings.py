@@ -80,6 +80,14 @@ COMPLIES = "opening_room_other_compliant"           # section group 8d: on each 
 COUNT = "sleeping_room_compliant_openings"           # section group 8d: on each sleeping room
 
 
+
+def _rests_on(part, story, theirs, mine) -> None:
+    """The story figure's reading, said with the room's figure worked from it (a skeptic: 1031.2 passed on a stair's
+    door out derived from the model without saying so)."""
+    said = _map(story.get("rests_on")).get(theirs)
+    if said:
+        _own_map(part, "rests_on")[mine] = said
+
 def _stray(parts, openings) -> bool:
     """An opening that may be any room's, as rule_format.parts.rows reads it: one that can't be read (not a mapping,
     no id, an id two parts share), or one within no part of a kind it may sit in (no `within`, a mistyped room, an id
@@ -188,6 +196,7 @@ def link(parts: dict, description, rules=None, kinds=None, facts=None) -> None:
                         why[mine] = WHY["two_exits"].format(name=name, why=said)
                     else:
                         m[mine] = value
+                        _rests_on(part, story, theirs, mine)
                         _own_map(part, "more")["exits_reached"] = said
                         confirm = _map(spaces[(rid, level)][0].get("confirm")).get("space_exit_count")
                         if confirm:                      # its routes run through the room it serves: the reading
@@ -196,6 +205,7 @@ def link(parts: dict, description, rules=None, kinds=None, facts=None) -> None:
                     why[mine] = WHY["story_not_measured"].format(name=name, reason=f"its {theirs} is not given")
                 else:
                     m[mine] = value
+                    _rests_on(part, story, theirs, mine)
             elif story is not None:
                 why[mine] = WHY["story_not_measured"].format(
                     name=name, reason=_map(story.get("not_measured")).get(theirs, "not measured"))
@@ -381,9 +391,10 @@ def _to_openings(rooms: list, openings) -> None:
         if room is not None and not (isinstance(room.get("measures"), dict)
                                      and isinstance(room.get("not_measured", {}), dict)):
             room = None                                    # a room that can't be read gives its openings nothing
-        if isinstance(o.get("confirm"), dict):             # a reading of the room's is only ever the room's
-            for mine in FROM_ROOM:
-                o["confirm"].pop(mine, None)
+        for key in ("confirm", "rests_on"):                # a reading of the room's is only ever the room's
+            if isinstance(o.get(key), dict):
+                for mine in FROM_ROOM:
+                    o[key].pop(mine, None)
         for mine, theirs in FROM_ROOM.items():
             why.pop(mine, None)
             given, said = (room["measures"], room.get("not_measured") or {}) if room is not None else ({}, {})
@@ -394,6 +405,11 @@ def _to_openings(rooms: list, openings) -> None:
                     if not isinstance(o.get("confirm"), dict):     # through a room it serves): said on the opening
                         o["confirm"] = {}                  # too, so a size rule set aside on it is never a pass
                     o["confirm"][mine] = read
+                rests = _map(room.get("rests_on")).get(theirs)   # (the story's reading the room's figure stands on,
+                if rests:                                  # said on the opening too)
+                    if not isinstance(o.get("rests_on"), dict):
+                        o["rests_on"] = {}
+                    o["rests_on"][mine] = rests
             elif room is not None:
                 why[mine] = said.get(theirs, "its room's isn't known")
             else:

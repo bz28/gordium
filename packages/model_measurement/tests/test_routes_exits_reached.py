@@ -918,6 +918,9 @@ def test_figures_resting_on_a_derived_door_out_say_so():
     for m in ("story_exit_count", "egress_travel_distance", "common_path_of_travel"):
         assert m in l1["measures"] and "worked out from the model" in l1["rests_on"][m], m
     assert "flat at 0 ft" in l1["rests_on"]["story_exit_count"]
+    (l2,) = [s for s in out["parts"]["story"] if s["id"] == "L2"]       # (a skeptic: the stair rooms holding the
+    said = l2["rests_on"]["story_exit_count"]                           # doors, never the upper story's own)
+    assert "Stair West L1" in said and "L2" not in said.split("taken to discharge")[0], said
     marked = copy.deepcopy(base)
     for x in marked["doors"]:
         if x["id"] in ("L1WO", "L1EO"):
