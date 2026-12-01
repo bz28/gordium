@@ -675,7 +675,7 @@ public static class Marks
     public static readonly MarkDefinition DischargeVestibuleFirePartition = new(
         "Gordium: Discharge vestibule fire partition", new("9a2e7d4b-1c63-4f8a-a5d0-6b3e8f2c7d91"), MarkValueKind.YesNo,
         MarkBinding.Instance, [ProjectInformation], "building.discharge_vestibule_fire_partition",
-        "Yes when a vestibule an interior exit stairway discharges through is separated from the remainder of the level of exit discharge by a fire partition constructed in accordance with BCNYS Section 708 (1028.2 exception 2.3). " +
+        "Yes when every vestibule an interior exit stairway discharges through is separated from the remainder of the level of exit discharge by a fire partition constructed in accordance with BCNYS Section 708 (1028.2 exception 2.3). " +
         "Read only where a stair empties into such a vestibule: with its other conditions (at most 10 ft deep and 30 ft long, used only for egress, its own exterior exit door), Yes lets the stair count as an exit on the stories above. " +
         "No or blank: it doesn't.");
 
@@ -719,7 +719,14 @@ public static class Marks
     public static readonly MarkDefinition WorkArea = new(
         "Gordium: Work area", new("60ce0c5a-e111-4ad4-b309-94a62f96161c"), MarkValueKind.YesNo, MarkBinding.Instance,
         [Rooms], "rooms[].in_work_area",
-        "For work on an existing building: Yes when this room is in the work area, a space reconfigured as the construction documents show (EBCNYS 202). For a house, Yes when any alteration work is done in this room, a stair standing in it or rising from it included (Appendix BO, BO103.1). No when it isn't. Gordium measures the work area's share of the floor area drawn against the stated alteration level; for a house, it checks the ceiling height of each room marked Yes, and an existing bedroom's missing escape window on a story whose rooms are all marked No needs review, not a fail. Blank: not known.");
+        "For work on an existing building: Yes when this room is in the work area, a space reconfigured as the construction documents show (EBCNYS 202). For a house, Yes when any alteration work is done in this room, a stair standing in it or rising from it included (Appendix BO, BO103.1). A room of an addition is new construction, not alteration work: mark it Gordium: Addition, and leave this blank or No. No when it isn't. Gordium measures the work area's share of the floor area drawn against the stated alteration level; for a house, it checks the ceiling height of each room marked Yes, and an existing bedroom's missing escape window on a story whose rooms are all marked No needs review, not a fail. Blank: not known.");
+
+    /// <summary>Whether a room is in an addition to an existing house (<c>rooms[].in_addition</c>, RCNYS R202 ADDITION; an
+    /// addition is new construction, BO106.1): the rear addition (docs/decisions/2026-12-01_rear_addition.md).</summary>
+    public static readonly MarkDefinition Addition = new(
+        "Gordium: Addition", new("2bedb113-5f32-4aa7-b5da-32737dfc39ef"), MarkValueKind.YesNo, MarkBinding.Instance,
+        [Rooms], "rooms[].in_addition",
+        "For work on an existing house: Yes when this room is floor area an addition makes (RCNYS R202 ADDITION: \"An extension or increase in floor area, number of stories or height of a building or structure.\"), everything in it built new. An addition is new construction (Appendix BO, BO106.1): Gordium holds each room marked Yes to R313.1's ceiling heights (7 ft for habitable space and hallways), and a stair whose rooms are all marked Yes, under it, at its foot and head and over it, is a new stair, whose passes stand where Gordium: Project work states existing building work (blank, they need review until it is stated). No for a room of the existing house, and for one that keeps any part of it: an existing stair, steps or landing the addition encloses, or an attic made habitable under its existing roof (mark that one Gordium: Work area). Where any room is marked, mark every room Yes or No. Blank: not known.");
 
     /// <summary>Whether the project is a new building or work on an existing building (<c>building.existing_building_work</c>,
     /// the 2025 Existing Building Code of New York State, 19 NYCRR Part 1227): one of <see cref="ProjectWorkWords"/>.</summary>
@@ -729,7 +736,7 @@ public static class Marks
         "One of: " + ProjectWorkWords.Table.Listed + ". Work on an existing building (an alteration, a change of use, an addition, a repair or a relocation) is governed by the 2025 Existing Building Code of New York State (19 NYCRR Part 1227: their repair, alteration, change of occupancy, addition and relocation comply with it), whose egress limits can be stricter than the Building Code's on some subjects. " +
         "An addition, a renovation or a change of use is existing building work, even where the new part is new construction. " +
         "New building: the Building Code's answers stand. Existing building work: every Building Code pass and fail needs review (a person checks it against the Existing Building Code). Blank: every pass needs review; fails stand. " +
-        "A house checked under the Residential Code: its work is governed by the Residential Code's Appendix BO; stated existing building work, or blank, the rows Appendix BO can make stricter (stair headroom, landings and risers, a guard the building official may require, a bed and breakfast's escape openings, a loft's ceiling) need review; stated new, its answers stand.");
+        "A house checked under the Residential Code: its work is governed by the Residential Code's Appendix BO; stated existing building work, the rows Appendix BO can make stricter (stair headroom, landings and risers, a guard the building official may require, a bed and breakfast's escape openings, a loft's ceiling) need review, except a stair whose rooms are all marked Gordium: Addition (new construction); blank, they all need review; stated new, its answers stand.");
 
     /// <summary>The Existing Building Code's compliance method the applicant selects (<c>building.existing_building_method</c>,
     /// EBCNYS 301.3): one of <see cref="ExistingMethodWords"/>.</summary>
@@ -1066,7 +1073,7 @@ public static class Marks
         AmbulatoryCareFacility, CorridorsWithinDwellingUnits, EmergencyVoiceAlarm, Mezzanines, LoadsNotByArea, HighRiseBuilding, UndergroundBuilding,
         StagesOrPlatforms, AircraftRelatedOccupancy, ServiceCorridors, AssemblySpaces, ManualFireAlarmSystem, SmokeproofEnclosures, StandpipeSystem,
         NfpaThirteenRHeights, DischargeLevelSeparatedBelow, DischargeVestibuleFirePartition, ProjectWork, ExistingBuildingMethod, AlterationLevel, ChangeOfOccupancy, SharedExitsOrCorridors,
-        WorkArea,
+        WorkArea, Addition,
         DwellingUnits, UnitsInAttachedBuilding, HomeOccupation, RoomsLetForProfit, AccessoryDwellingUnit,
         AduDetached, AdusOnParcel,
         StreamNearLot, StreamDistance, UnrelatedPersons, OwnerOccupied, FunctionalFamilyUnit, GarageCars, PrivateGarages,

@@ -54,13 +54,16 @@ documents:
       # smoke alarms R310.2.2, R310.3 (with R310.3.1), R310.4 (without R310.4.1, heat detection), R310.6 and carbon
       # monoxide alarms R311.1 (pp.95-96); ceiling height R313.1 to R313.1.2 (p.97); Appendix BO's BO102.4, BO102.5
       # (alarms), BO105.9 (ceiling height) and BO105.12 (carbon monoxide alarms for a new fuel-burning appliance).
+      # The rear addition (2026-12-01, docs/decisions/2026-12-01_rear_addition.md): BO106.6 (carbon monoxide alarms for
+      # a fuel-burning appliance or motor vehicle related occupancy an addition adds) and BO106.7.1 (sprinklers in a
+      # townhouse unit an addition adds or grows by half), both on pages already read.
       pages: 24-26, 34-58, 95-105, 109-110, 204-206, 898, 964-974
       sections: [R101.2.1, R102.6, R201, R310.2.2, R310.3, R310.6, R311.1, R313, R314, R315, R316, R318, R319, R320,
                  R321, R325.6, R325.7, R507.10,
                  BF101, BF102, BF103,
                  BO101, BO102.1.2, BO102.4, BO102.5, BO102.6.3, BO104.1, BO105.1, BO105.2.2, BO105.2.3, BO105.3, BO105.8, BO105.9,
                  BO105.10, BO105.11, BO105.12, BO105.13,
-                 BO106.1, BO107.1, BO107.2.1, BO107.2.2, BO108, BO109.1, BO109.8.1, BO109.8.5, BO109.8.6]
+                 BO106.1, BO106.6, BO106.7.1, BO107.1, BO107.2.1, BO107.2.2, BO108, BO109.1, BO109.8.1, BO109.8.5, BO109.8.6]
       alone: [R310.4, BO102.1, BO102.6, BO106.7, BO107.2, BO109.8]   # brought in without the parts under them (only some of those are egress or alarms)
       printed_out_of_order:   # where the book's own numbering is out of order: what it prints there, cut where printed,
                               # each with why (a line that prints anything else is a problem)
@@ -103,6 +106,10 @@ documents:
           tories: The book prints "stories above grade plane" with the "s" in roman (p.972, line 31, checked on the page
             image); the term is STORY ABOVE GRADE PLANE, brought in.
           above: Part of "stories above grade plane", as "tories".
+        BO106.7.1:
+          tories: The book prints "stories above grade plane" with the "s" in roman (p.972, line 5, checked on the page
+            image), as in BO107.1; the term is STORY ABOVE GRADE PLANE, brought in.
+          above: Part of "stories above grade plane", as "tories".
     contents: >
       The house code. Brought in so far. Egress step 1: R318 means of egress (doors, landings, stairways, ramps),
       R319 emergency escape and rescue openings, R320 handrails, R321 guards and window fall protection; R325.6 and
@@ -116,6 +123,7 @@ documents:
       walls and openings, and BF103.2: escape openings and exits into a patio cover); BF104 to BF106 are not egress (README).
       The finished basement bedroom (2026-11-30): smoke alarms R310.2.2, R310.3, R310.3.1, R310.4, R310.6; carbon
       monoxide alarms R311.1; ceiling height R313.1 to R313.1.2; Appendix BO's BO102.4, BO102.5, BO105.9, BO105.12 (README).
+      The rear addition (2026-12-01): Appendix BO's BO106.6 and BO106.7.1 (README).
     notes: >
       Its section numbers are not the model code's (the International Residential Code's): cite only this book's.
       A bracketed letter before a section names the party responsible for it (page 7); [NY] is the New York State

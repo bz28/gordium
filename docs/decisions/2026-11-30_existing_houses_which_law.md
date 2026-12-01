@@ -214,6 +214,7 @@ What the law asks, what Gordium can measure from a Revit model, and what Gordium
     - for a townhouse, BO106.7.1: a new townhouse unit, or an addition growing a unit's floor area by 50 percent or more, is sprinklered throughout per R309.1 (its exception: under three stories with no public water main available).
 - **Measurable from Revit:** everything R318 to R321 measures in the addition. That an existing escape window now opens into the addition rather than a yard (the opens-to-a-yard rule, `general.r319_1_escape_opening_opens_to_public_way_or_yard`). Stories and floor areas.
 - **Gordium today:** the R318 to R321 rules measure the addition and the existing house alike. A fail on an existing part the addition doesn't touch may be no fail under BO106.1's exception (a false fail, never a false pass).
+- **Since the rear addition (2026-12-01):** rooms marked Gordium: Addition have their ceiling height checked against R313.1 (BO106.1), and a stair every room of which is so marked keeps its passes of the stair rules the house guard would hold; BO106.6 and BO106.7.1 are brought in as flags ([the rear addition](2026-12-01_rear_addition.md)).
 
 ### 3.5 Adding a second unit (one-family to two-family)
 

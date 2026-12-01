@@ -1425,6 +1425,21 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-12); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  R202:public_water_main:
+    label: reference
+    topic: definitions
+    reason: Defines PUBLIC WATER MAIN, printed in italics in BO106.7.1. A definition sets no requirement itself.
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 49
+      lines:
+      - 57
+      - 57
+      quote: '[MP] PUBLIC WATER MAIN. A water-supply pipe for public use controlled by public authority.'
+    piece_sha256: cfbb8a9d2417e92064404d8656e014c712735eb50cbcdd9259211df72a2decf9
+    notes: Drafted by hand in a Claude Code session (2026-12-01, the rear addition); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   R202:public_way:
     label: reference
     topic: definitions
@@ -1905,6 +1920,22 @@ labels:
         to its own weight. Nonbearing wall. A wall which does not support vertical loads other than its own weight.'
     piece_sha256: 270bb4ed2c45e9fd87628a020c2d70db2d2bea8facc149eb201cae3643bc40e6
     notes: Drafted by hand in a Claude Code session (2026-11-12); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R202:water_main:
+    label: reference
+    topic: definitions
+    reason: Defines WATER MAIN, named in roman type in BO106.7.1 and the definition of PUBLIC WATER MAIN (R201.1 gives the
+      defined meaning to italic words only; brought in so the reader sees it). A definition sets no requirement itself.
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 55
+      lines:
+      - 36
+      - 36
+      quote: '[MP] WATER MAIN. A water supply pipe for public use.'
+    piece_sha256: fe7451832c8e5ca3baf7673741399e04f81838bb979b4937b8c624e02fe05e57
+    notes: Drafted by hand in a Claude Code session (2026-12-01, the rear addition); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   R202:winder:
@@ -4340,6 +4371,23 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-30); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  BO103:carport:
+    label: reference
+    topic: definitions
+    reason: Defines CARPORT, used in italics by the definition of MOTOR VEHICLE RELATED OCCUPANCY (Appendix BO's own
+      definition, BO103.1). A definition sets no requirement itself.
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 966
+      lines:
+      - 17
+      - 18
+      quote: '[NY] CARPORT. A structure with a roof that is open to the atmosphere on not less than two sides and is used
+        for parking, storage, or repair of either equipment or vehicles or both.'
+    piece_sha256: f60b80d7f31dce25c43f17ba1134f0a57b5881e70389a84a6874682f84191fb7
+    notes: Drafted by hand in a Claude Code session (2026-12-01, the rear addition); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   BO103:dangerous:
     label: reference
     topic: definitions
@@ -4367,6 +4415,24 @@ labels:
         or appurtenance thereof likely to fail, or to become detached or dislodged, or to collapse and thereby injure persons.'
     piece_sha256: 20dbd7d0221739a5cc44d53df8b6a98beb4e512eb34243c8c9688ccdd0f803c8
     notes: Drafted by hand in a Claude Code session (2026-11-12); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  BO103:motor_vehicle_related_occupancy:
+    label: reference
+    topic: definitions
+    reason: Defines MOTOR VEHICLE RELATED OCCUPANCY, printed in italics in BO106.6 (Appendix BO's own definition, BO103.1).
+      A definition sets no requirement itself.
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 966
+      lines:
+      - 40
+      - 42
+      quote: '[NY] MOTOR VEHICLE RELATED OCCUPANCY. A building or portion thereof that is used for parking, storage, or
+        repair of equipment and/or vehicles. The term motor vehicle related occupancy shall exclude structures that meet the
+        definition of a carport or an open parking garage.'
+    piece_sha256: 21abd6d4257cf0cd77d9c98cd9330539009a296f56c9c56cc4434670b1c337f3
+    notes: Drafted by hand in a Claude Code session (2026-12-01, the rear addition); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   BO103:reconfiguration_of_space:
@@ -4886,6 +4952,27 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-12); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  BO106.6:
+    label: flag
+    topic: alarms
+    reason: 'A new fuel-burning appliance in an addition, or a new motor vehicle related occupancy (an attached garage) added
+      to a dwelling unit, brings more carbon monoxide alarms to the existing part of the unit, as for new construction: the
+      appliances, garages and alarms aren''t in the model.'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 971
+      lines:
+      - 38
+      - 42
+      quote: '[NY] BO106.6 New fuel-burning appliance or motor vehicle related occupancy. When a new fuel-burning appliance
+        is installed or located in an addition, or when a new motor vehicle related occupancy is added to a dwelling unit, the
+        existing portion of the dwelling unit shall be provided with additional carbon monoxide alarms as necessitated by the
+        new fuel-burning appliance or motor vehicle related occupancy. The selection, design, and location of the additional
+        carbon monoxide alarms shall comply with the requirements for new construction.'
+    piece_sha256: 0c92abab814b3d58e3f1a52a51e4885b8b12e4e30144f3a1d4fc25537156cc19
+    notes: Drafted by hand in a Claude Code session (2026-12-01, the rear addition); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   BO106.7:
     label: flag
     topic: existing_buildings
@@ -4902,6 +4989,26 @@ labels:
         system installed in accordance with NFPA 13D or Section P2904 whenever any of the following occur:'
     piece_sha256: 747d56ed8c0555a73a6065a79e6a69dbfd51b889148ffd0a27b5164a7e71eafe
     notes: Drafted by hand in a Claude Code session (2026-11-12); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  BO106.7.1:
+    label: flag
+    topic: existing_buildings
+    reason: 'A new townhouse unit added to existing townhouses, or a townhouse unit an addition grows by 50 percent or more of
+      its floor area, gets a sprinkler system throughout per R309.1 (excepted under 3 stories above grade plane with no
+      public water main available): the unit''s floor area before the work, the system and the water main aren''t in the
+      model.'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 971
+      lines:
+      - 56
+      - 57
+      quote: '[NY] BO106.7.1 Automatic sprinkler systems in townhouse units. New townhouse units added to existing townhouses
+        shall be equipped throughout with an automatic sprinkler system in accordance with Section R309.1. Whenever an addition
+        increases the'
+    piece_sha256: bcf39296e27957578b0bc32be62ad273e2b6b8db4ae59dd22ad245c1dc0d7683
+    notes: Drafted by hand in a Claude Code session (2026-12-01, the rear addition); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   BO107.1:

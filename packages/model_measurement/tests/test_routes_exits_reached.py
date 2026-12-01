@@ -1435,6 +1435,56 @@ def test_a_room_whose_function_is_vestibule_is_behind_its_stair():
     assert st.doors["vo"].exit_id == "vo" and any("V" in a for a, _ in st.exit_areas)
 
 
+def test_a_textbook_vestibules_stair_door_enters_the_stair_by_the_vestibule_mark():
+    """#374 (the coordinator): a vestibule with only the stair's door and its own door out can't be told from its
+    stair by Revit's reader (every door of each is marked or to outside), so the stair door comes with no exit_id;
+    where one of its two rooms is marked Gordium: Function Vestibule (use none or lobby), the door enters the other.
+    Never where neither or both are so marked."""
+    from model_measurement.routes.floor import read
+
+    def story(v_marks):
+        d = corridor(exits=("x",))
+        v = room("V", rect(44.5, -6.5, 52, -0.5), use=None, lockable=False)
+        v.update(v_marks)
+        d["rooms"] += [room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True), v]
+        sv = door("sv", (44.25, -3.5), (0, 1), ("S", "V"), exit_id="S", kind="exit_enclosure")
+        del sv["exit_id"]
+        d["doors"] += [door("dS", (35.75, -3.5), (0, 1), ("c", "S"), exit_id="S", kind="exit_enclosure"), sv,
+                       door("vo", (52.25, -3.5), (0, 1), ("V", "outside"), exit_id="vo")]
+        d["story_outlines"] = [outline(-0.5, -7, 53, 18.5)]
+        return read(d)
+    fl = story({"function": "Vestibule"})
+    st = fl.stories["L1"]
+    assert not st.stops and st.doors["sv"].exit_id == "S", st.stops
+    for marks in ({}, {"function": "vestibule", "use": "kitchen"}, {"function": "vestibule", "sleeping": True}):
+        st = story(marks).stories["L1"]
+        assert "sv" not in st.doors and st.stops, marks
+    # round 2 (skeptic B, the coordinator): only the textbook vestibule, its door out marked: never where its door
+    # out is unmarked (one the routes may derive), nor where it or the stair has another door, nor an opening
+    def variant(change):
+        d = corridor(exits=("x",))
+        v = room("V", rect(44.5, -6.5, 52, -0.5), use=None, lockable=False)
+        v["function"] = "vestibule"
+        d["rooms"] += [room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True), v]
+        sv = door("sv", (44.25, -3.5), (0, 1), ("S", "V"), exit_id="S", kind="exit_enclosure")
+        del sv["exit_id"]
+        vo = door("vo", (52.25, -3.5), (0, 1), ("V", "outside"), exit_id="vo")
+        d["doors"] += [door("dS", (35.75, -3.5), (0, 1), ("c", "S"), exit_id="S", kind="exit_enclosure"), sv, vo]
+        if change == "unmarked door out":
+            vo.pop("exit_kind"), vo.pop("exit_id")
+        elif change == "a door from the corridor":
+            d["rooms"].append(room("c2", rect(44.5, 0, 52, 6), use="corridor"))
+            d["doors"].append(door("vc", (48, -0.25), (1, 0), ("V", "c2")))
+        elif change == "an opening":
+            d["rooms"].append(room("c2", rect(44.5, 0, 52, 6), use="corridor"))
+            d["passages"] = d.get("passages", []) + [{"rooms": ["V", "c2"], "line": [[44.5, -0.25], [52, -0.25]]}]
+        d["story_outlines"] = [outline(-0.5, -7, 53, 18.5)]
+        return read(d).stories["L1"]
+    for change in ("unmarked door out", "a door from the corridor", "an opening"):
+        st = variant(change)
+        assert "sv" not in st.doors or st.doors["sv"].exit_id is None, change
+
+
 def test_a_story_traced_by_plan_alone_to_derived_doors_out_says_both_readings():
     """Merge train 4 (#367 with #370): the four-unit draws no flights, so Level 2 is traced to Level 1 by plan alone,
     and Level 1's stair doors out are derived from the model at the stated ground. Level 2's figures rest on both and

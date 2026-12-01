@@ -202,7 +202,7 @@ def read(description) -> Floor:
         if story is None:
             continue
         try:
-            door = _door(item, reader, story, unknown_ids, stories)
+            door = _door(item, reader, story, unknown_ids, stories, (doors, description.get("passages")))
         except Stop as s:
             story.stops.append(s.reason)
             continue
@@ -284,6 +284,41 @@ def _same_exit(story) -> None:
 
 VESTIBULE = "vestibule"   # the function (Gordium: Function Vestibule) of a room only a way out, behind an exit
 VESTIBULE_USES = ("corridor", "lobby", "closet")   # the uses a room behind an exit may have: a way through, or a closet
+
+
+def _into_beside_vestibule(story, sides, door=None, doors=(), passages=()):
+    """The room a door marked into an exit stair or passageway enters where its exit isn't given: in the textbook
+    vestibule only (#374: Revit's reader leaves it unread there, both rooms qualifying), where one of its two rooms is
+    marked Gordium: Function Vestibule (use none or lobby, never a sleeping room) and every other door of that room is
+    marked an exterior exit door to outside (one at least: never a door out derived from the model, the coordinator),
+    and every door of the other room is marked the same kind of exit or opens to outside, neither joined to any room
+    by an opening (a skeptic: where neither room qualified, Revit's refusal stands). The other room; None otherwise."""
+    if not isinstance(sides, list) or len(sides) != 2 or not all(isinstance(s, str) for s in sides):
+        return None
+    rooms = [story.rooms.get(s) for s in sides]
+    if any(r is None for r in rooms):
+        return None
+    marked = [r.function == VESTIBULE and r.use in (None, "lobby") and r.end_only_why != "a sleeping room"
+              for r in rooms]
+    if marked.count(True) != 1:
+        return None
+    v, x = sides[marked.index(True)], sides[1 - marked.index(True)]
+    kind = door.get("exit_kind") if isinstance(door, dict) else None
+    others = [d for d in (doors if isinstance(doors, list) else []) if isinstance(d, dict) and d is not door
+              and isinstance(d.get("sides"), list) and all(isinstance(s, str) for s in d["sides"])]
+    of_v = [d for d in others if v in d["sides"]]
+    of_x = [d for d in others if x in d["sides"]]
+    if not of_v or not all(OUTSIDE in d["sides"] and d.get("exit_kind") == "exterior_at_discharge" for d in of_v):
+        return None
+    if not all(OUTSIDE in d["sides"] or d.get("exit_kind") == kind for d in of_x):
+        return None
+    if passages is not None and not isinstance(passages, list):   # (round 3, skeptic B: never a crash on a
+        return None                                              # passages list that isn't one: the door unread)
+    for q in passages or []:
+        rooms_ = q.get("rooms") if isinstance(q, dict) else None
+        if not isinstance(rooms_, list) or not all(isinstance(s, str) for s in rooms_) or {v, x} & set(rooms_):
+            return None
+    return x
 
 
 def _vestibules(story, entered, top=lambda e: e) -> tuple:
@@ -581,7 +616,7 @@ def _outlines_of(item, key, reader, what) -> list:
     return [reader.outline(h, f"{what} #{n}") for n, h in enumerate(got, 1)]
 
 
-def _door(item, reader, story, unknown_ids, stories) -> Door:
+def _door(item, reader, story, unknown_ids, stories, raw=((), ())) -> Door:
     name = name_of(item)
     plan, sides = item.get("plan"), item.get("sides")
     try:
@@ -608,7 +643,9 @@ def _door(item, reader, story, unknown_ids, stories) -> Door:
         kind, exit_id = item.get("exit_kind"), item.get("exit_id")
         if kind is not None:
             choice(kind, EXIT_KINDS, "the kind of exit the door is")
-            if not isinstance(exit_id, str) or not exit_id.strip():
+            if (not isinstance(exit_id, str) or not exit_id.strip()) and kind in ("exit_enclosure", "exit_passageway"):
+                exit_id = _into_beside_vestibule(story, sides, item, *raw)   # (#374: Revit's reader can't tell a textbook
+            if not isinstance(exit_id, str) or not exit_id.strip():   # vestibule from its stair; the mark can)
                 raise InteriorStop("missing", what="which exit the exit door leads into")
         elif exit_id is not None:
             raise InteriorStop("missing", what="the kind of exit the door is (it says which exit it leads into)")
