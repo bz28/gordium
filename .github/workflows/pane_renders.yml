@@ -7,8 +7,10 @@ name: Pane renders
 # and the twelve-unit test buildings' Revit requests, checked by this commit's checker, and the house and the
 # childcare centre the reader tests read. The pictures are the run's download (the job summary links it), and the
 # tool's own checks of what each screen shows (a stale result never green, the welcome never over results...) fail
-# the job when one fails. Windows only: WPF draws only there. A few minutes; it runs only when the pane, the
-# checker or the two buildings change, and on demand (Run workflow) on any branch.
+# the job when one fails. Windows only: WPF draws only there. A few minutes; it runs when the pane, the checker's
+# code (design_checker, which writes what the pane reads) or the two buildings change, and on demand (Run workflow)
+# on any branch. A change to the rules alone doesn't run it (that is nearly every PR, and Windows runs hold GitHub's
+# queue): such a change shows in the next pane PR's pictures, or run it by hand.
 on:
   pull_request:
     paths:
@@ -60,8 +62,11 @@ jobs:
           status=0; wait $twelve || status=$?
           cat twelve_unit_answer.log
           exit $status
+      # GORDIUM_PANE_RENDERS_CI: here a building's answer missing is a failed check, never pictures quietly left out
       - name: Draw the pane (every step, light and dark) and check what each screen shows
         working-directory: apps/revit_addin
+        env:
+          GORDIUM_PANE_RENDERS_CI: "1"
         run: dotnet run -c Release --project tools/pane_renders -- "../../$RENDERS" 2>&1 | tee pane_renders.log
       - name: Keep the tool's log with the pictures
         if: always()
@@ -89,6 +94,10 @@ jobs:
             echo "$(ls "$RENDERS"/*.png 2>/dev/null | wc -l) pictures. The tool's checks:"
             echo
             echo '```'
-            grep -E '^(FAIL |ALL CHECKS OK|[0-9]+ CHECKS FAILED)' "$RENDERS/pane_renders.log" 2>/dev/null || echo "no log"
+            if [ ! -f "$RENDERS/pane_renders.log" ]; then
+              echo "no log: the tool didn't run (see the job's earlier steps)"
+            else
+              grep -E '^(FAIL |ALL CHECKS OK|[0-9]+ CHECKS FAILED)' "$RENDERS/pane_renders.log"                 || echo "the tool stopped before its checks' summary (a build error or a crash): see pane_renders.log in the download"
+            fi
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"

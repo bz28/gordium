@@ -78,10 +78,18 @@ def text(request: dict, answer=None, publish=None, name: str = REQUEST.name) -> 
     return json.dumps(got, indent=1, ensure_ascii=False)
 
 
+def _named(request: Path) -> str:
+    """A request as an error names it: its path in the repository (both buildings' files are revit_check_site_request.json)."""
+    try:
+        return request.resolve().relative_to(REPO).as_posix()
+    except ValueError:
+        return str(request)
+
+
 def write(out: Path = OUT, request: Path = REQUEST, answer=None, publish=None) -> Path:
     """Writes the answer to `out` whole or not at all (a temporary file, then one replace), so a C# test never reads
     half a file and a failed run keeps the earlier one."""
-    made = text(json.loads(request.read_text(encoding="utf-8")), answer, publish, request.name)
+    made = text(json.loads(request.read_text(encoding="utf-8")), answer, publish, _named(request))
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_name(f".{out.name}.{os.getpid()}.tmp")         # hidden: a generated name (rulebook.generated_name)
     try:
