@@ -60,7 +60,7 @@ UNSTATED = {SEPARATED: f"isn't stated (the mark {MARKS[SEPARATED]})",
 
 READING_SEEN = ("{stair} is counted as an exit discharging through the level of exit discharge (BCNYS 1028.2 "
                 "exception {n}): {how}; Gordium's reading, to confirm")
-SEEN_HOW = ("its door sees the exterior exit door {door} in a straight line across the level's common rooms (1.1's "
+SEEN_HOW = ("its door{s} {sees} the exterior exit door {door} in a straight line across the level's common rooms (1.1's "
             "\"readily visible\"), and no exit access stair drawn ends within 1.4's distance of its door")
 LOBBY_SHARED = ("; Gordium's reading, to confirm: an unmarked lobby ({names}) is counted as shared because other "
                 "rooms carry unit marks; mark a unit's foyer if it isn't (Gordium: Unit)")   # (the coordinator, #374)
@@ -116,8 +116,22 @@ def credit(story, candidates, own_stairs, description, facts, inches_of, access_
         if _one(story, e, exits, given, access_feet, diagonal, unread, stated, level_stairs).ok:
             drawn.add(e)
         found[e] = _one(story, e, exits, facts, access_feet, diagonal, unread, stated, level_stairs)
+    joined = joined or {}
+    changed = True                                    # fix/1028-credit-on round 1 (F4): stairs joined at the foot by
+    while changed:                                    # a door or opening are one enclosure (1006.3): each that opens
+        changed = False                               # onto the level must qualify itself, or none is credited
+        for e in sorted(found):
+            if not found[e].ok:
+                continue
+            for x in sorted(s for s in joined if s != e and joined[s] == joined.get(e) and s not in own_stairs):
+                if _links(story, x, exits) and not (x in found and found[x].ok):
+                    why = found[x].why if x in found else f"{_name(story, x)} isn't checked as discharging"
+                    found[e] = Credit(False, f"{_name(story, e)} is joined at its foot to {_name(story, x)}, which "
+                                             f"opens onto the level of exit discharge too: {why}")
+                    drawn.discard(e)
+                    changed = True
+                    break
     if drawn:
-        joined = joined or {}
         through = drawn | {s for s in joined if joined[s] in {joined.get(e) for e in drawn}}
         share = _share(story, through, set(own_stairs) - through, description, inches_of)
         if share:
@@ -315,11 +329,16 @@ def _areas(story, e, links, exits, facts, access_feet, diagonal, unread="", stat
     blocks = [x for r in rooms for x in (*story.rooms[r].holes, *story.rooms[r].obstructions)]   # a chase or anything
     if blocks:                                                  # drawn in the room's way)
         area = area.difference(unary_union(blocks))
-    seen = next((d for _, p in links for d in sorted(doors, key=lambda x: x.name)
-                 if area.covers(LineString([p, _past(d, next(s for s in d.sides if s != OUTSIDE))]))), None)
-    if seen is None:
-        return Credit(False, f"no exterior exit door is seen in a straight line from {name}'s door (1.1's readily "
-                             "visible, Gordium's reading)")
+    if any(r not in rooms for r, _ in links):        # (fix/1028-credit-on round 1, F3: each door or opening of the
+        return Credit(False, f"{name} opens onto the level of exit discharge into a room a route may not cross "   # stair
+                             "too (1.1's free and unobstructed path, from every point the enclosure ends)")       # onto
+    sees = [next((d for d in sorted(doors, key=lambda x: x.name)    # the level is a point of termination of the
+                  if area.covers(LineString([p, _past(d, next(s for s in d.sides if s != OUTSIDE))]))), None)  # enclosure:
+            for _, p in links]                                       # each must see a door out, not one of them)
+    if any(d is None for d in sees):
+        return Credit(False, f"no exterior exit door is seen in a straight line from {'one of ' if len(sees) > 1 else ''}"
+                             f"{name}'s door{'s' if len(sees) > 1 else ''} (1.1's readily visible, Gordium's reading)")
+    seen = sees[0]
     apart = unread or _access_stairs(story, e, access_feet, diagonal)
     if apart:
         return Credit(False, apart)
@@ -328,7 +347,10 @@ def _areas(story, e, links, exits, facts, access_feet, diagonal, unread="", stat
         return Credit(False, f"{name} through the level of exit discharge (1028.2 exception 1): " + "; ".join(missing))
     lobbies = sorted(story.rooms[r].name for r in rooms if story.rooms.get(r) is not None
                      and story.rooms[r].use == "lobby")
-    return Credit(True, reading=READING_SEEN.format(stair=name, n=1, how=SEEN_HOW.format(door=seen.name))
+    names = sorted({d.name for d in sees})
+    return Credit(True, reading=READING_SEEN.format(stair=name, n=1, how=SEEN_HOW.format(
+                      s="s" if len(sees) > 1 else "", sees="each see" if len(sees) > 1 else "sees",
+                      door=" or ".join(names)))
                   + (LOBBY_SHARED.format(names=", ".join(lobbies)) if lobbies else ""))
 
 
@@ -385,6 +407,10 @@ def _vestibule(story, e, v, exits, facts, stated=None, level_stairs=()) -> Credi
     if any(v in (a, b) for a, b, _ in story.passages):   # (#374 round 1, skeptic B: a lobby open to it, its size
         return Credit(False, f"{room.name} opens into the level without a door, so it isn't shown to be a vestibule "
                              "of its own, its size and its fire partition not known (2.2, 2.3)")   # read as its own)
+    if room.holes or room.obstructions:              # (fix/1028-credit-on round 1, F1: casework or a chase drawn
+        return Credit(False, f"something is drawn on {room.name}'s floor (a chase, a column, casework), so a clear "   # across
+                             f"way from {name}'s door to its door out isn't shown (2.4: exits directly to the "         # it was
+                             "outside)")                                                                                # credited)
     depths = [_depth(story, d, room) for d in _doors_out(story, {v})]
     if any(x is None for x in depths):
         return Credit(False, f"{room.name}'s door out isn't on the building's outline as read, so its depth from the "
@@ -410,8 +436,11 @@ def _vestibule(story, e, v, exits, facts, stated=None, level_stairs=()) -> Credi
                           else UNSTATED[PARTITION]))
     if missing:
         return Credit(False, f"{name} through the vestibule {room.name} (1028.2 exception 2): " + "; ".join(missing))
-    return Credit(True, reading=READING_SEEN.format(stair=name, n=2, how=VESTIBULE_HOW.format(
-        room=room.name, depth=round(depth / FT, 1), length=round(length / FT, 1))))
+    lobbies = sorted(story.rooms[q].name for q in {v} | others if story.rooms.get(q) is not None
+                     and story.rooms[q].use == "lobby" and story.rooms[q].function != VESTIBULE)   # (round 1, F2: taken
+    return Credit(True, reading=READING_SEEN.format(stair=name, n=2, how=VESTIBULE_HOW.format(        # as shared on the
+        room=room.name, depth=round(depth / FT, 1), length=round(length / FT, 1)))                    # unit marks: said)
+                  + (LOBBY_SHARED.format(names=", ".join(lobbies)) if lobbies else ""))
 
 
 def _egress_only(room, item=None, stated=None) -> bool:
