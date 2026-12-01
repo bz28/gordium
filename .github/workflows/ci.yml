@@ -81,6 +81,14 @@ jobs:
         run: python -m project_report --check
       - name: Every golden answer is the same (check and start on the test sites, scenarios and 200 stress designs)
         run: python -m design_checker.goldens --check
+      - name: Sample Excel exports (the four-unit apartment and two zoning scenarios, each from a fresh check)
+        run: python -m excel_export samples excel_export_samples
+      - name: Keep the sample Excel exports (download them from this run's Artifacts)
+        uses: actions/upload-artifact@v4
+        with:
+          name: excel-export-samples
+          path: excel_export_samples/
+          if-no-files-found: error
 
   # The old single Linux job's name: passes only when every Linux test part and the Linux checks passed (a
   # skipped or cancelled part fails it too)
