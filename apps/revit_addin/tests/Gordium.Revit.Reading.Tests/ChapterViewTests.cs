@@ -455,6 +455,10 @@ public sealed class ChapterViewTests
         Assert.Equal("Nothing fails yet. 3 results need review: each says what it needs where it is listed.",
                      ResultViews.InView(ResultViews.Headline([(Verdict.NeedsReview, "a"), (Verdict.NeedsReview, "b"), (Verdict.NeedsReview, "c")], 0), ResultsViewKind.Chapters));
         Assert.Contains("choose All codes", ResultViews.ShownSettled, StringComparison.Ordinal);
+        // the printed summary of part of the check names the menu's line too, never the chip it replaced (review round 2)
+        var summary = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "ComplianceSummary.cs"), Encoding.UTF8);
+        Assert.Contains("choose All codes in the ", summary, StringComparison.Ordinal);
+        Assert.DoesNotContain("turn on All sets", summary + ResultViews.ShownSettled, StringComparison.Ordinal);
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
         Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(view, @"ResultViews\.InView\(ResultViews\.HeadlineOf\(").Count);
         Assert.DoesNotContain("= ResultViews.HeadlineOf(", view, StringComparison.Ordinal);

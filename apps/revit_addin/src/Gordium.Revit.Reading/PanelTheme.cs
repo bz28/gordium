@@ -91,7 +91,7 @@ public static class PanelTokens
         (Text, "#2C3D41"), (TextMuted, "#465659"), (Accent, "#3B5A62"), (AccentInk, "#FFFFFF"),
         (StatusFail, "#6F5122"), (StatusFailFill, "#F3E9D6"), (StatusReview, "#4E5440"), (StatusReviewFill, "#E9ECDF"),
         (StatusPass, "#35545B"), (StatusPassFill, "#E1EAEC"), (StatusNa, "#4F5A5C"), (StatusStale, "#465659"),
-        (Marked, "#5B4E32"), (MarkedFill, "#EFE6D3"),
+        (Marked, "#5B4E32"), (MarkedFill, "#E6E2D6"),
         (StatusFailGlyph, "#8C7046"), (StatusReviewGlyph, "#737962"), (StatusPassGlyph, "#5D767C"),
         (BrandSlate, "#5D767C"), (BrandSand, "#B8A47D"), (BrandOchre, "#A5875A"));
 
