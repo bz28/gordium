@@ -1,6 +1,6 @@
 # A made-up existing two-story house with a basement (not a real house): the project finishes a bedroom in the
 # basement (the only room marked in the work area, Gordium: Work area); every other room is marked not in it, so
-# neither stair is altered. The basement bedroom's ceiling is 6 ft 10 in, flat; its casement opens above the ground
+# neither stair is altered. The basement bedroom's ceiling is 7 ft, flat; its casement opens above the ground
 # outside. Stated work on an existing house (Gordium: Project work). Its three variants (the ceiling at 6 ft 6 in; the
 # project work not stated) are made from it in packages/design_checker/tests/test_basement_bedroom_house.py.
 format: gordium.interior/1
@@ -38,7 +38,7 @@ rooms:
     in_work_area: true
     floor: [[150, 0], [282, 0], [282, 120], [150, 120]]
     floor_elevation: -96
-    ceiling_height: 82
+    ceiling_height: 84
   - id: hall
     name: Hall
     level: main

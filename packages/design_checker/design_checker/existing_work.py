@@ -139,9 +139,6 @@ HOUSE_OWN = "appendix_bo"
 HOUSE_UNSTATED_OWN = ("Appendix BO's limit for an existing house is met, but whether this is a new house {said}: a new "
                       "house is held to the Residential Code's own, which can be stricter (R313.1's 7 ft ceiling, where "
                       "Appendix BO sets 6 ft 8 in: {sections}). Stated work on an existing house, this pass stands")
-CREATED_NOTE = ("6 ft 8 in is Appendix BO's limit where the work creates the habitable space (R313.1.2, BO105.9): a "
-                "bedroom already habitable whose ceiling the work lowers, or one in an addition, needs 7 ft (R313.1, "
-                "BO105.3, BO106.1): a person checks which this is")
 HOUSE_NO_MARKS = ("No room is marked in or out of the work area (Gordium: Work area), so which rooms the work creates "
                   "isn't known, and Appendix BO sets their ceiling height ({sections}): mark each room the work "
                   "touches, and the rest not; a person checks until then")
@@ -515,21 +512,6 @@ def _apply_house(law: dict, items: list[dict], rows: list[dict], results: dict, 
         out.append(_review(i, w, existing, unread, house=True) if w else i)
     shown = {_key({**(i.get("part") if isinstance(i.get("part"), dict) else {}), "rule": i.get("rule")}) for i in out}
     turned_rules, kept_rules = set(), set()
-    noted = set()
-    for r in rows:                           # an own rule's pass under 7 ft says what it rests on (CREATED_NOTE)
-        h = (r.get("values") or {}).get("work_area_room_ceiling_height")
-        if existing is True and r.get("rule") in own and _as_pass(r.get("outcome")) == "pass" \
-                and isinstance(h, (int, float)) and h < 84:
-            r["line"] = f"{(r.get('line') or '').strip()}. {CREATED_NOTE}"
-            r["reason"] = f"{(r.get('reason') or '').strip()}. {CREATED_NOTE}".lstrip(". ")
-            noted.add((r.get("rule"), r.get("id")))
-    for n, i in enumerate(out):
-        part = i.get("part") if isinstance(i.get("part"), dict) else {}
-        if (i.get("rule"), part.get("id")) in noted and STATUS_OUTCOME.get(i.get("status")) == "pass":
-            detail = dict(i.get("detail") or {})
-            detail["line"] = f"{(detail.get('line') or i.get('reason') or '').strip()}. {CREATED_NOTE}"
-            out[n] = {**i, "reason": f"{(i.get('reason') or '').strip()}. {CREATED_NOTE}", "detail": detail}
-            kept_ids.add(i.get("id"))
     for r in rows:
         if escape_lifted(r.get("rule"), r.get("outcome"), r.get("within")):
             r["outcome"] = "needs_review"

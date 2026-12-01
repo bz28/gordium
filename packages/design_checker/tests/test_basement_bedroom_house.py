@@ -58,26 +58,25 @@ def _rows(got, rule):
 
 
 def test_the_rooms_in_the_work_area_are_measured_as_worked_by_hand():
-    """The basement bedroom, the one room marked in the work area: its ceiling 82 in (a flat ceiling_height), one
+    """The basement bedroom, the one room marked in the work area: its ceiling 84 in (a flat ceiling_height), one
     height, a sleeping room. Every other room is marked not in it, so it is no part."""
     parts = work_area.work_area_rooms(_house())
     assert [(p["id"], p["measures"]) for p in parts] == [("bbed (work area)", {
-        "work_area_room_sleeping": True, "work_area_room_ceiling_height": 82.0, "work_area_room_ceiling_flat": True})]
+        "work_area_room_sleeping": True, "work_area_room_ceiling_height": 84.0, "work_area_room_ceiling_flat": True})]
     # both flights' rooms (under the nosings, at the foot and the head) are all marked out of the work area
     assert work_area.stairs_out_of_work_area(_house()) == {"bs": True, "ms": True}
 
 
 def test_as_drawn_everything_measurable_passes():
-    """Variant 1: the bedroom's 6 ft 10 in ceiling passes R313.1.2, saying what 6 ft 8 in rests on (space the work
-    creates); the escape windows and the exit door pass; nothing fails. The stair passes Appendix BO can make stricter
+    """Variant 1: the bedroom's 7 ft ceiling passes R313.1.2 (every limit met, whether the work creates it or not); the
+    escape windows and the exit door pass; nothing fails. The stair passes Appendix BO can make stricter
     need review: the stair lift is off (review round 2: an altered stair can lie outside the work area). The house's
     Appendix BO line and the smoke and carbon monoxide alarms are a person's checks."""
     got = _check(_house())
     row, = _rows(got, CEILING)
     assert row["outcome"] == "pass" and got["results"][CEILING] == "pass"
-    assert existing_work.CREATED_NOTE in row["line"]
     item, = [i for i in got["items"] if i.get("rule") == CEILING]
-    assert item["status"] == present.COMPLIES and existing_work.CREATED_NOTE in item["reason"]
+    assert item["status"] == present.COMPLIES
     assert not [r for r in got["rows"] if r["outcome"] == "fail"], [r["rule"] for r in got["rows"]
                                                                    if r["outcome"] == "fail"]
     for rule in STAIR_RULES:
@@ -90,10 +89,15 @@ def test_as_drawn_everything_measurable_passes():
         assert item["status"] == present.REVIEW
 
 
-def test_a_ceiling_of_seven_feet_or_more_passes_with_no_note():
-    got = _check(_house(bbed={"ceiling_height": 84}))
+@pytest.mark.parametrize("height", [80, 82, 83.9])
+def test_a_bedroom_between_six_foot_eight_and_seven_feet_needs_review(height):
+    """The coordinator's call (2026-11-30, under Ben's standing autonomy): 6 ft 8 in holds only if this work creates
+    the bedroom, a reading to confirm, and a pass that rests on a reading to confirm is no pass. Needs review, naming
+    the assumption; the same question Revit's phases will settle."""
+    got = _check(_house(bbed={"ceiling_height": height}))
     row, = _rows(got, CEILING)
-    assert row["outcome"] == "pass" and existing_work.CREATED_NOTE not in row["line"]
+    assert row["outcome"] == "needs_review" and got["results"][CEILING] == "needs_review"
+    assert "6 ft 8 in applies only if this work creates the room" in _said(got)
 
 
 def test_with_the_lift_on_an_unaltered_stair_keeps_its_passes_saying_what_they_rest_on(lift_on):

@@ -11020,8 +11020,12 @@ rules:
   kind: rule
   topic: existing_buildings
   title: 'Existing house, room in the work area: ceiling height (R313.1.2, BO105.9)'
-  check: (work_area_room_ceiling_height >= 84) or (work_area_room_sleeping and work_area_room_ceiling_height >= 80)
+  check: work_area_room_ceiling_height >= 84
   review_when:
+  - when: not (work_area_room_ceiling_height >= 84) and work_area_room_ceiling_height >= 80
+    reason: '6 ft 8 in applies only if this work creates the room as habitable space (R313.1.2, BO105.9): a room
+      already habitable whose ceiling the work lowers, or one in an addition, needs 7 ft (R313.1). Confirm this work
+      creates it, or raise the ceiling to 7 ft.'
   - when: not (work_area_room_ceiling_height >= 80) and not work_area_room_ceiling_flat
     reason: 'Under 6 ft 8 in somewhere, but what is over the room isn''t one height: a sloped ceiling needs 5 ft over
       the room''s required floor area and 6 ft 8 in over half of it (exception 1), and beams, girders, ducts or other
@@ -11108,23 +11112,24 @@ rules:
           work_area_room_sleeping: true
     rows:
     - part: bed
-      outcome: pass
-    expect: pass
-    note: 'A bedroom finished in an existing basement, its ceiling 6 ft 10 in everywhere: at least 6 ft 8 in.'
+      outcome: needs_review
+    expect: needs_review
+    note: 'A bedroom in an existing basement, its ceiling 6 ft 10 in everywhere: at least 6 ft 8 in, which holds only if
+      the work creates the bedroom (a reading to confirm): needs review.'
   - given: {}
     parts:
       work_area_room:
       - id: bed
         name: Basement bedroom
         measures:
-          work_area_room_ceiling_height: 80
+          work_area_room_ceiling_height: 84
           work_area_room_ceiling_flat: true
           work_area_room_sleeping: true
     rows:
     - part: bed
       outcome: pass
     expect: pass
-    note: 'Exactly 6 ft 8 in: not less than 6 ft 8 in.'
+    note: 'A bedroom at 7 ft everywhere: every limit met, whether the work creates it or not.'
   - given: {}
     parts:
       work_area_room:

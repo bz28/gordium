@@ -1,15 +1,12 @@
 # Hand-derived before the code ran on this house (inches; areas in sq ft). Working shown per value.
 # The rooms in the work area (work_area_room, read for the Residential Code's law only, outside the interior measuring)
 # are worked by hand in packages/design_checker/tests/test_basement_bedroom_house.py: the basement bedroom's ceiling
-# 82 in, flat, a sleeping room.
+# 84 in, flat, a sleeping room.
 parts:
   sleeping_room:
     bbed:
-      measures: {}                          # its ceiling is 82 in, under 84 (7 ft): R312.3 decides what counts
-      not_measured: [sleeping_room_floor_area]
-      more:
-        floor_area_drawn: 110.0             # 132 x 120 = 15840 / 144
-        least_ceiling_height: 82.0          # a flat ceiling_height
+      measures:
+        sleeping_room_floor_area: 110.0     # 132 x 120 = 15840 / 144; ceiling 84 >= 84 everywhere
     bed1:
       measures:
         sleeping_room_floor_area: 110.0     # 132 x 120 = 15840 / 144; ceiling 96 >= 84 everywhere
