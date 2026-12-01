@@ -57,9 +57,12 @@ NOT_COMPLETE = ("the model doesn't say its openings are every window of the buil
 COMPLETE_PART = "windows the model may leave out"
 BASEMENT = ("whether the window's room is in a basement (a story that is not a story above grade plane, which 1031.2 "
             "asks an escape opening of) isn't worked out yet")
-STAIR_IN_ROOM = ("a stair stands in the window's room, so the floor below the window may be a landing or a step, not "
-                 "the room's floor: its sill above the floor it stands over isn't known (Gordium's reading: 1015.8's "
-                 "36 inches is from the walking surface below the window)")
+# said on the Building Code's 1015.8 rows and the Residential Code's R321.2.1 rows alike (window replacement, review
+# round 4: "a stair stands" was said where the stairs only weren't read, and named 1015.8's 36 inches on R321.2.1's rows)
+STAIR_IN_ROOM = ("a stair, ramp or ladder may stand in the window's room (one is drawn there, or they aren't all read), "
+                 "so the floor below the window may be a landing or a step, not the room's floor: its sill above the "
+                 "floor it stands over isn't known (Gordium's reading: a sill's height is from the walking surface below "
+                 "the window)")
 LEAST_HIGH = ("the least the window's bottom stands above the ground is 75 feet or more, but a roof, deck or balcony "
               "below it would make it less, and the model doesn't say nothing stands between")
 SPHERE_UNKNOWN = ("the window's clear opening is under 4 in one way, seen straight on, but a 4 in sphere may "

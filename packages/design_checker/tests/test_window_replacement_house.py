@@ -309,3 +309,12 @@ def test_a_door_marked_a_replacement_gets_no_window_relief():
     assert rows and not any(existing_work.REPLACEMENT_R319_2 in (r.get("line") or "") or
                             existing_work.REPLACEMENT_R319 in (r.get("line") or "") for r in rows)
     assert any(r["outcome"] == "fail" for r in rows)
+
+
+def test_a_window_whose_floor_below_isnt_known_says_so_in_the_houses_words():
+    """Review round 4: with the stairs not read, R321.2.1's row said "a stair stands in the window's room" and named the
+    Building Code's 1015.8 36 inches. Now it says one may stand there, in words for either code."""
+    house = _house()
+    house.pop("stairs")
+    reason = egress._house_windows(house, 2)["parts"][0]["not_measured"]["window_sill_above_floor"]
+    assert "may stand in the window's room" in reason and "1015.8" not in reason and "36 inches" not in reason
