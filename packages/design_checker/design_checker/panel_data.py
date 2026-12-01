@@ -899,6 +899,9 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
                     add({"kind": MARK, "key": "fact:sprinklered_903_3_1_2",
                          "words": code_scope.NFPA_13R_LIMIT_WORDS.format(what=what), "elements": [],
                          "measure": "sprinklered_903_3_1_2", "field": field})
+                else:                                   # (round 4, R4-2: no fact settles it: a person's check)
+                    add({"kind": DECIDE, "key": "decide:sprinklered_903_3_1_2", "words": code_scope.NFPA_13R_BY_HAND,
+                         "elements": own_id})
                 rest = rest.replace(discharge_level.LIMITS_13R, "")
             if MARK_WORD.search(rest):
                 add({"kind": MARK, "key": f"mark:{kind}:{m}", "words": f"{_words(rule, m)}: {why}",

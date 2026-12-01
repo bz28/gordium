@@ -598,7 +598,7 @@ into the level is traced (an exit on the stories above) only where each conditio
 | 2.2 at most 10 ft deep and 30 ft long | the model: the vestibule's farthest corner from the wall its door out stands in, and the greater of its least rectangle's longest side and its run along that wall |
 | 2.3 a fire partition from the rest of the level | a fact the architect states (`discharge_vestibule_fire_partition`) |
 | 2.4 used only for means of egress, exiting directly outside | the model: its use corridor or lobby with no function stated, or Gordium: Function Vestibule on a room of no other use (#371); no unit's, never a sleeping room or one that locks, opening only into the stair, the level's corridors and lobbies, and outside, by a door marked an exterior exit door of its own, nothing drawn on its floor (a chase, a column, casework: a clear way through isn't shown) and a way 36 in clear across it from the stair's door to its door out (Gordium's reading) |
-| 50 percent of the number and width | the model, on each story the stairs serve: its exits counted as exits (stairs traced to one door-out room, a scissor pair, are one); each one's width from its nosings on every story it is traced through, which may overstate the clear width by two handrails (9 in, 1014.8): known within only where it holds with the credited stairs at their nosings and the others 9 in narrower (the coordinator: near 50 percent, needs review). Gordium's reading: the half is of the exits drawn, not the number required; where at least as many discharge directly as through the level and the drawn exits meet the required number, at least half the required discharge directly |
+| 50 percent of the number and width | exceptions 1 and 2 never used together (their combined use is of the required exits: a person's check); otherwise the model, on each story the stairs serve: its exits counted as exits (stairs traced to one door-out room, a scissor pair, are one); each one's width from its nosings on every story it is traced through, which may overstate the clear width by two handrails (9 in, 1014.8): known within only where it holds with the credited stairs at their nosings and the others 9 in narrower (the coordinator: near 50 percent, needs review). Gordium's reading: the half is of the exits drawn, not the number required; where at least as many discharge directly as through the level and the drawn exits meet the required number, at least half the required discharge directly |
 
 A fact not stated is named by its mark in the reason, so it is asked only where it would change a row, on that
 fact's own card (its headline, as other building facts ask). Stairs joined at the foot by a door or an opening are
@@ -623,7 +623,11 @@ fact is named only on the stories the stair's stack reaches and only where the t
 credit; 1.3's sprinkler condition asks its own fact (the sprinkler system, or a stated 13R system's first limit not
 stated); a stair the trace already takes to a door out of its own (a walk-out level's) is never credited through it.
 An empty datum level drawn below the level of exit discharge still turns the credit off (cautious, as #357 derives no
-door out there); whether to read the lowest drawn level instead is an open question. A lobby with no unit mark is crossed only where the level's own rooms are marked by their units and those marks settle (a reading, said on the row: mark a unit's foyer if it isn't).
+door out there); whether to read the lowest drawn level instead is an open question. Its round 4 found one more
+false pass: exceptions 1 and 2 used together were counted within half of the exits drawn, a reading never said, though
+1028.2 limits their combined use to half of the required exits (a remoteness passed on it); now a building using both
+together isn't credited (a person's check). With a false pass in each of its four rounds, the review loop's cap, the
+credit ships off again (CREDIT = False), every fix and its test in, the tests run with it on. A lobby with no unit mark is crossed only where the level's own rooms are marked by their units and those marks settle (a reading, said on the row: mark a unit's foyer if it isn't).
 
 ## How we will know it is right
 

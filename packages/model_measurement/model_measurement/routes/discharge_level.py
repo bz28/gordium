@@ -8,9 +8,10 @@ but opens into the level's rooms is credited as discharging (traced) only where 
 each from the model or from a fact the architect states; otherwise it isn't, and the reason says which condition is
 not known (a fact by its mark, so the fact is asked only where it would change a row) or not met.
 
-The credit is on (CREDIT, both exceptions; EXCEPTION_2 behind it): #368 shipped it off and #374 added the last
-fixes still off (the coordinator, 2026-12-01, under Ben's standing autonomy: each review round had found a false
-pass); fix/1028-credit-on turned it on after a review round found none. CREDIT stays as the switch to turn it off.
+The credit stays off (CREDIT; EXCEPTION_2 is on behind it): #368 shipped it off and #374 added the last fixes still
+off (the coordinator, 2026-12-01, under Ben's standing autonomy). fix/1028-credit-on switched it on for a review loop
+of four rounds; every round found false passes (each fixed and pinned), so by the coordinator's rule it ships off
+again with every fix, its tests run with the switch on. A later PR turns it on after a round finds none.
 
 Gordium's readings, each shown to the architect to confirm:
 - 1.1's "readily visible and identifiable from the point of termination of the enclosure": a straight line from the
@@ -37,7 +38,7 @@ from model_measurement.routes.floor import OUTSIDE, SAME, VESTIBULE
 
 FT = 12.0
 HANDRAILS = 9.0              # in: two handrails' projection, 4.5 in each (BCNYS 1014.8), a nosing may overstate by
-CREDIT = True                # 1028.2 exceptions 1 and 2: on (see above)
+CREDIT = False               # 1028.2 exceptions 1 and 2: still off (see above)
 OFF = ("{stair} opens into the level of exit discharge with no door out of its own: discharging through the level "
        "(1028.2 exceptions 1 and 2) isn't checked by Gordium yet, so it is a person's check")
 EXCEPTION_2 = True           # 1028.2 exception 2 (through a vestibule): on (see above)
@@ -65,7 +66,8 @@ LIMITS_13R = ("whether the NFPA 13R system stated counts as 903.3.1.2's isn't kn
 READING_SEEN = ("{stair} is counted as an exit discharging through the level of exit discharge (BCNYS 1028.2 "
                 "exception {n}): {how}; Gordium's reading, to confirm")
 SEEN_HOW = ("its door{s} {sees} the exterior exit door {door} in a straight line across the level's common rooms (1.1's "
-            "\"readily visible\"), and no exit access stair drawn ends within 1.4's distance of its door{s}")
+            "\"readily visible\"), by a way 36 in clear (1.1's \"free and unobstructed path\"), and no exit access "
+            "stair drawn ends within 1.4's distance of its door{s}")
 LOBBY_SHARED = ("; also to confirm: an unmarked lobby ({names}) is counted as shared because other "
                 "rooms carry unit marks; mark a unit's foyer if it isn't (Gordium: Unit)")   # (the coordinator, #374)
 HERE = ("{stair} discharges through this level (1028.2): it leads only back into it, so it is no exit for this "
@@ -80,7 +82,12 @@ SIDE_BY_SIDE = ("{stair}'s room on {story} holds flights side by side (a scissor
 ABOVE = ("{stair} is one stair enclosure with {other} above (one room over both), and {other} opens onto the level of "
          "exit discharge too without being credited itself, so {stair} isn't credited (1028.2 exception 1.1, from "
          "every point the enclosure ends)")
-VESTIBULE_HOW = "it opens into the vestibule {room}, {depth:g} ft deep and {length:g} ft long, used only for egress"
+VESTIBULE_HOW = ("it opens into the vestibule {room}, {depth:g} ft deep and {length:g} ft long, used only for egress, "
+                 "a way 36 in clear across it to its door out")
+COMBINED = ("{stairs} discharge through the level by exceptions 1 and 2 together, whose combined use 1028.2 limits to 50 "
+            "percent of the required exits (not of the exits drawn), a number Gordium doesn't work out here, so none of "
+            "them is credited: a person's check")      # (round 4, R4-1: the half of the exits drawn was an unsaid
+                                                        # reading, and a remoteness passed on it)
 
 
 @dataclass
@@ -126,9 +133,11 @@ def credit(story, candidates, own_stairs, description, facts, inches_of, access_
     given = {**{SEPARATED: True, PARTITION: True, "sprinklered_903_3_1_1": True}, **{k: v for k, v in facts.items()
              if v is not None}}                       # the model's conditions, the facts not stated assumed (round 3:
                                                       # a fact stated no is said, never hidden by the share)
+    if facts.get("nfpa_13r_stated") is True and facts.get("sprinklered_903_3_1_2") is None:
+        given["sprinklered_903_3_1_2"] = True          # (round 4, R4-3: its limits not stated, taken as met here too)
     level_stairs = set(candidates) | set(own_stairs)   # the stairs read at this level (#374 round 1)
     joined = joined or {}
-    named = {e: sorted({story.rooms[q].name if story.rooms.get(q) is not None else q for s in _group(e, joined)
+    named = {e: sorted({(s, story.rooms[q].name if story.rooms.get(q) is not None else q) for s in _group(e, joined)
                         for q in _openings_to(story, s) if q in exits and q not in _group(e, joined)})
              for e in candidates}                     # (fix/1028-credit-on round 2, and round 3, R3-1: each of the
                                                       # stairs joined at its foot too,
@@ -139,9 +148,11 @@ def credit(story, candidates, own_stairs, description, facts, inches_of, access_
                      for e in sorted(candidates)}, story, exits, joined, own_stairs)                        # in review)
     for e in candidates:                              # R2-7: _links leaves them out, so 1.1 never saw that door)
         if named[e]:
-            alone[e] = found[e] = Credit(False, f"{_name(story, e)} opens into {', '.join(named[e])}, which a door "
-                                                "marks as an exit: discharging through the level by it isn't checked "
-                                                "by Gordium, so it is a person's check")
+            how = "; ".join((f"{_name(story, e)} opens into {q}" if s == e else
+                             f"{_name(story, e)} is joined at its foot to {_name(story, s)}, which opens into {q}")
+                            for s, q in named[e])   # (round 4, R4-4: the room that opens into it named)
+            alone[e] = found[e] = Credit(False, f"{how}, which a door marks as an exit: discharging through the level by "
+                                                "it isn't checked by Gordium, so it is a person's check")
     drawn = {e for e, c in alone.items() if c.ok}
     for e in candidates:                              # (fix/1028-credit-on round 2: nor where the stair fails with
         if e not in drawn:                            # every fact not stated taken as met: its reason then names what
@@ -439,6 +450,9 @@ def _sprinklered(facts) -> str:
             facts.get("nfpa_13r_stated") is not True:
         return (f"the building is stated with no NFPA 13 or 13R sprinkler system (1.3: the egress path is to be "
                 f"sprinklered; the mark {MARKS['sprinkler_system']})")
+    if facts.get("nfpa_13r_stated") is True and facts.get("sprinklered_903_3_1_2") is False:   # (round 4, R4-2)
+        return ("the NFPA 13R system stated doesn't count as 903.3.1.2's (one of its limits isn't met), so 1.3's "
+                "sprinklered egress path isn't met")
     if facts.get("nfpa_13r_stated") is True:
         return LIMITS_13R
     return f"whether the egress path is sprinklered per 903.3.1.1 or 903.3.1.2 {UNSTATED['sprinkler_system']}"

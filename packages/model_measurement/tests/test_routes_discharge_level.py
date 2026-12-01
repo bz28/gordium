@@ -80,6 +80,14 @@ def building(se_width=4, lobby_door=(44.75, 5), access_foot=None, vestibule=Fals
     return d
 
 
+@pytest.fixture(autouse=True)
+def credit_on(monkeypatch):
+    """The credit switched on for every test of its checks here (it is off: discharge_level.CREDIT; fix/1028-credit-on's
+    four rounds each found a false pass). test_switched_off_no_stair_is_credited turns it back off."""
+    from model_measurement.routes import discharge_level
+    monkeypatch.setattr(discharge_level, "CREDIT", True)
+
+
 @pytest.fixture
 def exception_2(monkeypatch):
     """1028.2 exception 2 switched on for a test of its checks (it is off: discharge_level.EXCEPTION_2)."""
@@ -690,12 +698,14 @@ def test_a_stair_whose_foot_opens_only_into_the_credited_one_is_no_exit_on_its_l
     assert ("L0", "X_0") not in got and ("L0", "SE_0") not in got
 
 
-def test_the_credit_ships_on():
-    """fix/1028-credit-on: 1028.2 exceptions 1 and 2 ship switched on (#368 and #374 shipped them off), after a review
-    round found no false pass. A stair through a lobby with every condition met is credited as shipped."""
+def test_the_credit_ships_off():
+    """fix/1028-credit-on: each of its four review rounds found a false pass, so 1028.2 exceptions 1 and 2 ship off
+    (the coordinator's rule), every fix in; the tests here run with it on (the autouse fixture)."""
+    import re
     from model_measurement.routes import discharge_level
-    assert discharge_level.CREDIT is True and discharge_level.EXCEPTION_2 is True
-    assert _l1(building(), facts=FACTS)["measures"]["story_exit_count"] == 2
+    shipped = Path(discharge_level.__file__).read_text(encoding="utf-8")
+    assert re.search(r"^CREDIT = False\b", shipped, re.M) and discharge_level.EXCEPTION_2 is True
+    assert _l1(building(), facts=FACTS)["measures"]["story_exit_count"] == 2      # (on here, by the fixture)
 
 
 def test_switched_off_no_stair_is_credited(monkeypatch):
@@ -1251,6 +1261,9 @@ def test_credit_on_round_3_a_room_joined_at_the_foot_opening_into_an_exit_named_
         return d
     for hx in (True, False):
         assert "story_exit_count" not in _l1(make(hx))["measures"], hx
+    # (round 4, R4-4: the reason names P, whose door opens into R, never SE_0 as opening into it)
+    why = _l1(make(True))["not_measured"]["story_exit_count"]
+    assert "joined at its foot to P, which opens into R" in why and "SE_0 opens into R" not in why
 
 
 def _lobby_with_neck(w, opening):
@@ -1398,3 +1411,50 @@ def test_credit_on_round_3_a_walk_out_levels_stair_up_to_its_own_door_out_is_nev
     assert ("L0", "SE_0") in got.get(("B", "SEb"), set()) and not got.readings
     (bst,) = [s for s in measure(d, ground=GROUND, facts=FACTS)["parts"]["story"] if s["id"] == "B"]
     assert bst["measures"].get("story_exit_count") == 3, bst["not_measured"].get("story_exit_count")
+
+
+# --- fix/1028-credit-on round 4 ----------------------------------------------------------------------------------
+
+def test_credit_on_round_4_both_exceptions_together_are_never_credited():
+    """R4-1: 1028.2's combined use is "within 50 percent of ... the required exits"; Gordium counted the half of the
+    exits drawn, a reading never said (a skeptic: a remoteness passed on it). Four stairs serve L1 (two required):
+    SE_0 through vestibule V (exception 2), Y_0 through lobby LY (exception 1): neither is credited now."""
+    from model_measurement.routes import discharge_level as dl
+    d = building(vestibule=True)
+    d["rooms"] += [room("Z", rect(2, -15, 10, -7), use="other", lockable=True),
+                   _on_l0(room("Z_0", rect(2, -15, 10, -7), use="other", lockable=True)),
+                   room("Y", rect(20, -15, 28, -7), use="other", lockable=True),
+                   _on_l0(room("Y_0", rect(20, -15, 28, -7), use="other", lockable=True)),
+                   _on_l0(room("LY", rect(20, -30, 35.5, -15.5), use="lobby", pass_through=True))]
+    d["doors"] += [door("dZ", (6, -6.75), (1, 0), ("c", "Z"), exit_id="Z", kind="exit_enclosure", width=2.5),
+                   _d("hz", (6, -6.75), (1, 0), ("h0", "Z_0"), exit_id="Z_0", kind="exit_enclosure"),
+                   _d("zo", (6, -15.25), (1, 0), ("Z_0", "outside"), exit_id="Z_0"),
+                   door("dY", (24, -6.75), (1, 0), ("c", "Y"), exit_id="Y", kind="exit_enclosure", width=2.5),
+                   _d("ly", (24, -15.25), (1, 0), ("LY", "Y_0"), exit_id="Y_0", kind="exit_enclosure"),
+                   _d("lyo", (30, -30.25), (1, 0), ("LY", "outside"), exit_id="LYO")]
+    d["stairs"] += [{"id": "runZ", "name": "Z run", "nosings": [[[3, -14, -10 + 0.6 * n], [9, -14, -10 + 0.6 * n]]
+                                                                for n in range(1, 16)]},
+                    {"id": "runY", "name": "Y run", "nosings": [[[22, -14, -10 + 0.6 * n], [26, -14, -10 + 0.6 * n]]
+                                                                for n in range(1, 16)]}]
+    for o in d["story_outlines"]:
+        o.update(outline(-9.5, -30.5, 45, 8.5) if o["level"] == "L0" else outline(-9.5, -15.5, 45, 18.5),
+                 level=o["level"])
+    l1 = _l1(d, facts={**VESTIBULE_FACTS, "sprinklered_903_3_1_1": True})
+    assert "story_exit_count" not in l1["measures"], l1.get("rests_on")
+    assert "exceptions 1 and 2 together" in l1["not_measured"]["story_exit_count"]
+    said = _l1(building(), facts=FACTS)["rests_on"]["story_exit_count"]       # one exception alone: credited
+    assert "36 in clear" in said                                                   # (R4-5: the way said)
+
+
+def test_credit_on_round_4_the_sprinkler_and_joined_room_reasons_say_what_holds():
+    """R4-2, R4-3, R4-4: a stated 13R system 903.3.1.2 is known not to count is said so, never "its limits aren't all
+    stated"; with its limits not stated, the separation is asked alongside them (the alone pass takes them as met);
+    a joined room's door into an exit-named room is named as that room's."""
+    from model_measurement.routes import discharge_level as dl
+    l1 = _l1(building(), facts={"sprinklered_903_3_1_1": False, "sprinklered_903_3_1_2": False,
+                                "nfpa_13r_stated": True, "discharge_level_separated_below": True})
+    why = l1["not_measured"]["story_exit_count"]
+    assert dl.LIMITS_13R not in why and "doesn't count as 903.3.1.2's" in why
+    l1 = _l1(building(), facts={"sprinklered_903_3_1_1": False, "nfpa_13r_stated": True})
+    why = l1["not_measured"]["story_exit_count"]
+    assert dl.LIMITS_13R in why and dl.UNSTATED[dl.SEPARATED] in why

@@ -1314,6 +1314,13 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
             del readings[e]
             refused.add(e)
         out = _without(refused)
+    if any("exception 1)" in w for w in readings.values()) and any("exception 2)" in w for w in readings.values()):
+        both = discharge_level.COMBINED.format(stairs=", ".join(sorted(stories[lowest].rooms[e].name for e in readings)))
+        for e in list(readings):                       # (round 4, R4-1: exceptions 1 and 2 together, never credited)
+            whys[e] = both
+            del readings[e]
+            refused.add(e)
+        out = _without(refused)
     credited = {(lowest, canon[lowest][e]) for e in readings}
     if credited:                                       # skeptic B: 1028.2's half is of the stairs serving each story
         members = {}                                   # each root's stair rooms at the level (round 2: a root may
