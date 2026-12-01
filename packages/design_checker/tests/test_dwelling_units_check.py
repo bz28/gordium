@@ -67,6 +67,7 @@ def _one_exit_building(interior, sprinkler):
     # within the west enclosure: a flight rising from Level 1 to Level 2 (merge train 4, #370: a flight drawn in a stair
     # room links it to the story above only where it stands in both and rises between them; the one stub nosing at
     # Level 1's floor drawn here before linked nothing, so Level 2's stair wasn't traced)
+    # (its treads are only there to link the stories, not a stair the stair rules would pass)
     i["stairs"] = [{"id": "flight west", "nosings": [[[1 + 0.45 * n, 13, 0.625 * n], [1 + 0.45 * n, 17, 0.625 * n]]
                                                      for n in range(1, 17)]}]
     i["has_none"] = [{"kind": k, "source": "the eval building: none drawn"}
