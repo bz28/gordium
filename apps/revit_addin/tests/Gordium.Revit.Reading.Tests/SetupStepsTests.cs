@@ -205,6 +205,10 @@ public sealed class SetupStepsTests
         // the project-work step names the choice it steers to ("Existing building work"): an addition is existing work,
         // never "is existing" (it is new construction); the pane renders check each help line is one line as drawn
         Assert.EndsWith("existing work.", SetupSteps.Help(s.Fields.Single(f => f.Mark == Marks.ProjectWork), null), StringComparison.Ordinal);
+        // and names what is existing work: an alteration, an addition, a new use (review round 2 of #376: a line naming
+        // only additions read as if a renovation were a new building, which leaves the Existing Building Code out)
+        foreach (var kind in new[] { "Alteration", "addition", "new use" })
+            Assert.Contains(kind, SetupSteps.Help(s.Fields.Single(f => f.Mark == Marks.ProjectWork), null), StringComparison.Ordinal);
         foreach (var step in s.Steps.Where(x => x.Field is not null))
         {
             var help = SetupSteps.Help(step.Field!, null);
