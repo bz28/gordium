@@ -10,6 +10,12 @@ again after pulling or changing rules (apps/revit_addin/README.md):
 
     python apps/revit_addin/tools/evals/make_apartment_answer.py
 
+The pane renders (tools/pane_renders, which CI runs on every pull request that changes the pane: .github/workflows/
+pane_renders.yml) also draw the twelve-unit test building's answer, made the same way from its Revit request
+(test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment) and never committed either:
+
+    python apps/revit_addin/tools/evals/make_apartment_answer.py twelve_unit
+
 Each state law is published first (`python -m rule_format publish`'s ensure: a missing or stale certificate made
 again), since a law with no current certificate gives no rules (rule_format/published.py, frozen) and the answer
 would be the checker's without them. A law that can't be published, or a checker error, is never written as the
@@ -24,8 +30,16 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[4]
-REQUEST = REPO / "test_data/test_sites/new_york/ithaca_city/four_unit_apartment/revit_check_site_request.json"
-OUT = REPO / "apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/four_unit_apartment_check_answer.json"
+SITES = REPO / "test_data/test_sites/new_york/ithaca_city"
+ANSWERS = REPO / "apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers"
+REQUEST = SITES / "four_unit_apartment/revit_check_site_request.json"
+OUT = ANSWERS / "four_unit_apartment_check_answer.json"
+# each building the tool answers, by the name given on its command line: (its Revit request, the answer file)
+BUILDINGS = {
+    "four_unit": (REQUEST, OUT),
+    "twelve_unit": (SITES / "twelve_unit_apartment/revit_check_site_request.json",
+                    ANSWERS / "twelve_unit_apartment_check_answer.json"),
+}
 
 
 class CheckerFailed(RuntimeError):
@@ -44,7 +58,7 @@ def own_checkout() -> None:
                                 "set PYTHONPATH to this checkout's packages, or pip install -e it")
 
 
-def text(request: dict, answer=None, publish=None) -> str:
+def text(request: dict, answer=None, publish=None, name: str = REQUEST.name) -> str:
     """The answer file's text: the checker's answer as the worker writes it (indent 1, UTF-8 kept), after every state
     law is published (`publish`: what couldn't be, as rule_format.published.ensure gives it). The checker and the
     publisher, when not given, are this checkout's (own_checkout)."""
@@ -60,14 +74,14 @@ def text(request: dict, answer=None, publish=None) -> str:
         from design_checker.__main__ import answer
     got = answer(request)
     if not isinstance(got, dict) or got.get("ok") is not True or not isinstance(got.get("result"), dict):
-        raise CheckerFailed(f"the checker gave no result for {REQUEST.name}: {json.dumps(got, ensure_ascii=False)[:2000]}")
+        raise CheckerFailed(f"the checker gave no result for {name}: {json.dumps(got, ensure_ascii=False)[:2000]}")
     return json.dumps(got, indent=1, ensure_ascii=False)
 
 
 def write(out: Path = OUT, request: Path = REQUEST, answer=None, publish=None) -> Path:
     """Writes the answer to `out` whole or not at all (a temporary file, then one replace), so a C# test never reads
     half a file and a failed run keeps the earlier one."""
-    made = text(json.loads(request.read_text(encoding="utf-8")), answer, publish)
+    made = text(json.loads(request.read_text(encoding="utf-8")), answer, publish, request.name)
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_name(f".{out.name}.{os.getpid()}.tmp")         # hidden: a generated name (rulebook.generated_name)
     try:
@@ -78,15 +92,23 @@ def write(out: Path = OUT, request: Path = REQUEST, answer=None, publish=None) -
     return out
 
 
-def main() -> int:
-    try:
-        path = write()
-    except CheckerFailed as e:
-        print(e, file=sys.stderr)
-        return 1
-    print(f"wrote {path.relative_to(REPO).as_posix()}")
+def main(argv: list[str] | None = None) -> int:
+    """Answers each building named (four_unit when none is), in the order given; stops at the first that fails."""
+    names = argv or ["four_unit"]
+    unknown = [n for n in names if n not in BUILDINGS]
+    if unknown:
+        print(f"no building named {', '.join(unknown)}: name one of {', '.join(BUILDINGS)}", file=sys.stderr)
+        return 2
+    for name in names:
+        request, out = BUILDINGS[name]
+        try:
+            path = write(out, request)
+        except CheckerFailed as e:
+            print(e, file=sys.stderr)
+            return 1
+        print(f"wrote {path.relative_to(REPO).as_posix()}")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

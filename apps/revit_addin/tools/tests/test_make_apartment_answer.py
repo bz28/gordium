@@ -133,3 +133,60 @@ def test_a_csharp_build_that_reads_the_answers_stops_without_the_apartments_and_
         checked = target.split("!Exists('$(MSBuildThisFileDirectory)", 1)[1].split("')", 1)[0]
         assert (p.parent / checked).resolve() == (REPO / ANSWER).resolve(), p
         assert "<Error Text=" in target and "python apps/revit_addin/tools/evals/make_apartment_answer.py" in target
+
+
+def test_the_twelve_unit_building_is_answered_from_its_revit_request_into_its_own_file_beside_the_apartments():
+    request, out = tool.BUILDINGS["twelve_unit"]
+    assert request == REPO / "test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/revit_check_site_request.json"
+    assert request.is_file()
+    assert out == REPO / "apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/twelve_unit_apartment_check_answer.json"
+    assert tool.BUILDINGS["four_unit"] == (tool.REQUEST, tool.OUT)
+
+
+def test_it_answers_each_building_named_in_order_the_four_unit_when_none_and_stops_at_the_first_that_fails(monkeypatch, capsys):
+    wrote = []
+
+    def write(out, request):
+        wrote.append(request)
+        if "twelve" in request.parent.name and fail:
+            raise tool.CheckerFailed("boom")
+        return out
+
+    monkeypatch.setattr(tool, "write", write)
+    fail = False
+    assert tool.main([]) == 0 and wrote == [tool.REQUEST]
+    wrote.clear()
+    assert tool.main(["twelve_unit", "four_unit"]) == 0
+    assert wrote == [tool.BUILDINGS["twelve_unit"][0], tool.REQUEST]
+    wrote.clear()
+    fail = True
+    assert tool.main(["twelve_unit", "four_unit"]) == 1 and wrote == [tool.BUILDINGS["twelve_unit"][0]]
+    assert "boom" in capsys.readouterr().err
+    wrote.clear()
+    assert tool.main(["four_unit", "six_unit"]) == 2 and wrote == []         # a name it doesn't know: nothing made
+    assert "six_unit" in capsys.readouterr().err
+
+
+def test_ci_draws_the_pane_for_every_pr_that_changes_it_from_both_buildings_answers_and_keeps_the_pictures():
+    """The pane renders job (.github/workflows/pane_renders.yml): it runs on a pull request that changes the pane, the
+    checker or the two buildings; it makes both buildings' answers (the four-unit's before the tool's build, which
+    needs it; the twelve-unit's before the drawing), then draws, then uploads the pictures even when a check failed."""
+    workflow = yaml.safe_load((REPO / ".github/workflows/pane_renders.yml").read_text(encoding="utf-8"))
+    paths = workflow[True]["pull_request"]["paths"]                       # YAML 1.1 reads the key `on` as True
+    for p in ("apps/revit_addin/**", "packages/design_checker/**", ".github/workflows/pane_renders.yml",
+              "test_data/test_sites/new_york/ithaca_city/four_unit_apartment/**",
+              "test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/**"):
+        assert p in paths
+    job = workflow["jobs"]["pane_renders"]
+    assert job["runs-on"].startswith("windows")                           # WPF draws only on Windows
+    tool_runs = "python apps/revit_addin/tools/evals/make_apartment_answer.py"
+    four = [n for n in _steps_running(job, tool_runs) if "four_unit" in job["steps"][n]["run"]]
+    twelve = [n for n in _steps_running(job, tool_runs) if "twelve_unit" in job["steps"][n]["run"]]
+    built = _steps_running(job, "dotnet build -c Release tools/pane_renders")
+    drawn = _steps_running(job, "dotnet run -c Release --project tools/pane_renders")
+    installed = _steps_running(job, "pip install")
+    assert installed and four and twelve and built and drawn
+    assert installed[0] < four[0] <= built[0] and twelve[0] < drawn[0] and built[0] < drawn[0]
+    upload = [s for s in job["steps"] if str(s.get("uses", "")).startswith("actions/upload-artifact")]
+    assert len(upload) == 1 and upload[0]["if"] == "always()"
+    assert upload[0]["with"]["path"] == "${{ env.RENDERS }}"

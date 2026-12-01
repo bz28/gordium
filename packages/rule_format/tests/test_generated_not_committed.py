@@ -9,7 +9,9 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
-MADE = ["apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/four_unit_apartment_check_answer.json"]
+MADE = ["apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/four_unit_apartment_check_answer.json",
+        # the twelve-unit building's, which the pane renders draw (make_apartment_answer.py twelve_unit)
+        "apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/twelve_unit_apartment_check_answer.json"]
 
 
 def _git(*args: str) -> int:

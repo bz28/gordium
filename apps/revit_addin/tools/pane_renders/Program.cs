@@ -46,6 +46,13 @@ internal static class Program
         var houseAfter = Load(Path.Combine(answers, "ithaca_106_house_after_check_answer.json"));
         var childcare = Load(Path.Combine(answers, "children_odyssey_check_answer.json"));
         var apartment = Load(Path.Combine(answers, "four_unit_apartment_check_answer.json"));
+        // the twelve-unit test building's answer (made, never committed: make_apartment_answer.py twelve_unit; CI's pane
+        // renders make it first), drawn when it is there
+        var twelvePath = Path.Combine(answers, "twelve_unit_apartment_check_answer.json");
+        var twelve = File.Exists(twelvePath) ? Load(twelvePath) : null;
+        if (twelve is null)
+            Console.WriteLine("no twelve-unit answer, so its renders are left out (make it from the repository folder: " +
+                              "python apps/revit_addin/tools/evals/make_apartment_answer.py twelve_unit)");
         // the same answer with three Chapter 10 results (one of them a question's) saying their rules are drafted
         // for Group I-4 only (since #182 no real result says it): what the scope note looks like where it shows
         var apartmentScoped = LoadSaying(Path.Combine(answers, "four_unit_apartment_check_answer.json"));
@@ -354,6 +361,37 @@ internal static class Program
                         p.Stale();
                         NoComplies(p.View, "15 By code stale");
                     });
+                }
+                // the twelve-unit test building (test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment), its
+                // Revit request checked by today's checker: What to fix, By code with the Building Code's Chapter 10 open,
+                // and the detail of its first result that doesn't comply (a planted mistake), light and dark
+                if (twelve is not null)
+                {
+                    const string title = "Twelve-unit apartment";
+                    var when = new DateTime(2026, 11, 29, 10, 0, 0);
+                    var rows = ResultRows.Build(twelve, "New Construction", [], null);
+                    var views = rows.Views!;
+                    Check(views.Fix.Count > 0 && views.Code.Count > 0, "twelve-unit: both views have entries");
+                    Step(make(theme, []), "30_what_to_fix_twelve_unit", 900, dark, p => p.Show(title, when, rows, Labels(twelve)));
+                    Step(make(theme, []), "31_by_code_twelve_unit", 900, dark, p =>
+                    {
+                        p.Show(title, when, rows, Labels(twelve));
+                        p.UseView(ResultsViewKind.ByCode);
+                        var bc = views.Code.Select((d, i) => (d, i)).FirstOrDefault(x => x.d.Title.StartsWith("2025 Building Code", StringComparison.Ordinal));
+                        var ch10 = bc.d?.Children.Select((c, i) => (c, i)).FirstOrDefault(x => x.c.Number == "10");
+                        Check(ch10 is { c: not null }, "twelve-unit By code: the Building Code's Chapter 10 is there to open");
+                        if (ch10 is { c: not null } open)
+                            p.Toggle($"/{bc.i}/{open.i}");
+                    });
+                    var fails = rows.Groups.SelectMany(g => g.AllRows).FirstOrDefault(r => r.Verdict == Verdict.DoesNotComply);
+                    if (fails is not null)
+                        Step(make(theme, []), "32_detail_fails_twelve_unit", 900, dark, p =>
+                        {
+                            p.Show(title, when, rows, Labels(twelve));
+                            p.OpenResult(fails.Id);
+                        });
+                    else
+                        Console.WriteLine("twelve-unit: no result fails, so no detail of one is drawn");
                 }
                 foreach (var (tag, title, setupFile, answer) in new[] { ("house", "106 Ithaca Rd", "setup_ithaca106.json", house), ("childcare", "Children's Odyssey", "setup_childcare.json", childcare) })
                 {

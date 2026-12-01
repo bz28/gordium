@@ -1,0 +1,94 @@
+name: Pane renders
+
+# Pictures of the Revit pane for every pull request that changes it (or the checker's answers it shows), so a change
+# to the pane can be seen without building it: the add-in's C# can't be built on the trial laptop (Windows blocks
+# fresh DLLs there), and Revit isn't on CI. The pane renders tool (apps/revit_addin/tools/pane_renders) draws the
+# add-in's own view files off-screen, step by step, light and dark, from the checker's real answers: the four-unit
+# and the twelve-unit test buildings' Revit requests, checked by this commit's checker, and the house and the
+# childcare centre the reader tests read. The pictures are the run's download (the job summary links it), and the
+# tool's own checks of what each screen shows (a stale result never green, the welcome never over results...) fail
+# the job when one fails. Windows only: WPF draws only there. A few minutes; it runs only when the pane, the
+# checker or the two buildings change, and on demand (Run workflow) on any branch.
+on:
+  pull_request:
+    paths:
+      - "apps/revit_addin/**"
+      - "packages/design_checker/**"
+      - "test_data/test_sites/new_york/ithaca_city/four_unit_apartment/**"
+      - "test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/**"
+      - ".github/workflows/pane_renders.yml"
+  workflow_dispatch:
+
+# a newer push to the same PR replaces the older run
+concurrency:
+  group: pane-renders-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pane_renders:
+    name: pane renders (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      RENDERS: pane_renders_out          # in the repository folder (a relative path: bash on Windows globs no backslash)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e .
+      # each law published first (the tool does it), then the checker's answer to the four-unit building's Revit
+      # request: made here, never committed (apps/revit_addin/README.md); the tool's build needs it
+      - name: Make the four-unit building's answer (the checker's answer to its Revit request)
+        run: python apps/revit_addin/tools/evals/make_apartment_answer.py four_unit
+      # the pinned SDK (global.json); the tool is built for .NET 10 only
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: apps/revit_addin/global.json
+      # the twelve-unit building's check takes about two minutes, so it runs while the tool compiles (with no Revit
+      # here, against Revit 2027's API files from NuGet: its .csproj); `dotnet run` then builds again, which copies the
+      # new answer beside the tool. dotnet runs from apps/revit_addin, where it reads global.json (the pinned SDK)
+      - name: Make the twelve-unit building's answer while the tool compiles
+        run: |
+          python apps/revit_addin/tools/evals/make_apartment_answer.py twelve_unit > twelve_unit_answer.log 2>&1 &
+          twelve=$!
+          (cd apps/revit_addin && dotnet build -c Release tools/pane_renders)
+          status=0; wait $twelve || status=$?
+          cat twelve_unit_answer.log
+          exit $status
+      - name: Draw the pane (every step, light and dark) and check what each screen shows
+        working-directory: apps/revit_addin
+        run: dotnet run -c Release --project tools/pane_renders -- "../../$RENDERS" 2>&1 | tee pane_renders.log
+      - name: Keep the tool's log with the pictures
+        if: always()
+        run: mkdir -p "$RENDERS" && cp apps/revit_addin/pane_renders.log "$RENDERS/" || true
+      - name: Upload the pictures
+        id: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pane-renders
+          path: ${{ env.RENDERS }}
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Link the pictures in the job summary
+        if: always()
+        run: |
+          {
+            echo "## Pane renders"
+            if [ -n "${{ steps.upload.outputs.artifact-url }}" ]; then
+              echo "[Download the pane's pictures (a zip of PNGs)](${{ steps.upload.outputs.artifact-url }})"
+            else
+              echo "No pictures were uploaded: see the job's log."
+            fi
+            echo
+            echo "$(ls "$RENDERS"/*.png 2>/dev/null | wc -l) pictures. The tool's checks:"
+            echo
+            echo '```'
+            grep -E '^(FAIL |ALL CHECKS OK|[0-9]+ CHECKS FAILED)' "$RENDERS/pane_renders.log" 2>/dev/null || echo "no log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
