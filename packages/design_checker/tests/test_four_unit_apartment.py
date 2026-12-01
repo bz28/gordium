@@ -807,8 +807,8 @@ def test_door_swing_as_sent_and_with_each_doors_swing_stated(got):
     every door complies (Level 1's stair doors and outside doors on their doors out derived from the model, saying so:
     unmarked and not derived, either may be a way in, review rounds 5 to 7), and nothing else changes; the other way round, it needs review (how many each door serves isn't worked out, so
     under 50 can't be ruled out), never a pass and never a fail. (Merge train 2: main's form again, the stairs' doors
-    out unmarked as the eval draws them; derived as their stairs' discharge (#357), they still aren't marked, so which
-    way egress goes through them is still not read.)"""
+    out unmarked as the eval draws them, derived as their stairs' discharge (#357): fix/derived-door-swing reads egress
+    out through them, and into the stairs through Level 1's corridor doors, as for marked doors, saying the reading.)"""
     assert got["results"][KIND] == "not_applicable" and got["results"][SWING] == present.REVIEW
     desc = build.interior_of()
     for d in desc["doors"]:
