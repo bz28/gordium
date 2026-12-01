@@ -291,6 +291,12 @@ def worksheet(view: dict, facts: dict, rule_ids, not_applicable=()) -> dict:
         if items:
             cell = {"proposed": proposed_cell(items, number == "2"), "regulation": regulation_cell(number, items, use),
                     "non_conforming": non_conforming_cell(items)}
+            # a rule of the column the check gave no line and didn't set aside: said, never read as conforming
+            shown = {i.get("rule") for i in items}
+            missing = [r for r in has_rules[number] if r not in shown and r not in not_applicable]
+            if missing:
+                cell["non_conforming"] = "\n".join(p for p in (cell["non_conforming"],
+                                                               f"{NO_RULE_SHORT}: {', '.join(missing)}") if p)
         elif has_rules[number] and set(has_rules[number]) <= not_applicable:
             cell = {"proposed": NOT_APPLICABLE_WORDS, "regulation": "",
                     "non_conforming": f"{NOT_APPLICABLE_WORDS}: Gordium's rules for this column don't apply to "

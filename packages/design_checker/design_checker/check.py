@@ -26,6 +26,7 @@ from pathlib import Path
 import shapely
 import yaml
 
+import excel_export
 from design_checker import code_scope, egress, present, reading_set, site_json, ui_data
 from design_checker import rhino_logic as logic
 from design_checker.rhino_logic import COLUMN_DELTA
@@ -756,7 +757,6 @@ def _report(t: dict, view: dict, report_path: Path, site_file: "Path | list[Path
     wb.active = 0
     for ws_ in wb.worksheets:
         ws_.sheet_view.tabSelected = ws_.title == "Check"
-    import excel_export
     excel_export.add_to(wb, view, facts or {}, rule_ids,
                         [r[col["Rule id"]] for r in t.get("not_applicable") or []], which_code)
     # written beside it, then moved into place: a write that fails half way never leaves a broken report there
@@ -1095,6 +1095,8 @@ def check_site(site: dict, facts: dict, name: str = "model", report_path: Path |
                     rule_ids=list(by_id), which_code=egress.which_code(law))
         except OSError as e:
             report_error = e.words if isinstance(e, _SiteInTheWay) else f"{e.strerror or e} ({report_path})"
+        except excel_export.ExportError as e:     # nothing written: never a report without its export
+            report_error = f"{e} ({report_path})"
     # one guard for the whole check (review round 21): geometry the measuring couldn't work out draws nothing
     # from it (no envelope, no overlays), and a geometry failure here does the same, never a crash
     geo = next((r["geometry_error"] for r in measured.values() if r.get("geometry_error")), None)

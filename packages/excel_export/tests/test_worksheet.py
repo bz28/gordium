@@ -220,3 +220,29 @@ def test_the_district_regulation_is_the_charts_own_cell_with_its_note():
 def test_the_place_is_the_one_whose_form_this_is():
     """The form is the City of Ithaca's: the plugin's place must be Ithaca for the worksheet's columns to be its chart's."""
     assert plugin_place().folder.name == "ithaca_city"
+
+
+def test_an_export_that_cant_be_made_writes_no_report_and_keeps_the_check(tmp_path, monkeypatch):
+    """A line of a shape the export doesn't know never takes the check down, nor leaves a report without its export:
+    the check's answer stands, no report is written, and the report's error says why."""
+    from design_checker import scenarios
+    from design_checker.check import check_site
+
+    def broken(*_, **__):
+        raise KeyError("status")
+    monkeypatch.setattr(W, "worksheet", broken)
+    site, facts, extras = scenarios.site(scenarios.load(scenarios.FOLDER / "02_rear_yard_six_inches_short.yaml"))
+    path = tmp_path / "report.xlsx"
+    got = check_site(site, facts, report_path=path, extras=extras)
+    assert got["report_error"].startswith("the Excel export couldn't be made: KeyError")
+    assert not path.exists() and not list(tmp_path.iterdir())
+    assert any(i["status"] == "does_not_comply" for i in got["view"]["items"])
+
+
+def test_a_columns_rule_the_check_gave_no_line_is_said_never_read_as_conforming():
+    """Every rule of the rulebook is a line of the check or set aside as not applicable; should one ever be neither,
+    its column says so instead of a blank (conforming) cell."""
+    data = W.worksheet({"items": [_item("R-3a.lot_area_multiple_family", "complies", "9,000 sf", "6,750 sf", "≥")]},
+                       {"zone": "R-3a"}, ["R-3a.lot_area_multiple_family", "R-3a.lot_area_each_primary_building"])
+    (cell,) = [c for c in data["columns"] if c["number"] == "6"]
+    assert cell["non_conforming"] == "Not checked by Gordium: R-3a.lot_area_each_primary_building"
