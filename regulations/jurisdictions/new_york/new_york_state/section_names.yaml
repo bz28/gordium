@@ -1,6 +1,6 @@
 # Plain names for the sections (labeled rule, then labeled flag) of the 2025 Residential Code of New York State
-# that Gordium doesn't check yet, as the check names them to an architect ("Not checked yet by Gordium: window fall protection (R321.2.1), hallway width
-# (R318.6) and 84 more: check these by hand"). Kept by hand; wording only.
+# that Gordium doesn't check yet, as the check names them to an architect ("Not checked yet by Gordium: hallway width (R318.6), ceiling height of a new house's rooms
+# (R313.1) and 84 more: check these by hand"). Kept by hand; wording only.
 #
 # WHICH sections are not checked yet is never kept here: it is generated from the labels and the rulebook
 # (6_coverage_report/gov.ny.residential.2025.rules.yaml, `not_checked_yet`, by `python -m section_labeling coverage`;
@@ -9,7 +9,6 @@
 # Pieces labeled flag are listed after every rule piece, in the book's order, as calling for a judgment Gordium
 # doesn't raise yet (their names here are for the wording only; their order is the book's).
 names:
-  R321.2.1: window fall protection
   R318.6: hallway width
   R313.1: ceiling height of a new house's rooms
   R313.1.1: basement ceiling height outside habitable space
@@ -34,7 +33,6 @@ names:
   R315.5.2.3: sleeping loft stair landings
   R315.5.3.1: sleeping loft ladder rungs
   R315.5.3.2: sleeping loft ladder slope
-  BO102.6.3: "existing buildings: fall protection at replacement windows"
   BO105.10.5: "existing buildings: stair lighting in altered areas"
   BO105.10.6: "existing buildings: handrails and guards on altered stairs"
   BO105.10.7: "existing buildings: guards in altered areas"

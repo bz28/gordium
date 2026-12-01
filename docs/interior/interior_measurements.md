@@ -116,7 +116,7 @@ Not measured yet: a stair guard's openings (R321.1.3 Exceptions 1 and 2: the 6 i
 
 ## Windows (`window`, the Building Code's 1015.8)
 
-Every opening the description gives whose operation isn't a door's (`side_hinged_door` and `sliding_door` are doors; fixed, pivot, tilt-turn and `other` may be windows, so they are measured as windows: more windows, never fewer), for 2025 BCNYS 1015.8 (window openings), read by the Building Code check alone (`model_measurement/interior/windows.py`). The clear opening is the escape openings' own (above), each figure taken the way that brings 1015.8 in, since it asks the most of a low sill high above the ground.
+Every opening the description gives whose operation isn't a door's (`side_hinged_door` and `sliding_door` are doors; fixed, pivot, tilt-turn and `other` may be windows, so they are measured as windows: more windows, never fewer), for 2025 BCNYS 1015.8 (window openings), read by the Building Code check, and by the Residential Code's for R321.2.1's window fall protection (each part named `<opening id> (window)`; a house's trusted "no ramps", "no alternating tread devices" and "no ship's ladders" claims stand for those lists: `design_checker/egress.py` `_house_windows`; [window replacement](../decisions/2026-12-01_window_replacement.md)) (`model_measurement/interior/windows.py`). The clear opening is the escape openings' own (above), each figure taken the way that brings 1015.8 in, since it asks the most of a low sill high above the ground.
 
 | Measure | How | Serves |
 |---|---|---|

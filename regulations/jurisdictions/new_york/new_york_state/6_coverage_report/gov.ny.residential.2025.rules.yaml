@@ -472,7 +472,8 @@ pieces:
   R321.2.1:
     label: rule
     heading: Window fall protection › Window opening height
-    rules: []
+    rules:
+    - general.r321_2_1_window_fall_protection
   R321.2.2:
     label: rule
     heading: Window fall protection › Emergency escape and rescue openings
@@ -554,10 +555,6 @@ pieces:
   BO102.6:
     label: flag
     heading: Replacement windows
-    rules: []
-  BO102.6.3:
-    label: rule
-    heading: Replacement windows › Window fall protection
     rules: []
   BO104.1:
     label: flag
@@ -752,7 +749,6 @@ not_checked_yet:
 - R319.7
 - R320.7
 - R321.1.4
-- R321.2.1
 - R321.2.2
 - R325.6
 - R325.7
@@ -772,7 +768,6 @@ not_checked_yet:
 - BO102.4
 - BO102.5
 - BO102.6
-- BO102.6.3
 - BO104.1
 - BO104.1.1
 - BO105.1

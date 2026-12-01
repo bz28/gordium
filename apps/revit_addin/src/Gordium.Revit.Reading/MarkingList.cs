@@ -20,7 +20,7 @@ public sealed record RoomMarks(string Id, string? Name, bool? Sleeping, string? 
 
 /// <summary>A window's or door's marks as an opening: null when not stated (an operation word not in the list, or a
 /// door's word that isn't a door's, is not stated).</summary>
-public sealed record OpeningMarks(string Id, MarkedKind Kind, bool? Escape, string? Operation);
+public sealed record OpeningMarks(string Id, MarkedKind Kind, bool? Escape, string? Operation, bool? Replacement = null);
 
 /// <summary>A door's marks as a door. <see cref="ExitKind"/> is the description's word (null when not set, or for a
 /// word not in <see cref="ExitKinds"/>), <see cref="ExitWord"/> what the architect typed; <see cref="Hardware"/> likewise
@@ -90,7 +90,8 @@ public static class MarkReading
         InDesign(model).Where(e => KindOf(e) is MarkedKind.Window or MarkedKind.Door)
             .Select(e => new OpeningMarks(e.UniqueId, KindOf(e)!.Value, Marks.YesNo(Get(e, Marks.EscapeOpening)),
                                           Operations.ForOpening(Marks.Text(Get(e, Marks.Operation)),
-                                                                isDoor: KindOf(e) == MarkedKind.Door))).ToList();
+                                                                isDoor: KindOf(e) == MarkedKind.Door),
+                                          KindOf(e) == MarkedKind.Window ? Marks.YesNo(Get(e, Marks.ReplacementWindow)) : null)).ToList();
 
     public static IReadOnlyList<DoorMarks> Doors(RevitModel model) =>
         InDesign(model).Where(e => KindOf(e) == MarkedKind.Door)

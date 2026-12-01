@@ -4310,9 +4310,11 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   BO102.6.3:
-    label: rule
+    label: reference
     topic: means_of_egress
-    reason: Requires window fall protection, per R321.2, on a replacement window.
+    reason: 'Points a replacement window''s fall protection to Section R321.2, itself a pointer to R321.2.1 and R321.2.2,
+      each labeled one by one: R321.2.1''s rule (general.r321_2_1_window_fall_protection) cites this section, and the
+      house guard keeps its fail on a window marked a replacement (design_checker/existing_work.py).'
     sources:
     - file: gov.ny.residential.2025.pdf
       page: 965
@@ -4323,6 +4325,12 @@ labels:
     piece_sha256: 6bff1e3db237a811cc5593ff7243c49c94cd9e94b5b54c16b98d9f7d45700e7e
     notes: Drafted by hand in a Claude Code session (2026-11-12); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
+    revised:
+    - from: rule
+      by: claude_code/claude-opus-5-5 (window replacement)
+      date: 2026-12-01
+      why: 'It sets no limit of its own: like R321.2 (labeled reference), it points to R321.2''s parts, which are labeled one
+        by one; R321.2.1 now has its rule, citing this section for replacement windows (docs/decisions/2026-12-01_window_replacement.md).'
     status: draft
   BO103:
     label: not_for_checking
