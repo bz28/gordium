@@ -377,6 +377,8 @@
 "packages/design_checker/tests/test_flood_lookup_age.py::test_the_report_says_the_age_when_cleared_and_the_reason_when_too_old": 6.4,
 "packages/design_checker/tests/test_flood_lookup_age.py::test_the_worker_passes_the_hosts_day_and_still_answers_without_one": 5.3,
 "packages/design_checker/tests/test_flood_lookup_age.py::test_without_a_day_from_the_host_no_lookup_counts_as_recent": 1.8,
+"packages/design_checker/tests/test_four_unit_apartment.py::test_804_5_1_1_needs_review_on_the_apartment_whose_stairs_this_story_cant_show_lead_out": 39.7,
+"packages/design_checker/tests/test_four_unit_apartment.py::test_804_5_1_1_passes_a_story_whose_every_room_reaches_two_exits": 26.1,
 "packages/design_checker/tests/test_four_unit_apartment.py::test_804_8_fails_a_long_dead_end_only_where_the_story_surely_needs_two_exits": 71.0,
 "packages/design_checker/tests/test_four_unit_apartment.py::test_a_door_with_no_stated_clear_opening_is_never_sized_from_its_leaf": 11.7,
 "packages/design_checker/tests/test_four_unit_apartment.py::test_a_sprinklered_r2_requires_no_area_of_refuge": 31.0,
