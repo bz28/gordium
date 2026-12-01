@@ -1298,9 +1298,12 @@ def _rule_problems(rule: dict, district: str, ctx: Context) -> list[str]:
     p += _unused_number_problems(rule, sources or [], ctx)
 
     expects = {ex.get("expect") for ex in examples or [] if isinstance(ex.get("expect"), str)}
-    if rule.get("kind") == "rule" and parts.never_fails(rule):
+    if rule.get("kind") == "rule" and parts.never_fails(rule) and parts.is_part_rule(rule):
         # a rule whose every way of not complying is a person's check (each exception only loosens its limit, and
-        # the model can't settle any: BCNYS 1003.2) has no fail to show: its examples pass and need review instead
+        # the model can't settle any: BCNYS 1003.2) has no fail to show: its examples pass and need review instead,
+        # a part whose measures fail its check among them (parts.examples_problems). Only a rule for each part: a
+        # whole-building rule has no such proof here, so it still needs a fail (review round 2: an always-true check
+        # with a review_when "not (<its check>)" was kept on a pass and a needs review from a missing measure)
         if not {"pass", "needs_review"} <= expects:
             p.append("a 'rule' that never fails (a review_when 'not (<its check>)') needs worked examples that pass "
                      "and that need review, so its check is really exercised")

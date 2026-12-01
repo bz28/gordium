@@ -582,3 +582,15 @@ def test_a_malformed_review_when_is_refused_never_a_crash(bad):
     """Review round 1: review_when 5 crashed never_fails (iterating a number) before the shape check could say so."""
     assert not parts.never_fails(RISER | {"review_when": bad})
     assert validate(book(RISER | {"review_when": bad}), CTX)
+
+
+def test_a_whole_building_rule_never_failing_still_needs_a_fail_example():
+    """Review round 2: a whole-building rule with an always-true check and a review_when "not (<its check>)" was kept
+    on a pass and a needs review from a measure left out; the check never exercised. Only a rule for each part (whose
+    examples must show a part failing the check) may do without a fail."""
+    whole = {k: v for k, v in NEVER_FAILS.items() if k not in parts.PART_FIELDS} | {
+        "check": "stories >= 0 or stories <= 8.25",
+        "review_when": [{"when": "not (stories >= 0 or stories <= 8.25)", "reason": "A person checks."}],
+        "examples": [{"given": {"stories": 2}, "expect": "pass"}, {"given": {}, "expect": "needs_review"}]}
+    assert parts.never_fails(whole)
+    assert any("that pass and that fail" in p for p in validate(book(whole), CTX)), validate(book(whole), CTX)
