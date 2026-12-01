@@ -1301,3 +1301,26 @@ def test_two_stairs_joined_through_a_vestibule_with_a_door_out_are_one_exit_for_
     assert len(rooms) == 3
     for r in rooms:
         assert r["two"] and r["separate"] == 2 and r["remoteness_ratio"] < 0.5, r
+
+
+def test_a_room_whose_function_is_vestibule_is_behind_its_stair():
+    """The coordinator (after #360): Gordium: Function Vestibule marks a room only a way out behind an exit stair, as
+    a lobby so placed is: its door out is the stair's, never a second exit; its use other and no function, it is an
+    area of its own (#363)."""
+    from model_measurement.routes.floor import read
+
+    def story(function):
+        d = corridor(exits=("x",))
+        v = room("V", rect(44.5, -6.5, 52, -0.5), use=None if function else "other", lockable=True)
+        if function:
+            v["function"] = function
+        d["rooms"] += [room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True), v]
+        d["doors"] += [door("dS", (35.75, -3.5), (0, 1), ("c", "S"), exit_id="S", kind="exit_enclosure"),
+                       door("sv", (44.25, -3.5), (0, 1), ("S", "V"), exit_id="S", kind="exit_enclosure"),
+                       door("vo", (52.25, -3.5), (0, 1), ("V", "outside"), exit_id="vo")]
+        d["story_outlines"] = [outline(-0.5, -7, 53, 18.5)]
+        return read(d).stories["L1"]
+    st = story("Vestibule")
+    assert st.doors["vo"].exit_id == "S" and not any("V" in a for a, _ in st.exit_areas)
+    st = story(None)
+    assert st.doors["vo"].exit_id == "vo" and any("V" in a for a, _ in st.exit_areas)
