@@ -202,3 +202,17 @@ def test_the_revit_marks_say_the_lift_holds_only_for_work_stated_existing():
     assert "stated existing building work, or blank, the rows Appendix BO can make stricter" not in text
     assert ("whose passes stand where Gordium: Project work states existing building work (blank, they need review "
             "until it is stated)") in text
+
+
+@pytest.mark.parametrize("marked", [{"ahall": {"in_work_area": True}}, {"fam": {"in_work_area": True}},
+                                    {"fam": {"in_work_area": True}, "ahall": {"in_work_area": True}}])
+def test_a_room_of_the_new_stair_also_marked_in_the_work_area_keeps_the_guard(marked):
+    """Review round 1 (two skeptics): a room marked both in the addition (all built new) and in the work area
+    (alteration work in it, a stair standing in it included) says two things at once; it may be an existing stair
+    being altered, which BO105.10.2 to BO105.10.4 reach. Neither is read, so the stair's passes need review."""
+    house = _house(**marked)
+    assert work_area.stairs_in_addition(house) == {}
+    got = _check(house)
+    for rule in STAIR_RULES:
+        row, = _rows(got, rule, "as")
+        assert row["outcome"] == "needs_review" and existing_work.ADDITION_KEPT not in row["line"], rule

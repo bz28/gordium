@@ -931,3 +931,12 @@ def test_a_flag_keeps_its_drafted_check_only_where_its_book_is_not_verified(main
     flag = dict(flag, examples=[dict(flag["examples"][0], drafted_check="pass")])
     flag.pop("check")
     assert any("drafted_check goes only with a flag" in p for p in validate({"district": "general", "rules": [flag]}, ny))
+
+
+def test_the_readmes_count_of_pieces_read_twice_is_text_verifications():
+    # review round 1 of the rear addition: six pieces were read twice and the README still said "all 302 pieces agree"
+    import re
+    from rule_format.rulebook import load
+    readme = (NY_STATE / "README.md").read_text(encoding="utf-8")
+    said = re.findall(r"all (\d+) pieces agree", readme)
+    assert said and {int(n) for n in said} == {len(load(NY_STATE / "text_verification.yaml")["pieces"])}
