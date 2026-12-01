@@ -45,7 +45,6 @@ def samples(folder: Path) -> list[Path]:
 
 
 def main(argv: list[str]) -> int:
-    utf8_console()
     if len(argv) != 2 or argv[0] != "samples":
         print(__doc__)
         return 2
@@ -55,4 +54,5 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
+    utf8_console()
     sys.exit(main(sys.argv[1:]))
