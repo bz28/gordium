@@ -9,7 +9,7 @@ import json
 
 import pytest
 
-from design_checker import code_scope, setup_facts
+from design_checker import code_scope, existing_work, setup_facts
 from design_checker.__main__ import answer
 from rule_format.rulebook import REPO
 
@@ -118,8 +118,17 @@ def test_each_fact_left_out_moves_no_row_stated_any_way(core):
         for v in setup_facts.answers(code_scope.FACTS[fact]):
             now = _ask({**CORE, fact: v})
             moved = {k: (base[k], now["egress"]["results"].get(k)) for k in base if base[k] != now["egress"]["results"].get(k)}
-            assert not moved, (fact, v, moved)
             moved_rows = {k: (o, _rows(now).get(k)) for k, o in rows.items() if o != _rows(now).get(k)}
+            if fact in existing_work.WORK_SIGNS and v not in (None, False, ""):
+                # PR #358: a fact only work on an existing building has (an alteration level, a method, a change of
+                # occupancy said yes), stated beside "a new building" (CORE), contradicts it, so neither is read and
+                # the Building Code's passes need review (existing_work.new_but_existing). Never asked for a new
+                # building (it can only take a pass away): it moves rows to needs review only, and says why
+                assert all(after == "needs_review" for _, after in moved.values()), (fact, v, moved)
+                assert all(after == "needs_review" for _, after in moved_rows.values()), (fact, v, moved_rows)
+                assert existing_work.QUESTION_ID in json.dumps(now["view"]), (fact, v)
+                continue
+            assert not moved, (fact, v, moved)
             assert not moved_rows, (fact, v, moved_rows)
 
 
