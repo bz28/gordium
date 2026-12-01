@@ -5,9 +5,10 @@ namespace Gordium.Revit.Reading;
 // The Setup form's Sleeping rooms tab (GOD-6, Ben 2026-11-30: "the architect should manually select the sleeping
 // rooms"): every room drawn, with a tick for "sleeping room". Gordium pre-ticks from what the model shows (a room's
 // name, a bed drawn in it) and always says why ("Ticked because its name says Bedroom"), so nothing is guessed
-// silently; the architect confirms or changes each tick, and Save writes Gordium: Sleeping room on every room the
-// architect looked at in the tab (ticked Yes, the others No: the tab and the footer say so). Revit-free: decided and
-// tested here; the Revit layer only reads the rooms and beds, draws the rows and writes.
+// silently; the architect confirms or changes each tick. Save writes Gordium: Sleeping room Yes on each ticked room the
+// tab showed, and No only on the architect's own untick or their statement (the tab's own tick) covering the rooms it
+// showed unticked; any other room stays blank and egress waits on it (never a No of Gordium's: it could hide a
+// bedroom). Revit-free: decided and tested here; the Revit layer only reads the rooms and beds, draws the rows and writes.
 
 /// <summary>One room of the Sleeping rooms tab.</summary>
 /// <param name="Id">The room's UniqueId.</param>
