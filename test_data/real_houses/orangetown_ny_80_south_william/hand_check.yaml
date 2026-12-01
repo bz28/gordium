@@ -665,6 +665,13 @@ rules:
     why: "a new house (the check states it new) with no addition: R313.1's ceiling height for a room of an addition to an existing house (BO106.1) has no room to read; a new house's rooms are R313.1's (not drafted yet)"
     predicted: not_applicable
     because: "no room carries an addition mark (in_addition), so there are no addition_room parts and when_none is not applicable; the walk's verdict not_stricter leaves it as it is"
+  # window replacement (2026-12-01): one rule added after this file was first written, worked by hand here before the
+  # checker ran on it
+  - id: general.r321_2_1_window_fall_protection
+    truth: needs_review
+    why: "R321.2.1 reaches an operable window whose clear opening's bottom is under 24 in above the floor and over 72 in above the ground; the sheets give the headers at 6'-9\" +/- and nominal unit sizes (a 3046's rough sill about 27 in up), no sill, so whether any window is reached rests on assumed sizes: a person checks (the double-hungs very likely aren't reached)"
+    predicted: needs_review
+    because: "every window's clear opening is absent, so window_sill_above_floor and window_sill_above_grade aren't measured and applies_when can't be worked out (operable double-hungs); the description doesn't say its openings are every window (openings_complete), so one more part stands for the windows it may leave out; the walk's verdict not_stricter, and stated new, leave it as it is"
   - id: general.r310_3_smoke_alarms
     truth: needs_review
     why: "R310.3 places a smoke alarm in each sleeping room, outside each sleeping area and on each story; the sheets' alarm locations aren't read, so a person checks them"
