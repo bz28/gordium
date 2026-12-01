@@ -39,6 +39,16 @@ Measured by `model_measurement/interior/work_area.py` for the Residential Code's
 | `work_area_room_ceiling_flat` (yes/no) | Yes where what is over the room, seen from its floor, is one height: a flat `ceiling_height`, or the ceiling pieces at the least height (within 1/16 in, each wholly at it) covering the whole floor; the pieces above them (the slab, floors and roof the Revit reader also sends) are hidden. A slope, or a beam, duct or soffit lower than the rest, is no | R313.1.2's exceptions 1 (sloped ceilings) and 2 (beams, girders, ducts or other obstructions): only a ceiling that is one height can fail outright |
 | `work_area_room_sleeping` (yes/no) | The room's own `sleeping` mark | R202 HABITABLE SPACE: a sleeping room is habitable space, held to 6 ft 8 in; any other room may be a bathroom, toilet or laundry room (6 ft 4 in) or no habitable space at all |
 
+## Rooms in an addition to an existing house (`addition_room`)
+
+Measured by `model_measurement/interior/work_area.py` for the Residential Code's law only (`design_checker/egress.py`), one part per room marked `in_addition: true`, exactly as a `work_area_room` is (a mark that isn't true, false or left out, or one left out where another room is marked, gives a part marked `maybe`). Why, and the rule that reads them (R313.1 by BO106.1): [the rear addition](../decisions/2026-12-01_rear_addition.md).
+
+| Measure | How | Serves |
+|---|---|---|
+| `addition_room_ceiling_height` (in) | As `work_area_room_ceiling_height` | R313.1 "Habitable space, hallways and portions of basements containing these spaces shall have a ceiling height of not less than 7 feet (2134 mm)" (p.97) |
+| `addition_room_ceiling_flat` (yes/no) | As `work_area_room_ceiling_flat` | R313.1's exceptions (sloped ceilings, fixtures, beams and obstructions): only a ceiling that is one height can fail outright |
+| `addition_room_sleeping` (yes/no) | The room's own `sleeping` mark | R202 HABITABLE SPACE: a sleeping room is held to 7 ft; any other room may be a bathroom (6 ft 8 in) or no habitable space at all |
+
 ## Emergency escape and rescue openings (`emergency_escape_opening`)
 
 **The clear opening.** R319.2.2: "The net clear opening dimensions shall be the result of normal operation of the opening" (p.79). Gordium measures it seen straight on, perpendicular to the wall (what a person climbing straight out passes through), in the opening's own elevation:

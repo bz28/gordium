@@ -1,0 +1,171 @@
+# A made-up existing two-story house (not a real house) with a new two-story rear addition: a family room on the main
+# floor and a bedroom with its hall upstairs, joined by a new stair inside the addition. The addition's three rooms are
+# marked in the addition (Gordium: Addition), the existing house's four marked not in it; no room is altered, so every
+# existing room is marked not in the work area (Gordium: Work area) and the addition's rooms leave that mark out (an
+# addition is new construction, not alteration work: BO103.1, BO106.1). Every ceiling is a flat 8 ft. Stated work on an
+# existing house (Gordium: Project work). Its variants (the addition bedroom's ceiling at 6 ft 10 in; a room of the new
+# stair not marked; the project work not stated) are made from it in
+# packages/design_checker/tests/test_rear_addition_house.py.
+format: gordium.interior/1
+units: in
+building:
+  existing_building_work: true
+has_none:                        # what the house has none of (model_measurement/interior/has_none.py)
+  - kind: basement
+    source: "none drawn: the house and its addition stand on a slab; the main floor is the lowest"
+  - kind: sleeping_loft
+    source: "none drawn: the main and second floors hold only the rooms listed"
+  - kind: habitable_attic
+    source: "none drawn: no attic room is drawn over the second floor"
+  - kind: ramp
+    source: "none drawn: the floors are joined by the two stairs"
+  - kind: alternating_tread_device
+    source: "none drawn: both stairs are flights of risers and treads"
+  - kind: ships_ladder
+    source: "none drawn: both stairs are flights of risers and treads"
+levels:
+  - {id: main, name: Main floor, elevation: 0}
+  - {id: second, name: Second floor, elevation: 104}
+rooms:
+  # the existing house (y 0 to 120)
+  - id: hall
+    name: Hall
+    level: main
+    sleeping: false
+    in_work_area: false
+    in_addition: false
+    floor: [[0, 0], [150, 0], [150, 120], [0, 120]]
+    floor_elevation: 0
+    ceiling_height: 96
+  - id: living
+    name: Living room
+    level: main
+    sleeping: false
+    in_work_area: false
+    in_addition: false
+    floor: [[150, 0], [282, 0], [282, 120], [150, 120]]
+    floor_elevation: 0
+    ceiling_height: 96
+  - id: uphall
+    name: Upstairs hall
+    level: second
+    sleeping: false
+    in_work_area: false
+    in_addition: false
+    floor: [[0, 0], [160, 0], [160, 120], [0, 120]]
+    floor_elevation: 104
+    ceiling_height: 96
+  - id: bed1
+    name: Bedroom 1
+    level: second
+    sleeping: true
+    in_work_area: false
+    in_addition: false
+    floor: [[160, 0], [292, 0], [292, 120], [160, 120]]
+    floor_elevation: 104
+    ceiling_height: 96
+  # the rear addition (y 120 to 264)
+  - id: fam
+    name: Family room
+    level: main
+    sleeping: false
+    in_addition: true
+    floor: [[0, 120], [282, 120], [282, 264], [0, 264]]
+    floor_elevation: 0
+    ceiling_height: 96
+  - id: ahall
+    name: Addition hall
+    level: second
+    sleeping: false
+    in_addition: true
+    floor: [[0, 120], [160, 120], [160, 264], [0, 264]]
+    floor_elevation: 104
+    ceiling_height: 96
+  - id: abed
+    name: Addition bedroom
+    level: second
+    sleeping: true
+    in_addition: true
+    floor: [[160, 120], [292, 120], [292, 264], [160, 264]]
+    floor_elevation: 104
+    ceiling_height: 96
+openings:
+  - id: w1
+    name: Window 1
+    room: bed1
+    escape: true
+    operation: casement
+    frame: {left: 0, right: 26, bottom: 128, top: 164}
+    hinged: {side: left, open_angle: 90, sash_width: 26, sash_thickness: 1.5, hinge_offset: 0}
+    ground_outside: -20
+  - id: wa
+    name: Addition bedroom window
+    room: abed
+    escape: true
+    operation: casement
+    frame: {left: 0, right: 30, bottom: 128, top: 164}
+    hinged: {side: left, open_angle: 90, sash_width: 30, sash_thickness: 1.5, hinge_offset: 0}
+    ground_outside: -20
+stairs:
+  - id: ms
+    name: Main stair
+    bottom_elevation: 0
+    spiral: false                # a straight flight (R202: a spiral's treads radiate from a column)
+    nosings:                     # leading edge of each tread, bottom to top, the second floor's nosing last
+      - [[20, 60, 8], [20, 96, 8]]
+      - [[30, 60, 16], [30, 96, 16]]
+      - [[40, 60, 24], [40, 96, 24]]
+      - [[50, 60, 32], [50, 96, 32]]
+      - [[60, 60, 40], [60, 96, 40]]
+      - [[70, 60, 48], [70, 96, 48]]
+      - [[80, 60, 56], [80, 96, 56]]
+      - [[90, 60, 64], [90, 96, 64]]
+      - [[100, 60, 72], [100, 96, 72]]
+      - [[110, 60, 80], [110, 96, 80]]
+      - [[120, 60, 88], [120, 96, 88]]
+      - [[130, 60, 96], [130, 96, 96]]
+      - [[140, 60, 104], [140, 96, 104]]
+    sides:
+      left: [[0, 96], [160, 96]]
+      right: [[0, 60], [160, 60]]
+    handrails:
+      - {side: right, inner_edge: [[20, 63.5], [140, 63.5]]}
+    overhead:
+      - [[10, 56, 200], [160, 56, 200], [160, 100, 200], [10, 100, 200]]  # the upstairs hall's ceiling over the stairwell
+  - id: as
+    name: Addition stair
+    bottom_elevation: 0
+    spiral: false
+    nosings:                     # the addition's second floor nosing last
+      - [[20, 220, 8], [20, 256, 8]]
+      - [[30, 220, 16], [30, 256, 16]]
+      - [[40, 220, 24], [40, 256, 24]]
+      - [[50, 220, 32], [50, 256, 32]]
+      - [[60, 220, 40], [60, 256, 40]]
+      - [[70, 220, 48], [70, 256, 48]]
+      - [[80, 220, 56], [80, 256, 56]]
+      - [[90, 220, 64], [90, 256, 64]]
+      - [[100, 220, 72], [100, 256, 72]]
+      - [[110, 220, 80], [110, 256, 80]]
+      - [[120, 220, 88], [120, 256, 88]]
+      - [[130, 220, 96], [130, 256, 96]]
+      - [[140, 220, 104], [140, 256, 104]]
+    sides:
+      left: [[0, 256], [160, 256]]
+      right: [[0, 220], [160, 220]]
+    handrails:
+      - {side: right, inner_edge: [[20, 223.5], [140, 223.5]]}
+    overhead:
+      - [[10, 216, 200], [160, 216, 200], [160, 260, 200], [10, 260, 200]]  # the addition hall's ceiling over the stairwell
+doors:
+  - id: d1
+    name: Front door
+    exit: true
+    operation: side_hinged
+    hinge_side: left
+    stops: {hinge: 0, latch: 34.25}
+    hinge_pin: [0.25, 1.75]          # u along the wall, n toward the side it swings into
+    leaf_closed: [[0.25, 0], [36.25, 1.75]]   # two opposite corners of the leaf, closed (1 3/4 in thick)
+    threshold_top: 0.5
+    head_stop_bottom: 80.5
+guards: []

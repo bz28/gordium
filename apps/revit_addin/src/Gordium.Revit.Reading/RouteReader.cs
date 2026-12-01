@@ -95,6 +95,10 @@ public static class RouteReader
         // work on an existing building reads it (design_checker/existing_work.py work_area_share)
         if (r.WorkArea is { } workArea)
             room["in_work_area"] = workArea;
+        // in an addition to an existing house (Gordium: Addition, RCNYS R202 ADDITION): sent as marked, blank left out
+        // (not known), no note: only work on an existing house reads it (model_measurement/interior/work_area.py)
+        if (r.Addition is { } addition)
+            room["in_addition"] = addition;
         // its Table 1004.5 function (the Building Code's occupant loads): one of Gordium's words as the table's row; a
         // word not in the list is sent as typed, so the checker says it and leaves the room's load, and its story's, not
         // worked out (the format's rule) and still sees a function stated on a corridor or an exit: never dropped, which

@@ -40,6 +40,16 @@ work_area_room:
     work_area_room_ceiling_flat: {unit: yes_no, meaning: "Everything over the room is at one height above its finished floor: no slope, and no beam, duct or soffit drawn lower than the rest (R313.1.2's exceptions reach only a sloped ceiling, exception 1, and beams, girders, ducts or other obstructions, exception 2)"}
     work_area_room_sleeping: {unit: yes_no, meaning: "The room is a sleeping room (a bedroom), as the architect labels it: habitable space (R202 HABITABLE SPACE: \"A space in a building for living, sleeping, eating or cooking\")"}
 
+# The rear addition (2026-12-01, docs/decisions/2026-12-01_rear_addition.md): each room the architect marks in an
+# addition to an existing house, new construction held to the code for new construction (BO106.1), so to R313.1's
+# ceiling heights. Measured by model_measurement/interior/work_area.py as a work_area_room is, read by the house law only.
+addition_room:
+  meaning: "A room the architect marks in an addition to an existing house (rooms[].in_addition, Revit's Gordium: Addition; R202 ADDITION: \"An extension or increase in floor area, number of stories or height of a building or structure\"), everything in it newly built"
+  measures:
+    addition_room_ceiling_height: {unit: in, meaning: "Least height from the room's finished floor to whatever is over it, over the whole room: its finished ceiling, and any beam, girder, duct or soffit drawn under it (R202 CEILING HEIGHT: \"The clear vertical distance from the finished floor to the finished ceiling\")"}
+    addition_room_ceiling_flat: {unit: yes_no, meaning: "Everything over the room is at one height above its finished floor: no slope, and no beam, duct or soffit drawn lower than the rest (R313.1's exceptions reach only sloped ceilings, exception 1, fixtures in bathrooms and toilet rooms, exception 2, and beams, girders, ducts or other obstructions, exceptions 3 and 4)"}
+    addition_room_sleeping: {unit: yes_no, meaning: "The room is a sleeping room (a bedroom), as the architect labels it: habitable space (R202 HABITABLE SPACE: \"A space in a building for living, sleeping, eating or cooking\")"}
+
 habitable_attic:
   meaning: "A habitable attic (R202 ATTIC, HABITABLE; R316), as the architect labels it"
   measures:

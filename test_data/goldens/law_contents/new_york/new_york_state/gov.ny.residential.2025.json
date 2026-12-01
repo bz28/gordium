@@ -233,7 +233,7 @@
     {
      "book_page": 11,
      "counts": {
-      "not_for_checking": 107
+      "not_for_checking": 109
      },
      "coverage": "not_for_checking",
      "number": "R202",
@@ -696,6 +696,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "R202:public_water_main",
+       "rules": [],
+       "title": "PUBLIC WATER MAIN"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "R202:public_way",
        "rules": [],
        "title": "PUBLIC WAY"
@@ -867,6 +873,12 @@
        "id": "R202:walls",
        "rules": [],
        "title": "WALLS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:water_main",
+       "rules": [],
+       "title": "WATER MAIN"
       },
       {
        "coverage": "not_for_checking",
@@ -6437,11 +6449,12 @@
   {
    "book_page": 941,
    "counts": {
+    "flag": 1,
     "not_brought_in": 3,
-    "not_checked_yet": 8,
+    "not_checked_yet": 7,
     "not_for_checking": 1
    },
-   "coverage": "not_checked_yet",
+   "coverage": "flag",
    "kind": "appendix",
    "number": "BO",
    "sections": [
@@ -6521,7 +6534,7 @@
     {
      "book_page": 943,
      "counts": {
-      "not_for_checking": 8
+      "not_for_checking": 10
      },
      "coverage": "not_for_checking",
      "number": "BO103",
@@ -6546,9 +6559,21 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "BO103:carport",
+       "rules": [],
+       "title": "CARPORT"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "BO103:dangerous",
        "rules": [],
        "title": "DANGEROUS"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "BO103:motor_vehicle_related_occupancy",
+       "rules": [],
+       "title": "MOTOR VEHICLE RELATED OCCUPANCY"
       },
       {
        "coverage": "not_for_checking",
@@ -6738,15 +6763,18 @@
     {
      "book_page": 948,
      "counts": {
-      "not_checked_yet": 4
+      "flag": 1,
+      "not_checked_yet": 5
      },
-     "coverage": "not_checked_yet",
+     "coverage": "flag",
      "number": "BO106",
      "pieces": [
       {
-       "coverage": "not_checked_yet",
+       "coverage": "flag",
        "id": "BO106.1",
-       "rules": [],
+       "rules": [
+        "general.bo106_1_addition_room_ceiling_height"
+       ],
        "title": "General"
       },
       {
@@ -6763,9 +6791,21 @@
       },
       {
        "coverage": "not_checked_yet",
+       "id": "BO106.6",
+       "rules": [],
+       "title": "New fuel-burning appliance or motor vehicle related occupancy"
+      },
+      {
+       "coverage": "not_checked_yet",
        "id": "BO106.7",
        "rules": [],
        "title": "Automatic sprinkler systems"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO106.7.1",
+       "rules": [],
+       "title": "Automatic sprinkler systems in townhouse units"
       }
      ],
      "title": "Addition",
