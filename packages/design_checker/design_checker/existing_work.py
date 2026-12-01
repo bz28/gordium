@@ -203,7 +203,7 @@ ESCAPE_LIFTED = ("R319.1 asks this of a new house, but this is an existing house
 # Yes beside it says two things at once, so neither is read (new_but_existing).
 BED_AND_BREAKFAST = "bed_and_breakfast"
 BB_SECTIONS = frozenset({"BO108.4"})
-BB_KEPT = ("Stated not a bed and breakfast dwelling (Gordium: Bed and breakfast = No), so Appendix BO's escape openings "
+BB_KEPT = ("Stated not a bed and breakfast dwelling (Gordium: Bed and breakfast is No), so Appendix BO's escape openings "
            "for a bed and breakfast's guest bedrooms (BO108.4: a sill at most 14 ft above grade, with an escape ladder) "
            "don't reach it: this pass rests on that statement")
 # stated existing, the fact not stated (or not read): the one fact that frees the row, asked on the row alone (#346)
@@ -218,7 +218,7 @@ HOUSE_BB_ASK_WORDS = ("Is this house a bed and breakfast dwelling (R202: an owne
 BB_ASK_SAID = {False: "Not stated (Gordium: Bed and breakfast)", True: "Gordium: Bed and breakfast can't be read"}
 # stated one: BO108.4 governs its guest bedrooms' escape openings, by one of three alternatives the model doesn't show
 HOUSE_BB_PASS = ("The Residential Code's limit is met, but this house is stated a bed and breakfast dwelling (Gordium: "
-                 "Bed and breakfast = Yes): Appendix BO asks one of three ({sections}): a limited area sprinkler "
+                 "Bed and breakfast is Yes): Appendix BO asks one of three ({sections}): a limited area sprinkler "
                  "system protecting every interior stair, an exterior stair from every story above grade, or in each "
                  "guest bedroom an escape opening whose sill is at most 14 ft above the grade below, with a portable "
                  "escape ladder. Gordium doesn't check it yet: a person checks")
@@ -337,7 +337,13 @@ NEW_BUT = ("stated a new building, but {what}, which only work on an existing bu
 # house guard: a project stated new beside a stated alteration level was read as new, and every pass stood)
 WORK_SIGNS = {"alteration_level": "an alteration level is given (Gordium: Alteration level)",
               METHOD: "an existing building method is given (Gordium: Existing building method)",
-              "change_of_occupancy": "a change of occupancy is given (Gordium: Change of occupancy)"}
+              "change_of_occupancy": "a change of occupancy is given (Gordium: Change of occupancy)",
+              # R202 makes a bed and breakfast dwelling only by converting an existing one-family dwelling (review
+              # round 1 of window replacement, two skeptics: stated new, a Yes was dropped unsaid and BO108.4's rows
+              # passed); a value Gordium can't read counts too (it may say Yes), never a No
+              "bed_and_breakfast": "the house is stated a bed and breakfast dwelling (Gordium: Bed and breakfast), "
+                                   "which R202 makes only by converting an existing one-family dwelling (a house built "
+                                   "new to lodge guests is a lodging house, R101.2 item 6)"}
 
 
 def new_but_existing(given: dict, building, values, interior=None) -> str | None:
@@ -357,13 +363,6 @@ def new_but_existing(given: dict, building, values, interior=None) -> str | None
     openings = interior.get("openings") if isinstance(interior, dict) else None
     if isinstance(openings, list) and any(isinstance(o, dict) and o.get(REPLACEMENT) is True for o in openings):
         signs.append("a window is marked a replacement (Gordium: Replacement window)")
-    # R202 makes a bed and breakfast dwelling only by converting an existing one-family dwelling (review round 1 of
-    # window replacement, two skeptics: stated new, a Yes was dropped unsaid and BO108.4's rows passed); only a Yes
-    # Gordium reads counts (bed_and_breakfast: never one stated two ways or unreadable)
-    if bed_and_breakfast(building, values)[0] is True:
-        signs.append("the house is stated a bed and breakfast dwelling (Gordium: Bed and breakfast), which R202 makes "
-                     "only by converting an existing one-family dwelling (a house built new to lodge guests is a "
-                     "lodging house, R101.2 item 6)")
     return NEW_BUT.format(what="; ".join(signs)) if signs else None
 
 

@@ -278,12 +278,16 @@ def test_stated_new_beside_a_bed_and_breakfast_is_read_as_neither():
     question, = [i for i in got["items"] if i["id"] == existing_work.HOUSE_QUESTION_ID]
     assert "stated a bed and breakfast dwelling (Gordium: Bed and breakfast)" in question["reason"]
     assert {r["outcome"] for r in _rows(got, SILL).values()} == {"needs_review"}
-    # a No, or a value Gordium can't read, beside a new house is no sign of existing work
-    for bb in (False, "yes"):
-        house["building"] = {"existing_building_work": False, "bed_and_breakfast": bb}
-        got = _check(house)
-        assert not [i for i in got["items"] if i["id"] == existing_work.HOUSE_QUESTION_ID], bb
-        assert {r["outcome"] for r in _rows(got, SILL).values()} == {"pass"}, bb
+    # a value Gordium can't read may say Yes: read as neither too (needs review, never a pass)
+    house["building"] = {"existing_building_work": False, "bed_and_breakfast": "yes"}
+    got = _check(house)
+    assert [i for i in got["items"] if i["id"] == existing_work.HOUSE_QUESTION_ID]
+    assert {r["outcome"] for r in _rows(got, SILL).values()} == {"needs_review"}
+    # a No beside a new house is no sign of existing work
+    house["building"] = {"existing_building_work": False, "bed_and_breakfast": False}
+    got = _check(house)
+    assert not [i for i in got["items"] if i["id"] == existing_work.HOUSE_QUESTION_ID]
+    assert {r["outcome"] for r in _rows(got, SILL).values()} == {"pass"}
 
 
 def test_an_existing_windows_fall_protection_review_names_both_ways_it_fails():

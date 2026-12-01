@@ -502,7 +502,7 @@ def test_the_sections_not_checked_yet_are_printed_as_needs_review(name):
     r = result(name)
     [item] = _not_yet(r)
     sections = item["detail"]["citation"].split(", ")
-    assert {"R321.2.1", "R318.6", "R319.5"} <= set(sections) and len(sections) > 50
+    assert {"R318.6", "R313.1", "R319.5"} <= set(sections) and len(sections) > 50     # R321.2.1 has its rule
     [row] = [x for x in tables.code_rows(got(name)) if x["Item id"] == item["id"]]
     assert row["Result"] == "NEEDS REVIEW" and row["Why / what to change"] == item["reason"]    # in full, in the CSV
     flat = _fresh_text(name)
@@ -521,7 +521,7 @@ def test_while_egress_waits_the_sheets_stay_waiting_and_still_list_the_sections(
     assert _not_yet(r) == []                                       # waiting stays waiting: no needs-review line
     [waiting] = law_items(r)
     sections = waiting["detail"]["citation"].split(", ")
-    assert {"R321.2.1", "R318.6"} <= set(sections)
+    assert {"R318.6", "R313.1"} <= set(sections)
     status, waits = source.overall(got("0_no_rooms_yet"))
     assert status == present.NOT_CHECKED and waits                 # the headline is still WAITING
     flat = _fresh_text("0_no_rooms_yet")
@@ -651,7 +651,8 @@ def test_a_not_applicable_row_is_never_printed_under_a_complies_heading(name):
 
 def test_orangetowns_g001_is_a_few_pages_not_a_rule_per_row():
     pages = [n for n, _, _ in sheets.sheets(got(ORANGETOWN), goldens.project_of(ORANGETOWN)) if n.startswith("G-")]
-    assert len(pages) <= 4 < len(tables.code_rows(got(ORANGETOWN))) // 20     # was 17 pages, a rule per row
+    # was 17 pages, a rule per row; 5 since R321.2.1 reads each of its 14 windows (window replacement)
+    assert len(pages) <= 5 < len(tables.code_rows(got(ORANGETOWN))) // 20
 
 
 def test_each_law_prints_its_own_rulebooks_sha256_and_the_goldens_print_the_recorded_one():
