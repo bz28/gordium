@@ -1215,3 +1215,43 @@ def test_stairs_merging_below_withhold_the_dead_ends_and_their_two_readings():
         for m in ("corridor_dead_end_length", "corridor_dead_end_least_width"):
             assert m not in c["measures"] and m not in (c.get("readings") or {}), (c["id"], m)
             assert "one door out below" in c["not_measured"][m], (c["id"], m)
+
+
+def test_an_untraced_stair_withholds_each_spaces_exit_access_and_the_rooms_its_routes_pass():
+    """Train 2's review: beside a stair not traced to its door out, a space's exit access doors and the rooms its
+    routes pass before an exit (1016.2: a locked room, a kitchen, another sleeping room) were counted to the stair, the
+    way on beyond it not read (0 rooms passed where the real way out may cross one, a pass). Withheld with the story's:
+    every one measured with both stairs traced is withheld with one."""
+    from model_measurement.routes import intervening
+
+    def offices(traced):
+        d = discharged(_upper_two_stairs(), traced)
+        for r in d["rooms"]:
+            if r["id"].startswith("b"):
+                r.update(function="business", sleeping=False)
+        return measure(d)
+    both, one = offices(("SW", "SE")), offices(("SW",))
+    measured = {(p["id"], m) for p in both["parts"]["space"] if p["id"].startswith("b")
+                for m in ("space_exit_count", *intervening.MEASURES) if m in p["measures"]}
+    assert {m for _, m in measured} >= {"space_exit_count", intervening.LOCKED}, measured
+    spaces = {p["id"]: p for p in one["parts"]["space"]}
+    for rid, m in measured:
+        assert m not in spaces[rid]["measures"] and "aren't traced" in spaces[rid]["not_measured"][m], (rid, m)
+
+
+def test_a_door_into_an_untraced_stair_swings_no_known_way():
+    """The skeptic on the untraced withholding: a door into a stair not traced to its door out was read as egress into
+    the stair (the story has no door to outside), so 1010.1.2.1's swing passed; the stair may bring people down to
+    this story and out through the door. Its egress side isn't known; a traced stair's door still swings into it."""
+    def sides(traced):
+        d = discharged(_upper_two_stairs(), traced)
+        for x in d["doors"]:
+            if x["id"] in ("dE", "dW"):
+                x.update(operation="side_hinged", swings_into=x["exit_id"])
+        doors = {p["id"]: p for p in measure(d)["parts"]["means_of_egress_door"]}
+        return doors["dE"], doors["dW"]
+    e, w = sides(("SW",))
+    assert "moe_door_swings_with_egress" not in e["measures"]
+    assert w["measures"]["moe_door_swings_with_egress"] is True
+    e, _ = sides(("SW", "SE"))
+    assert e["measures"]["moe_door_swings_with_egress"] is True

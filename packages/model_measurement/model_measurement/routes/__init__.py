@@ -155,7 +155,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         here = [u for u in unknown if u.get("level") == level]
         access = _story_parts(story, uses, items, here, parts, clearance, description.get("building"), stairs,
                               _links_listed(description), discharging)
-        toward.update(_egress_sides(story, access))
+        toward.update(_egress_sides(story, access, _untraced(story, discharging)))
         anywhere = any(not st.get("points") for st in stairs)
         reached = holding is None or anywhere or bool(set(story.rooms) & holding)
         serves.update(door_serves(story, access, holding, anywhere, _is_exit, here,
@@ -474,12 +474,12 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
 UNTRACED_WITHHELD = ("story_exit_count", "egress_travel_distance", "egress_travel_from_room_door",
                      "egress_travel_in_sleeping_room", "common_path_of_travel", "exit_remoteness_ratio",
                      *OCCUPIED.values(), "space_common_path",   # every figure that routes to an exit (an untraced
-                     "space_exit_count")                        # stair: 130 ft read where 271 is real, a pass; merge
+                     "space_exit_count", *intervening.MEASURES)  # stair: 130 ft read where 271 is real, a pass; merge
 # train 2: a space's own exit count counted a door reaching only an untraced stair, so EBCNYS 804.6.1.1 could pass on
-# two)
+# two; and the rooms its routes pass (1016.2) end at the stair too, the way on beyond it not read)
 
 
-def _egress_sides(story, access) -> dict:
+def _egress_sides(story, access, untraced=frozenset()) -> dict:
     """{door id: the side (a room id, or "outside") egress travel goes into through it, or the Stop why that isn't
     known} for each door the story's routes read (section group 6b, 1010.1.2.1: "swing in the direction of egress
     travel"). Known only where the door can carry egress one way alone (review round 1 of section group 6b):
@@ -515,7 +515,8 @@ def _egress_sides(story, access) -> dict:
             elif d.exit_kind in ("exit_enclosure", "exit_passageway") and d.exit_id in d.sides:
                 own_outside = any(d.exit_id in story.doors[o].sides and story.doors[o].exit_kind == "exterior_at_discharge"
                                   for o in outside_doors)       # round 7: an unmarked one may be a way in
-                out[d.id] = d.exit_id if own_outside or not outside_doors else unclear(d)
+                out[d.id] = d.exit_id if (own_outside or not outside_doors) and d.exit_id not in untraced                     else unclear(d)                  # (a stair not traced to its door out may bring people down to
+                                                     # this story, out through the door: a skeptic, 1010.1.2.1)
             else:
                 out[d.id] = unclear(d)
             continue
