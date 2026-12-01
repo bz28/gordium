@@ -591,7 +591,7 @@ into the level is traced (an exit on the stories above) only where each conditio
 | Condition | From |
 | --- | --- |
 | 1.1 a free and unobstructed path to an exterior exit door | the model: corridors and lobbies a route may cross (decision 1a), none locked or end-only (never a dwelling unit's room, 1016.2.1), to a door marked an exterior exit door at the level of exit discharge |
-| 1.1 "readily visible and identifiable from the point of termination of the enclosure" | Gordium's reading, shown with every figure resting on it: from each door and opening of the stair onto the level (each is a point where the enclosure ends; every one must open into the level's common way), a straight line from just past it to just inside an exterior exit door, inside those rooms and the openings between them, never through a door between them, a column, a chase or anything drawn in the way (identifiable, its signs, is 1013's) |
+| 1.1 "readily visible and identifiable from the point of termination of the enclosure" | Gordium's reading, shown with every figure resting on it: from each door and opening of the stair onto the level (each is a point where the enclosure ends; every one must open into the level's common way), a straight line from just past it to just inside an exterior exit door, inside those rooms and the openings between them, never through a door between them, nor within 18 in (half a 36 in clear width) of a column, a chase or anything drawn in the way (identifiable, its signs, is 1013's) |
 | 1.2 and 2.1 the level separated from areas below at the enclosure's rating | a fact the architect states (`discharge_level_separated_below`) |
 | 1.3 the egress path sprinklered | the stated system: NFPA 13 (903.3.1.1), or NFPA 13R where it counts as 903.3.1.2 (code_scope.nfpa_13r_counts) |
 | 1.4 an exit access stair ending on the level at least 30 ft, or a quarter of the greatest diagonal, from the discharge door | the model: a stair run outside every exit room whose lowest nosing is within 24 in above the level, anywhere on it, its last tread's nearest point (between its two lowest nosings) to the door's opening, against the building's greatest diagonal over every story; none drawn, none applies, but only where every flight's treads are drawn and the model's ramps are read (an empty list, or a has_none claim the format takes): otherwise not known |
@@ -602,11 +602,21 @@ into the level is traced (an exit on the stories above) only where each conditio
 
 A fact not stated is named by its mark in the reason, so it is asked only where it would change a row, on that
 fact's own card (its headline, as other building facts ask). Stairs joined at the foot by a door or an opening are
-one enclosure (1006.3): each that opens onto the level must qualify itself, or none is credited. On the level itself
+one enclosure (1006.3): each that opens onto the level must qualify itself, or none is credited; so are stair feet
+joined above (one room over both): a foot opening onto the level uncredited withdraws the credit. A stair that opens
+into a room some other exit door names (a horizontal exit's) isn't credited (that door isn't checked). Several stair
+rooms of a story traced to one credited discharge, or flights side by side in one room, aren't credited: their
+capacity together isn't added up for the 50 percent. A credit withdrawn is withdrawn whole: the trace runs again
+without it, so nothing it seeded (through stairs a wall apart) survives. On the level itself
 no stair traced only to a credited one is an exit, whether joined at the foot or traced down from a room above both
-(a scissor drawn as one room): it leads only back into the level.
+(a scissor drawn as one room): it leads only back into the level. On the level, each stair with no door out of its
+own keeps only the ways it has with no credit at all, and the level's own rows say such a stair is no exit there
+whether or not it is credited (so no fact is asked of them).
 
-The credit was shipped switched off in #368, both exceptions (the coordinator, 2026-12-01, under Ben's standing autonomy: review rounds on each exception kept finding false passes, and the merge train waited on it). #374 adds Gordium: Function Vestibule and four rounds' fixes, and still ships it off: its fourth round found one more false pass (fixed), and by the coordinator's rule the credit turns on only after a round finds none. fix/1028-credit-on switches it on in its branch and runs that review loop (its round 1 found five more, each fixed and pinned: a vestibule with something drawn across its floor, an unmarked lobby's reading unsaid on exception 2, a second stair door that sees no door out, a stair joined at the foot with a failing door of its own, a stair traced from above back into the level). A lobby with no unit mark is crossed only where the level's own rooms are marked by their units and those marks settle (a reading, said on the row: mark a unit's foyer if it isn't).
+The credit was shipped switched off in #368, both exceptions (the coordinator, 2026-12-01, under Ben's standing autonomy: review rounds on each exception kept finding false passes, and the merge train waited on it). #374 adds Gordium: Function Vestibule and four rounds' fixes, and still ships it off: its fourth round found one more false pass (fixed), and by the coordinator's rule the credit turns on only after a round finds none. fix/1028-credit-on switches it on in its branch and runs that review loop (its round 1 found five more, each fixed and pinned: a vestibule with something drawn across its floor, an unmarked lobby's reading unsaid on exception 2, a second stair door that sees no door out, a stair joined at the foot with a failing door of its own, a stair traced from above back into the level); its
+round 2 found four more, each fixed and pinned (feet joined above, what a withdrawn credit seeded, two stairways
+into one discharge read as one flight's width, a stair door into a room a horizontal exit names, a slot through
+casework read as a free path), with the facts asked only where they change a row. A lobby with no unit mark is crossed only where the level's own rooms are marked by their units and those marks settle (a reading, said on the row: mark a unit's foyer if it isn't).
 
 ## How we will know it is right
 

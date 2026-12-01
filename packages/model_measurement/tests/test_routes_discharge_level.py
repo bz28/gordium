@@ -792,7 +792,9 @@ def test_round_1_a_joined_stair_with_a_door_outside_not_its_own_way_out_is_no_ex
             o.update(outline(-9.5, -16.5, 45, 10.5), level="L0")
     desc, _ = outdoor.indoors(d)
     got = _discharging(read(desc).stories, desc, GROUND, _sent_outside(d), FACTS)
-    assert ("L0", "SE_0") in got.through
+    # (fix/1028-credit-on round 2, R2-6: X and SE, two stairways traced to SE_0's one discharge, aren't credited: their
+    # capacity together isn't added up; X_0 is no exit on the level either way)
+    assert ("L0", "SE_0") not in got.through and "2 stair rooms of" in got.whys["SE_0"]
     assert ("L0", "X_0") not in got
 
 
@@ -947,7 +949,7 @@ def test_credit_on_round_1_every_door_of_the_stair_onto_the_level_must_see_a_doo
     d["doors"].append(_d("sh", (35.75, -3.5), (0, 1), ("h0", "SE_0"), exit_id="SE_0", kind="exit_enclosure"))
     l1 = _l1(d)
     assert "story_exit_count" not in l1["measures"]
-    assert "one of SE_0's doors" in l1["not_measured"]["story_exit_count"]
+    assert "SE_0's door or opening into h0" in l1["not_measured"]["story_exit_count"]
 
 
 def _joined_y(open_stair):
@@ -1036,9 +1038,184 @@ def test_credit_on_round_1_a_stair_on_the_level_traced_from_above_only_to_the_cr
         got = _discharging(read(desc).stories, desc, GROUND, _sent_outside(d), FACTS)
         assert ("L0", "W_0") not in got, over_se
         if over_se:
-            assert ("L0", "SE_0") in got.through and ("L0", "W_0") in got.through   # credited; W_0 said no exit
+            # (round 2, R2-1: W_0 is a foot of W1's enclosure too, its door seeing no door out: SE_0 isn't credited)
+            assert "one stair enclosure with W_0" in got.whys["SE_0"]
         out = measure(d, ground=GROUND, facts=FACTS)
         (bed,) = [p for p in out["parts"]["space"] if p["id"] == "bed0"]
         assert (bed["more"].get(EXITS_REACHED) or {}).get("two") is not True, over_se
         (l0,) = [s for s in out["parts"]["story"] if s["id"] == "L0"]
         assert work_area.STORY_EXITS not in l0["measures"], over_se
+
+
+# --- fix/1028-credit-on round 2 ----------------------------------------------------------------------------------
+
+def _scissor_above(flight_to_w0=True, q_gap=None):
+    """W1 on L1, one room (a scissor drawn as one) over the credited SE_0 and over W_0, whose own door into corridor h0
+    sees no door out; a flight rises from each foot into W1 (F2 only where `flight_to_w0`). L1's own SE room is gone,
+    so W1 is L1's second exit. With `q_gap`: Q_0, a stair with its own door out, that far (ft) west of W_0, no door
+    between them."""
+    d = building(se_width=3)
+    d["stairs"][0]["nosings"] = [[[-8.75, -6, -10 + 0.6 * n], [-0.75, -6, -10 + 0.6 * n]] for n in range(1, 16)]
+    d["stairs"] = [s for s in d["stairs"] if s["id"] != "run1"]
+    d["rooms"] = [r for r in d["rooms"] if r["id"] not in ("U0", "SE")]
+    d["doors"] = [x for x in d["doors"] if x["id"] not in ("lu", "hl", "dE")]
+    for r in d["rooms"]:
+        if r["id"] == "SE_0":
+            r["floor"] = [list(p) for p in rect(36, -20, 44.5, -0.5)]
+        if r["id"] == "L":
+            r["use"] = "corridor"
+    wx = 24 if q_gap is not None else 25
+    d["rooms"] += [_on_l0(room("W_0", rect(wx, -20, 35.5, -8), use="other", lockable=True)),
+                   room("W1", rect(wx + (1 if q_gap is not None else 0), -20, 44.5, -8), use="other", lockable=True)]
+    d["doors"] += [door("cw1", (30, -7.25), (1, 0), ("c", "W1"), exit_id="W1", kind="exit_enclosure", width=2.5,
+                        thickness=1.5),
+                   door("hw0", (33, -7.25), (1, 0), ("h0", "W_0"), exit_id="W_0", kind="exit_enclosure",
+                        width=2.5, thickness=1.5, level="L0")]
+    d["stairs"].append({"id": "F1", "name": "F1", "nosings": [[[38.5, -19.5 + 0.7 * (n - 1), -10 + 0.6 * n],
+                                                               [41.5, -19.5 + 0.7 * (n - 1), -10 + 0.6 * n]]
+                                                              for n in range(1, 17)]})
+    if flight_to_w0:
+        d["stairs"].append({"id": "F2", "name": "F2", "nosings": [[[wx + 2 + 0.4 * (n - 1), -19, -10 + 0.6 * n],
+                                                                   [wx + 2 + 0.4 * (n - 1), -16, -10 + 0.6 * n]]
+                                                                  for n in range(1, 17)]})
+    if q_gap is not None:
+        qx = wx - q_gap
+        d["rooms"].append(_on_l0(room("Q_0", rect(qx - 11, -20, qx, -8), use="other", lockable=True)))
+        d["doors"] += [_d("qin", (qx - 5, -20.25), (1, 0), ("Q_0", "outside"), exit_id="Q_0", kind="exit_enclosure"),
+                       _d("qout", (qx - 8, -20.25), (1, 0), ("Q_0", "outside"), exit_id="Q_0")]
+        d["stairs"].append({"id": "runQ", "name": "Q run", "nosings": [[[qx - 9, -14, -10 + 0.6 * n],
+                                                                        [qx - 3, -14, -10 + 0.6 * n]]
+                                                                       for n in range(1, 16)]})
+    for o in d["story_outlines"]:
+        o.update(outline(-9.5, -20.5, 45, 10.5) if o["level"] == "L0" else outline(-9.5, -20.5, 45, 18.5),
+                 level=o["level"])
+    return d
+
+
+def test_credit_on_round_2_a_stair_joined_above_with_a_foot_that_fails_is_never_credited():
+    """R2-1: one room above over two stair feet is one enclosure, ending on the level at both feet's doors (1.1 from
+    every point the enclosure ends, as F4 reads stairs joined at the foot): W_0's door sees no door out, so SE_0 isn't
+    credited, and L1 isn't counted 2 on it. Control: no flight into W_0, W1 over SE_0 alone, credited."""
+    l1 = _l1(_scissor_above())
+    assert "story_exit_count" not in l1["measures"], l1.get("rests_on")
+    assert "one stair enclosure with W_0" in l1["not_measured"]["story_exit_count"]
+    assert _l1(_scissor_above(flight_to_w0=False))["measures"]["story_exit_count"] == 2
+
+
+def test_credit_on_round_2_nothing_the_credit_seeded_survives_it():
+    """R2-5: with Q_0 (its own door out) a wall from W_0, the ways the credited root gave W_0 and W1 pooled with Q_0's;
+    taking the credited root away afterwards left Q_0's, so W1 stayed L1's second exit and W_0 an exit on its own
+    level. The trace now runs again without the credit."""
+    from model_measurement.routes import EXITS_REACHED, _discharging, _sent_outside, outdoor
+    from model_measurement.routes.floor import read
+    d = _scissor_above(q_gap=0.5)
+    bed = _on_l0(room("bed0", rect(0, -20, 12, -8), use="other", lockable=True, sleeping=True))
+    bed["unit"] = "0C"
+    d["rooms"].append(bed)
+    d["doors"].append(door("bd", (4, -7.25), (1, 0), ("bed0", "h0"), width=2.5, thickness=1.5, level="L0"))
+    desc, _ = outdoor.indoors(d)
+    got = _discharging(read(desc).stories, desc, GROUND, _sent_outside(d), FACTS)
+    assert ("L1", "W1") not in got and ("L0", "W_0") not in got, {k: sorted(v) for k, v in got.items()}
+    out = measure(d, ground=GROUND, facts=FACTS)
+    (l1,) = [s for s in out["parts"]["story"] if s["id"] == "L1"]
+    assert "story_exit_count" not in l1["measures"]
+    (b,) = [p for p in out["parts"]["space"] if p["id"] == "bed0"]
+    assert all("W_0" not in v for v in ((b["more"].get(EXITS_REACHED) or {}).get("doors") or {}).values())
+
+
+def test_credit_on_round_2_two_stairways_into_one_credited_room_are_never_read_as_one_flights_width():
+    """R2-6: two 4 ft stairs from L1 (SE and X1) land in one stair room SE_0 that discharges through the lobby: 8 ft
+    through the level against SW's 6 ft direct (over half), read as SE_0's widest nosing (4 ft) and credited. Several
+    stair rooms traced to one credited discharge, or flights side by side in one room, aren't credited."""
+    def make(with_x):
+        d = building(se_width=4)
+        if with_x:
+            for r in d["rooms"]:
+                if r["id"] == "SE_0":
+                    r["floor"] = [[25, -20], [44.5, -20], [44.5, -0.5], [36, -0.5], [36, -7], [25, -7]]
+            d["rooms"].append(room("X1", rect(25, -20, 35.5, -7), use="other", lockable=True))
+            d["doors"].append(door("cx", (30, -6.75), (1, 0), ("c", "X1"), exit_id="X1", kind="exit_enclosure",
+                                   width=2.5))
+            d["stairs"].append({"id": "runX", "name": "X run", "nosings": [[[26 + 0.55 * (n - 1), -19, -10 + 0.6 * n],
+                                                                            [26 + 0.55 * (n - 1), -15, -10 + 0.6 * n]]
+                                                                           for n in range(1, 17)]})
+        for o in d["story_outlines"]:
+            o.update(outline(-9.5, -20.5, 45, 10.5) if o["level"] == "L0" else outline(-9.5, -20.5, 45, 18.5),
+                     level=o["level"])
+        return d
+    assert _l1(make(False))["measures"]["story_exit_count"] == 2
+    l1 = _l1(make(True))
+    assert "story_exit_count" not in l1["measures"], l1.get("rests_on")
+    from model_measurement.routes import _side_by_side
+    from shapely.geometry import Polygon
+    room_ = Polygon(rect(0, 0, 10, 10))
+    pair = [[(2, 5, z) for z in (1, 2, 3, 4)], [(8, 5, z) for z in (1.5, 2.5, 3.5)]]    # side by side
+    u = [[(2, 5, z) for z in (1, 2, 3, 4)], [(8, 5, z) for z in (5, 6, 7, 8)]]           # a U stair's two runs
+    assert _side_by_side(room_, pair) and not _side_by_side(room_, u)
+
+
+def test_credit_on_round_2_a_stair_door_into_a_room_an_exit_door_names_is_checked_too():
+    """R2-7: SE_0's second door opens into corridor R, which a horizontal exit's door names (exit_id R); _links left it
+    out, so 1.1 never saw it. Marked or not, SE_0 isn't credited."""
+    for hx in (False, True):
+        d = building()
+        d["rooms"].append(_on_l0(room("R", rect(25, -20, 44.5, -7), use="corridor", pass_through=True)))
+        d["doors"].append(_d("sr", (40, -6.75), (1, 0), ("R", "SE_0"), exit_id="SE_0", kind="exit_enclosure"))
+        d["doors"].append(_d("hr", (30, -6.75), (1, 0), ("h0", "R"),
+                             **({"exit_id": "R", "kind": "horizontal_exit"} if hx else {})))
+        for o in d["story_outlines"]:
+            if o["level"] == "L0":
+                o.update(outline(-9.5, -20.5, 45, 10.5), level="L0")
+        assert "story_exit_count" not in _l1(d)["measures"], hx
+
+
+def test_credit_on_round_2_a_slot_through_casework_is_no_free_path():
+    """R2-8: fixed casework across the lobby, a 1/4 in slot left exactly along the sight line: seen, and credited. A
+    path is kept half a 36 in clear width off anything drawn in the rooms' way."""
+    d = building()
+    p, q = (40, -0.25 + 0.25 + 1 / 12), (44.75 - 0.25 - 1 / 12, 5)
+    x_at = lambda y: p[0] + (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1])
+    h = 0.25 / 12 / 2
+    for r in d["rooms"]:
+        if r["id"] == "L":
+            r["obstructions"] = [
+                {"outline": [[0.0, 2.0], [x_at(2.0) - h, 2.0], [x_at(3.0) - h, 3.0], [0.0, 3.0]], "kind": "casework",
+                 "fixed": True},
+                {"outline": [[x_at(2.0) + h, 2.0], [44.5, 2.0], [44.5, 3.0], [x_at(3.0) + h, 3.0]], "kind": "casework",
+                 "fixed": True}]
+    assert "story_exit_count" not in _l1(d)["measures"]
+    d = building()                                     # (a skeptic: two plain counters wall to wall, an 18 in gap on
+    for r in d["rooms"]:                               # the line between them, not tuned to it)
+        if r["id"] == "L":
+            r["obstructions"] = [{"outline": [list(q) for q in rect(0, 2, 41.5, 3)], "kind": "casework", "fixed": True},
+                                 {"outline": [list(q) for q in rect(43, 2, 44.5, 3)], "kind": "casework", "fixed": True}]
+    assert "story_exit_count" not in _l1(d)["measures"]
+
+
+def test_credit_on_round_2_a_fact_is_named_only_where_stating_it_changes_the_row():
+    """R2-2: the separation stated no, the vestibule's partition was still asked; no sprinklers, the separation was
+    still asked; and the level of exit discharge's own rows asked them, though there the stair is no exit either way."""
+    from model_measurement.routes import discharge_level as dl
+    l1 = _l1(building(vestibule=True), facts={"discharge_level_separated_below": False})
+    assert dl.UNSTATED[dl.PARTITION] not in l1["not_measured"]["story_exit_count"]
+    l1 = _l1(building(), facts={"sprinklered_903_3_1_1": False})
+    assert dl.UNSTATED[dl.SEPARATED] not in l1["not_measured"]["story_exit_count"]
+    out = measure(building(), ground=GROUND, facts={"sprinklered_903_3_1_1": True})
+    (l0,) = [s for s in out["parts"]["story"] if s["id"] == "L0"]
+    (l1,) = [s for s in out["parts"]["story"] if s["id"] == "L1"]
+    assert dl.UNSTATED[dl.SEPARATED] in l1["not_measured"]["story_exit_count"]      # above: asked, it changes L1
+    said = l0["not_measured"]["story_exit_count"]
+    assert dl.UNSTATED[dl.SEPARATED] not in said and "whether or not it discharges" in said
+
+
+def test_credit_on_round_2_the_readings_say_each_thing_once_and_name_what_they_mean():
+    """R2-3, R2-4, R2-9: "Gordium's reading, to confirm" once; a joined stair's failure once; two doors' reading
+    plural throughout."""
+    said = _l1(building(vestibule=True), facts=VESTIBULE_FACTS)["rests_on"]["story_exit_count"]
+    assert said.count("Gordium's reading, to confirm") == 1 and "counted as shared" in said
+    why = _l1(_joined_y(False))["not_measured"]["story_exit_count"]
+    assert why.count("no exterior exit door is seen in a straight line from Y_0's door") == 1
+    d = building()
+    d["doors"].append(_d("se2", (43, -0.25), (1, 0), ("L", "SE_0"), exit_id="SE_0", kind="exit_enclosure"))
+    said = _l1(d)["rests_on"]["story_exit_count"]
+    assert "its doors each see" in said and "of its doors" in said
