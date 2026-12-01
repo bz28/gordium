@@ -124,7 +124,7 @@ public static class SetupSteps
         if (f.Mark == Marks.SprinklerSystem)
             return "The system the whole building is equipped with.";
         if (f.Mark == Marks.ProjectWork)
-            return "Additions, changes of use: existing work.";
+            return "Alteration, addition, new use: existing work.";
         return null;
     }
 

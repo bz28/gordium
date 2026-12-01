@@ -526,7 +526,7 @@ internal static class Program
         File.WriteAllText(Path.Combine(_out, "numbers.tsv"), Numbers.ToString());
         Console.WriteLine(Numbers.ToString());
         Console.WriteLine(Failures == 0 ? "ALL CHECKS OK" : $"{Failures} CHECKS FAILED");
-        return Failures;
+        return Failures == 0 ? 0 : 1;                  // never a count a shell cuts to 8 bits (256 fails read as 0)
     }
 
     /// <summary>The form as an architect fills it in: the facts a check needs chosen (nothing written: a draft).</summary>

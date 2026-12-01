@@ -210,3 +210,11 @@ def test_on_ci_a_missing_buildings_answer_fails_the_drawing_never_leaves_its_pic
     program = (REPO / "apps/revit_addin/tools/pane_renders/Program.cs").read_text(encoding="utf-8")
     assert 'Environment.GetEnvironmentVariable("GORDIUM_PANE_RENDERS_CI") == "1"' in program
     assert f'Path.Combine(answers, "{tool.BUILDINGS["twelve_unit"][1].name}")' in program
+
+
+def test_the_tool_fails_the_job_with_any_failed_check_never_a_count_a_shell_cuts_to_zero():
+    """The tool's exit is 1 for any failed check, never the count (a shell keeps 8 bits: 256 fails would read as 0 and
+    the job pass; review round 2)."""
+    program = (REPO / "apps/revit_addin/tools/pane_renders/Program.cs").read_text(encoding="utf-8")
+    assert "return Failures == 0 ? 0 : 1;" in program
+    assert "return Failures;" not in program
