@@ -438,6 +438,14 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
                 if m in part["measures"]:
                     del part["measures"][m]
                     part["not_measured"][m] = why
+        for part in (parts.get("corridor") or [])[first_corridor:]:   # merge train 3 (skeptic B): the dead ends' pairs
+            for m in ("corridor_dead_end_length", "corridor_dead_end_least_width"):   # of exits read them as two too
+                if m in part["measures"] or m in (part.get("readings") or {}):        # (0 ft and 19.5 ft read where
+                    part["measures"].pop(m, None)                                     # one exit), as #360 withholds
+                    (part.get("readings") or {}).pop(m, None)                         # them for exits joined on the
+                    part["not_measured"][m] = why                                     # story: with their readings
+            if part.get("readings") == {}:
+                del part["readings"]
     untraced = _untraced(story, discharging) if routes is not None else set()
     if untraced:                                         # the coordinator's decision: on a story with a stair not
         why = Stop("exits_not_traced", names=", ".join(sorted(untraced))).reason   # traced to its door out, no

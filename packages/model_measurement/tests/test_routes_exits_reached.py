@@ -1181,3 +1181,37 @@ def test_areas_round_4_a_lobby_joining_two_halves_its_crossing_not_stated_is_not
         d["story_outlines"] = [outline(-0.5, -0.5, 50.5, 16.5)]
         (sp,) = measure(d)["parts"]["story"]
         assert sp["measures"].get("story_exit_count") == want, (pt, sp["not_measured"].get("story_exit_count"))
+
+
+def test_stairs_merging_below_withhold_the_dead_ends_and_their_two_readings():
+    """Merge train 3 (skeptic B; on main since #357): stairs S1 and S2 traced to one passageway P below with one door
+    out are one exit, and the common path was withheld for it, but the corridors' dead ends still read them as two:
+    corridor c's 0 ft (closed between the two stair doors) and c2's 19.5 and 3.5 ft (a pass under 20 for Group B,
+    1020.5). They are withheld with their readings, as #360 withholds them for exit rooms joined on their story."""
+    rooms = [room("c", rect(0, 0, 60, 8)), room("c2", rect(26, 8.5, 34, 23.5)),
+             room("X", rect(34.5, 8.5, 50, 23.5), use="other", lockable=True),
+             room("S1", rect(-10, 0, -0.5, 8), use="other", lockable=True),
+             room("S2", rect(60.5, 0, 70, 8), use="other", lockable=True)]
+    doors = [door("cc", (30, 8.25), (1, 0), ("c", "c2")), door("x1", (34.25, 20), (0, 1), ("c2", "X"), swings_into="X"),
+             door("x2", (42, 23.75), (1, 0), ("X", "outside"), exit_id="XO"),
+             door("e1", (-0.25, 4), (0, 1), ("c", "S1"), exit_id="S1", kind="exit_enclosure"),
+             door("e2", (60.25, 4), (0, 1), ("c", "S2"), exit_id="S2", kind="exit_enclosure")]
+    d = description(rooms, doors)
+    d["story_outlines"] = [outline(-10.5, -8.5, 70.5, 24.5)]
+    d["levels"] = d["levels"] + [{"id": "L0", "name": "L0", "elevation": -10}]     # P below both stairs, one door out
+    below = [room("P", rect(-10, 0, 70, 8), use="other", lockable=True), room("h0", rect(-10, 8.5, 70, 14), use="corridor")]
+    for r in below:
+        r["level"] = "L0"
+    d["rooms"] += below
+    d["doors"] += [door("hp", (30, 8.25), (1, 0), ("h0", "P"), exit_id="P", kind="exit_passageway", level="L0"),
+                   door("po", (-10.25, 4), (0, 1), ("P", "outside"), exit_id="P", level="L0")]
+    d["stairs"] = [{"id": f"run{k}", "name": "run", "nosings": [[[x, 1, -10 + 0.6 * n], [x + 6, 1, -10 + 0.6 * n]]
+                                                               for n in range(1, 16)]} for k, x in ((0, -9), (1, 62))]
+    d["all_levels"] = [dict(lv) for lv in d["levels"]]
+    out = measure(d)
+    (l1,) = [s for s in out["parts"]["story"] if s["id"] == "L1"]
+    assert l1["measures"]["story_exit_count"] == 1                               # the two stairs: one exit
+    for c in [p for p in out["parts"]["corridor"] if p["id"] in ("c", "c2")]:
+        for m in ("corridor_dead_end_length", "corridor_dead_end_least_width"):
+            assert m not in c["measures"] and m not in (c.get("readings") or {}), (c["id"], m)
+            assert "one door out below" in c["not_measured"][m], (c["id"], m)
