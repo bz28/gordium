@@ -391,9 +391,10 @@ def _to_openings(rooms: list, openings) -> None:
         if room is not None and not (isinstance(room.get("measures"), dict)
                                      and isinstance(room.get("not_measured", {}), dict)):
             room = None                                    # a room that can't be read gives its openings nothing
-        if isinstance(o.get("confirm"), dict):             # a reading of the room's is only ever the room's
-            for mine in FROM_ROOM:
-                o["confirm"].pop(mine, None)
+        for key in ("confirm", "rests_on"):                # a reading of the room's is only ever the room's
+            if isinstance(o.get(key), dict):
+                for mine in FROM_ROOM:
+                    o[key].pop(mine, None)
         for mine, theirs in FROM_ROOM.items():
             why.pop(mine, None)
             given, said = (room["measures"], room.get("not_measured") or {}) if room is not None else ({}, {})
@@ -404,6 +405,11 @@ def _to_openings(rooms: list, openings) -> None:
                     if not isinstance(o.get("confirm"), dict):     # through a room it serves): said on the opening
                         o["confirm"] = {}                  # too, so a size rule set aside on it is never a pass
                     o["confirm"][mine] = read
+                rests = _map(room.get("rests_on")).get(theirs)   # (1028 round 3: the story's reading the room's
+                if rests:                                  # figure stands on, said on the opening too)
+                    if not isinstance(o.get("rests_on"), dict):
+                        o["rests_on"] = {}
+                    o["rests_on"][mine] = rests
             elif room is not None:
                 why[mine] = said.get(theirs, "its room's isn't known")
             else:

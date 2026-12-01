@@ -287,3 +287,77 @@ def test_round_2_unread_flights_and_ramps_and_facts_asked_only_where_they_change
     assert _l1(d)["measures"]["story_exit_count"] == 2
     why = _l1(building(se_width=6), facts={})["not_measured"]["story_exit_count"]
     assert "handrail" in why and "Gordium: Discharge level separated from below" not in why
+
+
+def test_round_3_a_ramp_claim_the_format_refuses_a_reversed_nosing_and_a_fact_stated_no():
+    """1028 round 3, skeptic B: a "no ramps" claim the format refuses (contradicted by a ramp drawn) was taken; the
+    last tread built from the next nosing's ends in the other order had no area and fell back to the nosing (credited
+    under 1.4); and a fact stated no was hidden by the share's reason (assumed yes)."""
+    d = building()
+    del d["ramps"]
+    d["ramps"] = [{"id": "r1", "name": "ramp"}]
+    d["has_none"] = [{"kind": "ramp", "source": "ticked by the architect"}]
+    assert "story_exit_count" not in _l1(d)["measures"]
+    d = building()
+    d["stairs"].append({"id": "open", "name": "open stair", "nosings": [
+        ([[23.8 + 0.9 * (n - 1), 3, -10 + 0.6 * n], [23.8 + 0.9 * (n - 1), 7, -10 + 0.6 * n]] if n % 2 else
+         [[23.8 + 0.9 * (n - 1), 7, -10 + 0.6 * n], [23.8 + 0.9 * (n - 1), 3, -10 + 0.6 * n]]) for n in range(1, 6)]})
+    l1 = _l1(d)
+    assert "story_exit_count" not in l1["measures"] and "(1.4)" in l1["not_measured"]["story_exit_count"]
+    why = _l1(building(se_width=6), facts={**FACTS, "discharge_level_separated_below": False})["not_measured"][
+        "story_exit_count"]
+    assert "stated not separated" in why
+
+
+def test_round_3_a_chase_in_the_line_a_door_between_lobbies_and_a_narrower_flight_above():
+    """1028 round 3, skeptic A: the sight line ran through a chase drawn in the lobby, and through a closed door
+    between two lobbies (1.1's "readily visible"); and the half read each stair's flights over its lowest room only, a
+    narrower flight above (outside it) never seen (SE credited at 57 percent of the width)."""
+    import copy
+    d = building()
+    for r in d["rooms"]:
+        if r["id"] == "L":
+            r["holes"] = [[list(p) for p in rect(40.5, 0.5, 44, 4.5)]]
+    assert "story_exit_count" not in _l1(d)["measures"]
+
+def test_round_3_the_sight_line_never_through_a_door_between_lobbies():
+    d = building(lobby_door=None)                       # a second lobby in line beyond a door, its door out
+    d["rooms"] = [r for r in d["rooms"] if r["id"] != "L2"]
+    d["doors"] = [x for x in d["doors"] if x["id"] not in ("l2", "lo")]
+    d["rooms"].append(_on_l0(room("V2", rect(36, 10.5, 44.5, 20), use="lobby", pass_through=True)))
+    d["doors"] += [_d("l2", (40, 10.25), (1, 0), ("L", "V2")), _d("lo2", (40, 20.25), (1, 0), ("V2", "outside"),
+                                                                     exit_id="LO")]
+    assert "story_exit_count" not in _l1(d)["measures"]
+
+
+def test_round_3_a_narrower_flight_above_counts_in_the_half():
+    import copy
+    d = building()
+    d["levels"].append({"id": "L2", "name": "Level 2", "elevation": 10})
+    d["all_levels"] = [dict(x) for x in d["levels"]]
+    up = [copy.deepcopy(r) for r in d["rooms"] if r["level"] == "L1"]
+    for r in up:
+        r["id"] += "_2"; r["name"] += "_2"; r["level"] = "L2"; r["floor_elevation"] = 10
+    ud = [copy.deepcopy(x) for x in d["doors"] if x["level"] == "L1"]
+    for x in ud:
+        x["id"] += "_2"; x["name"] += "_2"; x["level"] = "L2"
+        x["sides"] = [s if s == "outside" else s + "_2" for s in x["sides"]]
+        if x.get("exit_id"):
+            x["exit_id"] += "_2"
+    d["rooms"] += up
+    d["doors"] += ud
+    d["story_outlines"].append({**[o for o in d["story_outlines"] if o["level"] == "L1"][0], "level": "L2"})
+    for r in d["rooms"]:
+        if r["id"] == "SW_0":
+            r["floor"] = [list(p) for p in rect(-9, -6.5, -0.5, -3.5)]
+    for x in d["doors"]:
+        if x["id"] in ("hw", "wo"):
+            x["plan"]["centre"][1] = -5
+    d["stairs"] += [{"id": "swup", "name": "SW upper", "nosings": [[[-8, -2, 0.6 * n], [-5, -2, 0.6 * n]]
+                                                                  for n in range(1, 17)]},
+                    {"id": "seup", "name": "SE upper", "nosings": [[[37, -6, 0.6 * n], [41, -6, 0.6 * n]]
+                                                                  for n in range(1, 17)]}]
+    out = measure(d, ground=GROUND, facts=FACTS)
+    for s in out["parts"]["story"]:
+        if s["id"] in ("L1", "L2"):
+            assert "story_exit_count" not in s["measures"], (s["id"], s["measures"].get("story_exit_count"))

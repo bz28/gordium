@@ -25,7 +25,7 @@ import itertools
 import math
 from dataclasses import dataclass
 
-from shapely.geometry import LineString, Point, Polygon
+from shapely.geometry import LineString, MultiPoint, Point, Polygon
 from shapely.ops import unary_union
 
 from model_measurement.routes.floor import OUTSIDE, SAME
@@ -73,7 +73,9 @@ def credit(story, candidates, own_stairs, description, facts, inches_of, access_
     facts = facts if isinstance(facts, dict) else {}
     exits = {d.exit_id for d in story.doors.values() if d.exit_kind and d.exit_id in d.sides}
     unread = _unread(description)
-    given = {**facts, SEPARATED: True, PARTITION: True, "sprinklered_903_3_1_1": True}   # the model's conditions
+    given = {**{SEPARATED: True, PARTITION: True, "sprinklered_903_3_1_1": True}, **{k: v for k, v in facts.items()
+             if v is not None}}                       # the model's conditions, the facts not stated assumed (round 3:
+                                                      # a fact stated no is said, never hidden by the share)
     found, drawn = {}, set()                          # alone first (round 2: a fact is asked only where it would
     for e in sorted(candidates):                      # change a row, never where the share keeps it in review)
         if _one(story, e, exits, given, access_feet, diagonal, unread).ok:
@@ -100,10 +102,12 @@ def _unread(description) -> str:
             name = st.get("name") if isinstance(st, dict) and isinstance(st.get("name"), str) else "a stair"
             return f"{name}'s treads aren't drawn, so where it ends isn't known (1.4)"
     ramps = description.get("ramps") if isinstance(description, dict) else None
-    none = description.get("has_none") if isinstance(description, dict) else None
-    said = isinstance(none, list) and any(isinstance(c, dict) and c.get("kind") == "ramp" and
-                                          isinstance(c.get("source"), str) and c["source"].strip() for c in none)
-    if ramps == [] or said:
+    from model_measurement.interior.has_none import read as has_none
+    try:                                              # the format's own reading of the claims (round 3: one refused,
+        claims, _ = has_none(description)             # contradicted, given twice or a reading, isn't "none")
+    except (TypeError, AttributeError, KeyError, ValueError):
+        claims = {}
+    if ramps == [] or (ramps is None and (claims.get("ramp") or {}).get("reading") is False):
         return ""
     return "whether an exit access ramp ends on the level isn't read (1.4: the model's ramps aren't read yet)"
 
@@ -212,9 +216,14 @@ def _areas(story, e, links, exits, facts, access_feet, diagonal, unread="") -> C
     doors = _doors_out(story, rooms)
     if not doors:
         return Credit(False, f"no exterior exit door is reached from {name} through the level's common rooms (1.1)")
-    area = unary_union([story.rooms[r].outline for r in rooms]
-                       + [_door_rect(d) for d in story.doors.values()
-                          if set(d.sides) <= rooms | {e, OUTSIDE} and set(d.sides) & rooms]).buffer(SAME)
+    ends = {d.id for d in doors} | {d.id for d in story.doors.values() if e in d.sides}   # (round 3: through the
+    area = unary_union([story.rooms[r].outline for r in rooms]      # stair's door and the door out only, never a
+                       + [_door_rect(d) for d in story.doors.values()   # closed door between lobbies; an opening
+                          if d.id in ends and set(d.sides) & rooms]     # between them seen through; never through a
+                       + [line.buffer(6) for a, b, line in story.passages if {a, b} <= rooms]).buffer(SAME)   # column,
+    blocks = [x for r in rooms for x in (*story.rooms[r].holes, *story.rooms[r].obstructions)]   # a chase or anything
+    if blocks:                                                  # drawn in the room's way)
+        area = area.difference(unary_union(blocks))
     seen = next((d for _, p in links for d in sorted(doors, key=lambda x: x.name)
                  if area.covers(LineString([p, _past(d, next(s for s in d.sides if s != OUTSIDE))]))), None)
     if seen is None:
@@ -253,7 +262,8 @@ def _access_stairs(story, e, near, diagonal) -> str:
     doors = [_door_line(d) for d in story.doors.values() if e in d.sides and OUTSIDE not in d.sides]
     doors += [line for a, b, line in story.passages if e in (a, b)]
     for tread in near:
-        shape = Polygon(tread) if len(tread) >= 3 and Polygon(tread).area > 0 else LineString(tread[:2])
+        shape = MultiPoint(tread).convex_hull if len(tread) >= 3 else LineString(tread[:2])   # (round 3: the
+                                                      # next nosing's ends in either order)
         gap = min(shape.distance(d) for d in doors) if doors else 0.0
         if gap < need:
             return (f"an exit access stair ends {gap / FT:.1f} ft from {_name(story, e)}'s discharge door, under "
@@ -307,10 +317,12 @@ def _from_wall(d, p) -> float:
     return abs((p[0] - cx) * nx + (p[1] - cy) * ny)
 
 
-def _widths(story, e, description, inches_of) -> tuple | None:
-    """(least, greatest) nosing length, in inches, of the stair runs drawn in the stair's room, or None."""
+def _widths(story, e, description, inches_of, shapes=None) -> tuple | None:
+    """(least, greatest) nosing length, in inches, of the stair runs drawn in the stair's room, or None. `shapes`:
+    {stair room: its rooms on every story it is traced through} (round 3: a narrower flight above, outside the
+    lowest room's outline, was never read)."""
     stairs = description.get("stairs") if isinstance(description, dict) else None
-    shape, got = story.rooms[e].outline, []
+    shape, got = (shapes or {}).get(e) or story.rooms[e].outline, []
     for st in stairs if isinstance(stairs, list) else []:
         for nosing in (st.get("nosings") if isinstance(st, dict) else None) or []:
             try:
@@ -324,14 +336,14 @@ def _widths(story, e, description, inches_of) -> tuple | None:
     return (min(got), max(got)) if got else None
 
 
-def _share(story, credited, own, description, inches_of, counted=True) -> str:
+def _share(story, credited, own, description, inches_of, counted=True, shapes=None) -> str:
     """'' where the credited stairs are known within 1028.2's 50 percent of the number and width; else why.
     `counted` False: the width alone (the number is the caller's, by distinct exits)."""
     total = len(credited) + len(own)
     if counted and 2 * len(credited) > total:
         return (f"{len(credited)} of the level's {total} interior exit stairs would discharge through it, over 1028.2's "
                 "50 percent of their number")
-    w = {s: _widths(story, s, description, inches_of) for s in credited | own}
+    w = {s: _widths(story, s, description, inches_of, shapes) for s in credited | own}
     if any(v is None for v in w.values()):
         return "the stairs' widths aren't drawn (their nosings), so 1028.2's 50 percent of width isn't known"
     hi = sum(w[s][1] for s in credited)

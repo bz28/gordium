@@ -1125,8 +1125,16 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
         members = {}                                   # each root's stair rooms at the level (round 2: a root may
         for e in stairs[lowest]:                       # be another stair a wall apart)
             members.setdefault((lowest, canon[lowest][e]), set()).add(e)
+        shapes = {}                                    # each stair's rooms on every story it is traced through
+        for (lid, s), ways in out.items():             # (round 3: a narrower flight above, outside its lowest room)
+            if s in rooms.get(lid, {}):
+                for r in ways:
+                    for e in members.get(r, ()):
+                        shapes.setdefault(e, []).append(rooms[lid][s])
+        shapes = {e: unary_union(v + [rooms[lowest][e]]) for e, v in shapes.items() if e in rooms[lowest]}
         over = _over_half(stories, order, lowest, out, credited, description, members,   # the stairs with no
-                          {e for e in stairs[lowest] if e in readings or (lowest, e) not in own})   # door out their own
+                          {e for e in stairs[lowest] if e in readings or (lowest, e) not in own},   # door out their own
+                          shapes)
         if over:                                       # made the tall ones half; a scissor pair counted two)
             for e in list(readings):
                 whys[e] = over
@@ -1147,7 +1155,8 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
     return got
 
 
-def _over_half(stories, order, lowest, out, credited, description, members=None, through_rooms=()) -> str:
+def _over_half(stories, order, lowest, out, credited, description, members=None, through_rooms=(),
+               shapes=None) -> str:
     """'' where, on every story above the level of exit discharge, the exits through the level (traced to a credited
     stair) are within 1028.2's half of that story's exits, by number (distinct exits: stairs traced to one door-out
     room are one) and by width (each exit by its stair's nosings at the level, the handrail allowance either way:
@@ -1172,10 +1181,11 @@ def _over_half(stories, order, lowest, out, credited, description, members=None,
         for w in ways - through:
             group = sorted(e for e in ({e for r in w for e in members.get(r, ())} or {e for (lv, e) in w if lv == lowest})
                            if e in story.rooms)       # (a way whose stair isn't read: no width, the strict side)
-            widths = [(discharge_level._widths(story, e, description, inches) or (math.inf,))[0] for e in group]
+            widths = [(discharge_level._widths(story, e, description, inches, shapes) or (math.inf,))[0]
+                      for e in group]
             if group:
                 rest.add(group[widths.index(min(widths))])
-        why = discharge_level._share(story, mine, rest, description, inches, counted=False)
+        why = discharge_level._share(story, mine, rest, description, inches, counted=False, shapes=shapes)
         if why:
             return f"{stories[lid].name}: {why}"
     return ""
