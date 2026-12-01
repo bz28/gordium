@@ -71,6 +71,12 @@ notes:
   agree it is printed so.'
 - A bold lower-case entry under a definition ('Building permit' under PERMIT, 'Building, existing' under BUILDING) stays
   in that definition's piece (document_extraction/icc_sections.py).
+- 'The rear addition (2026-12-01): its 6 pieces (BO106.6, BO106.7.1 and the definitions they bring in: R202:public_water_main,
+  R202:water_main, BO103:carport and BO103:motor_vehicle_related_occupancy) were cropped from 216 dpi page images
+  (pypdfium2; one crop per run of lines on a page, 7 crops) and a helper agent that never saw the extracted text
+  transcribed every line and read each number''s comparison from the whole printed sentence. The transcript went
+  through numbers.py: 6 pieces, 3 numbers, all agree; the 3 comparisons are what the recorded words say. Kept in the
+  code cache (second_reading/rear_addition_*, with their sha256 in its README).'
 pieces:
   R101.2.1:
     piece_sha256: 4da460ccc289638f7f37d57aa2a6f383aca7daf74c24df2e4ce54f1a60fd28bc
@@ -785,6 +791,12 @@ pieces:
     second_reading_comparisons:
     - 'none'
     - 'none'
+  R202:public_water_main:
+    piece_sha256: cfbb8a9d2417e92064404d8656e014c712735eb50cbcdd9259211df72a2decf9
+    numbers: []
+    second_reading_numbers: []
+    second_reading: agrees
+    second_reading_comparisons: []
   R202:public_way:
     piece_sha256: 5b644c85e63f214ce9efc215371fc5cd5ddb64746dc99f78b83c23c170c08c6d
     numbers:
@@ -1046,6 +1058,12 @@ pieces:
     - 'none'
   R202:walls:
     piece_sha256: 270bb4ed2c45e9fd87628a020c2d70db2d2bea8facc149eb201cae3643bc40e6
+    numbers: []
+    second_reading_numbers: []
+    second_reading: agrees
+    second_reading_comparisons: []
+  R202:water_main:
+    piece_sha256: fe7451832c8e5ca3baf7673741399e04f81838bb979b4937b8c624e02fe05e57
     numbers: []
     second_reading_numbers: []
     second_reading: agrees
@@ -3214,6 +3232,15 @@ pieces:
     second_reading_numbers: []
     second_reading: agrees
     second_reading_comparisons: []
+  BO103:carport:
+    piece_sha256: f60b80d7f31dce25c43f17ba1134f0a57b5881e70389a84a6874682f84191fb7
+    numbers:
+    - not less than two
+    second_reading_numbers:
+    - not less than two
+    second_reading: agrees
+    second_reading_comparisons:
+    - '>='
   BO103:dangerous:
     piece_sha256: 20dbd7d0221739a5cc44d53df8b6a98beb4e512eb34243c8c9688ccdd0f803c8
     numbers:
@@ -3229,6 +3256,12 @@ pieces:
     - '>'
     - 'none'
     - 'none'
+  BO103:motor_vehicle_related_occupancy:
+    piece_sha256: 21abd6d4257cf0cd77d9c98cd9330539009a296f56c9c56cc4434670b1c337f3
+    numbers: []
+    second_reading_numbers: []
+    second_reading: agrees
+    second_reading_comparisons: []
   BO103:reconfiguration_of_space:
     piece_sha256: 4d583c0d51f20c404a1f7aa198a458c5905d52fc067278ffaba63c53ed67b04c
     numbers: []
@@ -3481,6 +3514,12 @@ pieces:
     second_reading_numbers: []
     second_reading: agrees
     second_reading_comparisons: []
+  BO106.6:
+    piece_sha256: 0c92abab814b3d58e3f1a52a51e4885b8b12e4e30144f3a1d4fc25537156cc19
+    numbers: []
+    second_reading_numbers: []
+    second_reading: agrees
+    second_reading_comparisons: []
   BO106.7:
     piece_sha256: 747d56ed8c0555a73a6065a79e6a69dbfd51b889148ffd0a27b5164a7e71eafe
     numbers:
@@ -3508,6 +3547,18 @@ pieces:
     - 'none'
     - 'none'
     - 'none'
+  BO106.7.1:
+    piece_sha256: bcf39296e27957578b0bc32be62ad273e2b6b8db4ae59dd22ad245c1dc0d7683
+    numbers:
+    - 50 percent or more
+    - less than 3
+    second_reading_numbers:
+    - 50 percent or more
+    - less than 3
+    second_reading: agrees
+    second_reading_comparisons:
+    - '>='
+    - '<'
   BO107.1:
     piece_sha256: a8d7be685837c462ecfc6e81300977e765fa6cd42cf53142c8e2486f94860817
     numbers:

@@ -16,7 +16,16 @@ indicated on the construction documents"). Plain code over the description, neve
   out (not known). The mark is read as the Revit tooltip gives it for a house: any alteration work in the room,
   incidental work included (wider than BO103.1's WORK AREA, which leaves incidental work out).
 - `story_out_of_work_area`: whether every room on a room's story is marked not in the work area (and no enclosed
-  space with no room drawn stands on it)."""
+  space with no room drawn stands on it).
+
+The rear addition (docs/decisions/2026-12-01_rear_addition.md) reads a second mark the same way, rooms[].in_addition
+(Revit's Gordium: Addition: the room is new floor area an addition makes, R202 ADDITION, everything in it newly built):
+- `addition_rooms`: each room marked in the addition, measured as R313.1 reads it for new construction (BO106.1): the
+  `addition_room` parts the addition's ceiling-height rule repeats over, a mark that can't be read, or one left out
+  where another room is marked, giving a part marked `maybe`, as `work_area_rooms` does. A room marked in the
+  addition is no alteration work (BO103.1 WORK AREA), so leaving its work-area mark out is no gap in that mark.
+- `stairs_in_addition`: the flights every room of which (as `stairs_out_of_work_area` finds them) is marked in the
+  addition: new construction, which Appendix BO's rules for an existing stair (BO105.10.2 to BO105.10.4) don't reach."""
 
 from shapely.geometry import Point
 
@@ -26,19 +35,25 @@ from model_measurement.interior.stops import Stop
 
 WORK = "in_work_area"
 KIND = "work_area_room"
+ADDITION = "in_addition"
+ADDITION_KIND = "addition_room"
 TOUCH = 1 / 16          # in: a point on a room's outline (a wall's face) is in that room
 LEVEL = 0.5             # in: a floor this close to a stair's foot or head is that floor (interior.SAME_FLOOR)
 MAYBE = "whether it is in the work area can't be read ({why})"
 # a room not marked where others are: not known (review round 1: left out, a bedroom forgotten read as no room in the
 # work area, its ceiling unchecked and its rule "not applicable")
 NOT_MARKED = "whether it is in the work area isn't marked (Gordium: Work area), though other rooms are"
+ADDITION_MAYBE = "whether it is in the addition can't be read ({why})"
+ADDITION_NOT_MARKED = "whether it is in the addition isn't marked (Gordium: Addition), though other rooms are"
 # a part's id: the room's, read as a room in the work area (ids are unique across every part of a building, and the
 # room is a sleeping room's part too; a room read two ways carries its reading in brackets, as the routes' do)
 AS = "{id} (work area)"
+ADDITION_AS = "{id} (addition)"
 
 
-def part_id(room: dict):
-    return AS.format(id=room["id"]) if isinstance(room.get("id"), str) else room.get("id")
+def part_id(room: dict, kind: str = KIND):
+    form = ADDITION_AS if kind == ADDITION_KIND else AS
+    return form.format(id=room["id"]) if isinstance(room.get("id"), str) else room.get("id")
 
 
 def _reader(description):
@@ -73,7 +88,9 @@ def work_area_rooms(description) -> list | None:
         except Stop as s:
             marked, why = None, MAYBE.format(why=s.reason)
         else:
-            why = NOT_MARKED if marked is None and some else None
+            # a room marked in an addition is new construction, no alteration work (BO103.1 WORK AREA, BO106.1): its
+            # work-area mark left out is no gap (the addition's own rule reads its ceiling: addition_rooms)
+            why = NOT_MARKED if marked is None and some and r.get(ADDITION) is not True else None
         if why:
             parts.append({"id": part_id(r), "name": name_of(r), "measures": {},
                           "not_measured": {n: why for n in names}, "more": {}, "maybe": why})
@@ -82,6 +99,38 @@ def work_area_rooms(description) -> list | None:
             measures, more, stopped = measure_work_area_room(r, reader)
             parts.append({"id": part_id(r), "name": name_of(r), "measures": measures, "not_measured": stopped,
                           "more": more})
+    return parts
+
+
+def addition_rooms(description) -> list | None:
+    """The addition_room parts: one per room marked in the addition (rooms[].in_addition true), measured as the
+    work-area rooms are (rooms.measure_work_area_room: the least ceiling height, whether it is one height, whether it is
+    a sleeping room), under the addition's names; one marked `maybe` per room whose mark can't be read, or is left out
+    where another room is marked. None where the rooms aren't read; [] where no room is marked in it."""
+    reader, rooms = _reader(description), _rooms(description)
+    if reader is None or rooms is None:
+        return None
+    names = {"work_area_room_ceiling_height": "addition_room_ceiling_height",
+             "work_area_room_ceiling_flat": "addition_room_ceiling_flat",
+             "work_area_room_sleeping": "addition_room_sleeping"}
+    some = any(isinstance(r.get(ADDITION), bool) for r in rooms)
+    parts = []
+    for r in rooms:
+        try:
+            marked = yes_no(r, ADDITION, "it", "it is in the addition", required=False)
+        except Stop as s:
+            marked, why = None, ADDITION_MAYBE.format(why=s.reason)
+        else:
+            why = ADDITION_NOT_MARKED if marked is None and some else None
+        if why:
+            parts.append({"id": part_id(r, ADDITION_KIND), "name": name_of(r), "measures": {},
+                          "not_measured": {n: why for n in names.values()}, "more": {}, "maybe": why})
+            continue
+        if marked is True:
+            measures, more, stopped = measure_work_area_room(r, reader)
+            parts.append({"id": part_id(r, ADDITION_KIND), "name": name_of(r),
+                          "measures": {names[k]: v for k, v in measures.items()},
+                          "not_measured": {names[k]: v for k, v in stopped.items()}, "more": more})
     return parts
 
 
@@ -165,6 +214,23 @@ def stairs_out_of_work_area(description) -> dict[str, bool]:
     """{flight id: True} for each flight every room of which (_flight_points) is found and marked not in the work
     area; a flight with any point over no room, a room not marked false, or anything that can't be read is left out.
     A flight id given twice is left out (which one a row is about isn't known)."""
+    return _stairs_whose_rooms(description, lambda r: r.get(WORK) is False)
+
+
+def stairs_in_addition(description) -> dict[str, bool]:
+    """{flight id: True} for each flight every room of which (_flight_points: under each nosing, at its foot and its
+    head, and over it up to its overhead) is found and marked in the addition (rooms[].in_addition true): a stair the
+    addition builds new. Anything not found, not marked true, or that can't be read leaves the flight out; so does a
+    room also marked in the work area, which says two things at once (all built new, and alteration work in it, a stair
+    standing in it included: perhaps an existing stair being altered, which BO105.10.2 to BO105.10.4 reach), so neither
+    is read (review round 1 of the rear addition), and one whose work-area mark can't be read ("yes", 1: it may say
+    in the work area; review round 2). Only a work-area mark left out or said false is read as none."""
+    return _stairs_whose_rooms(description, lambda r: r.get(ADDITION) is True
+                               and (r.get(WORK) is None or r.get(WORK) is False))
+
+
+def _stairs_whose_rooms(description, marked) -> dict[str, bool]:
+    """{flight id: True} for each flight every room of which is found and `marked`; see stairs_out_of_work_area."""
     reader, rooms = _reader(description), _rooms(description)
     stairs = description.get("stairs") if isinstance(description, dict) else None
     if reader is None or rooms is None or not isinstance(stairs, list):
@@ -184,7 +250,7 @@ def stairs_out_of_work_area(description) -> dict[str, bool]:
                 break
             seen += got + over
         else:
-            if seen and all(r.get(WORK) is False for r in seen):
+            if seen and all(marked(r) for r in seen):
                 out[st["id"]] = True
     return out
 
@@ -198,7 +264,8 @@ def story_out_of_work_area(description, room_id) -> bool:
     its story (`level`) and has a readable floor; every room on its story, and every room whose floor is within
     STORY_REACH of its floor (a split level on its own level id), is marked not in it; and no enclosed space with no
     room drawn stands on its story or says none (review round 2: a new bedroom drawn with no level, or on a level of
-    its own beside the basement, let an existing bedroom's fail turn)."""
+    its own beside the basement, let an existing bedroom's fail turn). Never for a room marked in an addition: new
+    construction, whose sleeping rooms R319.6 asks an escape opening of whatever the work area (the rear addition)."""
     rooms, reader = _rooms(description), _reader(description)
     if rooms is None or reader is None or not isinstance(room_id, str):
         return False
@@ -208,6 +275,8 @@ def story_out_of_work_area(description, room_id) -> bool:
     try:
         floors = [floor_elevation(r, reader) for r in rooms]
     except Stop:
+        return False
+    if same[0].get(ADDITION) is True:        # new construction: R319.6 asks each new sleeping room of an addition one
         return False
     mine = floors[rooms.index(same[0])]
     near = [r for r, f in zip(rooms, floors) if abs(f - mine) < STORY_REACH]

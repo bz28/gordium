@@ -1,0 +1,78 @@
+# Hand-derived before the code ran on this house (inches; areas in sq ft). Working shown per value.
+# The rooms marked in the addition (addition_room, read for the Residential Code's law only, outside the interior
+# measuring) are worked by hand in packages/design_checker/tests/test_rear_addition_house.py: the family room, the
+# addition hall and the addition bedroom, each ceiling 96 in, flat; only the bedroom a sleeping room. No room is in the
+# work area: none is a work_area_room part. The addition stair's rooms (under its nosings, at its foot and head, and
+# over it up to its overhead) are the family room and the addition hall, both marked in the addition; the main stair's
+# (the hall and the upstairs hall) are not.
+parts:
+  sleeping_room:
+    bed1:
+      measures:
+        sleeping_room_floor_area: 110.0     # 132 x 120 = 15840 / 144; ceiling 96 >= 84 everywhere
+    abed:
+      measures:
+        sleeping_room_floor_area: 132.0     # 132 x 144 = 19008 / 144; ceiling 96 >= 84 everywhere
+  emergency_escape_opening:
+    w1:
+      within: bed1
+      measures:
+        opening_net_clear_width: 24.5       # frame 26 wide, casement at 90 deg: 26 - 1.5 sash edge
+        opening_net_clear_height: 36.0      # 164 - 128
+        opening_net_clear_area: 6.125       # 24.5 x 36 = 882 / 144
+        opening_sill_height: 24.0           # clear bottom 128 - floor 104
+        opening_at_grade: false             # |128 - (-20)| = 148 > 44
+        opening_is_door: false   # its operation names a window
+      not_measured: [opening_door_hinged_or_sliding]   # a window: asked only of a door
+    wa:
+      within: abed
+      measures:
+        opening_net_clear_width: 28.5       # frame 30 wide, casement at 90 deg: 30 - 1.5 sash edge
+        opening_net_clear_height: 36.0      # 164 - 128
+        opening_net_clear_area: 7.125       # 28.5 x 36 = 1026 / 144
+        opening_sill_height: 24.0           # clear bottom 128 - floor 104
+        opening_at_grade: false             # |128 - (-20)| = 148 > 44
+        opening_is_door: false   # its operation names a window
+      not_measured: [opening_door_hinged_or_sliding]   # a window: asked only of a door
+  stair:
+    ms:
+      measures:
+        stair_riser_height: 8.0             # 8 - 0, and 8 between each nosing
+        stair_spiral: false                 # straight, rectangular treads: not R202's spiral
+        stair_riser_variation: 0.0          # every riser the same
+        stair_tread_depth: 10.0             # nosings 10 apart
+        stair_headroom: 96.0                # the upstairs hall's ceiling at 200, least at the top nosing: 200 - 104
+        stair_clear_width: 36.0             # 96 - 60
+        stair_clear_width_at_handrail: 32.5 # 36 - 3.5
+        stair_handrail_sides: 1
+        stair_serves_sleeping_loft: false   # stated: the house has no sleeping lofts (has_none)
+      more:
+        stair_tread_variation: 0.0
+        stair_clear_width_at_handrail: 32.5
+        stair_handrail_sides: 1
+        stair_total_rise: 104.0             # 104 - 0
+        stair_risers: 13
+    as:
+      measures:
+        stair_riser_height: 8.0             # 8 - 0, and 8 between each nosing
+        stair_spiral: false
+        stair_riser_variation: 0.0
+        stair_tread_depth: 10.0             # nosings 10 apart
+        stair_headroom: 96.0                # the addition hall's ceiling at 200, least at the top nosing: 200 - 104
+        stair_clear_width: 36.0             # 256 - 220
+        stair_clear_width_at_handrail: 32.5 # 36 - 3.5
+        stair_handrail_sides: 1
+        stair_serves_sleeping_loft: false   # stated: the house has no sleeping lofts (has_none)
+      more:
+        stair_tread_variation: 0.0
+        stair_clear_width_at_handrail: 32.5
+        stair_handrail_sides: 1
+        stair_total_rise: 104.0             # 104 - 0
+        stair_risers: 13
+  egress_door:
+    d1:
+      measures:
+        door_clear_width: 32.25             # latch stop 34.25 - door face at 90 deg (pin 0.25 + leaf 1.75 = 2.0)
+        door_clear_height: 80.0             # 80.5 - 0.5
+        door_side_hinged: true   # operation: side_hinged
+  guard: {}
