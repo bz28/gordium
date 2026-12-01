@@ -372,7 +372,7 @@ def _door_line(d) -> LineString:
 def _vestibule(story, e, v, exits, facts, stated=None, level_stairs=()) -> Credit:
     """Exception 2: through a vestibule."""
     name, room = _name(story, e), story.rooms[v]
-    if not _egress_only(room, (stated or {}).get(v)):
+    if not _egress_only(room, (stated or {}).get(v), stated):
         return Credit(False, f"{room.name} isn't a vestibule used only for egress (2.4: its use is corridor or lobby "
                              "with no function stated, or it is marked Gordium: Function Vestibule with no other use; "
                              "no unit's, never a sleeping room or one that locks)")
@@ -392,7 +392,7 @@ def _vestibule(story, e, v, exits, facts, stated=None, level_stairs=()) -> Credi
     others -= {v, OUTSIDE} | set(level_stairs)      # (#374 round 1, skeptic A: only the stairs read at this level;
                                                       # a room a door marks a stair, a unit's room say, is checked as
                                                       # any other)
-    if any(story.rooms.get(q) is None or not _egress_only(story.rooms[q], (stated or {}).get(q)) for q in others):
+    if any(story.rooms.get(q) is None or not _egress_only(story.rooms[q], (stated or {}).get(q), stated) for q in others):
         return Credit(False, f"{room.name} opens into rooms other than the level's corridors and lobbies (2.4: used "
                              "only for means of egress)")
     box = room.outline.minimum_rotated_rectangle
@@ -412,7 +412,7 @@ def _vestibule(story, e, v, exits, facts, stated=None, level_stairs=()) -> Credi
         room=room.name, depth=round(depth / FT, 1), length=round(length / FT, 1))))
 
 
-def _egress_only(room, item=None) -> bool:
+def _egress_only(room, item=None, stated=None) -> bool:
     """2.4's "used only for means of egress", as the model shows it: its use corridor or lobby with no function stated
     (a lobby stating business or assembly is occupied), or Gordium: Function Vestibule on a room of no use or a lobby
     (#371; a function never overrides another stated use); no unit's (Gordium: Unit), never a room stated a sleeping
@@ -424,7 +424,12 @@ def _egress_only(room, item=None) -> bool:
         return False                                  # someone's room, or one stated no route crosses it)
     if room.function == VESTIBULE:
         return room.use in (None, "lobby")
-    return room.use in COMMON_USES and item.get("function") is None
+    # #374 round 4 (skeptic B): a corridor or lobby with no vestibule mark may be inside a dwelling unit, as
+    # exception 1's halls (_crossable): a corridor only where the building states none is, a lobby only where the
+    # level's own unit marks settle too
+    within, units = getattr(stated, "within", None), getattr(stated, "units", False)
+    return room.use in COMMON_USES and item.get("function") is None and within is False and (
+        room.use == "corridor" or units is True)
 
 
 def _along_wall(story, v, room) -> float:

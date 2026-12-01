@@ -42,6 +42,10 @@ def building(se_width=4, lobby_door=(44.75, 5), access_foot=None, vestibule=Fals
         d["rooms"].append(_on_l0(room("V", rect(36, 0, 44.5, 8), use="lobby", pass_through=True)))
         d["doors"] += [_d("se", (40, -0.25), (1, 0), ("V", "SE_0"), exit_id="SE_0", kind="exit_enclosure"),
                        _d("vo", (44.75, 4), (0, 1), ("V", "outside"), exit_id="VO")]
+        u0 = _on_l0(room("U0", rect(0, 0, 35.5, 8), use="other", lockable=True))   # (#374 round 4: the level's own
+        u0["unit"] = "0A"                                # rooms marked by their units, so the lobby V is read as
+        d["rooms"].append(u0)                            # shared)
+        d["doors"].append(_d("hu", (20, -0.25), (1, 0), ("h0", "U0")))
         d["story_outlines"].append({**outline(-9.5, -7, 45, 8.5), "level": "L0"})
     else:
         d["rooms"].append(_on_l0(room("L", rect(0, 0, 44.5, 10), use="lobby", pass_through=True)))
@@ -810,3 +814,23 @@ def test_round_4_a_lobby_is_shared_only_by_the_levels_own_unit_marks_that_settle
     l1 = _l1(building())                                   # the level's own marks settle: L read as shared, said
     assert l1["measures"]["story_exit_count"] == 2
     assert "an unmarked lobby (L) is counted as shared" in l1["rests_on"]["story_exit_count"]
+
+
+def test_round_4_exception_2_never_takes_a_lobby_that_may_be_a_units_foyer(exception_2):
+    """Skeptic B: V (a lobby, no vestibule mark) opening into a hall uh off which a sleeping room opens, nothing on the
+    level marked by its unit and halls within dwelling units stated or not stated, was credited as 2.4's vestibule:
+    a unit's foyer, maybe. A lobby or corridor is taken only as exception 1's halls are."""
+    for within in (True, None):
+        d = building(vestibule=True)
+        d["rooms"] = [r for r in d["rooms"] if r["id"] != "U0"]
+        d["doors"] = [x for x in d["doors"] if x["id"] != "hu"]
+        d["rooms"] += [_on_l0(room("uh", rect(36, 8.5, 44.5, 12), use="corridor")),
+                       _on_l0(room("ub", rect(36, 12.5, 44.5, 20), use="other", lockable=True, sleeping=True))]
+        d["doors"] += [_d("vu", (40, 8.25), (1, 0), ("V", "uh")), _d("ub1", (40, 12.25), (1, 0), ("uh", "ub"))]
+        _l0_outer(d, [(-9.5, -7), (45, -7), (45, 20.5), (-9.5, 20.5)])
+        if within is None:
+            del d["building"]["corridors_within_dwelling_units"]
+        else:
+            d["building"]["corridors_within_dwelling_units"] = within
+        l1 = _l1(d, facts=VESTIBULE_FACTS)
+        assert "story_exit_count" not in l1["measures"], (within, l1.get("rests_on"))
