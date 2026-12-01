@@ -24072,7 +24072,9 @@ rules:
     corridors are measured by the two rules before this one, but 1003.1 applies 1003.2 to all three elements of the means
     of egress, the exit discharge too (202 EXIT DISCHARGE), and a porch, balcony, deck or terrace drawn as a room is read
     as the outside (no space or corridor of those rules), while an exterior walk, canopy or stair isn''t drawn as a room
-    at all: without this flag a 6 ft 6 in porch roof outside an exit door went unchecked while the rooms passed.'
+    at all: without this flag a 6 ft 6 in porch roof outside an exit door went unchecked while the rooms passed.
+    1208.2, 406.2.2 and 505.2 aren''t brought in: each exception only loosens the 7 feet 6 inches, and the flag never
+    passes.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1003_3_1_headroom
