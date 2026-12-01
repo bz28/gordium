@@ -80,6 +80,14 @@ COMPLIES = "opening_room_other_compliant"           # section group 8d: on each 
 COUNT = "sleeping_room_compliant_openings"           # section group 8d: on each sleeping room
 
 
+
+def _rests_on(part, story, theirs, mine) -> None:
+    """The story figure's reading, said with the room's figure worked from it (1028 round 2: 1031.2 passed on a stair
+    counted through the level of exit discharge, or a door out derived from the model, without saying so)."""
+    said = _map(story.get("rests_on")).get(theirs)
+    if said:
+        _own_map(part, "rests_on")[mine] = said
+
 def _stray(parts, openings) -> bool:
     """An opening that may be any room's, as rule_format.parts.rows reads it: one that can't be read (not a mapping,
     no id, an id two parts share), or one within no part of a kind it may sit in (no `within`, a mistyped room, an id
@@ -188,6 +196,7 @@ def link(parts: dict, description, rules=None, kinds=None, facts=None) -> None:
                         why[mine] = WHY["two_exits"].format(name=name, why=said)
                     else:
                         m[mine] = value
+                        _rests_on(part, story, theirs, mine)
                         _own_map(part, "more")["exits_reached"] = said
                         confirm = _map(spaces[(rid, level)][0].get("confirm")).get("space_exit_count")
                         if confirm:                      # its routes run through the room it serves: the reading
@@ -196,6 +205,7 @@ def link(parts: dict, description, rules=None, kinds=None, facts=None) -> None:
                     why[mine] = WHY["story_not_measured"].format(name=name, reason=f"its {theirs} is not given")
                 else:
                     m[mine] = value
+                    _rests_on(part, story, theirs, mine)
             elif story is not None:
                 why[mine] = WHY["story_not_measured"].format(
                     name=name, reason=_map(story.get("not_measured")).get(theirs, "not measured"))

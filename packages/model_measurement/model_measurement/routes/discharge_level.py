@@ -47,7 +47,7 @@ MARKS = {SEPARATED: "Gordium: Discharge level separated from below",
 READING_SEEN = ("{stair} is counted as an exit discharging through the level of exit discharge (BCNYS 1028.2 "
                 "exception {n}): {how}; Gordium's reading, to confirm")
 SEEN_HOW = ("its door sees the exterior exit door {door} in a straight line across the level's common rooms (1.1's "
-            "\"readily visible\")")
+            "\"readily visible\"), and no exit access stair drawn ends within 1.4's distance of its door")
 HERE = ("{stair} discharges through this level (1028.2): it leads only back into it, so it is no exit for this "
         "level's own rooms")
 VESTIBULE_HOW = "it opens into the vestibule {room}, {depth:g} ft deep and {length:g} ft long, used only for egress"
@@ -72,21 +72,43 @@ def credit(story, candidates, own_stairs, description, facts, inches_of, access_
     too: its share counted with it)."""
     facts = facts if isinstance(facts, dict) else {}
     exits = {d.exit_id for d in story.doors.values() if d.exit_kind and d.exit_id in d.sides}
-    found = {}
-    for e in sorted(candidates):
-        found[e] = _one(story, e, exits, facts, access_feet, diagonal)
-    passing = {e for e, c in found.items() if c.ok}
-    if passing:
+    unread = _unread(description)
+    given = {**facts, SEPARATED: True, PARTITION: True, "sprinklered_903_3_1_1": True}   # the model's conditions
+    found, drawn = {}, set()                          # alone first (round 2: a fact is asked only where it would
+    for e in sorted(candidates):                      # change a row, never where the share keeps it in review)
+        if _one(story, e, exits, given, access_feet, diagonal, unread).ok:
+            drawn.add(e)
+        found[e] = _one(story, e, exits, facts, access_feet, diagonal, unread)
+    if drawn:
         joined = joined or {}
-        through = passing | {s for s in joined if joined[s] in {joined.get(e) for e in passing}}
+        through = drawn | {s for s in joined if joined[s] in {joined.get(e) for e in drawn}}
         share = _share(story, through, set(own_stairs) - through, description, inches_of)
         if share:
-            for e in passing:
+            for e in drawn:
                 found[e] = Credit(False, share)
     return found
 
 
-def _one(story, e, exits, facts, access_feet, diagonal) -> Credit:
+def _unread(description) -> str:
+    """'' where every exit access stair and ramp that may end on the level is drawn; else why 1.4 can't be checked
+    (round 2, skeptic A: a flight sent without nosings, Revit's when it can't read them, read as no stair; ramps never
+    read, the format's silence "not read")."""
+    stairs = description.get("stairs") if isinstance(description, dict) else None
+    for st in stairs if isinstance(stairs, list) else []:
+        nosings = st.get("nosings") if isinstance(st, dict) else None
+        if not isinstance(nosings, list) or not nosings:
+            name = st.get("name") if isinstance(st, dict) and isinstance(st.get("name"), str) else "a stair"
+            return f"{name}'s treads aren't drawn, so where it ends isn't known (1.4)"
+    ramps = description.get("ramps") if isinstance(description, dict) else None
+    none = description.get("has_none") if isinstance(description, dict) else None
+    said = isinstance(none, list) and any(isinstance(c, dict) and c.get("kind") == "ramp" and
+                                          isinstance(c.get("source"), str) and c["source"].strip() for c in none)
+    if ramps == [] or said:
+        return ""
+    return "whether an exit access ramp ends on the level isn't read (1.4: the model's ramps aren't read yet)"
+
+
+def _one(story, e, exits, facts, access_feet, diagonal, unread="") -> Credit:
     links = _links(story, e, exits)
     if not links:
         return Credit(False, f"{_name(story, e)} opens into no room on the level of exit discharge")
@@ -97,7 +119,7 @@ def _one(story, e, exits, facts, access_feet, diagonal) -> Credit:
         tried.append(_vestibule(story, e, v, exits, facts))
         if tried[-1].ok:
             return tried[-1]
-    tried.append(_areas(story, e, links, exits, facts, access_feet, diagonal))
+    tried.append(_areas(story, e, links, exits, facts, access_feet, diagonal, unread))
     if tried[-1].ok:
         return tried[-1]
     return Credit(False, "; ".join(c.why for c in tried))
@@ -181,7 +203,7 @@ def _separated(facts) -> str:
     return f"whether the level of exit discharge is separated from the areas below isn't stated (the mark {MARKS[SEPARATED]})"
 
 
-def _areas(story, e, links, exits, facts, access_feet, diagonal) -> Credit:
+def _areas(story, e, links, exits, facts, access_feet, diagonal, unread="") -> Credit:
     """Exception 1: through areas on the level of exit discharge."""
     name = _name(story, e)
     rooms = _common(story, {r for r, _ in links}, exits)
@@ -198,7 +220,7 @@ def _areas(story, e, links, exits, facts, access_feet, diagonal) -> Credit:
     if seen is None:
         return Credit(False, f"no exterior exit door is seen in a straight line from {name}'s door (1.1's readily "
                              "visible, Gordium's reading)")
-    apart = _access_stairs(story, e, access_feet, diagonal)
+    apart = unread or _access_stairs(story, e, access_feet, diagonal)
     if apart:
         return Credit(False, apart)
     missing = [w for w in (_separated(facts), _sprinklered(facts)) if w]

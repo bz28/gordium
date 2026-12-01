@@ -1170,7 +1170,8 @@ def _over_half(stories, order, lowest, out, credited, description, members=None,
         mine = {e for w in through for r in w for e in members.get(r, ()) if e in through_rooms}   # stair's width)
         rest = set()                                  # each other exit by its narrowest stair (the strict side)
         for w in ways - through:
-            group = sorted({e for r in w for e in members.get(r, ())} or {e for (lv, e) in w if lv == lowest})
+            group = sorted(e for e in ({e for r in w for e in members.get(r, ())} or {e for (lv, e) in w if lv == lowest})
+                           if e in story.rooms)       # (a way whose stair isn't read: no width, the strict side)
             widths = [(discharge_level._widths(story, e, description, inches) or (math.inf,))[0] for e in group]
             if group:
                 rest.add(group[widths.index(min(widths))])

@@ -53,6 +53,7 @@ def building(se_width=4, lobby_door=(44.75, 5), access_foot=None, vestibule=Fals
         else:
             d["doors"].append(_d("lo", lobby_door, (0, 1), ("L", "outside"), exit_id="LO"))
             d["story_outlines"].append({**outline(-9.5, -7, 45, 10.5), "level": "L0"})
+    d["ramps"] = []                                    # the model's ramps read: none (1.4 reads them too)
     runs = [(-8, 6), (37, se_width)]
     d["stairs"] = [{"id": f"run{k}", "name": "run", "nosings": [[[x, -6, -10 + 0.6 * n], [x + w, -6, -10 + 0.6 * n]]
                                                               for n in range(1, 16)]} for k, (x, w) in enumerate(runs)]
@@ -265,3 +266,24 @@ def test_round_2_the_work_areas_story_exits_through_a_credited_stair_say_the_rea
     (l1,) = [s for s in measure(d, ground=GROUND, facts=FACTS)["parts"]["story"] if s["id"] == "L1"]
     assert l1["measures"][work_area.STORY_EXITS] == 3, l1["not_measured"].get(work_area.STORY_EXITS)
     assert "1028.2" in l1["rests_on"][work_area.STORY_EXITS]
+
+
+
+def test_round_2_unread_flights_and_ramps_and_facts_asked_only_where_they_change_the_row():
+    """1028 round 2, skeptic A: a flight sent without nosings (Revit's, where it can't read them) was taken as no stair
+    under 1.4, and ramps were never read (credited both ways); and the facts were asked where the half alone keeps the
+    stair in review (equal stairs): now the share first."""
+    d = building(access_foot=(40, 3))
+    for st in d["stairs"]:
+        if st["id"] == "open":
+            st.pop("nosings")
+    l1 = _l1(d)
+    assert "story_exit_count" not in l1["measures"] and "(1.4)" in l1["not_measured"]["story_exit_count"]
+    d = building()
+    del d["ramps"]
+    l1 = _l1(d)
+    assert "story_exit_count" not in l1["measures"] and "ramp" in l1["not_measured"]["story_exit_count"]
+    d["has_none"] = [{"kind": "ramp", "source": "no Ramp elements in the model; ticked by the architect"}]
+    assert _l1(d)["measures"]["story_exit_count"] == 2
+    why = _l1(building(se_width=6), facts={})["not_measured"]["story_exit_count"]
+    assert "handrail" in why and "Gordium: Discharge level separated from below" not in why
