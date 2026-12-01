@@ -824,7 +824,7 @@ def test_round_4_exception_2_never_takes_a_lobby_that_may_be_a_units_foyer(excep
         d = building(vestibule=True)
         d["rooms"] = [r for r in d["rooms"] if r["id"] != "U0"]
         d["doors"] = [x for x in d["doors"] if x["id"] != "hu"]
-        d["rooms"] += [_on_l0(room("uh", rect(36, 8.5, 44.5, 12), use="corridor")),
+        d["rooms"] += [_on_l0(room("uh", rect(36, 8.5, 44.5, 12), use="corridor", pass_through=True)),
                        _on_l0(room("ub", rect(36, 12.5, 44.5, 20), use="other", lockable=True, sleeping=True))]
         d["doors"] += [_d("vu", (40, 8.25), (1, 0), ("V", "uh")), _d("ub1", (40, 12.25), (1, 0), ("uh", "ub"))]
         _l0_outer(d, [(-9.5, -7), (45, -7), (45, 20.5), (-9.5, 20.5)])
