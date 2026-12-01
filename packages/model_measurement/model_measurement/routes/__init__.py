@@ -441,9 +441,9 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
                    and story.rooms.get(e) is not None and routes is not None and e in routes.exits})
     if plan:                                             # traced by plan alone, said (no flight drawn between)
         said = PLAN_ONLY.format(names=", ".join(plan))
-        for part in [sp] + (parts.get("space") or [])[first_space:]:
-            for m in (*UNTRACED_WITHHELD,):
-                if m in part["measures"]:
+        for part in [sp] + (parts.get("space") or [])[first_space:] + (parts.get("corridor") or [])[first_corridor:]:
+            for m in (*UNTRACED_WITHHELD, "corridor_dead_end_length", "corridor_dead_end_least_width"):   # (round 3:
+                if m in part["measures"] or m in (part.get("readings") or {}):                    # the dead ends)
                     part.setdefault("rests_on", {}).setdefault(m, said)
     untraced = _untraced(story, discharging) if routes is not None else set()
     if untraced:                                         # the coordinator's decision: on a story with a stair not
@@ -456,8 +456,8 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
     return access if routes is not None else None
 
 
-PLAN_ONLY = ("Gordium's reading, to confirm: {names} taken to run on to the story below by their rooms stacked in "
-             "plan, no flight drawn between them (the model's stairs not read)")
+PLAN_ONLY = ("Gordium's reading, to confirm: {names} taken to run on between the stories by their rooms stacked in "
+             "plan, no flight of theirs drawn between them")
 UNTRACED_WITHHELD = ("story_exit_count", "egress_travel_distance", "egress_travel_from_room_door",
                      "egress_travel_in_sleeping_room", "common_path_of_travel", "exit_remoteness_ratio",
                      *OCCUPIED.values(), "space_common_path",   # every figure that routes to an exit (an untraced
