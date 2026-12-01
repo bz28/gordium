@@ -522,9 +522,12 @@ def test_a_room_reaching_a_stair_by_plan_alone_and_one_credited_through_the_leve
     SE is credited through the lobby; a door outside on L1. The rooms' counts and 804.5.1.1's figure say both."""
     from model_measurement.routes import work_area
     d = building()
+    d["rooms"] = [r for r in d["rooms"] if r["id"] != "U0"]   # (#374 round 4: the marked unit U0 stands where NW_0
+    d["doors"] = [x for x in d["doors"] if x["id"] != "lu"]   # goes; L, read here as a corridor, needs no unit marks)
     for r in d["rooms"]:
         if r["id"] == "L":
             r["floor"] = [list(p) for p in rect(12, 0, 44.5, 10)]
+            r["use"] = "corridor"
     for x in d["doors"]:
         if x["id"] == "e0":
             x.update(sides=["NW", "c"], exit_kind="exit_enclosure", exit_id="NW")
