@@ -304,16 +304,20 @@ def _into_beside_vestibule(story, sides, door=None, doors=(), passages=()):
         return None
     v, x = sides[marked.index(True)], sides[1 - marked.index(True)]
     kind = door.get("exit_kind") if isinstance(door, dict) else None
-    others = [d for d in doors or [] if isinstance(d, dict) and d is not door and isinstance(d.get("sides"), list)]
+    others = [d for d in (doors if isinstance(doors, list) else []) if isinstance(d, dict) and d is not door
+              and isinstance(d.get("sides"), list) and all(isinstance(s, str) for s in d["sides"])]
     of_v = [d for d in others if v in d["sides"]]
     of_x = [d for d in others if x in d["sides"]]
     if not of_v or not all(OUTSIDE in d["sides"] and d.get("exit_kind") == "exterior_at_discharge" for d in of_v):
         return None
     if not all(OUTSIDE in d["sides"] or d.get("exit_kind") == kind for d in of_x):
         return None
-    if any(isinstance(q, dict) and isinstance(q.get("rooms"), list) and set(q["rooms"]) & {v, x}
-           for q in passages or []):
-        return None
+    if passages is not None and not isinstance(passages, list):   # (round 3, skeptic B: never a crash on a
+        return None                                              # passages list that isn't one: the door unread)
+    for q in passages or []:
+        rooms_ = q.get("rooms") if isinstance(q, dict) else None
+        if not isinstance(rooms_, list) or not all(isinstance(s, str) for s in rooms_) or {v, x} & set(rooms_):
+            return None
     return x
 
 

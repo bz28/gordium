@@ -1293,3 +1293,13 @@ def test_a_textbook_vestibule_as_revit_sends_it_holds_no_load():
     assert occupant_load._vestibule_clash(next(r for r in desc["rooms"] if r["id"] == "v"), "v", desc, 75) == ""
     desc["doors"].append(door("vk", (20, 16), (0, 1), ("v", "k")))
     assert occupant_load._vestibule_clash(next(r for r in desc["rooms"] if r["id"] == "v"), "v", desc, 75)
+
+
+def test_a_vestibule_beside_doors_that_arent_a_list_never_crashes():
+    """#374 round 3 (skeptic B): the vestibule's check iterated a doors value that isn't a list and crashed; it is
+    a clash instead (no door out shown)."""
+    desc = _vestibule_story()
+    v = next(r for r in desc["rooms"] if r["id"] == "v")
+    for doors in (5, 5.0, True, {"a": 1}, [{"sides": [{"x": 1}, "v"]}]):
+        desc["doors"] = doors
+        assert occupant_load._vestibule_clash(v, "v", desc, 75)

@@ -155,8 +155,10 @@ def _vestibule_clash(room, rid=None, description=None, area=None) -> str:
         return "it locks"
     if description is None:
         return ""
-    doors = [d for d in (description.get("doors") if isinstance(description, dict) else None) or []
-             if isinstance(d, dict) and isinstance(d.get("sides"), list) and rid in d["sides"]]
+    raw = description.get("doors") if isinstance(description, dict) else None   # (#374 round 3, skeptic B: never a
+    doors = [d for d in (raw if isinstance(raw, list) else [])                  # crash on doors that aren't a list)
+             if isinstance(d, dict) and isinstance(d.get("sides"), list) and isinstance(rid, str)
+             and all(isinstance(s, str) for s in d["sides"]) and rid in d["sides"]]
     if not any("outside" in d["sides"] and d.get("exit_kind") == "exterior_at_discharge" for d in doors):
         return "it has no exterior exit door of its own"
     if not any(d.get("exit_kind") in ("exit_enclosure", "exit_passageway") and rid in d["sides"]

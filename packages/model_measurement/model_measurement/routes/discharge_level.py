@@ -97,8 +97,11 @@ def credit(story, candidates, own_stairs, description, facts, inches_of, access_
         return {e: Credit(False, why.format(name=_name(story, e))) for e in candidates}
     exits = {d.exit_id for d in story.doors.values() if d.exit_kind and d.exit_id in d.sides}
     unread = _unread(description)
-    stated = {r["id"]: r for r in (description.get("rooms") if isinstance(description, dict) else None) or []
-              if isinstance(r, dict) and isinstance(r.get("id"), str)}   # each room as the architect marks it
+    stated = _Stated({r["id"]: r for r in (description.get("rooms") if isinstance(description, dict) else None) or []
+                      if isinstance(r, dict) and isinstance(r.get("id"), str)})   # each room as the architect marks it
+    block = description.get("building") if isinstance(description, dict) else None
+    stated.within = block.get("corridors_within_dwelling_units") if isinstance(block, dict) else None
+    stated.units = any(r.get("unit") not in (None, "") for r in stated.values())
     given = {**{SEPARATED: True, PARTITION: True, "sprinklered_903_3_1_1": True}, **{k: v for k, v in facts.items()
              if v is not None}}                       # the model's conditions, the facts not stated assumed (round 3:
                                                       # a fact stated no is said, never hidden by the share)
@@ -230,14 +233,27 @@ def _common(story, starts, exits, stated=None) -> set:
     return seen
 
 
+class _Stated(dict):
+    """{room id: the room as the description gives it}, with the building's `corridors_within_dwelling_units`
+    (`within`) and whether any room is marked Gordium: Unit (`units`)."""
+    within = None
+    units = False
+
+
 def _crossable(story, r, stated=None) -> bool:
     """A room of the level's common way: a corridor or lobby a route may cross (skeptic A: a unit's living room,
     crossable, is no free path, 1016.2.1, its front door locked), never a unit's (#374 round 2, skeptic A: a lobby
     marked Gordium: Unit was crossed; 1016.2.1 forbids egress through dwelling units)."""
     room = story.rooms.get(r)
     item = (stated or {}).get(r) if isinstance(stated, dict) else None
-    return room is not None and room.crossable and not room.end_only_stated and room.lockable is not True \
-        and room.use in COMMON_USES and (item or {}).get("unit") in (None, "")
+    if room is None or not room.crossable or room.end_only_stated or room.lockable is True \
+            or room.use not in COMMON_USES or (item or {}).get("unit") not in (None, ""):
+        return False
+    # #374 round 3 (skeptic A): never a hall that may be inside a dwelling unit, as the 1031.2 reach reads it: a
+    # corridor only where the building states none is (corridors_within_dwelling_units false); a lobby (it may be a
+    # unit's foyer) only where, too, the rooms are marked by their units (Gordium: Unit) and it carries none
+    within, units = getattr(stated, "within", None), getattr(stated, "units", False)
+    return within is False and (room.use == "corridor" or units is True)
 
 
 def _doors_out(story, rooms) -> list:
@@ -261,7 +277,11 @@ def _areas(story, e, links, exits, facts, access_feet, diagonal, unread="", stat
     name = _name(story, e)
     rooms = _common(story, {r for r, _ in links}, exits, stated)
     if not rooms:
-        return Credit(False, f"{name} opens into no room a route may cross (1.1's free and unobstructed path)")
+        return Credit(False, f"{name} opens into no room a route may cross (1.1's free and unobstructed path)"
+                      + ("" if getattr(stated, "within", None) is False and getattr(stated, "units", False) else
+                         ": a hall may be inside a dwelling unit (1016.2.1) until the building states none is "
+                         "(the mark Gordium: Corridors within dwelling units, No), and a lobby until the rooms are "
+                         "marked by their units (Gordium: Unit)"))
     doors = _doors_out(story, rooms)
     if not doors:
         return Credit(False, f"no exterior exit door is reached from {name} through the level's common rooms (1.1)")

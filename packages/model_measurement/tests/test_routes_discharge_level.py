@@ -56,6 +56,10 @@ def building(se_width=4, lobby_door=(44.75, 5), access_foot=None, vestibule=Fals
             d["doors"].append(_d("lo", lobby_door, (0, 1), ("L", "outside"), exit_id="LO"))
             d["story_outlines"].append({**outline(-9.5, -7, 45, 10.5), "level": "L0"})
     d["ramps"] = []                                    # the model's ramps read: none (1.4 reads them too)
+    d["building"] = {**(d.get("building") or {}), "corridors_within_dwelling_units": False}   # (#374 round 3: no
+    for r in d["rooms"]:                               # hall inside a unit; the rooms marked by their units)
+        if r["id"] in ("b0", "b1", "b2"):
+            r["unit"] = "1" + r["id"][1]
     runs = [(-8, 6), (37, se_width)]
     d["stairs"] = [{"id": f"run{k}", "name": "run", "nosings": [[[x, -6, -10 + 0.6 * n], [x + w, -6, -10 + 0.6 * n]]
                                                               for n in range(1, 16)]} for k, (x, w) in enumerate(runs)]
@@ -729,3 +733,40 @@ def test_round_2_a_vestibules_length_is_its_run_along_its_wall_too(exception_2):
     _l0_outer(d, [(-9.5, -7), (45, -7), (45, 31), (-9.5, 31)])
     l1 = _l1(d, facts=VESTIBULE_FACTS)
     assert "story_exit_count" not in l1["measures"], l1.get("rests_on")
+
+
+# --- #374 round 3 ------------------------------------------------------------------------------------------------
+
+def test_round_3_exception_1_crosses_a_hall_only_where_it_cant_be_inside_a_unit():
+    """Skeptic A: exception 1 crossed a corridor where the building states corridors within dwelling units exist,
+    and a lobby (a unit's foyer, maybe) with nothing stated, where the 1031.2 reach crosses neither. A corridor is
+    crossed only where none is stated within a unit; a lobby only where, too, the rooms are marked by their units."""
+    for change in ("halls within units", "fact not stated", "no unit marks"):
+        d = building()
+        if change == "halls within units":
+            d["building"]["corridors_within_dwelling_units"] = True
+        elif change == "fact not stated":
+            del d["building"]["corridors_within_dwelling_units"]
+        else:
+            for r in d["rooms"]:
+                r.pop("unit", None)
+        l1 = _l1(d)
+        assert "story_exit_count" not in l1["measures"], (change, l1.get("rests_on"))
+        assert "inside a dwelling unit" in l1["not_measured"]["story_exit_count"], change
+    assert _l1(building())["measures"]["story_exit_count"] == 2            # both stated: credited
+
+
+def test_round_3_a_passages_list_that_isnt_one_never_crashes_the_textbook_reading():
+    """Skeptic B: the textbook vestibule's door reading iterated a passages value that isn't a list (or a passage
+    whose rooms hold a dict) and crashed; the door stays unread instead."""
+    from model_measurement.routes.floor import _into_beside_vestibule, read
+    d = building(vestibule=True)
+    for r in d["rooms"]:
+        if r["id"] == "V":
+            r["function"] = "vestibule"
+            r.pop("use", None)
+    st = read(d).stories["L0"]
+    se = next(x for x in d["doors"] if x["id"] == "se")
+    assert _into_beside_vestibule(st, ["V", "SE_0"], se, d["doors"], []) == "SE_0"     # the textbook layout itself
+    for passages in (5, [{"rooms": [{"a": 1}, "V"]}], [{"rooms": [["x"], "V"]}]):
+        assert _into_beside_vestibule(st, ["V", "SE_0"], se, d["doors"], passages) is None, passages
