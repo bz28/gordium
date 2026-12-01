@@ -434,7 +434,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
     if routes is not None and _distinct_exits(story.level, routes.exits, discharging) < len(routes.exits):
         why = Stop("exits_merge_below").reason           # round 4 (a skeptic): the common path's pairs of exits read
         for part in [sp] + (parts.get("space") or [])[first_space:]:   # merged stairs as two (14.7 ft where, one
-            for m in ("common_path_of_travel", *OCCUPIED.values(), "space_common_path"):   # exit, 140 is it)
+            for m in ("common_path_of_travel", OCCUPIED["common_path_of_travel"], "space_common_path"):   # exit, 140 is it)
                 if m in part["measures"]:
                     del part["measures"][m]
                     part["not_measured"][m] = why
