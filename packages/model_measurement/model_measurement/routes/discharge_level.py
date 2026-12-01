@@ -282,6 +282,10 @@ def _vestibule(story, e, v, exits, facts) -> Credit:
     """Exception 2: through a vestibule."""
     name, room = _name(story, e), story.rooms[v]
     if room.use not in COMMON_USES:
+        if room.use is None and room.function == "vestibule":     # (merge train 4, #371 with #368: never "isn't a
+            return Credit(False, f"{room.name} is marked Gordium: Function Vestibule but no use is stated, and 2.4's "
+                                 "used only for means of egress is read from its use (corridor or lobby): mark its "
+                                 "Gordium: Use Lobby if it is one")     # vestibule" against the architect's own mark)
         return Credit(False, f"{room.name} isn't a vestibule used only for egress (2.4: its use is corridor or lobby)")
     if not _doors_out(story, {v}):
         return Credit(False, f"{room.name} has no exterior exit door of its own (2.4: exits directly to the outside)")
