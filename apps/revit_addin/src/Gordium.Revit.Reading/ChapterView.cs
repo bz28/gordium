@@ -59,22 +59,38 @@ public sealed record ChapterBox(string Key, string Kind, string? Number, string 
 
     public int Review => Clauses.Count(c => c.State == ClauseState.Review);
 
-    /// <summary>The clauses that comply, met as stated among them.</summary>
-    public int Complies => Clauses.Count(c => c.State == ClauseState.Complies);
+    /// <summary>The clauses that comply as Gordium checked them (none of their rows met only as stated).</summary>
+    public int Complies => Clauses.Count(c => c.State == ClauseState.Complies && !c.AsStated);
+
+    /// <summary>The clauses that comply with a row met as the architect stated: counted apart, under the ticked box,
+    /// never the complies circle.</summary>
+    public int Stated => Clauses.Count(c => c.State == ClauseState.Complies && c.AsStated);
 
     public int NotApplicable => Clauses.Count(c => c.State == ClauseState.NotApplicable);
+
+    /// <summary>The chapter's clauses not listed, all their results in check sets turned off.</summary>
+    public int Hidden { get; init; }
+
+    /// <summary>What the closed box says besides its counts, so it never reads as the whole chapter checked: parts of it
+    /// Gordium has no rules for, and clauses in check sets turned off; null when neither.</summary>
+    public string? Note => string.Join(" · ", new[]
+    {
+        Gaps is null ? null : "Some sections not checked yet",
+        Hidden == 0 ? null : Hidden == 1 ? "1 clause in a set turned off" : $"{Hidden} clauses in sets turned off",
+    }.OfType<string>()) is { Length: > 0 } s ? s : null;
 
     /// <summary>The box's counts as its glyphs show them, worst first, each glyph its state's (ChapterView.StatusOf,
     /// so the complies glyph only ever counts clauses that comply), zero counts left out; the clauses that only don't
     /// apply are not one of the three (said in words when they are all there is).</summary>
     public IReadOnlyList<(PanelStatus Status, int Count)> Glyphs =>
     [
-        .. new[] { (ClauseState.Fails, Fails), (ClauseState.Review, Review), (ClauseState.Complies, Complies) }
-            .Where(x => x.Item2 > 0).Select(x => (ChapterView.StatusOf(x.Item1, asStated: false, stale: false), x.Item2)),
+        .. new[] { (ClauseState.Fails, false, Fails), (ClauseState.Review, false, Review), (ClauseState.Complies, false, Complies), (ClauseState.Complies, true, Stated) }
+            .Where(x => x.Item3 > 0).Select(x => (ChapterView.StatusOf(x.Item1, x.Item2, stale: false), x.Item3)),
     ];
 
-    /// <summary>The counts in words, worst first, zero counts left out ("1 does not comply · 3 need review · 4 comply");
-    /// stale: what the check said then, in the past tense. Every clause is counted, the ones that don't apply too.</summary>
+    /// <summary>The counts in words, of clauses, worst first, zero counts left out ("8 clauses: 1 does not comply · 3
+    /// need review · 4 comply"); stale: what the check said then, in the past tense. Every clause is counted, the ones
+    /// met as stated and those that don't apply too.</summary>
     public string CountWords(bool stale)
     {
         string S(int n, string one, string many) => $"{n} {(n == 1 ? one : many)}";
@@ -85,9 +101,11 @@ public sealed record ChapterBox(string Key, string Kind, string? Number, string 
             parts.Add(stale ? S(Review, "needed review", "needed review") : S(Review, "needs review", "need review"));
         if (Complies > 0)
             parts.Add(stale ? S(Complies, "complied", "complied") : S(Complies, "complies", "comply"));
+        if (Stated > 0)
+            parts.Add(stale ? S(Stated, "was met (as you stated)", "were met (as you stated)") : S(Stated, "met (as you stated)", "met (as you stated)"));
         if (NotApplicable > 0)
             parts.Add(stale ? S(NotApplicable, "didn't apply", "didn't apply") : S(NotApplicable, "doesn't apply", "don't apply"));
-        return string.Join(" · ", parts);
+        return $"{Clauses.Count} {(Clauses.Count == 1 ? "clause" : "clauses")}: " + string.Join(" · ", parts);
     }
 }
 
@@ -104,6 +122,9 @@ public static class ChapterView
     /// <summary>The box of the results with no chapter of a code (the project's facts, the code choice, the parts of a
     /// code not in this release), under <see cref="ResultViews.Unplaced"/>.</summary>
     public const string NoChapter = "Not in a chapter of a code";
+
+    /// <summary>The box of a code's rows whose chapter has a number but no title.</summary>
+    public const string OtherRules = "Other rules";
 
     /// <summary>The words before the chapters Gordium has no rules for.</summary>
     public const string NotCheckedLead = "Not checked by Gordium yet: ";
@@ -143,6 +164,7 @@ public static class ChapterView
         var (governs, why) = ResultViews.WhichCodeOf(result);
         var placedAll = all.Select(r => (r.Item, r.Row, In: ResultViews.InCodeOf(r.Item.Raw))).ToList();
         var placedShown = shown.Select(r => (r.Item, r.Row, In: ResultViews.InCodeOf(r.Item.Raw))).ToList();
+        var shownIds = shown.Select(r => r.Row.Id).ToHashSet(StringComparer.Ordinal);
         var used = new HashSet<string>(StringComparer.Ordinal);
         var books = new List<CodeBook>();
         foreach (var doc in contents)
@@ -168,41 +190,47 @@ public static class ChapterView
                         notChecked.Add((chapter.Kind, chapter.Number));
                     continue;
                 }
-                var inShown = mine.Where(p => p.In!.Chapter == chapter.Number).ToList();
-                if (inShown.Count == 0)
-                    continue;                                  // its rows are all in sets turned off
+                // a chapter whose clauses are all in sets turned off is left out (it is checked: never said otherwise)
                 var gaps = Gaps(chapter, inAll.Select(p => p.In!).ToList());
-                chapters.Add(Box(doc.Document, chapter.Kind, chapter.Number, chapter.Title, inShown, gaps));
+                if (Box(doc.Document, chapter.Kind, chapter.Number, chapter.Title, inAll, shownIds, gaps) is { } box)
+                    chapters.Add(box);
             }
             // a row whose chapter the contents don't list: its own chapter, after the code's own, never dropped
-            foreach (var g in mine.Where(p => doc.Chapters.All(c => c.Number != p.In!.Chapter)).GroupBy(p => p.In!.Chapter ?? "")
-                                  .OrderBy(x => x.Key, CodeOrder.Instance))
-                chapters.Add(Box(doc.Document, "chapter", g.Key.Length == 0 ? null : g.Key, g.First().In!.ChapterTitle ?? "Other rules", g.ToList(), null));
-            used.UnionWith(mine.Select(p => p.Row.Id));
+            foreach (var g in mineAll.Where(p => doc.Chapters.All(c => c.Number != p.In!.Chapter)).GroupBy(p => p.In!.Chapter ?? "")
+                                     .OrderBy(x => x.Key, CodeOrder.Instance))
+                if (Box(doc.Document, "chapter", g.Key.Length == 0 ? null : g.Key, g.First().In!.ChapterTitle ?? OtherRules, g.ToList(), shownIds, null) is { } box)
+                    chapters.Add(box);
+            used.UnionWith(mineAll.Select(p => p.Row.Id));
             var note = isGoverning && why is not null ? $"Governs this building: {why}" : null;
             books.Add(new CodeBook(doc.Document, note, chapters, NotCheckedWords(notChecked)));
         }
         // the rows the contents can't place (no in_code, or a code they don't list): by their code, last, never dropped
-        var left = placedShown.Where(p => !used.Contains(p.Row.Id)).ToList();
+        var left = placedAll.Where(p => !used.Contains(p.Row.Id)).ToList();
         foreach (var g in left.GroupBy(p => p.In?.Document ?? ""))
         {
             var chapters = g.GroupBy(p => p.In?.Chapter ?? "").OrderBy(c => c.Key, CodeOrder.Instance)
                             .Select(c => Box(g.Key, "chapter", c.Key.Length == 0 ? null : c.Key,
-                                             c.First().In?.ChapterTitle ?? NoChapter, c.ToList(), null)).ToList();
-            books.Add(new CodeBook(g.Key.Length == 0 ? ResultViews.Unplaced : g.Key, null, chapters, null));
+                                             c.First().In?.ChapterTitle ?? (c.Key.Length == 0 ? NoChapter : OtherRules), c.ToList(), shownIds, null))
+                            .OfType<ChapterBox>().ToList();
+            if (chapters.Count > 0)
+                books.Add(new CodeBook(g.Key.Length == 0 ? ResultViews.Unplaced : g.Key, null, chapters, null));
         }
         return books;
     }
 
-    private static ChapterBox Box(string document, string kind, string? number, string title,
-                                  List<(CheckItem Item, ResultRow Row, ResultViews.InCode? In)> rows, string? gaps)
+    /// <summary>A chapter's box from every row of it: each clause made from all its rows (its state theirs, never only
+    /// the shown ones': a clause whose rows span two check sets is never kinder for a set turned off), listed when any of
+    /// its rows is shown; the clauses left out counted (<see cref="ChapterBox.Hidden"/>); null when none is shown.</summary>
+    private static ChapterBox? Box(string document, string kind, string? number, string title,
+                                   List<(CheckItem Item, ResultRow Row, ResultViews.InCode? In)> rows, IReadOnlySet<string> shown, string? gaps)
     {
         var key = $"chapter:{document}|{number ?? title}";
-        var clauses = rows.GroupBy(p => ClauseId(p.Item.Raw, p.In, p.Row), StringComparer.Ordinal)
-                          .Select(g => ClauseOf($"clause:{document}|{number ?? title}|{g.Key}", g.ToList()))
-                          .OrderBy(c => SortKey(c.Number), CodeOrder.Instance)
-                          .ToList();
-        return new ChapterBox(key, kind, number, TitleCase(title), clauses, gaps);
+        var all = rows.GroupBy(p => ClauseId(p.Item.Raw, p.In, p.Row), StringComparer.Ordinal)
+                      .Select(g => ClauseOf($"clause:{document}|{number ?? title}|{g.Key}", g.ToList()))
+                      .OrderBy(c => SortKey(c.Number), CodeOrder.Instance)
+                      .ToList();
+        var listed = all.Where(c => c.Rows.Any(r => shown.Contains(r.Id))).ToList();
+        return listed.Count == 0 ? null : new ChapterBox(key, kind, number, TitleCase(title), listed, gaps) { Hidden = all.Count - listed.Count };
     }
 
     /// <summary>A row's clause: the code's piece it is decided on, else its section, else its own rule.</summary>

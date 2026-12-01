@@ -425,12 +425,28 @@ public static class ResultViewList
         SetToggleEntry t => $"{t.Count.Set.Name}, {(t.Count.On ? "on" : "off")}, {t.Count.Words}",
         OffFailsEntry f => $"{f.Words} {(f.Open ? "Shown" : "Show them")}",
         PhaseNamesEntry => "The phases' names",
-        ChapterEntry c => string.Join(", ", new[] { c.Chapter.Name, c.Chapter.Sub, c.Chapter.CountWords(c.Stale) }.OfType<string>().Where(s => s.Length > 0))
+        ChapterEntry c => string.Join(", ", new[] { c.Chapter.Name, c.Chapter.Sub, c.Chapter.CountWords(c.Stale), c.Chapter.Note }.OfType<string>().Where(s => s.Length > 0))
                           + (c.Open ? ", open" : ", folded"),
+        ClauseDetailEntry d => DetailWords(d.Clause),
+        ChapterEndEntry { Gaps: { } gaps } => gaps,
+        NotCheckedEntry n => n.Words,
         ClauseEntry c => $"{c.Clause.Title}, {ClauseWords(c.Clause, c.Status)}" + (c.Open ? ", open" : ", folded"),
         ClauseMoreEntry m => m.Open ? "Show fewer results" : $"Show {m.Hidden} more {(m.Hidden == 1 ? "result" : "results")}",
         _ => null,
     };
+
+    /// <summary>An open clause's detail as a screen reader says it: its description, the code's words with where they
+    /// are, and what settles it.</summary>
+    public static string DetailWords(Clause clause)
+    {
+        ArgumentNullException.ThrowIfNull(clause);
+        var said = new List<string> { clause.Title + "." };
+        said.AddRange(clause.About.Select(a => a + "."));
+        said.AddRange(clause.Quotes.Select(q => $"The code says: “{q.Text}”" + (q.Where is { } w ? $" ({w})." : ".")));
+        if (clause.Settles is { } settles)
+            said.Add("What settles it: " + settles);
+        return string.Join(" ", said);
+    }
 
     /// <summary>A clause's state in words, as its glyph says it: met as stated is said so, never plain complies;
     /// stale is the clock's words.</summary>

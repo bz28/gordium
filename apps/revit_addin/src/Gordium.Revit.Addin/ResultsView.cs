@@ -621,7 +621,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     // the headline as the questions card stands (said again when an answer chosen there changes it)
                     _headline = Typed(new C.TextBlock
                     {
-                        Text = model.Views is { } v ? ResultViews.HeadlineOf(v, _content?.Questions, _answers) : PaneWords.StartHere(fails, Groups.Count),
+                        Text = model.Views is { } v ? ResultViews.InView(ResultViews.HeadlineOf(v, _content?.Questions, _answers), _view) : PaneWords.StartHere(fails, Groups.Count),
                         TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 2, 0, 2),
                     }, Body);
                     summary.Children.Add(_headline);
@@ -1418,7 +1418,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             // a heading is never the selection; an opener of the two views is (the keyboard is on it), sent to Revit never
             if (!_quiet && _list.SelectedItem is not null and not (FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem)
                 && _list.SelectedItem is not (CheckSetsItem or SetToggleItem or OffFailsItem)
-                && _list.SelectedItem is not (ChapterItem or ClauseItem or ClauseMoreItem))
+                && _list.SelectedItem is not (ChapterItem or ClauseItem or ClauseMoreItem or ClauseDetailItem or ChapterEndItem or NotCheckedItem))
                 _list.SelectedItem = null;
             return;
         }
@@ -1476,7 +1476,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             }
         }
         if (!ResultList.ListTakesKey(onRow: on is RowItem or FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem
-                                            or CheckSetsItem or SetToggleItem or OffFailsItem or ChapterItem or ClauseItem or ClauseMoreItem,
+                                            or CheckSetsItem or SetToggleItem or OffFailsItem or ChapterItem or ClauseItem or ClauseMoreItem
+                                            or ClauseDetailItem or ChapterEndItem or NotCheckedItem,
                                      onList: ReferenceEquals(e.OriginalSource, _list)))
             return;
         // a key in a question's own control (its dropdown, its box, its Yes / No) is the control's: never the list's
@@ -1812,7 +1813,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             var after = ResultViewList.Layout(views, _placed, _view, _openView, _search.Text, _content.Labels, _content.Model.Stale is not null,
                                               _content.Questions, _answers);
             if (_headline is not null && _content.Model.Stale is null)
-                _headline.Text = ResultViews.HeadlineOf(views, _content.Questions, _answers);
+                _headline.Text = ResultViews.InView(ResultViews.HeadlineOf(views, _content.Questions, _answers), _view);
             if (ResultViewList.QuestionsDiffer(_entries, after))
             {
                 var on = Within<C.ListBoxItem>(I.Keyboard.FocusedElement as W.DependencyObject)?.DataContext is QuestionItem q ? q.Entry.Key : null;
@@ -1903,11 +1904,30 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             menu.Items.Insert(0, mix);
             menu.SelectedItem = mix;
         }
-        menu.SelectionChanged += (_, _) =>
+        // a pick is applied once, when the list closes on it (a click, or Enter), never on each line Up and Down pass: on
+        // the closed menu they open the list instead (review round 1: each line passed rebuilt the pane and wrote the
+        // choice to Project Information); the keyboard stays on the new menu
+        menu.PreviewKeyDown += (_, e) =>
         {
-            // after the menu's own selection is done (PickSets draws a new menu in its place)
-            if (menu.SelectedItem is C.ComboBoxItem { Tag: CheckSetChoice choice })
-                Dispatcher.InvokeAsync(() => PickSets(choice));
+            if (!menu.IsDropDownOpen && e.Key is I.Key.Up or I.Key.Down)
+            {
+                menu.IsDropDownOpen = true;
+                e.Handled = true;
+            }
+        };
+        menu.DropDownClosed += (_, _) =>
+        {
+            if (menu.SelectedItem is not C.ComboBoxItem { Tag: CheckSetChoice choice }
+                || CodeMenu.SameSets(choice, sets))
+                return;
+            var keyboard = menu.IsKeyboardFocusWithin;
+            // after the menu's own closing is done (PickSets draws a new menu in its place)
+            Dispatcher.InvokeAsync(() =>
+            {
+                PickSets(choice);
+                if (keyboard)
+                    _chips.Children.OfType<C.ComboBox>().FirstOrDefault(c => Equals(c.Tag, CodeMenuTag))?.Focus();
+            });
         };
         return menu;
     }
@@ -1929,7 +1949,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // with the check)
         _content = _content with { Sets = choice, Model = _content.Model with { Views = ResultViews.Filtered(views, choice) } };
         if (_headline is not null && _content.Model.Stale is null)
-            _headline.Text = ResultViews.HeadlineOf(_content.Model.Views!, _content.Questions, _answers);
+            _headline.Text = ResultViews.InView(ResultViews.HeadlineOf(_content.Model.Views!, _content.Questions, _answers), _view);
         var model = _content.Model;
         _summary = () => Summary(model, ResultRows.Layout(model), model.Stale is not null);
         Chips(Stale);

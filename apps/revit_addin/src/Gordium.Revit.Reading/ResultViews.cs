@@ -413,6 +413,16 @@ public static class ResultViews
                         model.Sets, model.Fix.Any(g => g.Kind == FixKind.Answer));
     }
 
+    /// <summary>The headline as a view other than What to fix says it: the questions it points to are in What to fix
+    /// ("the questions in What to fix", never "below", where none are); What to fix's own words unchanged.</summary>
+    public static string InView(string headline, ResultsViewKind view)
+    {
+        ArgumentNullException.ThrowIfNull(headline);
+        return view == ResultsViewKind.WhatToFix ? headline
+            : headline.Replace("the questions below", "the questions in What to fix", StringComparison.Ordinal)
+                      .Replace("the question below", "the question in What to fix", StringComparison.Ordinal);
+    }
+
     // ---- the scope note (change 24) ---------------------------------------------------------------------------
 
     /// <summary>The checker's words for a rule drafted for one occupancy group only ("this rulebook's rules are drafted

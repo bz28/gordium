@@ -272,6 +272,14 @@ public static class CodeMenu
         return items;
     }
 
+    /// <summary>Whether a choice turns on the same sets as the one shown (picking it changes nothing).</summary>
+    public static bool SameSets(CheckSetChoice choice, CheckSetsShown sets)
+    {
+        ArgumentNullException.ThrowIfNull(choice);
+        ArgumentNullException.ThrowIfNull(sets);
+        return choice.On(sets.Catalog).ToHashSet(StringComparer.Ordinal).SetEquals(sets.Choice.On(sets.Catalog));
+    }
+
     /// <summary>The line the choice shown is (the same sets on), or -1 for the architect's own mix (the menu then
     /// says the choice's own title).</summary>
     public static int Selected(IReadOnlyList<CodeMenuItem> items, CheckSetsShown sets)

@@ -72,10 +72,11 @@ public sealed class ChapterViewTests
     ];
 
     /// <summary>The small answer, counted by hand. Chapter 3: 308.5 needs review (asks the occupancy group). Chapter 10:
-    /// 1006.2.1 complies; 1010.1.1 one door fails and one complies (the clause fails); 1010.1.2 doesn't apply; 1010.1.3
-    /// met as stated beside one that complies; Table 1006.2.1 not checked yet (needs review). Article I: 325-3B complies.
-    /// And one row with no place in a code.</summary>
-    private static JsonObject SmallJson()
+    /// 1006.2.1 one complies (occupant load and exits) and one needs review (stairs and doors: the clause spans two check
+    /// sets, and needs review); 1010.1.1 one door fails and one complies (the clause fails); 1010.1.2 doesn't apply;
+    /// 1010.1.3 met as stated beside one that complies; Table 1006.2.1 not checked yet (needs review). Article I: 325-3B
+    /// complies. And one row with no place in a code, and any <paramref name="extra"/> after it.</summary>
+    private static JsonObject SmallJson(params JsonObject[] extra)
     {
         JsonObject Item(string id, string status) => UxAnswers.Item(id, status, quote: $"words of {id}", where: $"{id}, {Bc}, PDF p.9");
         var items = new[]
@@ -83,6 +84,7 @@ public sealed class ChapterViewTests
             Placed(Asking(Item("a1", "needs_review"), "building.occupancy_groups"), Bc, "3", "OCCUPANCY CLASSIFICATION AND USE", "308", "308.5",
                    "Institutional Group I-4, day care facilities.", "r308", "Group I-4, day care facilities", "occupancy_and_special_uses"),
             Placed(Item("b1", "complies"), Bc, "10", "MEANS OF EGRESS", "1006", "1006.2.1", "Egress based on occupant load", "r1006", "Two exits", "occupant_load_and_exits"),
+            Placed(Item("b2", "needs_review"), Bc, "10", "MEANS OF EGRESS", "1006", "1006.2.1", "Egress based on occupant load", "r1006b", "Two exits, the doors", "stairs_ramps_and_doors"),
             Placed(Item("c1", "does_not_comply"), Bc, "10", "MEANS OF EGRESS", "1010", "1010.1.1", "Size of doors", "r1010", "Door clear width", "stairs_ramps_and_doors"),
             Placed(Item("c2", "complies"), Bc, "10", "MEANS OF EGRESS", "1010", "1010.1.1", "Size of doors", "r1010", "Door clear width", "stairs_ramps_and_doors"),
             Placed(Item("d1", "not_applicable"), Bc, "10", "MEANS OF EGRESS", "1010", "1010.1.2", "Door swing", "r10102", "Door swing", "stairs_ramps_and_doors"),
@@ -91,6 +93,7 @@ public sealed class ChapterViewTests
             Placed(Item("f1", "not_checked"), Bc, "10", "MEANS OF EGRESS", "1006", "Table 1006.2.1", "SPACES WITH ONE EXIT", "rt", "Common path", "occupant_load_and_exits"),
             Placed(Item("z1", "complies"), Zoning, "I", "General Provisions", "325-3", "325-3B:home_occupation", "HOME OCCUPATION", "rz", "Home occupation", "zoning"),
             UxAnswers.Item("g1", "needs_review"),
+            .. extra,
         };
         var groups = items.GroupBy(i => (string)i["status"]! switch { "does_not_comply" => "fails", "complies" or "not_applicable" or "met_as_stated" => "complies", _ => "review" })
                           .Select(g => UxAnswers.Group(g.Key, [.. g.Select(i => (string)i["id"]!)])).ToArray();
@@ -124,9 +127,9 @@ public sealed class ChapterViewTests
         return item;
     }
 
-    private static ResultModel Small(CheckSetChoice? choice = null)
+    private static ResultModel Small(CheckSetChoice? choice = null, params JsonObject[] extra)
     {
-        var m = ResultRows.Build(UxAnswers.Parse(SmallJson()), null, [], null);
+        var m = ResultRows.Build(UxAnswers.Parse(SmallJson(extra)), null, [], null);
         return choice is null ? m : m with { Views = ResultViews.Filtered(m.Views!, choice) };
     }
 
@@ -211,13 +214,16 @@ public sealed class ChapterViewTests
         var ch10 = bc.Chapters[1];
         Assert.Equal(["1006.2.1", "Table 1006.2.1", "1010.1.1", "1010.1.2", "1010.1.3"], ch10.Clauses.Select(c => c.Number));
         Assert.Equal("Spaces with One Exit", ch10.Clauses[1].Heading);          // the code's capitals in title case
-        Assert.Equal([ClauseState.Complies, ClauseState.Review, ClauseState.Fails, ClauseState.NotApplicable, ClauseState.Complies],
+        Assert.Equal([ClauseState.Review, ClauseState.Review, ClauseState.Fails, ClauseState.NotApplicable, ClauseState.Complies],
                      ch10.Clauses.Select(c => c.State));
-        Assert.Equal((1, 1, 2, 1), (ch10.Fails, ch10.Review, ch10.Complies, ch10.NotApplicable));
-        Assert.Equal("1 does not comply · 1 needs review · 2 comply · 1 doesn't apply", ch10.CountWords(stale: false));
-        Assert.Equal([(PanelStatus.Fails, 1), (PanelStatus.Review, 1), (PanelStatus.Complies, 2)], ch10.Glyphs);
+        // met as stated counted apart, under its own ticked box (never the complies circle: review round 1)
+        Assert.Equal((1, 2, 0, 1, 1), (ch10.Fails, ch10.Review, ch10.Complies, ch10.Stated, ch10.NotApplicable));
+        Assert.Equal("5 clauses: 1 does not comply · 2 need review · 1 met (as you stated) · 1 doesn't apply", ch10.CountWords(stale: false));
+        Assert.Equal([(PanelStatus.Fails, 1), (PanelStatus.Review, 2), (PanelStatus.MetAsStated, 1)], ch10.Glyphs);
         Assert.Equal([(PanelStatus.Review, 1)], bc.Chapters[0].Glyphs);
-        Assert.Equal("1 did not comply · 1 needed review · 2 complied · 1 didn't apply", ch10.CountWords(stale: true));
+        Assert.Equal("5 clauses: 1 did not comply · 2 needed review · 1 was met (as you stated) · 1 didn't apply", ch10.CountWords(stale: true));
+        Assert.Equal("Some sections not checked yet", ch10.Note);      // the closed box says it (review round 1)
+        Assert.Null(bc.Chapters[0].Note);
         // the clause that fails lists its rows worst first; met as stated beside complies: complies, marked as stated
         var doors = ch10.Clauses[2];
         Assert.Equal("1010.1.1 Size of doors", doors.Title);
@@ -228,6 +234,8 @@ public sealed class ChapterViewTests
         Assert.Null(doors.Settles);
         Assert.True(ch10.Clauses[4].AsStated);
         Assert.False(ch10.Clauses[0].AsStated);
+        // a clause whose rows span two check sets is its worst row: needs review, never complies for the one that complies
+        Assert.Equal(["b2", "b1"], ch10.Clauses[0].Rows.Select(r => r.Id));
         // the clause in review says what settles it: the question it waits on
         var group = bc.Chapters[0].Clauses.Single();
         Assert.Equal(("308.5", "Institutional Group I-4, day care facilities"), (group.Number, group.Heading));
@@ -276,9 +284,19 @@ public sealed class ChapterViewTests
         var zoning = Small(CheckSetChoice.All.Only("zoning", cat)).Views!;
         Assert.Equal("Zoning only", zoning.Sets!.Choice.Title(cat));
         Assert.Equal(3, CodeMenu.Selected(CodeMenu.Items(zoning.Sets), zoning.Sets));
-        // the zoning's article, the fail in Chapter 10 (a fail is never filtered), and the row of no set
+        // the zoning's article, the fail in Chapter 10 (a fail is never filtered) with the rest of its clause, and the row
+        // of no set; Chapter 10's box says how many of its clauses are in sets turned off
         var rows = Clauses(zoning).SelectMany(c => c.Rows).Select(r => r.Id).Order(StringComparer.Ordinal).ToList();
-        Assert.Equal(["c1", "g1", "z1"], rows);
+        Assert.Equal(["c1", "c2", "g1", "z1"], rows);
+        var ch10 = zoning.Chapters.Single(b => b.Document == Bc).Chapters.Single();
+        Assert.Equal(4, ch10.Hidden);
+        Assert.Equal("Some sections not checked yet · 4 clauses in sets turned off", ch10.Note);
+        // a clause whose rows span two sets, one set on: the clause is all its rows, so it needs review (review round 1:
+        // it showed complies from the row on alone)
+        var occupant = Small(CheckSetChoice.All.Only("occupant_load_and_exits", cat)).Views!;
+        var spans = Clauses(occupant).Single(c => c.Number == "1006.2.1");
+        Assert.Equal(ClauseState.Review, spans.State);
+        Assert.Equal(["b2", "b1"], spans.Rows.Select(r => r.Id));
         // Chapter 3 is checked, only filtered out: never said not checked
         Assert.Equal(all.Chapters[0].NotChecked, zoning.Chapters.Single(b => b.Document == Bc).NotChecked);
         Assert.DoesNotContain(zoning.Chapters.Single(b => b.Document == Bc).Chapters, c => c.Number == "3");
@@ -303,6 +321,13 @@ public sealed class ChapterViewTests
         Assert.IsType<CodeBookEntry>(entries[0]);
         var chapters = entries.OfType<ChapterEntry>().ToList();
         Assert.Equal(["Chapter 3", "Chapter 10", "Article I", ChapterView.NoChapter], chapters.Select(c => c.Chapter.Name));
+        // the parts not checked, the chapters not checked and an open clause's detail are keyboard stops, said in words
+        // (review round 1)
+        Assert.All(entries.Where(e => e is ChapterEndEntry { Gaps: not null } or NotCheckedEntry), e => Assert.True(ResultList.Stops(e)));
+        Assert.Equal("Not checked by Gordium yet: Chapters 1, 4–6.", ResultViewList.Spoken(entries.OfType<NotCheckedEntry>().First()));
+        Assert.Equal("Not checked by Gordium yet: sections 1001, 1002; parts of 1006",
+                     ResultViewList.Spoken(entries.OfType<ChapterEndEntry>().Single(e => e.Gaps is not null)));
+        Assert.False(ResultList.Stops(new ChapterEndEntry(null)));
         Assert.Equal([false, true, false, false], chapters.Select(c => c.Open));        // Chapter 10 holds the fail
         Assert.Equal(5, entries.OfType<ClauseEntry>().Count());
         Assert.Single(entries.OfType<ChapterEndEntry>(), e => e.Gaps is not null);
@@ -378,13 +403,17 @@ public sealed class ChapterViewTests
         var clause = entries.OfType<ClauseEntry>().First();
         Assert.True(ResultList.Stops(clause));
         Assert.Equal(clause.Key, ResultViewList.KeyToggles(clause, "Return"));
-        Assert.Equal("Chapter 3, Occupancy Classification and Use, 1 needs review, folded", ResultViewList.Spoken(ch3));
-        Assert.Equal("1006.2.1 Egress based on occupant load, Complies, folded", ResultViewList.Spoken(clause));
-        // an open clause: its detail, then its rows (the list's own rows: Show, the detail, the tick)
+        Assert.Equal("Chapter 3, Occupancy Classification and Use, 1 clause: 1 needs review, folded", ResultViewList.Spoken(ch3));
+        Assert.Equal("1006.2.1 Egress based on occupant load, Needs review, folded", ResultViewList.Spoken(clause));
+        // an open clause: its detail (a stop, said whole: the code's words and where), then its rows (the list's own:
+        // Show, the detail, the tick)
         open.Add(clause.Key);
         var opened = Layout(m, open).ToList();
         var at = opened.FindIndex(e => e is ClauseDetailEntry);
-        Assert.True(at > 0 && opened[at + 1] is ListRowEntry { Row.Row.Id: "b1" });
+        Assert.True(at > 0 && opened[at + 1] is ListRowEntry { Row.Row.Id: "b2" });
+        Assert.True(ResultList.Stops(opened[at]));
+        Assert.Equal("1006.2.1 Egress based on occupant load. Two exits. Two exits, the doors. The code says: “words of b1” (b1, " + Bc + ", PDF p.9). " +
+                     "The code says: “words of b2” (b2, " + Bc + ", PDF p.9).", ResultViewList.Spoken(opened[at]));
     }
 
     [Fact]
@@ -400,5 +429,45 @@ public sealed class ChapterViewTests
         var all = Layout(m, [chapter.Key, big.Key, ResultViewList.ClauseMoreKey(big)]);
         Assert.Equal(big.Rows.Count, all.OfType<ListRowEntry>().Count());
         Assert.Equal([chapter.Key, big.Key, ResultViewList.ClauseMoreKey(big)], ResultViewList.PathTo(m.Views!, ResultsViewKind.Chapters, big.Rows[^1].Id));
+    }
+
+    [Fact]
+    public void In_a_view_with_no_questions_card_the_headline_points_to_what_to_fix()
+    {
+        // review round 1: the chapters view (the default) has no questions card, so "below" pointed nowhere
+        const string said = "Nothing fails yet. 12 results can't be decided until the questions below are answered.";
+        Assert.Equal(said, ResultViews.InView(said, ResultsViewKind.WhatToFix));
+        Assert.Equal("Nothing fails yet. 12 results can't be decided until the questions in What to fix are answered.",
+                     ResultViews.InView(said, ResultsViewKind.Chapters));
+        Assert.Equal("It waits on the question in What to fix.", ResultViews.InView("It waits on the question below.", ResultsViewKind.ByCode));
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
+        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(view, @"ResultViews\.InView\(ResultViews\.HeadlineOf\(").Count);
+        Assert.DoesNotContain("= ResultViews.HeadlineOf(", view, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_code_menu_applies_a_pick_once_when_it_closes_never_on_each_arrow()
+    {
+        // review round 1: each line Up and Down passed rebuilt the pane and wrote the choice to Project Information
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
+        var menu = view[view.IndexOf("    private C.ComboBox CodeMenuBox(", StringComparison.Ordinal)..];
+        menu = menu[..menu.IndexOf("\n    }\n", StringComparison.Ordinal)];
+        Assert.DoesNotContain("SelectionChanged", menu, StringComparison.Ordinal);
+        Assert.Contains("menu.DropDownClosed += ", menu, StringComparison.Ordinal);
+        Assert.Contains("if (!menu.IsDropDownOpen && e.Key is I.Key.Up or I.Key.Down)", menu, StringComparison.Ordinal);
+        var small = Small().Views!.Sets!;
+        Assert.True(CodeMenu.SameSets(CheckSetChoice.All, small));
+        Assert.False(CodeMenu.SameSets(CheckSetChoice.All.Pick("schematic_design"), small));
+    }
+
+    [Fact]
+    public void A_chapter_numbered_with_no_title_is_other_rules_never_not_in_a_chapter()
+    {
+        var other = Placed(UxAnswers.Item("o1", "needs_review"), "Another book", "7", "x", "701", "701.1", "Piece", "ro", "A rule");
+        ((JsonObject)other["in_code"]!).Remove("chapter_title");
+        var v = Small(null, other).Views!;
+        var box = v.Chapters.Single(b => b.Document == "Another book").Chapters.Single();
+        Assert.Equal(("Chapter 7", ChapterView.OtherRules), (box.Name, box.Sub));
+        Assert.Equal(ChapterView.NoChapter, v.Chapters.Single(b => b.Document == ResultViews.Unplaced).Chapters.Single().Name);
     }
 }

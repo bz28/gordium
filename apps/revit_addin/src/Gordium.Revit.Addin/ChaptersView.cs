@@ -42,6 +42,8 @@ internal sealed class ClauseItem(IListHost host, ClauseEntry entry) : ListItem(h
 internal sealed class ClauseDetailItem(IListHost host, ClauseDetailEntry entry) : ListItem(host)
 {
     internal ClauseDetailEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
 
 /// <summary>"Show all N results" under an open clause.</summary>
@@ -56,12 +58,16 @@ internal sealed class ClauseMoreItem(IListHost host, ClauseMoreEntry entry) : Li
 internal sealed class ChapterEndItem(IListHost host, ChapterEndEntry entry) : ListItem(host)
 {
     internal ChapterEndEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
 
 /// <summary>A code's chapters not checked by Gordium yet.</summary>
 internal sealed class NotCheckedItem(IListHost host, NotCheckedEntry entry) : ListItem(host)
 {
     internal NotCheckedEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
 
 /// <summary>The Gordium logo at the foot of the chapters.</summary>
@@ -163,6 +169,8 @@ internal static class ChapterEntries
             words.Children.Add(Ink(Typed(new C.TextBlock { Text = sub, TextTrimming = W.TextTrimming.CharacterEllipsis, ToolTip = sub }, Caption), PanelTokens.TextMuted));
         if (e.Stale)
             words.Children.Add(Muted(ch.CountWords(stale: true), top: 2));
+        if (ch.Note is { } boxNote)                                // never read as the whole chapter checked
+            words.Children.Add(Muted(boxNote, top: 2));
         line.Children.Add(words);
         card.Child = line;
         Opens(card, item.Host, e.Key);
@@ -237,7 +245,6 @@ internal static class ChapterEntries
             Text = rows == 1 ? "WHAT THE DESIGN DID" : $"WHAT THE DESIGN DID · {rows} RESULTS", Margin = new W.Thickness(0, 10, 0, 0),
         }, "type.overline"), PanelTokens.TextMuted));
         card.Child = box;
-        W.Automation.AutomationProperties.SetName(card, string.Join(" ", new[] { c.Title, string.Join(" ", c.About), c.Settles is null ? null : "What settles it: " + c.Settles }.OfType<string>()));
         return card;
     }
 
