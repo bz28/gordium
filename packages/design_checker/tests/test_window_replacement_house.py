@@ -283,6 +283,11 @@ def test_stated_new_beside_a_bed_and_breakfast_is_read_as_neither():
     got = _check(house)
     assert [i for i in got["items"] if i["id"] == existing_work.HOUSE_QUESTION_ID]
     assert {r["outcome"] for r in _rows(got, SILL).values()} == {"needs_review"}
+    # a Yes in the check's values under the block's No (or blank) is still a sign: stated two ways, never read as No
+    for block in (False, None):
+        house["building"] = {"existing_building_work": False, "bed_and_breakfast": block}
+        got = _check(house, {"bed_and_breakfast": True})
+        assert {r["outcome"] for r in _rows(got, SILL).values()} == {"needs_review"}, block
     # a No beside a new house is no sign of existing work
     house["building"] = {"existing_building_work": False, "bed_and_breakfast": False}
     got = _check(house)

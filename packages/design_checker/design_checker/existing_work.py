@@ -353,8 +353,10 @@ def new_but_existing(given: dict, building, values, interior=None) -> str | None
     check's values, as `stated` reads."""
     if given.get(EXISTING) is not False:
         return None
-    said = {**(values if isinstance(values, dict) else {}), **(building if isinstance(building, dict) else {})}
-    signs = [w for k, w in WORK_SIGNS.items() if said.get(k) not in (None, False, "")]
+    # a sign stated in either place counts (review of window replacement's CI fix: the block's No or blank over the
+    # values' Yes hid it, and a stated-new house kept the passes a bed and breakfast's BO108.4 could make wrong)
+    sources = [d for d in (values, building) if isinstance(d, dict)]
+    signs = [w for k, w in WORK_SIGNS.items() if any(d.get(k) not in (None, False, "") for d in sources)]
     rooms = interior.get("rooms") if isinstance(interior, dict) else None
     if isinstance(rooms, list) and any(isinstance(r, dict) and r.get("in_work_area") is True for r in rooms):
         signs.append("a room is marked in the work area (Gordium: Work area)")

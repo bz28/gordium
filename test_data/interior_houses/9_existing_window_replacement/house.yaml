@@ -6,7 +6,7 @@
 # R319.2, and a low double-hung window with no fall protection (stated none). The rooms whose windows are replaced are
 # marked in the work area (Gordium: Work area: a window replaced is a Level 1 alteration in that room, BO105.1.1); the
 # rest are marked not in it. No addition. Every ceiling a flat 8 ft. Stated work on an existing house (Gordium: Project
-# work) and not a bed and breakfast dwelling (Gordium: Bed and breakfast = No). Its variants (the bed and breakfast fact
+# work) and not a bed and breakfast dwelling (Gordium: Bed and breakfast is No). Its variants (the bed and breakfast fact
 # not stated or Yes, a replacement mark taken away or added, a sill raised over 44 in, the work not stated or stated
 # new) are made from it in packages/design_checker/tests/test_window_replacement_house.py.
 format: gordium.interior/1
