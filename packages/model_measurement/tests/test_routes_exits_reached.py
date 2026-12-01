@@ -1255,3 +1255,25 @@ def test_a_door_into_an_untraced_stair_swings_no_known_way():
     assert w["measures"]["moe_door_swings_with_egress"] is True
     e, _ = sides(("SW", "SE"))
     assert e["measures"]["moe_door_swings_with_egress"] is True
+
+
+def test_a_stair_joined_to_a_passageway_through_a_closet_vestibule_is_one_exit_with_it_in_the_count():
+    """Merge train 3 (the cold review's F1): the story's count joins the exit rooms #360 reads as one (exit_alias)
+    beside those #357 traces to one door out. Stair S (traced below) opens into passageway P (its own door out) only
+    through a closet-use vestibule V, no door between S and P, so only #360's alias joins them: one exit, with the front
+    door x, 2. Without the alias in _distinct_exits, 3 (a false pass for the three-exit rules)."""
+    d = corridor(exits=("x",))
+    d["rooms"] += [room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True),
+                   room("V", rect(44.5, -6.5, 52, -0.5), use="closet"),
+                   room("P", rect(52.5, -6.5, 60, -0.5), use="other", lockable=True),
+                   room("c3", rect(0, -14, 60, -7), use="corridor", pass_through=True)]
+    d["doors"] += [door("dS", (35.75, -3.5), (0, 1), ("c", "S"), exit_id="S", kind="exit_enclosure"),
+                   door("cc", (10, -6.75), (1, 0), ("c", "c3")),
+                   door("cP", (56, -6.75), (1, 0), ("c3", "P"), exit_id="P", kind="exit_passageway"),
+                   door("s1", (44.25, -3.5), (0, 1), ("V", "S"), exit_id="S", kind="exit_enclosure"),
+                   door("vp", (52.25, -3.5), (0, 1), ("V", "P"), exit_id="P", kind="exit_passageway"),
+                   door("po", (60.25, -3.5), (0, 1), ("P", "outside"), exit_id="po")]
+    d["story_outlines"] = [outline(-0.5, -14.5, 61, 18.5)]
+    discharged(d, ("S",))
+    (sp,) = [s for s in measure(d)["parts"]["story"] if s["id"] == "L1"]
+    assert sp["measures"]["story_exit_count"] == 2, sp["not_measured"].get("story_exit_count")
