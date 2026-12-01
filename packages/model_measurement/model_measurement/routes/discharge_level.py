@@ -38,8 +38,8 @@ from model_measurement.routes.floor import OUTSIDE, SAME
 FT = 12.0
 HANDRAILS = 9.0              # in: two handrails' projection, 4.5 in each (BCNYS 1014.8), a nosing may overstate by
 EXCEPTION_2 = False          # 1028.2 exception 2 (through a vestibule): off, so never credited (see above)
-UNCHECKED = ("{stair} opens only into {room}, which has an exterior exit door: discharging through a vestibule (1028.2 "
-             "exception 2) isn't checked by Gordium yet, so it is a person's check")
+UNCHECKED = ("{stair} opens only into {room}, which has an exterior exit door: if {room} is a vestibule, discharging "
+             "through it (1028.2 exception 2) isn't checked by Gordium yet, so it is a person's check")
 VESTIBULE_DEPTH = 10 * FT    # 2.2: "The depth from the exterior of the building is not greater than 10 feet"
 VESTIBULE_LENGTH = 30 * FT   # and "the length is not greater than 30 feet"
 ACCESS_STAIR_APART = 30 * FT  # 1.4: 30 ft, or a quarter of the building's greatest diagonal if less
@@ -119,9 +119,11 @@ def _unread(description) -> str:
     stairs = description.get("stairs") if isinstance(description, dict) else None
     for st in stairs if isinstance(stairs, list) else []:
         nosings = st.get("nosings") if isinstance(st, dict) else None
+        name = st.get("name") if isinstance(st, dict) and isinstance(st.get("name"), str) else "a stair"
         if not isinstance(nosings, list) or not nosings:
-            name = st.get("name") if isinstance(st, dict) and isinstance(st.get("name"), str) else "a stair"
             return f"{name}'s treads aren't drawn, so where it ends isn't known (1.4)"
+        if not all(_nosing_read(description, n) for n in nosings):   # (a confirming skeptic: a tread that can't be
+            return (f"some of {name}'s treads can't be read, so where it ends isn't known (1.4)")   # read was dropped)
     ramps = description.get("ramps") if isinstance(description, dict) else None
     from model_measurement.interior.has_none import read as has_none
     try:                                              # the format's own reading of the claims (round 3: one refused,
@@ -131,6 +133,21 @@ def _unread(description) -> str:
     if ramps == [] or (ramps is None and (claims.get("ramp") or {}).get("reading") is False):
         return ""
     return "whether an exit access ramp ends on the level isn't read (1.4: the model's ramps aren't read yet)"
+
+
+def _nosing_read(description, nosing) -> bool:
+    """Whether a stair nosing reads as its two ends, each a point of three numbers in the description's units (as
+    routes._treads reads it)."""
+    from model_measurement.interior.read import Reader
+    from model_measurement.interior.stops import Stop as InteriorStop
+    from model_measurement.routes.stops import Stop
+    try:
+        reader = Reader(description["units"])
+        ends = [reader.point(q, 3, "a stair nosing") for q in nosing] if isinstance(nosing, list) else []
+    except (KeyError, TypeError, ValueError, InteriorStop, Stop):
+        return False
+    return len(ends) == 2 and all(isinstance(c, (int, float)) and not isinstance(c, bool) and math.isfinite(c)
+                                  for q in ends for c in q)
 
 
 def _one(story, e, exits, facts, access_feet, diagonal, unread="", stated=None) -> Credit:
@@ -367,9 +384,9 @@ def _widths(story, e, description, inches_of, shapes=None) -> tuple | None:
             try:
                 (a, b) = [tuple(inches_of(c) for c in q[:2]) for q in nosing]
             except (TypeError, ValueError):
-                continue
-            if None in a or None in b:
-                continue
+                return None                           # (a confirming skeptic: a tread that can't be read, never
+            if None in a or None in b or not all(math.isfinite(c) for c in a + b):   # skipped: its stair's width
+                return None                           # may be the narrower)
             if shape.contains(Point((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)):
                 got.append(math.dist(a, b))
     return (min(got), max(got)) if got else None

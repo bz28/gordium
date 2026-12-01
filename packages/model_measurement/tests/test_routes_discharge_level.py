@@ -508,3 +508,54 @@ def test_exception_2_is_off_so_a_stair_through_its_vestibule_is_never_credited()
     assert "story_exit_count" not in l1["measures"]
     why = l1["not_measured"]["story_exit_count"]
     assert "isn't checked by Gordium yet" in why and "Discharge vestibule fire partition" not in why
+
+
+def test_exception_1_with_treads_that_cant_be_read_is_never_credited():
+    """A confirming skeptic (exception 1 alone): an exit access stair ending by the stair's door whose treads can't be
+    read (no height, text, three points, or only its lowest ones) was dropped, so 1.4 passed; and a narrower flight in
+    the other stair's room that can't be read was skipped, so the share read that stair wider (now caught as 1.4's
+    "can't be read" first; _widths refuses it too). Either is not known."""
+    def access(fn):
+        d = building(access_foot=(40, 3))
+        for st in d["stairs"]:
+            if st["id"] == "open":
+                st["nosings"] = fn(st["nosings"])
+        return d
+    for fn in (lambda ns: [[p[:2] for p in n] for n in ns], lambda ns: [["a", "b"] for n in ns],
+               lambda ns: [[p[:2] for p in n] if i < 3 else n for i, n in enumerate(ns)],
+               lambda ns: [n + [n[0]] for n in ns]):
+        l1 = _l1(access(fn))
+        assert "story_exit_count" not in l1["measures"]
+        assert "can't be read" in l1["not_measured"]["story_exit_count"]
+    for bad in ([["-8 ft", -2, 0], ["-4 ft", -2, 0]], [[float("nan"), -2, 0], [-4, -2, 0]]):
+        d = building(se_width=5)
+        d["stairs"].append({"id": "sw_narrow", "name": "SW narrow flight",
+                            "nosings": [[[p[0], p[1], -10 + 0.6 * n] for p in bad] for n in range(1, 16)]})
+        assert "story_exit_count" not in _l1(d)["measures"], bad
+
+
+def test_a_stair_whose_foot_opens_only_into_the_credited_one_is_no_exit_on_its_level():
+    """A confirming skeptic: stair X's foot opens from the level's corridor and, by a door, into the credited stair's
+    room only; traced through it, X counted as an exit on the level itself, where it too leads only back in."""
+    from model_measurement.routes import _discharging, _sent_outside, outdoor
+    from model_measurement.routes.floor import read
+    d = building(se_width=2)
+    d["rooms"].append(room("X", rect(24, -15, 35.5, -7), use="other", lockable=True))
+    d["doors"].append(door("dX", (30, -6.75), (1, 0), ("c", "X"), exit_id="X", kind="exit_enclosure", width=2.5))
+    d["rooms"].append(_on_l0(room("X_0", rect(24, -15, 44.5, -7), use="other", lockable=True)))
+    d["doors"] += [_d("hx", (26, -6.75), (1, 0), ("h0", "X_0"), exit_id="X_0", kind="exit_enclosure"),
+                   _d("xs", (40, -6.75), (1, 0), ("X_0", "SE_0"), exit_id="SE_0", kind="exit_enclosure")]
+    d["stairs"].append({"id": "runX", "name": "run", "nosings": [[[25, -12, -10 + 0.6 * n], [27, -12, -10 + 0.6 * n]]
+                                                               for n in range(1, 16)]})
+    d["rooms"].append(_on_l0(room("SW2_0", rect(0, -15, 10, -7), use="other", lockable=True)))
+    d["doors"] += [_d("h2", (5, -6.75), (1, 0), ("h0", "SW2_0"), exit_id="SW2_0", kind="exit_enclosure"),
+                   _d("o2", (5, -15.25), (1, 0), ("SW2_0", "outside"), exit_id="SW2_0")]
+    d["stairs"].append({"id": "run2", "name": "run", "nosings": [[[1, -12, -10 + 0.6 * n], [7, -12, -10 + 0.6 * n]]
+                                                               for n in range(1, 16)]})
+    for o in d["story_outlines"]:
+        o["outer"] = [list(p) for p in rect(o["outer"][0][0], -15.5, o["outer"][1][0], o["outer"][2][1])]
+        o["inner"] = [list(p) for p in rect(o["inner"][0][0], -15, o["inner"][1][0], o["inner"][2][1])]
+    desc, _ = outdoor.indoors(d)
+    got = _discharging(read(desc).stories, desc, GROUND, _sent_outside(d), FACTS)
+    assert ("L0", "SE_0") in got.through                 # credited (exception 1)
+    assert ("L0", "X_0") not in got and ("L0", "SE_0") not in got
