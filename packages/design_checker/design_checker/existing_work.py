@@ -131,7 +131,8 @@ HOUSE_ADDITION_WHY = (". Rooms are marked in an addition (Gordium: Addition), so
                       "opening it walls in, say), that work inside the existing house follows Appendix BO's rules for "
                       "repairs and alterations (BO106.1.2), carbon monoxide alarms for a fuel-burning appliance or an "
                       "attached garage it adds (BO106.6), and a sprinkler system where it creates a third story above "
-                      "grade plane or grows a townhouse unit's floor area by half or more (BO106.7, BO106.7.1)")
+                      "grade plane or grows an existing third story's floor area by more than 10 percent (BO106.7), "
+                      "or adds a townhouse unit or grows one's floor area by half or more (BO106.7.1)")
 HOUSE_EXISTING_PASS = ("The Residential Code's limit is met, but this is an existing house: Appendix BO governs this "
                        "work and can be stricter here ({sections}). Gordium doesn't check it yet: a person checks")
 HOUSE_UNSTATED_PASS = ("The Residential Code's limit is met, but whether this is a new house {said}: for an existing "

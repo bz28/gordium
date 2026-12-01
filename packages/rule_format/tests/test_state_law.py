@@ -940,3 +940,18 @@ def test_the_readmes_count_of_pieces_read_twice_is_text_verifications():
     readme = (NY_STATE / "README.md").read_text(encoding="utf-8")
     said = re.findall(r"all (\d+) pieces agree", readme)
     assert said and {int(n) for n in said} == {len(load(NY_STATE / "text_verification.yaml")["pieces"])}
+
+
+def test_the_label_readmes_counts_are_the_labels():
+    # review round 2 of the rear addition: the labels' README kept "All 302 pieces are labeled: rule 80, flag 65,
+    # reference 140" after six labels were added
+    import re
+    from collections import Counter
+    from rule_format.rulebook import load
+    labels = load(NY_STATE / "3_section_labels/gov.ny.residential.2025.yaml")
+    pieces = labels.get("labels", labels) if isinstance(labels, dict) else labels
+    kinds = Counter(e["label"] for e in pieces.values() if isinstance(e, dict) and "label" in e)
+    text = (NY_STATE / "3_section_labels/README.md").read_text(encoding="utf-8")
+    m = re.search(r"All (\d+) pieces are labeled: rule (\d+), flag (\d+), reference (\d+) .*?not_for_checking (\d+)", text)
+    assert m and tuple(int(x) for x in m.groups()) == (sum(kinds.values()), kinds["rule"], kinds["flag"],
+                                                       kinds["reference"], kinds["not_for_checking"])

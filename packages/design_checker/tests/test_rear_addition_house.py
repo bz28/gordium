@@ -96,6 +96,8 @@ def test_as_drawn_everything_measurable_passes_and_the_new_stair_keeps_its_passe
     assert kept and all(i["status"] == present.COMPLIES for i in kept)
     line, = [i for i in got["items"] if i["id"] == existing_work.HOUSE_GOVERNS_ID]
     assert "BO106.1.1" in line["reason"] and "BO106.7.1" in line["reason"] and "BO106.6" in line["reason"]
+    # every sprinkler trigger of BO106.7 and BO106.7.1 (review round 2: the 10 percent and the new unit were missing)
+    assert "by more than 10 percent" in line["reason"] and "adds a townhouse unit" in line["reason"]
     # the governs line lists the turned rows (the main stair's), not the kept ones alone
     assert "Minimum stairway headroom" in line["reason"]
     # a bed and breakfast's escape opening (BO108.4) can still reach the addition bedroom's window: still turned
@@ -205,7 +207,9 @@ def test_the_revit_marks_say_the_lift_holds_only_for_work_stated_existing():
 
 
 @pytest.mark.parametrize("marked", [{"ahall": {"in_work_area": True}}, {"fam": {"in_work_area": True}},
-                                    {"fam": {"in_work_area": True}, "ahall": {"in_work_area": True}}])
+                                    {"fam": {"in_work_area": True}, "ahall": {"in_work_area": True}},
+                                    # review round 2: a work-area mark that can't be read may say in the work area
+                                    {"ahall": {"in_work_area": "yes"}}, {"fam": {"in_work_area": 1}}])
 def test_a_room_of_the_new_stair_also_marked_in_the_work_area_keeps_the_guard(marked):
     """Review round 1 (two skeptics): a room marked both in the addition (all built new) and in the work area
     (alteration work in it, a stair standing in it included) says two things at once; it may be an existing stair
@@ -216,3 +220,11 @@ def test_a_room_of_the_new_stair_also_marked_in_the_work_area_keeps_the_guard(ma
     for rule in STAIR_RULES:
         row, = _rows(got, rule, "as")
         assert row["outcome"] == "needs_review" and existing_work.ADDITION_KEPT not in row["line"], rule
+
+
+def test_the_notes_say_the_lift_holds_only_for_work_stated_existing():
+    """Review round 2: the state README and the decision note said the addition lift's reach without its condition."""
+    readme = (REPO / "regulations/jurisdictions/new_york/new_york_state/README.md").read_text(encoding="utf-8")
+    assert "keeps its passes, for work stated existing only (not stated, the guard holds)" in readme
+    note = (REPO / "docs/decisions/2026-12-01_rear_addition.md").read_text(encoding="utf-8")
+    assert "read only for a house stated existing where it would keep a pass" not in note

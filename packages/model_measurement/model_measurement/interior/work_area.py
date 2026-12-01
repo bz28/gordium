@@ -223,8 +223,10 @@ def stairs_in_addition(description) -> dict[str, bool]:
     addition builds new. Anything not found, not marked true, or that can't be read leaves the flight out; so does a
     room also marked in the work area, which says two things at once (all built new, and alteration work in it, a stair
     standing in it included: perhaps an existing stair being altered, which BO105.10.2 to BO105.10.4 reach), so neither
-    is read (review round 1 of the rear addition)."""
-    return _stairs_whose_rooms(description, lambda r: r.get(ADDITION) is True and r.get(WORK) is not True)
+    is read (review round 1 of the rear addition), and one whose work-area mark can't be read ("yes", 1: it may say
+    in the work area; review round 2). Only a work-area mark left out or said false is read as none."""
+    return _stairs_whose_rooms(description, lambda r: r.get(ADDITION) is True
+                               and (r.get(WORK) is None or r.get(WORK) is False))
 
 
 def _stairs_whose_rooms(description, marked) -> dict[str, bool]:
