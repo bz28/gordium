@@ -154,8 +154,9 @@ def link(parts: dict, description, rules=None, kinds=None, facts=None) -> None:
         for k in NEW_MEASURES:           # the house measuring's "not measured yet" for these, and any value a part
             why.pop(k, None)             # arrives with: this link decides them, never a stale one beside its reason
             m.pop(k, None)
-            if isinstance(part.get("confirm"), dict):      # nor a reading it arrives with for one (merge review)
-                part["confirm"].pop(k, None)
+            for key in ("confirm", "rests_on"):            # nor a reading it arrives with for one (merge review;
+                if isinstance(part.get(key), dict):        # the line a figure rests on too, never stale)
+                    part[key].pop(k, None)
         name = part.get("name") or part.get("id")
         pid = part.get("id")
         more = part.get("more") if isinstance(part.get("more"), dict) else {}
