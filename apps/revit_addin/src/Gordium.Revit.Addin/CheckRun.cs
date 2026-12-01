@@ -156,13 +156,18 @@ internal sealed class CheckRun
         // the checker is stopped only when it says nothing for Silence (UI polish change 15); each of its progress lines
         // is shown under the check's step
         Log["silence_s"] = Silence.TotalSeconds;
+        // the check's workbook, written by the checker beside its answer, for Export to Excel (ExcelExport: named by
+        // ReadAt, the check's own time, which the pane's check followed keeps); none when its folder can't be made
+        var report = ExcelExport.Prepare(ExcelExport.Folder(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)), ReadAt);
+        Log["report"] = report;
         _ = Flow.Send(Ticket, Worker, request, (sent, seconds) =>
             ResultsPane.Post("Show the check's answer", app =>
             {
                 Log["check_s"] = seconds;
                 Clock.OffThread("check", seconds);
                 CheckProjectCommand.Answered(app, Doc, this, sent);
-            }, refused: () => Refused("the checker's answer")), Silence, new Said(step => ResultsPane.Ui(() => ResultsPane.Step(step))));
+            }, refused: () => Refused("the checker's answer")), Silence, new Said(step => ResultsPane.Ui(() => ResultsPane.Step(step))),
+            report);
     }
 
     /// <summary>How long the checker may say nothing before it is stopped: 60 s, doubled by each "Try again with more

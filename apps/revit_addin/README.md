@@ -823,6 +823,7 @@ polish change 48, Ben 2026-11-23):
 | Check | **Set up** (was Mark facts) | the Setup form in the Gordium pane (the numbered steps and More facts) |
 | Results | **Results** (was Panel) | shows the Gordium pane, or hides it when it is showing; usable with no project open |
 | Results | **Summary** | the printable summary of the last check: the whole check with every check set on; of the sets the pane shows otherwise, stamped "Partial check: <phase>" with the sets off listed, every fail kept, and never "complies" ([check sets](../../docs/decisions/2026-11-29_check_sets.md)) |
+| Results | **Export to Excel** | the last check's workbook, as the checker wrote it when it checked: the City's zoning worksheet filled in, one tab per building code chapter checked, then the full check ([excel_export](../../packages/excel_export/README.md)); saved where you choose and opened; refused when the results no longer stand |
 | Help | **About** | shows and logs which build Revit loaded and on which .NET runtime; usable with no project open |
 | Help | **Trial** pull-down: **Check box house**, **Record scenes**, **Read inside**, **Record houses** | the trial's test tools, only in a trial build or with `GORDIUM_TRIAL=1` |
 

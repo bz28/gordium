@@ -5,12 +5,12 @@ using Xunit;
 namespace Gordium.Revit.Reading.Tests;
 
 /// <summary>The Gordium tab (RibbonPlan, RibbonIcons; design pass section 2.2; UI polish change 48): an architect's
-/// build shows exactly Check project, Set up, Results, Summary and About, the trial's test tools only with the trial
+/// build shows exactly Check project, Set up, Results, Summary, Export to Excel and About, the trial's test tools only with the trial
 /// switch and then in one Trial pull-down; every button has a one-line tooltip and at most three short lines more;
 /// every icon is a real PNG at 16 and 32 px in both themes.</summary>
 public sealed class RibbonTests
 {
-    private static readonly string[] Architect = ["Check project", "Set up", "Results", "Summary", "About"];
+    private static readonly string[] Architect = ["Check project", "Set up", "Results", "Summary", "Export to Excel", "About"];
     private static readonly string[] TestTools = ["Check box house", "Record scenes", "Read inside", "Record houses"];
 
     [Fact]
@@ -19,7 +19,7 @@ public sealed class RibbonTests
         Assert.Equal(["Check", "Results", "Help"], RibbonPlan.Panels(trial: false).Select(p => p.Name));
         Assert.Equal(Architect, RibbonPlan.Buttons(trial: false).Select(b => b.Name));
         Assert.Equal(["Check project", "Set up"], RibbonPlan.Panels(false)[0].Buttons.Select(b => b.Name));
-        Assert.Equal(["Results", "Summary"], RibbonPlan.Panels(false)[1].Buttons.Select(b => b.Name));
+        Assert.Equal(["Results", "Summary", "Export to Excel"], RibbonPlan.Panels(false)[1].Buttons.Select(b => b.Name));
         Assert.Equal(["About"], RibbonPlan.Panels(false)[2].Buttons.Select(b => b.Name));
         Assert.All(RibbonPlan.Panels(false), p => Assert.Null(p.Pulldown));
         Assert.DoesNotContain(RibbonPlan.Buttons(false), b => TestTools.Contains(b.Name) || b.ToolTip.StartsWith("Trial", StringComparison.Ordinal));
@@ -40,7 +40,8 @@ public sealed class RibbonTests
         Assert.Equal([.. Architect, .. TestTools], RibbonPlan.Buttons(true).Select(b => b.Name));
         // the ids stay stable (Revit names a Quick Access Toolbar copy or shortcut by tab, panel and name, so a button
         // that moves panel loses those once: The_panel_of_every_button_is_pinned)
-        Assert.Equal(["gordium_check_project", "gordium_mark_for_egress", "gordium_results_panel", "gordium_summary", "gordium_about",
+        Assert.Equal(["gordium_check_project", "gordium_mark_for_egress", "gordium_results_panel", "gordium_summary",
+                      "gordium_export_excel", "gordium_about",
                       "gordium_check_box_house", "gordium_record_scenes", "gordium_read_interior", "gordium_record_houses"],
                      RibbonPlan.Buttons(true).Select(b => b.Id));
     }
@@ -116,7 +117,7 @@ public sealed class RibbonTests
         Assert.Equal(new Dictionary<string, string>
         {
             ["gordium_check_project"] = "Check", ["gordium_mark_for_egress"] = "Check", ["gordium_results_panel"] = "Results",
-            ["gordium_summary"] = "Results",
+            ["gordium_summary"] = "Results", ["gordium_export_excel"] = "Results",
             ["gordium_about"] = "Help", ["gordium_check_box_house"] = "Help", ["gordium_record_scenes"] = "Help",
             ["gordium_read_interior"] = "Help", ["gordium_record_houses"] = "Help",
         }, panelOf);
