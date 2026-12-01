@@ -810,8 +810,9 @@ CI restores in locked mode.
 **Seeing the pane without building it.** The add-in can't be built on the trial laptop (Windows blocks fresh DLLs
 there), so CI draws the pane for every pull request that changes `apps/revit_addin`, `packages/design_checker` or the
 four-unit or twelve-unit test building (`.github/workflows/pane_renders.yml`, job `pane renders (windows-latest)`, a
-few minutes; or by hand: Actions, Pane renders, Run workflow). It makes both buildings' answers
-(`make_apartment_answer.py four_unit twelve_unit`: the checker's answers to their Revit requests, never committed),
+few minutes; or by hand: Actions, Pane renders, Run workflow; a change to the rules alone doesn't run it, as that is
+nearly every PR). It makes both buildings' answers (`make_apartment_answer.py four_unit`, then `twelve_unit` while
+the tool compiles: the checker's answers to their Revit requests, never committed; a missing one fails the job),
 then runs `tools/pane_renders`, which draws the add-in's own view files off-screen, step by step, light and dark, and
 checks what each screen shows (a stale result is never green, the welcome never covers results...): a failed check
 fails the job. The pictures (PNG), the tool's log and its numbers are the run's download, `pane-renders`, kept 14

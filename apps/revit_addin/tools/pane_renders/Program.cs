@@ -51,8 +51,15 @@ internal static class Program
         var twelvePath = Path.Combine(answers, "twelve_unit_apartment_check_answer.json");
         var twelve = File.Exists(twelvePath) ? Load(twelvePath) : null;
         if (twelve is null)
-            Console.WriteLine("no twelve-unit answer, so its renders are left out (make it from the repository folder: " +
-                              "python apps/revit_addin/tools/evals/make_apartment_answer.py twelve_unit)");
+        {
+            const string missing = "no twelve-unit answer, so its renders are left out (make it from the repository folder: " +
+                                   "python apps/revit_addin/tools/evals/make_apartment_answer.py twelve_unit)";
+            // on CI (.github/workflows/pane_renders.yml) its pictures are wanted: a missing answer fails, never passes quietly
+            if (Environment.GetEnvironmentVariable("GORDIUM_PANE_RENDERS_CI") == "1")
+                Check(false, missing);
+            else
+                Console.WriteLine(missing);
+        }
         // the same answer with three Chapter 10 results (one of them a question's) saying their rules are drafted
         // for Group I-4 only (since #182 no real result says it): what the scope note looks like where it shows
         var apartmentScoped = LoadSaying(Path.Combine(answers, "four_unit_apartment_check_answer.json"));

@@ -190,3 +190,23 @@ def test_ci_draws_the_pane_for_every_pr_that_changes_it_from_both_buildings_answ
     upload = [s for s in job["steps"] if str(s.get("uses", "")).startswith("actions/upload-artifact")]
     assert len(upload) == 1 and upload[0]["if"] == "always()"
     assert upload[0]["with"]["path"] == "${{ env.RENDERS }}"
+
+
+def test_a_checker_error_names_which_buildings_request_it_was(tmp_path):
+    """Both buildings' requests are named revit_check_site_request.json: an error names the request by its path in the
+    repository, so a run of both says which one failed (review round 1)."""
+    request, _ = tool.BUILDINGS["twelve_unit"]
+    with pytest.raises(tool.CheckerFailed, match="twelve_unit_apartment/revit_check_site_request.json"):
+        tool.write(tmp_path / "a.json", request, answer=lambda r: {"ok": False}, publish=lambda: [])
+
+
+def test_on_ci_a_missing_buildings_answer_fails_the_drawing_never_leaves_its_pictures_out_quietly():
+    """The pane renders job tells the tool it runs on CI, and the tool then fails a check when the twelve-unit answer
+    is missing (else its pictures would be left out with the job green: review round 1)."""
+    workflow = yaml.safe_load((REPO / ".github/workflows/pane_renders.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["pane_renders"]
+    drawn = [s for s in job["steps"] if "dotnet run -c Release --project tools/pane_renders" in str(s.get("run"))]
+    assert len(drawn) == 1 and drawn[0]["env"]["GORDIUM_PANE_RENDERS_CI"] == "1"
+    program = (REPO / "apps/revit_addin/tools/pane_renders/Program.cs").read_text(encoding="utf-8")
+    assert 'Environment.GetEnvironmentVariable("GORDIUM_PANE_RENDERS_CI") == "1"' in program
+    assert f'Path.Combine(answers, "{tool.BUILDINGS["twelve_unit"][1].name}")' in program
