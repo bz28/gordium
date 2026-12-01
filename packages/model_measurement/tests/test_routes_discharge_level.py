@@ -80,14 +80,6 @@ def building(se_width=4, lobby_door=(44.75, 5), access_foot=None, vestibule=Fals
     return d
 
 
-@pytest.fixture(autouse=True)
-def credit_on(monkeypatch):
-    """The credit switched on for every test of its checks here (it is off: discharge_level.CREDIT; the coordinator,
-    2026-12-01). test_the_credit_is_off_so_no_stair_is_credited turns it back off."""
-    from model_measurement.routes import discharge_level
-    monkeypatch.setattr(discharge_level, "CREDIT", True)
-
-
 @pytest.fixture
 def exception_2(monkeypatch):
     """1028.2 exception 2 switched on for a test of its checks (it is off: discharge_level.EXCEPTION_2)."""
@@ -639,7 +631,7 @@ def test_exception_2_is_on_behind_the_credit():
     """This PR turns 1028.2 exception 2 on (#368 shipped it off: the coordinator, 2026-12-01): a vestibule within its
     limits, both facts stated, credits its stair."""
     from model_measurement.routes import discharge_level
-    assert discharge_level.EXCEPTION_2 is True      # (the credit itself on here by the fixture; off as shipped)
+    assert discharge_level.EXCEPTION_2 is True
     l1 = _l1(building(vestibule=True),
              facts={"discharge_level_separated_below": True, "discharge_vestibule_fire_partition": True})
     assert l1["measures"]["story_exit_count"] == 2
@@ -696,10 +688,18 @@ def test_a_stair_whose_foot_opens_only_into_the_credited_one_is_no_exit_on_its_l
     assert ("L0", "X_0") not in got and ("L0", "SE_0") not in got
 
 
-def test_the_credit_is_off_so_no_stair_is_credited(monkeypatch):
-    """The coordinator (2026-12-01): the credit is switched off, both exceptions. A stair through a lobby with every
-    condition met, or through a vestibule, is never credited; the stories it serves need review, the reason saying
-    the credit isn't checked yet, and no fact is asked of it."""
+def test_the_credit_ships_on():
+    """fix/1028-credit-on: 1028.2 exceptions 1 and 2 ship switched on (#368 and #374 shipped them off), after a review
+    round found no false pass. A stair through a lobby with every condition met is credited as shipped."""
+    from model_measurement.routes import discharge_level
+    assert discharge_level.CREDIT is True and discharge_level.EXCEPTION_2 is True
+    assert _l1(building(), facts=FACTS)["measures"]["story_exit_count"] == 2
+
+
+def test_switched_off_no_stair_is_credited(monkeypatch):
+    """The switch (discharge_level.CREDIT) still turns the credit off, both exceptions: a stair through a lobby with
+    every condition met, or through a vestibule, is never credited; the stories it serves need review, the reason
+    saying the credit isn't checked yet, and no fact is asked of it."""
     from model_measurement.routes import discharge_level
     monkeypatch.setattr(discharge_level, "CREDIT", False)
     for d, facts in ((building(), FACTS),

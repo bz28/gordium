@@ -1,16 +1,7 @@
 """The facts the routes read where a stair discharges through the level of exit discharge (BCNYS 1028.2,
 model_measurement routes/discharge_level.py): passed from the check, the sprinkler systems as they count and the stated
 construction, never a fact not stated."""
-import pytest
-
 from design_checker import egress
-
-
-@pytest.fixture(autouse=True)
-def credit_on(monkeypatch):
-    """The 1028.2 credit switched on for these tests of what rests on it (it is off: discharge_level.CREDIT)."""
-    from model_measurement.routes import discharge_level
-    monkeypatch.setattr(discharge_level, "CREDIT", True)
 
 
 def test_the_routes_get_the_sprinklers_as_they_count_and_the_stated_construction():

@@ -8,10 +8,9 @@ but opens into the level's rooms is credited as discharging (traced) only where 
 each from the model or from a fact the architect states; otherwise it isn't, and the reason says which condition is
 not known (a fact by its mark, so the fact is asked only where it would change a row) or not met.
 
-The credit stays off (CREDIT; EXCEPTION_2 is on behind it): #368 shipped it off (the coordinator, 2026-12-01, under
-Ben's standing autonomy, after review rounds on each exception found false passes), and #374's fourth round found one
-more (a unit's foyer crossed on the strength of unit marks elsewhere), so by the coordinator's rule it ships off with
-every fix and test (run with the switch on); a later PR turns it on after one more clean round.
+The credit is on (CREDIT, both exceptions; EXCEPTION_2 behind it): #368 shipped it off and #374 added the last
+fixes still off (the coordinator, 2026-12-01, under Ben's standing autonomy: each review round had found a false
+pass); fix/1028-credit-on turned it on after a review round found none. CREDIT stays as the switch to turn it off.
 
 Gordium's readings, each shown to the architect to confirm:
 - 1.1's "readily visible and identifiable from the point of termination of the enclosure": a straight line from the
@@ -38,7 +37,7 @@ from model_measurement.routes.floor import OUTSIDE, SAME, VESTIBULE
 
 FT = 12.0
 HANDRAILS = 9.0              # in: two handrails' projection, 4.5 in each (BCNYS 1014.8), a nosing may overstate by
-CREDIT = False               # 1028.2 exceptions 1 and 2: still off (see above)
+CREDIT = True                # 1028.2 exceptions 1 and 2: on (see above)
 OFF = ("{stair} opens into the level of exit discharge with no door out of its own: discharging through the level "
        "(1028.2 exceptions 1 and 2) isn't checked by Gordium yet, so it is a person's check")
 EXCEPTION_2 = True           # 1028.2 exception 2 (through a vestibule): on (see above)
