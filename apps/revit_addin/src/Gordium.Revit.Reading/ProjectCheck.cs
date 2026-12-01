@@ -166,6 +166,9 @@ public static class BuildingFacts
                      (Marks.ManualFireAlarmSystem, "manual_fire_alarm_system"),
                      // 903.3.1.2 items 2 and 3: an NFPA 13R system's heights against fire department access
                      (Marks.NfpaThirteenRHeights, "nfpa_13r_heights_within"),
+                     // 1028.2 exceptions 1 and 2: a stair discharging through the level of exit discharge
+                     (Marks.DischargeLevelSeparatedBelow, "discharge_level_separated_below"),
+                     (Marks.DischargeVestibuleFirePartition, "discharge_vestibule_fire_partition"),
                      // the Existing Building Code's part c2: a change of occupancy (605), 804.1's shared exits or corridors
                      (Marks.ChangeOfOccupancy, "change_of_occupancy"), (Marks.SharedExitsOrCorridors, "shared_exits_or_corridors") })
         {

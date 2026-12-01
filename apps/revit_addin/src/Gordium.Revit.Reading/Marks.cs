@@ -649,6 +649,26 @@ public static class Marks
         "The model can't show where fire trucks reach the building, so Gordium never decides it. " +
         "Yes, with Group R alone and the stories above grade plane stated four or fewer, and not a Group R-2 high-rise: the 13R system counts as one per 903.3.1.2 (Chapter 10's sprinklered allowances). No, in a building of Group R alone (and in a Group R-2 high-rise, whatever this mark says): it doesn't, so no allowance counts it and 903.2.8 fails it. Blank, or a building of Group R beside another group, Group I-1, or a high-rise of a Group R other than R-2: whether it counts isn't known, so every rule resting on it needs review.");
 
+    /// <summary>Whether the level of exit discharge is separated from the areas below at the interior exit stairway's
+    /// fire-resistance rating (<c>building.discharge_level_separated_below</c>, BCNYS 1028.2 exceptions 1.2 and 2.1):
+    /// construction the architect provides, read where a stair discharges through that level
+    /// (model_measurement routes/discharge_level.py).</summary>
+    public static readonly MarkDefinition DischargeLevelSeparatedBelow = new(
+        "Gordium: Discharge level separated from below", new("3f6b2c1e-8d47-4a95-b0c2-5e9d1a7f4c38"), MarkValueKind.YesNo,
+        MarkBinding.Instance, [ProjectInformation], "building.discharge_level_separated_below",
+        "Yes when the entire area of the level of exit discharge is separated from the areas below by construction conforming to the fire-resistance rating of the interior exit stairway enclosure (BCNYS 1028.2 exceptions 1.2 and 2.1). " +
+        "Read only where a stair empties into that level (its lobby, corridor or a vestibule) instead of straight outside: with the other conditions the model shows, Yes lets it count as an exit on the stories above. " +
+        "No or blank: it doesn't count, and those stories need review, saying so.");
+
+    /// <summary>Whether the vestibule a stair discharges through is separated from the rest of the level of exit
+    /// discharge by a fire partition (<c>building.discharge_vestibule_fire_partition</c>, BCNYS 1028.2 exception 2.3).</summary>
+    public static readonly MarkDefinition DischargeVestibuleFirePartition = new(
+        "Gordium: Discharge vestibule fire partition", new("9a2e7d4b-1c63-4f8a-a5d0-6b3e8f2c7d91"), MarkValueKind.YesNo,
+        MarkBinding.Instance, [ProjectInformation], "building.discharge_vestibule_fire_partition",
+        "Yes when a vestibule an interior exit stairway discharges through is separated from the remainder of the level of exit discharge by a fire partition constructed in accordance with BCNYS Section 708 (1028.2 exception 2.3). " +
+        "Read only where a stair empties into such a vestibule: with its other conditions (at most 10 ft deep and 30 ft long, used only for egress, its own exterior exit door), Yes lets the stair count as an exit on the stories above. " +
+        "No or blank: it doesn't.");
+
     /// <summary>Which interior exit stairways and ramps are smokeproof enclosures per BCNYS 909.20 and 1023.12, one of
     /// <see cref="SmokeproofWords"/> (<c>building.smokeproof_enclosures</c>: All true, None false, Some nothing; the
     /// building facts' marks, PR C): which stairs are smokeproof isn't read from the model's rooms, so the architect
@@ -1035,7 +1055,7 @@ public static class Marks
         EscapeOpenings1031, Atrium, OccupiedOutdoorAreas, OccupantLoadIncreased, OtherLevelsReachCorridors,
         AmbulatoryCareFacility, CorridorsWithinDwellingUnits, EmergencyVoiceAlarm, Mezzanines, LoadsNotByArea, HighRiseBuilding, UndergroundBuilding,
         StagesOrPlatforms, AircraftRelatedOccupancy, ServiceCorridors, AssemblySpaces, ManualFireAlarmSystem, SmokeproofEnclosures, StandpipeSystem,
-        NfpaThirteenRHeights, ProjectWork, ExistingBuildingMethod, AlterationLevel, ChangeOfOccupancy, SharedExitsOrCorridors,
+        NfpaThirteenRHeights, DischargeLevelSeparatedBelow, DischargeVestibuleFirePartition, ProjectWork, ExistingBuildingMethod, AlterationLevel, ChangeOfOccupancy, SharedExitsOrCorridors,
         WorkArea,
         DwellingUnits, UnitsInAttachedBuilding, HomeOccupation, RoomsLetForProfit, AccessoryDwellingUnit,
         AduDetached, AdusOnParcel,

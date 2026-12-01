@@ -653,6 +653,8 @@ MEASURE_NAMES = {
     "care_facility": "care facility (whether people other than the household receive care or day care here, per 308.5)",
     "underground_building": "underground building (whether a floor used for human occupancy is more than 30 ft below the lowest level of exit discharge, per 405.1)",
     "nfpa_13r_heights_within": "NFPA 13R heights (whether the building is within 903.3.1.2's heights of fire department access)",
+    "discharge_level_separated_below": "discharge level separated from below (whether the level of exit discharge is, at the exit stairway's rating, per 1028.2)",
+    "discharge_vestibule_fire_partition": "discharge vestibule fire partition (whether a stair's discharge vestibule is separated by a fire partition, per 1028.2)",
     "group_r_alone": "occupancy group (whether every group is a Group R)",
     # the Existing Building Code's part c2: the work's facts its flags read (design_checker/existing_work.py)
     "work_area_method": "work area method (whether the work follows the Existing Building Code's work area method, 301.3.2)",

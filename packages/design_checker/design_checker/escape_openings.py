@@ -82,8 +82,9 @@ COUNT = "sleeping_room_compliant_openings"           # section group 8d: on each
 
 
 def _rests_on(part, story, theirs, mine) -> None:
-    """The story figure's reading, said with the room's figure worked from it (a skeptic: 1031.2 passed on a stair's
-    door out derived from the model without saying so)."""
+    """The story figure's reading, said with the room's figure worked from it (a skeptic on #367, and 1028 round 2:
+    1031.2 passed on a stair's door out derived from the model, or a stair counted through the level of exit
+    discharge, without saying so)."""
     said = _map(story.get("rests_on")).get(theirs)
     if said:
         _own_map(part, "rests_on")[mine] = said
@@ -406,8 +407,8 @@ def _to_openings(rooms: list, openings) -> None:
                     if not isinstance(o.get("confirm"), dict):     # through a room it serves): said on the opening
                         o["confirm"] = {}                  # too, so a size rule set aside on it is never a pass
                     o["confirm"][mine] = read
-                rests = _map(room.get("rests_on")).get(theirs)   # (the story's reading the room's figure stands on,
-                if rests:                                  # said on the opening too)
+                rests = _map(room.get("rests_on")).get(theirs)   # (#367, 1028 round 3: the story's reading the
+                if rests:                                  # room's figure stands on, said on the opening too)
                     if not isinstance(o.get("rests_on"), dict):
                         o["rests_on"] = {}
                     o["rests_on"][mine] = rests
