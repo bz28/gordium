@@ -102,11 +102,12 @@ def credit(story, candidates, own_stairs, description, facts, inches_of, access_
     given = {**{SEPARATED: True, PARTITION: True, "sprinklered_903_3_1_1": True}, **{k: v for k, v in facts.items()
              if v is not None}}                       # the model's conditions, the facts not stated assumed (round 3:
                                                       # a fact stated no is said, never hidden by the share)
+    level_stairs = set(candidates) | set(own_stairs)   # the stairs read at this level (#374 round 1)
     found, drawn = {}, set()                          # alone first (round 2: a fact is asked only where it would
     for e in sorted(candidates):                      # change a row, never where the share keeps it in review)
-        if _one(story, e, exits, given, access_feet, diagonal, unread, stated).ok:
+        if _one(story, e, exits, given, access_feet, diagonal, unread, stated, level_stairs).ok:
             drawn.add(e)
-        found[e] = _one(story, e, exits, facts, access_feet, diagonal, unread, stated)
+        found[e] = _one(story, e, exits, facts, access_feet, diagonal, unread, stated, level_stairs)
     if drawn:
         joined = joined or {}
         through = drawn | {s for s in joined if joined[s] in {joined.get(e) for e in drawn}}
@@ -155,7 +156,7 @@ def _nosing_read(description, nosing) -> bool:
                                   for q in ends for c in q)
 
 
-def _one(story, e, exits, facts, access_feet, diagonal, unread="", stated=None) -> Credit:
+def _one(story, e, exits, facts, access_feet, diagonal, unread="", stated=None, level_stairs=()) -> Credit:
     links = _links(story, e, exits)
     if not links:
         return Credit(False, f"{_name(story, e)} opens into no room on the level of exit discharge")
@@ -164,7 +165,7 @@ def _one(story, e, exits, facts, access_feet, diagonal, unread="", stated=None) 
     if len(starts) == 1:
         (v,) = starts
         if EXCEPTION_2:
-            tried.append(_vestibule(story, e, v, exits, facts, stated or {}))
+            tried.append(_vestibule(story, e, v, exits, facts, stated or {}, level_stairs))
             if tried[-1].ok:
                 return tried[-1]
         elif _doors_out(story, {v}):                  # off: said, never credited
@@ -324,7 +325,7 @@ def _door_line(d) -> LineString:
     return LineString([(cx - ax * w, cy - ay * w), (cx + ax * w, cy + ay * w)])
 
 
-def _vestibule(story, e, v, exits, facts, stated=None) -> Credit:
+def _vestibule(story, e, v, exits, facts, stated=None, level_stairs=()) -> Credit:
     """Exception 2: through a vestibule."""
     name, room = _name(story, e), story.rooms[v]
     if not _egress_only(room, (stated or {}).get(v)):
@@ -335,12 +336,18 @@ def _vestibule(story, e, v, exits, facts, stated=None) -> Credit:
         return Credit(False, f"{room.name} has no exterior exit door of its own (2.4: exits directly to the outside)")
     if story.outer is None:
         return Credit(False, f"the building's outline isn't read, so {room.name}'s depth isn't known (2.2)")
-    depth = min(max(_from_wall(d, p) for p in room.outline.exterior.coords) for d in _doors_out(story, {v}))
-    others = {s for d in story.doors.values() if v in d.sides for s in d.sides} | \
-        {s for a, b, _ in story.passages if v in (a, b) for s in (a, b)}
-    stairs = {d.exit_id for d in story.doors.values() if d.exit_kind == "exit_enclosure" and d.exit_id in d.sides}
-    others -= {v, OUTSIDE} | stairs                  # (round 4: only stair enclosures; a room some door marks an
-                                                      # exit into, a unit's room say, is checked as any other)
+    if any(v in (a, b) for a, b, _ in story.passages):   # (#374 round 1, skeptic B: a lobby open to it, its size
+        return Credit(False, f"{room.name} opens into the level without a door, so it isn't shown to be a vestibule "
+                             "of its own, its size and its fire partition not known (2.2, 2.3)")   # read as its own)
+    depths = [_depth(story, d, room) for d in _doors_out(story, {v})]
+    if any(x is None for x in depths):
+        return Credit(False, f"{room.name}'s door out isn't on the building's outline as read, so its depth from the "
+                             "exterior isn't known (2.2)")
+    depth = min(depths)
+    others = {s for d in story.doors.values() if v in d.sides for s in d.sides}
+    others -= {v, OUTSIDE} | set(level_stairs)      # (#374 round 1, skeptic A: only the stairs read at this level;
+                                                      # a room a door marks a stair, a unit's room say, is checked as
+                                                      # any other)
     if any(story.rooms.get(q) is None or not _egress_only(story.rooms[q], (stated or {}).get(q)) for q in others):
         return Credit(False, f"{room.name} opens into rooms other than the level's corridors and lobbies (2.4: used "
                              "only for means of egress)")
@@ -374,6 +381,21 @@ def _egress_only(room, item=None) -> bool:
     if room.function == VESTIBULE:
         return room.use in (None, "lobby")
     return room.use in COMMON_USES and item.get("function") is None
+
+
+def _depth(story, d, room):
+    """2.2's depth "from the exterior of the building": the vestibule's farthest point from the stretch of the
+    building's outline its door out stands in (#374 round 1, skeptic A: from the endless line through it, a vestibule
+    running past a corner of an L read 8.8 ft for 21.5). None where the door isn't on the outline (within 2 ft)."""
+    rings = [story.outer.exterior] + list(story.outer.interiors) if hasattr(story.outer, "exterior") else []
+    edges = [LineString([a, b]) for r in rings for a, b in zip(list(r.coords), list(r.coords)[1:])]
+    if not edges:
+        return None
+    c = Point(d.centre)
+    edge = min(edges, key=lambda s: s.distance(c))
+    if edge.distance(c) > 2 * FT:
+        return None
+    return max(max(edge.distance(Point(p)), _from_wall(d, p)) for p in room.outline.exterior.coords)
 
 
 def _from_wall(d, p) -> float:

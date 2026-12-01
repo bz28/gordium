@@ -449,7 +449,8 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
     if leans and not untraced:                           # a stair counted through the level of exit discharge: every
         said = "; ".join(sorted(leans.values()))         # figure routing to it stands on that reading (skeptic A: the
         for part in [sp] + (parts.get("space") or [])[first_space:] + (parts.get("corridor") or [])[first_corridor:]:
-            for m in (*UNTRACED_WITHHELD, "corridor_dead_end_length", "corridor_dead_end_least_width"):   # rooms'
+            for m in (*UNTRACED_WITHHELD, "corridor_dead_end_length", "corridor_dead_end_least_width",   # rooms'
+                      "corridor_dead_end_through_door"):   # (#368 round 2: the door figure too)
                 if m in part["measures"] or m in (part.get("readings") or {}):   # common paths, the dead ends too)
                     part.setdefault("rests_on", {})[m] = said
     if untraced:                                         # the coordinator's decision: on a story with a stair not
@@ -1208,9 +1209,8 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
     if readings and lowest in stories and stories[lowest] is not None:   # nor is a stair whose foot opens only into a
         groups = {walked_into.get(lowest, {}).get(e) for e in readings} - {None}   # credited one (a confirming
         for x, g in walked_into.get(lowest, {}).items():                           # skeptic: traced through it, it
-            if g in groups and not any(OUTSIDE in d.sides and x in d.sides         # counted as a second exit there)
-                                       for d in stories[lowest].doors.values()):
-                out.pop((lowest, x), None)
+            if g in groups and ((lowest, x) not in own or x in readings):         # counted as a second exit there;
+                out.pop((lowest, x), None)                 # #374 round 1: kept only discharging by its own door out)
     got = _Traced(out)                                 # (merge train 2: what a figure resting on a derived door out
     got.derived = frozenset((lid, canon[lid][e]) for lid, e in derived)   # says, work_area.STORY_EXITS)
     flat = (ground or {}).get("flat") if isinstance(ground, dict) else None

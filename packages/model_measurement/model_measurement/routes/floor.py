@@ -286,6 +286,21 @@ VESTIBULE = "vestibule"   # the function (Gordium: Function Vestibule) of a room
 VESTIBULE_USES = ("corridor", "lobby", "closet")   # the uses a room behind an exit may have: a way through, or a closet
 
 
+def _into_beside_vestibule(story, sides):
+    """The room a door marked into an exit stair or passageway enters where its exit isn't given: of its two rooms,
+    the one beside a room marked Gordium: Function Vestibule (use none or lobby, never a sleeping room), which is no
+    enclosure itself (#374: the Revit reader leaves it unread for a vestibule whose doors are all marked or to
+    outside, both rooms then candidates). None otherwise."""
+    if not isinstance(sides, list) or len(sides) != 2 or not all(isinstance(s, str) for s in sides):
+        return None
+    rooms = [story.rooms.get(s) for s in sides]
+    if any(r is None for r in rooms):
+        return None
+    marked = [r.function == VESTIBULE and r.use in (None, "lobby") and r.end_only_why != "a sleeping room"
+              for r in rooms]
+    return sides[1 - marked.index(True)] if marked.count(True) == 1 else None
+
+
 def _vestibules(story, entered, top=lambda e: e) -> tuple:
     """The rooms behind exit rooms, each with the exit room its doors out belong to, and the exit rooms read as one.
     The story's other rooms fall into groups joined by doors and openings, never through an exit room or outside. A
@@ -608,7 +623,9 @@ def _door(item, reader, story, unknown_ids, stories) -> Door:
         kind, exit_id = item.get("exit_kind"), item.get("exit_id")
         if kind is not None:
             choice(kind, EXIT_KINDS, "the kind of exit the door is")
-            if not isinstance(exit_id, str) or not exit_id.strip():
+            if (not isinstance(exit_id, str) or not exit_id.strip()) and kind in ("exit_enclosure", "exit_passageway"):
+                exit_id = _into_beside_vestibule(story, sides)   # (#374: Revit's reader can't tell a textbook
+            if not isinstance(exit_id, str) or not exit_id.strip():   # vestibule from its stair; the mark can)
                 raise InteriorStop("missing", what="which exit the exit door leads into")
         elif exit_id is not None:
             raise InteriorStop("missing", what="the kind of exit the door is (it says which exit it leads into)")
