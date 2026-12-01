@@ -1184,14 +1184,25 @@ def test_a_doors_most_takes_the_rest_of_the_story_at_its_smallest_gross_factor_w
 
 
 
+def _vestibule_story(**marks):
+    """A corridor with its exit, a library room, and a stair S off the corridor whose foot opens into a 75 sq ft
+    vestibule v marked Gordium: Function Vestibule, with an exterior exit door of its own."""
+    s = room("S", rect(10, 6.5, 20, 12), use="other", lockable=True)
+    v = room("v", rect(10, 12.5, 20, 20), use="lobby", lockable=False, function="vestibule")
+    v.update(marks)
+    k = room("k", rect(20.5, 6.5, 30, 16.5), use="other", lockable=False, function="library_reading_room")
+    return description([CORRIDOR, s, v, k], [
+        EXIT, door("sc", (15, 6.25), (1, 0), ("c", "S"), exit_id="S", kind="exit_enclosure"),
+        door("sv", (15, 12.25), (1, 0), ("S", "v"), exit_id="S", kind="exit_enclosure"),
+        door("vo", (15, 20.25), (1, 0), ("v", "outside"), exit_id="vo"),
+        door("kc", (25, 6.25), (1, 0), ("k", "c"))])
+
+
 def test_a_vestibule_holds_no_load_of_its_own():
     """The coordinator (after #360): a room whose function is vestibule (Gordium: Function Vestibule) is a way out
     only, holding no occupant load of its own, as a corridor holds none; never an unknown function leaving the story's
     load not worked out."""
-    v = room("v", rect(10, 6.5, 20, 12), use="lobby", lockable=False, function="vestibule")
-    k = room("k", rect(20.5, 6.5, 30, 16.5), use="other", lockable=False, function="library_reading_room")
-    desc = description([CORRIDOR, v, k], [EXIT, door("vc", (15, 6.25), (1, 0), ("v", "c")),
-                                          door("kc", (25, 6.25), (1, 0), ("k", "c"))])
+    desc = _vestibule_story()
     parts = measure(desc)["parts"]
     occupant_load.apply(parts, desc, FACTORS, None)
     assert "a vestibule" in _space(parts, "v")["not_measured"]["space_occupant_load"]
@@ -1205,7 +1216,8 @@ def test_a_vestibule_neither_seats_nor_lifts_the_storys_ceiling():
     (as a corridor or a closet with no function): it rules no seating in (a room beside it stating a residential
     function rules it out as before) and leaves the story's floor-area ceiling proven, never dropping it."""
     for room_ in ({"function": "vestibule"}, {"function": "vestibule", "use": "lobby"}):
-        assert occupant_load._may_seat(room_, FACTORS["functions"]) is False, room_
+        assert occupant_load._may_seat(room_, FACTORS["functions"], vestibule=True) is False, room_
+        assert occupant_load._may_seat(room_, FACTORS["functions"]) is True, room_   # not shown one: may seat
     parts, desc = _story(functions=(None, "vestibule"))
     occupant_load.apply(parts, desc, FACTORS, STATED)
     assert _ceilings(parts)[0].get(occupant_load.BOUND) == 360
@@ -1218,7 +1230,7 @@ def test_a_room_marked_vestibule_whose_other_marks_clash_holds_its_load_unknown(
     isn't worked out, saying so, and the room may seat people; only a clean vestibule holds none (a closet marked
     vestibule too: which it is isn't known)."""
     for marks in ({"use": "kitchen"}, {"use": "other"}, {"use": "closet"}, {"use": None, "sleeping": True},
-                  {"use": None, "unit": "1A"}, {"use": "lobby", "unit": "2B"}):
+                  {"use": None, "unit": "1A"}, {"use": "lobby", "unit": "2B"}, {"lockable": True}):
         v = room("v", rect(10, 6.5, 40, 36), use="lobby", lockable=False, function="vestibule")
         v.update(marks)
         k = room("k", rect(40.5, 6.5, 50, 16.5), use="other", lockable=False, function="library_reading_room")
@@ -1228,5 +1240,42 @@ def test_a_room_marked_vestibule_whose_other_marks_clash_holds_its_load_unknown(
         occupant_load.apply(parts, desc, FACTORS, None)
         (story,) = parts["story"]
         assert "story_occupant_load" not in story["measures"], marks
+        assert not story.get("readings", {}).get("story_occupant_load"), marks
         assert "states the function vestibule" in story["not_measured"]["story_occupant_load"], marks
         assert occupant_load._may_seat(v, FACTORS["functions"]) is True, marks
+
+
+
+def test_a_clean_vestibule_holds_no_load_only_behind_an_exit_within_its_size():
+    """A skeptic (#371's occupant-load round): a 2,085 sq ft lobby marked vestibule, off a corridor and behind no
+    exit, held no load, so a net-factor story read 45 against Table 1006.3.4(2)'s 49. A room marked vestibule holds
+    none only with an exterior exit door of its own, a door from an exit stair into it, and at most 300 sq ft; else
+    the story's load isn't worked out, saying why."""
+    desc = _vestibule_story()
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, None)
+    (story,) = parts["story"]
+    assert story["measures"].get("story_occupant_load") is not None or story.get("readings", {}).get(
+        "story_occupant_load"), story["not_measured"].get("story_occupant_load")
+    for change, why in (("no door out", "no exterior exit door of its own"),
+                        ("no stair door", "no door from an exit stair"), ("big", "at most 300 sq ft")):
+        desc = _vestibule_story()
+        if change == "no door out":
+            desc["doors"] = [d for d in desc["doors"] if d["id"] != "vo"]
+        elif change == "no stair door":
+            for d in desc["doors"]:
+                if d["id"] == "sv":
+                    d.pop("exit_kind"), d.pop("exit_id")
+        else:
+            for r in desc["rooms"]:
+                if r["id"] == "v":
+                    r["floor"] = [list(p) for p in rect(10, 12.5, 40, 25)]
+            for d in desc["doors"]:
+                if d["id"] == "vo":
+                    d["plan"]["centre"] = [15, 25.25]
+        parts = measure(desc)["parts"]
+        occupant_load.apply(parts, desc, FACTORS, None)
+        (story,) = parts["story"]
+        assert "story_occupant_load" not in story["measures"], change
+        assert not story.get("readings", {}).get("story_occupant_load"), change
+        assert why in story["not_measured"]["story_occupant_load"], (change, story["not_measured"])

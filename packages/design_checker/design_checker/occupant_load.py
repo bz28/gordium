@@ -131,26 +131,46 @@ DOOR_OUTDOOR = ("{names} has a door to outside that isn't an exit, through which
                 "(occupied_outdoor_areas; Revit: Gordium: Occupied outdoor areas), or " +
                 STOPS["stated_not_given"].format(what="the door's occupant load, worked out by hand"))
 VESTIBULE_CLASH = ("{name} states the function vestibule (Gordium: Function Vestibule), yet {why}: a vestibule is a way "
-                   "out only, holding no occupant load of its own, so which it is isn't known")
+                   "out only behind an exit stair, holding no occupant load of its own, so which it is isn't known")
 
 
-def _vestibule_only(room) -> bool:
-    """A room whose function is vestibule and nothing it states says otherwise: no other use (none, or lobby), no
-    unit's (Gordium: Unit), no sleeping room (the coordinator, after a skeptic found a kitchen, a sleeping room and a
-    unit's room marked vestibule each holding no load)."""
-    return (isinstance(room, dict) and room.get("function") == _vestibule and room.get("use") in (None, "lobby")
-            and room.get("sleeping") is not True and room.get("unit") in (None, ""))
+VESTIBULE_MOST = 300   # sq ft: 1028.2 exception 2's vestibule, at most 10 ft deep and 30 ft long (2.2)
 
 
-def _vestibule_clash(room) -> str:
-    """Why a room marked vestibule isn't one ('' where it is, or isn't marked)."""
-    if not isinstance(room, dict) or room.get("function") != _vestibule or _vestibule_only(room):
+def _vestibule_clash(room, rid=None, description=None, area=None) -> str:
+    """Why a room marked vestibule isn't shown to be one ('' where it is, or isn't marked): another use (none, or
+    lobby, only), a unit's (Gordium: Unit), a sleeping room or one that locks (the coordinator, after a skeptic found
+    a kitchen, a sleeping room and a unit's room marked vestibule each holding no load); with the description (a
+    skeptic: a 2,085 sq ft lobby marked vestibule, off a corridor, held none), no exterior exit door of its own, no door
+    from an exit stair or passageway into it, or over 300 sq ft (2.2's 10 by 30 ft)."""
+    if not isinstance(room, dict) or room.get("function") != _vestibule:
         return ""
     if room.get("use") not in (None, "lobby"):
         return f"its use is {room.get('use')}"
     if room.get("sleeping") is True:
         return "it is a sleeping room"
-    return f"it is the unit {room.get('unit')}'s"
+    if room.get("unit") not in (None, ""):
+        return f"it is the unit {room.get('unit')}'s"
+    if room.get("lockable") is True:
+        return "it locks"
+    if description is None:
+        return ""
+    doors = [d for d in (description.get("doors") if isinstance(description, dict) else None) or []
+             if isinstance(d, dict) and isinstance(d.get("sides"), list) and rid in d["sides"]]
+    if not any("outside" in d["sides"] and d.get("exit_kind") == "exterior_at_discharge" for d in doors):
+        return "it has no exterior exit door of its own"
+    if not any(d.get("exit_kind") in ("exit_enclosure", "exit_passageway") and d.get("exit_id") in d["sides"]
+               and d.get("exit_id") != rid for d in doors):
+        return "no door from an exit stair or passageway opens into it"
+    if isinstance(area, bool) or not isinstance(area, (int, float)) or not area == area or area > VESTIBULE_MOST:
+        return f"its floor area isn't shown to be at most {VESTIBULE_MOST} sq ft (a vestibule is at most 10 by 30 ft)"
+    return ""
+
+
+def _vestibule_only(room, rid=None, description=None, area=None) -> bool:
+    """A room marked vestibule shown to be only a way out behind an exit (_vestibule_clash)."""
+    return isinstance(room, dict) and room.get("function") == _vestibule and not _vestibule_clash(
+        room, rid, description, area)
 
 
 CORRIDOR_FUNCTION = ("{name}'s use is corridor, yet it states the function {f!r}: a corridor holds no occupant load of "
@@ -273,7 +293,7 @@ def readable_rooms(description) -> tuple[dict, bool]:
 SEATING_STORY, SEATING_SPACE = "story_assembly_seating_possible", "space_assembly_seating_possible"
 
 
-def _may_seat(room: dict, functions: dict, is_exit=None) -> bool:
+def _may_seat(room: dict, functions: dict, is_exit=None, vestibule=False) -> bool:
     """Whether a room may hold seating served by aisles: a function under Table 1004.5's Assembly heading or one that may
     be an assembly use, no function stated (but a corridor, closet or toilet with none, or a room that is itself an
     exit with none), or a function that is none of the table's. Only a room stating another of the table's functions
@@ -283,7 +303,7 @@ def _may_seat(room: dict, functions: dict, is_exit=None) -> bool:
     if is_exit is True:
         return fn is not None
     if fn == _vestibule:                               # a way out only: no seating, as a corridor (a skeptic);
-        return not _vestibule_only(room)               # one whose marks clash may be anything
+        return not vestibule                           # one not shown to be a vestibule may be anything
     if fn is None:
         return room.get("use") not in SUPPORT_USES
     if not isinstance(fn, str) or fn not in functions:
@@ -328,7 +348,9 @@ def assembly_seating(parts: dict, description: dict, factors: dict, building: di
         mine = [p for p in spaces if p.get("within") == story["id"]]
         here = {p.get("id") for p in mine} | {c.get("id") for c in corridors if c.get("within") == story["id"]}
         possible = unseen or bool(here & clash) or any(
-            _may_seat(rooms.get(p.get("id")) or {}, functions, p["measures"].get("space_is_exit")) for p in mine)
+            _may_seat(rooms.get(p.get("id")) or {}, functions, p["measures"].get("space_is_exit"),
+                      _vestibule_only(rooms.get(p.get("id")), p.get("id"), description,
+                                      p["measures"].get("space_floor_area"))) for p in mine)
         _set(story, SEATING_STORY, possible)
         for p in mine:
             _set(p, SEATING_SPACE, possible)
@@ -377,9 +399,10 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
             room = rooms.get(p["id"]) or {}
             fn = room.get("function")
             area = p["measures"].get("space_floor_area")
-            if _vestibule_clash(room):                                          # marked vestibule against
-                odd.append(VESTIBULE_CLASH.format(name=p.get("name") or p["id"], why=_vestibule_clash(room)))
-            if _vestibule_only(room) and not p["measures"].get("space_is_exit"):  # a way out only (Gordium:
+            clash = _vestibule_clash(room, p["id"], description, area)          # marked vestibule, not shown
+            if clash:                                                           # one: its load isn't known
+                odd.append(VESTIBULE_CLASH.format(name=p.get("name") or p["id"], why=clash))
+            elif fn == _vestibule and not p["measures"].get("space_is_exit"):   # a way out only (Gordium:
                 p["not_measured"]["space_occupant_load"] = VESTIBULE_LOAD          # Function Vestibule): none
                 plan.append((p, None, None))                                       # of its own, as a corridor's
                 own[p["id"]] = (0.0, 0.0)
