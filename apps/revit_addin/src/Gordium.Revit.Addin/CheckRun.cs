@@ -165,6 +165,12 @@ internal sealed class CheckRun
             {
                 Log["check_s"] = seconds;
                 Clock.OffThread("check", seconds);
+                // why the checker couldn't write the workbook, kept beside where it would be (Export to Excel says it)
+                if (report is not null && sent.Status == TaskStatus.RanToCompletion && sent.Result.ReportError is { } why)
+                {
+                    Log["report_error"] = why;
+                    ExcelExport.KeepError(report, why);
+                }
                 CheckProjectCommand.Answered(app, Doc, this, sent);
             }, refused: () => Refused("the checker's answer")), Silence, new Said(step => ResultsPane.Ui(() => ResultsPane.Step(step))),
             report);

@@ -328,7 +328,8 @@ public sealed class ExportExcelCommand : IExternalCommand
         var check = PaneExtras.State.Check;
         var folder = ExcelExport.Folder(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
         var written = check is not null ? ExcelExport.ReportPath(folder, check.When) : null;
-        var why = ExcelExport.Refusal(check?.Model, check?.When ?? default, written is not null && File.Exists(written));
+        var why = ExcelExport.Refusal(check?.Model, check?.When ?? default, written is not null && File.Exists(written),
+                                      written is null ? null : ExcelExport.ErrorOf(written));
         if (why is not null || check is null || written is null)
         {
             Autodesk.Revit.UI.TaskDialog.Show("Gordium", why ?? "Nothing to export.");

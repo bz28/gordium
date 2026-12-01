@@ -56,6 +56,32 @@ public sealed class ExcelExportTests
         Assert.Equal("The checker couldn't save this check's workbook: click Check project, then Export to Excel.",
                      ExcelExport.Refusal(Checked(), At, written: false));
         Assert.Null(ExcelExport.Refusal(Checked(), At, written: true));
+        // review round 1, finding 5: the checker's own reason, when it gave one, is said
+        Assert.Equal("The checker couldn't save this check's workbook (the Excel export couldn't be made: KeyError: 'status'): " +
+                     "click Check project, then Export to Excel.",
+                     ExcelExport.Refusal(Checked(), At, written: false, error: "the Excel export couldn't be made: KeyError: 'status'\n"));
+    }
+
+    [Fact]
+    public void The_checkers_reason_is_kept_beside_the_workbook_and_cleared_with_it()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), $"gordium_excel_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(folder);
+        try
+        {
+            var report = ExcelExport.ReportPath(folder, new DateTime(3));
+            Assert.Null(ExcelExport.ErrorOf(report));
+            ExcelExport.KeepError(report, "Permission denied");
+            Assert.Equal(Path.Combine(folder, "check_3.error.txt"), ExcelExport.ErrorPath(report));
+            Assert.Equal("Permission denied", ExcelExport.ErrorOf(report));
+            for (var i = 4; i <= 8; i++)
+                File.WriteAllText(ExcelExport.Prepare(folder, new DateTime(i))!, "x");
+            Assert.False(File.Exists(ExcelExport.ErrorPath(report)));      // an old check's reason goes with it
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 
     [Fact]

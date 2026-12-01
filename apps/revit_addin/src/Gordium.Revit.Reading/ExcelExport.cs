@@ -58,16 +58,49 @@ public static class ExcelExport
     }
 
     /// <summary>Why the check followed can't be exported now, or null when it can: nothing checked, results that no
-    /// longer stand (the summary's own refusal), or no workbook written for that check.</summary>
-    public static string? Refusal(ResultModel? model, DateTime checkedAt, bool written)
+    /// longer stand (the summary's own refusal), or no workbook written for that check (with the checker's own reason,
+    /// <paramref name="error"/>, when it gave one: <see cref="KeepError"/>).</summary>
+    public static string? Refusal(ResultModel? model, DateTime checkedAt, bool written, string? error = null)
     {
         if (model is null)
             return "Nothing has been checked in this session yet: click Check project, then Export to Excel.";
         if (ComplianceSummary.Refusal(model, checkedAt) is { } stale)
             return stale.Replace("save the summary", "Export to Excel", StringComparison.Ordinal);
         if (!written)
-            return "The checker couldn't save this check's workbook: click Check project, then Export to Excel.";
+            return "The checker couldn't save this check's workbook" + (string.IsNullOrWhiteSpace(error) ? "" : $" ({error.Trim()})") +
+                   ": click Check project, then Export to Excel.";
         return null;
+    }
+
+    /// <summary>The file beside a check's workbook that keeps why the checker couldn't write it (its answer's
+    /// <c>report_error</c>): check_&lt;time&gt;.error.txt, kept and cleared with the check's other files.</summary>
+    public static string ErrorPath(string report) => Path.ChangeExtension(report, ".error.txt");
+
+    /// <summary>Keeps <paramref name="error"/> beside the check's workbook (best effort: a file that can't be written
+    /// only leaves Export to Excel's refusal without the reason).</summary>
+    public static void KeepError(string report, string error)
+    {
+        try
+        {
+            File.WriteAllText(ErrorPath(report), error);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // the refusal still says the workbook wasn't written
+        }
+    }
+
+    /// <summary>The checker's reason kept beside the check's workbook, or null when there is none.</summary>
+    public static string? ErrorOf(string report)
+    {
+        try
+        {
+            return File.Exists(ErrorPath(report)) ? File.ReadAllText(ErrorPath(report)) : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     /// <summary>A file name for the workbook: the project's title, "Gordium zoning and code" and when it was checked,
