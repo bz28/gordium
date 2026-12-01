@@ -155,7 +155,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         here = [u for u in unknown if u.get("level") == level]
         access = _story_parts(story, uses, items, here, parts, clearance, description.get("building"), stairs,
                               _links_listed(description), discharging)
-        toward.update(_egress_sides(story, access))
+        toward.update(_egress_sides(story, access, _untraced(story, discharging)))
         anywhere = any(not st.get("points") for st in stairs)
         reached = holding is None or anywhere or bool(set(story.rooms) & holding)
         serves.update(door_serves(story, access, holding, anywhere, _is_exit, here,
@@ -456,7 +456,7 @@ UNTRACED_WITHHELD = ("story_exit_count", "egress_travel_distance", "egress_trave
 # two; and the rooms its routes pass (1016.2) end at the stair too, the way on beyond it not read)
 
 
-def _egress_sides(story, access) -> dict:
+def _egress_sides(story, access, untraced=frozenset()) -> dict:
     """{door id: the side (a room id, or "outside") egress travel goes into through it, or the Stop why that isn't
     known} for each door the story's routes read (section group 6b, 1010.1.2.1: "swing in the direction of egress
     travel"). Known only where the door can carry egress one way alone (review round 1 of section group 6b):
@@ -492,7 +492,8 @@ def _egress_sides(story, access) -> dict:
             elif d.exit_kind in ("exit_enclosure", "exit_passageway") and d.exit_id in d.sides:
                 own_outside = any(d.exit_id in story.doors[o].sides and story.doors[o].exit_kind == "exterior_at_discharge"
                                   for o in outside_doors)       # round 7: an unmarked one may be a way in
-                out[d.id] = d.exit_id if own_outside or not outside_doors else unclear(d)
+                out[d.id] = d.exit_id if (own_outside or not outside_doors) and d.exit_id not in untraced                     else unclear(d)                  # (a stair not traced to its door out may bring people down to
+                                                     # this story, out through the door: a skeptic, 1010.1.2.1)
             else:
                 out[d.id] = unclear(d)
             continue
