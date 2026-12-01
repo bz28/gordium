@@ -220,7 +220,8 @@ def _areas(story, e, links, exits, facts, access_feet, diagonal, unread="") -> C
     area = unary_union([story.rooms[r].outline for r in rooms]      # stair's door and the door out only, never a
                        + [_door_rect(d) for d in story.doors.values()   # closed door between lobbies; an opening
                           if d.id in ends and set(d.sides) & rooms]     # between them seen through; never through a
-                       + [line.buffer(6) for a, b, line in story.passages if {a, b} <= rooms]).buffer(SAME)   # column,
+                       + [line.buffer(SAME, cap_style="flat") for a, b, line in story.passages   # column,
+                          if {a, b} <= rooms]).buffer(SAME)
     blocks = [x for r in rooms for x in (*story.rooms[r].holes, *story.rooms[r].obstructions)]   # a chase or anything
     if blocks:                                                  # drawn in the room's way)
         area = area.difference(unary_union(blocks))

@@ -361,3 +361,27 @@ def test_round_3_a_narrower_flight_above_counts_in_the_half():
     for s in out["parts"]["story"]:
         if s["id"] in ("L1", "L2"):
             assert "story_exit_count" not in s["measures"], (s["id"], s["measures"].get("story_exit_count"))
+
+
+def test_round_4_the_sight_line_never_through_a_walls_end_beside_an_opening():
+    """1028 round 4: an opening between two lobbies was widened 6 in, round-capped, into the wall beside it: a line
+    crossing the wall's full thickness 3.6 in past its end read as seen. Now the opening as drawn."""
+    from shapely.geometry import LineString  # noqa: F401
+    def make(past):
+        d = building()
+        d["rooms"] = [r for r in d["rooms"] if r["id"] != "L"]
+        L = [(0, 0), (44.5, 0), (44.5, 5), (39, 5), (39, 5.25), (30, 5.25), (30, 5), (0, 5)]
+        L2 = [(0, 5.5), (30, 5.5), (30, 5.25), (39, 5.25), (39, 5.5), (44.5, 5.5), (44.5, 12), (0, 12)]
+        d["rooms"] += [_on_l0(room("L", L, use="lobby", pass_through=True)),
+                       _on_l0(room("L2", L2, use="lobby", pass_through=True))]
+        p0 = (40, 1 / 12)
+        k = (39 + past - p0[0]) / (5.25 - p0[1])
+        xd = p0[0] + k * (12 - 1 / 12 - p0[1])
+        d["doors"] = [x for x in d["doors"] if x["id"] != "lo"]
+        d["doors"].append(_d("lo", (xd, 12.25), (1, 0), ("L2", "outside"), exit_id="LO"))
+        d["story_outlines"] = [o for o in d["story_outlines"] if o.get("level") != "L0"] + \
+            [{**outline(-9.5, -7, 45, 12.5), "level": "L0"}]
+        d["passages"] = list(d.get("passages") or []) + [{"rooms": ["L", "L2"], "line": [[30, 5.25], [39, 5.25]]}]
+        return d
+    assert "story_exit_count" not in _l1(make(0.30))["measures"]
+    assert _l1(make(-0.5))["measures"].get("story_exit_count") == 2       # through the opening itself: seen
