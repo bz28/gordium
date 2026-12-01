@@ -46,6 +46,12 @@
 # marked a replacement has its R319 fails turned to needs review (R319.5, BO105.2.2, BO105.2.3 only relax), and
 # R321.2.1's fail on a window neither marked a replacement nor in a room of an addition needs review
 # (docs/decisions/2026-12-01_window_replacement.md).
+# The change of occupancy (2026-12-01) adds Appendix BO's own BO107.2.3 (appendix_bo: every room's ceiling height where the
+# work is stated a change of occupancy) and readings the guard takes for a house stated existing whose work is stated one:
+# BO107.2.1 and BO107.2.2 only relax (an existing escape opening's R319 fail, and an existing stair's R318.7 fail where the
+# flight is within BO107.2.2's limits or may be, need review, never pass); the escape-opening lift (BO105.11) is off where
+# the house is made two or more units (BO101.1, BO107.2 hold every sleeping room to R319.1); no pass here changes, since
+# BO107's limits are looser than this code's or are its own (docs/decisions/2026-12-01_change_of_occupancy.md).
 rules:
 - id: general.r318_2_egress_door_per_dwelling_unit
   verdict: not_stricter
@@ -786,6 +792,15 @@ rules:
     construction (BO106.1) and sets no ceiling height of its own for one; its only other ceiling heights are looser (6 ft 8
     in where habitable space is created in an existing building, BO105.9, or exists in a change of occupancy, BO107.2.3).
     A pass meets every limit R313.1 sets, so it stands whether the house is new or existing.'
+- id: general.bo107_2_3_occupancy_room_ceiling_height
+  verdict: appendix_bo
+  bo:
+  - BO107.2.3
+  quote: Where a habitable attic or habitable space exists or is created in an existing building, ceiling heights shall be
+    not less than 6 feet 8 inches (2032 mm). (BO107.2.3)
+  why: 'Appendix BO''s own limit for a change of occupancy (BO107.1): it holds only for an existing house whose use the work
+    changes, so its pass stands for work stated existing, and needs review where whether the house is new isn''t stated (a
+    new house''s rooms are held to R313.1''s 7 ft). Appendix BO sets it, so it can''t be stricter than itself.'
 - id: general.r321_2_1_window_fall_protection
   verdict: not_stricter
   bo: []
