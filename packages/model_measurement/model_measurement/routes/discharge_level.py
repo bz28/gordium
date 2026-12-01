@@ -54,6 +54,9 @@ PARTITION = "discharge_vestibule_fire_partition"
 MARKS = {SEPARATED: "Gordium: Discharge level separated from below",
          PARTITION: "Gordium: Discharge vestibule fire partition",
          "sprinkler_system": "Gordium: Sprinkler system"}
+# a fact not stated, as the reasons say it (design_checker.panel_data asks the fact's own card where a reason says it)
+UNSTATED = {SEPARATED: f"isn't stated (the mark {MARKS[SEPARATED]})",
+            PARTITION: f"is not stated (the mark {MARKS[PARTITION]})"}
 
 READING_SEEN = ("{stair} is counted as an exit discharging through the level of exit discharge (BCNYS 1028.2 "
                 "exception {n}): {how}; Gordium's reading, to confirm")
@@ -287,7 +290,7 @@ def _separated(facts) -> str:
         return ""
     if v is False:
         return f"the level of exit discharge is stated not separated from the areas below (the mark {MARKS[SEPARATED]})"
-    return f"whether the level of exit discharge is separated from the areas below isn't stated (the mark {MARKS[SEPARATED]})"
+    return f"whether the level of exit discharge is separated from the areas below {UNSTATED[SEPARATED]}"
 
 
 def _areas(story, e, links, exits, facts, access_feet, diagonal, unread="", stated=None) -> Credit:
@@ -403,8 +406,8 @@ def _vestibule(story, e, v, exits, facts, stated=None, level_stairs=()) -> Credi
     missing = [w for w in (_separated(facts),) if w]
     if facts.get(PARTITION) is not True:
         missing.append(f"whether {room.name} is separated from the rest of the level by a fire partition (708) "
-                       f"{'is stated not so' if facts.get(PARTITION) is False else 'is not stated'} "
-                       f"(the mark {MARKS[PARTITION]})")
+                       + (f"is stated not so (the mark {MARKS[PARTITION]})" if facts.get(PARTITION) is False
+                          else UNSTATED[PARTITION]))
     if missing:
         return Credit(False, f"{name} through the vestibule {room.name} (1028.2 exception 2): " + "; ".join(missing))
     return Credit(True, reading=READING_SEEN.format(stair=name, n=2, how=VESTIBULE_HOW.format(

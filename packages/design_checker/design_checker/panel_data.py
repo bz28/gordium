@@ -36,6 +36,7 @@ from rule_format import formula, parts
 from rule_format.rulebook import _kinds
 
 from model_measurement.interior.openings import WELL_FIELDS
+from model_measurement.routes import discharge_level
 from model_measurement.routes.work_area import PERSON_CHECK_MARK
 
 from design_checker import present
@@ -83,6 +84,21 @@ STORIES_CONNECTED_WORDS = ("stories an exit stairway may connect: not worked out
                            "among them, and every story, a habitable attic too): the model's levels, each holding rooms "
                            "or marked Gordium: Not a story, settle it; or state the stories above grade plane and that "
                            "the building has no basement and no habitable attic")
+
+# a stair discharging through the level of exit discharge (BCNYS 1028.2, model_measurement routes/discharge_level.py)
+# that waits on a building fact not stated: the fact's own card, by the words its reason says it in
+DISCHARGE_FACT_SAID = dict(discharge_level.UNSTATED)
+DISCHARGE_FACT_WHY = ("{what}: not stated for the project, so a stair that discharges through the level of exit "
+                      "discharge isn't counted as an exit on the stories above")
+
+
+def discharge_facts(why) -> list:
+    """The 1028.2 building facts a measure's reason says aren't stated, in its order (none: [])."""
+    if not isinstance(why, str):
+        return []
+    return sorted((f for f, said in DISCHARGE_FACT_SAID.items() if said in why), key=lambda f: why.index(
+        DISCHARGE_FACT_SAID[f]))
+
 
 def field_of_why(measure: str, why: str) -> str | None:
     """The description's field a host's mark answers for this measure's reason, or None (MEASURE_FIELDS always;
@@ -861,6 +877,19 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
         elif m not in own:                            # the building's: a fact the architect states for the project
             add({"kind": MARK, "key": f"fact:{m}", "words": f"{_words(rule, m)}: not stated for the project",
                  "elements": [], "measure": m, "field": f"facts.{m}"})
+        elif why and (asked := discharge_facts(why)):
+            # a stair discharging through the level of exit discharge (BCNYS 1028.2) waits on a building fact the
+            # architect states: that fact's own card (its field and headline, as other building facts ask), never
+            # "mark the figure in the model"; any other mark the reason names still gets its card
+            for fact in asked:
+                add({"kind": MARK, "key": f"fact:{fact}", "words": DISCHARGE_FACT_WHY.format(what=_words(rule, fact)),
+                     "elements": [], "measure": fact, "field": f"building.{fact}"})
+            rest = why
+            for fact in asked:
+                rest = rest.replace(DISCHARGE_FACT_SAID[fact], "")
+            if MARK_WORD.search(rest):
+                add({"kind": MARK, "key": f"mark:{kind}:{m}", "words": f"{_words(rule, m)}: {why}",
+                     "elements": own_id, "measure": m})
         elif why and (MARK_WORD.search(why) or "stated by the architect" in why or m in MEASURE_FIELDS
                       or field_of_why(m, why)):
             # a mark set on other elements than this row's (a story's occupant load waits on its rooms' function marks:
