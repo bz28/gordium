@@ -1303,3 +1303,19 @@ def test_a_vestibule_beside_doors_that_arent_a_list_never_crashes():
     for doors in (5, 5.0, True, {"a": 1}, [{"sides": [{"x": 1}, "v"]}]):
         desc["doors"] = doors
         assert occupant_load._vestibule_clash(v, "v", desc, 75)
+
+
+def test_a_vestibule_whose_door_out_isnt_marked_holds_its_load_unknown():
+    """Merge train 4 (#371 with #367's doors out derived from the model, round 6): a room marked vestibule holds no load
+    only with an exterior exit door of its own marked so; a door straight outside left unmarked (which the routes may
+    take as a stair's door out, derived from the model) is no such door, so the story's load isn't worked out."""
+    desc = _vestibule_story()
+    for d in desc["doors"]:
+        if d["id"] == "vo":
+            d.pop("exit_kind", None), d.pop("exit_id", None)
+    parts = measure(desc, ground={"flat": 0})["parts"]
+    occupant_load.apply(parts, desc, FACTORS, None)
+    (story,) = parts["story"]
+    assert "story_occupant_load" not in story["measures"]
+    assert not story.get("readings", {}).get("story_occupant_load")
+    assert "no exterior exit door of its own" in story["not_measured"]["story_occupant_load"], story["not_measured"]

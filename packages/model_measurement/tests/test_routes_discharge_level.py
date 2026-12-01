@@ -1,6 +1,7 @@
 """A stair discharging through the level of exit discharge (BCNYS 2025 1028.2 exceptions 1 and 2, p.352;
 model_measurement/routes/discharge_level.py): credited as an exit on the stories above only where each condition is
 known to hold, from the model or a stated fact; otherwise the stories it serves need review, saying what is missing."""
+import copy
 import sys
 from pathlib import Path
 
@@ -460,6 +461,44 @@ def test_a_room_marked_function_vestibule_is_exception_2s_vestibule_within_its_l
         assert "story_exit_count" not in got["measures"], marks
 
 
+def test_a_count_on_a_credited_stair_and_a_derived_door_out_says_both_readings():
+    """Merge train 4 (#367 with #368): SW's door out unmarked, so derived from the model at the stated ground, and SE
+    credited through the lobby. L1's count rests on both readings and says both: the credit's line was written first
+    and the derived door's, said only where none was, was lost (a pass resting on a derived door out not saying so)."""
+    d = building()
+    for x in d["doors"]:
+        if x["id"] == "wo":
+            x.pop("exit_kind", None), x.pop("exit_id", None)
+    l1 = _l1(d)
+    assert l1["measures"]["story_exit_count"] == 2, l1["not_measured"].get("story_exit_count")
+    said = l1["rests_on"]["story_exit_count"]
+    assert "1028.2 exception 1" in said and "worked out from the model" in said, said
+    for m in ("egress_travel_distance", "common_path_of_travel"):
+        if m in l1["measures"]:
+            assert "1028.2 exception 1" in l1["rests_on"][m] and "worked out from the model" in l1["rests_on"][m], m
+
+
+def test_a_story_with_no_door_out_through_a_credited_stair_counts_its_exits_saying_the_reading():
+    """Merge train 4 (#372 with #368): on a work-area story with no door outside, EBCNYS 804.5.1.1's figure counts a
+    stair traced by its flights to one credited through the level of exit discharge (#372 drops #351's guard where
+    each exit is traced by a flight), saying the 1028.2 reading; once the credit is withdrawn (over 1028.2's half of
+    the width), the guard holds again."""
+    from model_measurement.routes import work_area
+    for se_width, credited in ((4, True), (7.5, False)):
+        d = building(se_width=se_width)
+        for r in d["rooms"]:
+            if r["level"] == "L1":
+                r[work_area.WORK] = True
+        (l1,) = [s for s in measure(d, ground=GROUND, facts=FACTS)["parts"]["story"] if s["id"] == "L1"]
+        if credited:
+            assert l1["measures"][work_area.STORY_EXITS] == 2, l1["not_measured"].get(work_area.STORY_EXITS)
+            assert "1028.2 exception 1" in l1["rests_on"][work_area.STORY_EXITS]
+        else:
+            assert work_area.STORY_EXITS not in l1["measures"]
+            why = l1["not_measured"][work_area.STORY_EXITS]
+            assert "SE: a stair or passageway on a story with no door to outside, not traced" in why, why
+
+
 def test_a_vestibule_someone_occupies_is_never_used_only_for_egress(exception_2):
     """Skeptics (on the vestibule function): a lobby the architect also states is a sleeping room, one that locks, a
     unit's, or one stating an occupied function (business, assembly) is someone's room, never 2.4's vestibule "used
@@ -474,6 +513,38 @@ def test_a_vestibule_someone_occupies_is_never_used_only_for_egress(exception_2)
         l1 = _l1(d, facts={"discharge_level_separated_below": True, "discharge_vestibule_fire_partition": True})
         assert "story_exit_count" not in l1["measures"], marks
         assert "used only for egress" in l1["not_measured"]["story_exit_count"], marks
+
+
+def test_a_room_reaching_a_stair_by_plan_alone_and_one_credited_through_the_level_says_both_readings():
+    """Merge train 4 (#368 with #370, skeptic A): `_separate` gives a room's count the readings it rests on under one
+    key; #368's 1028.2 reading and #370's plan-alone line are joined, never one in place of the other. Stair NW (in
+    b0's place, entered from corridor c) runs down to NW_0 by plan alone (no flight in its column) and on into SW_0;
+    SE is credited through the lobby; a door outside on L1. The rooms' counts and 804.5.1.1's figure say both."""
+    from model_measurement.routes import work_area
+    d = building()
+    for r in d["rooms"]:
+        if r["id"] == "L":
+            r["floor"] = [list(p) for p in rect(12, 0, 44.5, 10)]
+    for x in d["doors"]:
+        if x["id"] == "e0":
+            x.update(sides=["NW", "c"], exit_kind="exit_enclosure", exit_id="NW")
+    d["rooms"] = [r for r in d["rooms"] if r["id"] != "b0"] + [room("NW", rect(0, 0, 11.5, 10), use="other",
+                                                                    lockable=True)]
+    d["rooms"].append(_on_l0(room("NW_0", rect(-9, 0, 11.5, 10), use="other", lockable=True)))
+    d["doors"].append(_d("sn", (-5, -0.25), (1, 0), ("SW_0", "NW_0"), exit_id="NW_0", kind="exit_enclosure"))
+    d["doors"].append(door("dx", (20, -6.75), (1, 0), ("c", "outside"), exit_id="x"))
+    for r in d["rooms"]:
+        if r["level"] == "L1":
+            r[work_area.WORK] = True
+    out = measure(d, ground=GROUND, facts=FACTS)
+    (l1,) = [s for s in out["parts"]["story"] if s["id"] == "L1"]
+    assert work_area.STORY_EXITS in l1["measures"], l1["not_measured"].get(work_area.STORY_EXITS)
+    said = l1["rests_on"][work_area.STORY_EXITS]
+    assert "1028.2 exception 1" in said and "no flight of theirs drawn between them" in said, said
+    (b1,) = [p for p in out["parts"]["space"] if p["id"] == "b1"]
+    got = b1["more"][work_area.SEPARATE]
+    readings = " ".join(got.get("readings") or [])
+    assert "1028.2 exception 1" in readings and "no flight of theirs" in readings, got
 
 
 def test_nothing_is_credited_on_a_level_of_exit_discharge_whose_routes_arent_measured(exception_2):
