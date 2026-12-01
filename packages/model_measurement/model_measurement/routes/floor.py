@@ -292,8 +292,9 @@ def _way_out_only(story, room, vestibule) -> bool:
     discharges through it (its door out, the exit's own: routes _discharging)."""
     target = vestibule.get(room)
     group = [r for r, e in vestibule.items() if e == target]
-    return bool(group) and all(story.rooms[r].use in ("corridor", "lobby") or story.rooms[r].function == VESTIBULE
-                               for r in group if story.rooms.get(r) is not None)
+    return bool(group) and all(story.rooms[r].use in ("corridor", "lobby") or (story.rooms[r].function == VESTIBULE
+                                                                             and story.rooms[r].use is None)
+                               for r in group if story.rooms.get(r) is not None)   # (round 2: never a closet)
 
 
 VESTIBULE = "vestibule"   # the function (Gordium: Function Vestibule) of a room only a way out, behind an exit

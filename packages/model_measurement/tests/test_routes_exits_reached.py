@@ -1371,6 +1371,6 @@ def test_round_1_the_vestibule_trace_only_through_rooms_floor_reads_as_a_way_out
         (sp,) = measure(d)["parts"]["story"]
         return sp
     assert story("lobby")["measures"]["story_exit_count"] == 2           # the control: a lobby behind it traces
-    for sp in (story("other", typed=True), story("closet"), story("kitchen", "vestibule")):
+    for sp in (story("other", typed=True), story("closet"), story("kitchen", "vestibule"), story("closet", "vestibule")):
         assert "S through V" not in str(sp.get("rests_on")), sp.get("rests_on")
         assert sp["measures"].get("story_exit_count") != 2 or "S" in sp["not_measured"].get("exit_remoteness_ratio", "")
