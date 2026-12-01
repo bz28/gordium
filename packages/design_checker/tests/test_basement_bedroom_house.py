@@ -390,3 +390,20 @@ def test_a_house_stated_new_never_shows_appendix_bos_own_rule():
     got = _check(house)
     assert got["results"][CEILING] == "not_applicable"
     assert not [i for i in got["items"] if i.get("rule") == CEILING]
+
+
+
+def test_a_room_over_six_foot_eight_is_never_told_it_is_under():
+    """Review round 3: a room that isn't a bedroom, a beam at 6 ft 10 in under a 7 ft 6 in ceiling, needs review for 7
+    ft (a hallway), never with the words "Under 6 ft 8 in"."""
+    house = _house()
+    pieces = [[[0, 120, -6], [150, 120, -6], [150, 160, -6], [0, 160, -6]],
+              [[60, 120, -14], [70, 120, -14], [70, 160, -14], [60, 160, -14]]]
+    house["rooms"].append({"id": "bhall", "name": "Basement hall", "level": "basement", "sleeping": False,
+                           "in_work_area": True, "floor": [[0, 120], [150, 120], [150, 160], [0, 160]],
+                           "floor_elevation": -96, "ceilings": pieces})
+    got = _check(house)
+    row, = [r for r in _rows(got, CEILING) if r["id"] == "bhall (work area)"]
+    assert row["outcome"] == "needs_review"
+    item, = [i for i in got["items"] if i.get("rule") == CEILING and i["part"]["id"] == "bhall (work area)"]
+    assert "Under 6 ft 8 in" not in json.dumps(item) and "Under 7 ft" in json.dumps(item)

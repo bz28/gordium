@@ -11022,8 +11022,7 @@ rules:
   title: 'Existing house, room in the work area: ceiling height (R313.1.2, BO105.9)'
   check: (work_area_room_ceiling_height >= 84) or (work_area_room_sleeping and work_area_room_ceiling_height >= 80)
   review_when:
-  - when: not (work_area_room_ceiling_height >= 84) and not (work_area_room_sleeping and work_area_room_ceiling_height
-      >= 80) and not work_area_room_ceiling_flat
+  - when: not (work_area_room_ceiling_height >= 80) and not work_area_room_ceiling_flat
     reason: 'Under 6 ft 8 in somewhere, but what is over the room isn''t one height: a sloped ceiling needs 5 ft over
       the room''s required floor area and 6 ft 8 in over half of it (exception 1), and beams, girders, ducts or other
       obstructions may come down to 6 ft 4 in (exception 2). Which parts are which isn''t in the model: a person checks.'
@@ -11068,6 +11067,21 @@ rules:
       a ceiling height of not less than 7 feet (2134 mm). Bathrooms, toilet rooms and laundry rooms shall have a ceiling
       height of not less than 6 feet 8 inches (2032 mm).
   examples:
+  - given: {}
+    parts:
+      work_area_room:
+      - id: den
+        name: Basement den
+        measures:
+          work_area_room_ceiling_height: 82
+          work_area_room_ceiling_flat: false
+          work_area_room_sleeping: false
+    rows:
+    - part: den
+      outcome: needs_review
+    expect: needs_review
+    note: 'A room that isn''t a bedroom, a beam at 6 ft 10 in under a higher ceiling: at least 6 ft 8 in everywhere, but
+      a hallway needs 7 ft; which the room is isn''t in the model.'
   - given: {}
     parts:
       work_area_room:
@@ -11166,7 +11180,7 @@ rules:
     - part: rec
       outcome: pass
     expect: pass
-    note: 'Everything over the room at least 6 ft 8 in, whatever the room is: every limit R313.1.2 sets is met.'
+    note: 'Everything over the room at least 7 ft, whatever the room is: every limit R313.1.2 and R313.1 set is met (a hallway''s included).'
   - given: {}
     parts:
       work_area_room: []
