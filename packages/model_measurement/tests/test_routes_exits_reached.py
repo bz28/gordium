@@ -966,7 +966,9 @@ def test_figures_resting_on_a_derived_door_out_say_so():
     assert "flat at 0 ft" in l1["rests_on"]["story_exit_count"]
     (l2,) = [s for s in out["parts"]["story"] if s["id"] == "L2"]       # (a skeptic: the stair rooms holding the
     said = l2["rests_on"]["story_exit_count"]                           # doors, never the upper story's own)
-    assert "Stair West L1" in said and "L2" not in said.split("taken to discharge")[0], said
+    # (merge train 4: the derived doors' line, beside #370's plan-alone line naming Level 2's own stair rooms)
+    derived_line = next(x for x in said.split("Gordium's reading, to confirm: ") if "taken to discharge" in x)
+    assert "Stair West L1" in derived_line and "L2" not in derived_line.split("taken to discharge")[0], said
     marked = copy.deepcopy(base)
     for x in marked["doors"]:
         if x["id"] in ("L1WO", "L1EO"):
@@ -1431,3 +1433,20 @@ def test_a_room_whose_function_is_vestibule_is_behind_its_stair():
     assert st.doors["vo"].exit_id == "S" and not any("V" in a for a, _ in st.exit_areas)
     st = story(None)
     assert st.doors["vo"].exit_id == "vo" and any("V" in a for a, _ in st.exit_areas)
+
+
+def test_a_story_traced_by_plan_alone_to_derived_doors_out_says_both_readings():
+    """Merge train 4 (#367 with #370): the four-unit draws no flights, so Level 2 is traced to Level 1 by plan alone,
+    and Level 1's stair doors out are derived from the model at the stated ground. Level 2's figures rest on both and
+    say both: the plan-alone line, said first, hid the derived doors' (each was said only where none was)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "apps/revit_addin/tools/evals"))
+    import make_ny_build_data as build
+    base = build.interior_of()
+    for x in base["doors"]:
+        if x["id"] in ("L1WO", "L1EO"):
+            x.pop("exit_kind", None), x.pop("exit_id", None)
+    (l2,) = [s for s in measure(base, ground={"flat": 0})["parts"]["story"] if s["id"] == "L2"]
+    assert "story_exit_count" in l2["measures"], l2["not_measured"].get("story_exit_count")
+    said = l2["rests_on"]["story_exit_count"]
+    assert "no flight of theirs drawn between them" in said and "worked out from the model" in said, said
+    assert said.count("worked out from the model") == 1 and said.count("no flight of theirs") == 1, said

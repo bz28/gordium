@@ -453,7 +453,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
         for part in [sp] + (parts.get("space") or [])[first_space:] + (parts.get("corridor") or [])[first_corridor:]:
             for m in (*UNTRACED_WITHHELD, "corridor_dead_end_length", "corridor_dead_end_least_width"):   # (round 3:
                 if m in part["measures"] or m in (part.get("readings") or {}):                    # the dead ends)
-                    part.setdefault("rests_on", {}).setdefault(m, said)
+                    _say_rests(part, m, said)
     untraced = _untraced(story, discharging) if routes is not None else set()
     whys = getattr(discharging, "whys", None) or {}
     leans = {r: w for r, w in (getattr(discharging, "readings", None) or {}).items()
@@ -463,7 +463,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
         for part in [sp] + (parts.get("space") or [])[first_space:] + (parts.get("corridor") or [])[first_corridor:]:
             for m in (*UNTRACED_WITHHELD, "corridor_dead_end_length", "corridor_dead_end_least_width"):   # rooms'
                 if m in part["measures"] or m in (part.get("readings") or {}):   # common paths, the dead ends too)
-                    part.setdefault("rests_on", {})[m] = said
+                    _say_rests(part, m, said)
     if untraced:                                         # the coordinator's decision: on a story with a stair not
         why = Stop("exits_not_traced", names=_room_names(story, untraced)).reason   # traced to its door out, no
         here = [w for (lv, e), w in (getattr(discharging, "through", None) or {}).items()
@@ -489,7 +489,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             for part in [sp] + (parts.get("space") or [])[first_space:] +                     (parts.get("corridor") or [])[first_corridor:]:
                 for m in (*UNTRACED_WITHHELD, "corridor_dead_end_length", "corridor_dead_end_least_width"):
                     if m in part["measures"] or m in (part.get("readings") or {}):
-                        part.setdefault("rests_on", {}).setdefault(m, said)
+                        _say_rests(part, m, said)
     if story.exit_alias and routes is not None:          # joined exit rooms: one exit, which the common path's and
         names = ", ".join(sorted(story.rooms[e].name if story.rooms.get(e) is not None else e   # the dead ends'
                                  for e in story.exit_alias))                                    # pairs of exits
@@ -515,6 +515,16 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             if part.get("readings") == {}:
                 del part["readings"]
     return access if routes is not None else None
+
+
+def _say_rests(part, m, said) -> None:
+    """Say a reading figure `m` rests on beside any already said for it, never in place of one (merge train 4: a story
+    traced by plan alone (#370), through a stair credited at the level of exit discharge (#368) and to a door out
+    derived from the model (#367) rests on each; the first one said hid the others, and on the four-unit Level 2 the
+    plan-alone line hid that its stairs' doors out were derived)."""
+    got = part.setdefault("rests_on", {})
+    old = got.get(m)
+    got[m] = said if not old else old if said in old else f"{old}; {said}"
 
 
 PLAN_ONLY = ("Gordium's reading, to confirm: {names} taken to run on between the stories by their rooms stacked in "

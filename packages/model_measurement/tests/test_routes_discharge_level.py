@@ -385,3 +385,20 @@ def test_round_4_the_sight_line_never_through_a_walls_end_beside_an_opening():
         return d
     assert "story_exit_count" not in _l1(make(0.30))["measures"]
     assert _l1(make(-0.5))["measures"].get("story_exit_count") == 2       # through the opening itself: seen
+
+
+def test_a_count_on_a_credited_stair_and_a_derived_door_out_says_both_readings():
+    """Merge train 4 (#367 with #368): SW's door out unmarked, so derived from the model at the stated ground, and SE
+    credited through the lobby. L1's count rests on both readings and says both: the credit's line was written first
+    and the derived door's, said only where none was, was lost (a pass resting on a derived door out not saying so)."""
+    d = building()
+    for x in d["doors"]:
+        if x["id"] == "wo":
+            x.pop("exit_kind", None), x.pop("exit_id", None)
+    l1 = _l1(d)
+    assert l1["measures"]["story_exit_count"] == 2, l1["not_measured"].get("story_exit_count")
+    said = l1["rests_on"]["story_exit_count"]
+    assert "1028.2 exception 1" in said and "worked out from the model" in said, said
+    for m in ("egress_travel_distance", "common_path_of_travel"):
+        if m in l1["measures"]:
+            assert "1028.2 exception 1" in l1["rests_on"][m] and "worked out from the model" in l1["rests_on"][m], m
