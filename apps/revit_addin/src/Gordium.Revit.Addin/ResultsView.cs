@@ -951,12 +951,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         else if (ShowsSetup)
         {
             // the form hidden behind the progress (change 12: one thing on screen while waiting); it comes back as it
-            // was when the check ends (cancelled, or a fact still missing)
+            // was when the check ends (cancelled, or a fact still missing). The Codes tab stays under the progress: after
+            // Save it lists the codes in force at the address while they are checked (GOD-6)
             var card = Progressing();
             card.Margin = new W.Thickness(12, 8, 12, 12);
             _setupFoot.Child = card;
             C.DockPanel.SetDock(_setupFoot, C.Dock.Top);
-            if (_setupScroll is not null)
+            if (_setupScroll is not null && _setup?.ShowsCodes != true)
                 _setupScroll.Visibility = W.Visibility.Collapsed;
             Say("");
         }

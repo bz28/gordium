@@ -181,6 +181,8 @@ public sealed class MarksTests
             // a corridor's walls (the egress UI audit's finding 5, 2026-11-26)
             ("Gordium: Corridor rating minutes", "3e9778e1-4f8d-40cc-a224-58933cb06a45", MarkValueKind.Integer, MarkBinding.Instance, ["OST_Rooms"]),
             ("Gordium: Smoke partition walls", "6a953c28-38f7-49d7-8e3c-5f38cc3aa78c", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_Rooms"]),
+            // the lot's address, the Setup form's first input (GOD-6): looked up, never sent to the checker
+            ("Gordium: Address", "df263bab-51d2-4591-89b4-d65d06452ff7", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
         };
         Assert.Equal(expected.Length, Marks.All.Count);
         foreach (var (m, e) in Marks.All.Zip(expected))

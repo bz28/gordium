@@ -438,6 +438,28 @@ for meanwhile.) When
 Revit (`SetupTests.cs`, `SetupStepsTests.cs`); the Revit side is `SetupFlow.cs` (reads, writes, through the panel's one ExternalEvent) and
 `SetupView.cs` (the WPF form, in the panel's theme tokens; the dropdown's style is in `PanelStyles.xaml`).
 
+**Three tabs, the address first** (GOD-6, Ben 2026-11-30; **Set up** now sits left of **Check project** on the ribbon):
+
+- **Project:** the address is the first input (`Gordium: Address` on Project Information; Revit's own Project Address
+  is shown while it is blank). **Look up** runs `python -m design_checker.lookup_box` as its own short-lived process
+  (`AddressLookupRun`, never the worker; the Rhino start box's lookup: site_lookup, no AI) and the form says what the
+  maps found (`AddressFinding`): the district, the tax parcel, the lot's area, the corner lot, overlays. Each is a
+  suggestion: **Use R-1b and not a corner lot** chooses them, and Save writes them; the lookup alone sets nothing (the
+  zoning district stays the architect's). The address is no numbered step: the check never waits for it.
+- **Sleeping rooms:** every room drawn with a tick (`SleepingRooms`), pre-ticked from its name (Bedroom, BR, MBR, Bdrm,
+  Bed, Sleeping, Nursery, Bunk, Dorm, any case; never a part of a bedroom such as "Bedroom 1 closet") or a bed drawn in
+  it (a furniture family or type named bed, bunk, crib...), each with why ("Ticked because its name says Bedroom").
+  Choosing **New building or existing** opens it when rooms are drawn. Once shown, Save writes every room's tick (Yes
+  ticked, No unticked) in the same one undo, and the footer says so; a room never shown in the tab is never written.
+- **Codes:** every code in force at the place's addresses (`options` asked with `"codes": true`:
+  `design_checker/codes_in_force.py`, from the registry and `new_york_state/codes_in_force.yaml`, the law's own list,
+  19 NYCRR 1219), the ones Gordium checks with what it checks, and every other book named as not checked yet. After
+  **Save and check** the pane shows this tab under the check's progress until the results come.
+
+The **Save and check** button is slim (GOD-6) and its footer lighter. **How we know:** `SleepingRoomsTests.cs`,
+`AddressLookupTests.cs` (the real lookup over site_lookup's recorded answers), `PlaceOptionsCodesTests.cs`,
+`packages/design_checker/tests/test_codes_in_force.py`, and the pane renders' `02d`-`07` steps (each with its checks).
+
 - **Project facts** (`SetupFacts`): every mark `Marks.All` binds to Project Information is a field (data: a mark
   added to Marks.cs appears with no change here), under a heading found from what it feeds. Zone and Use are dropdowns
   of the worker's `options` (`WorkerClient.OptionsAsync`: the districts with a rulebook, the use words with their

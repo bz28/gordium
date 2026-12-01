@@ -1,0 +1,145 @@
+using System.Text.RegularExpressions;
+
+namespace Gordium.Revit.Reading;
+
+// The Setup form's Sleeping rooms tab (GOD-6, Ben 2026-11-30: "the architect should manually select the sleeping
+// rooms"): every room drawn, with a tick for "sleeping room". Gordium pre-ticks from what the model shows (a room's
+// name, a bed drawn in it) and always says why ("Ticked because its name says Bedroom"), so nothing is guessed
+// silently; the architect confirms or changes each tick, and Save writes Gordium: Sleeping room on every room the
+// architect looked at in the tab (ticked Yes, the others No: the tab and the footer say so). Revit-free: decided and
+// tested here; the Revit layer only reads the rooms and beds, draws the rows and writes.
+
+/// <summary>One room of the Sleeping rooms tab.</summary>
+/// <param name="Id">The room's UniqueId.</param>
+/// <param name="Name">The room as the architect names it ("Bedroom 1 (101)").</param>
+/// <param name="Level">Its level's name, or null.</param>
+/// <param name="Ticked">Whether the tab shows it ticked (what Save writes).</param>
+/// <param name="Marked">What its Gordium: Sleeping room holds now: true, false, or null when not set.</param>
+/// <param name="Why">Why it is ticked or not, in plain words, always said.</param>
+/// <param name="ByYou">The architect ticked or unticked it in the tab (not saved yet).</param>
+public sealed record SleepingRoomRow(string Id, string Name, string? Level, bool Ticked, bool? Marked, string Why, bool ByYou)
+{
+    /// <summary>Save changes its mark: not set yet, or set to the other answer.</summary>
+    public bool Writes => Marked != Ticked;
+}
+
+/// <summary>What a room's name says: the sleeping word as written in it ("Bedroom", "BR"), and the word that says it is
+/// only part of a bedroom ("Closet" in "Bedroom closet"), each null when none.</summary>
+public sealed record RoomNameReading(string? Says, string? PartOf);
+
+public static class SleepingRooms
+{
+    /// <summary>Words a room is named by when it is for sleeping, case-insensitive, each a whole word of the name
+    /// (letters only: "BR2" reads as "BR", "Bed room" as "Bed"): bedroom and its short forms (BR, MBR, Bdrm, Bedrm),
+    /// bed, sleeping, nursery, bunk room, dorm.</summary>
+    private static readonly HashSet<string> SleepingWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "bedroom", "bedrooms", "bed", "beds", "br", "mbr", "bdrm", "bdr", "bedrm", "sleeping", "sleep", "nursery",
+        "bunk", "bunkroom", "dorm", "dormitory",
+    };
+
+    /// <summary>Words that make a room named with a sleeping word only a part of a bedroom ("Bedroom closet", "BR 2
+    /// bath", "Bedroom hall"): never pre-ticked, and the tab says why.</summary>
+    private static readonly HashSet<string> PartWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "closet", "closets", "clo", "clos", "wic", "wardrobe", "bath", "bathroom", "ba", "toilet", "wc", "ensuite",
+        "lav", "lavatory", "powder", "hall", "hallway", "corridor", "stair", "stairs", "landing", "vestibule",
+    };
+
+    /// <summary>Words a furniture family or type is named by when it is a bed (a bunk bed, a crib, a sofa bed...).</summary>
+    private static readonly HashSet<string> BedWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "bed", "beds", "bunk", "bunkbed", "crib", "cot", "daybed", "futon", "mattress", "sofabed",
+    };
+
+    private static readonly Regex Word = new("[A-Za-z]+", RegexOptions.CultureInvariant);
+
+    private static IEnumerable<string> Words(string? text) =>
+        text is null ? [] : Word.Matches(text).Select(m => m.Value);
+
+    /// <summary>What <paramref name="name"/> says (<see cref="RoomNameReading"/>).</summary>
+    public static RoomNameReading Read(string? name)
+    {
+        var words = Words(name).ToList();
+        return new(words.FirstOrDefault(SleepingWords.Contains), words.FirstOrDefault(PartWords.Contains));
+    }
+
+    /// <summary>The sleeping word a room's name says it is for sleeping by, as written ("Bedroom", "BR"), or null: none,
+    /// or the name says it is only part of a bedroom ("Bedroom closet"). The one test the tab's ticks and the Setup
+    /// checklist's suggestions both use.</summary>
+    public static string? NameSays(string? name) => Read(name) is { Says: { } says, PartOf: null } ? says : null;
+
+    /// <summary>Whether a furniture family or type named so is a bed (any word of either is a bed word: "M_Bed-Box",
+    /// "Bunk Bed", "Crib"; never "Bedside Table", whose word is "Bedside").</summary>
+    public static bool IsBed(string? family, string? type) => Words(family).Concat(Words(type)).Any(BedWords.Contains);
+
+    /// <summary>The rooms of the design checked (placed, in the last phase, the main model and the option checked),
+    /// each with its tick and why, in the order the model gives them, grouped by level as first met; the draft's ticks
+    /// over what the model shows.</summary>
+    public static IReadOnlyList<SleepingRoomRow> Rows(RevitModel model, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var beds = model.Beds.GroupBy(b => b.RoomId, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        var rows = new List<SleepingRoomRow>();
+        foreach (var r in MarkReading.InDesign(model).Where(e => MarkReading.KindOf(e) == MarkedKind.Room && e.Placement == RoomPlacement.Placed))
+        {
+            var name = ElementNames.Of("Rooms", r.Name, r.Number, null, 0);
+            var marked = Marks.YesNo(MarkReading.Value(r, Marks.SleepingRoom));
+            var said = Read(r.Name);
+            if (draft?.RoomTick(r.UniqueId) is { } mine)
+            {
+                rows.Add(new(r.UniqueId, name, r.LevelName, mine, marked, mine ? "Ticked by you" : "Unticked by you", true));
+                continue;
+            }
+            var (ticked, why) = marked switch
+            {
+                true => (true, "Marked a sleeping room"),
+                false when NameSays(r.Name) is { } word => (false, $"Marked not a sleeping room, though its name says {word}"),
+                false when beds.TryGetValue(r.UniqueId, out var b) => (false, $"Marked not a sleeping room, though a bed is drawn in it ({BedLabel(b)})"),
+                false => (false, "Marked not a sleeping room"),
+                null when NameSays(r.Name) is { } word => (true, $"Ticked because its name says {word}"),
+                null when beds.TryGetValue(r.UniqueId, out var b) => (true, $"Ticked because a bed is drawn in it ({BedLabel(b)})"),
+                null when said is { Says: { } s, PartOf: { } part } => (false, $"Not ticked: its name says {s}, but also {part}"),
+                null => (false, "Not ticked: nothing in its name or furniture says sleeping"),
+            };
+            rows.Add(new(r.UniqueId, name, r.LevelName, ticked, marked, why, false));
+        }
+        return rows;
+    }
+
+    private static string BedLabel(BedInRoom b) =>
+        string.Join(": ", new[] { b.Family, b.Type }.Where(s => !string.IsNullOrWhiteSpace(s))) is { Length: > 0 } w ? w : "a bed";
+
+    /// <summary>The writes Save makes for the tab: every room whose mark changes (not set yet, or the other answer),
+    /// ticked Yes and unticked No; only once the architect has looked at the tab (<see cref="SetupDraft.RoomsSeen"/>),
+    /// else none (a room never shown is never written).</summary>
+    public static IReadOnlyList<MarkWrite> Writes(IReadOnlyList<SleepingRoomRow> rows, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        if (draft?.RoomsSeen != true)
+            return [];
+        return rows.Where(r => r.Writes)
+                   .Select(r => new MarkWrite(r.Id, false, Marks.SleepingRoom, new MarkValue(true, r.Ticked ? 1 : 0), r.Name)).ToList();
+    }
+
+    /// <summary>What Save does to the rooms, in words ("Marks 3 rooms as sleeping rooms and 9 as not."), or null when it
+    /// writes none.</summary>
+    public static string? SaveWords(IReadOnlyList<SleepingRoomRow> rows, SetupDraft? draft)
+    {
+        var writes = Writes(rows, draft);
+        if (writes.Count == 0)
+            return null;
+        var yes = writes.Count(w => w.Value.Integer == 1);
+        var no = writes.Count - yes;
+        string Rooms(int n) => n == 1 ? "1 room" : $"{n} rooms";
+        return yes > 0 && no > 0 ? $"Marks {Rooms(yes)} as sleeping rooms and {no} as not."
+            : yes > 0 ? $"Marks {Rooms(yes)} as {(yes == 1 ? "a sleeping room" : "sleeping rooms")}."
+            : $"Marks {Rooms(no)} as not {(no == 1 ? "a sleeping room" : "sleeping rooms")}.";
+    }
+
+    /// <summary>The tab's one line on what Save does with a tick, said before anything is saved.</summary>
+    public const string TabSaveLine = "Save marks each ticked room as a sleeping room and every other room here as not (Gordium: Sleeping room).";
+
+    /// <summary>The tab's heading line.</summary>
+    public const string TabIntro = "Tick every room used or meant for sleeping. Gordium ticked the rooms whose name or bed says so: check each.";
+}
