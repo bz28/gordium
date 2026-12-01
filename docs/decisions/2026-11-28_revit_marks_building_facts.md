@@ -16,7 +16,7 @@ Each chapter's plan keeps a list of facts the model can't show, so its rules can
 
 ## Where each fact comes from, and what it settles on the four-unit apartment
 
-Source: **Revit data** (a parameter Revit already holds, read as stated), **mark** (a Gordium parameter, where Revit has nothing reliable), or **question** (asked in the pane only). "Apartment lines" counts the four-unit apartment's results that move from needs review when the fact is stated as shown, on the apartment `test_four_unit_apartment.py` checks (Group R-2 stated, no mall stated); each is pinned there once built. (The pane's saved answer states no group, so there a stated No on assembly spaces sets none of Section 1030's flags aside, and a manual fire alarm system Yes sets aside six of 907.2's flags, every group's but Group A's.)
+Source: **Revit data** (a parameter Revit already holds, read as stated), **mark** (a Gordium parameter, where Revit has nothing reliable), or **question** (asked in the pane only). "Apartment lines" counts the four-unit apartment's results that move from needs review when the fact is stated as shown, on the apartment `packages/design_checker/tests/four_unit_apartment/test_four_unit_apartment_stated_marks.py` checks (Group R-2 stated, no mall stated); each is pinned there once built. (The pane's saved answer states no group, so there a stated No on assembly spaces sets none of Section 1030's flags aside, and a manual fire alarm system Yes sets aside six of 907.2's flags, every group's but Group A's.)
 
 | Fact | Source | Why that source | Apartment lines |
 |---|---|---|---|

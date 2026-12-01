@@ -705,11 +705,11 @@ public static class Marks
         "For work on an existing building: Yes when the work area includes exits or corridors shared by more than one tenant (EBCNYS 804.1: Section 804's means of egress requirements then apply to a Level 2 alteration). No when it doesn't. Blank: Section 804's checks show.");
 
     /// <summary>Whether a room is in the work area (<c>rooms[].in_work_area</c>, EBCNYS 202 WORK AREA: the reconfigured
-    /// spaces as the construction documents show them).</summary>
+    /// spaces as the construction documents show them; for a house, RCNYS BO103.1 WORK AREA: any alteration work).</summary>
     public static readonly MarkDefinition WorkArea = new(
         "Gordium: Work area", new("60ce0c5a-e111-4ad4-b309-94a62f96161c"), MarkValueKind.YesNo, MarkBinding.Instance,
         [Rooms], "rooms[].in_work_area",
-        "For work on an existing building: Yes when this room is in the work area, a space reconfigured as the construction documents show (EBCNYS 202). No when it isn't. Gordium measures the work area's share of the floor area drawn against the stated alteration level. Blank: not known.");
+        "For work on an existing building: Yes when this room is in the work area, a space reconfigured as the construction documents show (EBCNYS 202). For a house, Yes when any alteration work is done in this room, a stair standing in it or rising from it included (Appendix BO, BO103.1). No when it isn't. Gordium measures the work area's share of the floor area drawn against the stated alteration level; for a house, it checks the ceiling height of each room marked Yes, and an existing bedroom's missing escape window on a story whose rooms are all marked No needs review, not a fail. Blank: not known.");
 
     /// <summary>Whether the project is a new building or work on an existing building (<c>building.existing_building_work</c>,
     /// the 2025 Existing Building Code of New York State, 19 NYCRR Part 1227): one of <see cref="ProjectWorkWords"/>.</summary>
@@ -719,7 +719,7 @@ public static class Marks
         "One of: " + ProjectWorkWords.Table.Listed + ". Work on an existing building (an alteration, a change of use, an addition, a repair or a relocation) is governed by the 2025 Existing Building Code of New York State (19 NYCRR Part 1227: their repair, alteration, change of occupancy, addition and relocation comply with it), whose egress limits can be stricter than the Building Code's on some subjects. " +
         "An addition, a renovation or a change of use is existing building work, even where the new part is new construction. " +
         "New building: the Building Code's answers stand. Existing building work: every Building Code pass and fail needs review (a person checks it against the Existing Building Code). Blank: every pass needs review; fails stand. " +
-        "A house checked under the Residential Code: its answers don't change yet (a later plan).");
+        "A house checked under the Residential Code: its work is governed by the Residential Code's Appendix BO; stated existing building work, or blank, the rows Appendix BO can make stricter (stair headroom, landings and risers, a guard the building official may require, a bed and breakfast's escape openings, a loft's ceiling) need review; stated new, its answers stand.");
 
     /// <summary>The Existing Building Code's compliance method the applicant selects (<c>building.existing_building_method</c>,
     /// EBCNYS 301.3): one of <see cref="ExistingMethodWords"/>.</summary>

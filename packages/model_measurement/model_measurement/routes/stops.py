@@ -128,6 +128,17 @@ STOPS = {
                         "stated)",
     "exits_merge_below": "two of the story's exits are traced to one door out below (they merge before discharge, "
                          "1006.3.3), so which of them are separate exits, and how far apart, isn't worked out",
+    "exits_by_area_count": "the story's areas reach different exits ({rooms} reach {n}, through no other room's): "
+                           "whether each space reaches enough is a person's check (BCNYS 1006.3.3, all spaces; "
+                           "1006.2.1's spaces with one exit), so the story's exit count isn't worked out",
+    "exits_end_room_unknown": "{rooms}: rooms holding an exit door beside the story's corridors, or between two of "
+                              "its areas, whether a route may cross them not stated (pass_through, lockable or use): "
+                              "which exits the story's areas reach isn't known",
+    "exits_by_area": "the story's areas reach different exits (a room with a door out of its own opening inside only "
+                     "into an exit, two tenants sharing a stair): how far apart each area's exits are isn't worked "
+                     "out",
+    "exits_joined": "the exit rooms {names} are joined to another (one exit), which the common path's and the dead "
+                    "ends' pairs of exits don't read yet: they aren't worked out",
     "dead_end_unbounded": "from one of its closed ends no point of the corridors has routes along them to two "
                           "distinct exits (a way out through a room off them, a lobby say, never counts along "
                           "them): where its dead end ends isn't defined",

@@ -72,7 +72,8 @@ def test_the_line_is_on_a_checked_house_and_lists_every_section_not_checked_yet(
 def test_the_flag_sections_are_listed_too_after_the_rule_sections():
     """Review round 1 (F1, two sceptics): the 56 pieces labeled flag had no rule and were raised nowhere."""
     data = load(LIST)
-    flags = [p for p, e in data["pieces"].items() if e["label"] == "flag"]
+    # (a flag piece a flag rule is written for, R310.3 and R311.1 since the finished basement bedroom, is raised by it)
+    flags = [p for p, e in data["pieces"].items() if e["label"] == "flag" and not e["rules"]]
     assert {"R319.5", "R507.10", "R316.2", "R320.7"} <= set(flags) <= set(uncovered())
     law = egress.laws(ITHACA)["laws"][0]
     [line] = egress._not_yet_items(law)

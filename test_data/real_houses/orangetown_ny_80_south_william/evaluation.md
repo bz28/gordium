@@ -6,10 +6,10 @@
 
 ## The headline
 
-- **No false pass.** Of New York State's 115 egress rules, the checker says **complies** for 1 (the front door is side-hinged), **not applicable** for 33 (8 of them only if one of 3 readings is confirmed: the panel shows those as needs review), and **needs review** for 81. None fails. Every "complies" and every "not applicable" is the hand-check's own answer; where one rests on a reading rather than the drawings, the panel says so and asks for it to be confirmed.
-- **The checker did what it should, every time.** Before the run, the hand-check predicted the checker's answer for each rule from the description and the rules' own formulas. All 115 matched. Each reason the checker gave was compared by hand with the predicted one (the `because` in hand_check.yaml) when this page was written, and they agree. **Checker bugs found: 0. Description errors found: 0.**
+- **No false pass.** Of New York State's 118 egress rules, the checker says **complies** for 1 (the front door is side-hinged), **not applicable** for 34 (8 of them only if one of 3 readings is confirmed: the panel shows those as needs review), and **needs review** for 83. None fails. Every "complies" and every "not applicable" is the hand-check's own answer; where one rests on a reading rather than the drawings, the panel says so and asks for it to be confirmed.
+- **The checker did what it should, every time.** Before the run, the hand-check predicted the checker's answer for each rule from the description and the rules' own formulas. All 118 matched. (The finished basement bedroom, 2026-11-30, added 3 rules after this page was first written: the ceiling height of a room in an existing house's work area, not applicable to this new house, and the smoke and carbon monoxide alarm flags, a person's check; each worked by hand in hand_check.yaml before the checker ran on it.) Each reason the checker gave was compared by hand with the predicted one (the `because` in hand_check.yaml) when this page was written, and they agree. **Checker bugs found: 0. Description errors found: 0.**
 - **What changed since the first run (all 115 needed review).** The description can now say what the house has none of (`has_none`: no sleeping lofts, ramps, alternating tread devices, ship's ladders, patio covers, or decks, porches or cantilevers over an escape opening; no habitable attic), each with its sheet. And the measuring now reads two facts the description already held: the front door is side-hinged, and every escape opening is a window. 34 rules moved from needs review to the hand-check's answer ([decision](../../../docs/decisions/2026-11-16_interior_absent_parts.md)).
-- **It is cautious in 18 places.** The hand-check could settle 52 rules: 5 the house meets and 47 that don't apply to it. The checker now agrees on 34 of them. It leaves the other 18 rules: 4 the house meets and 14 that don't apply at needs review, for one of five reasons (the "Why they differ" column below). An architect sees 257 items: 7 say what the house has none of (4 not applicable, 3 readings to confirm), 1 complies (the front door is side-hinged), and the rest need review.
+- **It is cautious in 18 places.** The hand-check could settle 53 rules: 5 the house meets and 48 that don't apply to it. The checker now agrees on 35 of them. It leaves the other 18 rules: 4 the house meets and 14 that don't apply at needs review, for one of five reasons (the "Why they differ" column below). An architect sees 259 items: 7 say what the house has none of (4 not applicable, 3 readings to confirm), 1 complies (the front door is side-hinged), and the rest need review.
 - **Rule-drafting points: 2, both on the cautious side.** One rule asks about a patio cover at every exit door (an error). Another applies R319.6 (additions) to every bedroom of a new house (a trade-off already recorded in the rule).
 - **Zoning doesn't apply to this lot.** The house is in the Town of Orangetown, Rockland County. Gordium's only zoning rulebook is the City of Ithaca's. So only the state code was checked: the 2025 Residential Code of New York State (RCNYS), which the drawings' title sheet (A-1) cites.
 
@@ -24,34 +24,34 @@
 
 1. **The drawings.** The "Proposed Bennington Model" by Eric Knute Osborn, Architect: five sheets, A-1 to A-5, dated 30 Dec 2025. It was filed with the Town of Orangetown planning board ([public PDF](https://www.orangetown.com/wp-content/uploads/2026/02/68.20-2-76.2-80-South-William-Street-Lot-2-Arch-Plans.pdf), SHA-256 `c6879996…`). It is a new two-story, four-bedroom single-family house with a basement and an attached garage. The drawings are the architect's copyright and are not kept in this repository. Every value here cites a sheet and a callout ([README](README.md)).
 2. **The interior description: [house.yaml](house.yaml).** Written by hand from the drawings in PR #97, with a citation for every value. Every value the drawings don't give is listed as absent, with the reason. Since then it also says what the house has none of (`has_none`), each claim with its sheet; three of them (the attic, the attic stair, the porch) rest on a reading of the law and are marked so. It holds the 4 bedrooms (floor, ceiling), the 10 bedroom windows marked as escape openings, the bonus room's 2 and the basement's 2, the front door, the 4 second-floor railings and the guard along the main stair. It has **no stairs**: the drawings give no floor-to-floor height and no tread depths, so the nosings the format needs can't be written without inventing them.
-3. **The hand-check: [hand_check.yaml](hand_check.yaml).** Every one of the 115 rules was worked out by hand and committed on its own, before the checker ran (see the PR's commits). For each rule it gives two things:
+3. **The hand-check: [hand_check.yaml](hand_check.yaml).** Every one of the 118 rules was worked out by hand and committed on its own, before the checker ran (see the PR's commits). For each rule it gives two things:
    - the *truth*: what the code says about the house as drawn. Most of these build on PR #97's [answer_key.yaml](answer_key.yaml), which was worked before any checker existed.
    - the *prediction*: what the checker should say, given what the description holds.
-4. **The run.** `design_checker.egress.check` used New York State's rulebook (`regulations/jurisdictions/new_york/new_york_state/5_building_code_rules/drafted/general.yaml`, 115 rules), with one building value: 1 dwelling unit (A-1 project data: single-family dwelling). The checker reads state rules only through a place that inherits them, and Ithaca is the one such place. Ithaca's zoning was not run, because `egress.check` runs only the inherited state law.
+4. **The run.** `design_checker.egress.check` used New York State's rulebook (`regulations/jurisdictions/new_york/new_york_state/5_building_code_rules/drafted/general.yaml`, 118 rules), with one building value: 1 dwelling unit (A-1 project data: single-family dwelling). The checker reads state rules only through a place that inherits them, and Ithaca is the one such place. Ithaca's zoning was not run, because `egress.check` runs only the inherited state law.
 5. **The comparison.** The table below. `test_real_house_egress.py` reruns the comparison in CI.
 
 ## The results
 
 | | Rules | Checker: complies | Checker: does not comply | Checker: needs review | Checker: not applicable |
 |---|---|---|---|---|---|
-| All egress rules | 115 | 1 | 0 | 81 | 33 |
+| All egress rules | 118 | 1 | 0 | 83 | 34 |
 
 | Hand-check (truth) | Rules | Checker agrees | Checker more cautious |
 |---|---|---|---|
 | complies | 5 | 1 | 4 |
 | does not comply | 0 | 0 | 0 |
-| needs review | 63 | 63 | 0 |
-| not applicable | 47 | 33 | 14 |
+| needs review | 65 | 65 | 0 |
+| not applicable | 48 | 34 | 14 |
 
 Before `has_none` and the two facts: 0 complies, 0 does not comply, 115 needs review, 0 not applicable.
 
 **Why no rule fails although the answer key finds real risks.** The basement stair's risers are 8.31 in at 13 risers with the section's 2x12 joists, over the 8 1/4 in limit. A 3046 double-hung may come in under 5.7 sq ft. The bonus room's step is about 30 in wide. The rear sliders have no landing drawn at the door, over steps that need at least four risers, but no sheet details the steps or a landing, so whether one is built is a question for the drawing's architect (README question 9). The basement stair and the 3046 are each a "does not comply" only under one reading of drawings that disagree with themselves (13 or 14 risers; 2x10 or 2x12 joists), or under assumed sizes; the bonus room's step only if a single step is a stairway (architect question 1). So the hand-check itself says needs review for them, and so does the checker. They are listed for the drawing's architect in the [README](README.md).
 
-The panel shows 257 items. 304 are the rules' rows, one per rule and part: each of the 10 bedroom windows gets every escape-opening rule except the three about basements, habitable attics and loft rooms. The panel shows 244 of them; the other 60 are not applicable, and each of those is listed in its claim's item (or, for R319.3, comes from the windows being windows). The other 13 items are the ones the hand-check predicted:
+The panel shows 259 items. 305 are the rules' rows, one per rule and part: each of the 10 bedroom windows gets every escape-opening rule except the three about basements, habitable attics and loft rooms. The panel shows 244 of them; the other 61 are not applicable, and each of those is listed in its claim's item (or, for R319.3, comes from the windows being windows; for the ceiling height of a room in an existing house's work area, from this being a new house). Two more are the smoke and carbon monoxide alarm flags, a person's check. The other 13 items are the ones the hand-check predicted:
 
 - "the stairs weren't read"
 - the bonus room's 2 marked windows and the basement's 2, each "marked as an escape opening but isn't checked"
-- "Not checked yet by Gordium": the 86 egress sections Gordium has no rules for yet, window fall protection (R321.2.1) and hallway width (R318.6) first (added by PR #110)
+- "Not checked yet by Gordium": the 96 egress sections Gordium has no rules for yet, window fall protection (R321.2.1) and hallway width (R318.6) first (added by PR #110)
 - one for each thing house.yaml says the house has none of. Four are **not applicable**, with the claim's sheet and every rule it sets aside: "Sleeping lofts: not applicable", "Ramps", "Alternating tread devices", "Decks, porches or cantilevers over an escape opening". Three rest on a reading and **need review** as readings to confirm: "Habitable attics", "Ship's ladders", "Patio covers: not applicable if this reading is confirmed". None is ever a pass; the four not applicable count toward nothing, and the three readings count as needs review
 
 **Why they differ** (only where the hand-check settles a rule and the checker doesn't):
@@ -184,10 +184,13 @@ Grouped by the part the rule repeats over. "Section" is the code section the che
 | 113 | Ship's ladder tread depth at least 5 in (`r318_7_13_1_ships_ladder_tread_depth`) | R318.7.13.1 | ships ladder | not applicable | not applicable | yes |  |
 | 114 | Ship's ladder tread plus nosing at least 8 1/2 in (`r318_7_13_1_ships_ladder_tread_plus_nosing`) | R318.7.13.1 | ships ladder | not applicable | not applicable | yes |  |
 | 115 | Handrails on both sides of ship's ladders (`r318_7_13_2_ships_ladder_handrails_both_sides`) | R318.7.13.2 | ships ladder | not applicable | not applicable | yes |  |
+| 116 | Existing house, room in the work area: ceiling height (`r313_1_2_work_area_room_ceiling_height`) | R313.1.2 | work area room | not applicable | not applicable | yes |  |
+| 117 | Smoke alarms: bedrooms, sleeping areas, each story (`r310_3_smoke_alarms`) | R310.3 | the building | needs review | needs review | yes |  |
+| 118 | Carbon monoxide alarms (`r311_1_carbon_monoxide_alarms`) | R311.1 | the building | needs review | needs review | yes |  |
 
 ## The disagreements, explained
 
-**Checker bugs: none.** For all 115 rules the checker's answer is the predicted one, and its reason is the predicted one (compared by hand). No answer is kinder than the hand-check's.
+**Checker bugs: none.** For all 118 rules the checker's answer is the predicted one, and its reason is the predicted one (compared by hand). No answer is kinder than the hand-check's.
 
 **Description errors: none found.** The new facts the hand-check needed were read from the drawings for this PR:
 
