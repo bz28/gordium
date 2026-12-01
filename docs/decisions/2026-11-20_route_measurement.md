@@ -566,6 +566,7 @@ area need review.
 | `exit_remoteness_ratio` | decision 7 |
 | `story_building_area`, `story_accessory_area`, `story_day_care_net_area` | decision 8 |
 | `corridor_width`, `corridor_dead_end_length`, `corridor_dead_end_least_width` | decision 6; the width is the least distance between the corridor's walls and obstructions (needs review where its walls step, widen or jog: decision 6 as amended 2026-11-22); a door swinging into it isn't in the description, so a rule needing the width with doors open needs review |
+| `space_least_ceiling_height`, `corridor_least_ceiling_height` | (2026-12-01, BCNYS 1003.2) the room's least height from its finished floor to whatever is over it, over the whole room, in inches, read from the room exactly as the house code's rooms read it (`interior/rooms.least_ceiling`: a flat `ceiling_height`, or the ceiling pieces, which must cover the floor); not measured, with its reason, where no ceiling is given, both are, or the pieces can't be read or leave a gap; a dead end's own corridor part carries its corridor's |
 | `story_occupant_load`, `space_occupant_load`, `corridor_occupant_load`, `corridor_fire_rating_hours`, `corridor_walls_smoke_partitions` | stated by the architect (a mark), as the branch defines them; the computed day-care load (decision 8) is shown beside a stated one |
 
 **Exits that join before discharge are one exit, on every story above (2026-11-30).** Two stairs whose enclosures

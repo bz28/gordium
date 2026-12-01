@@ -167,7 +167,8 @@ def never_fails(rule: dict) -> bool:
         body = ast.dump(formula.parse(check).body) if isinstance(check, str) else None
     except FormulaError:
         return False
-    for r in rule.get("review_when") or [] if body is not None else []:
+    reviews = rule.get("review_when")
+    for r in reviews if body is not None and isinstance(reviews, list) else []:
         when = r.get("when") if isinstance(r, dict) else None
         try:
             node = formula.parse(when).body if isinstance(when, str) else None
@@ -988,7 +989,8 @@ def examples_problems(rule: dict, examples: list, allowed: dict, run: bool = Tru
     except (ValueError, OSError):
         return []
     p, shown_none, part_rows, measured_review = [], False, set(), False
-    needed = formula.names(rule["check"]) if never_fails(rule) else set()
+    never = never_fails(rule)
+    bare = {k: v for k, v in rule.items() if k != "review_when"}     # the check alone
     for n, ex in enumerate(examples, 1):
         shape = _example_shape(rule, ex) if isinstance(ex, dict) else ["must be a mapping"]
         p += [f"example {n}: {x}" for x in shape]
@@ -1004,18 +1006,20 @@ def examples_problems(rule: dict, examples: list, allowed: dict, run: bool = Tru
         else:
             shown_none |= any(r["none"] and r["outcome"] == rule.get("when_none") for r in got)
             part_rows |= {r["outcome"] for r in got if r["id"] is not None}
-            # a never-failing rule's check is exercised only by a part whose check's measures are all given (its
-            # review then comes from the check failing, not from a measure missing)
-            given = {q.get("id"): q.get("measures") or {} for kind in (ex.get("parts") or {}).values()
-                     for q in kind or [] if isinstance(q, dict)}
-            measured_review |= any(r["outcome"] == "needs_review" and r["id"] is not None
-                                   and needed <= set(given.get(r["id"], {})) for r in got)
+            # a never-failing rule's check is exercised only by a part that needs review because its check fails:
+            # the check alone (no review_when) worked out false on the part's measures, never a review from a measure
+            # missing or from another review_when while the check holds (review round 1)
+            if never:
+                given = {q.get("id"): q.get("measures") or {} for kind in (ex.get("parts") or {}).values()
+                         for q in kind or [] if isinstance(q, dict)}
+                measured_review |= any(r["outcome"] == "needs_review" and r["id"] in given and part_outcome(
+                    bare, {**ex["given"], **given[r["id"]]}, allowed) == "fail" for r in got)
     # the check itself exercised: a part that passes it and a part that fails it (a "none" row fails whatever the
     # check says, so it can't stand in for a failing part: an always-true check would pass every real part)
-    if run and not p and rule.get("kind") == "rule" and never_fails(rule):
+    if run and not p and rule.get("kind") == "rule" and never:
         if not ("pass" in part_rows and measured_review):
             p.append("a rule for each part that never fails needs worked examples with a part that passes its check "
-                     "and a part, its check's measures given, that fails it and so needs review")
+                     "and a part whose measures fail its check, and so needs review")
     elif run and not p and rule.get("kind") == "rule" and not {"pass", "fail"} <= part_rows:
         p.append("a rule for each part needs worked examples with a part that passes its check and a part that fails "
                  "it (a row for nothing to check doesn't exercise the check)")

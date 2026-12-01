@@ -246,7 +246,7 @@ def test_a_never_failing_rule_must_show_a_part_failing_its_check_with_its_measur
     missing = {"given": {}, "parts": {"stair": [{"id": "s1", "measures": {}}]},
                "rows": [{"part": "s1", "outcome": "needs_review"}], "expect": "needs_review"}
     rule = NEVER_FAILS | {"examples": [NEVER_FAILS["examples"][0], missing, NEVER_FAILS["examples"][2]]}
-    assert any("its check's measures given, that fails it" in p for p in validate(book(rule), CTX))
+    assert any("whose measures fail its check" in p for p in validate(book(rule), CTX))
     # and a worked example can't claim it fails: the rule can't
     rule = NEVER_FAILS | {"examples": NEVER_FAILS["examples"] + [RISER["examples"][1]]}
     assert any("can't have an example that fails" in p for p in validate(book(rule), CTX))
@@ -560,3 +560,25 @@ def test_a_broken_parts_file_is_a_problem_never_a_crash(monkeypatch):
     for rule in (lot_rule, RISER):
         got = validate(book(rule), CTX)
         assert any("parts.yaml can't be read" in p for p in got), got
+
+
+def test_a_review_from_another_review_when_while_the_check_holds_doesnt_exercise_the_check():
+    """Review round 1: a second review_when (8.25 exactly) gives a part needing review while the check holds; it is
+    no part failing the check, so the rule is refused without one that does."""
+    rule = NEVER_FAILS | {"review_when": NEVER_FAILS["review_when"] + [{"when": "stair_riser_height == 8.25",
+                                                                           "reason": "A person checks."}],
+                          "examples": [NEVER_FAILS["examples"][0], NEVER_FAILS["examples"][2],
+                                       {"given": {}, "parts": stairs(8.25), "rows": [{"part": "s1", "outcome":
+                                                                                      "needs_review"}],
+                                        "expect": "needs_review"}]}
+    assert parts.never_fails(rule)
+    assert any("whose measures fail its check" in p for p in validate(book(rule), CTX)), validate(book(rule), CTX)
+    rule["examples"].append(NEVER_FAILS["examples"][1])            # 8.5: fails the check, so needs review: kept
+    assert validate(book(rule), CTX) == []
+
+
+@pytest.mark.parametrize("bad", [5, True, "not (stair_riser_height <= 8.25)", {"when": "x"}, [None], [5]])
+def test_a_malformed_review_when_is_refused_never_a_crash(bad):
+    """Review round 1: review_when 5 crashed never_fails (iterating a number) before the shape check could say so."""
+    assert not parts.never_fails(RISER | {"review_when": bad})
+    assert validate(book(RISER | {"review_when": bad}), CTX)
