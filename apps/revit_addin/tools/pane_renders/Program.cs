@@ -484,8 +484,9 @@ internal static class Program
                         FindAll<ScrollViewer>(list).First().ScrollToBottom();
                         Settle(p.View);
                         Check(FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, ChapterEntries.LogoTag)), $"45 {tag}: the logo at the foot");
-                        Check(books.All(b => b.NotChecked is null) || FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).StartsWith(ChapterView.NotCheckedLead, StringComparison.Ordinal)),
-                              $"45 {tag}: the chapters not checked are named");
+                        var named = FindAll<TextBlock>(p.View).Where(x => x.IsVisible && Equals(x.Tag, ChapterEntries.NotCheckedTag)).Select(TextOf).ToList();
+                        var last = books.LastOrDefault(b => b.NotChecked is not null)?.NotChecked;
+                        Check(last is null || named.Contains(last), $"45 {tag}: the chapters not checked are named ({last})");
                     });
                 }
                 foreach (var (tag, title, setupFile, answer) in new[] { ("house", "106 Ithaca Rd", "setup_ithaca106.json", house), ("childcare", "Children's Odyssey", "setup_childcare.json", childcare) })

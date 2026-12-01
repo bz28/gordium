@@ -91,6 +91,9 @@ internal static class ChapterEntries
     /// <summary>The tag of an open clause's detail (the renders find it by it).</summary>
     internal const string ClauseDetailTag = "pane.clause.detail";
 
+    /// <summary>The tag of a code's quiet lines (chapters not checked, chapters in sets turned off).</summary>
+    internal const string NotCheckedTag = "pane.not_checked";
+
     private static C.TextBlock Typed(C.TextBlock t, string token) => EntryView.Typed(t, token);
 
     private static C.TextBlock Ink(C.TextBlock t, string token) => EntryView.Ink(t, token);
@@ -274,6 +277,7 @@ internal static class ChapterEntries
     internal static W.UIElement NotChecked(NotCheckedItem item)
     {
         var words = Muted(item.Entry.Words);
+        words.Tag = NotCheckedTag;
         words.Margin = new W.Thickness(2, 10, 0, 2);
         words.TextWrapping = W.TextWrapping.Wrap;
         return words;

@@ -1878,8 +1878,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var menu = new C.ComboBox
         {
             MinWidth = 200, MaxDropDownHeight = 420, Margin = new W.Thickness(0, 0, 0, 4), Tag = CodeMenuTag,
-            ToolTip = "Codes shown. Gordium checks every code that applies; this only filters the list. Every fail is " +
-                      "still shown wherever it is, and the headline counts what is left out.",
+            ToolTip = "Codes shown. Gordium checks every code that applies; this only filters the Chapters and What to fix " +
+                      "lists (By code always shows the whole code). Every fail is still shown wherever it is, and the " +
+                      "headline counts what is left out.",
         };
         W.Automation.AutomationProperties.SetName(menu, "Codes shown");
         string? group = null;

@@ -145,7 +145,7 @@ internal static class PanelLook
         theme == Autodesk.Revit.UI.UITheme.Dark ? PanelTheme.Dark : PanelTheme.Light;
 
     /// <summary>A small line icon (UI polish change 46), <paramref name="size"/> pixels square, in the muted text
-    /// colour (never a status colour; the review triangle is the status glyph itself).</summary>
+    /// colour (never a status colour; the review diamond is the status glyph itself).</summary>
     internal static W.FrameworkElement Icon(PaneIcon icon, double size = 16)
     {
         if (icon == PaneIcon.Review)

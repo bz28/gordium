@@ -421,7 +421,8 @@ public static class ResultViews
         return view == ResultsViewKind.WhatToFix ? headline
             : headline.Replace("the questions below", "the questions in What to fix", StringComparison.Ordinal)
                       .Replace("the question below", "the question in What to fix", StringComparison.Ordinal)
-                      .Replace("says below what it needs", "says what it needs where it is listed", StringComparison.Ordinal);
+                      .Replace("says below what it needs", "says what it needs where it is listed", StringComparison.Ordinal)
+                      .Replace("Only the questions about the project are listed:", "Only the questions about the project, in What to fix, are listed:", StringComparison.Ordinal);
     }
 
     // ---- the scope note (change 24) ---------------------------------------------------------------------------

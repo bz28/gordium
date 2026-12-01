@@ -455,6 +455,8 @@ public sealed class ChapterViewTests
         Assert.Equal("Nothing fails yet. 3 results need review: each says what it needs where it is listed.",
                      ResultViews.InView(ResultViews.Headline([(Verdict.NeedsReview, "a"), (Verdict.NeedsReview, "b"), (Verdict.NeedsReview, "c")], 0), ResultsViewKind.Chapters));
         Assert.Contains("choose All codes", ResultViews.ShownSettled, StringComparison.Ordinal);
+        Assert.StartsWith("Only the questions about the project, in What to fix, are listed:", ResultViews.InView(ResultViews.OnlyQuestions, ResultsViewKind.Chapters), StringComparison.Ordinal);
+        Assert.Equal(ResultViews.OnlyQuestions, ResultViews.InView(ResultViews.OnlyQuestions, ResultsViewKind.WhatToFix));
         // the printed summary of part of the check names the menu's line too, never the chip it replaced (review round 2)
         var summary = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "ComplianceSummary.cs"), Encoding.UTF8);
         Assert.Contains("choose All codes in the ", summary, StringComparison.Ordinal);
@@ -491,5 +493,12 @@ public sealed class ChapterViewTests
         var box = v.Chapters.Single(b => b.Document == "Another book").Chapters.Single();
         Assert.Equal(("Chapter 7", ChapterView.OtherRules), (box.Name, box.Sub));
         Assert.Equal(ChapterView.NoChapter, v.Chapters.Single(b => b.Document == ResultViews.Unplaced).Chapters.Single().Name);
+        // turned off, the part with no chapter is named by its name alone (review round 3: "Chapter Not in a chapter")
+        var placed = Placed(UxAnswers.Item("q1", "needs_review"), "A third book", "x", "x", "1", null, null, "rq", "A rule", "zoning");
+        ((JsonObject)placed["in_code"]!).Remove("chapter");
+        var off = Small(CheckSetChoice.All.Only("door_hardware_and_labels", Small().Views!.Sets!.Catalog), placed).Views!;
+        var third = off.Chapters.Single(b => b.Document == "A third book");
+        Assert.Empty(third.Chapters);
+        Assert.Equal("In check sets turned off: " + ChapterView.NoChapter + ".", third.Off);
     }
 }

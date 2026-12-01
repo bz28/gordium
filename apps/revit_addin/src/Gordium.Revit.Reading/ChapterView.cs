@@ -212,7 +212,7 @@ public static class ChapterView
                 if (Box(doc.Document, "chapter", g.Key.Length == 0 ? null : g.Key, g.First().In!.ChapterTitle ?? OtherRules, g.ToList(), shownIds, null) is { } box)
                     chapters.Add(box);
                 else
-                    off.Add(("chapter", g.Key.Length == 0 ? OtherRules : g.Key));
+                    off.Add((g.Key.Length == 0 ? "" : "chapter", g.Key.Length == 0 ? OtherRules : g.Key));
             used.UnionWith(mineAll.Select(p => p.Row.Id));
             var note = isGoverning && why is not null ? $"Governs this building: {why}" : null;
             books.Add(new CodeBook(doc.Document, note, chapters, NotCheckedWords(NotCheckedLead, notChecked)) { Off = NotCheckedWords(OffLead, off) });
@@ -226,7 +226,7 @@ public static class ChapterView
                                              c.First().In?.ChapterTitle ?? (c.Key.Length == 0 ? NoChapter : OtherRules), c.ToList(), shownIds, null))
                             .OfType<ChapterBox>().ToList();
             var offHere = g.GroupBy(p => p.In?.Chapter ?? "").Where(c => !chapters.Any(b => b.Number == (c.Key.Length == 0 ? null : c.Key)))
-                           .Select(c => ("chapter", c.Key.Length == 0 ? NoChapter : c.Key)).ToList();
+                           .Select(c => (c.Key.Length == 0 ? "" : "chapter", c.Key.Length == 0 ? NoChapter : c.Key)).ToList();
             if (chapters.Count > 0 || offHere.Count > 0)
                 books.Add(new CodeBook(g.Key.Length == 0 ? ResultViews.Unplaced : g.Key, null, chapters, null) { Off = NotCheckedWords(OffLead, offHere) });
         }
@@ -324,9 +324,12 @@ public static class ChapterView
     {
         if (chapters.Count == 0)
             return null;
+        // a part with no number (kind "") is named by its name alone ("Other rules"), never "Chapter Other rules"
         var parts = chapters.GroupBy(c => c.Kind).Select(g =>
         {
-            var kind = g.Key.Length == 0 ? "part" : g.Key;
+            if (g.Key.Length == 0)
+                return string.Join(", ", g.Select(c => c.Number));
+            var kind = g.Key;
             var plural = g.Count() == 1 ? kind : kind == "appendix" ? "appendices" : kind + "s";
             return $"{char.ToUpperInvariant(plural[0])}{plural[1..]} {Runs(g.Select(c => c.Number).ToList())}";
         });

@@ -84,7 +84,7 @@ internal static class Audit
             {
                 step(new Pane(PanelTheme.Light, []), $"{name}_c_questions", 1400, pn =>
                 {
-                    pn.Show(title, when, rows, labels, fields);       // the questions card opens at first
+                    pn.Show(title, when, rows, labels, fields, view: ResultsViewKind.WhatToFix);   // the questions card opens at first
                     pn.Toggle(ResultViewList.MoreQuestionsKey);
                 });
                 // "Is there an ADU?" answered in the card: Yes brings in its follow-ups, No leaves them out
@@ -92,7 +92,7 @@ internal static class Audit
                     foreach (var (tag, value) in new[] { ("adu_yes", "Yes"), ("adu_no", "No") })
                         step(new Pane(PanelTheme.Light, []), $"{name}_c_questions_{tag}", 1400, pn =>
                         {
-                            pn.Show(title, when, rows, labels, fields);
+                            pn.Show(title, when, rows, labels, fields, view: ResultsViewKind.WhatToFix);
                             pn.Toggle(ResultViewList.MoreQuestionsKey);
                             pn.Answer(Marks.AccessoryDwellingUnit, value);
                         });
