@@ -8,7 +8,7 @@ namespace Gordium.Revit.Reading;
 // each code that applies, in the code's order, each with its counts; a box opens to its clauses in the code's order,
 // each its number and the code's own short heading, its state on the right; a clause opens to a short plain
 // description, the code's exact words with where they are, and what the design did. Three states, always told
-// apart (complies, does not comply, needs review); met as you stated counts with complies but is marked so; a clause
+// apart (complies, does not comply, needs review); met as you stated is counted and said apart, never as complies; a clause
 // that only doesn't apply is said quietly, never as one of the three. The chapters Gordium has no rules for are named
 // under each code, so nobody takes them for passed. Revit-free and tested: the pane only draws this. Every row of the
 // check is in exactly one clause; nothing here works out a verdict, and a clause is never shown as complying while any
@@ -115,7 +115,12 @@ public sealed record ChapterBox(string Key, string Kind, string? Number, string 
 /// <param name="Chapters">Its chapters with results, in the code's order.</param>
 /// <param name="NotChecked">"Not checked by Gordium yet: Chapters 1, 2, 6, 11–35; Appendices A–E", or null when every
 /// chapter is checked or holds nothing to check.</param>
-public sealed record CodeBook(string Document, string? Note, IReadOnlyList<ChapterBox> Chapters, string? NotChecked);
+public sealed record CodeBook(string Document, string? Note, IReadOnlyList<ChapterBox> Chapters, string? NotChecked)
+{
+    /// <summary>"In check sets turned off: Chapters 3–5, 7–9.": the checked chapters the code menu leaves out, named so
+    /// none of them vanishes from view (review round 2); null when none is left out.</summary>
+    public string? Off { get; init; }
+}
 
 public static class ChapterView
 {
@@ -128,6 +133,9 @@ public static class ChapterView
 
     /// <summary>The words before the chapters Gordium has no rules for.</summary>
     public const string NotCheckedLead = "Not checked by Gordium yet: ";
+
+    /// <summary>The words before the checked chapters the code menu leaves out.</summary>
+    public const string OffLead = "In check sets turned off: ";
 
     /// <summary>The worst state of a clause's verdicts: does not comply when any row does; needs review when any row
     /// needs review, isn't checked yet or is anything but complies, met as stated or doesn't apply (an unknown word is
@@ -172,12 +180,13 @@ public static class ChapterView
             var mineAll = placedAll.Where(p => p.In?.Document == doc.Document).ToList();
             var mine = placedShown.Where(p => p.In?.Document == doc.Document).ToList();
             var isGoverning = governs is not null && doc.Document.StartsWith(governs, StringComparison.Ordinal);
-            // a code with no row listed (none at all, or all in sets turned off) is left out, but the governing code
-            // with no row at all is kept, to say none of it is checked
-            if (mine.Count == 0 && (mineAll.Count > 0 || !isGoverning))
+            // a code with no row at all is left out unless it governs (then it says none of it is checked); a code whose
+            // rows are all in sets turned off is kept, its chapters named as turned off (never dropped silently)
+            if (mineAll.Count == 0 && !isGoverning)
                 continue;
             var chapters = new List<ChapterBox>();
             var notChecked = new List<(string Kind, string Number)>();
+            var off = new List<(string Kind, string Number)>();
             foreach (var chapter in doc.Chapters)
             {
                 var inAll = mineAll.Where(p => p.In!.Chapter == chapter.Number).ToList();
@@ -194,15 +203,19 @@ public static class ChapterView
                 var gaps = Gaps(chapter, inAll.Select(p => p.In!).ToList());
                 if (Box(doc.Document, chapter.Kind, chapter.Number, chapter.Title, inAll, shownIds, gaps) is { } box)
                     chapters.Add(box);
+                else
+                    off.Add((chapter.Kind, chapter.Number));
             }
             // a row whose chapter the contents don't list: its own chapter, after the code's own, never dropped
             foreach (var g in mineAll.Where(p => doc.Chapters.All(c => c.Number != p.In!.Chapter)).GroupBy(p => p.In!.Chapter ?? "")
                                      .OrderBy(x => x.Key, CodeOrder.Instance))
                 if (Box(doc.Document, "chapter", g.Key.Length == 0 ? null : g.Key, g.First().In!.ChapterTitle ?? OtherRules, g.ToList(), shownIds, null) is { } box)
                     chapters.Add(box);
+                else
+                    off.Add(("chapter", g.Key.Length == 0 ? OtherRules : g.Key));
             used.UnionWith(mineAll.Select(p => p.Row.Id));
             var note = isGoverning && why is not null ? $"Governs this building: {why}" : null;
-            books.Add(new CodeBook(doc.Document, note, chapters, NotCheckedWords(notChecked)));
+            books.Add(new CodeBook(doc.Document, note, chapters, NotCheckedWords(NotCheckedLead, notChecked)) { Off = NotCheckedWords(OffLead, off) });
         }
         // the rows the contents can't place (no in_code, or a code they don't list): by their code, last, never dropped
         var left = placedAll.Where(p => !used.Contains(p.Row.Id)).ToList();
@@ -212,8 +225,10 @@ public static class ChapterView
                             .Select(c => Box(g.Key, "chapter", c.Key.Length == 0 ? null : c.Key,
                                              c.First().In?.ChapterTitle ?? (c.Key.Length == 0 ? NoChapter : OtherRules), c.ToList(), shownIds, null))
                             .OfType<ChapterBox>().ToList();
-            if (chapters.Count > 0)
-                books.Add(new CodeBook(g.Key.Length == 0 ? ResultViews.Unplaced : g.Key, null, chapters, null));
+            var offHere = g.GroupBy(p => p.In?.Chapter ?? "").Where(c => !chapters.Any(b => b.Number == (c.Key.Length == 0 ? null : c.Key)))
+                           .Select(c => ("chapter", c.Key.Length == 0 ? NoChapter : c.Key)).ToList();
+            if (chapters.Count > 0 || offHere.Count > 0)
+                books.Add(new CodeBook(g.Key.Length == 0 ? ResultViews.Unplaced : g.Key, null, chapters, null) { Off = NotCheckedWords(OffLead, offHere) });
         }
         return books;
     }
@@ -303,9 +318,9 @@ public static class ChapterView
         return parts.Count == 0 ? null : NotCheckedLead + string.Join("; ", parts);
     }
 
-    /// <summary>"Chapters 1, 2, 6, 11–35; Appendices A–E" after <see cref="NotCheckedLead"/>, each kind its own list in
-    /// the code's order, three or more side by side as a range; null when none.</summary>
-    private static string? NotCheckedWords(List<(string Kind, string Number)> chapters)
+    /// <summary>"Chapters 1, 2, 6, 11–35; Appendices A–E" after <paramref name="lead"/>, each kind its own list in the
+    /// code's order, three or more side by side as a range; null when none.</summary>
+    private static string? NotCheckedWords(string lead, List<(string Kind, string Number)> chapters)
     {
         if (chapters.Count == 0)
             return null;
@@ -315,7 +330,7 @@ public static class ChapterView
             var plural = g.Count() == 1 ? kind : kind == "appendix" ? "appendices" : kind + "s";
             return $"{char.ToUpperInvariant(plural[0])}{plural[1..]} {Runs(g.Select(c => c.Number).ToList())}";
         });
-        return NotCheckedLead + string.Join("; ", parts) + ".";
+        return lead + string.Join("; ", parts) + ".";
     }
 
     /// <summary>Numbers as the code lists them, a run of three or more that follow one another ("11, 12, 13") as a range

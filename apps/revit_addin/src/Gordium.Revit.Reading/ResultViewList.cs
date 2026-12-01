@@ -229,6 +229,8 @@ public static class ResultViewList
                     }
                     entries.Add(new ChapterEndEntry(chapter.Gaps));
                 }
+                if (book.Off is { } offWords)
+                    entries.Add(new NotCheckedEntry(offWords));
                 if (book.NotChecked is { } words)
                     entries.Add(new NotCheckedEntry(words));
             }
@@ -448,14 +450,14 @@ public static class ResultViewList
         return string.Join(" ", said);
     }
 
-    /// <summary>A clause's state in words, as its glyph says it: met as stated is said so, never plain complies;
+    /// <summary>A clause's state in words, as its glyph says it: met as stated in its own words, never complies;
     /// stale is the clock's words.</summary>
     public static string ClauseWords(Clause clause, PanelStatus status)
     {
         ArgumentNullException.ThrowIfNull(clause);
         return status switch
         {
-            PanelStatus.MetAsStated => "Complies (as you stated)",
+            PanelStatus.MetAsStated => PaneWords.MetAsStated,
             PanelStatus.NotApplicable => "Doesn't apply",
             _ => StatusLook.Word(status),
         };

@@ -79,8 +79,8 @@ public sealed class ChapterViewTests
     private static JsonObject SmallJson(params JsonObject[] extra)
     {
         JsonObject Item(string id, string status) => UxAnswers.Item(id, status, quote: $"words of {id}", where: $"{id}, {Bc}, PDF p.9");
-        var items = new[]
-        {
+        JsonObject[] items =
+        [
             Placed(Asking(Item("a1", "needs_review"), "building.occupancy_groups"), Bc, "3", "OCCUPANCY CLASSIFICATION AND USE", "308", "308.5",
                    "Institutional Group I-4, day care facilities.", "r308", "Group I-4, day care facilities", "occupancy_and_special_uses"),
             Placed(Item("b1", "complies"), Bc, "10", "MEANS OF EGRESS", "1006", "1006.2.1", "Egress based on occupant load", "r1006", "Two exits", "occupant_load_and_exits"),
@@ -94,7 +94,7 @@ public sealed class ChapterViewTests
             Placed(Item("z1", "complies"), Zoning, "I", "General Provisions", "325-3", "325-3B:home_occupation", "HOME OCCUPATION", "rz", "Home occupation", "zoning"),
             UxAnswers.Item("g1", "needs_review"),
             .. extra,
-        };
+        ];
         var groups = items.GroupBy(i => (string)i["status"]! switch { "does_not_comply" => "fails", "complies" or "not_applicable" or "met_as_stated" => "complies", _ => "review" })
                           .Select(g => UxAnswers.Group(g.Key, [.. g.Select(i => (string)i["id"]!)])).ToArray();
         return new JsonObject
@@ -171,7 +171,8 @@ public sealed class ChapterViewTests
         var three = new[] { PanelStatus.Fails, PanelStatus.Review, PanelStatus.Complies }.Select(StatusLook.GlyphOf).ToList();
         Assert.Equal(3, three.Select(g => g.Outline).Distinct().Count());
         Assert.Equal(3, three.Select(g => g.Mark).Distinct().Count());
-        Assert.Equal("Complies (as you stated)", ResultViewList.ClauseWords(Clauses(Small().Views!).First(), PanelStatus.MetAsStated));
+        Assert.Equal(PaneWords.MetAsStated, ResultViewList.ClauseWords(Clauses(Small().Views!).First(), PanelStatus.MetAsStated));
+        Assert.DoesNotContain("Complies", ResultViewList.ClauseWords(Clauses(Small().Views!).First(), PanelStatus.MetAsStated), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -297,9 +298,20 @@ public sealed class ChapterViewTests
         var spans = Clauses(occupant).Single(c => c.Number == "1006.2.1");
         Assert.Equal(ClauseState.Review, spans.State);
         Assert.Equal(["b2", "b1"], spans.Rows.Select(r => r.Id));
-        // Chapter 3 is checked, only filtered out: never said not checked
+        // Chapter 3 is checked, only filtered out: never said not checked, and named as turned off (review round 2: it
+        // vanished without a word)
         Assert.Equal(all.Chapters[0].NotChecked, zoning.Chapters.Single(b => b.Document == Bc).NotChecked);
         Assert.DoesNotContain(zoning.Chapters.Single(b => b.Document == Bc).Chapters, c => c.Number == "3");
+        Assert.Equal("In check sets turned off: Chapter 3.", zoning.Chapters.Single(b => b.Document == Bc).Off);
+        Assert.Null(all.Chapters[0].Off);
+        // a code whose results are all turned off stays, its chapters named so
+        var doors = Small(CheckSetChoice.All.Only("door_hardware_and_labels", cat)).Views!;
+        var zoningBook = doors.Chapters.Single(b => b.Document == Zoning);
+        Assert.Empty(zoningBook.Chapters);
+        Assert.Equal("In check sets turned off: Article I.", zoningBook.Off);
+        var listed = ResultViewList.Layout(doors, ResultList.Place(Small(CheckSetChoice.All.Only("door_hardware_and_labels", cat))),
+                                           ResultsViewKind.Chapters, new HashSet<string>(), null, null, false);
+        Assert.Contains(listed, e => e is NotCheckedEntry { Words: "In check sets turned off: Article I." });
         // a set the catalog doesn't know is every set (never a choice that hides everything); one set that is a phase's
         // whole is that phase
         Assert.True(CheckSetChoice.All.Only("no_such_set", cat).IsAll(cat));
@@ -373,7 +385,7 @@ public sealed class ChapterViewTests
         }
         // every chapter's counts add up to its clauses; the chapters in each code in the code's own order
         foreach (var ch in m.Views!.Chapters.SelectMany(b => b.Chapters))
-            Assert.Equal(ch.Clauses.Count, ch.Fails + ch.Review + ch.Complies + ch.NotApplicable);
+            Assert.Equal(ch.Clauses.Count, ch.Fails + ch.Review + ch.Complies + ch.Stated + ch.NotApplicable);
         var everything = m.Views.Chapters.SelectMany(b => b.Chapters).SelectMany(c => new[] { c.Key }.Concat(c.Clauses.Select(x => x.Key))).ToList();
         foreach (var model in new[] { m, ResultRows.Stale(m, DateTime.Now) })
         {
@@ -440,6 +452,9 @@ public sealed class ChapterViewTests
         Assert.Equal("Nothing fails yet. 12 results can't be decided until the questions in What to fix are answered.",
                      ResultViews.InView(said, ResultsViewKind.Chapters));
         Assert.Equal("It waits on the question in What to fix.", ResultViews.InView("It waits on the question below.", ResultsViewKind.ByCode));
+        Assert.Equal("Nothing fails yet. 3 results need review: each says what it needs where it is listed.",
+                     ResultViews.InView(ResultViews.Headline([(Verdict.NeedsReview, "a"), (Verdict.NeedsReview, "b"), (Verdict.NeedsReview, "c")], 0), ResultsViewKind.Chapters));
+        Assert.Contains("choose All codes", ResultViews.ShownSettled, StringComparison.Ordinal);
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
         Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(view, @"ResultViews\.InView\(ResultViews\.HeadlineOf\(").Count);
         Assert.DoesNotContain("= ResultViews.HeadlineOf(", view, StringComparison.Ordinal);
@@ -452,9 +467,12 @@ public sealed class ChapterViewTests
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
         var menu = view[view.IndexOf("    private C.ComboBox CodeMenuBox(", StringComparison.Ordinal)..];
         menu = menu[..menu.IndexOf("\n    }\n", StringComparison.Ordinal)];
-        Assert.DoesNotContain("SelectionChanged", menu, StringComparison.Ordinal);
         Assert.Contains("menu.DropDownClosed += ", menu, StringComparison.Ordinal);
-        Assert.Contains("if (!menu.IsDropDownOpen && e.Key is I.Key.Up or I.Key.Down)", menu, StringComparison.Ordinal);
+        // every key that would change the closed menu opens it instead, text search is off, and a selection made with the
+        // list closed is applied (review round 2: the menu could show a pick never applied)
+        Assert.Contains("if (!menu.IsDropDownOpen && e.Key is I.Key.Up or I.Key.Down or I.Key.Home or I.Key.End or I.Key.PageUp or I.Key.PageDown)", menu, StringComparison.Ordinal);
+        Assert.Contains("menu.IsTextSearchEnabled = false;", menu, StringComparison.Ordinal);
+        Assert.Contains("            if (!menu.IsDropDownOpen)\n                Apply();", menu, StringComparison.Ordinal);
         var small = Small().Views!.Sets!;
         Assert.True(CodeMenu.SameSets(CheckSetChoice.All, small));
         Assert.False(CodeMenu.SameSets(CheckSetChoice.All.Pick("schematic_design"), small));

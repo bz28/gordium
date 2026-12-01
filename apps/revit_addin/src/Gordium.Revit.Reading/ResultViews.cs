@@ -420,7 +420,8 @@ public static class ResultViews
         ArgumentNullException.ThrowIfNull(headline);
         return view == ResultsViewKind.WhatToFix ? headline
             : headline.Replace("the questions below", "the questions in What to fix", StringComparison.Ordinal)
-                      .Replace("the question below", "the question in What to fix", StringComparison.Ordinal);
+                      .Replace("the question below", "the question in What to fix", StringComparison.Ordinal)
+                      .Replace("says below what it needs", "says what it needs where it is listed", StringComparison.Ordinal);
     }
 
     // ---- the scope note (change 24) ---------------------------------------------------------------------------
@@ -560,7 +561,7 @@ public static class ResultViews
 
     /// <summary>The headline's words, with check sets turned off, when nothing shown fails, needs review or isn't
     /// checked: never "complies", since the sets off weren't looked at here.</summary>
-    public const string ShownSettled = "Nothing in the sets turned on fails or needs review. That isn't the whole check: turn on All sets before relying on it.";
+    public const string ShownSettled = "Nothing in the sets turned on fails or needs review. That isn't the whole check: choose All codes before relying on it.";
 
     // ---- "What to fix" ------------------------------------------------------------------------------------------
 

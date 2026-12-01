@@ -1907,19 +1907,23 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // a pick is applied once, when the list closes on it (a click, or Enter), never on each line Up and Down pass: on
         // the closed menu they open the list instead (review round 1: each line passed rebuilt the pane and wrote the
         // choice to Project Information); the keyboard stays on the new menu
+        // review round 2: every key that would change the closed menu (Up, Down, Home, End, Page Up, Page Down; typed
+        // letters with text search off) opens the list instead, so what the menu shows is always what is applied
+        menu.IsTextSearchEnabled = false;
         menu.PreviewKeyDown += (_, e) =>
         {
-            if (!menu.IsDropDownOpen && e.Key is I.Key.Up or I.Key.Down)
+            if (!menu.IsDropDownOpen && e.Key is I.Key.Up or I.Key.Down or I.Key.Home or I.Key.End or I.Key.PageUp or I.Key.PageDown)
             {
                 menu.IsDropDownOpen = true;
                 e.Handled = true;
             }
         };
-        menu.DropDownClosed += (_, _) =>
+        var applied = false;
+        void Apply()
         {
-            if (menu.SelectedItem is not C.ComboBoxItem { Tag: CheckSetChoice choice }
-                || CodeMenu.SameSets(choice, sets))
+            if (applied || menu.SelectedItem is not C.ComboBoxItem { Tag: CheckSetChoice choice } || CodeMenu.SameSets(choice, sets))
                 return;
+            applied = true;
             var keyboard = menu.IsKeyboardFocusWithin;
             // after the menu's own closing is done (PickSets draws a new menu in its place)
             Dispatcher.InvokeAsync(() =>
@@ -1928,6 +1932,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 if (keyboard)
                     _chips.Children.OfType<C.ComboBox>().FirstOrDefault(c => Equals(c.Tag, CodeMenuTag))?.Focus();
             });
+        }
+        menu.DropDownClosed += (_, _) => Apply();
+        // and a selection made any other way with the list closed is applied too (never shown and not applied)
+        menu.SelectionChanged += (_, _) =>
+        {
+            if (!menu.IsDropDownOpen)
+                Apply();
         };
         return menu;
     }
