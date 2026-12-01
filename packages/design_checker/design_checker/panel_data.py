@@ -92,6 +92,13 @@ DISCHARGE_FACT_WHY = ("{what}: not stated for the project, so a stair that disch
                       "discharge isn't counted as an exit on the stories above")
 
 
+# a stated NFPA 13R system's first 903.3.1.2 limit not stated, in the words its card says it
+LIMIT_13R_WHAT = {"building.occupancy_groups": "the occupancy groups",
+                  "building.stories_above_grade_plane": "the stories above grade plane",
+                  "building.nfpa_13r_heights_within":
+                      "whether its heights are within 903.3.1.2's (Gordium: 13R heights within limits)"}
+
+
 def discharge_facts(why) -> list:
     """The 1028.2 building facts a measure's reason says aren't stated, in its order (none: [])."""
     if not isinstance(why, str):
@@ -857,10 +864,7 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             from design_checker import code_scope    # a stated 13R system whose count waits on 903.3.1.2's limits
             field = code_scope.field_of(m, known)
             if field:
-                what = {"building.occupancy_groups": "the occupancy groups", "building.stories_above_grade_plane":
-                        "the stories above grade plane", "building.nfpa_13r_heights_within":
-                        "whether its heights are within 903.3.1.2's (Gordium: 13R heights within limits)"}.get(
-                field, field)
+                what = LIMIT_13R_WHAT.get(field, field)
                 add({"kind": MARK, "key": f"fact:{m}", "words": code_scope.NFPA_13R_LIMIT_WORDS.format(what=what),
                      "elements": [], "measure": m, "field": field})
             else:
@@ -877,7 +881,7 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
         elif m not in own:                            # the building's: a fact the architect states for the project
             add({"kind": MARK, "key": f"fact:{m}", "words": f"{_words(rule, m)}: not stated for the project",
                  "elements": [], "measure": m, "field": f"facts.{m}"})
-        elif why and (asked := discharge_facts(why)):
+        elif why and ((asked := discharge_facts(why)) or discharge_level.LIMITS_13R in why):
             # a stair discharging through the level of exit discharge (BCNYS 1028.2) waits on a building fact the
             # architect states: that fact's own card (its field and headline, as other building facts ask), never
             # "mark the figure in the model"; any other mark the reason names still gets its card
@@ -887,6 +891,15 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             rest = why
             for fact in asked:
                 rest = rest.replace(DISCHARGE_FACT_SAID[fact], "")
+            if discharge_level.LIMITS_13R in why:       # (round 3, R3-9: a stated 13R system whose 903.3.1.2 limits
+                from design_checker import code_scope   # aren't all stated: the first of them, as 903.3.1.2's rows ask)
+                field = code_scope.field_of("sprinklered_903_3_1_2", {**known, "nfpa_13r_stated": True})
+                if field:
+                    what = LIMIT_13R_WHAT.get(field, field)
+                    add({"kind": MARK, "key": "fact:sprinklered_903_3_1_2",
+                         "words": code_scope.NFPA_13R_LIMIT_WORDS.format(what=what), "elements": [],
+                         "measure": "sprinklered_903_3_1_2", "field": field})
+                rest = rest.replace(discharge_level.LIMITS_13R, "")
             if MARK_WORD.search(rest):
                 add({"kind": MARK, "key": f"mark:{kind}:{m}", "words": f"{_words(rule, m)}: {why}",
                      "elements": own_id, "measure": m})

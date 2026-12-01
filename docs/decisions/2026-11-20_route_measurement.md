@@ -618,7 +618,12 @@ round 2 found four more, each fixed and pinned (feet joined above, what a withdr
 into one discharge read as one flight's width, a stair door into a room a horizontal exit names, a slot through
 casework read as a free path), with the facts asked only where they change a row; its round 3 found three more
 (a room joined at the foot opening into a room a horizontal exit names, narrow openings and necks of the rooms' own
-walls on exception 1's path, a vestibule pinched by its own walls), each fixed and pinned. A lobby with no unit mark is crossed only where the level's own rooms are marked by their units and those marks settle (a reading, said on the row: mark a unit's foyer if it isn't).
+walls on exception 1's path, a vestibule pinched by its own walls), each fixed and pinned, and its asks tightened: a
+fact is named only on the stories the stair's stack reaches and only where the trace's later checks would keep the
+credit; 1.3's sprinkler condition asks its own fact (the sprinkler system, or a stated 13R system's first limit not
+stated); a stair the trace already takes to a door out of its own (a walk-out level's) is never credited through it.
+An empty datum level drawn below the level of exit discharge still turns the credit off (cautious, as #357 derives no
+door out there); whether to read the lowest drawn level instead is an open question. A lobby with no unit mark is crossed only where the level's own rooms are marked by their units and those marks settle (a reading, said on the row: mark a unit's foyer if it isn't).
 
 ## How we will know it is right
 

@@ -1305,3 +1305,96 @@ def test_credit_on_round_3_a_vestibule_pinched_by_its_own_walls_is_no_vestibule(
                 g = 36 + w
                 r["floor"] = [[36, 0], [44.5, 0], [44.5, 2], [g, 2], [g, 2.5], [44.5, 2.5], [44.5, 8], [36, 8]]
         assert "story_exit_count" not in _l1(d, facts=VESTIBULE_FACTS)["measures"], w
+
+
+def test_credit_on_round_3_a_stairs_reasons_are_said_where_they_count():
+    """R3-5, R3-7, R3-8: a joined stair's reason kept when its group's credit is withdrawn later; a candidate's
+    reason said only on the stories its stack reaches; and a fact not asked where, once stated, the trace's later
+    checks would withdraw the credit anyway."""
+    from model_measurement.routes import _discharging, _sent_outside, outdoor
+    from model_measurement.routes.floor import read
+    from model_measurement.routes import discharge_level as dl
+    # R3-8: the scissor above (R2-1) with the separation not stated: its own reason, never the fact
+    l1 = _l1(_scissor_above(), facts={"sprinklered_903_3_1_1": True})
+    why = l1["not_measured"]["story_exit_count"]
+    assert dl.UNSTATED[dl.SEPARATED] not in why and "one stair enclosure with W_0" in why
+
+
+def test_credit_on_round_3_a_candidates_reason_only_on_the_stories_its_stack_reaches():
+    """R3-7: L2 holds SW2 and Z2 (a stair room over no stair below); SE stops at L1: SE_0's fact said on L1 only."""
+    from model_measurement.routes import discharge_level as dl
+    d = building()
+    d["levels"].append({"id": "L2", "name": "Level 2", "elevation": 10})
+    d["all_levels"] = [dict(x) for x in d["levels"]]
+    up = lambda r: dict(r, level="L2", floor_elevation=10)
+    d["rooms"] += [up(room("c2", rect(0, -6.5, 35.5, -0.5), use="corridor", pass_through=True)),
+                   dict(up(room("b02", rect(0, 0, 11.5, 10), use="other", lockable=True, sleeping=True)), unit="2A"),
+                   up(room("SW2", rect(-9, -6.5, -0.5, -0.5), use="other", lockable=True)),
+                   up(room("Z2", rect(24, 0, 35.5, 10), use="other", lockable=True))]
+    d["doors"] += [door("e02", (5, -0.25), (1, 0), ("b02", "c2"), width=2.5, level="L2"),
+                   door("dW2", (-0.25, -3.5), (0, 1), ("c2", "SW2"), exit_id="SW2", kind="exit_enclosure", width=2.5,
+                        level="L2"),
+                   door("dZ2", (30, -0.25), (1, 0), ("c2", "Z2"), exit_id="Z2", kind="exit_enclosure", width=2.5,
+                        level="L2")]
+    d["stairs"].append({"id": "w2", "name": "run", "nosings": [[[-8, -5, 0.6 * n], [-2, -5, 0.6 * n]]
+                                                              for n in range(1, 16)]})
+    d["story_outlines"].append({**outline(-9.5, -7, 45, 18.5), "level": "L2"})
+    st = {s["id"]: s for s in measure(d, ground=GROUND, facts={"sprinklered_903_3_1_1": True})["parts"]["story"]}
+    assert dl.UNSTATED[dl.SEPARATED] in st["L1"]["not_measured"]["story_exit_count"]
+    assert dl.UNSTATED[dl.SEPARATED] not in st["L2"]["not_measured"]["story_exit_count"]
+
+
+def test_credit_on_round_3_a_joined_stairs_reason_survives_its_groups_withdrawn_credit():
+    """R3-5: P, a stair whose only door opens into SE_0 (its group credited, then withdrawn by the share): its own
+    reason is kept, not dropped with the credit's first pass."""
+    from model_measurement.routes import _discharging, _sent_outside, outdoor
+    from model_measurement.routes.floor import read
+    d = building()
+    d["rooms"] += [_on_l0(room("P", rect(25, -20, 44.5, -7), use="other", lockable=True)),
+                   _on_l0(room("Z_0", rect(-30, -20, -10, -7), use="other", lockable=True)),
+                   _on_l0(room("h0x", rect(-30, -6.5, -10, -0.5), use="corridor", pass_through=True))]
+    d["doors"] += [_d("ps", (40, -6.75), (1, 0), ("P", "SE_0"), exit_id="P", kind="exit_enclosure"),
+                   _d("zi", (-20, -6.75), (1, 0), ("h0x", "Z_0"), exit_id="Z_0", kind="exit_enclosure"),
+                   _d("zo", (-30.25, -14), (0, 1), ("Z_0", "outside"), exit_id="Z_0")]
+    d["stairs"] += [{"id": "runZ", "name": "Z run", "nosings": [[[-28, -15, -10 + 0.6 * n], [-18, -15, -10 + 0.6 * n]]
+                                                                for n in range(1, 4)]},
+                    {"id": "runP", "name": "P run", "nosings": [[[27 + 0.9 * n, -19, -10 + 0.6 * n],
+                                                                 [27 + 0.9 * n, -15, -10 + 0.6 * n]]
+                                                                for n in range(1, 4)]}]
+    for o in d["story_outlines"]:
+        if o["level"] == "L0":
+            o.update(outline(-30.5, -20.5, 45, 10.5), level="L0")
+    desc, _ = outdoor.indoors(d)
+    got = _discharging(read(desc).stories, desc, GROUND, _sent_outside(d), FACTS)
+    assert "SE_0" in got.whys and "P" in got.whys, got.whys   # (the credit withdrawn: P's own reason with it)
+
+
+def test_credit_on_round_3_a_walk_out_levels_stair_up_to_its_own_door_out_is_never_dropped():
+    """R3-10: a walk-out basement B is the lowest level; SEb runs up to SE_0, which has its own door out. With the
+    credit on it was credited through B, then dropped there as leading only back into B; it leads up to SE_0's door."""
+    from model_measurement.routes import _discharging, _sent_outside, outdoor
+    from model_measurement.routes.floor import read
+    b = lambda r: dict(r, level="B", floor_elevation=-20)
+    d = building()
+    d["levels"].append({"id": "B", "name": "Basement", "elevation": -20})
+    d["all_levels"] = [dict(x) for x in d["levels"]]
+    d["rooms"] += [b(room("SWb", rect(-9, -6.5, -0.5, -0.5), use="other", lockable=True)),
+                   b(room("SEb", rect(36, -6.5, 44.5, -0.5), use="other", lockable=True)),
+                   b(room("hb", rect(0, -6.5, 35.5, -0.5), use="corridor", pass_through=True)),
+                   b(room("Lb", rect(0, 0, 44.5, 10), use="corridor", pass_through=True))]
+    bd = lambda *a, **k: door(*a, width=2.5, level="B", **k)
+    d["doors"] += [bd("swo", (-9.25, -3.5), (0, 1), ("SWb", "outside"), exit_id="SWb", kind="exterior_at_discharge"),
+                   bd("hsw", (-0.25, -3.5), (0, 1), ("hb", "SWb"), exit_id="SWb", kind="exit_enclosure"),
+                   bd("hlb", (20, -0.25), (1, 0), ("hb", "Lb")),
+                   bd("seb", (40, -0.25), (1, 0), ("Lb", "SEb"), exit_id="SEb", kind="exit_enclosure"),
+                   bd("lbo", (44.75, 5), (0, 1), ("Lb", "outside"), exit_id="LBO", kind="exterior_at_discharge"),
+                   _d("seo", (44.75, -3.5), (0, 1), ("SE_0", "outside"), exit_id="SE_0", kind="exterior_at_discharge")]
+    for x, w in ((-8, 6), (37, 4)):
+        d["stairs"].append({"id": f"b{x}", "name": "run", "nosings": [[[x, -5, -20 + 0.6 * n], [x + w, -5, -20 + 0.6 * n]]
+                                                                     for n in range(1, 16)]})
+    d["story_outlines"].append({**outline(-9.5, -7, 45, 10.5), "level": "B"})
+    desc, _ = outdoor.indoors(d)
+    got = _discharging(read(desc).stories, desc, GROUND, _sent_outside(d), FACTS)
+    assert ("L0", "SE_0") in got.get(("B", "SEb"), set()) and not got.readings
+    (bst,) = [s for s in measure(d, ground=GROUND, facts=FACTS)["parts"]["story"] if s["id"] == "B"]
+    assert bst["measures"].get("story_exit_count") == 3, bst["not_measured"].get("story_exit_count")

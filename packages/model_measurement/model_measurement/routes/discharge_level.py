@@ -57,7 +57,10 @@ MARKS = {SEPARATED: "Gordium: Discharge level separated from below",
          "sprinkler_system": "Gordium: Sprinkler system"}
 # a fact not stated, as the reasons say it (design_checker.panel_data asks the fact's own card where a reason says it)
 UNSTATED = {SEPARATED: f"isn't stated (the mark {MARKS[SEPARATED]})",
-            PARTITION: f"is not stated (the mark {MARKS[PARTITION]})"}
+            PARTITION: f"is not stated (the mark {MARKS[PARTITION]})",
+            "sprinkler_system": f"isn't stated (1.3; the mark {MARKS['sprinkler_system']})"}
+LIMITS_13R = ("whether the NFPA 13R system stated counts as 903.3.1.2's isn't known (1.3: its limits aren't all "
+              "stated)")                       # (round 3, R3-9: its own card, as 903.3.1.2's rows ask it)
 
 READING_SEEN = ("{stair} is counted as an exit discharging through the level of exit discharge (BCNYS 1028.2 "
                 "exception {n}): {how}; Gordium's reading, to confirm")
@@ -85,6 +88,8 @@ class Credit:
     ok: bool
     why: str = ""            # where not credited: what isn't known or isn't met
     reading: str = ""        # where credited: the reading it stands on
+    drawn: bool = False      # met with every fact not stated taken as met (the trace's later checks then run on it
+                             # dry, so a fact is asked only where they'd keep the credit: round 3, R3-8)
 
 
 def credit(story, candidates, own_stairs, description, facts, inches_of, access_feet=(), diagonal=None,
@@ -141,6 +146,8 @@ def credit(story, candidates, own_stairs, description, facts, inches_of, access_
     for e in candidates:                              # (fix/1028-credit-on round 2: nor where the stair fails with
         if e not in drawn:                            # every fact not stated taken as met: its reason then names what
             found[e] = alone[e]                       # fails, never a fact whose answer changes nothing)
+        else:
+            found[e].drawn = True
     if drawn:
         through = drawn | {s for s in joined if joined[s] in {joined.get(e) for e in drawn}}
         share = _share(story, through, set(own_stairs) - through, description, inches_of)
@@ -432,8 +439,9 @@ def _sprinklered(facts) -> str:
             facts.get("nfpa_13r_stated") is not True:
         return (f"the building is stated with no NFPA 13 or 13R sprinkler system (1.3: the egress path is to be "
                 f"sprinklered; the mark {MARKS['sprinkler_system']})")
-    return (f"whether the egress path is sprinklered per 903.3.1.1 or 903.3.1.2 isn't known (1.3; "
-            f"the mark {MARKS['sprinkler_system']})")
+    if facts.get("nfpa_13r_stated") is True:
+        return LIMITS_13R
+    return f"whether the egress path is sprinklered per 903.3.1.1 or 903.3.1.2 {UNSTATED['sprinkler_system']}"
 
 
 def _access_stairs(story, e, near, diagonal) -> str:

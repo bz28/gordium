@@ -473,8 +473,10 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             here += [discharge_level.NOT_HERE.format(stair=story.rooms[e].name) for e in sorted(whys)   # a stair not
                      if e in untraced and story.rooms.get(e) is not None]   # credited is no exit either way: never a
             said = here                                  # fact asked of the level's own rows)
-        else:
-            said = here + [whys[e] for e in sorted(whys)]
+        else:                                            # (round 3, R3-7: only the stairs whose stacks reach it)
+            reach = getattr(discharging, "reach", None)
+            said = here + [whys[e] for e in sorted(whys)
+                           if not isinstance(reach, dict) or e in reach.get(story.level, ())]
         if said:                                         # (1028.2: what the level of exit discharge's credit lacks)
             why += " (" + "; ".join(said) + ")"
         for part in [sp] + (parts.get("space") or [])[first_space:]:               # figure that routes to it
@@ -1165,7 +1167,7 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
                 out[(lowest, e)] = {(lowest, canon[lowest][e])}
                 derived.add((lowest, e))
                 derived_doors.update(d.id for d in outs)
-    readings, whys = {}, {}                            # BCNYS 1028.2 exceptions 1 and 2: a stair at the ground with
+    readings, whys, dry, candidates = {}, {}, {}, []   # BCNYS 1028.2 exceptions 1 and 2: a stair at the ground with
     if story is not None and floor_at is not None:     # no door out of its own, opening into the level of exit
         candidates = []                                # discharge, credited only where each condition is known
         for e in stairs[lowest]:                       # (discharge_level.py): its room's floor that level's (skeptic
@@ -1196,14 +1198,15 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
                                          description, facts, lambda v: _inches(description, v), feet, diagonal,
                                          walked_into.get(lowest),
                                          [s.name for k, s in stories.items() if k != lowest and s is not None and s.stops])
-            credited_groups = {walked_into.get(lowest, {}).get(e) for e, c in got.items() if c.ok}
-            for e, c in got.items():
-                if c.ok:
+            for e, c in got.items():                   # (round 3, R3-5: every reason kept; a stair's joined to one
+                if c.ok:                               # credited at the end is dropped there)
                     own.add((lowest, e))
                     out[(lowest, e)] = {(lowest, canon[lowest][e])}
                     readings[e] = c.reading
-                elif walked_into.get(lowest, {}).get(e) not in credited_groups:
-                    whys[e] = c.why                    # (one opening into a credited stair is traced through it)
+                else:
+                    whys[e] = c.why
+                    if c.drawn:
+                        dry[e] = c
     def _trace(out):                                   # (fix/1028-credit-on round 2: run again from the seeds
         """The ways out, story by story, from the seeds in `out` (changed in place)."""   # where a credit
         changed = True
@@ -1292,6 +1295,16 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
 
     out = _trace({k: set(v) for k, v in seeds.items()})
     refused = set()
+    if readings and story is not None:                 # (round 3, R3-10: a stair the trace already takes to a door
+        held = {(lowest, e) for e in readings}         # out with no credit, a walk-out level's stair up to the next
+        own.difference_update(held)                    # story's own door out, is no stair through the level)
+        plain = _trace({k: set(v) for k, v in seeds.items() if k not in held})
+        own.update(held)
+        for e in [e for e in readings if (lowest, e) in plain]:
+            del readings[e]
+            refused.add(e)
+        if refused:
+            out = _without(refused)
     while readings and story is not None:              # fix/1028-credit-on round 2: withdrawn where Gordium can't
         why_not = _not_simple(story, stories, order, lowest, out, readings, own, canon, rooms, runs, description)
         if not why_not:                                # tell how the credited stair's enclosure ends or how wide it
@@ -1322,6 +1335,40 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
                 del readings[e]
                 refused.add(e)
             out = _without(refused)
+    if dry and story is not None:                      # (round 3, R3-8)
+        trial = dict(readings, **{e: c.reading for e, c in dry.items()})
+        held = {(lowest, e) for e in dry}
+        own.update(held)
+        o2 = _trace({**{k: set(v) for k, v in seeds.items() if not (k[0] == lowest and k[1] in refused)},
+                     **{(lowest, e): {(lowest, canon[lowest][e])} for e in dry}})
+        later = _not_simple(story, stories, order, lowest, o2, trial, own, canon, rooms, runs, description)
+        if not later:
+            roots = {(lowest, canon[lowest][e]) for e in trial}
+            members2 = {}
+            for e in stairs[lowest]:
+                members2.setdefault((lowest, canon[lowest][e]), set()).add(e)
+            over2 = _over_half(stories, order, lowest, o2, roots, description, members2,
+                               {e for e in stairs[lowest] if e in trial or (lowest, e) not in own})
+            later = {e: over2 for e in dry} if over2 else {}
+        own.difference_update(held)
+        for e in dry:
+            if later.get(e):
+                whys[e] = later[e]
+    reach = {}                                         # (round 3, R3-7: the stories each candidate's stack reaches,
+    if candidates and story is not None:               # seeded as if credited, so its reason is said only there)
+        tags = {e: (lowest, "\0" + e) for e in candidates if (lowest, e) not in own}
+        held = {(lowest, e) for e in tags}
+        own.update(held)
+        o3 = _trace({**{k: set(v) for k, v in seeds.items()}, **{(lowest, e): {t} for e, t in tags.items()}})
+        own.difference_update(held)
+        for (lid, x), ways in o3.items():
+            for e, t in tags.items():
+                if t in ways:
+                    reach.setdefault(lid, set()).add(e)
+    groups = {walked_into.get(lowest, {}).get(e) for e in readings} - {None}   # (R3-5)
+    for e in list(whys):
+        if e not in readings and walked_into.get(lowest, {}).get(e) in groups:
+            del whys[e]
     for e in readings:                                 # on its own level it is no exit: it leads only back into the
         out.pop((lowest, e), None)                     # level (that story's figures aren't worked out with it)
     if readings and lowest in stories and stories[lowest] is not None:   # nor is a stair whose foot opens only into a
@@ -1351,6 +1398,7 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
     got.ground = f"flat at {flat:g} ft" if isinstance(flat, (int, float)) and not isinstance(flat, bool) else "stated"
     got.readings = {(lowest, canon[lowest][e]): w for e, w in readings.items()}
     got.whys = whys
+    got.reach = reach
     got.lowest = lowest
     got.through = {(lowest, e): discharge_level.HERE.format(stair=stories[lowest].rooms[e].name)
                    for e in set(readings) | back}

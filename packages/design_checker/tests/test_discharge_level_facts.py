@@ -115,3 +115,27 @@ def test_the_vestibule_partition_gets_its_own_card_and_a_fact_stated_no_none():
     no = (f"whether V is separated from the rest of the level by a fire partition (708) is stated not so (the mark "
           f"{dl.MARKS[dl.PARTITION]})")
     assert panel_data.discharge_facts(no) == [] and panel_data.discharge_facts(None) == []
+
+
+def test_the_credits_sprinkler_condition_asks_its_own_fact():
+    """R3-9 (fix/1028-credit-on round 3): 1.3's sprinkler condition named the mark Gordium: Sprinkler system and fell to
+    the generic card; with NFPA 13R stated and its 903.3.1.2 limits not all stated, it sent the architect to the mark
+    already set. Unstated: the sprinkler system's own card; 13R with its heights not stated: the heights' card."""
+    import copy
+    import sys
+    from pathlib import Path
+    from rule_format.rulebook import REPO, Context
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "model_measurement/tests"))
+    import test_routes_discharge_level as T
+    place = REPO / "regulations/jurisdictions/new_york/ithaca_city"
+    base = {"occupancy_groups": ["R-2"], "stories_above_grade_plane": 2, "special_egress_spaces": False,
+            "existing_building_work": False, "discharge_level_separated_below": True,
+            "corridors_within_dwelling_units": False}
+    for extra, field in (({}, "building.sprinkler_system"),
+                         ({"sprinkler_system": "nfpa_13r"}, "building.nfpa_13r_heights_within")):
+        d = copy.deepcopy(T.building())
+        d["building"] = {**base, **extra}
+        got = egress.check(egress.laws(str(place)), d, {"use": "multiple_family", "dwelling_units": 6},
+                           Context.for_jurisdiction(place).allowed(), ground=T.GROUND)
+        (row,) = [i for i in got["items"] if i["id"] == "general.bc_1007_1_1_remoteness@-/L1"]
+        assert any(c.get("field") == field for c in row.get("causes") or []), (field, row.get("causes"))
