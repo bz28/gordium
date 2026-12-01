@@ -39,6 +39,9 @@ public sealed class DetailTests(RealWorker worker) : IClassFixture<RealWorker>
         // a house of a basement and one story: no ground is marked, so its stories above grade plane are stated for
         // the Residential Code to govern (code_scope.py; else both of New York's books run)
         h.ProjectMarks[Marks.StoriesAboveGradePlane.Guid] = new(true, 2);
+        // a new house, as Setup asks every project (Gordium: Project work): where the work isn't stated, the house
+        // guard (PR #358) holds the passes Appendix BO can make stricter at needs review and asks the question
+        h.ProjectMarks[Marks.ProjectWork.Guid] = new(true, Text: "New building");
         var client = await worker.RunningAsync();
         var prepared = await ProjectCheck.PrepareAsync(outside, h.Model(), new WorkerLeftOut(client));
         return await ProjectCheck.SendAsync(client, prepared.Request!);
