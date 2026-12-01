@@ -13,7 +13,7 @@ Lengths are inches (the interior reader turns the description's units into inche
 """
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from shapely.geometry import LineString, Point, Polygon
 from shapely.geometry.polygon import orient
@@ -53,6 +53,8 @@ class Room:
     not_occupied: bool = False       # decision 1b: the architect states nobody occupies it (left out or false: occupied)
     end_only_stated: bool = False    # end-only by what is stated (sleeping, an end-only use, lockable, or pass_through
                                      # false), never by a fact left out: no route of anyone's may cross it (section group 6b)
+    unconfirmed: object = None       # shapely (Multi)Polygon: the part of its floor no slab top was found under (an
+                                     # opening, a floor not read), slivers under 1/16 in dropped; None: none
 
 
 @dataclass
@@ -127,7 +129,10 @@ class Floor:
 
 
 def read(description) -> Floor:
-    """Every story's floor from an interior description (`gordium.interior/1` with the route additions)."""
+    """Every story's floor from an interior description (`gordium.interior/1` with the route additions). A room's
+    floor with no slab under it (`floor_unconfirmed`, less its holes and obstructions: floor no route walks already)
+    is a stop of its story: it may be an opening, or floor not read, or any part of it either, so no route figure of
+    the story is worked out over it (never walked as floor)."""
     try:
         reader = _reader(description)
     except Stop as s:
@@ -205,15 +210,45 @@ def read(description) -> Floor:
     outlines = description.get("story_outlines")
     _outlines(outlines, reader, stories)
 
+    # floor on no slab where a route may walk: the story's routes aren't measured (review round 1: measuring again
+    # with it taken out isn't enough, since any part of it may be floor and the rest an opening, and the farthest route
+    # isn't bounded by the two ends)
+    for story in stories.values():
+        names = sorted(r.name for r in story.rooms.values() if r is not None and r.unconfirmed is not None)
+        if names:
+            story.stops.append(Stop("floor_unconfirmed", rooms=", ".join(names)).reason)
+
     if stops:
         return _finish(stops, stories)
     for story in stories.values():
+        _same_exit(story)
         _coincident_doors(story)
         _zones(story)
         _served(story)
         if not story.exits():
             story.stops.append(Stop("no_exit").reason)
     return _finish(stops, stories)
+
+
+def _same_exit(story) -> None:
+    """A stair's or exit passageway's own door straight outside, marked an exterior exit door at the level of exit
+    discharge, is that exit's discharge, the same exit as its enclosure (BCNYS 1016.1: the exit is entered at "an
+    entrance to a vertical exit enclosure"), never a second one: it takes the exit id the enclosure's doors give (the
+    room's). Read with its own id (the Revit reader gives the door's), a two-stair story counted 4 exits (a false pass
+    for the three- and four-exit rules, on main)."""
+    entered = {d.exit_id for d in story.doors.values()
+               if d.exit_kind in ("exit_enclosure", "exit_passageway") and d.exit_id in d.sides}
+    for k, d in list(story.doors.items()):
+        if d.exit_kind == "exterior_at_discharge" and OUTSIDE in d.sides:
+            inner = next((s for s in d.sides if s != OUTSIDE), None)
+            if inner in entered and d.exit_id != inner:
+                others = {x.exit_id for kk, x in story.doors.items() if kk != k and x.exit_kind}
+                if d.exit_id in others:                 # marked as another exit's (a skeptic: an exit room's, or
+                    # another door's, such as the front door's): the drawing and the
+                    story.stops.append(Stop("exit_door_other_exit", name=d.name, room=story.rooms[inner].name,
+                                            exit=d.exit_id).reason)   # mark disagree, never one taken over the other
+                    continue
+                story.doors[k] = replace(d, exit_id=inner)
 
 
 def _finish(stops, stories) -> Floor:
@@ -327,6 +362,9 @@ def _room(item, reader, level) -> Room:
         lockable, through = _flag(item, "lockable"), _flag(item, "pass_through")
         not_occupied = _flag(item, "not_occupied") is True       # decision 1b: only true leaves it out
         holes = _outlines_of(item, "holes", reader, "a hole")
+        if item.get("floor_unconfirmed") is None:
+            raise InteriorStop("missing", what="where its floor has no slab under it (an empty list for nowhere)")
+        on_no_slab = _outlines_of(item, "floor_unconfirmed", reader, "a part of its floor on no slab")
         obstructions = []
         got = item.get("obstructions")
         if got is None:
@@ -339,6 +377,7 @@ def _room(item, reader, level) -> Room:
             obstructions.append(reader.outline(ob.get("outline"), f"obstruction #{n}'s outline"))
             choice(ob.get("kind"), OBSTRUCTION_KINDS, f"obstruction #{n}'s kind")
             yes_no(ob, "fixed", f"obstruction #{n}", "it is fixed", required=True)
+        unconfirmed = _unconfirmed(on_no_slab, outline, holes + obstructions)
     except InteriorStop as s:
         raise Stop("room_not_read", name=name, reason=s.reason) from None
     # decision 1b: a room whose own use is occupancy (sleeping, the day care's rooms) is never one nobody occupies
@@ -359,7 +398,22 @@ def _room(item, reader, level) -> Room:
                         else ""))
     stated = bool(end_only) or (use is not None and use != "corridor" and lockable is not None and through is False)
     return Room(item["id"], name, level, outline, holes, obstructions, crossable=not why, end_only_why=why, use=use,
-                lockable=lockable, not_occupied=not_occupied, end_only_stated=stated)
+                lockable=lockable, not_occupied=not_occupied, end_only_stated=stated, unconfirmed=unconfirmed)
+
+
+def _unconfirmed(parts, outline, cut):
+    """The room's floor on no slab: its parts joined, within its outline and outside its holes and obstructions (`cut`:
+    a column's footprint, a stairwell sent as an obstruction, is walked by no route already), opened by 1/32 in (a sliver under 1/16 in wide, where a slab's edge and the room's
+    boundary differ by a hair, is nobody's footing to lose); None when nothing is left. Its polygons' holes (a slab
+    island inside an opening) are filled: the more taken out, the more figures checked, never fewer."""
+    if not parts:
+        return None
+    got = unary_union(parts).intersection(outline)
+    if cut:
+        got = got.difference(unary_union(cut))
+    got = got.buffer(-SAME / 2, join_style=2).buffer(SAME / 2, join_style=2)
+    polys = [Polygon(p.exterior) for p in getattr(got, "geoms", [got]) if p.geom_type == "Polygon" and p.area > 0]
+    return unary_union(polys) if polys else None
 
 
 def _outlines_of(item, key, reader, what) -> list:

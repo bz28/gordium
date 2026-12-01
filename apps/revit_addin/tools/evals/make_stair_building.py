@@ -107,13 +107,15 @@ def _variant(failing: bool) -> dict:
     def room(level, z, floor):
         return {"id": f"{level}S", "name": f"Stair {level}", "sleeping": False, "level": level, "use": "other",
                 "lockable": False, "pass_through": False, "floor_elevation": z,
-                "floor": floor, "holes": [], "obstructions": []}
+                "floor": floor, "holes": [], "obstructions": [],
+                "floor_unconfirmed": []}
 
     def corridor(level, z):
         x0, x1 = -WALL - CORRIDOR, -WALL
         return {"id": f"{level}C", "name": f"Corridor {level}", "sleeping": False, "level": level, "use": "corridor",
                 "lockable": False, "pass_through": True, "floor_elevation": z,
-                "floor": plan((x0, 0), (x1, 0), (x1, wide), (x0, wide)), "holes": [], "obstructions": []}
+                "floor": plan((x0, 0), (x1, 0), (x1, wide), (x0, wide)), "holes": [], "obstructions": [],
+                "floor_unconfirmed": []}
 
     def door(level):
         return {"id": f"{level}D", "name": f"Stair door {level}", "level": level, "sides": [f"{level}C", f"{level}S"],

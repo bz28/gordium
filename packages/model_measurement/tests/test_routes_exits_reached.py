@@ -156,7 +156,11 @@ def test_an_exit_reached_only_through_another_units_room_never_counts():
     story = out["parts"]["story"][0]
     assert story["measures"]["egress_travel_distance"] > 0           # the routes walk through nb (they reach y)
     got = {p["id"]: p["more"].get(EXITS_REACHED) for p in out["parts"]["space"]}
-    assert got["b0"]["two"] is False and got["b0"]["doors"] == {"e0": ["x"]}, got["b0"]
+    assert got["b0"]["two"] is False, got["b0"]
+    # its own common path needs review (its half of the corridor reaches one exit along it, so whether it is one dead
+    # end isn't known: common_path.py, decision 5 amended 2026-11-29), so whether every point reaches a door out isn't
+    # known either: still one exit, never two
+    assert "whose dead ends aren't worked out" in got["b0"]["why"], got["b0"]
     # a lock-off: b0 and b1 joined by a door, each with its own door to the whole corridor
     desc = corridor()
     desc["doors"].append(door("j", (11.75, 5), (0, 1), ("b0", "b1")))
@@ -305,9 +309,10 @@ def test_the_rooms_figure_is_its_worst_doors():
     s = story(d)
     exits = {r for r in s.rooms if _is_exit(s, r)}
     links = [tuple(x.sides) for x in s.doors.values()]
-    _, far = _apart(s, exits, links, {"e0": ["x", "y"]})
-    _, both = _apart(s, exits, links, {"e0": ["x", "y"], "e1": ["x", "x2"]})
+    _, far, separate = _apart(s, exits, links, {"e0": ["x", "y"]})
+    _, both, separate_both = _apart(s, exits, links, {"e0": ["x", "y"], "e1": ["x", "x2"]})
     assert far > 0.75 and both < 0.1, (far, both)
+    assert separate == 2 and separate_both == 2       # the fewest separate exits any door reaches (EBCNYS 804.5.1.1)
 
 
 def test_an_outline_a_few_inches_short_of_the_walls_never_shows_exits_apart():
@@ -349,7 +354,6 @@ def test_an_outline_at_the_walls_inside_faces_never_shows_the_rooms_exits_apart(
     assert true["two"] is True and true["remoteness_ratio"] < 0.5, true
     got = reached(discharged(upper_story_bedroom(rect(0, 0, 60, 28)), ("S1", "S2")))["b"]
     assert got["two"] is False and "isn't at least 3.5 in outside its inner one" in got["why"], got
-
 
 
 def test_a_stair_on_a_story_with_no_door_to_outside_counts_only_traced_to_its_door_out():
@@ -656,6 +660,35 @@ def test_round_7_a_stair_rising_from_elsewhere_over_the_room_under_it_is_no_proo
     assert reached(d)["b0"]["two"] is False
 
 
+def test_a_stairs_door_out_marked_with_its_own_id_is_the_same_exit_as_its_enclosure():
+    """A skeptic on the untraced-stair fix (a false pass on main): the Revit reader gives a marked door out its own exit
+    id, so the four-unit eval's Level 1, its two stairs' doors out marked, counted 4 exits (enclosure and door out each)
+    for the three- and four-exit rules. A stair's door straight outside is its discharge, the same exit: 2."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "apps/revit_addin/tools/evals"))
+    import make_ny_build_data as build
+    d = build.interior_of()
+    for x in d["doors"]:
+        if x["id"] in ("L1WO", "L1EO"):
+            x["exit_kind"], x["exit_id"] = "exterior_at_discharge", x["id"]   # as Revit sends it: the door's own
+    stories = {s["id"]: s for s in measure(d)["parts"]["story"]}
+    assert stories["L1"]["measures"]["story_exit_count"] == 2
+
+    swapped = build.interior_of()                       # marked as the other stair's: the drawing and mark disagree
+    for x in swapped["doors"]:
+        if x["id"] in ("L1WO", "L1EO"):
+            x["exit_kind"], x["exit_id"] = "exterior_at_discharge", "L1SE" if x["id"] == "L1WO" else "L1SW"
+    stories = {s["id"]: s for s in measure(swapped)["parts"]["story"]}
+    assert "story_exit_count" not in stories["L1"]["measures"]
+    assert "another exit's" in stories["L1"]["not_measured"]["story_exit_count"]
+    mark = corridor(exits=("x",))                        # marked as another door's (the front door's, x)
+    mark["rooms"].append(room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True))
+    mark["doors"] += [door("dS", (35.75, -3.5), (0, 1), ("c", "S"), exit_id="S", kind="exit_enclosure"),
+                      door("So", (44.25, -3.5), (0, 1), ("S", "outside"), exit_id="x")]
+    mark["story_outlines"] = [outline(-0.5, -7, 45, 18.5)]
+    (story,) = measure(mark)["parts"]["story"]
+    assert "story_exit_count" not in story["measures"] and "another exit's" in story["not_measured"]["story_exit_count"]
+
+
 def test_a_stair_not_traced_to_its_door_out_is_no_exit_for_the_exit_count_or_a_dead_end():
     """#345's merge review (a false pass on main): on a story with no door to outside, a stair not traced to an exterior
     exit door at discharge still counted as an exit twice: the story's exit count (2 for the two-exit rules) and the
@@ -823,3 +856,47 @@ def test_round_4_merged_stairs_withhold_the_common_path():
     (l1,) = [s for s in out["parts"]["story"] if s["id"] == "L1"]
     assert "common_path_of_travel" not in l1["measures"]
     assert all("space_common_path" not in p["measures"] for p in out["parts"]["space"] if p["id"].startswith("b"))
+
+
+def test_a_stairs_door_onto_a_porch_room_is_never_derived_as_its_door_out():
+    """Merge train 2 (a skeptic on #357 meeting #340): a door from the stair's room onto a room whose function is
+    porch is read as a door to the outside (outdoor.indoors), and #357 derived it as the stair's door out, tracing the
+    stair, where #357 alone (the porch an indoor room) traced nothing. A door out is derived only from a door the model
+    sends as leading outside: the four-unit eval with its doors out unmarked and the west one onto a porch keeps its
+    exit count withheld, as on #357's own branch."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "apps/revit_addin/tools/evals"))
+    import make_ny_build_data as build
+    d = build.interior_of()
+    for x in d["doors"]:
+        if x["id"] in ("L1WO", "L1EO"):
+            x.pop("exit_kind", None), x.pop("exit_id", None)
+    w = next(x for x in d["doors"] if x["id"] == "L1WO")
+    sw = next(r for r in d["rooms"] if r["id"] == "L1SW")
+    cx, cy = w["plan"]["centre"]
+    d["rooms"].append({**sw, "id": "PORCH", "name": "Porch", "function": "porch", "use": "other",
+                       "floor": [[cx - 8, cy - 4], [cx - 0.25, cy - 4], [cx - 0.25, cy + 4], [cx - 8, cy + 4]]})
+    w["sides"] = ["L1SW" if s == "L1SW" else "PORCH" for s in w["sides"]]
+    stories = measure(d, ground={"flat": 0})["parts"]["story"]
+    assert stories and all("story_exit_count" not in s["measures"] for s in stories), \
+        [(s["id"], s["measures"].get("story_exit_count")) for s in stories]
+    plain = build.interior_of()                                 # the same door straight outside: derived, 2 exits
+    for x in plain["doors"]:
+        if x["id"] in ("L1WO", "L1EO"):
+            x.pop("exit_kind", None), x.pop("exit_id", None)
+    assert [s["measures"].get("story_exit_count") for s in measure(plain, ground={"flat": 0})["parts"]["story"]] == [2, 2]
+
+
+def test_a_rooms_own_exit_count_is_withheld_beside_an_untraced_stair():
+    """Merge train 2 (skeptic B on #355): a space's own exit count (space_exit_count) still counted a door reaching
+    only an untraced stair, so EBCNYS 804.6.1.1 (a space passes on two) could pass where the stair may be no exit. On a
+    story with a stair not traced to its door out, it is withheld with the other routed figures; both traced, it is
+    given as before."""
+    one = measure(discharged(_upper_two_stairs(), ("SW",)))          # SE drawn on no story below: untraced
+    rooms = [p for p in one["parts"]["space"] if p.get("within") == "L1" and p["id"] in ("b0", "b1", "b2")]
+    assert rooms
+    for p in rooms:
+        assert "space_exit_count" not in p["measures"], p["id"]
+        assert "aren't traced" in p["not_measured"]["space_exit_count"], p["id"]
+    both = measure(discharged(_upper_two_stairs(), ("SW", "SE")))
+    b0 = next(p for p in both["parts"]["space"] if p["id"] == "b0")
+    assert b0["measures"]["space_exit_count"] == 1          # its one door out of the room, given as before

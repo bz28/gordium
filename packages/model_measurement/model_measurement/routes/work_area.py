@@ -12,7 +12,16 @@ NOT_MARKED = "whether {name} is in the work area isn't marked (Gordium: Work are
 # 2 of part c3: the door's reason pointed the architect at the door, which can't hold it)
 ROOMS_NOT_MARKED = ("whether {name} is in the work area depends on its rooms, and {rooms} {be} marked (Gordium: "
                     "Work area, on each room)")
+ACROSS = ("whether the dead end of {name} is in the work area: it runs through corridor rooms marked in it and "
+          "out of it, a person checks")
 UNMARKED = "room_ids_unmarked"          # a door's or story's `more`: the rooms its ask is set on (panel_data.causes)
+# a space's `more`: the separate exits it reaches ({"count": n}, or {"why": ...} where that isn't shown:
+# model_measurement/routes _separate), and the story's figure over its rooms (EBCNYS 804.5.1.1)
+SEPARATE = "separate_exits_reached"
+STORY_EXITS = "story_rooms_exits_reached"
+# a part's `more` for a measure no mark settles (every room it rests on is marked, and they disagree): its ask is a
+# person's check, never a mark on rooms already marked (review round 2 of 804.8; panel_data.causes)
+PERSON_CHECK_MARK = "a_person_checks"
 
 
 def _not_marked(part: dict, measure: str, names: list, ids: list) -> str:
@@ -28,6 +37,49 @@ NO_STORY_FIGURE = "the {what} of the story of {name} isn't measured ({why})"
 # the story's figures a room's rule reads, each as the room's own measure
 FROM_STORY = {"space_story_travel_distance": ("egress_travel_distance", "longest travel distance"),
               "space_story_exit_count": ("story_exit_count", "exits")}
+
+
+# the story's figures a corridor's rule reads (804.8 exception 1, through the Building Code's 1006.3.4: whether the story
+# surely needs two exits), copied once design_checker has worked out the occupant loads (corridor_story_figures)
+TO_CORRIDOR = {"corridor_story_occupant_load": ("story_occupant_load", "design occupant load"),
+               "corridor_story_rooms_exit_directly_outside": ("story_rooms_exit_directly_outside",
+                                                              "rooms' exits directly outside")}
+STANDING = ("confirm", "architect_stated", "rests_on")
+
+
+def corridor_story_figures(parts: dict) -> None:
+    """Each corridor's TO_CORRIDOR measures, in place, from the story it is on: the value, or the two readings a rule
+    must comply under both of, with its standing (a reading to confirm, the architect's statement, what it rests on)
+    and what it waits on (`more`: the rooms whose function isn't stated, which the architect's card opens); where the
+    story's isn't measured, its reason. Run after the occupant loads are worked out (design_checker/egress.py)."""
+    stories = {sp["id"]: sp for sp in parts.get("story") or [] if isinstance(sp, dict) and "id" in sp}
+    for c in parts.get("corridor") or []:
+        if not isinstance(c, dict):
+            continue
+        story = stories.get(c.get("within"))
+        for mine, (theirs, what) in TO_CORRIDOR.items():
+            for key in ("measures", "readings", "more") + STANDING:   # run again: never an earlier figure's left
+                if isinstance(c.get(key), dict):
+                    c[key].pop(mine, None)
+            if story is None:
+                c["not_measured"][mine] = NO_STORY_FIGURE.format(name=c.get("name") or c["id"], what=what,
+                                                                 why="its story isn't read")
+                continue
+            if theirs in story["measures"]:
+                c["measures"][mine] = story["measures"][theirs]
+                c["not_measured"].pop(mine, None)
+            elif theirs in (story.get("readings") or {}):
+                c.setdefault("readings", {})[mine] = [dict(r) for r in story["readings"][theirs]]
+            if theirs in story["not_measured"]:
+                c["not_measured"][mine] = story["not_measured"][theirs]
+            elif mine not in c["measures"]:
+                c["not_measured"][mine] = NO_STORY_FIGURE.format(name=c.get("name") or c["id"], what=what,
+                                                                 why="it isn't worked out")
+            for key in STANDING:
+                if isinstance(story.get(key), dict) and theirs in story[key]:
+                    c.setdefault(key, {})[mine] = story[key][theirs]
+            if isinstance((story.get("more") or {}).get(theirs), dict):
+                c.setdefault("more", {})[mine] = dict(story["more"][theirs])
 
 
 def _base(part_id: str) -> str:
@@ -71,7 +123,27 @@ def annotate(parts: dict, description: dict) -> None:
                 p["not_measured"][mine] = NO_STORY_FIGURE.format(name=p.get("name") or rid, what=what, why=why)
     for c in parts.get("corridor") or []:
         rid = _base(c["id"])
-        _put(c, "corridor_in_work_area", marked.get(rid), NOT_MARKED.format(name=c.get("name") or rid))
+        # a dead end is in the work area where every corridor room it runs through is marked in it, out of it only
+        # where every one is marked out; through rooms marked both ways, not known (how much of it 804.8, "dead-end
+        # corridors in any work area", holds isn't Gordium's to say). Review round 1 of 804.8: a dead end drawn
+        # across two rooms, its closed end in the one marked out, was not applicable, and the room in it passed
+        crossed = ((c.get("more") or {}).get("dead_end") or {}).get("rooms")
+        along = [r for r in crossed if isinstance(r, str)] if isinstance(crossed, list) and crossed else [rid]
+        said = [marked.get(r) for r in along]
+        if all(v is True for v in said):
+            _put(c, "corridor_in_work_area", True, "")
+        elif all(v is False for v in said):
+            _put(c, "corridor_in_work_area", False, "")
+        elif True in said and False in said:            # across the line, whatever the rooms not marked say (round 4)
+            _put(c, "corridor_in_work_area", None, ACROSS.format(name=c.get("name") or rid))
+            c.setdefault("more", {})["corridor_in_work_area"] = {PERSON_CHECK_MARK: True}
+        elif len(along) == 1:
+            _put(c, "corridor_in_work_area", None, NOT_MARKED.format(name=c.get("name") or rid))
+        else:
+            unmarked = [r for r in along if r not in marked]
+            _put(c, "corridor_in_work_area", None,
+                 _not_marked(c, "corridor_in_work_area", [(rooms.get(r) or {}).get("name") or r for r in unmarked],
+                             unmarked).replace("depends on its rooms", "depends on the rooms its dead end runs through"))
     doors = {d["id"]: d for d in listed("doors") if isinstance(d, dict) and isinstance(d.get("id"), str)}
     for d in parts.get("means_of_egress_door") or []:
         given = (doors.get(d["id"]) or {}).get("sides")
@@ -96,3 +168,69 @@ def annotate(parts: dict, description: dict) -> None:
                  if unmarked else f"no room is drawn on {sp.get('name') or sp['id']}")
         else:
             _put(sp, "story_has_work_area", value, "")
+        exits = {_base(q["id"]) for q in parts.get("space") or [] if isinstance(q, dict) and isinstance(q.get("id"), str)
+                 and (q.get("measures") or {}).get("space_is_exit") is True}
+        owned = sorted(rooms[r].get("name") or r for r in here if (rooms[r].get("use") in ("corridor", "lobby")
+                       or r in exits) and rooms[r].get("unit") not in (None, ""))   # (an exit room one unit's own,
+        # a private stair or back hall marked an exit, lent to the others: #351's confirming skeptic)
+        if owned:                                      # round 4: a corridor marked one dwelling unit's own hall lent its
+            _put(sp, STORY_EXITS, None,                # exits to another unit's rooms (BCNYS 1016.2.1, "without passing
+                 f"{', '.join(owned)} is marked a dwelling unit's own, so whether the other rooms on the story reach "
+                 "two exits without passing through that unit isn't shown (BCNYS 1016.2.1)")   # through ... units")
+            continue
+        _work_area_exits(sp, [r for r in here if rooms[r].get("use") != "corridor"], parts, marked, rooms)
+        if STORY_EXITS in sp["measures"] and any(rooms[r].get("use") == "corridor" for r in here):
+            said = (sp.get("rests_on") or {}).get(STORY_EXITS)          # what a figure of two rests on, shown with
+            sp.setdefault("rests_on", {})[STORY_EXITS] = " ".join(     # the answer (no tenant mark: the coordinator)
+                x for x in (said, SHARED_HALLS) if x)
+
+
+SHARED_HALLS = ("Gordium's reading, to confirm: the rooms marked corridor with no Gordium: Unit mark are counted as "
+                "shared, so each room reaches its exits along them without passing through another tenant's or dwelling "
+                "unit's space (BCNYS 1016.2.1); mark a tenant's or a unit's own corridor with Gordium: Unit if it isn't.")
+
+
+DERIVED_DOORS = ("Gordium's reading, to confirm: {names} taken to discharge by {its} worked out from the model, not "
+                 "marked (an unmarked door from the stair's room straight outside, its floor at the ground stated, "
+                 "{ground}); mark {each} Gordium: Exit, Exterior door at discharge, if it is one.")
+
+
+def _work_area_exits(sp: dict, here: list, parts: dict, marked: dict, rooms: dict) -> None:
+    """The story's STORY_EXITS, in place: the fewest separate and distinct exits any room on it reaches (EBCNYS
+    804.5.1.1: "Only one exit is required from buildings and stories ... of the following occupancies"; 804.5.1: "Every
+    story ... on which there is a work area ... shall be provided with the minimum number of exits", and BCNYS 1006.3:
+    "All spaces located on a story ... shall have access to the required number of separate and distinct exits": every
+    room on the story, in the work area or not, review of 804.5.1.1). Its rooms: those drawn on the story, not marked
+    corridor, never a room that is itself an exit (space_is_exit). Not measured where any of them has no figure (its
+    reach not two, not shown to lead out, not shown apart, its routes not worked out, a room not read: never left
+    out), or where it has none (never a figure over no rooms)."""
+    spaces = {}
+    for p in parts.get("space") or []:
+        if isinstance(p, dict) and isinstance(p.get("id"), str):
+            spaces.setdefault(_base(p["id"]), []).append(p)
+    counts, derived = [], []
+    for rid in here:
+        mine = spaces.get(rid) or []
+        if mine and all(p["measures"].get("space_is_exit") is True for p in mine):
+            continue                                       # an exit itself, not a room exits serve
+        name = (rooms[rid].get("name") or rid)
+        got = [((p.get("more") or {}).get(SEPARATE) or {}) for p in mine]
+        if not got or any(not isinstance(g.get("count"), int) for g in got):
+            why = next((g.get("why") for g in got if g.get("why")), None)
+            if why is None:                                # its own reason: the room's exit count's, if any
+                why = next((p["not_measured"].get("space_exit_count") for p in mine
+                            if (p.get("not_measured") or {}).get("space_exit_count")), None) or "it isn't measured"
+            _put(sp, STORY_EXITS, None, f"whether {name} reaches two separate exits isn't shown ({why})")
+            return
+        counts += [g["count"] for g in got]
+        derived += [(n, g.get("ground")) for g in got for n in g.get("derived") or []]
+    if not counts:
+        _put(sp, STORY_EXITS, None, f"no room other than corridors and exits is drawn on {sp.get('name') or sp['id']}")
+        return
+    sp["measures"][STORY_EXITS] = min(counts)
+    if derived:                                       # (merge train 2: resting on a stair's derived door out, said)
+        names = sorted({n for n, _ in derived})
+        sp.setdefault("rests_on", {})[STORY_EXITS] = DERIVED_DOORS.format(
+            names=(", ".join(names[:-1]) + " and " + names[-1] + " are") if len(names) > 1 else f"{names[0]} is",
+            its="their doors out" if len(names) > 1 else "its door out", each="each" if len(names) > 1 else "it",
+            ground=next((g for _, g in derived if g), "stated"))

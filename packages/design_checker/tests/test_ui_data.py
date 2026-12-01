@@ -45,7 +45,8 @@ def test_a_building_measure_is_answered_by_the_fact_it_is_worked_out_from():
                                           "smokeproof_enclosures": False,                    # the marks' PR C
                                           # the Existing Building Code's part c2: the work's facts
                                           "existing_building_method": "work_area", "alteration_level": "level_2",
-                                          "change_of_occupancy": False, "shared_exits_or_corridors": True})
+                                          "change_of_occupancy": False, "shared_exits_or_corridors": True,
+                                          "care_facility": False})                           # 308.5's (the audit)
     assert set(given) == set(code_scope.DERIVED)
     assert given["occupancy_group_i4"] is False and given["other_occupancy_present"] is True
     assert given["sprinklered_903_3_1_1"] is True and given["sprinklered_903_3_1_2"] is False
@@ -503,16 +504,9 @@ def test_every_rule_row_has_its_check_set_and_the_view_lists_them(apartment):
         "schematic_design", "design_development", "construction_documents"]
 
 
-TWELVE = REPO / "test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/revit_check_site_request.json"
-
-
-def test_the_twelve_unit_apartments_rows_have_their_check_sets():
-    """The twelve-unit test building (#311), checked from its own Revit request: every rule row carries the set
-    `python -m rule_format` validates for its rule, and the view lists the sets."""
-    from design_checker.__main__ import answer
-    got = answer(json.loads(TWELVE.read_text(encoding="utf-8")))
-    assert got["ok"], got.get("error")
-    _check_sets_hold(got["result"])
+# the twelve-unit test building's rows carry their check sets too: test_twelve_unit_eval.py's
+# test_the_rows_have_their_check_sets, on that module's one check of it (merge train 2026-11-30: since its stair rooms
+# are read, a check of its own here took 219 s on CI)
 
 
 def _check_sets_hold(result):
@@ -553,12 +547,13 @@ def test_the_contents_list_every_chapter_and_never_hide_a_rows_section(apartment
     chapters = [c for c in bc["chapters"] if c["kind"] == "chapter"]
     assert [c["number"] for c in chapters] == [str(n) for n in range(1, 36)]
     egress = next(c for c in chapters if c["number"] == "10")
-    assert egress["coverage"] == "rules" and egress["counts"]["not_brought_in"] == 4   # section group 7c: 1011 (in parts); 9a: 1003 and 1012 brought in (20 before); 9b: 1008 and 1013; 9c: 1009; 9d: 1019 (1018 left the count with 1018.4, round 1 of 2026-11-23); 9e: 1021, 1022 and 1023; 9f: 1024 and 1025; 9g: 1026 to 1029
+    assert egress["coverage"] == "rules" and egress["counts"]["not_brought_in"] == 2   # section group 7f: 1014 and 1015; 7c: 1011 (in parts); 9a: 1003 and 1012 brought in (20 before); 9b: 1008 and 1013; 9c: 1009; 9d: 1019 (1018 left the count with 1018.4, round 1 of 2026-11-23); 9e: 1021, 1022 and 1023; 9f: 1024 and 1025; 9g: 1026 to 1029
     sections = {s["number"]: s for s in egress["sections"]}
     assert sections["1018"]["whole"] is True and sections["1019"]["whole"] is True   # group 9d review round 1
     assert all(sections[s]["whole"] is True for s in ("1021", "1022", "1023", "1024", "1025", "1026", "1027", "1028", "1029"))   # groups 9e to 9g
     assert sections["1006"]["coverage"] == "rules" and sections["1006"]["whole"] is False
-    assert sections["1017"]["whole"] is True and sections["1014"]["coverage"] == "not_brought_in"   # handrails (1011: 7c's; 1012: 9a's)
+    assert sections["1017"]["whole"] is True and sections["1014"]["coverage"] == "flag"   # handrails: 7f's flags
+    assert sections["1015"]["whole"] is True and sections["1015"]["coverage"] == "rules"   # guards, windows: 7f's
     assert sections["1011"]["coverage"] == "rules" and sections["1011"]["whole"] is False          # group 7c's stairs
     assert sections["1010"]["coverage"] == "rules" and sections["1010"]["whole"] is False   # group 6a: 1010.1, 1010.1.1
     # every row's section is in its book's contents, never as not brought in

@@ -82,6 +82,7 @@ public static class ProportionBar
         (Gordium.Worker.Verdict.DoesNotComply, PanelStatus.Fails),
         (Gordium.Worker.Verdict.NeedsReview, PanelStatus.Review),
         (Gordium.Worker.Verdict.NotChecked, PanelStatus.NotChecked),
+        (Gordium.Worker.Verdict.MetAsStated, PanelStatus.MetAsStated),
         (Gordium.Worker.Verdict.Complies, PanelStatus.Complies),
         (Gordium.Worker.Verdict.NotApplicable, PanelStatus.NotApplicable),
     ];

@@ -24,7 +24,10 @@ DOOR_KEYS = {"door_no_stated_clear", "door_clear_not_read", "door_clear_disagree
              "egress_side_unclear", "door_swing_not_given", "door_swing_not_read", "door_operation_not_given",
              "door_operation_other", "door_not_on_routes",
              # section group 6e: what latches or locks each door
-             "door_hardware_not_given", "door_hardware_not_read", "door_electric_lock_not_asked"}
+             "door_hardware_not_given", "door_hardware_not_read", "door_electric_lock_not_asked",
+             # whose egress passes through each door (routes/serves.py)
+             "door_load_not_on_routes", "door_load_rooms_unread", "door_load_unknown_space", "door_load_other_levels",
+             "door_load_no_way_out"}
 STATED = {"width": 34 / 12, "height": 80 / 12, "source": "maker's catalogue, p.4"}
 
 
@@ -453,3 +456,548 @@ def test_hardware_not_given_or_not_read_leaves_both_unmeasured():
         for k in ("moe_door_latched", "moe_door_panic_hardware", "moe_door_electric_lock"):
             assert k not in got["measures"], bad
             assert _why(got, k).startswith("the door d gives its hardware as "), bad
+
+
+# --- whose egress passes through each door (routes/serves.py: the rooms the door's occupant load adds up) ----------
+
+NONE_BETWEEN = {"stairs": [], "ramps": [], "alternating_tread_devices": [], "ships_ladders": [],
+                "building": {"stories_above_grade_plane": 1}}
+
+
+def _floor(**more):
+    """One story, no stairs, ramps or ladders (so no other story's occupants): a corridor c 0 to 40 by 0 to 6, its
+    exit A in its south wall (centre (15, -0.25)); two rooms off it, k1 0 to 20 by 6.5 to 26.5 and k2 20.5 to 40 by
+    6.5 to 26.5 (doors at (10, 6.25), (30, 6.25)), and a closet cl 0 to 4 by 27 to 30 off k1 (door (2, 26.75))."""
+    desc = description(
+        [room("c", rect(0, 0, 40, 6)), room("k1", rect(0, 6.5, 20, 26.5), use="other", lockable=False),
+         room("k2", rect(20.5, 6.5, 40, 26.5), use="other", lockable=False),
+         room("cl", rect(0, 27, 4, 30), use="closet", lockable=True)],
+        [door("x", (15, -0.25), (1, 0), ("c", "outside"), exit_id="A"),
+         door("d1", (10, 6.25), (1, 0), ("k1", "c")), door("d2", (30, 6.25), (1, 0), ("k2", "c")),
+         door("dc", (2, 26.75), (1, 0), ("cl", "k1"))])
+    desc.update(NONE_BETWEEN)
+    desc.update(more)
+    return desc
+
+
+def _through(part):
+    got = part["more"].get("egress_through")
+    return (sorted(got["may"]), sorted(got["must"])) if got else None
+
+
+def test_each_door_is_given_the_rooms_whose_egress_passes_through_it():
+    """By hand: k1's door carries k1 and the closet served through it (their only way out); k2's door k2; the
+    closet's door the closet; the exit door every room (the corridor too, which holds no load of its own)."""
+    got = _parts(_floor())
+    assert _through(got["d1"]) == (["cl", "k1"], ["cl", "k1"])
+    assert _through(got["d2"]) == (["k2"], ["k2"])
+    assert _through(got["dc"]) == (["cl"], ["cl"])
+    assert _through(got["x"]) == (["c", "cl", "k1", "k2"], ["c", "cl", "k1", "k2"])
+
+
+def test_a_second_exit_leaves_the_rooms_that_may_pass_a_door_and_none_that_must():
+    """Exit B at the corridor's east end (centre (40.25, 3)): every room may leave by A's door, none must."""
+    desc = _floor()
+    desc["doors"].append(door("y", (40.25, 3), (0, 1), ("c", "outside"), exit_id="B"))
+    got = _parts(desc)
+    assert _through(got["x"]) == (["c", "cl", "k1", "k2"], [])
+    assert _through(got["d1"]) == (["cl", "k1"], ["cl", "k1"])
+
+
+def test_a_door_between_two_rooms_lets_each_rooms_people_through_the_others_door():
+    """A door between k1 and k2 (centre (20.25, 16)), whatever the rooms are stated to be (a person can walk through
+    either): k2's occupants may leave through k1, so k1's door may carry k2 (and the corridor's, back round through
+    k2), but no room must: k1 and the closet may leave through k2."""
+    desc = _floor()
+    desc["doors"].append(door("kk", (20.25, 16), (0, 1), ("k1", "k2")))
+    got = _parts(desc)
+    assert _through(got["d1"]) == (["c", "cl", "k1", "k2"], [])
+
+
+def test_another_storys_occupants_may_pass_unless_no_stair_ramp_or_ladder_may_stand_on_the_story():
+    """No stairs list (a stair may stand anywhere, routes._stair_points): every door may carry another story's
+    occupants, so none is given its rooms; a ramp, alternating tread device or ship's ladder not ruled out, the same."""
+    desc = _floor()
+    del desc["stairs"]
+    for d in _parts(desc).values():
+        assert "egress_through" not in d["more"]
+        assert d["not_measured"]["moe_door_occupant_load"].startswith("another story's occupants may pass through")
+    desc = _floor()
+    del desc["ramps"]
+    assert all(_why(d, "moe_door_occupant_load").startswith("another story's") for d in _parts(desc).values())
+
+
+def test_a_stair_standing_in_a_room_brings_another_storys_occupants_through_the_doors_after_it():
+    """A flight of stairs standing in k2 (its nosings over k2's floor, rising from 0 to 1.5 ft, to a platform): k2's
+    door and the exit door may carry another story's occupants (not worked out); k1's door and the closet's carry
+    this story's only."""
+    desc = _floor(stairs=[{"id": "s", "nosings": [[[25, 10 + n, 0.5 * (n + 1)], [35, 10 + n, 0.5 * (n + 1)]]
+                                                  for n in range(3)]}])
+    # its top lands on a platform p, a story of its own at 1.5 ft (a flight stopping short of every floor isn't read)
+    desc["levels"].append({"id": "P", "name": "Platform", "elevation": 1.5})
+    desc["rooms"].append(room("p", rect(24, 11.5, 36, 13), use="other", level="P", floor_elevation=1.5))
+    got = _parts(desc)
+    for k in ("d2", "x"):
+        assert _why(got[k], "moe_door_occupant_load").startswith("another story's occupants may pass"), k
+        assert "k2" in _why(got[k], "moe_door_occupant_load")
+    assert _through(got["d1"]) == (["cl", "k1"], ["cl", "k1"])
+
+
+def test_a_story_with_a_room_not_read_or_an_unknown_space_gives_no_door_its_rooms():
+    desc = _floor()
+    desc["unknown_spaces"] = [{"id": "u", "name": "void", "level": "L1", "outline": [[50, 50], [51, 50], [51, 51]]}]
+    got = _parts(desc)
+    assert all("egress_through" not in d["more"] and "void" in _why(d, "moe_door_occupant_load")
+               for d in got.values())
+
+
+def _two_stories():
+    """Two stories, 10 ft apart, each a corridor c 0 to 40 by 0 to 6 with a room k 0 to 20 by 6.5 to 26.5 off it
+    (door at (10, 6.25)) and a stair enclosure s 30 to 40 by -10.5 to -0.5 entered from the corridor (an exit door at
+    (35, -0.25)); on Level 1 the stair's own door to outside (35, -10.75), and an exit door at the corridor's west end
+    (-0.25, 3). One flight stands in Level 1's enclosure, rising from 0 to 10 ft."""
+    rooms, doors = [], []
+    for lv, z in (("L1", 0), ("L2", 10)):
+        rooms += [room(f"c{lv}", rect(0, 0, 40, 6), level=lv, floor_elevation=z),
+                  room(f"k{lv}", rect(0, 6.5, 20, 26.5), use="other", lockable=False, level=lv, floor_elevation=z),
+                  room(f"s{lv}", rect(30, -10.5, 40, -0.5), use="other", lockable=False, level=lv, floor_elevation=z)]
+        doors += [door(f"d{lv}", (10, 6.25), (1, 0), (f"k{lv}", f"c{lv}"), level=lv),
+                  door(f"e{lv}", (35, -0.25), (1, 0), (f"c{lv}", f"s{lv}"), exit_id=f"s{lv}", kind="exit_enclosure",
+                       level=lv)]
+    doors += [door("out", (35, -10.75), (1, 0), ("sL1", "outside"), exit_id="O", level="L1"),
+              door("w", (-0.25, 3), (0, 1), ("cL1", "outside"), exit_id="W", level="L1")]
+    desc = description(rooms, doors)
+    desc["levels"] = [{"id": "L1", "name": "Level 1", "elevation": 0}, {"id": "L2", "name": "Level 2", "elevation": 10}]
+    desc.update(NONE_BETWEEN)
+    desc["building"] = {"stories_above_grade_plane": 2}
+    desc["stairs"] = [{"id": "st", "nosings": [[[31, -10 + 0.5 * n, 0.625 * (n + 1)], [34, -10 + 0.5 * n, 0.625 * (n + 1)]]
+                                               for n in range(16)]}]                # in sL1, its last nosing at 10 ft
+    return desc
+
+
+def test_an_upper_storys_doors_carry_its_own_rooms_and_a_stairs_discharge_door_another_storys():
+    """Level 2: its room's door carries the room; the door into the stair carries the room and the corridor (the stair's
+    own occupants are already in the exit). Level 1: the stair's door outside carries Level 2's occupants coming down
+    it, so its load isn't worked out from Level 1's rooms; Level 1's room door carries its room."""
+    got = _parts(_two_stories())
+    assert _through(got["dL2"]) == (["kL2"], ["kL2"])
+    assert _through(got["eL2"]) == (["cL2", "kL2"], ["cL2", "kL2"])
+    assert _through(got["dL1"]) == (["kL1"], ["kL1"])
+    assert _through(got["eL1"]) == (["cL1", "kL1"], [])            # or out by the west door
+    assert _through(got["w"]) == (["cL1", "kL1"], [])
+    assert _why(got["out"], "moe_door_occupant_load").startswith("another story's occupants may pass through the door")
+
+
+def test_a_stair_that_may_discharge_through_the_corridor_brings_another_storys_occupants_through_its_doors():
+    """Review round 1 (PR #329): _two_stories with no door of the stair's own to outside on Level 1. Level 2's
+    occupants come down the stair and out through its door into the corridor (1028.1's discharge through it) and out
+    the west door: neither load is Level 1's rooms' alone (both were, 40 where 80 come through)."""
+    desc = _two_stories()
+    desc["doors"] = [d for d in desc["doors"] if d["id"] != "out"]
+    got = _parts(desc)
+    for k in ("eL1", "w"):
+        assert _why(got[k], "moe_door_occupant_load").startswith("another story's occupants may pass"), k
+    assert _through(got["dL1"]) == (["kL1"], ["kL1"])
+
+
+def test_a_room_reached_only_through_another_room_is_carried_by_both_doors():
+    """Review round 1 (PR #329): k3, 0 to 20 by 27 to 47, opening only into k1 (door (10, 26.75)), whatever k1 is
+    stated to be: its occupants pass k3's door and k1's (k1's carries k1, the closet and k3, every one of them must);
+    once dropped as a room with no way out, k3's door read 0."""
+    desc = _floor()
+    desc["rooms"].append(room("k3", rect(5, 27, 20, 47), use="other", lockable=False))
+    desc["doors"].append(door("d3", (12, 26.75), (1, 0), ("k3", "k1")))
+    got = _parts(desc)
+    assert _through(got["d3"]) == (["k3"], ["k3"])
+    assert _through(got["d1"]) == (["cl", "k1", "k3"], ["cl", "k1", "k3"])
+
+
+def test_rooms_with_no_way_out_at_all_leave_their_doors_unmeasured():
+    """No exit on the story's side of these rooms (k1 cut off: its door to the corridor taken out): k1's closet door
+    joins rooms with no way out, so it isn't measured (never a load of 0)."""
+    desc = _floor()
+    desc["doors"] = [d for d in desc["doors"] if d["id"] != "d1"]
+    got = _parts(desc)
+    assert _why(got["dc"], "moe_door_occupant_load").startswith("the door dc joins rooms with no way out at all")
+
+
+def test_a_rooms_door_to_outside_that_isnt_an_exit_is_said():
+    """A door from k2 to outside not marked an exit (a patio's, say, centre (40.25, 16)): k2 is among the rooms an
+    outdoor area's occupants may come in through, for the checker (1004.7)."""
+    desc = _floor()
+    desc["doors"].append(door("bal", (40.25, 16), (0, 1), ("k2", "outside")))
+    got = _parts(desc)
+    assert got["d2"]["more"]["egress_through"]["outside"] == ["k2"]
+    assert got["x"]["more"]["egress_through"]["outside"] == ["k2"]
+    assert got["d1"]["more"]["egress_through"]["outside"] == []
+
+
+# --- review round 2 (PR #329) ---------------------------------------------------------------------------------------
+
+def test_a_stairs_door_to_outside_naming_the_stair_is_a_way_out_of_it():
+    """The format lets an exterior exit door name the exit it serves: _two_stories' door out of the stair naming the
+    stair (exit_id sL1) is still the way out of it, carrying Level 2's occupants (it read 0)."""
+    desc = _two_stories()
+    next(d for d in desc["doors"] if d["id"] == "out")["exit_id"] = "sL1"
+    got = _parts(desc)
+    assert _why(got["out"], "moe_door_occupant_load").startswith("another story's occupants may pass")
+
+
+def test_an_exit_open_to_a_room_by_a_passage_may_discharge_through_it():
+    """_two_stories with a lobby LB (40 to 50 by -10.5 to -0.5) open to the stair by a passage on x 40, its own exit
+    door F (50.25, -5): Level 2's occupants may come down and out through the lobby, so F carries another story's."""
+    desc = _two_stories()
+    desc["rooms"].append(room("LB", rect(40, -10.5, 50, -0.5), use="other", lockable=False, level="L1",
+                              floor_elevation=0))
+    desc["doors"].append(door("F", (50.25, -5), (0, 1), ("LB", "outside"), exit_id="F", level="L1"))
+    desc["passages"] = [{"rooms": ["sL1", "LB"], "line": [[40, -10.5], [40, -0.5]]}]
+    got = _parts(desc)
+    assert _why(got["F"], "moe_door_occupant_load").startswith("another story's occupants may pass")
+
+
+def test_a_balcony_door_on_a_story_a_flight_reaches_may_be_a_discharge():
+    """_two_stories with an unmarked door from Level 2's room to outside (a balcony's). Round 2 read it as no
+    discharge, Level 1's front door being marked; the confirming skeptic of round 4 showed marks can't tell it from a
+    front door above a walk-out basement's marked one, so a story a flight reaches with a door to outside may be a
+    stair's discharge whatever is marked lower down: Level 2's doors after the stair carry another story's occupants
+    (not worked out, a review), and the stair's door out on Level 1 still carries Level 2's."""
+    desc = _two_stories()
+    desc["doors"].append(door("bal", (20.25, 16), (0, 1), ("kL2", "outside"), level="L2"))
+    got = _parts(desc)
+    for k in ("dL2", "eL2"):
+        assert _why(got[k], "moe_door_occupant_load").startswith("another story's occupants may pass"), k
+    assert _why(got["out"], "moe_door_occupant_load").startswith("another story's occupants may pass")
+    assert _through(got["dL1"]) == (["kL1"], ["kL1"])
+
+
+def test_a_balcony_door_on_a_story_no_flight_reaches_is_no_discharge_below_a_marked_exit():
+    """A story with an unmarked door out that no flight reaches (Level 2 of _two_stories, its flight rising from a
+    basement to Level 1 instead): no other story's occupants come to it, so a
+    marked exit door lower down leaves it no discharge, and its room's door carries its own rooms."""
+    desc = _two_stories()
+    # the flight rises from a basement B (-10 ft, room b under its foot) to Level 1's stair room: Level 2 not reached
+    desc["stairs"] = [{"id": "st", "nosings": [[[31, -10 + 0.5 * n, -10 + 0.625 * (n + 1)],
+                                                [34, -10 + 0.5 * n, -10 + 0.625 * (n + 1)]] for n in range(16)]}]
+    desc["levels"].append({"id": "B", "name": "B", "elevation": -10})
+    desc["rooms"].append(room("b", rect(30, -10.5, 40, -0.5), use="other", level="B", floor_elevation=-10))
+    desc["doors"].append(door("bal", (20.25, 16), (0, 1), ("kL2", "outside"), level="L2"))
+    got = _parts(desc)
+    assert _through(got["dL2"]) == (["cL2", "kL2"], [])
+
+
+def test_a_flight_arriving_over_no_room_of_its_level_leaves_every_door_unmeasured():
+    """A flight rising to Level 2 whose top nosing lies over no Level 2 room (an opening to below left out of the
+    hall's outline: Level 2's stair room 36 to 40 wide only, its door at x 38): where it arrives isn't known, so another
+    story's occupants may pass any door."""
+    desc = _two_stories()
+    next(r for r in desc["rooms"] if r["id"] == "sL2")["floor"] = [list(q) for q in rect(36, -10.5, 40, -0.5)]
+    next(d for d in desc["doors"] if d["id"] == "eL2")["plan"]["centre"] = [38, -0.25]
+    got = _parts(desc)
+    assert _why(got["dL2"], "moe_door_occupant_load").startswith("another story's occupants may pass")
+
+
+# --- review round 3 (PR #329) ---------------------------------------------------------------------------------------
+
+def test_an_unmarked_front_door_still_makes_the_lowest_story_a_stairs_discharge():
+    """_two_stories with no stair door of its own outside and the west door not marked an exit: no door of the model is
+    marked an exterior exit door at discharge, so the stair may discharge through Level 1's corridor and out the west
+    door: both carry another story's occupants (they read Level 1's rooms alone)."""
+    desc = _two_stories()
+    desc["doors"] = [d for d in desc["doors"] if d["id"] != "out"]
+    w = next(d for d in desc["doors"] if d["id"] == "w")
+    w.pop("exit_kind"), w.pop("exit_id")
+    got = _parts(desc)
+    for k in ("w", "eL1"):
+        assert _why(got[k], "moe_door_occupant_load").startswith("another story's occupants may pass"), k
+
+
+def test_a_room_a_quarter_inch_above_a_flights_top_isnt_where_it_lands():
+    """An open flight in Level 1's room k rising to Level 2, Level 2's room kL2 drawn 1/4 in above the top nosing (as
+    rooms_holding_stairs counts a room under a nosing, within 1/16 in): where the flight arrives isn't known, so Level
+    2's doors may carry another story's occupants."""
+    desc = _two_stories()
+    desc["stairs"] = [{"id": "open", "nosings": [[[2, 7 + 0.5 * n, 0.625 * (n + 1)], [5, 7 + 0.5 * n, 0.625 * (n + 1)]]
+                                                 for n in range(16)]}]
+    next(r for r in desc["rooms"] if r["id"] == "kL2")["floor_elevation"] = 10 + 0.25 / 12
+    got = _parts(desc)
+    assert _why(got["dL2"], "moe_door_occupant_load").startswith("another story's occupants may pass")
+
+
+# --- review round 4 (PR #329) ---------------------------------------------------------------------------------------
+
+def _unmarked_front():
+    desc = _two_stories()
+    desc["doors"] = [d for d in desc["doors"] if d["id"] != "out"]
+    w = next(d for d in desc["doors"] if d["id"] == "w")
+    w.pop("exit_kind"), w.pop("exit_id")
+    return desc
+
+
+@pytest.mark.parametrize("elsewhere", ["a second building at the same level", "an exit on the story above",
+                                       "a mismarked inside door"])
+def test_an_unmarked_front_door_is_a_discharge_whatever_is_marked_elsewhere_not_below(elsewhere):
+    """Review round 4: _two_stories with the front door unmarked and the stair with no door of its own out; an exterior
+    exit door at discharge marked elsewhere (a second building's at Level 1's elevation, one out of Level 2's
+    corridor, or an inside door wrongly marked so): none is lower down, so Level 1 may still be the stair's discharge,
+    and its corridor's doors carry Level 2's occupants (they read Level 1's rooms alone)."""
+    desc = _unmarked_front()
+    if elsewhere.startswith("a second"):
+        desc["levels"].append({"id": "A0", "name": "A0", "elevation": 0})
+        desc["rooms"].append(room("a0", rect(100, 0, 120, 10), use="other", lockable=False, level="A0",
+                                  floor_elevation=0))
+        desc["doors"].append(door("ax", (120.25, 5), (0, 1), ("a0", "outside"), exit_id="AA", level="A0"))
+    elif elsewhere.startswith("an exit"):
+        desc["doors"].append(door("up", (40.25, 3), (0, 1), ("cL2", "outside"), exit_id="UP", level="L2"))
+    else:
+        next(d for d in desc["doors"] if d["id"] == "dL1").update(exit_kind="exterior_at_discharge", exit_id="Z")
+    got = _parts(desc)
+    for k in ("w", "eL1"):
+        assert _why(got[k], "moe_door_occupant_load").startswith("another story's occupants may pass"), (elsewhere, k)
+
+
+# --- the confirming skeptic of round 4 (PR #329) --------------------------------------------------------------------
+
+@pytest.mark.parametrize("below", ["a walk-out basement the stair never reaches", "a second building down the slope"])
+def test_a_marked_exit_lower_down_the_stair_never_reaches_never_hides_the_front_door(below):
+    """_unmarked_front with an exterior exit door at discharge marked on a story lower down that the stair (Level 1
+    to Level 2) never reaches: a walk-out basement B at -10 ft, or a second building's story at -4 ft. Level 2's
+    occupants still come down to Level 1 and out its corridor: its doors carry another story's occupants (round 4's
+    code read Level 1's rooms alone, about 26.7 where about 53 pass: a false pass of 1010.1.2.1)."""
+    desc = _unmarked_front()
+    z = -10 if below.startswith("a walk-out") else -4
+    desc["levels"].append({"id": "B", "name": "B", "elevation": z})
+    x0 = 0 if below.startswith("a walk-out") else 100
+    desc["rooms"].append(room("b", rect(x0, 0, x0 + 20, 10), use="other", lockable=False, level="B",
+                              floor_elevation=z))
+    desc["doors"].append(door("bx", (x0 + 20.25, 5), (0, 1), ("b", "outside"), exit_id="BX", level="B"))
+    got = _parts(desc)
+    for k in ("w", "eL1"):
+        assert _why(got[k], "moe_door_occupant_load").startswith("another story's occupants may pass"), (below, k)
+
+
+def test_a_flight_arriving_just_under_a_raised_rooms_floor_leaves_every_door_unmeasured():
+    """The confirming skeptic of round 4: Level 1's stair enclosure gone and its front door marked; a basement B at
+    -10 ft whose open stair rises to a top nosing at 1.25 in, a quarter inch under Level 1's rooms drawn 1.5 in above
+    their level (a raised slab). rooms_holding_stairs doesn't count the flight in a Level 1 room, and Level 1's level
+    is more than 1 in from the nosing: where it arrives isn't known, so another story's occupants may pass the front
+    door (it read Level 1's rooms alone)."""
+    desc = _unmarked_front()
+    desc["rooms"] = [r for r in desc["rooms"] if r["id"] != "sL1"]
+    desc["doors"] = [d for d in desc["doors"] if d["id"] != "eL1"]
+    next(d for d in desc["doors"] if d["id"] == "w").update(exit_kind="exterior_at_discharge", exit_id="W")
+    for r in desc["rooms"]:
+        if r["level"] == "L1":
+            r["floor_elevation"] = 1.5 / 12
+    desc["levels"].append({"id": "B", "name": "B", "elevation": -10})
+    desc["rooms"].append(room("b", rect(0, -12, 20, 30), use="other", lockable=False, level="B", floor_elevation=-10))
+    desc["doors"].append(door("bx", (20.25, 5), (0, 1), ("b", "outside"), exit_id="BX", level="B"))
+    nosings = [[[2, 1 + 0.25 * n, -10 + 0.625 * (n + 1)], [5, 1 + 0.25 * n, -10 + 0.625 * (n + 1)]] for n in range(16)]
+    nosings[-1] = [[2, 4.75, 1.25 / 12], [5, 4.75, 1.25 / 12]]
+    desc["stairs"] = [{"id": "bs", "nosings": nosings}]
+    got = _parts(desc)
+    assert _why(got["w"], "moe_door_occupant_load").startswith("another story's occupants may pass")
+
+
+def _foot_over_a_basement():
+    """The second confirming skeptic of round 4: _unmarked_front with its flight moved to x 22 to 25 (its foot in no
+    Level 1 room: a stairwell left out of the outlines), Level 2's stair room widened to hold its top, and a basement
+    room b at -10 ft under the foot, with a marked exit door of its own."""
+    desc = _unmarked_front()
+    desc["stairs"] = [{"id": "st", "nosings": [[[22, -10 + 0.5 * n, 0.625 * (n + 1)], [25, -10 + 0.5 * n,
+                                                 0.625 * (n + 1)]] for n in range(16)]}]
+    next(r for r in desc["rooms"] if r["id"] == "sL2")["floor"] = [list(q) for q in rect(20, -10.5, 40, -0.5)]
+    desc["levels"].append({"id": "B", "name": "B", "elevation": -10})
+    desc["rooms"].append(room("b", rect(15, -12, 45, -0.5), use="other", lockable=False, level="B", floor_elevation=-10))
+    desc["doors"].append(door("bx", (45.25, -6), (0, 1), ("b", "outside"), exit_id="BX", level="B"))
+    return desc
+
+
+def test_a_flights_foot_over_only_a_lower_storys_room_leaves_every_door_unmeasured():
+    """Level 2's occupants come down the flight onto Level 1 and out the front door, but the room counted under the
+    flight's foot was the basement's: Level 1 read as reached by no flight (its doors Level 1's rooms alone, about
+    26.7 where about 53 pass). Where the foot stands over no room of the floor it starts from, where it arrives
+    isn't known."""
+    got = _parts(_foot_over_a_basement())
+    for k in ("w", "eL1"):
+        assert _why(got[k], "moe_door_occupant_load").startswith("another story's occupants may pass"), k
+
+
+def test_a_flight_stopping_short_of_any_floor_leaves_every_door_unmeasured():
+    """_two_stories with Level 2's front door added and the flight's last nosing (the floor edge at 10 ft) left out,
+    so it stops at 9.375 ft: no level within 1 in and no flight going on from there, so where it arrives isn't known
+    (Level 2's doors read Level 2's rooms alone)."""
+    desc = _two_stories()
+    desc["stairs"][0]["nosings"] = desc["stairs"][0]["nosings"][:15]
+    desc["doors"].append(door("fr", (40.25, 3), (0, 1), ("cL2", "outside"), level="L2"))
+    got = _parts(desc)
+    assert _why(got["eL2"], "moe_door_occupant_load").startswith("another story's occupants may pass")
+
+
+def test_a_flight_from_a_landing_goes_on_from_the_flight_below():
+    """Two flights, Level 1 to a landing at 5 ft and the landing to Level 2, both in the stair rooms: the first's head
+    reaches no level but the second starts a riser above it, and the second's foot stands over Level 1's stair room
+    (the landing is no room): both read, so Level 2's doors still carry their own rooms."""
+    desc = _two_stories()
+    st = desc["stairs"][0]["nosings"]
+    desc["stairs"] = [{"id": "a", "nosings": st[:8]}, {"id": "b", "nosings": st[8:]}]
+    got = _parts(desc)
+    assert _through(got["dL2"]) == (["kL2"], ["kL2"])
+
+
+def test_a_flight_topping_out_a_riser_under_a_rooms_floor_leaves_every_door_unmeasured():
+    """Skeptic C of the arrival checks: _unmarked_front with Level 1's stair room gone, its flight to Level 2 standing
+    in kL1 instead (kL1 with an exit of its own and no door to the corridor), the front door marked, Level 1's rooms
+    drawn 3 in above their level, and a basement's open stair topping out 1.5 in under the corridor's floor (more
+    than the 1 in a nosing may be under a floor), the kL1 flight's foot a riser above that top some 20 ft off. The
+    basement flight steps up into the corridor, whose front door may carry the basement's occupants (it read the
+    corridor alone)."""
+    desc = _unmarked_front()
+    desc["rooms"] = [r for r in desc["rooms"] if r["id"] != "sL1"]
+    desc["doors"] = [d for d in desc["doors"] if d["id"] not in ("eL1", "dL1")]
+    next(d for d in desc["doors"] if d["id"] == "w").update(exit_kind="exterior_at_discharge", exit_id="W")
+    desc["doors"].append(door("kx", (-0.25, 16), (0, 1), ("kL1", "outside"), exit_id="KX", level="L1"))
+    for r in desc["rooms"]:
+        if r["level"] == "L1":
+            r["floor_elevation"] = 0.25
+    next(r for r in desc["rooms"] if r["id"] == "sL2")["floor"] = [list(q) for q in rect(0, 6.5, 40, 26.5)]
+    next(r for r in desc["rooms"] if r["id"] == "kL2")["floor"] = [list(q) for q in rect(0, 27, 20, 47)]
+    next(d for d in desc["doors"] if d["id"] == "dL2")["plan"]["centre"] = [10, 26.75]
+    desc["stairs"] = [{"id": "up", "nosings": [[[2 + 0.5 * n, 10, 0.25 + 9.75 * (n + 1) / 16],
+                                                [2 + 0.5 * n, 14, 0.25 + 9.75 * (n + 1) / 16]] for n in range(16)]}]
+    desc["levels"].append({"id": "B", "name": "B", "elevation": -10})
+    desc["rooms"].append(room("b", rect(0, -12, 30, 6), use="other", lockable=False, level="B", floor_elevation=-10))
+    desc["doors"].append(door("bx", (30.25, -3), (0, 1), ("b", "outside"), exit_id="BX", level="B"))
+    nosings = [[[25, 1 + 0.2 * n, -10 + 0.625 * (n + 1)], [28, 1 + 0.2 * n, -10 + 0.625 * (n + 1)]] for n in range(15)]
+    nosings.append([[25, 4, 1.5 / 12], [28, 4, 1.5 / 12]])
+    desc["stairs"].append({"id": "bs", "nosings": nosings})
+    got = _parts(desc)
+    assert _why(got["w"], "moe_door_occupant_load").startswith("another story's occupants may pass")
+
+
+def test_a_flight_far_off_in_plan_never_carries_on_from_one_stopping_short():
+    """Skeptic C: the flight stopping short of any floor (9.375 ft) beside a second building's flight 100 ft away,
+    from its own 10 ft floor to a 20 ft one in 4 in risers (its foot 11.5 in above that top): no landing joins them,
+    so where the first arrives isn't known."""
+    desc = _two_stories()
+    desc["stairs"][0]["nosings"] = desc["stairs"][0]["nosings"][:15]
+    desc["doors"].append(door("fr", (40.25, 3), (0, 1), ("cL2", "outside"), level="L2"))
+    desc["levels"] += [{"id": "F", "name": "F", "elevation": 10}, {"id": "T", "name": "T", "elevation": 20}]
+    desc["rooms"] += [room("far", rect(100, 0, 120, 40), use="other", level="F", floor_elevation=10),
+                      room("farT", rect(100, 0, 120, 40), use="other", level="T", floor_elevation=20)]
+    desc["stairs"].append({"id": "far", "nosings": [[[102, 2 + 0.5 * n, 10 + (n + 1) / 3], [105, 2 + 0.5 * n,
+                                                     10 + (n + 1) / 3]] for n in range(30)]})
+    got = _parts(desc)
+    assert _why(got["eL2"], "moe_door_occupant_load").startswith("another story's occupants may pass")
+
+
+def test_two_steps_down_to_a_sunken_room_and_up_to_a_stage_leave_the_doors_measured():
+    """Skeptic C: east of the corridor's rooms, two steps down from a room at the level into a room sunk 14 in below
+    the only level (the foot over that room, within a riser), and steps up from another to a stage room raised 1.5 ft
+    (the top landing on the stage's floor): both read, so a door away from them still carries its own rooms."""
+    desc = _floor(stairs=[{"id": "down", "nosings": [[[42, 10, -7 / 12], [50, 10, -7 / 12]], [[42, 11, 0], [50, 11, 0]]]},
+                          {"id": "up", "nosings": [[[42, 19 + n, 0.5 * (n + 1)], [50, 19 + n, 0.5 * (n + 1)]]
+                                                   for n in range(3)]}])
+    desc["rooms"] += [room("pit", rect(41, 9, 52, 10.8), use="other", floor_elevation=-14 / 12),
+                      room("top", rect(41, 10.8, 52, 13), use="other"),
+                      room("foyer", rect(41, 17, 52, 20.5), use="other"),
+                      room("stage", rect(41, 20.5, 52, 23), use="other", floor_elevation=1.5)]
+    from model_measurement.routes import _flight_lands_unroomed
+    assert _flight_lands_unroomed(desc) is False
+    got = _parts(desc)
+    assert _through(got["d1"]) == (["cl", "k1"], ["cl", "k1"])
+
+
+def test_a_landing_beside_a_split_level_room_leaves_every_door_unmeasured():
+    """Skeptic D of the arrival checks: a flight from Level 1 to a 5 ft landing and one on from it to Level 2, and a
+    room m on Level 1 drawn 5 ft up (a base offset, not a level of its own) beside the landing, which its outline
+    doesn't cover, with an exit door of its own: people may step from the landing into m, so m's door may carry
+    another story's occupants (it read m alone)."""
+    rooms = [room("h1", rect(0, 0, 20, 8), use="other", level="L1", floor_elevation=0),
+             room("m", rect(0, 8.5, 20, 20), use="other", level="L1", floor_elevation=5),
+             room("h2", rect(0, 0, 20, 20), use="other", level="L2", floor_elevation=10)]
+    doors = [door("hx", (-0.25, 4), (0, 1), ("h1", "outside"), exit_id="HX", level="L1"),
+             door("mx", (-0.25, 14), (0, 1), ("m", "outside"), level="L1"),
+             door("h2x", (-0.25, 14), (0, 1), ("h2", "outside"), exit_id="H2", level="L2")]
+    desc = description(rooms, doors)
+    desc["levels"] = [{"id": "L1", "name": "Level 1", "elevation": 0}, {"id": "L2", "name": "Level 2", "elevation": 10}]
+    desc.update(NONE_BETWEEN)
+    desc["building"] = {"stories_above_grade_plane": 2}
+    a = [[[2, 2 + 0.5 * n, 0.625 * (n + 1)], [5, 2 + 0.5 * n, 0.625 * (n + 1)]] for n in range(8)]
+    b = [[[7, 5.5 - 0.5 * n, 5 + 0.625 * (n + 1)], [10, 5.5 - 0.5 * n, 5 + 0.625 * (n + 1)]] for n in range(8)]
+    desc["stairs"] = [{"id": "A", "nosings": a}, {"id": "B", "nosings": b}]
+    got = _parts(desc)
+    assert _why(got["mx"], "moe_door_occupant_load").startswith("another story's occupants may pass")
+
+
+@pytest.mark.parametrize("datum", [5.0, 5.05, 4.95])
+def test_a_datum_level_a_flight_passes_never_loses_the_door_loads(datum):
+    """Skeptic D: a level marked not a story (a plate height) at about a nosing's height, mid-flight, is no floor the
+    flight lands on: Level 2's room door still carries its room."""
+    desc = _two_stories()
+    desc["all_levels"] = [dict(x) for x in desc["levels"]]
+    desc["all_levels"].append({"id": "TOP", "name": "T.O. Plate", "elevation": datum, "not_a_story": True})
+    assert _through(_parts(desc)["dL2"]) == (["kL2"], ["kL2"])
+
+
+def test_a_room_off_a_wide_landing_near_the_next_flights_foot_leaves_every_door_unmeasured():
+    """Skeptic E of the arrival checks: a U stair, 4 ft flights and a 4 ft well, flight A to a 5 ft landing and B back
+    from it to Level 2, and a mezzanine m drawn on Level 1 at 5 ft off the landing's far end: 8.6 ft from A's top but
+    1.6 ft from B's foot, so measured from the top alone it escaped; people may step from the landing into m, whose
+    door then may carry Level 2's occupants (it read m alone)."""
+    rooms = [room("h1", rect(-0.5, -1, 12.25, 8), use="other", level="L1", floor_elevation=0),
+             room("m", rect(12.5, 5, 25, 15), use="other", level="L1", floor_elevation=5),
+             room("h2", rect(-1, -1, 40, 40), use="other", level="L2", floor_elevation=10)]
+    doors = [door("hx", (-0.75, 4), (0, 1), ("h1", "outside"), exit_id="HX", level="L1"),
+             door("mx", (25.25, 10), (0, 1), ("m", "outside"), exit_id="MX", level="L1"),
+             door("h2x", (-1.25, 14), (0, 1), ("h2", "outside"), exit_id="H2", level="L2")]
+    desc = description(rooms, doors)
+    desc["levels"] = [{"id": "L1", "name": "Level 1", "elevation": 0}, {"id": "L2", "name": "Level 2", "elevation": 10}]
+    desc.update(NONE_BETWEEN)
+    desc["building"] = {"stories_above_grade_plane": 2}
+    a = [[[0, 0.5 * n, 0.625 * (n + 1)], [4, 0.5 * n, 0.625 * (n + 1)]] for n in range(8)]
+    b = [[[8, 3.5 - 0.5 * n, 5 + 0.625 * (n + 1)], [12, 3.5 - 0.5 * n, 5 + 0.625 * (n + 1)]] for n in range(8)]
+    desc["stairs"] = [{"id": "A", "nosings": a}, {"id": "B", "nosings": b}]
+    assert _why(_parts(desc)["mx"], "moe_door_occupant_load").startswith("another story's occupants may pass")
+
+
+def test_a_mezzanine_drawn_along_a_flights_side_is_no_room_the_flight_stands_over():
+    """Skeptic F: skeptic E's U stair with the mezzanine m at the landing's height drawn along flight A's west side
+    (its edge on A's nosing ends, its floor above them): it covered those nosing points in plan, so it was left out as
+    the flights' own room, and its door read m alone. A room counts as one the flights stand over only at or below a
+    nosing."""
+    rooms = [room("h1", rect(0, -1, 12.25, 8), use="other", level="L1", floor_elevation=0),
+             room("m", rect(-6, -2, 0, 3.4), use="other", level="L1", floor_elevation=5),
+             room("h2", rect(-7, -3, 40, 40), use="other", level="L2", floor_elevation=10)]
+    doors = [door("hx", (-0.25, 6), (0, 1), ("h1", "outside"), exit_id="HX", level="L1"),
+             door("mx", (-6.25, 0), (0, 1), ("m", "outside"), exit_id="MX", level="L1"),
+             door("h2x", (-7.25, 14), (0, 1), ("h2", "outside"), exit_id="H2", level="L2")]
+    desc = description(rooms, doors)
+    desc["levels"] = [{"id": "L1", "name": "Level 1", "elevation": 0}, {"id": "L2", "name": "Level 2", "elevation": 10}]
+    desc.update(NONE_BETWEEN)
+    desc["building"] = {"stories_above_grade_plane": 2}
+    a = [[[0, 0.5 * n, 0.625 * (n + 1)], [4, 0.5 * n, 0.625 * (n + 1)]] for n in range(8)]
+    b = [[[8, 3.5 - 0.5 * n, 5 + 0.625 * (n + 1)], [12, 3.5 - 0.5 * n, 5 + 0.625 * (n + 1)]] for n in range(8)]
+    desc["stairs"] = [{"id": "A", "nosings": a}, {"id": "B", "nosings": b}]
+    assert _why(_parts(desc)["mx"], "moe_door_occupant_load").startswith("another story's occupants may pass")
+
+
+def test_a_room_under_a_higher_one_at_a_nosings_end_is_no_room_the_flights_stand_over():
+    """Skeptic G: skeptic F's U stair with a mezzanine p at the landing's height alongside flight B and a room m one
+    6 in step down off the landing's end, the two meeting at B's foot's end: m covered that point but p is the room
+    counted there, so m was left out and never counted a stair room either; its door read m alone."""
+    rooms = [room("h1", rect(0, -1, 12, 8), use="other", level="L1", floor_elevation=0),
+             room("p", rect(12, -1, 20, 3.5), use="other", level="L1", floor_elevation=5),
+             room("m", rect(12, 3.5, 20, 9), use="other", level="L1", floor_elevation=4.5),
+             room("h2", rect(-7, -3, 40, 40), use="other", level="L2", floor_elevation=10)]
+    doors = [door("hx", (-0.25, 6), (0, 1), ("h1", "outside"), exit_id="HX", level="L1"),
+             door("px", (20.25, 1), (0, 1), ("p", "outside"), exit_id="PX", level="L1"),
+             door("mx", (20.25, 6), (0, 1), ("m", "outside"), exit_id="MX", level="L1"),
+             door("h2x", (-7.25, 14), (0, 1), ("h2", "outside"), exit_id="H2", level="L2")]
+    desc = description(rooms, doors)
+    desc["levels"] = [{"id": "L1", "name": "Level 1", "elevation": 0}, {"id": "L2", "name": "Level 2", "elevation": 10}]
+    desc.update(NONE_BETWEEN)
+    desc["building"] = {"stories_above_grade_plane": 2}
+    a = [[[0, 0.5 * n, 0.625 * (n + 1)], [4, 0.5 * n, 0.625 * (n + 1)]] for n in range(8)]
+    b = [[[8, 3.5 - 0.5 * n, 5 + 0.625 * (n + 1)], [12, 3.5 - 0.5 * n, 5 + 0.625 * (n + 1)]] for n in range(8)]
+    desc["stairs"] = [{"id": "A", "nosings": a}, {"id": "B", "nosings": b}]
+    assert _why(_parts(desc)["mx"], "moe_door_occupant_load").startswith("another story's occupants may pass")

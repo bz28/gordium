@@ -36,6 +36,7 @@ from rule_format import formula, parts
 from rule_format.rulebook import _kinds
 
 from model_measurement.interior.openings import WELL_FIELDS
+from model_measurement.routes.work_area import PERSON_CHECK_MARK
 
 from design_checker import present
 
@@ -76,6 +77,12 @@ STATED_FIELDS = {**{m: ("doors[].hardware", "a door's hardware mark")
                     for m in ("moe_door_latched", "moe_door_panic_hardware", "moe_door_electric_lock")},
                  **WELL_FIELDS}
 
+
+# 1023.2's count (code_scope.stories_connected_most): the ask's words, whichever fact it waits on
+STORIES_CONNECTED_WORDS = ("stories an exit stairway may connect: not worked out (1023.2 counts basements, a cellar "
+                           "among them, and every story, a habitable attic too): the model's levels, each holding rooms "
+                           "or marked Gordium: Not a story, settle it; or state the stories above grade plane and that "
+                           "the building has no basement and no habitable attic")
 
 def field_of_why(measure: str, why: str) -> str | None:
     """The description's field a host's mark answers for this measure's reason, or None (MEASURE_FIELDS always;
@@ -293,9 +300,465 @@ def needed(rule: dict, known: dict, kinds: dict, depth: int = 3, readings: dict 
     return out
 
 
+MAX_ASK_TRIALS = 1024     # more rule evaluations than this (a row's facts' settings x its readings): every fact asked
+_BLANK = object()
+# a number not stated is tried at each value the rule compares it with and between and beyond them (_number_values):
+# the settings of the facts a compared value reads tried to find its values (more: every fact asked), the largest
+# value worked with (a number past it: every fact asked), and the least gap between two values (closer: every fact
+# asked). Together they keep each limit's at-limit band (formula.AT_LIMIT_*: a millionth, or a billionth of the
+# number, so at most a ten-thousandth up to MAX_THRESHOLD) well apart from the next limit's and from the values tried
+# between them: no two limits are ever mistaken for one (a band of a millionth of a million reached the next limit)
+MAX_THRESHOLD_SETTINGS = 64
+MAX_THRESHOLD = 10 ** 5
+MIN_THRESHOLD_GAP = 1e-3
+NEAR = 5e-7               # half the least at-limit band: a value this near a limit compares as at it, yet isn't equal
+
+
+def _texts(rule: dict) -> list[str]:
+    return [t for t in [rule.get("applies_when"), rule.get("check")] + [w.get("when") for w in
+            rule.get("review_when") or [] if isinstance(w, dict)] if isinstance(t, str)]
+
+
+def _read(node) -> set:
+    """The measure names an expression reads (min and max, the only functions, aren't measures)."""
+    called = {n.func.id for n in ast.walk(node) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+    return {n.id for n in ast.walk(node) if isinstance(n, ast.Name)} - called
+
+
+def _possible(node, settings: list, kinds: dict) -> set | None:
+    """Every number the expression can give under these settings (one that gives none, a missing measure or an
+    error, compares as unknown whatever the number compared with it is: no value is needed for it); None where one
+    isn't a number."""
+    text = ast.unparse(node)
+    out = set()
+    for values in settings:
+        try:
+            got = formula.evaluate(text, values, kinds)
+        except (formula.MissingMeasure, formula.EvaluationError, ArithmeticError):
+            continue
+        if type(got) not in (int, float) or not math.isfinite(got):
+            return None
+        out.add(float(got))
+    return out
+
+
+def _number_values(rule: dict, m: str, base: dict, kinds: dict, finite: dict, combos: list) -> tuple | None:
+    """The values a number measure not stated is tried at, or None where it can't be worked out so (every fact then
+    asked, as before). Only where every place the rule's formulas read it is one side of a comparison (<, <=, >, >=,
+    ==, !=, or `in` a [list]) whose other side reads no number not stated (only values known, the yes/no and listed
+    facts not stated, `finite`, and the open question's readings, `combos`): then each formula's truth turns only on
+    where the number lies among the values compared with it, so a value at each, one between each two, one below
+    the least (0: measures are never negative) and one beyond the greatest give it every truth it can have. Where it
+    is compared for equality too, a value within the at-limit band of each (NEAR: ordered as at it, never equal to
+    it). In arithmetic, a function, or beside another number not stated: None (the number's own setting can't be
+    bounded so)."""
+    import itertools
+    found, equal = set(), False
+    for text in _texts(rule):
+        if m not in formula.names(text):
+            continue
+        tree = formula.parse(text).body
+        parent = {id(c): n for n in ast.walk(tree) for c in ast.iter_child_nodes(n)}
+        for node in ast.walk(tree):
+            if not (isinstance(node, ast.Name) and node.id == m):
+                continue
+            p = parent.get(id(node))
+            if not isinstance(p, ast.Compare):
+                return None
+            operands = [p.left, *p.comparators]
+            i = next(j for j, o in enumerate(operands) if o is node)
+            for j, op in ((i - 1, p.ops[i - 1] if i > 0 else None), (i + 1, p.ops[i] if i < len(p.ops) else None)):
+                if op is None:
+                    continue
+                other = operands[j]
+                if isinstance(op, (ast.In, ast.NotIn)):
+                    if j != i + 1 or not isinstance(other, (ast.List, ast.Tuple)):
+                        return None
+                    sides, equal = list(other.elts), True
+                elif isinstance(op, (ast.Lt, ast.LtE, ast.Gt, ast.GtE, ast.Eq, ast.NotEq)):
+                    sides = [other]
+                    equal = equal or isinstance(op, (ast.Eq, ast.NotEq))
+                else:
+                    return None
+                for side in sides:
+                    names = _read(side)
+                    if m in names or any(n not in base and n not in finite and not all(n in c for c in combos)
+                                         for n in names):
+                        return None          # beside the number itself, or another number not stated
+                    open_ = sorted(n for n in names if n in finite)
+                    if math.prod(len(finite[n]) for n in open_) * len(combos) > MAX_THRESHOLD_SETTINGS:
+                        return None
+                    settings = [{**base, **c, **dict(zip(open_, pick))}
+                                for pick in itertools.product(*[finite[n] for n in open_]) for c in combos]
+                    got = _possible(side, settings, kinds)
+                    if got is None:
+                        return None
+                    found |= got
+    if any(abs(v) > MAX_THRESHOLD or -MIN_THRESHOLD_GAP < v < 0 for v in found):
+        return None                          # (a limit just below 0 would sit in 0's at-limit band)
+    at = sorted({0.0} | {v for v in found if v >= 0})
+    if any(b - a < MIN_THRESHOLD_GAP for a, b in zip(at, at[1:])):
+        return None
+    tried = set(at) | {(a + b) / 2 for a, b in zip(at, at[1:])} | {at[-1] + 1}
+    if equal:
+        tried |= {v + d for v in at for d in (-NEAR, NEAR) if v + d >= 0}
+    return tuple(sorted(tried))
+
+
+def _text_values(rule: dict, m: str, listed: tuple) -> tuple:
+    """The listed values a text measure not stated is tried at: one of each kind the rule's formulas tell apart.
+    Where every place they read it is one side of a comparison with quoted text (==, != or `in` a [list] of quoted
+    texts), two values every comparison gives the same answer for give every formula the same answer, so one stands
+    for both (the first, in order); anywhere else (compared with another measure, say), every listed value."""
+    found = []
+    for text in _texts(rule):
+        if m not in formula.names(text):
+            continue
+        tree = formula.parse(text).body
+        parent = {id(c): n for n in ast.walk(tree) for c in ast.iter_child_nodes(n)}
+        for node in ast.walk(tree):
+            if not (isinstance(node, ast.Name) and node.id == m):
+                continue
+            p = parent.get(id(node))
+            if not isinstance(p, ast.Compare):
+                return listed
+            operands = [p.left, *p.comparators]
+            i = next(j for j, o in enumerate(operands) if o is node)
+            for j, op in ((i - 1, p.ops[i - 1] if i > 0 else None), (i + 1, p.ops[i] if i < len(p.ops) else None)):
+                if op is None:
+                    continue
+                other = operands[j]
+                sides = other.elts if isinstance(other, (ast.List, ast.Tuple)) and j == i + 1 and isinstance(
+                    op, (ast.In, ast.NotIn)) else [other] if isinstance(op, (ast.Eq, ast.NotEq)) else None
+                if sides is None or not all(isinstance(e, ast.Constant) and type(e.value) is str for e in sides):
+                    return listed
+                found.append(frozenset(e.value for e in sides))
+    kinds = {}
+    for v in listed:                                  # (in order: the first of each kind stands for it)
+        kinds.setdefault(tuple(v in f for f in found), v)
+    return tuple(kinds.values())
+
+
+def _status(rule: dict, values: dict, allowed: dict, combos: list, memo: dict | None = None) -> str:
+    """The row's status on these values under its readings' combinations, as parts.rows combines them: pass, fail or
+    not applicable only where every combination gives it, else needs review. Its rule's own outcome only: the proofs
+    rows adds where a measure is missing (fails whatever it is; bounds) aren't tried, so a fact is never hidden for
+    them; one may be hidden whose answer only settles early what answering the asked facts settles anyway. `memo`:
+    each formula's answer kept by the values of the measures it reads (_part_outcome), for one row's settings."""
+    got = {parts.part_outcome(rule, {**values, **c}, allowed) if memo is None else
+           _part_outcome(rule, {**values, **c}, allowed, memo) for c in combos}
+    return got.pop() if len(got) == 1 and not got & {"needs_review"} else "needs_review"
+
+
+_KINDS = object()
+
+
+def _part_outcome(rule: dict, values: dict, allowed: dict, memo: dict) -> str:
+    """parts.part_outcome, each formula worked out once for the values of the measures it reads (a formula's answer
+    is formula.evaluate's on those alone: the same values, the same answer, its error the same error), kept in
+    `memo` for one row's settings (each_part's worked_out tries hundreds that share most of their values). The same
+    steps as rule_format.rulebook._outcome, in its order (a test checks they agree on every real rule)."""
+    from rule_format.rulebook import _condition
+    if _KINDS not in memo:
+        memo[_KINDS] = _kinds(allowed, parts.measure_kinds(rule.get("for_each")))
+    kinds = memo[_KINDS]
+
+    def holds(text):
+        key = (text, tuple((n, type(values.get(n)), values.get(n)) for n in sorted(formula.names(text))))
+        if key not in memo:
+            try:
+                memo[key] = (True, _condition(text, values, kinds))
+            except (formula.MissingMeasure, formula.EvaluationError, formula.FormulaError, ArithmeticError) as e:
+                memo[key] = (False, e)
+        ok, got = memo[key]
+        if not ok:
+            raise got
+        return got
+    plain = {k: v for k, v in rule.items() if k not in parts.PART_FIELDS}
+    try:
+        if "applies_when" in plain and not holds(plain["applies_when"]):
+            return "not_applicable"
+        if plain["kind"] == "flag":
+            return "needs_review"
+        if any(holds(r["when"]) for r in plain.get("review_when", [])):
+            return "needs_review"
+        return "pass" if holds(plain["check"]) else "fail"
+    except (formula.MissingMeasure, formula.EvaluationError, formula.FormulaError, ArithmeticError):
+        return "needs_review"
+
+
+class _TooMany(Exception):
+    """More settings worked out than MAX_ASK_TRIALS allows: nothing is left unasked."""
+
+
+def _can_change(i: int, ways: list, at) -> bool:
+    """Whether some answer to the i-th measure changes the row's status from some setting of the others, each blank
+    or stated (`at`: the status at a setting, _BLANK for one not stated): the whole grid, every setting against every
+    other, without working out each one. The row's status only ever settles as more is stated (formulas are worked
+    out in three-valued logic, formula.evaluate: a pass, fail or not applicable stays so whatever is stated next), so
+    a setting where the measure left blank still needs review, and no answer to it settles the row, has none below it
+    (fewer stated) where one does: if one did, the same answer would settle this one too. So the search starts at
+    each setting with every other measure stated and goes to fewer stated only below a setting already settled with
+    the measure blank; at every setting reached, each answer is tried against it left blank."""
+    import itertools
+    others = [w for j, w in enumerate(ways) if j != i]
+    seen = set()
+    stack = [q[:i] + (_BLANK,) + q[i:] for q in itertools.product(*others)]
+    while stack:
+        p = stack.pop()
+        if p in seen:
+            continue
+        seen.add(p)
+        now = at(p)
+        if any(at(p[:i] + (v,) + p[i + 1:]) != now for v in ways[i]):
+            return True
+        if now != "needs_review":            # settled with it blank: a setting with one fewer stated may not be
+            stack += [p[:j] + (_BLANK,) + p[j + 1:] for j in range(len(p)) if j != i and p[j] is not _BLANK]
+    return False
+
+
+def unasked(rule: dict, known: dict, kinds: dict, allowed: dict, part: dict | None, own: set,
+            question: bool = False) -> tuple:
+    """(the measures a row in review has no value for that no answer can change its status: never asked; the
+    reasons of its review_when entries that hold whatever they are, where it then asks for none; the others, each of
+    which some answer can change it by: asked, or None where they weren't worked out). Ben's rule: ask the architect
+    only what can change a result (the Setup form's, PR #328, for one row's own asks). Only a part's own row is
+    worked out: a row with no part (the rule's "none" row: parts._none_outcome decides it, not the check) asks as
+    before.
+
+    Every measure the rule reads with no usable value is tried blank and at each value it can be stated as (yes and
+    no; a text fact's listed values), every one with every other, under each combination of the part's readings
+    (parts.reading_combinations). A measure is left unasked only where, whatever the others are, blank or stated
+    (the row's own state among them), leaving it blank gives the row the status stating it any way gives: no answer
+    to it ever changes the row (review round 2: tried only with the others stated, a fact that settles the row
+    alone, from where it stands, was hidden beside another that does too). So leaving every such measure blank
+    together changes nothing either (each, blanked in turn, keeps every status). A number is tried at the values the
+    rule compares it with, one between each two and one beyond (_number_values): where the formulas only compare it
+    with values that read no other number not stated, those give it every truth any value can. Where one is a
+    number read otherwise (in arithmetic, a function, beside another number not stated) or open text (it can't be
+    tried at every value), the readings can't be combined, or the settings are more than MAX_ASK_TRIALS, every one
+    is asked, as before: never a question hidden on a guess. Words and data only: the row's status is parts.rows',
+    never changed here.
+
+    A flag is worked out the same way: parts.rows gives it needs review wherever its applies_when isn't false, so a
+    figure no answer to which can set it aside is left unasked, and all of them may be (its own card, FLAG_WORDS,
+    always remains: the person decides with the law's words; Ben's rule, under his standing autonomy). So may every
+    fact of a row whose reason is its open question (`question`): the question's card remains. A figure its
+    check or a review condition reads is always asked: it is what the person decides with, though Gordium's status
+    doesn't turn on it."""
+    from design_checker.each_part import _usable
+    none = set(), [], None
+    if not isinstance(part, dict):
+        return none
+    try:
+        names = sorted(parts.formula_names(rule))
+    except (formula.FormulaError, AttributeError, TypeError):
+        return none
+    measures = part.get("measures") if isinstance(part.get("measures"), dict) else {}
+    mine = {m: v for m, v in measures.items() if m in own}
+    got = parts.reading_combinations(rule, part, own, mine)
+    if got == []:
+        return none
+    combos = [v for _, v in got] if got else [{}]
+    given = {m for c in combos for m in c}
+    blank = [m for m in names if m not in given and not _usable(known.get(m), kinds.get(m))]
+    if not blank:
+        return none
+    base = {m: v for m, v in known.items() if m not in blank}
+    try:
+        live = _live(rule, base, kinds, combos) & set(blank)
+    except (formula.FormulaError, AttributeError, TypeError, KeyError):
+        return none
+    finite, numbers = {}, []
+    for m in blank:
+        k = kinds.get(m)
+        if k == "boolean":
+            finite[m] = (False, True)
+        elif isinstance(k, frozenset) and k and all(isinstance(v, str) for v in k):   # (MAX_ASK_TRIALS caps them)
+            try:                             # one value of each kind the formulas tell apart
+                finite[m] = _text_values(rule, m, tuple(sorted(k)))
+            except (formula.FormulaError, TypeError, ValueError):
+                return none
+        elif k == "number":
+            numbers.append(m)
+        elif m in live:                      # open text: it can't be tried at every value
+            return none
+    tried = {}
+    for m in numbers:                        # each at the values the rule compares it with, between and beyond them
+        try:
+            tried[m] = _number_values(rule, m, base, kinds, finite, combos)
+        except (formula.FormulaError, ArithmeticError, TypeError, ValueError):
+            tried[m] = None
+        if tried[m] is None and m in live:
+            return none
+    ways = {m: finite.get(m) or tried.get(m) for m in blank}       # (None: a measure no live formula reads, unbounded)
+    # the same rule on the same values (a story's two levels, a building's spaces alike): worked out once per check
+    key = repr((MAX_ASK_TRIALS, question, rule.get("kind"), rule.get("for_each"), rule.get("applies_when"),
+                rule.get("check"), [(w.get("when"), w.get("reason")) if isinstance(w, dict) else w
+                                    for w in rule.get("review_when") or []],
+                sorted((n, type(base.get(n)).__name__, repr(base.get(n))) for n in names if n in base),
+                blank, sorted(live), [ways[m] for m in blank], repr(combos),
+                sorted((n, repr(kinds.get(n))) for n in names)))
+    if key not in _WORKED:
+        got = _unasked(rule, base, kinds, allowed, blank, live, ways, combos, question)
+        _WORKED[key] = (frozenset(got[0]), tuple(got[1]), None if got[2] is None else tuple(got[2]))
+        while len(_WORKED) > WORKED_KEPT:
+            _WORKED.popitem(last=False)
+    _WORKED.move_to_end(key)
+    out, held, kept = _WORKED[key]
+    return set(out), list(held), None if kept is None else list(kept)
+
+
+WORKED_KEPT = 512                # unasked's answers kept, the oldest let go first (a long-running worker never grows)
+_WORKED = __import__("collections").OrderedDict()
+
+
+def _live(rule: dict, base: dict, kinds: dict, combos: list) -> set:
+    """The measures the row's status can turn on: those read by a formula of the rule not already settled on what is
+    stated (true or false under every combination of the readings, so the same whatever is stated next: formulas
+    are worked out in three-valued logic, formula.evaluate) that the outcome can reach (rulebook._outcome: a flag,
+    or a rule whose review condition already holds, is needs review wherever it applies, so only its applies_when
+    is reached). A measure no such formula reads never changes the row's status: it is left unasked without
+    trying it."""
+    from rule_format.rulebook import _condition
+
+    def settled(text, value=None):
+        for c in combos:
+            try:
+                got = _condition(text, {**base, **c}, kinds)
+            except (formula.MissingMeasure, formula.EvaluationError, ArithmeticError):
+                return False
+            if value is not None and got is not value:
+                return False
+        return True
+    applies = [rule["applies_when"]] if "applies_when" in rule else []
+    reviews = [w["when"] for w in rule.get("review_when") or []]
+    held = rule["kind"] == "flag" or any(settled(w, True) for w in reviews)
+    texts = applies if held else applies + reviews + [rule["check"]]
+    return {n for t in texts if not settled(t) for n in formula.names(t)}
+
+
+def _unasked(rule: dict, base: dict, kinds: dict, allowed: dict, blank: list, live: set, ways: dict,
+             combos: list, question: bool = False) -> tuple:
+    """unasked's search, on its settings: (left unasked, reviews that hold, the others), or nothing worked out. Only
+    the live measures (_live) are tried; the others, left blank, can't change the status."""
+    import itertools
+    none = set(), [], None
+    tried = [m for m in blank if m in live]
+    status, memo = {}, {}
+
+    def at(point):                           # the row's status at one setting (_BLANK: not stated), worked out once
+        if point not in status:
+            if (len(status) + 1) * len(combos) > MAX_ASK_TRIALS:
+                raise _TooMany
+            values = {**base, **{m: v for m, v in zip(tried, point) if v is not _BLANK}}
+            answer = point[len(tried)] if len(point) > len(tried) else _BLANK
+            status[point] = _status(rule, values, allowed, combos if answer is _BLANK else [combos[answer]], memo)
+        return status[point]
+    # the open question is a setting too: left open (every reading), or answered one way (that reading alone), so
+    # a fact that decides the row once the question is answered is never hidden beside it (review round 2 of #348)
+    live_ways = [ways[m] for m in tried] + ([tuple(range(len(combos)))] if len(combos) > 1 else [])
+    if math.prod(len(w) for w in live_ways) * len(combos) > MAX_ASK_TRIALS:
+        return none
+    try:
+        out = {m for m in blank if m not in live} | {m for i, m in enumerate(tried) if not _can_change(i, live_ways,
+                                                                                                         at)}
+    except _TooMany:
+        return none
+    held = []
+    if rule.get("kind") == "flag":           # a flag: a person decides wherever it applies, its own card (FLAG_WORDS)
+        # always shown, so its figures may all be left out; but a figure its check or a review condition reads is
+        # what the person decides with (Maine's flags write the test out: 1016.1's travel distance), so it is asked
+        decides = {n for t in [rule.get("check")] + [w.get("when") for w in rule.get("review_when") or []
+                                                      if isinstance(w, dict)] if isinstance(t, str)
+                   for n in formula.names(t)}
+        out = {m for m in out if m not in decides}
+        return out, held, [m for m in blank if m not in out]
+    if len(out) == len(blank):               # nothing it reads changes it: the law's own review, if one holds at every
+        from rule_format.rulebook import _condition   # setting, is its reason (else every fact is asked, as before)
+        every = [ways[m] for m in blank]     # (a measure that can't be tried, or too many settings: none is said)
+        tryable = all(w is not None for w in every) and math.prod(len(w) for w in every) * len(combos) <= MAX_ASK_TRIALS
+        full = list(itertools.product(*every)) if tryable else []
+        for w in (rule.get("review_when") or []) if tryable else []:
+            try:
+                if isinstance(w, dict) and all(_condition(w["when"], {**base, **dict(zip(blank, p)), **c}, kinds)
+                                               and parts.part_outcome(rule, {**base, **dict(zip(blank, p)), **c},
+                                                                      allowed) == "needs_review"
+                                               for p in full for c in combos):   # (applying there: review round 4)
+                    held.append(" ".join(str(w.get("reason") or REVIEW_WHEN_WORDS).split()))
+            except Exception:
+                continue
+        # (`question`: the row's reason is its open question, its own card whatever the facts, where some answer
+        # to it moves the row: review rounds 1 and 3; one no answer moves is no cause to act on)
+        try:                                 # (the answer is the search's last setting: can it change the row?)
+            moves = question and not held and len(combos) > 1 and _can_change(len(tried), live_ways, at)
+        except _TooMany:
+            return none
+        if not held and not moves:
+            return none
+    return out, held, [m for m in blank if m not in out]
+
+
+NOT_WORKED = (frozenset(), (), None)     # unasked's answer where nothing is worked out: every fact asked, as before
+
+
+def worked_out(rule: dict, row: dict, part: dict | None, building: dict, allowed: dict) -> tuple:
+    """unasked's (left unasked, reviews that hold, the others) for one part's row in review, worked out once per row
+    (each_part.check_parts) so its line, its grouped title and its cards name the same facts; NOT_WORKED where the row
+    isn't worked out: not in review, the rule's "none" row, no part, nothing missing on the walk (`needed`; a flag:
+    any figure it reads), or something besides the rule holding it in review (a part, or the part it sits in, that may
+    not be of its kind; a reading to confirm or a has-none claim; readings that can't be combined: its reason says so
+    and the walk's own facts are asked, as before: review round 3). Gordium's own gap (unsettled's not read or not
+    measured) is the caller's to set aside."""
+    if row.get("outcome") != "needs_review" or row.get("none") or not isinstance(part, dict):
+        return NOT_WORKED
+    kind = rule.get("for_each")
+    own = set(parts.measure_kinds(kind))
+    kinds = _kinds(allowed, parts.measure_kinds(kind))
+    known = {**parts.building_values(building), **(row.get("values") or {})}
+    said = " ".join(row["reason"].split()) if isinstance(row.get("reason"), str) else ""
+    left = f"; {said}; "                          # the rule's own reviews, joined (parts._own_reviews), taken out
+    for r in sorted({" ".join(str(w.get("reason") or "").split()) for w in rule.get("review_when") or []
+                     if isinstance(w, dict)} - {""}, key=len, reverse=True):   # whole, though one holds "; "
+        left = left.replace(f"; {r}; ", "; ")      # (review round 4)
+    if said and not parts.is_reading_words(said) and left.strip("; ") != "":
+        return NOT_WORKED
+    from design_checker.each_part import _usable
+    if rule.get("kind") == "flag":
+        try:
+            missing = [m for m in parts.formula_names(rule) if not _usable(known.get(m), kinds.get(m))]
+        except (formula.FormulaError, AttributeError, TypeError):
+            return NOT_WORKED
+    else:
+        readings = part.get("readings") if isinstance(part.get("readings"), dict) else {}
+        missing = needed(rule, known, kinds, readings=readings)
+        # the facts a row decided under an open question's readings waits on beside it (parts.WAITS_ON) are reached
+        # too: the readings' own walk reaches them, past where `needed` stops, and the row's line names them (main's
+        # card for every fact a readings row waits on; merge train 2, with #350's facts the walk never reached waiting)
+        missing = list(dict.fromkeys([m for m in (row.get(parts.WAITS_ON) if isinstance(row.get(parts.WAITS_ON), list)
+                                                  else []) if isinstance(m, str)] + list(missing)))
+    if not missing:
+        return NOT_WORKED
+    got = unasked(rule, known, kinds, allowed, part, own, question=parts.is_reading_words(said))
+    mute, held, kept = got
+    if kept is None:
+        return got
+    # the facts the walk reaches first (it stops at the first a formula lacks): asked now. One that can change the row
+    # but the walk never reached waits until they are answered (the pane asks it next: the row stays in review, never
+    # passing early), unless the walk reaches none, when it is asked now: never a row waiting on a fact with none
+    # asked (the coordinator's decision on #350, under Ben's standing autonomy: as few questions as possible)
+    # (a measure listed in the part's readings has no card of its own in causes: never one that stands for the ask)
+    listed = part.get("readings") if isinstance(part.get("readings"), dict) else {}
+    reached = [m for m in kept if m in missing and m not in listed]
+    if reached and len(reached) < len(kept):
+        return set(mute) | {m for m in kept if m not in reached}, held, reached
+    return got
+
+
 def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: dict | None, why_not: dict | None,
-           building: dict, allowed: dict, gaps: tuple) -> list[dict]:
-    """A needs-review part row's causes, in the order to act on them (see the module's note); [] for any other."""
+           building: dict, allowed: dict, gaps: tuple, worked: tuple | None = None) -> list[dict]:
+    """A needs-review part row's causes, in the order to act on them (see the module's note); [] for any other.
+    `worked`: worked_out's answer for the row, where the caller has it (else it is worked out here)."""
     if row.get("outcome") != "needs_review":
         return []
     out, keys = [], set()
@@ -333,12 +796,30 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             missing = []
     readings = (part or {}).get("readings") if isinstance((part or {}).get("readings"), dict) else {}
     if not flag:                   # a rule: only what its formulas reach on these values (needed), past its readings
+        try:
+            missing = needed(rule, known, kinds, readings=readings)
+        except Exception:             # never a crash that loses the asks (_panel's one bare card): every figure, as a
+            try:                      # flag's (review round 1)
+                missing = [m for m in sorted(parts.formula_names(rule)) if not _usable(known.get(m), kinds.get(m))]
+            except (formula.FormulaError, AttributeError, TypeError):
+                missing = []
         # each fact the row's line names beside its open question (parts.WAITS_ON) first, in the line's order, even
         # past where `needed` stops looking (review rounds 3 and 4: four facts in the line, three cards; the cards in
-        # another order than the line's), then any other `needed` finds
+        # another order than the line's), then any other `needed` finds; those no answer to can change are taken out
+        # below, the waits too, as the line leaves them out (merge train 2: worked_out counts the question's answers
+        # as settings, so a fact it leaves out moves the row under none of them)
         waits = [m for m in (row.get(parts.WAITS_ON) if isinstance(row.get(parts.WAITS_ON), list) else [])
                  if isinstance(m, str)]
-        missing = list(dict.fromkeys(waits + needed(rule, known, kinds, readings=readings)))
+        missing = list(dict.fromkeys(waits + missing))
+    always = []
+    if o.get("gordium") not in ("not_read", "not_measured"):   # (Gordium's gap: its own card says what isn't read)
+        # and only what some answer to can change its status, where the row is worked out (worked_out)
+        mute, always, kept = worked if worked is not None else worked_out(rule, row, part, building, allowed)
+        always = list(always)
+        if kept is not None:
+            # and each that can change it which the walk didn't reach (it stops at a listed text, or 3 facts deep):
+            # never a row left asking nothing while a fact would settle it (review round 1)
+            missing = [m for m in missing if m not in mute] + [m for m in kept if m not in missing]
     rooms = {}
     for m in missing:
         found = ((more or {}).get(m) or {}).get("room_ids_not_measured") if isinstance((more or {}).get(m), dict) \
@@ -368,6 +849,15 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
                      "elements": [], "measure": m, "field": field})
             else:
                 add({"kind": DECIDE, "key": f"decide:{m}", "words": code_scope.NFPA_13R_BY_HAND, "elements": own_id})
+        elif m == "stories_connected_most":          # 1023.2: worked out from the stated facts it waits on
+            from design_checker import code_scope
+            add({"kind": MARK, "key": f"fact:{m}", "words": STORIES_CONNECTED_WORDS, "elements": [], "measure": m,
+                 "field": code_scope.field_of(m, known)})
+        elif isinstance((more or {}).get(m), dict) and (more or {})[m].get(PERSON_CHECK_MARK):
+            # no mark settles it (every room it rests on is marked, and they disagree: a dead end across the work
+            # area's line, review round 2 of 804.8): a person's check, never a card to mark rooms already marked
+            add({"kind": DECIDE, "key": f"decide:{kind}:{m}", "words": f"{_words(rule, m)}: {why}",
+                 "elements": own_id})
         elif m not in own:                            # the building's: a fact the architect states for the project
             add({"kind": MARK, "key": f"fact:{m}", "words": f"{_words(rule, m)}: not stated for the project",
                  "elements": [], "measure": m, "field": f"facts.{m}"})
@@ -391,12 +881,16 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
     if row.get("has_none"):
         add({"kind": DECIDE, "key": f"reading:{row['has_none']}", "words": row.get("reason") or "a reading to confirm",
              "elements": own_id})
-    elif not flag and readings and parts.is_reading_words(row.get("reason")):
+    elif not flag and readings and parts.is_reading_words(row.get("reason")) and not always:
+        # (a review holding at every setting under every reading: no answer to the question changes the row, so the
+        # review is said, not the question: review round 3)
         tags = sorted({t for m in missing if isinstance(readings.get(m), list) for r in readings[m]
                        if isinstance(r, dict) and isinstance(r.get("named"), dict) for t in r["named"]})
         add({"kind": DECIDE, "key": "question:" + ",".join(tags), "words": row["reason"], "elements": own_id,
              "questions": tags})
-    elif not flag and row.get("reason") and not out:
+    elif not flag and row.get("reason") and not out and " ".join(str(row["reason"]).split()) not in always and \
+            not (always and parts.is_reading_words(row["reason"])):
+        # (a reason that is a review holding whatever is stated is said below, as that review: review round 2)
         add({"kind": DECIDE, "key": f"reason:{row['reason']}", "words": row["reason"], "elements": own_id})
     if flag:
         add({"kind": DECIDE, "key": "flag", "words": FLAG_WORDS, "elements": own_id})
@@ -422,7 +916,7 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             except Exception:
                 holds = False
             words = norm(w.get("reason") or REVIEW_WHEN_WORDS)
-            if (holds or f"; {words}; " in reason) and not already(words):
+            if (holds or words in always or f"; {words}; " in reason) and not already(words):
                 add({"kind": DECIDE, "key": f"review_when:{words}", "words": words, "elements": own_id})
         # a reason no card carries yet (readings that can't be combined, a part that may not be of its kind, one
         # not within any part read): it stands whatever the facts asked turn out to be, so it is shown beside them,

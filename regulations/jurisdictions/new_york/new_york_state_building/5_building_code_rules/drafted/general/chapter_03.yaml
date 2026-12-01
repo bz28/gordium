@@ -5,6 +5,7 @@ rules:
   kind: flag
   topic: uses
   title: Group I-4, day care facilities (BCNYS 308.5)
+  applies_when: occupancy_group_i4 or care_facility
   sources:
   - file: gov.ny.building.2025.pdf
     page: 79
@@ -19,15 +20,34 @@ rules:
   - given: {}
     expect: needs_review
     note: Which group the building is in decides every limit below; the architect states it, a person confirms.
-  notes: Which group the building is in is the architect's statement (Project Information's occupancy groups); every limit
-    reads it, so this flag shows for a person to confirm a Group I-4 classification. Hand-drafted in a Claude Code session
-    (2026-11-21; reworded 2026-11-23).
+  - given:
+      occupancy_group_i4: false
+      care_facility: false
+    expect: not_applicable
+    note: 'The architect states no one outside the household receives care or day care here, and the building isn''t Group
+      I-4: no custodial care, so no day care classification to confirm (308.5 to 308.5.4 classify only places of care).'
+  - given:
+      occupancy_group_i4: false
+      care_facility: true
+    expect: needs_review
+    note: 'Care is given here: which group it is classified in is a person''s check.'
+  - given:
+      occupancy_group_i4: true
+      care_facility: false
+    expect: needs_review
+    note: 'Stated Group I-4 (whatever the care fact says): a person''s check.'
+  notes: Which group the building is in is the architect's statement (Project Information's occupancy groups); every
+    limit reads it, so this flag shows for a person to confirm a Group I-4 classification. Hand-drafted in a Claude Code
+    session (2026-11-21; reworded 2026-11-23). Set aside only where the architect states no one outside the household
+    receives care or day care here (the Care facility mark) and the building isn't Group I-4, since every part of 308.5
+    classifies a place of care (the needs-review audit, 2026-11-29).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_308_5_1_group_e
   kind: flag
   topic: uses
   title: Child day care classified Group E (BCNYS 308.5.1)
+  applies_when: occupancy_group_i4 or care_facility
   sources:
   - file: gov.ny.building.2025.pdf
     page: 79
@@ -43,13 +63,32 @@ rules:
     expect: needs_review
     note: 'More than five but not more than 100 children 2 1/2 or younger, in rooms on a level of exit discharge each with
       an exit door directly outside: Group E, not I-4; the architect states it.'
-  notes: Hand-drafted in a Claude Code session (2026-11-21).
+  - given:
+      occupancy_group_i4: false
+      care_facility: false
+    expect: not_applicable
+    note: 'The architect states no one outside the household receives care or day care here, and the building isn''t Group
+      I-4: no custodial care, so no day care classification to confirm (308.5 to 308.5.4 classify only places of care).'
+  - given:
+      occupancy_group_i4: false
+      care_facility: true
+    expect: needs_review
+    note: 'Care is given here: which group it is classified in is a person''s check.'
+  - given:
+      occupancy_group_i4: true
+      care_facility: false
+    expect: needs_review
+    note: 'Stated Group I-4 (whatever the care fact says): a person''s check.'
+  notes: Hand-drafted in a Claude Code session (2026-11-21). Set aside only where the architect states no one outside
+    the household receives care or day care here (the Care facility mark) and the building isn't Group I-4, since every
+    part of 308.5 classifies a place of care (the needs-review audit, 2026-11-29).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_308_5_2_religious_worship
   kind: flag
   topic: uses
   title: Care during religious functions (BCNYS 308.5.2)
+  applies_when: occupancy_group_i4 or care_facility
   sources:
   - file: gov.ny.building.2025.pdf
     page: 79
@@ -62,13 +101,32 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Part of the primary occupancy: the architect states it.'
-  notes: Hand-drafted in a Claude Code session (2026-11-21).
+  - given:
+      occupancy_group_i4: false
+      care_facility: false
+    expect: not_applicable
+    note: 'The architect states no one outside the household receives care or day care here, and the building isn''t Group
+      I-4: no custodial care, so no day care classification to confirm (308.5 to 308.5.4 classify only places of care).'
+  - given:
+      occupancy_group_i4: false
+      care_facility: true
+    expect: needs_review
+    note: 'Care is given here: which group it is classified in is a person''s check.'
+  - given:
+      occupancy_group_i4: true
+      care_facility: false
+    expect: needs_review
+    note: 'Stated Group I-4 (whatever the care fact says): a person''s check.'
+  notes: Hand-drafted in a Claude Code session (2026-11-21). Set aside only where the architect states no one outside
+    the household receives care or day care here (the Care facility mark) and the building isn't Group I-4, since every
+    part of 308.5 classifies a place of care (the needs-review audit, 2026-11-29).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_308_5_3_five_or_fewer
   kind: flag
   topic: uses
   title: Five or fewer persons receiving care (BCNYS 308.5.3)
+  applies_when: occupancy_group_i4 or care_facility
   sources:
   - file: gov.ny.building.2025.pdf
     page: 79
@@ -81,13 +139,32 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Part of the primary occupancy, not I-4: the architect states it.'
-  notes: Hand-drafted in a Claude Code session (2026-11-21).
+  - given:
+      occupancy_group_i4: false
+      care_facility: false
+    expect: not_applicable
+    note: 'The architect states no one outside the household receives care or day care here, and the building isn''t Group
+      I-4: no custodial care, so no day care classification to confirm (308.5 to 308.5.4 classify only places of care).'
+  - given:
+      occupancy_group_i4: false
+      care_facility: true
+    expect: needs_review
+    note: 'Care is given here: which group it is classified in is a person''s check.'
+  - given:
+      occupancy_group_i4: true
+      care_facility: false
+    expect: needs_review
+    note: 'Stated Group I-4 (whatever the care fact says): a person''s check.'
+  notes: Hand-drafted in a Claude Code session (2026-11-21). Set aside only where the architect states no one outside
+    the household receives care or day care here (the Care facility mark) and the building isn't Group I-4, since every
+    part of 308.5 classifies a place of care (the needs-review audit, 2026-11-29).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_308_5_4_dwelling_unit
   kind: flag
   topic: uses
   title: Five or fewer persons in a dwelling unit (BCNYS 308.5.4)
+  applies_when: occupancy_group_i4 or care_facility
   sources:
   - file: gov.ny.building.2025.pdf
     page: 79
@@ -101,6 +178,24 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Group R-3 or the Residential Code of New York State: the architect states it.'
-  notes: Hand-drafted in a Claude Code session (2026-11-21).
+  - given:
+      occupancy_group_i4: false
+      care_facility: false
+    expect: not_applicable
+    note: 'The architect states no one outside the household receives care or day care here, and the building isn''t Group
+      I-4: no custodial care, so no day care classification to confirm (308.5 to 308.5.4 classify only places of care).'
+  - given:
+      occupancy_group_i4: false
+      care_facility: true
+    expect: needs_review
+    note: 'Care is given here: which group it is classified in is a person''s check.'
+  - given:
+      occupancy_group_i4: true
+      care_facility: false
+    expect: needs_review
+    note: 'Stated Group I-4 (whatever the care fact says): a person''s check.'
+  notes: Hand-drafted in a Claude Code session (2026-11-21). Set aside only where the architect states no one outside
+    the household receives care or day care here (the Care facility mark) and the building isn't Group I-4, since every
+    part of 308.5 classifies a place of care (the needs-review audit, 2026-11-29).
   drafted_by: claude_code/claude-opus-5-5
   status: draft

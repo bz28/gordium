@@ -153,17 +153,23 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// <summary>Made from the model's marks, the openings' sides, the place's options (null while the worker hasn't
     /// answered: the zone and use are then typed), what the architect has chosen but not saved, the kept street edge in words (null when not known), and
     /// whether the kept edges are still edges of the lot (false: the property line changed, so a problem the form
-    /// waits for, as the check would refuse it; null when not known).</summary>
+    /// waits for, as the check would refuse it; null when not known), and the building facts the last check said can
+    /// still settle a row (its <c>setup_facts</c>, <see cref="SetupSettles.Read"/>; null: no check yet, or none said,
+    /// so every fact is shown).</summary>
     public static SetupScreen Build(RevitModel model, IReadOnlyList<OpeningSides>? sides, PlaceOptions? options,
                                     SetupDraft? draft = null, string? streetWords = null,
-                                    bool? streetOnLot = null)
+                                    bool? streetOnLot = null, IReadOnlySet<string>? settles = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         var use = draft?.Chosen(Marks.Use) ?? Marks.Text(SetupFacts.Get(model, Marks.Use));
         var noun = SetupWords.Noun(use);
         var follows = draft?.Chosen(Marks.FollowsBuildingCode) is { } f ? f == "Yes" : Marks.YesNo(SetupFacts.Get(model, Marks.FollowsBuildingCode));
         var governs = SetupSteps.BuildingCodeGoverns(use, follows, options);
-        var fields = SetupFacts.Fields(model, options, draft, noun, governs).Select(f =>
+        // a core fact chosen but not saved (an occupancy group, the sprinkler system...) may change what settles: every
+        // fact shown until the next check says again
+        if (draft is not null && SetupFacts.AlwaysAsked.Append(Marks.Use).Any(m => draft.Chosen(m) is not null))
+            settles = null;                               // the use chosen may change which code governs, too
+        var fields = SetupFacts.Fields(model, options, draft, noun, governs, settles).Select(f =>
             f.Mark == Marks.StreetEdge && streetOnLot == false && f.Current is not null && f.Problem is null
                 ? f with { Problem = SetupSteps.StreetOffLot } : f).ToList();
         var routes = !SetupWords.IsDwelling(use) && use is not null || SetupChecklist.AnyRouteMark(model);
@@ -296,10 +302,30 @@ public static class SetupFacts
     /// <summary>The least a whole-number mark takes: 1 for one whose words say "1 or more" (the stories), else 0.</summary>
     public static int Least(MarkDefinition m) => m.Description.Contains("1 or more", StringComparison.Ordinal) ? 1 : 0;
 
+    /// <summary>The building facts asked of every project whatever a check says can settle (who the building is, how
+    /// high, how it is sprinklered, whether it is work on an existing building): never left out of the form.</summary>
+    public static IReadOnlyList<MarkDefinition> AlwaysAsked { get; } =
+        [Marks.OccupancyGroups, Marks.StoriesAboveGradePlane, Marks.SprinklerSystem, Marks.ProjectWork];
+
+    /// <summary>Whether the form shows <paramref name="m"/>: every fact but a building fact the last check said can
+    /// settle no row (<paramref name="settles"/>: its <c>setup_facts</c>, design_checker/setup_facts.py), unless it is
+    /// required, always asked, set, holds a value, or the architect chose one not saved. Null: every fact shown.</summary>
+    public static bool Shown(MarkDefinition m, IReadOnlySet<string>? settles, bool required, MarkValue? held, string? chosen)
+    {
+        const string building = "building.";
+        if (settles is null || required || AlwaysAsked.Contains(m) || !m.Feeds.StartsWith(building, StringComparison.Ordinal))
+            return true;
+        if (held is { HasValue: true } || chosen is not null)
+            return true;                                  // a stated fact is never hidden
+        return settles.Contains(m.Feeds[building.Length..]);
+    }
+
     /// <summary>Every project fact as a field; <paramref name="buildingCode"/>: the Building Code governs, so the
-    /// occupancy group and the sprinkler system are required too (<see cref="SetupSteps.BuildingCodeFacts"/>).</summary>
+    /// occupancy group and the sprinkler system are required too (<see cref="SetupSteps.BuildingCodeFacts"/>);
+    /// <paramref name="settles"/>: the building facts the last check said can still settle a row (<see cref="Shown"/>),
+    /// or null for every one.</summary>
     public static IReadOnlyList<SetupField> Fields(RevitModel model, PlaceOptions? options, SetupDraft? draft, string noun,
-                                                   bool buildingCode = false)
+                                                   bool buildingCode = false, IReadOnlySet<string>? settles = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         var zone = draft?.Chosen(Marks.Zone) ?? Marks.Text(Get(model, Marks.Zone));
@@ -310,6 +336,8 @@ public static class SetupFacts
             var v = Get(model, m);
             var required = Required.Contains(m) || SetupSteps.AskedOfEveryProject.Contains(m)
                            || buildingCode && SetupSteps.BuildingCodeFacts.Contains(m);
+            if (!Shown(m, settles, required, v, draft?.Chosen(m)))
+                continue;                                 // settles no row of the last check: not asked
             var group = required ? NeededGroup : Group(m, noun);
             var label = SetupWords.Label(m, noun);
             var law = SetupWords.InBuildingWords(m.Description, noun);
@@ -966,8 +994,12 @@ public static class SetupChecklist
         var unlisted = counted.Where(r => Typed(r) is not null && !Set(r)).ToList();
         // a function on a corridor or on the exit enclosure contradicts it (it holds no load of its own: the story's load
         // is then not worked out), so it is still to clear, never set (review round 3: the line read done)
+        // an outdoor word on a corridor is none: the checker reads that room as outdoors whatever its use (an exterior
+        // balcony a corridor runs along), so it is never one to clear (review round 4 of the outdoor rooms PR)
+        bool Outdoor(MarkedElement r) =>
+            RoomFunctions.Of(Marks.Text(MarkReading.Value(r, Marks.RoomFunction))) is { } f && RoomFunctions.Outdoor.Contains(f);
         bool Contradicts(MarkedElement r) => Set(r) && (exits.ContainsKey(r.UniqueId)
-            || RoomUses.Table.Of(Marks.Text(MarkReading.Value(r, Marks.Use))) == "corridor");
+            || RoomUses.Table.Of(Marks.Text(MarkReading.Value(r, Marks.Use))) == "corridor" && !Outdoor(r));
         bool Done(MarkedElement r) => Set(r) && !Contradicts(r);
         // what each is, in the words of the door that enters it (review round 4: an exit passageway isn't a stair)
         string What(MarkedElement r) => exits.TryGetValue(r.UniqueId, out var kind)

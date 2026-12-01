@@ -68,6 +68,11 @@ public enum Verdict
     /// description says the house has no ramps (A-2)"). Shown with that reason, folded with what complies, and
     /// counted as neither a pass nor a failure: a check that complies needs a row that does (present.state).</summary>
     NotApplicable = 4,
+    /// <summary>A requirement a fact the architect states meets ("Met (as you stated). You stated: Manual fire alarm
+    /// system = Yes."; a flag's met_when, docs/decisions/2026-11-30_met_as_stated.md): settled, but never a pass, as
+    /// Gordium didn't verify it. Shown with the statement it quotes (a row without one is needs review), apart from
+    /// what complies, and counted as neither a pass nor a failure: never the row that makes a check comply.</summary>
+    MetAsStated = 5,
 }
 
 public static class Verdicts
@@ -80,12 +85,13 @@ public static class Verdicts
         Verdict.NeedsReview => "needs_review",
         Verdict.NotChecked => "not_checked",
         Verdict.NotApplicable => "not_applicable",
+        Verdict.MetAsStated => "met_as_stated",
         _ => throw new ArgumentOutOfRangeException(nameof(v)),
     };
 
-    /// <summary>Whether the word is one of the checker's five statuses.</summary>
+    /// <summary>Whether the word is one of the checker's six statuses.</summary>
     public static bool IsKnown(string word) => word is "complies" or "does_not_comply" or "needs_review"
-        or "not_checked" or "not_applicable";
+        or "not_checked" or "not_applicable" or "met_as_stated";
 
     /// <summary>The verdict for a status word: a word this add-in doesn't know is needs review, never a pass.</summary>
     public static Verdict Parse(string word) => word switch
@@ -94,23 +100,28 @@ public static class Verdicts
         "does_not_comply" => Verdict.DoesNotComply,
         "not_checked" => Verdict.NotChecked,
         "not_applicable" => Verdict.NotApplicable,
+        "met_as_stated" => Verdict.MetAsStated,
         _ => Verdict.NeedsReview,
     };
 
-    /// <summary>A row's verdict: <see cref="Parse"/>, except that a row "not applicable" that doesn't say why (no
-    /// reason, or an empty one) is needs review: a rule is never set aside without its reason shown.</summary>
+    /// <summary>A row's verdict: <see cref="Parse"/>, except that a row "not applicable" or "met as stated" that
+    /// doesn't say why (no reason, or an empty one) is needs review: a rule is never set aside without its reason shown,
+    /// nor met without the statement it rests on.</summary>
     internal static Verdict OfRow(string word, string? reason) =>
-        Parse(word) is var v && v == Verdict.NotApplicable && string.IsNullOrWhiteSpace(reason) ? Verdict.NeedsReview : v;
+        Parse(word) is var v && v is Verdict.NotApplicable or Verdict.MetAsStated && string.IsNullOrWhiteSpace(reason)
+            ? Verdict.NeedsReview : v;
 
-    /// <summary>The most cautious first: a failure, then needs review, not checked, complies, not applicable (the
-    /// order of design_checker/grouping.py's CAUTION).</summary>
+    /// <summary>The most cautious first: a failure, then needs review, not checked, met as stated (the architect's word
+    /// alone, never kinder than what Gordium checked), complies, not applicable (the order of
+    /// design_checker/grouping.py's CAUTION).</summary>
     internal static int Caution(Verdict v) => v switch
     {
         Verdict.DoesNotComply => 0,
         Verdict.NeedsReview => 1,
         Verdict.NotChecked => 2,
-        Verdict.Complies => 3,
-        Verdict.NotApplicable => 4,
+        Verdict.MetAsStated => 3,
+        Verdict.Complies => 4,
+        Verdict.NotApplicable => 5,
         _ => 1,
     };
 }
@@ -213,12 +224,12 @@ public sealed class CheckResult
                 throw new WorkerProtocolException($"{where}.use_detail is {StrictJson.Kind(detail)}, not true or false");
             if (detail.ValueKind == JsonValueKind.True)
                 throw new WorkerProtocolException($"the check says it complies, but {where} is a use detail still to answer");
-            if (row.Group == "not_covered" || row.Status == Verdict.NotApplicable)
+            if (row.Group == "not_covered" || row.Status is Verdict.NotApplicable or Verdict.MetAsStated)
                 continue;      // counted toward nothing: never the row that makes a check comply
             if (row.Status != Verdict.Complies)
                 throw new WorkerProtocolException($"the check says it complies, but {where} is {row.StatusWord}" +
                     (!Verdicts.IsKnown(row.StatusWord) ? ", a status this add-in doesn't know"
-                     : row.StatusWord == "not_applicable" ? " without saying why" : ""));
+                     : row.StatusWord is "not_applicable" or "met_as_stated" ? " without saying why" : ""));
             complies = true;   // reaching here, the row complies: every other status was refused above
         }
         if (!complies)
@@ -379,7 +390,8 @@ public sealed class CheckResult
         if (items.Count == 0)
             throw new WorkerProtocolException("result.view.items is empty: a check with no rows can't be shown as a result");
         var stateWord = StrictJson.String(view, "state", "result.view");
-        var state = Verdicts.Parse(stateWord) is var s && s == Verdict.NotApplicable ? Verdict.NeedsReview : s;
+        // a check is never as a whole "not applicable" or "met as stated": either is read as needs review
+        var state = Verdicts.Parse(stateWord) is var s && s is Verdict.NotApplicable or Verdict.MetAsStated ? Verdict.NeedsReview : s;
         if (state == Verdict.Complies)
             CheckComplies(items);
         return new CheckResult(items, ReadGroups(view, items), StrictJson.String(view, "summary", "result.view"), state,

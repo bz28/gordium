@@ -64,6 +64,8 @@ KINDS = (MARK, FIX_MODEL, SURVEY, DECIDE, MEASURE, OPEN_QUESTION, CONFIRM)
 # the headline of a project question, by the field that answers it
 HIGH_RISE_FIELD = "building.high_rise_building"      # the fact the model's figure hints at (high_rise_hint.py)
 FIELD_HEADLINES = {
+    "has_none: basement": "Tick “This building has no basements” if it has none (a cellar counts as one)",
+    "has_none: habitable_attic": "Tick “This building has no habitable attics” if it has none",
     "building.occupancy_groups": "Set the occupancy group",
     "building.sprinkler_system": "Set the sprinkler system",
     "building.egress_balcony_increase_taken": "Say whether the design takes the egress balcony travel increase",
@@ -74,6 +76,7 @@ FIELD_HEADLINES = {
     "building.r2_sleeping_units": "Say whether the Group R-2 units are all sleeping units, all dwelling units, or both",
     "building.emergency_escape_openings_1031": "Say whether every sleeping room has an emergency escape opening (1031)",
     "building.occupied_outdoor_areas": "Say whether the occupants use outdoor areas (yards, patios, roofs: 1004.7)",
+    "building.care_facility": "Say whether anyone outside the household receives care or day care here (308.5)",
     "building.ambulatory_care_facility": "Say whether the building is or holds an ambulatory care facility (Section 422)",
     "building.corridors_within_dwelling_units": "Say whether any corridor is inside a dwelling or sleeping unit",
     "building.emergency_voice_alarm_system": "Say whether the whole building has an emergency voice/alarm communication system (907.5.2.2)",
@@ -263,7 +266,8 @@ def _from_cause(c: dict, rule_kind: str | None) -> dict:
     kind = c.get("kind")
     if kind == "mark":
         if key.startswith("fact:") and isinstance(measure, str):
-            given = c.get("field") if isinstance(c.get("field"), str) and c["field"].startswith("building.") else None
+            given = c.get("field") if isinstance(c.get("field"), str) and c["field"].startswith(("building.", "has_none:")) \
+                else None
             field = given or code_scope.field_of(measure) or c.get("field")     # the cause's own: on its values
             name = _measure_name(measure, rule_kind)
             return {**base, "kind": MARK, "key": f"field:{field}", "field": field,

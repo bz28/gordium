@@ -1947,13 +1947,13 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   804.5.1.1:
-    label: flag
+    label: rule
     topic: existing_buildings
     reason: 'Only one exit from a building or story where one of items 1 to 7 holds (items 2, 5 and 6 by Tables 804.5.1.1(1)
-      and (2)''s building features; printed ''Table 804.3.1.1'', read as 804.5.1.1): a story''s exits are counted, but whether
-      the work area reaches two separate exits isn''t measured yet, and the level of exit discharge, the tables'' features and
-      an exit enclosure''s rating aren''t in the model, so a person''s check (part c3''s two skeptics: a story''s two exits
-      don''t show its work area reaches two).'
+      and (2)''s building features; printed ''Table 804.3.1.1'', read as 804.5.1.1): measured from the model, a story whose
+      every room on it reaches two separate exits passes (its single exit isn''t relied on; a story''s own exit
+      count doesn''t show it); otherwise the level of exit discharge, the tables'' features and an exit enclosure''s rating
+      aren''t in the model, so a person''s check.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 60
@@ -2416,13 +2416,11 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   '804.8':
-    label: flag
+    label: rule
     topic: existing_buildings
     reason: 'Dead-end corridors in the work area at most 35 feet (30 in Group I-2), longer where the Building Code permits (exception
-      1: its 1020.5, a dead end shorter than 2.5 times its least width among them) or, outside Groups A, I-2 and H, per exceptions
-      2 to 4 (an existing dead end with a fire alarm throughout, 50 feet, or sprinklers throughout, 70 feet; any dead end on
-      a sprinklered floor, 50 feet): the dead ends are measured, but exception 1''s Building Code allowance can''t be read from
-      this law yet, and which dead ends are existing isn''t in the model, so a person''s check, its lengths shown.'
+      1: its 1020.5, read through the Building Code''s own text: cross-law citation) or, outside Groups A, I-2 and H, per
+      exceptions 2 to 4: measured from the model, failing only past every allowance the model can''t rule out.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 64

@@ -27,8 +27,10 @@ Only the Building Code's law is guarded (state.yaml scope building_code); a hous
 from __future__ import annotations
 
 import functools
+import itertools
 import re
 
+from model_measurement.routes import outdoor
 from rule_format.rulebook import REPO, load
 
 from . import code_scope, present
@@ -153,6 +155,12 @@ def _how_far(words, passed: bool):
     return words if words.endswith("see why") else words + "; see why"
 
 
+def _as_pass(outcome):
+    """A rule's result as the guard reads it: met as stated (a rule's pass resting on the architect's statement,
+    each_part._met) is the pass it is; why() leaves a flag's met as stated alone, as its not applicable."""
+    return "pass" if outcome == present.MET else outcome
+
+
 def _review(i: dict, why: str, existing: bool | None, unread: bool = False) -> dict:
     """An item turned to needs review: its reason first, the Building Code's own words kept after it (less the word
     "complies"), its one cause the guard's and its how far off said for a row in review."""
@@ -165,7 +173,7 @@ def _review(i: dict, why: str, existing: bool | None, unread: bool = False) -> d
            "causes": [cause(existing, own, unread)]}
     out.pop("open", None)                # the measuring's why-in-review: not this row's (it passed or failed)
     if "how_far" in out:
-        out["how_far"] = _how_far(out["how_far"], i.get("status") == present.COMPLIES)
+        out["how_far"] = _how_far(out["how_far"], i.get("status") in (present.COMPLIES, present.MET))
     return out
 
 
@@ -205,17 +213,18 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
 
     out = []
     for i in items:
-        outcome = {present.COMPLIES: "pass", present.FAILS: "fail"}.get(i.get("status"))
+        # a rule's pass met as stated (each_part._met) is guarded as the pass it is
+        outcome = {present.COMPLIES: "pass", present.MET: "pass", present.FAILS: "fail"}.get(i.get("status"))
         w = why(i.get("rule"), outcome) if outcome else None
         out.append(_review(i, w, existing, unread) if w else i)
     for r in rows:
-        w = why(r.get("rule"), r.get("outcome"))
+        w = why(r.get("rule"), _as_pass(r.get("outcome")))
         if w:
             r["outcome"] = "needs_review"
             r["reason"] = _turned(r.get("reason"), w)
             r["line"] = _turned(r.get("line"), w)
     for key, outcome in list(results.items()):
-        if why(key, outcome):
+        if why(key, _as_pass(outcome)):
             results[key] = "needs_review"
     if existing is None:
         changed = sorted({i["rule"] for i, before in zip(out, items) if i is not before and i.get("rule")})
@@ -251,6 +260,14 @@ NOT_OVER = "50 percent or less, where 604.1's Level 3 needs more than 50 percent
 LEVEL_1_MARKED = ("a work area (202: all reconfigured spaces), which a Level 1 alteration has none of (602: removing and "
                   "replacing or covering, for the same purpose)")
 LEVEL_1_OVER = "; over 50 percent, it is Level 3 (604.1)"
+# the share read with the rooms drawn as outdoors left out (model_measurement/routes/outdoor.py): an open porch or deck
+# is no building area (202 AREA, BUILDING), a covered one may be, so either reading contradicting the level counts
+OUTDOOR_MOST = 8                    # the rooms that may be outdoors read each in and out: 2^8 readings at most
+LEVEL_UNREAD = ("Stated alteration {level}, but {n} rooms drawn may be outdoors (a porch, balcony, deck or terrace), "
+                "each building area or not (202), so the work area's share of the building area isn't worked out and the "
+                "stated level isn't read: the rows that rest on it need review. State each room's function")
+OUTDOOR_LEFT_OUT = (", leaving out {rooms}, drawn as outdoors or that may be (a porch, balcony, deck or terrace: no "
+                    "building area unless under the roof or floor above, 202)")
 
 
 def _percent(share: float) -> str:
@@ -318,18 +335,37 @@ def level_contradiction(building, interior, values=None) -> str | None:
     stated level away, never adds a pass)."""
     said = {k: v for d in (values, building) if isinstance(d, dict) for k, v in d.items() if k == LEVEL_FACT}
     level = code_scope._given(said)[0].get(LEVEL_FACT)          # the building block's over the check's values
-    got = work_area_share(interior)
-    if level not in code_scope.LEVELS or got is None:
+    if level not in code_scope.LEVELS:
         return None
+    # a porch, balcony, deck or terrace drawn as a room (model_measurement/routes/outdoor.py) may be building area or
+    # not (202 AREA, BUILDING: an area with no surrounding walls counts where it is under the roof or floor above), so
+    # the share is read both ways, and either contradicting the level takes it away (review round 1 of the outdoor
+    # rooms PR: counted, a porch hid a Level 2 over 50 percent)
+    # (and every room that may be one, each in and out: review round 2)
+    maybe = outdoor.maybe_outdoors(interior)
+    if len(maybe) > OUTDOOR_MOST:
+        return LEVEL_UNREAD.format(level=LEVEL_WORDS[level], n=len(maybe)) if work_area_share(interior) else None
+    rooms = interior.get("rooms") if isinstance(interior, dict) else None
+    readings = []
+    for k in range(len(maybe) + 1):
+        for out in itertools.combinations(maybe, k):
+            kept = interior if not out else {**interior, "rooms": [
+                r for r in rooms if not any(r is o for o in out)]}          # by the room itself: ids may be shared
+            readings.append((out, work_area_share(kept)))
+    got = next(((o, g) for o, g in readings if g is not None
+                and (level == "level_1" or (level == "level_2") == (g["share"] > 0.5))), None)
+    if got is None:
+        return None
+    # the rooms this reading leaves out, named (review round 4: "the rooms drawn as outdoors" read as all of them)
+    named = [r["name"] if isinstance(r.get("name"), str) and r["name"].strip() else str(r.get("id")) for r in got[0]]
+    left_out, got = OUTDOOR_LEFT_OUT.format(rooms=", ".join(named)) if got[0] else "", got[1]
     over = got["share"] > 0.5
-    if level == "level_2" and not over or level == "level_3" and over:
-        return None
     pct = _percent(got["share"])
     floors = (f" ({', '.join(got['floors'])}" if got["floors"] else " (") + (
         "; not every floor is drawn)" if got["all_floors"] is False else ")")
     floors = "" if floors == " ()" else floors.replace(" (; ", " (")
     words = LEVEL_1_MARKED + (LEVEL_1_OVER if over else "") if level == "level_1" else OVER if over else NOT_OVER
-    return LEVEL_WHY.format(level=LEVEL_WORDS[level], share=pct, floors=floors, words=words)
+    return LEVEL_WHY.format(level=LEVEL_WORDS[level], share=pct, floors=floors + left_out, words=words)
 
 
 WORK_FACTS = ("alteration_level", "change_of_occupancy", "shared_exits_or_corridors", METHOD)

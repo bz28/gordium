@@ -280,4 +280,90 @@ public static class PlanGeometry
     /// <summary>The area two simple polygons share; null when either isn't one.</summary>
     public static double? OverlapArea(IReadOnlyList<P2> a, IReadOnlyList<P2> b) =>
         Overlap(a, b) is { } pieces ? pieces.Sum(Area) : null;
+
+    /// <summary>A face's loops (in plan, or any one plane) as the regions they bound, each an outline with its holes: a
+    /// loop within an even number of the others an outline (the face's own; within a hole, an island in it), one within
+    /// an odd number a hole of the smallest outline holding it a level up. Revit gives a face cut in two (a counter's
+    /// top by a gap, a wall's face by a door) as one face of two outlines, neither within the other: two regions, never
+    /// the larger alone (the loops sweep, after PR #337). A loop given twice is one. Loops of a valid face never
+    /// cross.</summary>
+    public static List<(List<P2> Outer, List<List<P2>> Holes)> Regions(IReadOnlyList<List<P2>> loops)
+    {
+        var keep = loops.Where((l, i) => !loops.Take(i).Any(o => Within(l, o) && Within(o, l))).ToList();   // copies once
+        var holders = keep.Select((l, i) => keep.Where((o, j) => j != i && Within(l, o)).ToList()).ToList();
+        var outers = Enumerable.Range(0, keep.Count).Where(i => holders[i].Count % 2 == 0).ToList();
+        var regions = outers.ToDictionary(i => i, _ => new List<List<P2>>());
+        foreach (var i in Enumerable.Range(0, keep.Count).Where(i => !regions.ContainsKey(i)))
+        {
+            var home = outers.Where(j => holders[i].Contains(keep[j]) && holders[j].Count == holders[i].Count - 1)
+                .OrderBy(j => Area(keep[j])).Select(j => (int?)j).FirstOrDefault()
+                ?? outers.Where(j => holders[i].Contains(keep[j])).OrderBy(j => Area(keep[j])).Select(j => (int?)j).FirstOrDefault();
+            if (home is { } h)
+                regions[h].Add(keep[i]);
+        }
+        return outers.OrderByDescending(i => Area(keep[i])).Select(i => (keep[i], regions[i])).ToList();
+    }
+
+    /// <summary>Where <paramref name="area"/> meets a face of these loops: each region's outline less its holes, as
+    /// convex pieces; null when an outline can't be cut exactly.</summary>
+    public static List<List<P2>>? Over(IReadOnlyList<P2> area, IReadOnlyList<List<P2>> loops)
+    {
+        var all = new List<List<P2>>();
+        foreach (var (outer, holes) in Regions(loops))
+        {
+            var on = Overlap(area, outer);
+            foreach (var hole in holes)
+                on = on is null ? null : Subtract(on, hole);
+            if (on is null)
+                return null;
+            all.AddRange(on);
+        }
+        return all;
+    }
+
+    /// <summary>Whether loop <paramref name="a"/> lies within loop <paramref name="b"/> (a face's loops never cross):
+    /// none of its corners outside b, and one inside it, or, every corner on b's edge, an edge's middle inside; the same
+    /// loop, within.</summary>
+    public static bool Within(IReadOnlyList<P2> a, IReadOnlyList<P2> b)
+    {
+        var inside = false;
+        foreach (var p in a)
+        {
+            var at = Side(p, b);
+            if (at < 0)
+                return false;
+            inside |= at > 0;
+        }
+        if (inside)
+            return true;
+        for (var i = 0; i < a.Count; i++)
+        {
+            var (p, q) = (a[i], a[(i + 1) % a.Count]);
+            var at = Side(new P2((p.X + q.X) / 2, (p.Y + q.Y) / 2), b);
+            if (at != 0)
+                return at > 0;
+        }
+        return true;
+    }
+
+    /// <summary>1 strictly inside the ring, 0 on its edge (within 1e-9 of it), -1 outside (even-odd).</summary>
+    private static int Side(P2 p, IReadOnlyList<P2> ring)
+    {
+        var inside = false;
+        for (int i = 0, j = ring.Count - 1; i < ring.Count; j = i++)
+        {
+            var (a, b) = (ring[i], ring[j]);
+            double dx = b.X - a.X, dy = b.Y - a.Y, len2 = dx * dx + dy * dy;
+            if (len2 > 0)
+            {
+                var t = Math.Clamp(((p.X - a.X) * dx + (p.Y - a.Y) * dy) / len2, 0, 1);
+                double fx = a.X + t * dx - p.X, fy = a.Y + t * dy - p.Y;
+                if (Math.Sqrt(fx * fx + fy * fy) <= 1e-9)
+                    return 0;
+            }
+            if ((a.Y > p.Y) != (b.Y > p.Y) && p.X < (b.X - a.X) * (p.Y - a.Y) / (b.Y - a.Y) + a.X)
+                inside = !inside;
+        }
+        return inside ? 1 : -1;
+    }
 }

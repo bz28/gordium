@@ -51,15 +51,11 @@ doors:
      exit: Exit stair enclosure}
   - {id: DS, name: Apartment South door, at: [30, 11.75], along: [1, 0], sides: [S, C], wall: south corridor wall}
   - {id: DN, name: Apartment North door, at: [30, 18.25], along: [1, 0], sides: [N, C], wall: north corridor wall}
-# Level 1 only: each stair enclosure's door straight outside: the exit's discharge (the exit is entered at the
-# enclosure's door, 1016.1: "an entrance to a vertical exit enclosure"), marked an exterior exit door at the level of
-# exit discharge of the stair's own, so the stair is traced to it story by story (the coordinator, 2026-11-30: a stair
-# not traced to its door out counts as no exit; the same exit as its enclosure, never a second one)
+# Level 1 only: each stair enclosure's door straight outside: the exit's discharge, not an exit of its own (the exit
+# is entered at the enclosure's door, 1016.1: "an entrance to a vertical exit enclosure"), so not marked
 discharge_doors:
-  - {id: WO, name: Stair West outside door, at: [-0.25, 15], along: [0, 1], sides: [SW, outside], wall: west,
-     exit: Exterior door at discharge}
-  - {id: EO, name: Stair East outside door, at: [60.25, 15], along: [0, 1], sides: [SE, outside], wall: east,
-     exit: Exterior door at discharge}
+  - {id: WO, name: Stair West outside door, at: [-0.25, 15], along: [0, 1], sides: [SW, outside], wall: west}
+  - {id: EO, name: Stair East outside door, at: [60.25, 15], along: [0, 1], sides: [SE, outside], wall: east}
 
 # the lot (a stand-in: no survey; Check project needs one), the street on its south edge, flat ground at 0
 lot: [-20, -30, 80, 60]

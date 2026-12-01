@@ -225,7 +225,7 @@ def test_the_four_unit_apartment_its_apartments_reach_the_outside_only_by_the_co
     interior["stairs"] = [{"id": f"flight {x}", "nosings": [[[x, 13, 0], [x, 17, 0]]]} for x in (4.5, 55.5)]
     interior["has_none"] = [{"kind": k, "source": "the eval building: none drawn"}
                             for k in ("ramp", "alternating_tread_device", "ships_ladder")]
-    assert [s["measures"][OUTSIDE_FACT] for s in measure(interior)["parts"]["story"]] == [False, False]
+    assert [s["measures"][OUTSIDE_FACT] for s in measure(interior, ground={"flat": 0.0})["parts"]["story"]] == [False, False]
     got = measure(json.loads(APARTMENT.read_text(encoding="utf-8"))["interior"])
     for s in got["parts"]["story"]:
         assert s["not_measured"][OUTSIDE_FACT].startswith(STOPS["outside_hall_unclear"].split("{")[0])

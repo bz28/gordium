@@ -8220,6 +8220,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: A story with three or more exits (BCNYS 1007.1.2)
+  applies_when: story_occupant_loads_at_most >= 501 or not (occupancy_group == "R-2" or not high_rise_building)
   sources:
   - file: gov.ny.building.2025.pdf
     page: 318
@@ -8230,6 +8231,37 @@ rules:
       than two exit or exit access doorways shall be arranged in accordance with the provisions of Section 1007.1.1. Additional
       required exit or exit access doorways shall be arranged a reasonable distance apart so that if one becomes blocked,
       the others will be available.
+  - file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 48
+    - 50
+    quote: 1006.3.3 Egress based on occupant load. Each story and occupiable roof shall have the minimum number of separate
+      and distinct exits, or access to exits, as specified in Table 1006.3.3. A single exit or access to a single exit shall
+      be permitted in accor- dance with Section 1006.3.4. The required number of exits, or exit access stairways or ramps
+      providing access to exits, from any
+  - file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 55
+    - 57
+    quote: 1-500 2 501-1,000 3 More than 1,000 4
+  - file: gov.ny.building.2025.pdf
+    page: 90
+    lines:
+    - 48
+    - 50
+    quote: '[BE] 403.5.2 Additional interior exit stairway. For buildings other than Group R-2 and their ancillary spaces
+      that are more than 420 feet (128 m) in building height, one additional interior exit stairway meeting the requirements
+      of Sections 1011 and 1023 shall be provided in addition to the minimum number of exits required by Section 1006.3.'
+  - file: gov.ny.building.2025.pdf
+    page: 315
+    lines:
+    - 45
+    - 47
+    quote: 1006.2.1.1 Three or more exits or exit access doorways. Three exits or exit access doorways shall be provided from
+      any space with an occupant load of 501 to 1,000. Four exits or exit access doorways shall be provided from any space
+      with an occu- pant load greater than 1,000.
   examples:
   - given: {}
     expect: needs_review
@@ -8237,7 +8269,42 @@ rules:
       (Table 1006.3.3) and the distance between its farthest pair the rule “Two exits at least 1/2 the diagonal apart, 1/3
       sprinklered (BCNYS 1007.1.1)”''s; whether the others are a reasonable distance apart is a person''s judgment. Each space''s
       own are the rule “A space needing three exits: two arranged per 1007.1.1 (BCNYS 1007.1.2)”.'
-  notes: Hand-drafted in a Claude Code session (2026-11-21).
+  - given:
+      story_occupant_loads_at_most: 360
+      occupancy_group: R-2
+    expect: not_applicable
+    note: 'No story can hold more than 360 occupants: Table 1006.3.3''s 1-500 row asks two exits, and no space holds more than
+      its story (1006.2.1.1''s three are from 501), so three are required nowhere.'
+  - given:
+      story_occupant_loads_at_most: 500
+      occupancy_group: B
+      high_rise_building: false
+    expect: not_applicable
+    note: 'Five hundred at most: still the 1-500 row.'
+  - given:
+      story_occupant_loads_at_most: 501
+    expect: needs_review
+    note: 'A story may hold 501: Table 1006.3.3''s 501-1,000 row asks three exits, so a person checks how they are arranged.'
+  - given:
+      story_occupant_loads_at_most: 360
+      occupancy_group: B
+      high_rise_building: true
+    expect: needs_review
+    note: 'A Group B high-rise: one more than 420 ft high takes an additional interior exit stairway (403.5.2), so three exits
+      may be required with every story under 500: a person checks.'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-21). Set aside (2026-11-29, the needs-review audit''s three-or-more-exits
+    fix) where no story of the building can hold more than 500 occupants (Gordium''s working
+    out of the most each story can hold, whole persons: its load from its rooms'' functions, its larger reading where it has two, else its floor-area ceiling
+    where the building states what that ceiling needs, rounded up, so 501 or more is the 501-1,000 row; only where every level of the model
+    is drawn with rooms, no two levels closer than 7 ft 6 in, and the building states no occupied outdoor areas, no
+    mezzanine, no area counted by seats, lanes or actual load and no special egress space, isn''t stated to have fixed
+    seating, and isn''t stated a high-rise or underground). Access to three or more exits
+    is required by Table 1006.3.3 (a story or occupiable roof of 501 or more), 1006.2.1.1 (a space of 501 or more, its load
+    part of its story''s, 1004.2.1) and 403.5.2 (one interior exit stairway more than 1006.3 asks in a building other than
+    Group R-2 more than 420 ft high: so set aside only where the building is Group R-2 or stated not a high-rise); a search
+    of the whole book for three or more exits, and for exits in addition to the minimum, finds no other (1030.3''s additional
+    means of egress for assembly over 300 set a capacity, not a count). The ceiling only
+    ever sets this flag aside, never fails a rule.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1007_1_1_space_remoteness
@@ -15073,6 +15140,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Converging stairways' capacity added (BCNYS 1005.6)
+  applies_when: not no_intermediate_level
   sources:
   - file: gov.ny.building.2025.pdf
     page: 314
@@ -15088,8 +15156,19 @@ rules:
     note: 'Where egress from the stories above and below meets at an intermediate level, the capacity from there on is the
       larger of the widest minimum or the two stories'' stairways'' or ramps'' required capacities added: the stairways aren''t
       measured, so a person''s check.'
+  - given:
+      no_intermediate_level: true
+    expect: not_applicable
+    note: 'No level has stories both above and below it (at most two stories, nothing below the lowest, which holds every
+      door to the outside from a room at its own floor): no egress converges at an intermediate level.'
   notes: 'Hand-drafted in a Claude Code session (2026-11-25), section group 5b. The routes measure each story on its own (1004.2.3
-    adds no other story''s load but at a convergence: this section''s).'
+    adds no other story''s load but at a convergence: this section''s). Set aside (2026-11-29, the needs-review audit''s
+    nothing-below-exit-discharge fix) only where Gordium''s measuring of the model''s levels shows no level with stories both
+    above and below it: one level that may be a story, or two (every level of the model listed, each counted as a story but
+    those the architect states are none) with every door to the outside on the lowest, its bottom and its room''s floor at
+    that level''s floor (no raised or split entry between the two stories, where their egress would meet), every stair
+    read, and nothing below it. Gordium''s reading
+    of the levels, shown with the row: a story stands where the model has a level for it.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1005_7_1_door_encroachment
@@ -15162,7 +15241,7 @@ rules:
       per 407.4.3): projections aren''t drawn, so a person''s check.'
   notes: 'Hand-drafted in a Claude Code session (2026-11-25), section group 5c. Projections aren''t drawn: the corridor''s
     measured width is between its finished walls and what is drawn in it, so trim within 1 1/2 inches each side and handrails
-    as 1014.9 allows (not brought in) are a person''s check; Group I-2 Condition 1 corridors'' projections per 407.4.3 (a
+    as 1014.9 allows (its flag) are a person''s check; Group I-2 Condition 1 corridors'' projections per 407.4.3 (a
     flag of Chapter 4 part c) too.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -23945,8 +24024,8 @@ rules:
       require access (risers and treads per 1030.14, a handrail per 1030.16); throughout a story in Group I-2, any change
       in elevation in the means of egress serving nonambulatory persons is a ramp or sloped walkway: the routes read each
       story as one level, so changes in floor level within it aren''t in the model, a person''s check.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Chapter 11 and 1014 aren''t
-    brought in here (1011.5 is, alone, section group 7c''s; 1014 is section group 7''s; 1030.14 and 1030.16 are 1030.14''s and 1030.16''s flags,
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Chapter 11 isn''t
+    brought in here (1011.5 is, alone, section group 7c''s; 1014 is section group 7f''s flags; 1030.14 and 1030.16 are 1030.14''s and 1030.16''s flags,
     section group 9i): the exceptions only loosen, and the flag never passes.
     Its Group I-2 sentence is part of the same check.'
   drafted_by: claude_code/claude-opus-5-5
@@ -24413,7 +24492,7 @@ rules:
     1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage vehicle ramps
     used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible parking
     spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the flags never
-    pass. 1014 (handrails) isn''t brought in (section group 7''s).'
+    pass. 1014 (handrails) is section group 7f''s flags.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1012_9_guards
@@ -24432,9 +24511,9 @@ rules:
   - given: {}
     expect: needs_review
     note: 'Guards are provided on a ramp where 1015 requires them and built to 1015: ramps aren''t measured for the Building
-      Code yet, and 1015 isn''t brought in (section group 7), so a person''s check.'
+      Code yet (1015''s guards are section group 7f''s rules and flags), so a person''s check.'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Review round 1 of section group 9a: 1012.9
-    was a reference at first, so nothing showed a ramp''s guards while 1015 isn''t brought in. Ramps are read by the house
+    was a reference at first, so nothing showed a ramp''s guards while 1015 wasn''t brought in. Ramps are read by the house
     measuring only; whether a building has one isn''t a fact the Building Code check is given, so the flag shows for every
     building.'
   drafted_by: claude_code/claude-opus-5-5
@@ -24485,8 +24564,8 @@ rules:
     1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage vehicle ramps
     used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible parking
     spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the flags never
-    pass. ICC A117.1 (exception 1''s curb-ramp flared sides) and 1014 (1012.10.2''s handrail) aren''t brought in (1014 is section
-    group 7''s).'
+    pass. ICC A117.1 (exception 1''s curb-ramp flared sides) isn''t brought in, and 1014 (1012.10.2''s handrail) is section
+    group 7f''s flags.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1008_2_illumination_required
@@ -25026,6 +25105,1411 @@ rules:
     reads it for every exit sign (review round 2 of section group 9b), a reading for the person to confirm.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
+- id: general.bc_1014_1_handrails_strength
+  kind: flag
+  topic: means_of_egress
+  title: Handrails' strength and attachment (BCNYS 1014.1)
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 337
+    lines:
+    - 28
+    - 31
+    quote: 1014.1 Where required. Handrails serving flights of stairways, ramps, stepped aisles and ramped aisles shall be
+      adequate in strength and attachment in accordance with Section 1607.9. Handrails required for flights of stairways by
+      Section 1011.11 shall comply with Sections 1014.2 through 1014.10. Handrails required for ramps by Section 1012.8 shall
+      comply with Sections 1014.2 through 1014.9. Handrails for stepped aisles and ramped aisles required by Section 1030.16
+      shall comply with Sections 1014.2 through 1014.9.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Handrails serving stairways, ramps, stepped aisles and ramped aisles are adequate in strength and attachment per
+      1607.9, and those 1011.11, 1012.8 and 1030.16 require meet 1014.2 to 1014.10 (1014.9 for ramps and aisles): a handrail''s
+      strength isn''t in the model, so a person''s check.'
+  notes: Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
+    Shown for every building.
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1014_2_handrail_height
+  kind: flag
+  topic: means_of_egress
+  title: Handrail height (BCNYS 1014.2)
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 337
+    lines:
+    - 32
+    - 44
+    quote: '1014.2 Height. Handrail height, measured from a line connecting the nosings of flights of stairs or finish surface
+      of ramp slope, shall be uniform, not less than 34 inches (864 mm) and not more than 38 inches (965 mm). Handrail height
+      of alternating tread devices and ship’s ladders, measured from a line connecting the nosings, shall be uniform, not
+      less than 30 inches (762 mm) and not more than 34 inches (864 mm). Exceptions: 1. Where handrail fittings or bendings
+      are used to provide continuous transition between flights, the fittings or bendings shall be permitted to exceed the
+      maximum height. 2. In Group R-3 occupancies; within dwelling units in Group R-2 occupancies; and in Group U occupancies
+      that are associ- ated with a Group R-3 occupancy or associated with individual dwelling units in Group R-2 occupancies;
+      where handrail fittings or bendings are used to provide continuous transition between flights, transition at winder
+      treads, transition from handrail to guard, or where used at the start of a flight, the handrail height at the fittings
+      or bendings shall be permitted to exceed the maximum height. 3. Handrails on top of a guard where permitted along stepped
+      aisles and ramped aisles in accordance with Section 1030.16.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Handrail height, from the line connecting the nosings or the ramp''s surface, uniform, 34 to 38 inches (30 to 34
+      at alternating tread devices and ship''s ladders), fittings and bendings at transitions excepted (and within Group R-3
+      and R-2 dwelling units at winders, guards and the start of a flight): the Building Code check measures no handrail of
+      a flight but its sides (1011.11), so a person''s check.'
+  notes: Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
+    Shown for every building.
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1014_3_handrail_lateral_location
+  kind: flag
+  topic: means_of_egress
+  title: Handrails within 6 inches of the walking surface's edge (BCNYS 1014.3)
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 337
+    lines:
+    - 45
+    - 47
+    quote: 1014.3 Lateral location. Handrails located outward from the edge of the walking surface of flights of stairways,
+      ramps, stepped aisles and ramped aisles shall be located 6 inches (152.4 mm) or less measured horizontally from the
+      edge of the walking surface. Handrails projecting into the width of the walking surface shall comply with Section 1014.9.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Handrails outward of the edge of the walking surface of stairways, ramps and aisles are 6 inches or less from it,
+      measured horizontally; those projecting into its width meet 1014.9: the Building Code check measures no handrail of
+      a flight but its sides (1011.11), so a person''s check.'
+  notes: Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
+    Shown for every building.
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1014_4_handrail_graspability
+  kind: flag
+  topic: means_of_egress
+  title: Handrail graspability (BCNYS 1014.4)
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 337
+    lines:
+    - 48
+    - 51
+    quote: '1014.4 Handrail graspability. Required handrails shall comply with Section 1014.4.1 or shall provide equivalent
+      graspability. Exception: In Group R-3 occupancies; within dwelling units in Group R-2 occupancies; and in Group U occupancies
+      that are acces- sory to a Group R-3 occupancy or accessory to individual dwelling units in Group R-2 occupancies; handrails
+      shall be Type I in accordance with Section 1014.4.1, Type II in accordance with Section 1014.4.2 or shall provide equivalent
+      graspability.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Required handrails are Type I (1014.4.1) or provide equivalent graspability; within Group R-3 and R-2 dwelling
+      units and their Group U, Type II (1014.4.2) too: the Building Code check measures no handrail of a flight but its sides
+      (1011.11), so a person''s check.'
+  notes: Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
+    Shown for every building.
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1014_4_1_type_i_handrails
+  kind: flag
+  topic: means_of_egress
+  title: Type I handrails (BCNYS 1014.4.1)
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 337
+    lines:
+    - 52
+    - 55
+    quote: 1014.4.1 Type I. Handrails with a circular cross section shall have an outside diameter of not less than 1 1/4
+      inches (32 mm) and not greater than 2 inches (51 mm). Where the handrail is not circular, it shall have a perimeter
+      dimension of not less than 4 inches (102 mm) and not greater than 6 1/4 inches (160 mm) with a maximum cross-sectional
+      dimension of 2 1/4 inches (57 mm) and minimum cross-sectional dimension of 1 inch (25 mm). Edges shall have a minimum
+      radius of 0.01 inch (0.25 mm).
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'A circular handrail 1 1/4 to 2 inches across; a noncircular one 4 to 6 1/4 inches round, 2 1/4 inches across at
+      most and 1 inch at least; edges of 0.01 inch radius at least: the Building Code check measures no handrail of a flight
+      but its sides (1011.11), so a person''s check.'
+  notes: Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
+    Shown for every building.
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1014_4_2_type_ii_handrails
+  kind: flag
+  topic: means_of_egress
+  title: Type II handrails (BCNYS 1014.4.2)
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 337
+    lines:
+    - 56
+    - 59
+    quote: 1014.4.2 Type II. Handrails with a perimeter greater than 6 1/4 inches (160 mm) shall provide a graspable finger
+      recess area on both sides of the profile. The finger recess shall begin within a distance of 3/4 inch (19 mm) measured
+      vertically from the tallest portion of the profile and achieve a depth of not less than 5/16 inch (8 mm) within 7/8
+      inch (22 mm) below the widest portion of the profile. This required depth shall continue for not less than 3/8 inch
+      (10 mm) to a level that is not less than 1 3/4 inches (45 mm)
+  - file: gov.ny.building.2025.pdf
+    page: 338
+    lines:
+    - 3
+    - 4
+    quote: below the tallest portion of the profile. The width of the handrail above the recess shall be not less than 1 1/4
+      inches (32 mm) to not greater than 2 3/4 inches (70 mm). Edges shall have a minimum radius of 0.01 inch (0.25 mm).
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'A handrail more than 6 1/4 inches round has a finger recess on both sides, beginning within 3/4 inch of the top,
+      5/16 inch deep within 7/8 inch below the widest portion, for 3/8 inch to at least 1 3/4 inches below the top, 1 1/4
+      to 2 3/4 inches wide above it, edges of 0.01 inch radius: the Building Code check measures no handrail of a flight but
+      its sides (1011.11), so a person''s check.'
+  notes: Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
+    Shown for every building.
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1014_5_handrail_continuity
+  kind: flag
+  topic: means_of_egress
+  title: Handrail continuity (BCNYS 1014.5)
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 338
+    lines:
+    - 5
+    - 18
+    quote: '1014.5 Continuity. Handrail gripping surfaces shall be continuous, without interruption by newel posts or other
+      obstructions. Exceptions: 1. Within a dwelling unit that is not an Accessible unit or Type A unit, the continuity of
+      handrail gripping surfaces is allowed to be interrupted by a newel post at a turn or landing. 2. Within a dwelling unit,
+      the use of a volute, turnout, starting easing or starting newel is allowed over the lowest tread. 3. Handrail brackets
+      or balusters attached to the bottom surface of the handrail that do not project horizontally beyond the sides of the
+      handrail within 1 1/2 inches (38 mm) of the bottom of the handrail shall not be considered obstructions. For each 1/2
+      inch (12.7 mm) of additional handrail perimeter dimension above 4 inches (102 mm), the vertical clearance dimension
+      of 1 1/2 inches (38 mm) shall be permitted to be reduced by 1/8 inch (3.2 mm). 4. Where handrails are provided along
+      walking surfaces with slopes not steeper than 1:20, the bottoms of the handrail grip- ping surfaces shall be permitted
+      to be obstructed along their entire length where they are integral to crash rails or bumper guards. 5. Handrails serving
+      stepped aisles or ramped aisles are permitted to be discontinuous in accordance with Section 1030.16.1.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Gripping surfaces continuous, no newel posts or obstructions, but its exceptions (newels at turns and volutes within
+      dwelling units, brackets and balusters below with 1 1/2 inches clear, crash rails, stepped aisles): the Building Code
+      check measures no handrail of a flight but its sides (1011.11), so a person''s check.'
+  notes: Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
+    Shown for every building.
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1014_6_handrail_fittings
+  kind: flag
+  topic: means_of_egress
+  title: Handrails don't rotate in their fittings (BCNYS 1014.6)
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 338
+    lines:
+    - 19
+    - 19
+    quote: 1014.6 Fittings. Handrails shall not rotate within their fittings.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Handrails don''t rotate within their fittings: not in the model, a person''s check.'
+  notes: Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
+    Shown for every building.
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1014_7_handrail_extensions
+  kind: flag
+  topic: means_of_egress
+  title: Handrail returns and extensions (BCNYS 1014.7)
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 338
+    lines:
+    - 20
+    - 34
+    quote: '1014.7 Handrail extensions. Handrails shall return to a wall, guard or the walking surface or shall be continuous
+      to the handrail of an adjacent flight of stairs or ramp run. Where handrails are not continuous between flights, the
+      handrails shall extend horizontally not less than 12 inches (305 mm) beyond the top landing nosing and continue to slope
+      for the depth of one tread beyond the bottom tread nosing. At ramps where handrails are not continuous between runs,
+      the handrails shall extend horizontally above the landing 12 inches (305 mm) minimum beyond the top and bottom of ramp
+      runs. The extensions of handrails shall be in the same direction of the flights of stairs at stairways and the ramp
+      runs at ramps and shall extend the required minimum length before any change in direction or decrease in the clearance
+      required by Section 1014.5 or 1014.8. Exceptions: 1. Handrails within a dwelling unit that is not required to be accessible
+      need extend only from the top riser to the bottom riser. 2. Handrails serving aisles in rooms or spaces used for assembly
+      purposes are permitted to comply with the handrail exten- sions in accordance with Section 1030.16. 3. Handrails for
+      alternating tread devices and ships ladders are permitted to terminate at a location vertically above the top and bottom
+      risers. Handrails for alternating tread devices are not required to be continuous between flights or to extend beyond
+      the top or bottom risers.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Handrails return to a wall, guard or the walking surface, or run on to the next flight''s; where not continuous,
+      12 inches level past the top nosing and a tread''s depth sloping past the bottom one (12 inches past a ramp run''s top
+      and bottom), but its exceptions (within a dwelling unit not required to be accessible, top riser to bottom riser; assembly
+      aisles; alternating tread devices and ship''s ladders): the Building Code check measures no handrail of a flight but
+      its sides (1011.11), so a person''s check.'
+  notes: Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
+    Shown for every building.
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1014_8_handrail_clearance
+  kind: flag
+  topic: means_of_egress
+  title: 1 1/2 inches clear beside a handrail (BCNYS 1014.8)
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 338
+    lines:
+    - 35
+    - 39
+    quote: '1014.8 Clearance. Clear space between a handrail and a wall or other surface shall be not less than 1 1/2 inches
+      (38 mm). A handrail and a wall or other surface adjacent to the handrail shall be free of any sharp or abrasive elements.
+      Exceptions: 1. A decrease in the clearance due to the curvature or angle of handrail returns shall be allowed. 2. Mounting
+      flanges not more than 1/2-inch (12.7 mm) in thickness at the returned ends of handrails shall be allowed.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Clear space between a handrail and a wall or other surface at least 1 1/2 inches, nothing sharp or abrasive, curved
+      returns and mounting flanges of 1/2 inch at most excepted: the Building Code check measures no handrail of a flight
+      but its sides (1011.11), so a person''s check.'
+  notes: Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
+    Shown for every building.
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1014_9_handrail_projections
+  kind: flag
+  topic: means_of_egress
+  title: Projections into the required width at handrails (BCNYS 1014.9)
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 338
+    lines:
+    - 40
+    - 47
+    quote: 1014.9 Projections. On ramps and on ramped aisles that are part of an accessible route, the clear width between
+      handrails shall be 36 inches (914 mm) minimum. Projections into the required width of aisles, stairways and ramps at
+      each side shall not exceed 4 1/2 inches (114 mm) at or below the handrail height. Projections into the required width
+      shall not be limited above the minimum head- room height required in Section 1011.3. Projections due to intermediate
+      handrails shall not constitute a reduction in the egress width. Where a pair of intermediate handrails are provided
+      within the stairway width without a walking surface between the pair of intermediate handrails and the distance between
+      the pair of intermediate handrails is greater than 6 inches (152 mm), the available egress width shall be reduced by
+      the distance between the closest edges of each such intermediate pair of handrails that is greater than 6 inches (152
+      mm).
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'On ramps and ramped aisles on an accessible route, 36 inches clear between handrails; projections into the required
+      width of aisles, stairways and ramps 4 1/2 inches at most at each side at or below the handrail height; a pair of intermediate
+      handrails more than 6 inches apart with no walking surface between reduces the width: the Building Code check measures
+      no handrail of a flight but its sides (1011.11), so a person''s check.'
+  notes: Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
+    Shown for every building.
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1014_10_intermediate_handrails
+  kind: flag
+  topic: means_of_egress
+  title: Intermediate handrails within 30 inches (BCNYS 1014.10)
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 338
+    lines:
+    - 48
+    - 50
+    quote: 1014.10 Intermediate handrails. Stairways shall have intermediate handrails located in such a manner that all portions
+      of the stair- way minimum width or required capacity are within 30 inches (762 mm) of a handrail. On monumental stairs,
+      handrails shall be located along the most direct path of egress travel.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Intermediate handrails so all of the stairway''s minimum width or required capacity is within 30 inches of a handrail,
+      along the most direct path on monumental stairs: where the handrails stand across the flight isn''t in the model, so
+      a person''s check.'
+  notes: Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
+    Shown for every building.
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1015_2_guards_where_required
+  kind: flag
+  topic: means_of_egress
+  title: Guards where required (BCNYS 1015.2)
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 338
+    lines:
+    - 54
+    - 59
+    quote: '1015.2 Where required. Guards shall be located along open-sided walking surfaces, such as mezzanines, equipment
+      platforms, aisles, stairs, ramps and landings, that are located more than 30 inches (762 mm) measured vertically to
+      the floor or grade below at any point within 36 inches (914 mm) horizontally to the edge of the open side and at the
+      perimeter of occupiable roofs. Guards shall be adequate in strength and attachment in accordance with Section 1607.9.
+      Exceptions: Guards are not required for the following locations: 1. On the loading side of loading docks or piers.'
+  - file: gov.ny.building.2025.pdf
+    page: 339
+    lines:
+    - 3
+    - 14
+    quote: 2. On the audience side of stages and raised platforms, including stairs leading up to the stage and raised platforms.
+      3. On raised stage and platform floor areas, such as runways, ramps and side stages used for entertainment or presentations.
+      4. At vertical openings in the performance area of stages and platforms. 5. At elevated walking surfaces appurtenant
+      to stages and platforms for access to and utilization of special lighting or equipment. 6. Along vehicle service pits
+      not accessible to the public. 7. In assembly seating areas at cross aisles in accordance with Section 1030.17.2. 8.
+      On the loading side of station platforms on fixed guideway transit or passenger rail systems. 9. Portions of an occupiable
+      roof located less than 30 inches (762 mm) measured vertically to adjacent unoccupiable roof areas where approved guards
+      are present at the perimeter of the roof. 10. At portions of an occupiable roof where an approved barrier is provided.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Guards along open-sided walking surfaces (mezzanines, equipment platforms, aisles, stairs, ramps, landings) more
+      than 30 inches above the floor or grade below at any point within 36 inches of the edge, and at the perimeter of occupiable
+      roofs, adequate in strength per 1607.9, but its ten exceptions (loading docks, stages, vehicle service pits, cross aisles,
+      transit platforms, occupiable roofs with a barrier or a perimeter guard): the model shows the guards drawn, never the
+      open sides that need one (a floor''s edge at a stair, a well between flights), so a person checks every open side. The
+      guards drawn are read by 1015.3''s and 1015.4''s rules.'
+  notes: Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
+    Shown for every building.
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1015_2_1_glazed_guards
+  kind: flag
+  topic: means_of_egress
+  title: Glass in guards (BCNYS 1015.2.1)
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 339
+    lines:
+    - 15
+    - 17
+    quote: 1015.2.1 Glazing. Where glass is used to provide a guard or as a portion of the guard system, the guard shall comply
+      with Section 2407. Where the glazing provided does not meet the strength and attachment requirements of Section 1607.9,
+      complying guards shall be located along glazed sides of open-sided walking surfaces.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Glass used as a guard or part of one complies with Section 2407; where it doesn''t meet 1607.9''s strength and
+      attachment, complying guards stand along the glazed sides: a guard''s glass isn''t in the model, a person''s check.'
+  notes: Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
+    Shown for every building.
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1015_5_screen_porches
+  kind: flag
+  topic: means_of_egress
+  title: Guards at screened porches and decks (BCNYS 1015.5)
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 340
+    lines:
+    - 3
+    - 4
+    quote: 1015.5 Screen porches. Porches and decks that are enclosed with insect screening shall be provided with guards
+      where the walking surface is located more than 30 inches (762 mm) above the floor or grade below.
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Porches and decks enclosed with insect screening have guards where the walking surface is more than 30 inches above
+      the floor or grade below: a person''s check.'
+  notes: Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
+    Shown for every building.
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1015_6_equipment_guards
+  kind: flag
+  topic: means_of_egress
+  title: Guards at equipment near a roof edge (BCNYS 1015.6)
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 340
+    lines:
+    - 5
+    - 10
+    quote: '1015.6 Mechanical equipment, systems and devices. Guards shall be provided where various components that require
+      service are located within 10 feet (3048 mm) of a roof edge or open side of a walking surface and such edge or open
+      side is located more than 30 inches (762 mm) above the floor, roof or grade below. The guard shall extend not less than
+      30 inches (762 mm) beyond each end of such components. The guard shall be constructed so as to prevent the passage of
+      a sphere 21 inches (533 mm) in diameter. Exception: Guards are not required where personal fall arrest anchorage connector
+      devices that comply with ANSI/ASSE Z 359.1 are installed.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Guards where components that need service are within 10 feet of a roof edge or open side more than 30 inches above
+      the floor, roof or grade below, 30 inches past each end, stopping a 21 inch sphere, unless ANSI/ASSE Z 359.1 fall arrest
+      anchorages are installed: equipment isn''t in the model, a person''s check.'
+  notes: Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
+    Shown for every building.
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1015_7_roof_hatch_guards
+  kind: flag
+  topic: means_of_egress
+  title: Guards at a roof hatch near a roof edge (BCNYS 1015.7)
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 340
+    lines:
+    - 11
+    - 16
+    quote: '1015.7 Roof access. Guards shall be provided where the roof hatch opening is located within 10 feet (3048 mm)
+      of a roof edge or open side of a walking surface and such edge or open side is located more than 30 inches (762 mm)
+      above the floor, roof or grade below. The guard shall extend not less than 30 inches (762 mm) beyond each end of the
+      hatch parallel to the roof edge. The guard shall be constructed so as to prevent the passage of a sphere 21 inches (533
+      mm) in diameter. Exception: Guards are not required where personal fall arrest anchorage connector devices that comply
+      with ANSI/ASSE Z 359.1 are installed.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Guards where a roof hatch opening is within 10 feet of a roof edge or open side more than 30 inches above the floor,
+      roof or grade below, 30 inches past each end of the hatch, stopping a 21 inch sphere, unless ANSI/ASSE Z 359.1 fall
+      arrest anchorages are installed: roof hatches aren''t in the model, a person''s check.'
+  notes: Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
+    Shown for every building.
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1015_3_guard_height
+  kind: rule
+  topic: means_of_egress
+  title: Guard height, 42 inches (BCNYS 1015.3)
+  applies_when: open_side_drop > 30 and guard_present
+  check: guard_height >= 42
+  review_when:
+  - when: guard_height < 42 and guard_height >= 36 and occupancy_group in ["R-2", "R-3", "mixed"]
+    reason: 'Exceptions 1 and 2 allow 36 inches in Group R-3 not more than three stories above grade, within Group R-2 dwelling
+      units of not more than three stories with separate means of egress, and within the conditioned space of R-2 and R-3
+      dwelling units over a drop of 25 feet or less: whether this guard is within a dwelling unit isn''t in the model, so
+      a person checks.'
+  - when: guard_height < 42 and guard_height >= 34 and open_side_on_stair and occupancy_group in ["R-2", "R-3", "F-1", "F-2",
+      "mixed"]
+    reason: 'Exceptions 3, 4 and 7 allow 34 inches on the open sides of stairs in Group R-3 and within Group R-2 dwelling
+      units (34 to 38 where the top serves as the handrail), and 34 to 38 inches where the top serves as the handrail of a
+      Group F exit access stairway serving fewer than three stories and not open to the public: a person checks which this
+      is.'
+  - when: guard_height < 42 and guard_height >= 30 and open_side_on_stair
+    reason: 'Exception 6 allows 30 to 34 inches along an alternating tread device or ship''s ladder where the top rail serves
+      as the handrail: whether this stair is one isn''t in the model, so a person checks.'
+  - when: guard_height < 42 and (occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "mixed"] or assembly_fixed_seating
+      or assembly_spaces)
+    reason: 'Exception 5: guards in assembly seating areas comply with Section 1030.17 (lower guards at sightlines and cross
+      aisles), in any building with an assembly space (review round 1): whether this one is in an assembly seating area isn''t
+      in the model, so a person checks.'
+  for_each: open_side
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 339
+    lines:
+    - 18
+    - 21
+    quote: '1015.3 Height. Required guards shall be not less than 42 inches (1067 mm) high, measured vertically as follows:
+      1. From the adjacent walking surfaces. 2. On stairways and stepped aisles, from the line connecting the nosings. 3.
+      On ramps and ramped aisles, from the ramp surface at the guard.'
+  - file: gov.ny.building.2025.pdf
+    page: 339
+    lines:
+    - 22
+    - 41
+    quote: 'Exceptions: 1. For occupancies in Group R-3 not more than three stories above grade in height and within individual
+      dwelling units in occupancies in Group R-2 not more than three stories above grade in height with separate means of
+      egress, required guards shall be not less than 36 inches (914 mm) in height measured vertically above the adjacent walking
+      surfaces. 2. For occupancies in Groups R-2 and R-3, within the interior conditioned space of individual dwelling units,
+      where the open-sided walking surface is located not more than 25 feet (7.62 meters) measured vertically to the floor
+      or walking surface below, required guards shall not be less than 36 inches (914 mm) in height measured vertically above
+      the adja- cent walking surface. 3. For occupancies in Group R-3, and within individual dwelling units in occupancies
+      in Group R-2, guards on the open sides of stairs shall have a height not less than 34 inches (864 mm) measured vertically
+      from a line connecting the nosings. 4. For occupancies in Group R-3, and within individual dwelling units in occupancies
+      in Group R-2, where the top of the guard serves as a handrail on the open sides of stairs, the top of the guard shall
+      be not less than 34 inches (864 mm) and not more than 38 inches (965 mm) measured vertically from a line connecting
+      the nosings. 5. The guard height in assembly seating areas shall comply with Section 1030.17 as applicable. 6. Along
+      alternating tread devices and ships ladders, guards where the top rail serves as a handrail shall have height not less
+      than 30 inches (762 mm) and not more than 34 inches (864 mm), measured vertically from a line connecting the leading
+      edge of the treads. 7. In Group F occupancies where exit access stairways serve fewer than three stories and such stairways
+      are not open to the public, and where the top of the guard also serves as a handrail, the top of the guard shall be
+      not less than 34 inches (864 mm) and not more than 38 inches (965 mm) measured vertically from a line connecting the
+      nosings.'
+  - file: gov.ny.building.2025.pdf
+    page: 338
+    lines:
+    - 54
+    - 56
+    quote: 1015.2 Where required. Guards shall be located along open-sided walking surfaces, such as mezzanines, equipment
+      platforms, aisles, stairs, ramps and landings, that are located more than 30 inches (762 mm) measured vertically to
+      the floor or grade below at any point within 36 inches (914 mm) horizontally to the edge of the open side and at the
+      perimeter of occupiable roofs. Guards shall
+  examples:
+  - given:
+      occupancy_group: B
+    parts:
+      open_side:
+      - id: os1
+        name: Open side
+        measures:
+          open_side_drop: 120
+          open_side_on_stair: false
+          guard_present: true
+          guard_height: 42
+    rows:
+    - part: os1
+      outcome: pass
+    expect: pass
+    note: 42 inches, a level walking surface.
+  - given:
+      occupancy_group: B
+      assembly_spaces: false
+      assembly_fixed_seating: false
+    parts:
+      open_side:
+      - id: os1
+        name: Open side
+        measures:
+          open_side_drop: 120
+          open_side_on_stair: false
+          guard_present: true
+          guard_height: 36
+    rows:
+    - part: os1
+      outcome: fail
+    expect: fail
+    note: '36 inches in a Group B building stated with no assembly space: no exception reaches it.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      open_side:
+      - id: os1
+        name: Open side
+        measures:
+          open_side_drop: 120
+          open_side_on_stair: false
+          guard_present: true
+          guard_height: 36
+    rows:
+    - part: os1
+      outcome: needs_review
+    expect: needs_review
+    note: '36 inches in Group R-2: within a dwelling unit, exceptions 1 and 2 allow it.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      open_side:
+      - id: os1
+        name: Open side
+        measures:
+          open_side_drop: 120
+          open_side_on_stair: true
+          guard_present: true
+          guard_height: 35
+    rows:
+    - part: os1
+      outcome: needs_review
+    expect: needs_review
+    note: '35 inches on a stair in Group R-2: exception 3 allows 34 within a dwelling unit.'
+  - given:
+      occupancy_group: B
+    parts:
+      open_side:
+      - id: os1
+        name: Open side
+        measures:
+          open_side_drop: 120
+          open_side_on_stair: true
+          guard_present: true
+          guard_height: 32
+    rows:
+    - part: os1
+      outcome: needs_review
+    expect: needs_review
+    note: '32 inches on a stair: an alternating tread device''s or ship''s ladder''s may be 30 (exception 6).'
+  - given:
+      occupancy_group: B
+      assembly_spaces: false
+      assembly_fixed_seating: false
+    parts:
+      open_side:
+      - id: os1
+        name: Open side
+        measures:
+          open_side_drop: 120
+          open_side_on_stair: true
+          guard_present: true
+          guard_height: 28
+    rows:
+    - part: os1
+      outcome: fail
+    expect: fail
+    note: '28 inches on a stair: below every height the exceptions allow.'
+  - given:
+      occupancy_group: A-3
+    parts:
+      open_side:
+      - id: os1
+        name: Open side
+        measures:
+          open_side_drop: 120
+          open_side_on_stair: false
+          guard_present: true
+          guard_height: 26
+    rows:
+    - part: os1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Assembly: 1030.17 may allow lower guards at seating (exception 5).'
+  - given:
+      occupancy_group: B
+    parts:
+      open_side:
+      - id: os1
+        name: Open side
+        measures:
+          open_side_drop: 24
+          open_side_on_stair: false
+          guard_present: true
+          guard_height: 30
+    rows:
+    - part: os1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'A drop of 24 inches: no guard is required, so 1015.3 doesn''t limit it.'
+  - given:
+      occupancy_group: B
+    parts:
+      open_side: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: No open sides.
+  notes: 'Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
+    The Building Code check gives the guards the description draws, standing in for the open sides they protect: an open side''s
+    drop, and so whether its guard is required, isn''t measured yet, so every row needs review, with each guard''s own height
+    and openings shown beside it (a short one said as a concern). Exception 4''s 38 inch top for a guard that serves as the
+    handrail is the handrail''s own height limit (1014.2, a flag), never a reason to fail a 42 inch guard here.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1015_4_guard_openings
+  kind: rule
+  topic: means_of_egress
+  title: Guard openings under a 4 inch sphere (BCNYS 1015.4)
+  applies_when: open_side_drop > 30 and guard_present
+  check: guard_opening_sphere < 4
+  review_when:
+  - when: guard_opening_sphere >= 4 and guard_opening_sphere < 4.375
+    reason: 'Exceptions 1 and 6 allow openings under a 4 3/8 inch sphere from 36 to 42 inches high, and on the open sides
+      of stairs within Group R-2 and R-3 dwelling and sleeping units: where the opening is, and whether the guard is within
+      a unit, isn''t measured, so a person checks.'
+  - when: guard_opening_sphere >= 4 and guard_opening_sphere < 21
+    reason: 'Exceptions 3 and 4 allow openings under a 21 inch sphere at elevated walking surfaces for access to electrical,
+      mechanical or plumbing equipment, in areas not open to the public in Groups I-3, F, H and S, and at alternating tread
+      devices and ship''s ladders (and exception 5, 8 inches at assembly aisle ends from 26 to 42 inches high): what this
+      walking surface serves isn''t in the model, so a person checks.'
+  for_each: open_side
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 339
+    lines:
+    - 42
+    - 43
+    quote: 1015.4 Opening limitations. Required guards shall not have openings that allow passage of a sphere 4 inches (102
+      mm) in diameter from the walking surface to the required guard height.
+  - file: gov.ny.building.2025.pdf
+    page: 339
+    lines:
+    - 44
+    - 58
+    quote: 'Exceptions: 1. From a height of 36 inches (914 mm) to 42 inches (1067 mm), guards shall not have openings that
+      allow passage of a sphere 4 3/8 inches (111 mm) in diameter. 2. The triangular openings at the open sides of a stair,
+      formed by the riser, tread and bottom rail shall not allow passage of a sphere 6 inches (152 mm) in diameter. 3. At
+      elevated walking surfaces for access to and use of electrical, mechanical or plumbing systems or equipment, guards shall
+      not have openings that allow passage of a sphere 21 inches (533 mm) in diameter. 4. In areas that are not open to the
+      public within occupancies in Group I-3, F, H or S, and for alternating tread devices and ships ladders, guards shall
+      not have openings that allow passage of a sphere 21 inches (533 mm) in diameter. 5. In assembly seating areas, guards
+      required at the end of aisles in accordance with Section 1030.17.4 shall not have open- ings that allow passage of a
+      sphere 4 inches (102 mm) in diameter up to a height of 26 inches (660 mm). From a height of 26 inches (660 mm) to 42
+      inches (1067 mm) above the adjacent walking surfaces, guards shall not have openings that allow passage of a sphere
+      8 inches (203 mm) in diameter. 6. Within individual dwelling units and sleeping units in Group R-2 and R-3 occupancies,
+      guards on the open sides of stairs shall not have openings that allow passage of a sphere 4 3/8 (111 mm) inches in diameter.'
+  - file: gov.ny.building.2025.pdf
+    page: 338
+    lines:
+    - 54
+    - 56
+    quote: 1015.2 Where required. Guards shall be located along open-sided walking surfaces, such as mezzanines, equipment
+      platforms, aisles, stairs, ramps and landings, that are located more than 30 inches (762 mm) measured vertically to
+      the floor or grade below at any point within 36 inches (914 mm) horizontally to the edge of the open side and at the
+      perimeter of occupiable roofs. Guards shall
+  examples:
+  - given:
+      occupancy_group: R-2
+    parts:
+      open_side:
+      - id: os1
+        name: Open side
+        measures:
+          open_side_drop: 120
+          open_side_on_stair: false
+          guard_present: true
+          guard_height: 42
+          guard_opening_sphere: 3.5
+    rows:
+    - part: os1
+      outcome: pass
+    expect: pass
+    note: Balusters 3 1/2 inches apart.
+  - given:
+      occupancy_group: R-2
+    parts:
+      open_side:
+      - id: os1
+        name: Open side
+        measures:
+          open_side_drop: 120
+          open_side_on_stair: false
+          guard_present: true
+          guard_height: 42
+          guard_opening_sphere: 4.25
+    rows:
+    - part: os1
+      outcome: needs_review
+    expect: needs_review
+    note: '4 1/4 inches: allowed from 36 to 42 inches high (exception 1).'
+  - given:
+      occupancy_group: B
+    parts:
+      open_side:
+      - id: os1
+        name: Open side
+        measures:
+          open_side_drop: 120
+          open_side_on_stair: false
+          guard_present: true
+          guard_height: 42
+          guard_opening_sphere: 12
+    rows:
+    - part: os1
+      outcome: needs_review
+    expect: needs_review
+    note: '12 inches: allowed at an equipment walking surface (exception 3).'
+  - given:
+      occupancy_group: B
+    parts:
+      open_side:
+      - id: os1
+        name: Open side
+        measures:
+          open_side_drop: 120
+          open_side_on_stair: false
+          guard_present: true
+          guard_height: 42
+          guard_opening_sphere: 24
+    rows:
+    - part: os1
+      outcome: fail
+    expect: fail
+    note: '24 inches: more than any exception allows.'
+  - given:
+      occupancy_group: B
+    parts:
+      open_side:
+      - id: os1
+        name: Open side
+        measures:
+          open_side_drop: 24
+          open_side_on_stair: false
+          guard_present: true
+          guard_opening_sphere: 24
+    rows:
+    - part: os1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'A drop of 24 inches: no guard is required.'
+  - given:
+      occupancy_group: B
+    parts:
+      open_side: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: No open sides.
+  notes: 'Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
+    The Building Code check gives the guards the description draws, standing in for the open sides they protect: an open side''s
+    drop, and so whether its guard is required, isn''t measured yet, so every row needs review, with each guard''s own height
+    and openings shown beside it (a short one said as a concern). The guard''s largest opening is measured over its whole
+    height, which is at least the opening up to the required height, so a guard under 4 inches there is under 4 inches where
+    1015.4 asks; the triangle at a stair''s open side is the next rule''s.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1015_4_guard_stair_triangle
+  kind: rule
+  topic: means_of_egress
+  title: Triangle at a stair's open side under a 6 inch sphere (BCNYS 1015.4 Exc. 2)
+  applies_when: open_side_drop > 30 and guard_present and open_side_on_stair
+  check: guard_triangle_sphere < 6
+  review_when:
+  - when: guard_triangle_sphere >= 6 and guard_triangle_sphere < 21
+    reason: 'Exception 4 allows openings under a 21 inch sphere in areas not open to the public in Groups I-3, F, H and S
+      and at alternating tread devices and ship''s ladders: a person checks whether this stair is one.'
+  for_each: open_side
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 339
+    lines:
+    - 42
+    - 43
+    quote: 1015.4 Opening limitations. Required guards shall not have openings that allow passage of a sphere 4 inches (102
+      mm) in diameter from the walking surface to the required guard height.
+  - file: gov.ny.building.2025.pdf
+    page: 339
+    lines:
+    - 44
+    - 52
+    quote: 'Exceptions: 1. From a height of 36 inches (914 mm) to 42 inches (1067 mm), guards shall not have openings that
+      allow passage of a sphere 4 3/8 inches (111 mm) in diameter. 2. The triangular openings at the open sides of a stair,
+      formed by the riser, tread and bottom rail shall not allow passage of a sphere 6 inches (152 mm) in diameter. 3. At
+      elevated walking surfaces for access to and use of electrical, mechanical or plumbing systems or equipment, guards shall
+      not have openings that allow passage of a sphere 21 inches (533 mm) in diameter. 4. In areas that are not open to the
+      public within occupancies in Group I-3, F, H or S, and for alternating tread devices and ships ladders, guards shall
+      not have openings that allow passage of a sphere 21 inches (533 mm) in diameter.'
+  - file: gov.ny.building.2025.pdf
+    page: 338
+    lines:
+    - 54
+    - 56
+    quote: 1015.2 Where required. Guards shall be located along open-sided walking surfaces, such as mezzanines, equipment
+      platforms, aisles, stairs, ramps and landings, that are located more than 30 inches (762 mm) measured vertically to
+      the floor or grade below at any point within 36 inches (914 mm) horizontally to the edge of the open side and at the
+      perimeter of occupiable roofs. Guards shall
+  examples:
+  - given:
+      occupancy_group: R-2
+    parts:
+      open_side:
+      - id: os1
+        name: Open side
+        measures:
+          open_side_drop: 120
+          open_side_on_stair: true
+          guard_present: true
+          guard_height: 36
+          guard_triangle_sphere: 5
+    rows:
+    - part: os1
+      outcome: pass
+    expect: pass
+    note: The triangle under the bottom rail lets only a 5 inch sphere through.
+  - given:
+      occupancy_group: R-2
+    parts:
+      open_side:
+      - id: os1
+        name: Open side
+        measures:
+          open_side_drop: 120
+          open_side_on_stair: true
+          guard_present: true
+          guard_height: 36
+          guard_triangle_sphere: 8
+    rows:
+    - part: os1
+      outcome: needs_review
+    expect: needs_review
+    note: '8 inches: allowed at an alternating tread device or ship''s ladder (exception 4).'
+  - given:
+      occupancy_group: R-2
+    parts:
+      open_side:
+      - id: os1
+        name: Open side
+        measures:
+          open_side_drop: 120
+          open_side_on_stair: true
+          guard_present: true
+          guard_height: 36
+          guard_triangle_sphere: 22
+    rows:
+    - part: os1
+      outcome: fail
+    expect: fail
+    note: '22 inches: more than any exception allows.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      open_side:
+      - id: os1
+        name: Open side
+        measures:
+          open_side_drop: 120
+          open_side_on_stair: false
+          guard_present: true
+          guard_height: 42
+          guard_triangle_sphere: 22
+    rows:
+    - part: os1
+      outcome: not_applicable
+    expect: not_applicable
+    note: Not a stair's open side.
+  - given:
+      occupancy_group: R-2
+    parts:
+      open_side: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: No open sides.
+  notes: 'Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
+    The Building Code check gives the guards the description draws, standing in for the open sides they protect: an open side''s
+    drop, and so whether its guard is required, isn''t measured yet, so every row needs review, with each guard''s own height
+    and openings shown beside it (a short one said as a concern). A stair guard''s openings aren''t measured yet (the triangle
+    included), so its rows need review.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1015_8_window_openings
+  kind: rule
+  topic: means_of_egress
+  title: Window fall prevention at sills under 36 inches (BCNYS 1015.8)
+  applies_when: occupancy_group in ["R-2", "R-3", "mixed"] and window_operable and window_sill_above_floor < 36 and window_sill_above_grade
+    > 72
+  check: (not window_admits_4_in_sphere and ((not window_marked_escape and not window_room_sleeping and not window_room_basement)
+    or window_sill_above_grade_least >= 900)) or window_fall_prevention_device_f2090 or (window_sill_above_grade_least >=
+    900 and window_fall_prevention_device_f2006)
+  review_when:
+  - when: occupancy_group == "mixed"
+    reason: 'A building of two or more groups: whether the window is in its Group R-2 or R-3 part isn''t known, so a person
+      checks.'
+  - when: window_opening_control_device_f2090 and window_sill_above_grade_least < 900 and not window_fall_prevention_device_f2090
+      and (window_admits_4_in_sphere or window_marked_escape or window_room_sleeping or window_room_basement)
+    reason: 'An ASTM F2090 window opening control device (item 1.3) complies only where, released, it doesn''t reduce the
+      window''s net clear opening below the area 1031.3.1 asks of an emergency escape and rescue opening, which the model
+      doesn''t show: a person checks.'
+  - when: not window_admits_4_in_sphere and (window_marked_escape or window_room_sleeping or window_room_basement) and window_sill_above_grade_least
+      < 900 and not window_fall_prevention_device_f2090
+    reason: 'Its opening stops a 4 inch sphere (item 1.1), but item 1.1 is only for an opening not required for emergency
+      escape or rescue, and this one is in a sleeping room or a basement, or marked as its escape opening: whether 1031.2
+      requires it is a person''s check.'
+  - when: window_sill_above_grade >= 900 and window_sill_above_grade_least < 900
+    reason: 'On sloping ground the window''s bottom is 75 feet or more above the ground at one point and less at another:
+      whether item 1 or item 2 holds isn''t settled by the law''s words, so a person checks.'
+  for_each: window
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 340
+    lines:
+    - 17
+    - 19
+    quote: '1015.8 Window openings. Windows in Group R-2 and R-3 buildings including dwelling units, where the bottom of the
+      clear opening of an operable window is located less than 36 inches (914 mm) above the finished floor and more than 72
+      inches (1829 mm) above the finished grade or other surface below on the exterior of the building, shall comply with
+      the following:'
+  - file: gov.ny.building.2025.pdf
+    page: 340
+    lines:
+    - 20
+    - 38
+    quote: '1. Where the bottom of the clear opening of the window is located more than 72 inches (1829 mm) and less than
+      75 feet (22 860 mm) above the finished grade or other surface below on the exterior of the building, the window shall
+      comply with one of the following: 1.1. Operable windows where the openings will not allow a 4-inch-diameter (102 mm)
+      sphere to pass through the opening when the window is in its largest opened position, provided that the opening is not
+      required for emer- gency escape or rescue. 1.2. Operable windows where the openings are provided with window fall prevention
+      devices that comply with ASTM F2090. 1.3. Operable windows where the openings are provided with window opening control
+      devices that comply with ASTM F2090. The window opening control device, after operation to release the control device
+      allowing the window to fully open, shall not reduce the minimum net clear opening area of the window unit to less than
+      the area required by Section 1031.3.1 for emergency escape and rescue openings. 2. Where the bottom of the clear opening
+      of the window is located 75 feet (22,860 mm) or more above the finished grade or other surface below on the exterior
+      of the building, the window shall comply with one of the following: 2.1. Operable windows where the openings are provided
+      with window fall prevention devices that comply with ASTM F2090. 2.2. Operable windows where the openings will not allow
+      a 4-inch-diameter (102 mm) sphere to pass through the opening when the window is in its largest opened position. 2.3.
+      Window fall prevention devices that comply with ASTM F2006.'
+  - file: gov.ny.building.2025.pdf
+    page: 338
+    lines:
+    - 52
+    - 53
+    quote: 1015.1 General. Guards shall comply with the provisions of Sections 1015.2 through 1015.7. Operable windows with
+      sills located more than 72 inches (1829 mm) above finished grade or other surface below shall comply with Section 1015.8.
+  examples:
+  - given:
+      occupancy_group: R-2
+    parts:
+      window:
+      - id: w1
+        name: Window
+        measures:
+          window_operable: true
+          window_marked_escape: false
+          window_room_sleeping: false
+          window_room_basement: false
+          window_sill_above_floor: 24
+          window_sill_above_grade: 150
+          window_sill_above_grade_least: 150
+          window_admits_4_in_sphere: true
+          window_fall_prevention_device_f2090: true
+          window_opening_control_device_f2090: false
+          window_fall_prevention_device_f2006: false
+    rows:
+    - part: w1
+      outcome: pass
+    expect: pass
+    note: A 24 inch sill 12 1/2 feet up with an ASTM F2090 window fall prevention device.
+  - given:
+      occupancy_group: R-2
+    parts:
+      window:
+      - id: w1
+        name: Window
+        measures:
+          window_operable: true
+          window_marked_escape: false
+          window_room_sleeping: false
+          window_room_basement: false
+          window_sill_above_floor: 24
+          window_sill_above_grade: 150
+          window_sill_above_grade_least: 150
+          window_admits_4_in_sphere: true
+          window_fall_prevention_device_f2090: false
+          window_opening_control_device_f2090: false
+          window_fall_prevention_device_f2006: false
+    rows:
+    - part: w1
+      outcome: fail
+    expect: fail
+    note: A 24 inch sill 12 1/2 feet up, stated with no device, and a 4 inch sphere gets through.
+  - given:
+      occupancy_group: R-2
+    parts:
+      window:
+      - id: w1
+        name: Window
+        measures:
+          window_operable: true
+          window_marked_escape: false
+          window_room_sleeping: false
+          window_room_basement: false
+          window_sill_above_floor: 24
+          window_sill_above_grade: 150
+          window_sill_above_grade_least: 150
+          window_admits_4_in_sphere: true
+    rows:
+    - part: w1
+      outcome: needs_review
+    expect: needs_review
+    note: Its fall prevention isn't stated.
+  - given:
+      occupancy_group: R-2
+    parts:
+      window:
+      - id: w1
+        name: Window
+        measures:
+          window_operable: true
+          window_marked_escape: false
+          window_room_sleeping: false
+          window_room_basement: false
+          window_sill_above_floor: 24
+          window_sill_above_grade: 150
+          window_sill_above_grade_least: 150
+          window_admits_4_in_sphere: false
+          window_fall_prevention_device_f2090: false
+          window_opening_control_device_f2090: false
+          window_fall_prevention_device_f2006: false
+    rows:
+    - part: w1
+      outcome: pass
+    expect: pass
+    note: Its opening stops a 4 inch sphere (item 1.1), and it is no escape opening, in no sleeping room.
+  - given:
+      occupancy_group: R-2
+    parts:
+      window:
+      - id: w1
+        name: Window
+        measures:
+          window_operable: true
+          window_marked_escape: false
+          window_room_sleeping: true
+          window_room_basement: false
+          window_sill_above_floor: 24
+          window_sill_above_grade: 150
+          window_sill_above_grade_least: 150
+          window_admits_4_in_sphere: false
+          window_fall_prevention_device_f2090: false
+          window_opening_control_device_f2090: false
+          window_fall_prevention_device_f2006: false
+    rows:
+    - part: w1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Item 1.1 isn''t for an opening required for emergency escape or rescue: a sleeping room''s window may be.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      window:
+      - id: w1
+        name: Window
+        measures:
+          window_operable: true
+          window_marked_escape: false
+          window_room_sleeping: false
+          window_room_basement: false
+          window_sill_above_floor: 24
+          window_sill_above_grade: 150
+          window_sill_above_grade_least: 150
+          window_admits_4_in_sphere: true
+          window_fall_prevention_device_f2090: false
+          window_opening_control_device_f2090: true
+          window_fall_prevention_device_f2006: false
+    rows:
+    - part: w1
+      outcome: needs_review
+    expect: needs_review
+    note: 'An ASTM F2090 opening control device: its released opening is a person''s check (item 1.3).'
+  - given:
+      occupancy_group: R-2
+    parts:
+      window:
+      - id: w1
+        name: Window
+        measures:
+          window_operable: true
+          window_marked_escape: false
+          window_room_sleeping: false
+          window_room_basement: false
+          window_sill_above_floor: 24
+          window_sill_above_grade: 960
+          window_sill_above_grade_least: 960
+          window_admits_4_in_sphere: true
+          window_fall_prevention_device_f2090: false
+          window_opening_control_device_f2090: true
+          window_fall_prevention_device_f2006: false
+    rows:
+    - part: w1
+      outcome: fail
+    expect: fail
+    note: '80 feet up: item 2 allows no opening control device.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      window:
+      - id: w1
+        name: Window
+        measures:
+          window_operable: true
+          window_marked_escape: false
+          window_room_sleeping: false
+          window_room_basement: false
+          window_sill_above_floor: 24
+          window_sill_above_grade: 960
+          window_sill_above_grade_least: 960
+          window_admits_4_in_sphere: true
+          window_fall_prevention_device_f2090: false
+          window_opening_control_device_f2090: false
+          window_fall_prevention_device_f2006: true
+    rows:
+    - part: w1
+      outcome: pass
+    expect: pass
+    note: 80 feet up with an ASTM F2006 window fall prevention device (item 2.3).
+  - given:
+      occupancy_group: R-2
+    parts:
+      window:
+      - id: w1
+        name: Window
+        measures:
+          window_operable: true
+          window_marked_escape: false
+          window_room_sleeping: false
+          window_room_basement: false
+          window_sill_above_floor: 24
+          window_sill_above_grade: 960
+          window_sill_above_grade_least: 880
+          window_admits_4_in_sphere: true
+          window_fall_prevention_device_f2090: false
+          window_opening_control_device_f2090: false
+          window_fall_prevention_device_f2006: true
+    rows:
+    - part: w1
+      outcome: needs_review
+    expect: needs_review
+    note: 'On ground sloping 80 to 73 1/3 feet below it: whether item 1 or item 2 holds is a person''s check.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      window:
+      - id: w1
+        name: Window
+        measures:
+          window_operable: true
+          window_marked_escape: false
+          window_room_sleeping: false
+          window_room_basement: false
+          window_sill_above_floor: 24
+          window_sill_above_grade: 880
+          window_sill_above_grade_least: 860
+          window_admits_4_in_sphere: true
+          window_fall_prevention_device_f2090: false
+          window_opening_control_device_f2090: false
+          window_fall_prevention_device_f2006: true
+    rows:
+    - part: w1
+      outcome: fail
+    expect: fail
+    note: '73 1/3 feet up at most: item 1 holds, which has no ASTM F2006 device.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      window:
+      - id: w1
+        name: Window
+        measures:
+          window_operable: true
+          window_marked_escape: false
+          window_room_sleeping: false
+          window_room_basement: true
+          window_sill_above_floor: 24
+          window_sill_above_grade: 150
+          window_sill_above_grade_least: 150
+          window_admits_4_in_sphere: false
+          window_fall_prevention_device_f2090: false
+          window_opening_control_device_f2090: false
+          window_fall_prevention_device_f2006: false
+    rows:
+    - part: w1
+      outcome: needs_review
+    expect: needs_review
+    note: 'A basement''s window may be its required escape opening (1031.2): item 1.1 isn''t settled.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      window:
+      - id: w1
+        name: Window
+        measures:
+          window_operable: true
+          window_marked_escape: false
+          window_room_sleeping: false
+          window_room_basement: false
+          window_sill_above_floor: 36
+          window_sill_above_grade: 150
+          window_sill_above_grade_least: 150
+          window_admits_4_in_sphere: true
+          window_fall_prevention_device_f2090: false
+          window_opening_control_device_f2090: false
+          window_fall_prevention_device_f2006: false
+    rows:
+    - part: w1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'A 36 inch sill: not less than 36 inches.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      window:
+      - id: w1
+        name: Window
+        measures:
+          window_operable: true
+          window_marked_escape: false
+          window_room_sleeping: false
+          window_room_basement: false
+          window_sill_above_floor: 24
+          window_sill_above_grade: 72
+          window_sill_above_grade_least: 72
+          window_admits_4_in_sphere: true
+          window_fall_prevention_device_f2090: false
+          window_opening_control_device_f2090: false
+          window_fall_prevention_device_f2006: false
+    rows:
+    - part: w1
+      outcome: not_applicable
+    expect: not_applicable
+    note: '72 inches above the grade: not more.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      window:
+      - id: w1
+        name: Window
+        measures:
+          window_operable: false
+          window_marked_escape: false
+          window_room_sleeping: false
+          window_room_basement: false
+          window_sill_above_floor: 24
+          window_sill_above_grade: 150
+          window_sill_above_grade_least: 150
+          window_admits_4_in_sphere: true
+          window_fall_prevention_device_f2090: false
+          window_opening_control_device_f2090: false
+          window_fall_prevention_device_f2006: false
+    rows:
+    - part: w1
+      outcome: not_applicable
+    expect: not_applicable
+    note: A fixed window.
+  - given:
+      occupancy_group: B
+    parts:
+      window:
+      - id: w1
+        name: Window
+        measures:
+          window_operable: true
+          window_marked_escape: false
+          window_room_sleeping: false
+          window_room_basement: false
+          window_sill_above_floor: 24
+          window_sill_above_grade: 150
+          window_sill_above_grade_least: 150
+          window_admits_4_in_sphere: true
+          window_fall_prevention_device_f2090: false
+          window_opening_control_device_f2090: false
+          window_fall_prevention_device_f2006: false
+    rows:
+    - part: w1
+      outcome: not_applicable
+    expect: not_applicable
+    note: A Group B building.
+  - given:
+      occupancy_group: mixed
+    parts:
+      window:
+      - id: w1
+        name: Window
+        measures:
+          window_operable: true
+          window_marked_escape: false
+          window_room_sleeping: false
+          window_room_basement: false
+          window_sill_above_floor: 24
+          window_sill_above_grade: 150
+          window_sill_above_grade_least: 150
+          window_admits_4_in_sphere: true
+          window_fall_prevention_device_f2090: false
+          window_opening_control_device_f2090: false
+          window_fall_prevention_device_f2006: false
+    rows:
+    - part: w1
+      outcome: needs_review
+    expect: needs_review
+    note: A building of two or more groups.
+  - given:
+      occupancy_group: R-2
+    parts:
+      window: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: No windows.
+  notes: 'Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
+    Each window''s figures are the cautious ones: its sill above the floor the lowest its clear opening''s bottom could be;
+    above the grade, for whether 1015.8 reaches it, the highest over the lowest ground (more than 72 inches at any point on
+    sloping ground: Gordium''s cautious reading, as 1015.2''s ''at any point''), and for item 2''s 75 feet or more the least,
+    the lowest over the highest ground. Item 1.1''s ''provided that the opening is not required for emergency escape or rescue''
+    is met only by a window marked as no escape opening in a room stated no sleeping room and known not to be in a basement;
+    any other is a review (1031.2''s question). On sloping ground 75 feet up at one point and less at another, a review. The
+    model''s windows settle the building only where it says its openings are every window (a row stands for those it may leave
+    out). The fall prevention is the architect''s statement; not stated, every row in reach needs review.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
 - id: general.bc_1009_1_accessible_means_of_egress_required
   kind: flag
   topic: means_of_egress
@@ -25095,6 +26579,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: An elevator in the accessible means of egress where required (BCNYS 1009.2.1)
+  applies_when: stories_above_lowest_at_most >= 3
   sources:
   - file: gov.ny.building.2025.pdf
     page: 319
@@ -25124,10 +26609,25 @@ rules:
       an elevator complying with 1009.4; in a building sprinklered throughout per 903.3.1.1 or 903.3.1.2 the elevator isn''t
       required on floors with a horizontal exit at or above the levels of exit discharge, or on floors or occupiable roofs
       with a ramp complying with 1012: which floors must be accessible isn''t in the model, so a person''s check.'
+  - given:
+      stories_above_lowest_at_most: 2
+    expect: not_applicable
+    note: 'At most three stories, so no story is more than two above another: no floor is four or more stories above or below
+      any level of exit discharge, and no story is three or more above one, so no roof is above such a story.'
+  - given:
+      stories_above_lowest_at_most: 3
+    expect: needs_review
+    note: 'Four stories: the top one is three above the lowest, so an accessible occupiable roof over it would need the elevator:
+      a person checks.'
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
     must be accessible) and ICC A117.1 aren't brought in; how Gordium will read A117.1 isn't settled yet. Accessible
     means of egress, areas of refuge, elevators and two-way communication aren't in the model, so each requirement of 1009
-    is a person's check, never a pass or a fail.
+    is a person's check, never a pass or a fail. Set aside (2026-11-29, the needs-review audit's nothing-below-exit-discharge
+    fix) where Gordium's measuring of the model's levels shows at most three stories, so no story more than two above another
+    (every level of the model listed and counted as a story but those the architect states are none), wherever its levels of exit
+    discharge are (a level of exit discharge is a story, 202), so no floor is four stories from one, and no story three
+    above one (the roof clause's limit, stricter than the floors', since a fourth story is three above the first). Gordium's
+    reading of the levels, shown with the row, is that a story stands where the model has a level for it.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1009_2_2_doors
@@ -26343,7 +27843,7 @@ rules:
       an exit is used for and its protection aren''t in the model, so a person''s check.'
   notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9e. Exits comply with 1022 to 1027 and with 1003
     to 1015 as they apply, each a rule or flag of its own (1006.1, 1006.2's own words and 1006.3 to 1006.3.2, 1010.3 to 1010.5.4,
-    1014, 1015 and the rest of 1011 aren't brought in yet (1011's stairs are section group 7c's rules), and 1024 to 1027
+    and the rest of 1011 aren't brought in yet (1011's stairs are section group 7c's rules, 1014 and 1015 7f's), and 1024 to 1027
     are flags of their own).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -26469,12 +27969,24 @@ rules:
   applies_when: space_is_exit or space_holds_stairs
   check: space_enclosure_rating_hours >= 2 and space_enclosure_walls_complete
   review_when:
-  - when: space_enclosure_rating_hours < 2 and not space_enclosure_rating_most_hours < 1
+  - when: space_enclosure_rating_hours < 2 and space_enclosure_rating_hours >= 1 and stories_connected_most < 4
+    reason: 'Rated 1 hour or more by the walls'' Fire Ratings as typed in Revit, all 1023.2 asks of an enclosure
+      connecting fewer than four stories (its levels holding rooms, or the stated stories above grade plane with no
+      basement and no habitable attic); but
+      1023.2 also asks it to be rated not less than the floor assembly it passes through (up to 2 hours), and the
+      floors'' ratings aren''t read yet (nor that its walls are every wall round it): a person checks. (The enclosure is built as fire barriers per Section 707 or
+      horizontal assemblies per Section 711; 1023.2''s exceptions, Group I-3''s 408.3.8, an atrium''s 404.6 and 510.2''s
+      separation, and 1024.3''s exit passageways, as the flags beside it give them.)'
+  - when: space_enclosure_rating_hours < 2 and not space_enclosure_rating_most_hours < 1 and not (space_enclosure_rating_hours
+      >= 1 and stories_connected_most < 4)
     reason: 'A wall rated under 2 hours by the walls'' Fire Ratings as typed in Revit, not every wall under 1: an
       exterior wall may be unrated (1023.7: an exit stairway''s exterior walls per 705), and an interior exit stairway
-      or ramp enclosure is rated 2 hours where it connects four stories or more (basements counted, not mezzanines), and
-      never less than the floor assembly it penetrates (up to 2 hours); neither the stories it connects nor the floors''
-      ratings are read yet: a person checks. (The enclosure is built as fire barriers per Section 707 or horizontal
+      or ramp enclosure is rated 2 hours where it connects four stories or more (basements counted, a cellar too, not
+      mezzanines: the model''s levels holding rooms, each level holding rooms or marked Gordium: Not a story, or the
+      stories above grade plane with Gordium: This house has no basements and Gordium: This house has no habitable
+      attics), and never less than the floor assembly it penetrates (up to 2 hours); here a wall is under 1 hour, or the
+      stories it connects aren''t shown to be fewer than four, and the floors'' ratings aren''t read yet: a person
+      checks. (The enclosure is built as fire barriers per Section 707 or horizontal
       assemblies per Section 711; 1023.2''s exceptions, Group I-3''s 408.3.8, an atrium''s 404.6 and 510.2''s
       separation, and 1024.3''s exit passageways, as the flags beside it give them.)'
   - when: space_enclosure_rating_most_hours < 1 and (occupancy_group in ["I-3", "mixed"] or building_has_atrium)
@@ -26514,6 +28026,44 @@ rules:
       shall be constructed as fire barri- ers in accordance with Section 707 or horizontal assemblies constructed in accordance
       with Section 711, or both.
   examples:
+  - given:
+      occupancy_group: R-2
+      building_has_atrium: false
+      stories_connected_most: 3
+    parts:
+      space:
+      - id: p1
+        name: Stair 1
+        measures:
+          space_is_exit: true
+          space_enclosure_rating_hours: 1
+          space_enclosure_rating_most_hours: 1
+          space_enclosure_walls_complete: true
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Three stories above grade plane and no basement: 1 hour is all the stories ask (1023.2), but the floor
+      assembly it passes through may be rated more (up to 2 hours), which isn''t read: a person checks, never a pass at
+      1 hour yet.'
+  - given:
+      occupancy_group: R-2
+      building_has_atrium: false
+    parts:
+      space:
+      - id: p1
+        name: Stair 1
+        measures:
+          space_is_exit: true
+          space_enclosure_rating_hours: 1
+          space_enclosure_rating_most_hours: 1
+          space_enclosure_walls_complete: true
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Rated 1 hour, the stories it connects not shown to be fewer than four (a basement not ruled out may be the
+      fourth): never a pass at 1 hour.'
   - given:
       occupancy_group: B
       building_has_atrium: false
@@ -26564,11 +28114,10 @@ rules:
     expect: needs_review
     note: 'A wall rated under 2 hours by the walls'' Fire Ratings as typed in Revit, not every wall under 1: an exterior
       wall may be unrated (1023.7: an exit stairway''s exterior walls per 705), and an interior exit stairway or ramp
-      enclosure is rated 2 hours where it connects four stories or more (basements counted, not mezzanines), and never
-      less than the floor assembly it penetrates (up to 2 hours); neither the stories it connects nor the floors''
-      ratings are read yet: a person checks. (The enclosure is built as fire barriers per Section 707 or horizontal
-      assemblies per Section 711; 1023.2''s exceptions, Group I-3''s 408.3.8, an atrium''s 404.6 and 510.2''s
-      separation, and 1024.3''s exit passageways, as the flags beside it give them.)'
+      enclosure is rated 2 hours where it connects four stories or more (basements counted, a cellar too, not
+      mezzanines), and never less than the floor assembly it
+      penetrates (up to 2 hours); the stories it connects aren''t shown to be fewer than four, and the floors'' ratings
+      aren''t read yet: a person checks.'
   - given:
       occupancy_group: B
       building_has_atrium: false
@@ -26586,11 +28135,10 @@ rules:
     expect: needs_review
     note: 'A wall rated under 2 hours by the walls'' Fire Ratings as typed in Revit, not every wall under 1: an exterior
       wall may be unrated (1023.7: an exit stairway''s exterior walls per 705), and an interior exit stairway or ramp
-      enclosure is rated 2 hours where it connects four stories or more (basements counted, not mezzanines), and never
-      less than the floor assembly it penetrates (up to 2 hours); neither the stories it connects nor the floors''
-      ratings are read yet: a person checks. (The enclosure is built as fire barriers per Section 707 or horizontal
-      assemblies per Section 711; 1023.2''s exceptions, Group I-3''s 408.3.8, an atrium''s 404.6 and 510.2''s
-      separation, and 1024.3''s exit passageways, as the flags beside it give them.)'
+      enclosure is rated 2 hours where it connects four stories or more (basements counted, a cellar too, not
+      mezzanines), and never less than the floor assembly it
+      penetrates (up to 2 hours); the stories it connects aren''t shown to be fewer than four, and the floors'' ratings
+      aren''t read yet: a person checks.'
   - given:
       occupancy_group: B
       building_has_atrium: false
@@ -26941,6 +28489,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: A barrier where an exit stairway goes below its discharge level (BCNYS 1023.8)
+  applies_when: not no_level_below_exit_discharge
   sources:
   - file: gov.ny.building.2025.pdf
     page: 347
@@ -26956,7 +28505,18 @@ rules:
     note: 'An interior exit stairway or ramp continues below its level of exit discharge only with an approved barrier at
       that level to keep people from going on to the levels below, with directional exit signs per 1013: whether a stairway
       continues below is not in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9e.
+  - given:
+      no_level_below_exit_discharge: true
+    expect: not_applicable
+    note: 'Nothing lies below the lowest story, and every door to the outside is on it: it is every stairway''s level of exit
+      discharge, and no stairway can continue below it.'
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9e. Set aside (2026-11-29, the needs-review audit's
+    nothing-below-exit-discharge fix) where the model's levels show nothing below the lowest story (every level of the model
+    listed; no level, room floor or stair foot below it, every stair read) and every door to the outside on it, its bottom
+    and its room's floor at the level's own floor (Gordium's measuring of the model's levels), so every exit terminates on it and it is every stairway's level of exit discharge (202 LEVEL OF EXIT DISCHARGE),
+    and no stairway or ramp can go below it. A door out from an upper story (a hillside's second level of exit discharge,
+    or a balcony's) keeps it a person's check. Gordium's reading of the levels, shown with the row, is that a story stands
+    where the model has a level for it.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1023_9_stairway_identification_signs
@@ -27064,7 +28624,8 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Smokeproof enclosures where required (BCNYS 1023.12)
-  applies_when: (high_rise_building or underground_building or aircraft_related_occupancy) and not smokeproof_enclosures
+  applies_when: high_rise_building or underground_building or aircraft_related_occupancy
+  met_when: smokeproof_enclosures
   sources:
   - file: gov.ny.building.2025.pdf
     page: 347
@@ -27081,9 +28642,9 @@ rules:
       the model, so a person''s check.'
   - given:
       smokeproof_enclosures: true
-    expect: not_applicable
+    expect: met_as_stated
     note: 'The architect states every interior exit stairway and ramp is a smokeproof enclosure per 909.20 and 1023.12:
-      this requirement is met as stated and set aside (909.20''s details, 1023.12.1 and 1023.12.2 stay a person''s
+      this requirement is met as stated (909.20''s details, 1023.12.1 and 1023.12.2 stay a person''s
       check).'
   - given:
       high_rise_building: false
@@ -27108,15 +28669,24 @@ rules:
   - given:
       high_rise_building: true
       smokeproof_enclosures: true
-    expect: not_applicable
+    expect: met_as_stated
     note: 'A high-rise whose every interior exit stairway and ramp is stated a smokeproof enclosure: the requirement is met
       as stated.'
+  - given:
+      high_rise_building: false
+      underground_building: false
+      aircraft_related_occupancy: false
+      smokeproof_enclosures: true
+    expect: not_applicable
+    note: 'Not a high-rise, not underground and no airport traffic control tower: 1023.12 doesn''t reach the building,
+      whatever its stairways are.'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 403.5.4 and 405.7.2 are flags of Chapter
     4 part b, 412.2.2.1 of part f; 909.20 is, with its parts, brought in as Chapter 9 part e''s flags. Set aside where the
     building is stated not a high-rise, not underground and not aircraft-related (the three sections 1023.12 sends to
-    can''t apply: the needs-review audit, 2026-11-29), or stated to have every interior exit stairway and ramp a
-    smokeproof enclosure (the building facts'' marks, PR C: Gordium: Smokeproof enclosures, a stated fact, never the
-    model''s rooms). 909.20''s details and 1023.12.1 and 1023.12.2 are rules of their own.'
+    can''t apply: the needs-review audit, 2026-11-29). Met as stated where the architect states every interior exit
+    stairway and ramp a smokeproof enclosure (the building facts'' marks, PR C: Gordium: Smokeproof enclosures, a stated
+    fact, never the model''s rooms; 2026-11-30): shown "Met (as you stated)", quoting the statement, never a pass.
+    909.20''s details and 1023.12.1 and 1023.12.2 are rules of their own.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1023_12_1_smokeproof_termination
@@ -28509,7 +30079,7 @@ rules:
     here. 708 isn't brought in whole (only 708.1 and 708.3 to 708.9, Chapter 7 part c's flags). Exterior exit doors are marked
     in the model, but a door marked at the level of exit discharge doesn't say which exits pass through the lobby or a vestibule
     before it. Of 1003 to 1015, which 1028.1 names, 1006.1, 1006.2's own words and 1006.3 to 1006.3.2, 1010.3 to 1010.5.4,
-    1014, 1015 and the rest of 1011 aren't brought in yet (1011's stairs are section group 7c's rules).
+    and the rest of 1011 aren't brought in yet (1011's stairs are section group 7c's rules, 1014 and 1015 7f's).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1028_3_exit_discharge_width
@@ -29970,7 +31540,7 @@ rules:
       assembly_spaces: false
     expect: needs_review
     note: 'Two or more groups: one may be Group A, a person checks.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9h. 1014.9 isn't brought in.
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9h. 1014.9 is section group 7f's flag.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1030_9_7_stairways_connecting_to_stepped_aisles
@@ -31676,7 +33246,7 @@ rules:
       assembly_spaces: false
     expect: needs_review
     note: 'Two or more groups: one may be Group A, a person checks.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1014 and 1014.4 aren't brought in.
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1014 and 1014.4 are section group 7f's flags.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1030_16_1_discontinuous_mid_aisle_handrails
@@ -31949,7 +33519,7 @@ rules:
       assembly_spaces: false
     expect: needs_review
     note: 'Two or more groups: one may be Group A, a person checks.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1015 and ICC 300 aren't brought in.
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. ICC 300 isn't brought in; 1015 is section group 7f's.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1030_17_1_perimeter_guards
@@ -32011,7 +33581,7 @@ rules:
       assembly_spaces: false
     expect: needs_review
     note: 'Two or more groups: one may be Group A, a person checks.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1015.3 isn't brought in.
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1015.3 is section group 7f's rule.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1030_17_2_cross_aisle_guards
@@ -32068,7 +33638,7 @@ rules:
       assembly_spaces: false
     expect: needs_review
     note: 'Two or more groups: one may be Group A, a person checks.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1015 isn't brought in.
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1015 is section group 7f's.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1030_17_3_sightline_constrained_guard_heights
@@ -32124,7 +33694,7 @@ rules:
       assembly_spaces: false
     expect: needs_review
     note: 'Two or more groups: one may be Group A, a person checks.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1015 isn't brought in.
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1015 is section group 7f's.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1030_17_4_guards_at_end_of_aisles
@@ -32180,6 +33750,6 @@ rules:
       assembly_spaces: false
     expect: needs_review
     note: 'Two or more groups: one may be Group A, a person checks.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1015 isn't brought in.
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9i. 1015 is section group 7f's.
   drafted_by: claude_code/claude-opus-5-5
   status: draft

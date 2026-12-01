@@ -93,13 +93,15 @@ public static class CheckChanges
     /// review (the checker said ...)").</summary>
     private static bool Known(ResultRow r) => !r.VerdictWords.StartsWith("needs review (the checker said", StringComparison.Ordinal);
 
-    /// <summary>Worst first: does not comply, needs review, not checked, complies, doesn't apply (grouping.py's CAUTION).</summary>
+    /// <summary>Worst first: does not comply, needs review, not checked, met as stated, complies, doesn't apply
+    /// (grouping.py's CAUTION).</summary>
     private static int Rank(Verdict v) => v switch
     {
         Verdict.DoesNotComply => 0,
         Verdict.NotChecked => 2,
-        Verdict.Complies => 3,
-        Verdict.NotApplicable => 4,
+        Verdict.MetAsStated => 3,
+        Verdict.Complies => 4,
+        Verdict.NotApplicable => 5,
         _ => 1,
     };
 
@@ -110,6 +112,7 @@ public static class CheckChanges
         Verdict.Complies => "complies",
         Verdict.NotChecked => "not checked",
         Verdict.NotApplicable => "doesn't apply",
+        Verdict.MetAsStated => "met (as you stated)",
         _ => "needs review",
     };
 }
