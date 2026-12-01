@@ -385,3 +385,32 @@ def test_round_4_the_sight_line_never_through_a_walls_end_beside_an_opening():
         return d
     assert "story_exit_count" not in _l1(make(0.30))["measures"]
     assert _l1(make(-0.5))["measures"].get("story_exit_count") == 2       # through the opening itself: seen
+
+
+def test_a_room_marked_function_vestibule_is_exception_2s_vestibule_within_its_limits():
+    """The vestibule trace's round 3 (both skeptics): a stair whose only door out is its vestibule's discharges only
+    under 1028.2 exception 2 (or as an exit passageway, 1023.3), never on the vestibule's being behind the stair alone,
+    so Gordium: Function Vestibule (#371) is read here, where 2.1 to 2.4 and the half are checked: on a room of no use,
+    credited within 10 by 30 ft with the facts stated; over 2.2's size, or on a room of another use, never."""
+    facts = {"discharge_level_separated_below": True, "discharge_vestibule_fire_partition": True}
+
+    def l1(use, rect_=None):
+        d = building(vestibule=True)
+        for r in d["rooms"]:
+            if r["id"] == "V":
+                r["function"] = "vestibule"
+                if use is None:
+                    r.pop("use", None)
+                else:
+                    r["use"] = use
+                if rect_ is not None:
+                    r["floor"] = rect_["floor"]
+        return _l1(d, facts=facts)
+    got = l1(None)
+    assert got["measures"]["story_exit_count"] == 2, got["not_measured"].get("story_exit_count")
+    assert "1028.2 exception 2" in got["rests_on"]["story_exit_count"]
+    for use in ("other", "kitchen", "closet"):
+        got = l1(use)
+        assert "story_exit_count" not in got["measures"], use
+    big = l1(None, rect_=room("x", rect(36, 0, 44.5, 31)))       # 31 ft long: over 2.2
+    assert "over 2.2" in big["not_measured"]["story_exit_count"]
