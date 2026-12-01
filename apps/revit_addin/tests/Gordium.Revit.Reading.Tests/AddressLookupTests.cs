@@ -105,8 +105,8 @@ public sealed class AddressLookupTests
         Assert.Null(f.Zone);
         Assert.Empty(f.Offers(Zones));
         var words = f.Lines.Select(l => l.Words).ToList();
-        Assert.Contains("The City's zoning map doesn't say a district here: choose it below.", words);
         Assert.Contains("This lot isn't on the City's zoning map: choose the district.", words);   // the lookup's own reason
+        Assert.DoesNotContain("The City's zoning map doesn't say a district here: choose it below.", words);   // said once, by it
         Assert.Contains(f.Lines, l => l.Doubt && l.Words.Contains("faces two streets", StringComparison.Ordinal));
         Assert.Contains(f.Lines, l => l.Doubt && l.Words.StartsWith("Overlays aren't checked", StringComparison.Ordinal));
         Assert.DoesNotContain(words, w => w.StartsWith("No historic district", StringComparison.Ordinal));   // never "none found"

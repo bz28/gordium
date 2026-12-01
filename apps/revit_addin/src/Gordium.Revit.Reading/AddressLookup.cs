@@ -123,7 +123,7 @@ public sealed record AddressFinding(string Status, string Message, string? Addre
                 lines.Add(new($"The City's zoning map draws more than one district on the lot ({PaneWords.And(ZoneList)}): choose it below.", true));
             else if (Zone is not null)
                 lines.Add(new($"The City's zoning map shows {Zone}, but the lookup isn't sure of it: check the map and choose it below.", true));
-            else
+            else if (!Reasons.ContainsKey("zone"))         // a reason (the map unreachable...) says it instead
                 lines.Add(new("The City's zoning map doesn't say a district here: choose it below.", false));
             Doubt("zone");
             var lot = new List<string>();

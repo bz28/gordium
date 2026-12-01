@@ -211,7 +211,7 @@ internal static class Program
                     {
                         var rooms = God6Data.RoomsModel();
                         var seen = new SetupDraft();
-                        seen.SeeRooms(SleepingRooms.Rows(rooms, seen).Select(r => r.Id));
+                        seen.SeeRooms(SleepingRooms.Rows(rooms, seen));
                         var screen = SetupScreen.Build(rooms, [], real, seen);
                         Step(make(theme, []), "05_setup_sleeping_rooms_house", 900, dark, p =>
                         {
@@ -232,7 +232,7 @@ internal static class Program
                                   "05: the statement that the others aren't sleeping rooms is the architect's tick, not made");
                         });
                         var stated = new SetupDraft();
-                        stated.SeeRooms(SleepingRooms.Rows(rooms, stated).Select(r => r.Id));
+                        stated.SeeRooms(SleepingRooms.Rows(rooms, stated));
                         stated.StateNotSleeping(SleepingRooms.Uncovered(SleepingRooms.Rows(rooms, stated), stated));   // as the tick does
                         var both = SetupScreen.Build(rooms, [], real, stated);
                         Step(make(theme, []), "05c_setup_sleeping_rooms_stated_house", 900, dark, p =>
@@ -240,11 +240,13 @@ internal static class Program
                             p.Setup(title, both, stated, [SetupView.RoomsTab]);
                             Settle(p.View);
                             var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
-                            Check(said.Any(t => t.Contains("Marks 4 rooms as sleeping rooms and 4 as not.", StringComparison.Ordinal)),
+                            Check(said.Any(t => t.Contains("Marks 4 rooms as sleeping rooms and 3 as not.", StringComparison.Ordinal)),
                                   "05c: with the architect's statement, Save marks the others not sleeping rooms");
+                            Check(said.Any(t => t.StartsWith("Left blank after Save: Bedroom 1 closet (203)", StringComparison.Ordinal)),
+                                  "05c: a room named for a bedroom (its closet) is never in the statement: it needs its own untick");
                         });
                         var ticked = new SetupDraft();
-                        ticked.SeeRooms(SleepingRooms.Rows(rooms, ticked).Select(r => r.Id));
+                        ticked.SeeRooms(SleepingRooms.Rows(rooms, ticked));
                         ticked.TickRoom("den", false);
                         ticked.TickRoom("office", true);
                         var changed = SetupScreen.Build(rooms, [], real, ticked);

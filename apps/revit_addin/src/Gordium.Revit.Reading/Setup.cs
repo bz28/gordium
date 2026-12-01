@@ -531,29 +531,30 @@ public sealed class SetupDraft
     public int Count => _chosen.Count;
 
     private readonly Dictionary<string, bool> _rooms = new(StringComparer.Ordinal);
-    private readonly HashSet<string> _seen = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _seen = new(StringComparer.Ordinal);
 
     /// <summary>The architect ticked (or unticked) a room in the Sleeping rooms tab (not saved yet).</summary>
     public void TickRoom(string room, bool ticked)
     {
         ArgumentNullException.ThrowIfNull(room);
         _rooms[room] = ticked;
-        _seen.Add(room);
     }
 
     /// <summary>The architect's tick for a room in the tab, or null when they didn't touch it.</summary>
     public bool? RoomTick(string room) => _rooms.TryGetValue(room, out var t) ? t : null;
 
-    /// <summary>The rooms the Sleeping rooms tab has shown, by UniqueId: Save writes a room's tick only if it was shown
-    /// (a room drawn after the tab was last shown is never written unseen). Set only by drawing the tab, or a tick.</summary>
-    public void SeeRooms(IEnumerable<string> rooms)
+    /// <summary>The rooms the Sleeping rooms tab has shown on screen, by UniqueId with the name each had: Save writes a
+    /// room's tick only if it was shown under the name it has when Save reads the model (a room drawn after, or renamed
+    /// since, is never written unseen). Set only by the tab drawn on screen.</summary>
+    public void SeeRooms(IEnumerable<SleepingRoomRow> rooms)
     {
         ArgumentNullException.ThrowIfNull(rooms);
-        _seen.UnionWith(rooms);
+        foreach (var r in rooms)
+            _seen[r.Id] = r.Name;
     }
 
-    /// <summary>Whether the tab showed this room.</summary>
-    public bool Saw(string room) => _seen.Contains(room);
+    /// <summary>Whether the tab showed this room, under this name.</summary>
+    public bool Saw(string room, string name) => _seen.TryGetValue(room, out var was) && was == name;
 
     /// <summary>The tab has been shown with at least one room.</summary>
     public bool RoomsSeen => _seen.Count > 0;

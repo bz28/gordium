@@ -123,7 +123,7 @@ public static class SleepingRooms
         ArgumentNullException.ThrowIfNull(rows);
         if (draft is null)
             return [];
-        return rows.Where(r => r.Writes && draft.Saw(r.Id) && (r.Ticked || r.ByYou || draft.StatedNot(r.Id, r.Name) && r.Marked is null))
+        return rows.Where(r => r.Writes && draft.Saw(r.Id, r.Name) && (r.Ticked || r.ByYou || draft.StatedNot(r.Id, r.Name) && r.Marked is null))
                    .Select(r => new MarkWrite(r.Id, false, Marks.SleepingRoom, new MarkValue(true, r.Ticked ? 1 : 0), r.Name)).ToList();
     }
 
@@ -137,11 +137,13 @@ public static class SleepingRooms
     }
 
     /// <summary>The rooms the tab shows unticked, not marked and not unticked by the architect, that their statement
-    /// doesn't cover yet (a room drawn or renamed since they ticked it included): what ticking it now would cover.</summary>
+    /// doesn't cover yet (a room drawn or renamed since they ticked it included): what ticking it now would cover. Never
+    /// a room whose name says sleeping ("Master Bedroom &amp; Bath"): it needs its own untick, never one click for many.</summary>
     public static IReadOnlyList<SleepingRoomRow> Uncovered(IReadOnlyList<SleepingRoomRow> rows, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(rows);
-        return rows.Where(r => !r.Ticked && !r.ByYou && r.Marked is null && draft?.StatedNot(r.Id, r.Name) != true).ToList();
+        return rows.Where(r => !r.Ticked && !r.ByYou && r.Marked is null && draft?.StatedNot(r.Id, r.Name) != true
+                               && Read(r.Name).Says is null).ToList();
     }
 
     /// <summary>The rooms the architect's statement covers, as the tab shows them (unticked, not marked).</summary>

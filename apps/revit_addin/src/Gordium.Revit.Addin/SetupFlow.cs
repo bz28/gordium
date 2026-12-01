@@ -130,7 +130,7 @@ internal static class SetupRun
     /// (SetupNotice.Keep: after a Save or an edit that set one, it goes).</summary>
     private static void ShowKept(UIApplication ui, Document doc, SetupScreen screen, string? notice)
     {
-        screen = SeenRooms(screen);
+        screen = SeenRooms(screen, onScreen: true);          // about to be shown
         _notice = SetupNotice.Keep(notice, _noticeFor, screen);
         notice = _notice;
         _shown = screen;
@@ -144,7 +144,7 @@ internal static class SetupRun
     {
         if (_model is null || _doc is null || !_doc.IsValidObject)
             return;
-        _shown = SeenRooms(Screen());
+        _shown = SeenRooms(Screen(), ResultsPane.ShowsSetup());
         _notice = SetupNotice.Keep(_notice, _noticeFor, _shown);   // only while the facts it names are still needed
         ResultsPane.RedrawSetup(_shown, Draft, Handlers, _notice, Open);
     }
@@ -237,6 +237,10 @@ internal static class SetupRun
         // rules need review, never a pass: UI polish change 7)
         Save: () => Write("Save the project facts", SetupWrites.FactsTransaction, () =>
         {
+            // the model read now (Revit's thread): a room renamed or drawn since the form last read it is never written
+            // under what the tab showed (SleepingRooms.Writes keeps only rooms shown under the names they have now)
+            if (_doc is { IsValidObject: true } now)
+                _model = RevitMarks.Model(now);
             var screen = Screen();
             var (writes, problems) = Draft.Writes(screen.Fields);
             foreach (var w in writes)
@@ -286,7 +290,7 @@ internal static class SetupRun
             if (others && _shown is { } shown)
                 Draft.StateNotSleeping(SleepingRooms.Uncovered(shown.Rooms, Draft));
             else if (!others)
-                Draft.TakeBackNotSleeping();
+                Draft.TakeBackNotSleeping();                 // the whole statement, every room it covered
             Redraw();
         },
         // what the lookup found, chosen only while it is the address the form holds (an address changed since: nothing)
@@ -314,11 +318,11 @@ internal static class SetupRun
 
     /// <summary>The rooms the Sleeping rooms tab shows now, noted as shown (only they can be written on Save), when it
     /// is the tab drawn; the screen made again after it (its footer counts what Save writes).</summary>
-    private static SetupScreen SeenRooms(SetupScreen screen)
+    private static SetupScreen SeenRooms(SetupScreen screen, bool onScreen)
     {
-        if (!Open.Contains(SetupView.RoomsTab) || _model is null)
-            return screen;
-        Draft.SeeRooms(screen.Rooms.Select(r => r.Id));
+        if (!onScreen || !Open.Contains(SetupView.RoomsTab) || _model is null)
+            return screen;                                   // only what the architect has on screen is seen
+        Draft.SeeRooms(screen.Rooms);
         return Screen();
     }
 

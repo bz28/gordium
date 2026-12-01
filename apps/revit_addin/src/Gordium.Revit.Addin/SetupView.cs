@@ -295,15 +295,19 @@ internal sealed class SetupView : C.StackPanel
         var covered = SleepingRooms.Covered(_screen.Rooms, _draft).Count;
         if (uncovered > 0 || covered > 0)
         {
-            var n = uncovered + covered;                   // every room shown unticked: what the tick, ticked, covers
+            // ticked while it covers any room (its Nos are pending: unticking takes it all back); a room drawn or
+            // renamed since is listed as not covered, for the architect to tick again
+            var n = covered > 0 ? covered : uncovered;
             var state = new C.CheckBox
             {
-                IsChecked = uncovered == 0, Margin = new W.Thickness(0, 12, 0, 0), Tag = OthersTag,
+                IsChecked = covered > 0, Margin = new W.Thickness(0, 12, 0, 0), Tag = OthersTag,
                 Content = Words(SleepingRooms.OthersWords(n), Body, wrap: true),
             };
             W.Automation.AutomationProperties.SetName(state, SleepingRooms.OthersWords(n));
             state.Click += (_, _) => _do.OthersNotSleeping(state.IsChecked == true);
             Children.Add(state);
+            if (covered > 0 && uncovered > 0)
+                Children.Add(Muted($"Not covered (drawn or renamed since): {PaneWords.And(SleepingRooms.Uncovered(_screen.Rooms, _draft).Select(r => r.Name).ToList())}. Untick and tick again to cover them too.", top: 2));
         }
         Children.Add(Muted(SleepingRooms.TabSaveLine, top: 8));
         if (SleepingRooms.LeftBlank(_screen.Rooms, _draft) is { Count: > 0 } blank)

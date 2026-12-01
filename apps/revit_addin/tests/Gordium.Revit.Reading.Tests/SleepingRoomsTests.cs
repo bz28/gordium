@@ -112,13 +112,14 @@ public sealed class SleepingRoomsTests
     {
         var model = Model(null, Room("bed1", "Bedroom 1"), Room("den", "Den"), Room("office", "Office", sleeping: false));
         var draft = new SetupDraft();
+        draft.SeeRooms(SleepingRooms.Rows(model, draft));
         draft.TickRoom("bed1", false);
         draft.TickRoom("office", true);
         var rows = SleepingRooms.Rows(model, draft).ToDictionary(r => r.Id);
         Assert.Equal((false, "Unticked by you", true), (rows["bed1"].Ticked, rows["bed1"].Why, rows["bed1"].ByYou));
         Assert.Equal((true, "Ticked by you", true), (rows["office"].Ticked, rows["office"].Why, rows["office"].ByYou));
         Assert.False(rows["den"].ByYou);
-        Assert.True(draft.RoomsSeen);                     // a tick is the architect looking at the tab
+        Assert.True(draft.RoomsSeen);
     }
 
     /// <summary>Save writes nothing for a room the tab didn't show (a room drawn after it was shown included); for one it
@@ -134,7 +135,7 @@ public sealed class SleepingRoomsTests
         var rows = SleepingRooms.Rows(model, draft);
         Assert.Empty(SleepingRooms.Writes(rows, draft));                     // not shown yet: nothing
         Assert.Null(SleepingRooms.SaveWords(rows, draft));
-        draft.SeeRooms(rows.Select(r => r.Id));
+        draft.SeeRooms(rows);
         var writes = SleepingRooms.Writes(rows, draft);
         Assert.Equal([("bed1", 1), ("den", 1)], writes.Select(w => (w.Element, w.Value.Integer!.Value)));   // "living": blank
         Assert.All(writes, w => Assert.Equal(Marks.SleepingRoom, w.Mark));
@@ -165,7 +166,7 @@ public sealed class SleepingRoomsTests
         Assert.Equal(["new", "new2"], SleepingRooms.LeftBlank(laterRows, draft).Select(r => r.Id));
         // and once the tab shows them, the statement made before still doesn't cover them: never a No they didn't see
         // under it (review round 2); "Bedroom 4" is ticked from its name, "Primary" stays blank until they say
-        draft.SeeRooms(laterRows.Select(r => r.Id));
+        draft.SeeRooms(laterRows);
         Assert.Equal([("new2", 1)], SleepingRooms.Writes(laterRows, draft).Where(w => w.Element is "new" or "new2").Select(w => (w.Element, w.Value.Integer!.Value)));
         Assert.Equal(["new"], SleepingRooms.Uncovered(laterRows, draft).Select(r => r.Id));
         // a room renamed out of its name's tick ("Bedroom 1" to "Study") is not covered either
@@ -199,10 +200,35 @@ public sealed class SleepingRoomsTests
     {
         var model = Model(null, Room("a", "Primary"), Room("b", "Master suite"), Room("c", "Guest"), Room("d", "Bedroom 2"));
         var draft = new SetupDraft();
-        draft.SeeRooms(SleepingRooms.Rows(model, draft).Select(r => r.Id));
+        draft.SeeRooms(SleepingRooms.Rows(model, draft));
         var writes = SleepingRooms.Writes(SleepingRooms.Rows(model, draft), draft);
         Assert.All(writes, w => Assert.Equal(1, w.Value.Integer));
         Assert.Equal(["d"], writes.Select(w => w.Element));
+    }
+
+    /// <summary>A room seen under one name and renamed since (or a model read again at Save that says so) is never written
+    /// under what the tab showed: not its tick, not the statement's No (review round 4).</summary>
+    [Fact]
+    public void A_room_renamed_since_it_was_shown_is_never_written()
+    {
+        var shown = Model(null, Room("a", "Office"), Room("b", "Bedroom 2"));
+        var draft = new SetupDraft();
+        var rows = SleepingRooms.Rows(shown, draft);
+        draft.SeeRooms(rows);
+        draft.StateNotSleeping(SleepingRooms.Uncovered(rows, draft));
+        Assert.Equal([("a", 0), ("b", 1)], SleepingRooms.Writes(rows, draft).Select(w => (w.Element, w.Value.Integer!.Value)));
+        var now = Model(null, Room("a", "Bedroom 3"), Room("b", "Office 2"));   // renamed in Revit before Save read it
+        Assert.Empty(SleepingRooms.Writes(SleepingRooms.Rows(now, draft), draft));
+    }
+
+    /// <summary>A room whose name says sleeping but also a part ("Master Bedroom &amp; Bath") is never in the one-click
+    /// statement: it needs its own untick.</summary>
+    [Fact]
+    public void A_room_named_for_sleeping_is_never_in_the_statement()
+    {
+        var model = Model(null, Room("a", "Master Bedroom & Bath"), Room("b", "Living"));
+        var rows = SleepingRooms.Rows(model, null);
+        Assert.Equal(["b"], SleepingRooms.Uncovered(rows, null).Select(r => r.Id));
     }
 
     /// <summary>The architect's own untick of a room Gordium ticked, or of one marked a sleeping room, is written No.</summary>
@@ -211,6 +237,7 @@ public sealed class SleepingRoomsTests
     {
         var model = Model(null, Room("bed1", "Bedroom 1"), Room("guest", "Guest", sleeping: true));
         var draft = new SetupDraft();
+        draft.SeeRooms(SleepingRooms.Rows(model, draft));
         draft.TickRoom("bed1", false);
         draft.TickRoom("guest", false);
         Assert.Equal([("bed1", 0), ("guest", 0)], SleepingRooms.Writes(SleepingRooms.Rows(model, draft), draft).Select(w => (w.Element, w.Value.Integer!.Value)));
@@ -225,7 +252,7 @@ public sealed class SleepingRoomsTests
     {
         var rows = ticks.Select((t, i) => new SleepingRoomRow("r" + i, "Room " + i, null, t, null, "", false)).ToList();
         var draft = new SetupDraft();
-        draft.SeeRooms(rows.Select(r => r.Id));
+        draft.SeeRooms(rows);
         draft.StateNotSleeping(SleepingRooms.Uncovered(rows, draft));
         Assert.Equal(words, SleepingRooms.SaveWords(rows, draft));
     }
@@ -239,7 +266,7 @@ public sealed class SleepingRoomsTests
         var model = Model(null, Room("bed1", "Bedroom 1"), Room("living", "Living"));
         var draft = new SetupDraft();
         Step(draft, false);
-        draft.SeeRooms(SleepingRooms.Rows(model, draft).Select(r => r.Id));
+        draft.SeeRooms(SleepingRooms.Rows(model, draft));
         Step(draft, false);                                // "Living" would stay blank
         draft.StateNotSleeping(SleepingRooms.Uncovered(SleepingRooms.Rows(model, draft), draft));
         var after = Step(draft, true);
