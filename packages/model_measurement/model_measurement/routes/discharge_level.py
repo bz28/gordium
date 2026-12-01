@@ -8,7 +8,12 @@ but opens into the level's rooms is credited as discharging (traced) only where 
 each from the model or from a fact the architect states; otherwise it isn't, and the reason says which condition is
 not known (a fact by its mark, so the fact is asked only where it would change a row) or not met.
 
-Exception 2 is switched off (EXCEPTION_2: the coordinator, after its review rounds each found a false pass; Ben can
+The credit is switched off (CREDIT, both exceptions: the coordinator, 2026-12-01, under Ben's standing autonomy,
+after review rounds on each exception found false passes; Ben can change it): every stair discharging through the level
+stays untraced, needing review, its reason saying the credit isn't checked yet. Every check below stays, tested with
+the switch on, for the PR that turns it on (#374).
+
+Exception 2 is also switched off on its own (EXCEPTION_2: the coordinator, after its review rounds each found a false pass; Ben can
 change it): a stair through a vestibule with a door out of its own isn't credited, its reason saying the vestibule
 credit isn't checked yet, so it needs review. Its checks stay below, tested with it switched on, for the PR that
 turns it on.
@@ -37,6 +42,9 @@ from model_measurement.routes.floor import OUTSIDE, SAME
 
 FT = 12.0
 HANDRAILS = 9.0              # in: two handrails' projection, 4.5 in each (BCNYS 1014.8), a nosing may overstate by
+CREDIT = False               # 1028.2 exceptions 1 and 2: off, so no stair is credited (see above)
+OFF = ("{stair} opens into the level of exit discharge with no door out of its own: discharging through the level "
+       "(1028.2 exceptions 1 and 2) isn't checked by Gordium yet, so it is a person's check")
 EXCEPTION_2 = False          # 1028.2 exception 2 (through a vestibule): off, so never credited (see above)
 UNCHECKED = ("{stair} opens only into {room}, which has an exterior exit door: if {room} is a vestibule, discharging "
              "through it (1028.2 exception 2) isn't checked by Gordium yet, so it is a person's check")
@@ -80,6 +88,8 @@ def credit(story, candidates, own_stairs, description, facts, inches_of, access_
     too: its share counted with it); `unmeasured`: the names of the other stories whose routes aren't measured (a
     door or passage that isn't read is filed on its own level's story, which may be another: then nothing is
     credited, as on this level's own problems)."""
+    if not CREDIT:                                    # off: said, never credited, nothing asked
+        return {e: Credit(False, OFF.format(stair=_name(story, e))) for e in candidates}
     facts = facts if isinstance(facts, dict) else {}
     if story.stops:                                   # a confirming skeptic: a door onto a room that isn't read is
         why = ("the level of exit discharge's routes aren't measured (" + "; ".join(story.stops) + "), so whether "

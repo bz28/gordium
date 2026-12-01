@@ -67,6 +67,14 @@ def building(se_width=4, lobby_door=(44.75, 5), access_foot=None, vestibule=Fals
     return d
 
 
+@pytest.fixture(autouse=True)
+def credit_on(monkeypatch):
+    """The credit switched on for every test of its checks here (it is off: discharge_level.CREDIT; the coordinator,
+    2026-12-01). test_the_credit_is_off_so_no_stair_is_credited turns it back off."""
+    from model_measurement.routes import discharge_level
+    monkeypatch.setattr(discharge_level, "CREDIT", True)
+
+
 @pytest.fixture
 def exception_2(monkeypatch):
     """1028.2 exception 2 switched on for a test of its checks (it is off: discharge_level.EXCEPTION_2)."""
@@ -559,3 +567,18 @@ def test_a_stair_whose_foot_opens_only_into_the_credited_one_is_no_exit_on_its_l
     got = _discharging(read(desc).stories, desc, GROUND, _sent_outside(d), FACTS)
     assert ("L0", "SE_0") in got.through                 # credited (exception 1)
     assert ("L0", "X_0") not in got and ("L0", "SE_0") not in got
+
+
+def test_the_credit_is_off_so_no_stair_is_credited(monkeypatch):
+    """The coordinator (2026-12-01): the credit is switched off, both exceptions. A stair through a lobby with every
+    condition met, or through a vestibule, is never credited; the stories it serves need review, the reason saying
+    the credit isn't checked yet, and no fact is asked of it."""
+    from model_measurement.routes import discharge_level
+    monkeypatch.setattr(discharge_level, "CREDIT", False)
+    for d, facts in ((building(), FACTS),
+                     (building(vestibule=True), {**FACTS, "discharge_vestibule_fire_partition": True})):
+        l1 = _l1(d, facts=facts)
+        assert "story_exit_count" not in l1["measures"]
+        why = l1["not_measured"]["story_exit_count"]
+        assert "isn't checked by Gordium yet" in why and "Gordium: Discharge" not in why
+        assert not l1.get("rests_on")
