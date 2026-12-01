@@ -118,6 +118,16 @@ STOPS = {
     "corridor_end_only": "the corridor {name} can't be crossed ({why}, decision 1a): routes along it never count, so "
                          "its dead ends aren't worked out",
     "door_off_legs": "the door {name} isn't on any of the corridor's legs: where it meets the centre line isn't known",
+    "exit_door_other_exit": "the door {name} leads straight outside from {room}, an exit's room, but is marked as "
+                            "another exit's ({exit}): the drawing and the mark disagree, so the story's exits aren't "
+                            "worked out",
+    "exits_not_traced": "the stairs or exit passageways {names} on this story aren't traced (their rooms overlapping "
+                        "story to story) to an exterior exit door at the level of exit discharge of their own, so they "
+                        "may not be exits: how many exits the story has, and how far its routes run to them, isn't "
+                        "known (a stair's unmarked door straight outside at its foot is read where flat ground is "
+                        "stated)",
+    "exits_merge_below": "two of the story's exits are traced to one door out below (they merge before discharge, "
+                         "1006.3.3), so which of them are separate exits, and how far apart, isn't worked out",
     "dead_end_unbounded": "from one of its closed ends no point of the corridors has routes along them to two "
                           "distinct exits (a way out through a room off them, a lobby say, never counts along "
                           "them): where its dead end ends isn't defined",
@@ -367,6 +377,18 @@ STOPS = {
     "door_swing_not_read": "the door {name} says it swings into {got}, not one of the two sides it joins",
     "door_not_on_routes": "the door {name} isn't one the routes read (its story's routes need review, or it isn't "
                           "placed): which way egress travel goes through it isn't known",
+    # the occupant load a door serves (routes/serves.py; design_checker/occupant_load.py adds the rooms' loads)
+    "door_load_not_on_routes": "the door {name} isn't one the routes read (its story's routes need review, or it "
+                               "isn't placed): whose egress passes through it isn't known",
+    "door_load_rooms_unread": "a room on the story isn't read ({names}): whose egress passes through each door isn't "
+                              "known",
+    "door_load_unknown_space": "the story has an enclosed space with no room drawn in it ({names}): what it holds and "
+                               "which doors its occupants pass isn't known",
+    "door_load_no_way_out": "the door {name} joins rooms with no way out at all ({names}): whose egress passes through "
+                            "it isn't known",
+    "door_load_other_levels": "another story's occupants may pass through the door {name} (a stair, ramp or other way "
+                              "between stories may stand in {rooms}, or an exit stair may discharge through it: "
+                              "1004.2.3, 1005.4, 1005.6), so its story's rooms alone don't give its occupant load",
     "door_operation_not_given": "the door {name} doesn't say how it operates (side-hinged, sliding, folding, pocket)",
     "door_operation_other": "the door {name}'s operation is given as other: whether it is a pivoted or balanced door "
                             "(swinging) or another kind isn't known",

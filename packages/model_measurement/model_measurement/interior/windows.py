@@ -1,0 +1,270 @@
+"""Windows (2025 Building Code of New York State 1015.8, window openings): for every window the description's
+`openings` give (every opening whose operation isn't a door's), whether it opens, how high the bottom of its clear
+opening stands above its room's finished floor and above the finished grade or other surface below it outside,
+whether a 4-inch sphere passes through it fully open, and what the architect states of its fall prevention.
+
+The clear opening is the escape openings' own (openings.clear_opening: the frame less its sashes fully open, or the
+maker's stated net clear opening), each figure taken the cautious way for 1015.8, which asks the most of a low sill
+high above the ground:
+  - above the floor: the LOWEST bottom the clear opening could have (the drawn one and the maker's, where both are
+    given and agree within 1/16 in) less the room's finished floor;
+  - above the grade: the HIGHEST bottom less the LOWEST ground given outside (`ground_outside`), or the floor of the
+    area well drawn outside it where that is lower. The ground is the surface below, as the Revit reader reads it 1 in
+    beyond the wall; a roof, deck or balcony below the window that stands higher than the ground makes the true drop
+    smaller, so the figure is never too small (never a window set aside that 1015.8 reaches);
+  - above the floor: not known where a stair stands in the room (the floor below the window may be a landing or a
+    step: Gordium's reading, the 36 inches is from the walking surface below it) or the stairs aren't given;
+  - item 2's least is given only under 75 ft (a roof or balcony between can only lower it); at 75 ft or more it
+    isn't known unless nothing stands between, which no host says yet (review round 2);
+  - a 4-inch sphere: passes (yes) where the clear opening is 4 in or more in both width and height; doesn't (no) where
+    nothing opens, where a sliding window's opening (the frame less its sashes, exactly as drawn) is under 4 in either
+    way, or where the frame itself is; otherwise not known (a hinged or maker-stated opening is seen straight on, and a
+    sphere may pass at a slant past an open sash).
+Unless the description states `openings_complete: true` (every window of the building is in its openings), one more
+part stands for the windows it may leave out, nothing measured, so 1015.8 never passes the building on the windows
+sent alone (review round 2: the Revit reader sends openings with a closed workset's or an unloaded link's left out).
+Whether a window's room is in a basement isn't worked out yet (item 1.1's proviso: 1031.2 asks basements an escape
+opening). A window whose operation names a door (`side_hinged_door`, `sliding_door`) isn't a window; one whose operation
+doesn't say (fixed, pivot, tilt-turn, other) is measured as a window, since it may be one (more windows, never fewer).
+Plain code, no AI.
+"""
+
+from model_measurement.interior.openings import (AGREE, IS_DOOR, NONE, OPERATIONS, SLIDING, clear_opening,
+                                                 grounds)
+from model_measurement.interior.read import Reader, choice, name_of, tidy
+from model_measurement.interior.rooms import floor_elevation
+from model_measurement.interior.stops import Stop
+
+SPHERE = 4.0            # in: 1015.8 items 1.1 and 2.2, "a 4-inch-diameter (102 mm) sphere"
+BELOW = 1 / 16          # in: a clear opening's bottom this far under its room's floor is drawing noise (read as 0)
+# the description's `fall_prevention` (what the architect states of the window), and the measures each sets true
+FALL_PREVENTION = {
+    "astm_f2090_fall_prevention_device": "window_fall_prevention_device_f2090",
+    "astm_f2090_opening_control_device": "window_opening_control_device_f2090",
+    "astm_f2006_fall_prevention_device": "window_fall_prevention_device_f2006",
+    "none": None,
+}
+STATED = ("window_fall_prevention_device_f2090", "window_opening_control_device_f2090",
+          "window_fall_prevention_device_f2006")
+CLEAR = ("window_sill_above_floor", "window_sill_above_grade", "window_sill_above_grade_least",
+         "window_admits_4_in_sphere")
+NOT_STATED = ("the window's fall prevention isn't stated (an ASTM F2090 window fall prevention device or window "
+              "opening control device, an ASTM F2006 window fall prevention device, or none)")
+NOT_A_LIST = "the windows weren't read: the model's openings aren't given as a list"
+NOT_GIVEN = "the windows weren't read: the model doesn't give its openings (windows and doors)"
+NOT_COMPLETE = ("the model doesn't say its openings are every window of the building (a window on a closed workset or "
+                "in an unloaded link isn't sent), so windows it leaves out are a person's check")
+COMPLETE_PART = "windows the model may leave out"
+BASEMENT = ("whether the window's room is in a basement (a story that is not a story above grade plane, which 1031.2 "
+            "asks an escape opening of) isn't worked out yet")
+STAIR_IN_ROOM = ("a stair stands in the window's room, so the floor below the window may be a landing or a step, not "
+                 "the room's floor: its sill above the floor it stands over isn't known (Gordium's reading: 1015.8's "
+                 "36 inches is from the walking surface below the window)")
+LEAST_HIGH = ("the least the window's bottom stands above the ground is 75 feet or more, but a roof, deck or balcony "
+              "below it would make it less, and the model doesn't say nothing stands between")
+SPHERE_UNKNOWN = ("the window's clear opening is under 4 in one way, seen straight on, but a 4 in sphere may "
+                  "still get through at a slant past its open sash: whether one does isn't known")
+
+
+def measure_windows(description, stated_stories=None) -> dict:
+    """{"parts": [window part, ...] or None, "problems": [...]}: one part per window of the description's openings, in
+    the interior measuring's shape (id, name, measures, not_measured, more: its room's id as `room`). None, with the reason,
+    where the openings aren't a list (every 1015.8 row then needs review)."""
+    if not isinstance(description, dict) or description.get("openings") is None:
+        return {"parts": None, "problems": [NOT_GIVEN]}
+    if not isinstance(description.get("openings"), list):
+        return {"parts": None, "problems": [NOT_A_LIST]}
+    try:
+        reader = Reader(description.get("units"))
+    except (KeyError, TypeError):
+        return {"parts": None, "problems": ["the windows weren't read: the description's units can't be read"]}
+    rooms = description.get("rooms") if isinstance(description.get("rooms"), list) else None
+    parts, problems = [], []
+    for n, o in enumerate(description["openings"], 1):
+        if not isinstance(o, dict):
+            problems.append(f"opening {n} isn't a mapping: no window of it is measured")
+            parts.append({"id": f"opening {n}", "name": f"opening {n}", "measures": {}, "more": {},
+                          "not_measured": {m: "it isn't a mapping" for m in ("window_operable", *CLEAR, *STATED)}})
+            continue
+        try:
+            operation = choice(o.get("operation"), OPERATIONS, "the opening's operation")
+        except Stop:
+            operation = None                         # it may be a window: measured as one, its operation unread
+        if operation is not None and IS_DOOR.get(operation) is True:
+            continue                                 # a door: 1015.8 is about windows
+        parts.append(_window(o, operation, reader, rooms, stair_points(description, reader, stated_stories)))
+    # a window the model leaves out has no row of its own; `openings: []` says there are none at all (the format's own
+    # claim of none), so only a list that holds some needs the statement that it holds every one
+    if description["openings"] and description.get("openings_complete") is not True:
+        parts.append({"id": COMPLETE_PART, "name": "Windows the model may leave out", "measures": {}, "more": {},
+                      "not_measured": {m: NOT_COMPLETE for m in ("window_operable", *CLEAR, *STATED)}})
+    return {"parts": parts, "problems": problems}
+
+
+def stair_points(description, reader, stated_stories=None):
+    """Every plan point of every flight's nosings, or None where a stair or other way between floors may stand anywhere:
+    the nosings can't be read; a ramp, alternating tread device or ship's ladder isn't said to be none (one in the room
+    puts the walking surface below a window above its floor: Gordium's reading, as the stairs'); or "no stairs" is said
+    where the building may have another floor: more than one level listed (`levels`, `all_levels`, as the routes count
+    them: an id that can't be read is one more), a stated count of stories above one (the description's, or the
+    check's `stated_stories`, as the stair rules read it), no level listed at all, or floors at different heights or a ground the Building Code's landing
+    doesn't allow (as the interior measuring refuses the claim; review rounds 3 and 4)."""
+    stairs = description.get("stairs")
+    if not isinstance(stairs, list):
+        return None
+    if any(description.get(k) != [] for k in ("ramps", "alternating_tread_devices", "ships_ladders")):
+        return None
+    if not stairs:
+        from model_measurement.interior import BUILDING_LANDING, _stairs_against_floors
+        try:
+            from model_measurement.routes import _levels_listed
+            stories = (description.get("building") or {}).get("stories_above_grade_plane")
+            if len(_levels_listed(description)) != 1 or (
+                    stories is not None and not (type(stories) is int and stories <= 1)):
+                return None                   # the levels as the routes count them, an unreadable one among them
+            if _stairs_against_floors(description, reader, stated_stories, landing=BUILDING_LANDING):
+                return None
+        except Exception:                             # never a crash, never a guess
+            return None
+    out = []
+    try:
+        for st in stairs:
+            for n, nosing in enumerate(st.get("nosings") or [], 1):
+                out += [(x, y) for x, y, _ in reader.points(nosing, 3, f"nosing {n}", 2)]
+            if not st.get("nosings"):
+                return None
+    except (Stop, AttributeError, TypeError):
+        return None
+    return out
+
+
+def _window(o: dict, operation, reader, rooms, stairs=()) -> dict:
+    measures, stopped, more = {}, {}, {}
+    if operation is None:
+        try:
+            choice(o.get("operation"), OPERATIONS, "the opening's operation")
+        except Stop as s:
+            stopped["window_operable"] = s.reason
+    else:
+        measures["window_operable"] = operation != "fixed"
+    if isinstance(o.get("escape"), bool):
+        measures["window_marked_escape"] = o["escape"]
+    else:
+        stopped["window_marked_escape"] = "it isn't said whether the window is an emergency escape and rescue opening"
+    try:
+        room = _room_of(o.get("room"), rooms)
+        if not isinstance(room.get("sleeping"), bool):
+            raise Stop("flag_missing", what="the window's room", question="it is a sleeping room")
+        measures["window_room_sleeping"] = room["sleeping"]
+    except Stop as s:
+        stopped["window_room_sleeping"] = s.reason
+    try:
+        clear, bottoms = clear_opening(o, reader)
+    except Stop as s:
+        clear, bottoms = None, []
+        for m in CLEAR:
+            stopped[m] = s.reason
+        if operation == "fixed" and s.key == "clear_differs":   # marked fixed, but the maker's opening opens
+            measures.pop("window_operable", None)
+            stopped["window_operable"] = f"the window is marked fixed, but its clear opening says otherwise: {s.reason}"
+    if clear == NONE:
+        measures["window_admits_4_in_sphere"] = False                  # nothing opens: no sphere passes
+        for m in ("window_sill_above_floor", "window_sill_above_grade", "window_sill_above_grade_least"):
+            stopped[m] = "the window has no clear opening (it doesn't open)"
+    elif clear is not None:
+        left, right, bottom, top = clear
+        low, high = min(bottoms or [bottom]), max(bottoms or [bottom])
+        try:
+            sill = low - _floor_of(o.get("room"), rooms, reader)
+            if _stair_in(o.get("room"), rooms, reader, stairs):
+                raise _Unknown(STAIR_IN_ROOM)
+            if sill < -BELOW:
+                raise Stop("sill_below_floor", sill=tidy(sill))
+            measures["window_sill_above_floor"] = tidy(max(sill, 0.0))
+        except (Stop, _Unknown) as s:
+            stopped["window_sill_above_floor"] = s.reason
+        try:
+            below = grounds(o, reader)
+            well = o.get("area_well")
+            if isinstance(well, dict) and well.get("floor_elevation") is not None:
+                below.append(reader.length(well.get("floor_elevation"), "the area well's floor"))
+            measures["window_sill_above_grade"] = tidy(high - min(below))
+            least = low - max(grounds(o, reader))
+            if least < 900 - 1e-9:                    # a surface between only lowers it: still under 75 ft
+                measures["window_sill_above_grade_least"] = tidy(least)
+            else:
+                stopped["window_sill_above_grade_least"] = LEAST_HIGH
+        except Stop as s:
+            stopped["window_sill_above_grade"] = stopped["window_sill_above_grade_least"] = s.reason
+        try:
+            passes = _sphere(o, operation, reader, right - left, top - bottom)
+            if passes is None:
+                stopped["window_admits_4_in_sphere"] = SPHERE_UNKNOWN
+            else:
+                measures["window_admits_4_in_sphere"] = passes
+        except Stop as s:
+            stopped["window_admits_4_in_sphere"] = s.reason
+    stopped["window_room_basement"] = BASEMENT
+    stated = o.get("fall_prevention")
+    if stated is None:
+        stopped.update({m: NOT_STATED for m in STATED})
+    elif isinstance(stated, str) and stated in FALL_PREVENTION:
+        measures.update({m: m == FALL_PREVENTION[stated] for m in STATED})
+        more["fall_prevention"] = stated
+    else:
+        why = (f"the window's fall prevention ({stated!r}) isn't one Gordium knows: one of "
+               + ", ".join(FALL_PREVENTION))
+        stopped.update({m: why for m in STATED})
+    if isinstance(o.get("room"), str):
+        more["room"] = o["room"]
+    part = {"id": o.get("id"), "name": name_of(o)}
+    part.update(measures=measures, not_measured=stopped, more=more)
+    return part
+
+
+def _sphere(o, operation, reader, width, height):
+    """Whether a 4-inch sphere passes the clear opening fully open (True, False), or None where that isn't known."""
+    if width >= SPHERE - 1e-9 and height >= SPHERE - 1e-9:
+        return True
+    if operation in SLIDING and o.get("frame") is not None and o.get("stated_clear") is None:
+        return False                                  # the frame less its sashes, exactly as drawn
+    if o.get("frame") is not None:
+        left, right, bottom, top = reader.rectangle(o.get("frame"), "the opening's frame")
+        if right - left < SPHERE - AGREE or top - bottom < SPHERE - AGREE:
+            return False                              # the frame's own opening is under 4 in
+    return None
+
+
+class _Unknown(Exception):
+    """A figure that isn't known, with its reason."""
+
+    def __init__(self, reason):
+        self.reason = reason
+        super().__init__(reason)
+
+
+def _stair_in(room_id, rooms, reader, stairs) -> bool:
+    """Whether a stair may stand in the room: a nosing point within its floor (1 in to spare), or the stairs unread."""
+    if stairs is None:
+        return True
+    try:
+        floor = reader.outline(_room_of(room_id, rooms).get("floor"), "the room's floor").buffer(1.0)
+    except Stop:
+        return True
+    from shapely.geometry import Point
+    return any(floor.covers(Point(x, y)) for x, y in stairs)
+
+
+def _room_of(room_id, rooms) -> dict:
+    if rooms is None:
+        raise Stop("not_read", what="rooms", key="rooms")
+    same = [r for r in rooms if isinstance(r, dict) and isinstance(room_id, str) and r.get("id") == room_id]
+    if not same:
+        raise Stop("room_unknown")
+    if len(same) > 1:
+        raise Stop("room_twice", count=len(same), id=room_id)
+    return same[0]
+
+
+def _floor_of(room_id, rooms, reader) -> float:
+    return floor_elevation(_room_of(room_id, rooms), reader)

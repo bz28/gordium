@@ -110,6 +110,22 @@ CORRIDOR_READINGS = ("given as two readings (none, the least it can serve; {load
                      "can serve): the routes don't split a story's occupants between its corridors, so a rule "
                      "reading it complies only if it complies at the whole story's load, fails only if it fails at "
                      "none")
+# a door's load (1004.2, 1010.1.2.1): the rooms whose egress passes through it (model_measurement/routes/serves.py)
+DOOR_QUESTION, DOOR_MUST, DOOR_MAY = "door_occupants_served", "rooms_that_must_pass", "rooms_that_may_pass"
+DOOR_READINGS = ("given as two readings ({low:.1f}, the rooms whose every way out passes through it, at their least; "
+                 "{high:.1f}, every room whose way out may, at their most): a rule reading it complies only if it "
+                 "complies at the most, fails only if it fails at the least")
+DOOR_ROOMS_OPEN = ("a room whose egress may pass through the door has no occupant load worked out ({names}), so the "
+                   "door's isn't either")
+DOOR_MEZZANINE = ("the building doesn't say it has no mezzanine, whose occupants add to the room below it (1004.2.2), so "
+                  "the door's occupant load isn't worked out from the rooms alone: say on the building that it has none "
+                  "(mezzanines in the interior description; Revit: Gordium: Mezzanines), or " +
+                  STOPS["stated_not_given"].format(what="the door's occupant load, worked out by hand"))
+DOOR_OUTDOOR = ("{names} has a door to outside that isn't an exit, through which an outdoor area's occupants may come "
+                "(1004.7), and the building doesn't say none are occupied, so the door's occupant load isn't worked out "
+                "from the rooms alone: say on the building that its occupants use no outdoor areas "
+                "(occupied_outdoor_areas; Revit: Gordium: Occupied outdoor areas), or " +
+                STOPS["stated_not_given"].format(what="the door's occupant load, worked out by hand"))
 CORRIDOR_FUNCTION = ("{name}'s use is corridor, yet it states the function {f!r}: a corridor holds no occupant load of "
                      "its own (Table 1004.5 has no corridor row), so which it is isn't known")
 
@@ -310,17 +326,21 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
     cap = factors["increase_cap"]
     spaces = parts.get("space") or []
     corridors = {c["id"]: c for c in parts.get("corridor") or [] if isinstance(c, dict) and "id" in c}
+    doors = [d for d in parts.get("means_of_egress_door") or [] if isinstance(d, dict)]
     for story in parts.get("story") or []:
         if not every:                                    # a room left out: no load is known, never a smaller one
             for p in [p for p in spaces if p.get("within") == story["id"]]:
                 p["not_measured"]["space_occupant_load"] = UNREAD_ROOMS
             story["not_measured"]["story_occupant_load"] = UNREAD_ROOMS
             _corridor_loads(story, [c for c in corridors.values() if c.get("within") == story["id"]], building)
+            _door_loads([d for d in doors if d.get("within") == story["id"]], {}, {}, UNREAD_ROOMS, building)
             continue
         mine = [p for p in spaces if p.get("within") == story["id"]]
         gross = story["measures"].get("story_gross_floor_area")
         loads, open_, lacking = [], [], []
         plan = []
+        own = {}                  # room id -> (its own load's lower reading, its upper or None): the doors' sums
+        raw = {}                  # room id -> (its area, its factor, whether the factor is gross)
         odd = [CORRIDOR_FUNCTION.format(name=c.get("name") or cid, f=rooms[cid]["function"])   # never dropped
                for cid, c in corridors.items() if c.get("within") == story["id"]
                and (rooms.get(cid) or {}).get("function") is not None]
@@ -334,6 +354,8 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                 p["not_measured"]["space_occupant_load"] = (IS_EXIT if p["measures"].get("space_is_exit") else
                                                             NO_LOAD.format(use=room["use"].replace("_", " ")))
                 plan.append((p, None, None))
+                if fn is None:                            # an exit, closet or toilet with no function: none of its own
+                    own[p["id"]] = (0.0, 0.0)
                 continue
             entry = factors["functions"].get(fn) if isinstance(fn, str) else None
             if area is None or entry is None or entry.get("factor") is None:
@@ -374,6 +396,8 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                 (None if e["area"] == "gross" else low)
             if high is not None and not increase_ruled_out:
                 high = max(high, a / cap)
+            own[p["id"]] = (low, high)
+            raw[p["id"]] = (a, e["factor"], e["area"] == "gross")
             room = rooms.get(p["id"]) or {}
             if room.get("pass_through") or p["id"] in served:
                 names = served.get(p["id"]) or []
@@ -405,7 +429,83 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
         _bounds(story, mine, rooms, factors, building,
                 [cid for cid, c in corridors.items() if c.get("within") == story["id"]])
         _corridor_loads(story, [c for c in corridors.values() if c.get("within") == story["id"]], building)
+        for cid, c in corridors.items():               # a corridor holds none of its own (a function on one: unknown)
+            if c.get("within") == story["id"] and (rooms.get(cid) or {}).get("function") is None:
+                own[cid] = (0.0, 0.0)
+        names = {x["id"]: x.get("name") or x["id"] for x in mine + list(corridors.values())}
+        why_of = {x["id"]: (x.get("not_measured") or {}).get("space_occupant_load") for x in mine}
+        rest = (gross - net_area - gross_area) if share is not None else None    # the area outside every room
+        gross_share = {"raw": raw, "rest": rest, "cap": None if increase_ruled_out else cap}
+        _door_loads([d for d in doors if d.get("within") == story["id"]], own, names, no_share, building, why_of,
+                    gross_share)
     return parts
+
+
+def _door_loads(doors: list, own: dict, names: dict, no_share: str, building: dict | None = None,
+                why_of: dict | None = None, gross_share: dict | None = None) -> None:
+    """Each door's occupant load (`moe_door_occupant_load`, 1004.2, 1010.1.2.1) from the rooms whose egress passes
+    through it (the routes' `egress_through`, model_measurement/routes/serves.py) and their own loads: two readings,
+    each a sound bound, the rooms whose every way out passes through it at their lower loads (the least it serves) and
+    every room whose way out may at their upper (the most), one value where they agree. A room among them whose own
+    load isn't worked out leaves the door's not worked out (never a smaller sum); so does a door the routes don't
+    give (their reason is kept), or one whose rooms' upper loads aren't known (`no_share`, or a story's rooms not all
+    read). Where a room is open for want of a stated function, the reason asks for that function, the room mark; for
+    one that is the architect's to work out, for the load by hand; else (its area, a function no table row has) the
+    model's fix, each as a story's reason does. Not worked out either where a mezzanine's occupants (1004.2.2) or an
+    occupied outdoor area's (1004.7, through a room's door to outside that isn't an exit) may add theirs, unless the
+    building states it has neither (`mezzanines`, `occupied_outdoor_areas`: no). The most, where the door's rooms hold
+    a room of a gross factor: the story's area outside every room (its corridors, stairs and walls, which a gross
+    factor counts) may all be its rooms' share, so it is added at the smallest gross factor among them (the increase's
+    7 sq ft where 1004.5.1 isn't ruled out), never spread over rooms that never use the door, nor in proportion over
+    rooms of different factors."""
+    name = "moe_door_occupant_load"
+    b = building if isinstance(building, dict) else {}
+    why_of = why_of or {}
+    for d in doors:
+        got = (d.get("more") or {}).get("egress_through")
+        if not isinstance(got, dict):                  # the routes' reason why not stands
+            continue
+        d["measures"].pop(name, None)
+        (d.get("readings") or {}).pop(name, None)
+        may, must = got.get("may") or [], got.get("must") or []
+        if b.get(MEZZANINES) is not False:
+            d["not_measured"][name] = DOOR_MEZZANINE
+            continue
+        if got.get("outside") and b.get(OUTDOOR) is not False:
+            d["not_measured"][name] = DOOR_OUTDOOR.format(names=", ".join(names.get(r, r) for r in got["outside"]))
+            continue
+        missing = [r for r in may if r not in own]
+        if missing:
+            whys = [why_of.get(r) or "" for r in missing]
+            d["not_measured"][name] = DOOR_ROOMS_OPEN.format(names=", ".join(names.get(r, r) for r in missing)) + (
+                STORY_FUNCTION if any(w == NOT_GIVEN for w in whys) else
+                ": " + LOAD_STATED if any(w.endswith(LOAD_STATED) for w in whys) else "")
+            continue
+        low = sum(own[r][0] for r in must)
+        highs = [own[r][1] for r in may]
+        if any(h is None for h in highs):
+            d["not_measured"][name] = no_share
+            continue
+        high = sum(highs)
+        g = gross_share or {}
+        raw = g.get("raw") or {}
+        mine = [raw[r] for r in may if r in raw and raw[r][2]]
+        if mine:                                   # any gross room: its share's worst case, whatever else it serves
+            if g.get("rest") is None:
+                d["not_measured"][name] = no_share
+                continue
+            low_f = min(f for _, f, _ in mine)
+            if g.get("cap"):
+                low_f = min(low_f, g["cap"])
+            high = sum((max(a / f, a / g["cap"]) if g.get("cap") else a / f) if gr else own[r][1]
+                       for r in may for a, f, gr in [raw.get(r, (0.0, 1.0, False))]) + max(g["rest"], 0.0) / low_f
+        d["not_measured"].pop(name, None)
+        if abs(high - low) < 1e-9:
+            d["measures"][name] = low
+            continue
+        d.setdefault("readings", {})[name] = [{"value": low, "named": {DOOR_QUESTION: DOOR_MUST}},
+                                              {"value": high, "named": {DOOR_QUESTION: DOOR_MAY}}]
+        d["not_measured"][name] = DOOR_READINGS.format(low=low, high=high)
 
 
 def _corridor_loads(story: dict, mine: list, building: dict | None) -> None:

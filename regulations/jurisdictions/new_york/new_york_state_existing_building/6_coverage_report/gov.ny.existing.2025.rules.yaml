@@ -215,7 +215,7 @@ pieces:
     rules:
     - general.ebc_804_5_1_minimum_number
   804.5.1.1:
-    label: flag
+    label: rule
     heading: Minimum number › Single-exit buildings
     rules:
     - general.ebc_804_5_1_1_single_exit_buildings
@@ -335,7 +335,7 @@ pieces:
     rules:
     - general.ebc_804_7_4_supplemental_requirements_corridor_openings
   '804.8':
-    label: flag
+    label: rule
     heading: Means of egress › Dead-end corridors
     rules:
     - general.ebc_804_8_dead_end_corridors

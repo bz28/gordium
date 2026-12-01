@@ -1011,13 +1011,15 @@ def _gate_of(floor, leg, p, q, path, ends) -> float | None:
             # two sides, and the gap gave up)
             at = ((end[0] + way[0] * MOUTH, end[1] + way[1] * MOUTH) if cut == "all"
                   else (end[0] - way[0] * SAME, end[1] - way[1] * SAME))
-            gone = _beyond(at, way, None if cut == "all" else cut, reach)
+            bands = cut[1] if isinstance(cut, tuple) and cut and cut[0] == "doors" else [None if cut == "all" else cut]
+            gone = unary_union([_beyond(at, way, b, reach) for b in bands])
             inner = gone.buffer(-2 * SAME)
             if any(inner.contains(Point(c)) for c in pts) or inner.intersection(place).area > SAME * SAME:
                 return None                              # the walk turns back past the cut, or the place runs past it
             if cut != "all":                             # a closed end, a door: past its wall (and a recess), no floor
                 deep = (end[0] + way[0] * (SHALLOW + SAME), end[1] + way[1] * (SHALLOW + SAME))
-                if _beyond(deep, way, cut, reach).intersection(window).intersection(here).area > SAME * SAME:
+                if unary_union([_beyond(deep, way, b, reach) for b in bands]).intersection(window).intersection(
+                        here).area > SAME * SAME:
                     return None
             cuts.append(gone)
         far = (end[0] + way[0] * reach, end[1] + way[1] * reach)
@@ -1033,12 +1035,14 @@ def _gate_of(floor, leg, p, q, path, ends) -> float | None:
     walls = window.difference(floor.floor)             # (the floor unclipped: no hairline left at the window's edge)
     if not away.is_empty:                              # (cut as the window is)
         walls = unary_union([walls, away.intersection(window)])
-    if walk.intersection(walls).length > SAME:          # its centre lines run through a wall
-        return None
+    if walk.intersection(walls.buffer(-SAME, join_style=2)).length > SAME:   # its centre lines run through a wall
+        return None                                    # (along a wall's face is no crossing: a jog's step)
     parts = [g for g in getattr(split(window, walk), "geoms", []) if g.area > SAME * SAME]
     if len(parts) != 2:
         return None
     sides = [walls.intersection(part) for part in parts]
+    sides = [unary_union([g for g in getattr(s, "geoms", [s]) if g.area > SAME * SAME]) for s in sides]
+    # (only a side's walls with area: where the walk runs along a wall's face, the face line alone falls on the far side)
     if any(s.is_empty or s.area <= SAME * SAME for s in sides) or sides[0].distance(sides[1]) <= SAME:
         return None                                    # one side has no wall, or the walk runs through a corner
     pieces = sides + [o for o in (o.intersection(window) for o in obs) if not o.is_empty]
@@ -1223,6 +1227,17 @@ def _least_width(legs, g, walked, floors, floor_of, start_floor, start, start_no
             if abs(mid[across] - pts[-1][across]) > half:   # the walk's line misses the doorway: not told apart
                 return pts, (start_cut, None)
             return pts, (start_cut, (mid[across] - half, mid[across] + half))
+        if at_c and mouth is None and len(pts) >= 2:   # it ends on the wall's face, left only through doors there
+            k_out = [k for k in g.adj[nodes[-1]] if k in g.doors and k != walked[-1]]   # (not walked, round 5):
+            d = (pts[-1][0] - pts[-2][0], pts[-1][1] - pts[-2][1])      # past it, those doorways only
+            if k_out and min(abs(d[0]), abs(d[1])) <= SAME:
+                across = 0 if abs(d[1]) >= abs(d[0]) else 1
+                bands = []
+                for k in k_out:
+                    mid = frame.to(g.door_mid[k]) if k in g.door_mid else pts[-1]
+                    bands.append((mid[across] - g.doors[k] / 2, mid[across] + g.doors[k] / 2))
+                if any(lo - SAME <= pts[-1][across] <= hi + SAME for lo, hi in bands):
+                    return pts, (start_cut, ("doors", bands))
         return pts, (start_cut, "all" if at_c else None)
 
     fell_back, turns = False, []
@@ -1340,11 +1355,11 @@ class _Floor:
     floor: object = None       # the real floor, in the frame (its walls: what bounds a dead end's gates)
 
 
-def corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
+def corridors(story: Story, uses: dict, routes: StoryRoutes | None, untraced=frozenset()) -> dict:
     """Every corridor room on the story (a room marked `corridor`, read): its width and dead ends, or why not. Never
     raises out of the story: anything unexpected becomes each corridor's needs-review reason (and is logged)."""
     try:
-        return _corridors(story, uses, routes)
+        return _corridors(story, uses, routes, untraced)
     except Exception as e:                                 # never a crash of the whole story
         if isinstance(e, Stop):
             why = e.reason
@@ -1358,7 +1373,7 @@ def corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
         return out
 
 
-def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
+def _corridors(story: Story, uses: dict, routes: StoryRoutes | None, untraced=frozenset()) -> dict:
     """Every corridor room on the story (a room marked `corridor`, read): its width and dead ends, or why not.
     `routes` (the story's StoryRoutes) is needed for the dead ends; without it, only the widths."""
     rooms = {k: r for k, r in story.rooms.items() if r is not None and uses.get(k) == "corridor"}
@@ -1410,7 +1425,7 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
         return out
     in_floor = {m: key for key, f in floors.items() for m in f.rooms}
     try:
-        ways_out = _ways_out(story, routes, set(in_floor))
+        ways_out = _ways_out(story, routes, set(in_floor), untraced)
     except Stop as s:
         for m in in_floor:
             out[m].stop = out[m].stop or s.reason
@@ -1426,6 +1441,11 @@ def _corridors(story: Story, uses: dict, routes: StoryRoutes | None) -> dict:
             for k in mine:
                 out[k].stop = out[k].stop or Stop("door_off_legs", name=door.name).reason
             continue
+        if door.exit_kind and door.exit_id in untraced:   # a stair not traced to its door out: no end of a dead
+            why = Stop("exits_not_traced", names=door.exit_id).reason   # end (it closed one at 0 ft), nor measured
+            for k in in_floor:                             # past it (a skeptic: a fail where it isn't known, the
+                out[k].stop = out[k].stop or why           # stair perhaps an exit after all): its corridors' dead
+            continue                                       # ends aren't worked out
         if door.exit_kind:
             for reading in att.values():
                 reading.setdefault(nodes[0], []).append({door.exit_id})
@@ -2088,7 +2108,7 @@ def _attach(g, legs, floor_of, key, frame, door):
     return None
 
 
-def _ways_out(story: Story, routes: StoryRoutes, corridor_ids: set) -> dict:
+def _ways_out(story: Story, routes: StoryRoutes, corridor_ids: set, untraced=frozenset()) -> dict:
     """{(door id, room id): the exit ids its room reaches by its other doors, without coming back into these
     corridors} for each door from one of them into a room (open question 7's other reading). Only routes that
     exist count (the rings kept): a way out missed only makes this reading longer, never a pass it shouldn't be."""
@@ -2096,7 +2116,7 @@ def _ways_out(story: Story, routes: StoryRoutes, corridor_ids: set) -> dict:
     sub = replace(story, zones=keep, zone_of={k: z for k, z in story.zone_of.items() if z in keep})
     other = StoryRoutes(sub, routes.r)
     other._engines = routes._engines                  # the zones' graphs, built once
-    chains = {e: other._chain(frozenset([e]))[0] for e in other.exits}
+    chains = {e: other._chain(frozenset([e]))[0] for e in other.exits if e not in untraced}
     out = {}
     for door in story.doors.values():
         if door.exit_kind or not any(k in corridor_ids for k in door.face):
@@ -2114,7 +2134,7 @@ def _ways_out(story: Story, routes: StoryRoutes, corridor_ids: set) -> dict:
                 for d in own.doors:
                     if d == door.id or any(k in corridor_ids for k in story.doors[d].face):
                         continue
-                    reached = ({story.doors[d].exit_id} if story.doors[d].exit_kind else
+                    reached = ({story.doors[d].exit_id} - set(untraced) if story.doors[d].exit_kind else
                                {e for e, dist in chains.items() if math.isfinite(dist.get(d, math.inf))})
                     if reached and leg.tight(door.centre, story.doors[d].centre) is not None:
                         ways |= reached

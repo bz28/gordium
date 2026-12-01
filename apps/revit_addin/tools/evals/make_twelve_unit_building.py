@@ -50,7 +50,7 @@ of its required 36 in width when open 90 degrees (1005.7.1 allows 7): expected.y
 Level 3's floor landings are open at their edge over the flight below (about 9.4 ft down) with no guard, and each U
 stair's 6 in well is open at the landings (1015.2, 1015.4); Level 1's outward-swinging exterior doors open over
 ground 6 in below with no landing (1010.1.4); and the 22 upper windows' 24 in sills have no fall-prevention device
-(1015.8): expected.yaml, not_planted_not_read.
+(1015.8): expected.yaml, not_planted.
 
 Plain code, no AI. Gordium's own test building: the expected results are worked by hand in expected.yaml, never
 from this file's output.

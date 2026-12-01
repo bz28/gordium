@@ -45,9 +45,10 @@ from pathlib import Path
 from model_measurement.interior import measure as measure_interior
 from model_measurement.interior.read import FORMAT as INTERIOR_FORMAT
 from model_measurement.interior.stops import Stop as InteriorStop
+from model_measurement.interior.windows import measure_windows
 import model_measurement.interior as interior_landing
 from model_measurement.routes import measure as measure_routes
-from model_measurement.routes import outdoor, stair_rooms
+from model_measurement.routes import outdoor, stair_rooms, work_area
 from rule_format import parts as part_rules
 from rule_format.formula import names as formula_names
 from rule_format.labels import load_pieces
@@ -433,7 +434,9 @@ def _stairs_and_guards(interior, stated_stories=None) -> dict:
 # the interior measuring's sleeping rooms and escape openings the Building Code reads (section group 8a: 1031,
 # emergency escape and rescue openings), from the description's own rooms and openings alone, no house claims
 BUILDING_ESCAPE_KINDS = ("sleeping_room", "emergency_escape_opening")
-READS_ESCAPE = ("sleeping_room", "emergency_escape_opening", "basement")
+# and every window of the openings (section group 7f: 1015.8, window openings), measured on its own
+# (model_measurement/interior/windows.py), read with them
+READS_ESCAPE = ("sleeping_room", "emergency_escape_opening", "basement", "window")
 ESCAPE = "escape openings"
 
 
@@ -443,7 +446,7 @@ def _reads_escape(law: dict) -> bool:
                for r in law.get("rules") or [])
 
 
-def _escape_openings(interior) -> dict:
+def _escape_openings(interior, stated_stories=None) -> dict:
     """The interior measuring of the description's rooms and escape openings alone (BUILDING_ESCAPE_KINDS): run on
     the description with its doors given as none, its stairs and guards left out, and no `has_none` (a house's
     claims, never a building's), so its only parts and problems are the sleeping rooms' and openings' own (the
@@ -453,6 +456,7 @@ def _escape_openings(interior) -> dict:
     stated `sleeping: true` (or an enclosed space with no room drawn in it, a `maybe` whose every row needs review):
     never a room said not to be one."""
     left_out = ()
+    whole = interior                                  # the windows read its stairs and openings_complete too
     if isinstance(interior, dict):
         keep = {k: interior[k] for k in ("format", "units", "rooms", "openings", "unknown_spaces") if k in interior}
         interior = {**keep, "doors": []}
@@ -469,7 +473,13 @@ def _escape_openings(interior) -> dict:
                 part["id"] = f"{part['id']} ({words})"
                 if isinstance(part.get("within"), str):
                     part["within"] = f"{part['within']} (sleeping room)"
-    return {"parts": parts, "problems": got["problems"]}
+    windows = measure_windows(whole, stated_stories)        # 1015.8: every window, its own kind (review round 4)
+    for part in windows["parts"] or []:
+        if isinstance(part, dict) and isinstance(part.get("id"), str):     # a window with no id keeps none (its rows
+            part.setdefault("more", {})["described_id"] = part["id"]        # say so), as the openings' loop above
+            part["id"] = f"{part['id']} (window)"
+    parts["window"] = windows["parts"]
+    return {"parts": parts, "problems": got["problems"] + [p for p in windows["problems"] if p not in got["problems"]]}
 
 
 def _measured(law: dict, interior, readings: dict, ground: dict | None = None, values: dict | None = None) -> dict:
@@ -489,8 +499,12 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
     if kind not in readings:
         if kind.startswith(ROUTES):
             got = measure_routes(interior, ground=ground, stated_stories=_routes_stories(interior, values))
-            factors = Path(law["folder"]) / OCCUPANT_LOAD_FACTORS
-            if factors.exists() and isinstance(interior, dict):      # 1004.5: each room's function's load
+            # 1004.5: each room's function's load, from the law's own Table 1004.5, or the one of a law it cites (the
+            # Existing Building Code has none: its occupant loads are the Building Code's, cross-law citation)
+            factors = next((f for f in [Path(law["folder"]) / OCCUPANT_LOAD_FACTORS]
+                            + [c / OCCUPANT_LOAD_FACTORS for _, c in cited_folders(Path(law["folder"]))]
+                            if f.exists()), Path(law["folder"]) / OCCUPANT_LOAD_FACTORS)
+            if factors.exists() and isinstance(interior, dict):
                 block = interior.get("building")
                 stated = {**{k: v for k, v in (values or {}).items() if k in code_scope.FACTS},
                           **(block if isinstance(block, dict) else {})}       # as _law_values merges them
@@ -503,6 +517,7 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
                 lv = got.setdefault("building", {"measures": {}, "not_measured": {}, "more": {}})
                 for k in ("measures", "not_measured", "more"):
                     lv.setdefault(k, {}).update(most[k])
+            work_area.corridor_story_figures(got["parts"])   # the story's load, once worked out (EBCNYS 804.8)
             inside = [_stairs_and_guards(interior, _stated_stories(interior, values))] if stairs else []
             if stairs:
                 # each flight's room (in an exit stair enclosure, so no dwelling-unit exception reaches it) and its
@@ -511,7 +526,7 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
                 spaces = list(got["parts"].get("space") or []) + [
                     {"id": rid, "measures": {"space_is_exit": False}} for rid in sorted(outdoor.outdoor_ids(interior))]
                 stair_rooms.apply(inside[0]["parts"].get("stair"), interior, spaces)
-            inside += [_escape_openings(interior)] if escape else []
+            inside += [_escape_openings(interior, _routes_stories(interior, values))] if escape else []
             problems = [str(p) for p in got["problems"]]
             parts = dict(got["parts"])
             refused = {}

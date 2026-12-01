@@ -574,7 +574,7 @@ def test_the_building_codes_stated_stories_reach_its_stairs_through_its_reading(
     assert egress._reads_interior(law)
     for stated, refused in ((2, True), (1, False)):
         readings = {}
-        got = egress._measured(law, desc, readings, None, {"stories_above_grade_plane": stated})
+        got = egress._measured(law, desc, readings, {"flat": 0.0}, {"stories_above_grade_plane": stated})
         assert (got["parts"].get("stair") is None) is refused, stated
         assert bool(got.get("refused")) is refused, stated
         assert any("the architect states 2 stories above grade plane" in p for p in got["problems"]) is refused

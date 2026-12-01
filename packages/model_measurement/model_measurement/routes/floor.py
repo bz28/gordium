@@ -13,7 +13,7 @@ Lengths are inches (the interior reader turns the description's units into inche
 """
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from shapely.geometry import LineString, Point, Polygon
 from shapely.geometry.polygon import orient
@@ -221,12 +221,34 @@ def read(description) -> Floor:
     if stops:
         return _finish(stops, stories)
     for story in stories.values():
+        _same_exit(story)
         _coincident_doors(story)
         _zones(story)
         _served(story)
         if not story.exits():
             story.stops.append(Stop("no_exit").reason)
     return _finish(stops, stories)
+
+
+def _same_exit(story) -> None:
+    """A stair's or exit passageway's own door straight outside, marked an exterior exit door at the level of exit
+    discharge, is that exit's discharge, the same exit as its enclosure (BCNYS 1016.1: the exit is entered at "an
+    entrance to a vertical exit enclosure"), never a second one: it takes the exit id the enclosure's doors give (the
+    room's). Read with its own id (the Revit reader gives the door's), a two-stair story counted 4 exits (a false pass
+    for the three- and four-exit rules, on main)."""
+    entered = {d.exit_id for d in story.doors.values()
+               if d.exit_kind in ("exit_enclosure", "exit_passageway") and d.exit_id in d.sides}
+    for k, d in list(story.doors.items()):
+        if d.exit_kind == "exterior_at_discharge" and OUTSIDE in d.sides:
+            inner = next((s for s in d.sides if s != OUTSIDE), None)
+            if inner in entered and d.exit_id != inner:
+                others = {x.exit_id for kk, x in story.doors.items() if kk != k and x.exit_kind}
+                if d.exit_id in others:                 # marked as another exit's (a skeptic: an exit room's, or
+                    # another door's, such as the front door's): the drawing and the
+                    story.stops.append(Stop("exit_door_other_exit", name=d.name, room=story.rooms[inner].name,
+                                            exit=d.exit_id).reason)   # mark disagree, never one taken over the other
+                    continue
+                story.doors[k] = replace(d, exit_id=inner)
 
 
 def _finish(stops, stories) -> Floor:

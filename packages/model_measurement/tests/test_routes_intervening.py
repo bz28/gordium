@@ -63,7 +63,7 @@ def test_the_four_unit_apartments_exits_pass_through_nothing_and_its_units_drawn
     drawn, so what its egress passes through isn't known (item 5): never 0."""
     sys.path.insert(0, str(REPO / "apps/revit_addin/tools/evals"))
     import make_ny_build_data as build
-    got = measure(build.interior_of())
+    got = measure(build.interior_of(), ground={"flat": 0.0})  # the eval's stated ground (flat at 0): its stairs' doors out derived (merge train 2)
     spaces = got["parts"]["space"]
     assert len(spaces) == 8
     for p in spaces:

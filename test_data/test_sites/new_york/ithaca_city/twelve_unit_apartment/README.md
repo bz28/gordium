@@ -17,7 +17,7 @@ lot is real (tax parcel 500700-99.-1-9), the building is ours. Built, marked and
 `apps/revit_addin/tools/tests/test_twelve_unit_building.py` checks the plan draws what it says (every opening in its
 wall, every bit of floor in one room, the stairs in their enclosures). `test_twelve_unit_eval.py` checks the answer
 against `expected.yaml`: no false pass among its hand-worked rules, each rule as recorded, and the planted mistakes caught once the stair
-rooms are read.
+rooms are read (the dead ends once the stairs are traced too: finding 12).
 
 To build it again (Revit closed, `revit.lock` taken): the Building Code eval's steps in
 [the runbook, section 8](../../../../../docs/revit/windows_trial_runbook.md#8-the-new-york-eval), with
@@ -45,12 +45,13 @@ way for the code: every door here serves fewer than 50 people, so 1010.1.2.1 doe
 degrees, takes about 12 in of the corridor's required 36 in (1005.7.1 allows 7). Gordium leaves 1005.7.1 to a person
 (it doesn't measure a door's encroachment yet), so it says needs review: `expected.yaml`, `whole_building`. **And a
 second:** Level 3's floor landing of each stair is open at its edge over the flight below (about 9.4 ft down), with no
-guard drawn, and the 6 in well between each stair's flights is open at the landings (1015.2, 1015.4). No rule of
-Gordium's reads guards under the Building Code yet, so it isn't checked. **And two more** (review round 3): Level 1's
+guard drawn, and the 6 in well between each stair's flights is open at the landings (1015.2, 1015.4). Gordium
+leaves 1015.2 to a person (the model shows guards, never the open sides that need one), and its 1015.3 and 1015.4
+rows need review. **And two more** (review round 3): Level 1's
 entrances and Stair 1's outside door swing out over ground 6 in below the floor with no landing (1010.1.4: the same
 level on both sides, unless the door doesn't swing over the lower landing), which Gordium leaves to a person; and the
-22 windows on Levels 2 and 3 have 24 in sills with no fall-prevention device stated (1015.8), which Gordium doesn't
-check. A careful architect's drawing still had four mistakes we didn't plant: each is in `expected.yaml`.
+22 windows on Levels 2 and 3 have 24 in sills with no fall-prevention device stated (1015.8): every window's row
+needs review (no frame is sent, so no sill is measured, and no device is stated). A careful architect's drawing still had four mistakes we didn't plant: each is in `expected.yaml`.
 
 **Marks set** (as a careful architect would): each room's Sleeping room, Use, Can be locked, Pass through, Function
 (Residential on bedrooms and living rooms) and Unit; each corridor's Corridor rating minutes (60); each door type's
@@ -70,7 +71,8 @@ comply** (Zoning unchanged: 13 need review · 3 comply · 1 not checked in this 
 the three planted mistakes (the dead end on Levels 2 and 3, the 29.5 in door, the 7.5 in risers of the planted flight's
 second run), each with its hand-worked figure. Each story's exit separation is measured (0.389 and 0.391 of the
 diagonal on Levels 2 and 3, as hand-worked), and so is the travel on Levels 2 and 3 (57.6 ft). The check took about 3
-minutes on the trial laptop, every silence of the checker 15 s.
+minutes on the trial laptop, every silence of the checker 15 s. (Since merge train 2, the same request's dead ends,
+exit separation and travel need review: no stair is traced to its door out, finding 12.)
 
 Before (the first build's request), from the checker's answer (the pane's own code, `tools/pane_renders --audit`):
 **0 fail · 1052 need review (582 need something from you, 470 for you to confirm against the code) · 8 not checked
@@ -88,10 +90,11 @@ The Building Code governs (Group R-2); 903.2.8 (sprinklers) complies; corridor r
 Corridor rating minutes mark (60; the walls are typed 1 hr too, but the rule reads the mark); 59 door widths and all 60
 door heights comply from the stamped clear openings; three of the four stairs' second flights read their 6 2/3 in
 risers and comply (the planted one reads 7.5 in and fails), and all four read their 11 in treads and comply; and since
-the stair rooms are read, each story's exit count and exit separation (1007.1.1), Levels 2 and 3's travel (1017.2) and
-single-exit limits (1006.3.4.1), the dead ends but the two planted ones (1020.5), 19 spaces' common paths (Table
-1006.2.1), 7 doors' swings (1010.1.2.1) and Level 1's 7 bedrooms' escape opening rule (1031.2) comply (Levels 2 and
-3's 14: finding 12). **No false pass**
+the stair rooms are read, the 5 stair rooms' common paths (Table 1006.2.1) and 7 doors' swings (1010.1.2.1) comply.
+Each story's exit count and exit separation (1007.1.1), the travel (1017.2), the single-exit limits (1006.3.4.1), the
+dead ends (1020.5), the other spaces' common paths and the bedrooms' escape opening rule (1031.2) need review while no
+stair is traced to its door out (finding 12; they complied, the planted dead ends failed, before merge train 2).
+**No false pass**
 among the 18 measured egress rules and
 the 1005.7.1 flag worked by hand in `expected.yaml` (the answer's other rows weren't worked by hand; the reviewers'
 spot checks of its other passes, panic hardware and the zoning rows, found them right).
@@ -144,8 +147,13 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
 6. **Asked a stated fact again** (the second check, before Rooms let for profit was set): the lot-area row asked
    for the dwelling units and whether it is a conversion, both stated, beside the rooms let for profit it lacked. With
    all three set (the committed request) it asks nothing more.
-7. **A door's occupant load isn't measured**, so 1010.1.2.1 needs review on 53 of the 60 doors although none serves 50
-   (all 60 before the stair rooms were read).
+7. **A door's occupant load wasn't measured** (fixed since: `routes/serves.py` finds the rooms whose egress may, and
+   must, pass through each door, and `design_checker/occupant_load.py` adds their loads), so 1010.1.2.1 needed
+   review on 53 of the 60 doors (all 60 before the stair rooms were read) although none serves 50. Those 53 still
+   need review, for a stated reason: ramps, alternating tread devices and ship's ladders aren't ruled out, so one may
+   stand in any room and another story's occupants may pass through every door (the 7 doors that swing with egress
+   comply whatever their load). With them ruled out, each door's load is the rooms' it serves, none 50
+   (`test_with_every_flight_read_each_doors_load_is_its_rooms_and_none_serves_50`).
 8. **1023.2** read 2 hr and left a 1 hr enclosure (all a building under four stories needs) to a person (fixed since:
    it asks 2 hr only where four stories or more may connect, `stories_connected_most`: the model's levels holding
    rooms where every level holds rooms or is marked Gordium: Not a story, or the stated stories above grade plane with
@@ -177,14 +185,22 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
 11. **Wording:** the four Stair rows read "Gordium stair 6.667" x 11" (run 1 of 2)" (the stair type's name): which
    stair isn't said; before the stair rooms were read, the cause card "Mark the exit count in the model (102 results)"
    asked for a mark that doesn't exist (the cause was finding 1).
-12. **Levels 2 and 3's bedrooms' escape opening rule (1031.2) needs review** (since PR #345 met the stair rooms read,
-   merge train 2026-11-30): on a story with no door outside, a stair counts as an exit only where it is traced, story
-   by story, to its own exterior exit door at the level of exit discharge. Stair 1's door out on Level 1 (D22) isn't
-   marked an exterior exit door (Gordium: Exit), and Stair 2 discharges through the corridor (1028.2 allows it for
-   half the interior exit stairways, but a corridor is never traced as a stair's own), so neither stair is traced and
-   the 14 upper bedrooms' reach to two exits isn't worked out (it read "two exits" before; now not measured, the only
-   value that moved). With D22 marked, Stair 1 traces and Stair 2 still doesn't, so the rows stay at needs review
-   (checked). Cautious, never a pass; each bedroom has a casement, but the escape openings aren't read yet.
+12. **No stair is traced to its door out, so every figure that routes to an exit needs review** (since PR #345 met
+   the stair rooms read, merge train 2026-11-30, for Levels 2 and 3's bedrooms' escape opening rule (1031.2); on every
+   story and for every routed figure since PR #355, merge train 2): a stair counts as an exit only where it is traced,
+   story by story, to its own door out (an exterior exit door at the level of exit discharge, marked or, since PR #357,
+   derived where the model shows it for certain). Stair 1's door out on Level 1 (D22) is sent with its sides (STAIR 1
+   and the outside) but isn't marked an exterior exit door, and the request states no ground (its grade: source none),
+   so #357 derives nothing; Stair 2 discharges through the corridor (1028.2 allows it for half the interior exit
+   stairways, but a corridor is never traced as a stair's own). So neither stair is traced. On every
+   story the exit count, the travel, the exit separation, the common paths and the bedrooms' reach to two exits are
+   withheld, and no corridor's dead ends are worked out (an untraced stair's door ends none): 1006.3.4.1, 1007.1.1,
+   1017.2, 1020.5, Table 1006.2.1 (all but the 5 stair rooms) and 1031.2 need review. The planted 30.75 ft dead ends
+   need review, never a pass, and fail again once the stairs trace: Stair 1 traces on every level once D22 is marked
+   Gordium: Exit (or derived: #357 asks the stated ground within 1/2 in of the stair room's floor, and here the ground
+   is 6 in lower), which brings Level 1's figures back; Stair 2, and so Levels 2 and 3's, waits on crediting 1028.1
+   exception 1 (checked by the merge's review: with D22 marked, only Levels 2 and 3 stay at needs review). Cautious, never a pass; each bedroom has a casement, but the escape openings aren't read
+   yet.
 
 Among the rules worked by hand, no answer was wrong in the sense of a false pass or a false failure; every difference
 from the truth is Gordium being more cautious, for the reasons above.

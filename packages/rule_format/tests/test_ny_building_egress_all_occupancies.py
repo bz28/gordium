@@ -957,8 +957,9 @@ def test_no_text_calls_a_brought_in_section_not_brought_in():
     assert said_stale("1023 isn't brought in yet.") and said_stale("1006.1 to 1006.3.2 and 1011 aren't brought in.")
     assert said_stale("1023.9 to 1023.11 aren't brought in yet.") and said_stale("1012.2 to 1012.10 aren't brought in.")
     assert not said_stale("1104 and 3006 aren't brought in (1023 is its own).")
-    assert not said_stale("Exits meet 1003 to 1015 (1011 and 1014 aren't brought in yet).")
-    assert not said_stale("1012.9 was a reference, so nothing showed while 1015 isn't brought in.")
+    assert not said_stale("Exits meet 1003 to 1015 (1011 and 1010.3 aren't brought in yet).")   # 1014: 7f's
+    assert not said_stale("1012.9 was a reference, so nothing showed while 1010.3 isn't brought in.")
+    assert said_stale("1012.9 was a reference, so nothing showed while 1015 isn't brought in.")   # 7f brought it in
 
     def stale(t):
         out = [m.group(0) for m in pat.finditer(t) if brought_in(m.group(1))] + said_stale(t)
@@ -2209,8 +2210,8 @@ def test_a_restaurant_story_with_no_fixed_seats_never_passes_a_travel_or_common_
         assert _one(cp, "space", {**space, "space_assembly_seating_possible": seats}, a2, ctx) == want
     for rid, r in rules.items():
         fixed = [w["when"] for w in r.get("review_when") or [] if re.search(r"\bassembly_fixed_seating\b", w["when"])]
-        if not fixed or rid == "general.bc_1020_3_corridor_capacity":
-            continue
+        if not fixed or rid == "general.bc_1020_3_corridor_capacity" or r.get("for_each") not in ("story", "space"):
+            continue                    # 1015.3's guard height reviews assembly seating for its exception 5, not travel
         m = {"story": "story_assembly_seating_possible", "space": "space_assembly_seating_possible"}[r["for_each"]]
         twins = [w["when"] for w in r["review_when"] if re.search(rf"\b{m}\b", w["when"])]
         assert [re.sub(r"\bassembly_fixed_seating\b", m, f) for f in fixed] == twins, rid

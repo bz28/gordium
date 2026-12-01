@@ -436,7 +436,8 @@ def interior_of() -> dict:
                     "sill_elevation": lv["elevation"]}
             if "exit" in d:
                 # the enclosure's room on this story (RouteReader.ExitId: the room every door of which is the exit's)
-                door["exit_kind"], door["exit_id"] = words[d["exit"]], f"{L}{d['sides'][1]}"
+                inside = d["sides"][1] if d["sides"][1] != "outside" else d["sides"][0]   # a door out: its room's
+                door["exit_kind"], door["exit_id"] = words[d["exit"]], f"{L}{inside}"     # exit, never a second
             doors.append(door)
     return {"format": "gordium.interior/1", "units": "ft",
             "levels": [{"id": lv["id"], "name": lv["name"], "elevation": lv["elevation"]} for lv in a["levels"]],

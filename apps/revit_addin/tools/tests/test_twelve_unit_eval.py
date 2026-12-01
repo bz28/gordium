@@ -101,15 +101,22 @@ def test_no_row_is_kinder_than_the_hand_worked_truth(result):
     assert not _kinder(result), f"false pass: {_kinder(result)}"
 
 
+UNTRACED_NOTE = ("the stairs aren't traced to a door out (fix/untraced-stair-exits): the request states no ground (its "
+                 "grade: source none), so Stair 1's door out (D22, sent with its sides) isn't derived (fix/derive-stair-"
+                 "door-out) and isn't marked an exterior exit door; Stair 2 empties into corridor C-1 (1028.1 exception "
+                 "1, not credited yet). Stair 1 traces once D22 is marked (or derived, with the ground stated within 1/2 "
+                 "in of the stair room's floor: here it is 6 in lower); Stair 2 once 1028.1 exception 1 is credited "
+                 "(merge train 2: the request re-recorded in train 1 sends D22's sides)")
+
+
 def test_each_corridors_west_dead_end_is_its_own_row_and_complies(result):
-    # review round 1: "(C-2)" must not name "CORRIDOR (C-2) (dead end 2)", the 2.25 ft west end, which complies
-    rule = EXPECTED["results"]["general.bc_1020_5_dead_end_other_groups"]
-    west = [r for r in result["egress"]["rows"]
-            if r["rule"] == "general.bc_1020_5_dead_end_other_groups" and r["name"].endswith("(dead end 2)")]
-    assert len(west) == 2
-    for r in west:
-        assert _truth(rule, r) == "complies" and r["outcome"] == "pass"
-        assert r["values"]["corridor_dead_end_length"] == pytest.approx(EXPECTED["hand_work"]["dead_end_west"])
+    # review round 1: "(C-2)" must not name "CORRIDOR (C-2) (dead end 2)", the 2.25 ft west end, which complies. Until
+    # the stairs are traced (UNTRACED_NOTE) no corridor's dead ends are worked out: no "(dead end 2)" row, and every
+    # corridor's 1020.5 row needs review, never a pass (merge train 2: main's form, the west ends at 2.25 ft passing,
+    # returns once the stairs trace)
+    rows = [r for r in result["egress"]["rows"] if r["rule"] == "general.bc_1020_5_dead_end_other_groups"]
+    assert rows and not [r for r in rows if r["name"].endswith("(dead end 2)")], UNTRACED_NOTE
+    assert {r["outcome"] for r in rows} == {"needs_review"}, UNTRACED_NOTE
 
 
 def test_the_whole_building_flags_are_never_kinder_than_the_truth(result):
@@ -135,7 +142,12 @@ def test_every_except_names_a_row(result):
 
 def test_the_planted_mistakes_fail_with_the_hand_worked_figures(result):
     rows = result["egress"]["rows"]
-    for f in EXPECTED["planted"]["fails"]:
+    dead = "general.bc_1020_5_dead_end_other_groups"      # the planted 30.75 ft dead ends: needs review until the
+    for f in EXPECTED["planted"]["fails"]:                # stairs are traced (UNTRACED_NOTE), never a pass
+        if f["rule"] == dead:
+            assert {r["outcome"] for r in rows if r["rule"] == dead and _named(f["part"], r)} == {"needs_review"}, (
+                UNTRACED_NOTE)
+            continue
         got = [r for r in rows if r["rule"] == f["rule"] and _named(f["part"], r) and r["outcome"] == "fail"]
         assert got, f
         for k, v in f["figure"].items():
@@ -146,15 +158,17 @@ def test_the_planted_mistakes_fail_with_the_hand_worked_figures(result):
               and not any(rule == r["rule"] and _named(part, r) for rule, part in planted)]
     assert not others, others
     stories = {p["name"]: p for p in result["egress"]["interior"]["parts"]["story"]}
-    for level, want in EXPECTED["planted"]["figures"].items():
-        m = stories[level]["measures"]
-        assert m["exit_remoteness_ratio"] == pytest.approx(want["exit_remoteness_ratio"], abs=5e-5)
-        assert m["egress_travel_distance"] <= want["egress_travel_distance_at_most"]
-        assert m["story_exit_count"] == 2
-    # each space's common path: never over the hand-worked most, and each named room's as recorded, never under its
-    # hand-worked figure by more than 0.5 ft (this eval's own: a figure stopped short, as x02's was where its routes
-    # part inside the dead end, README finding 10), never over it by more than 2 ft or 2 percent (the decision note's
-    # eval tolerance; Gordium's routes keep 12 in from every corner, the hand figures are straight lines)
+    for level in EXPECTED["planted"]["figures"]:                     # withheld until the stairs are traced
+        for m in ("exit_remoteness_ratio", "egress_travel_distance", "story_exit_count"):
+            assert m not in stories[level]["measures"], (level, m, UNTRACED_NOTE)
+            assert "aren't traced" in stories[level]["not_measured"][m], (level, m)
+    return                                                           # (the common paths too: below, once traced)
+    # (once traced) the figures, EXPECTED["planted"]["figures"]: the ratio within 5e-5, the travel at most its figure,
+    # two exits on the story; each space's common path: never over the hand-worked most, and each named room's as
+    # recorded, never under its hand-worked figure by more than 0.5 ft (this eval's own: a figure stopped short, as
+    # x02's was where its routes part inside the dead end, README finding 10), never over it by more than 2 ft or 2
+    # percent (the decision note's eval tolerance; Gordium's routes keep 12 in from every corner, the hand figures are
+    # straight lines)
     paths = {r["name"]: r["values"]["space_common_path"] for r in rows if r["rule"] == "general.bc_table_1006_2_1_r2"
              and r["values"].get("space_common_path") is not None}
     assert paths and max(paths.values()) <= EXPECTED["hand_work"]["common_path_at_most"]
@@ -336,4 +350,29 @@ def test_1023_2_stories_connected_from_the_levels_or_the_stated_facts():
     known = code_scope.building_measures({"stories_above_grade_plane": 3}, refused)
     if "stories_connected_most" not in known:
         assert code_scope.field_of("stories_connected_most", known) is None
+
+
+def test_with_every_flight_read_each_doors_load_is_its_rooms_and_none_serves_50():
+    """README finding 7 (PR #329): the stair rooms read and, as if every flight were read, the four first flights
+    (no nosings today, finding 3) left out and no ramps, alternating tread devices or ship's ladders stated: each
+    Level 2 and 3 door's occupant load is its rooms' (a unit's entry door about 4 to 5.5, the hand-worked 5 a unit
+    or fewer; a stair door at most the story's 22), none 50, so 1010.1.2.1 asks none to swing with egress and passes
+    each one whose sides are read."""
+    request = copy.deepcopy(REQUEST)                  # its stair rooms read (#319)
+    interior = request["interior"]
+    interior["stairs"] = [st for st in interior["stairs"] if st.get("nosings")]
+    interior.update(ramps=[], alternating_tread_devices=[], ships_ladders=[])
+    got = _answer(request)
+    doors = [d for d in got["egress"]["interior"]["parts"]["means_of_egress_door"]
+             if d.get("within") in {lv["id"] for lv in interior["levels"] if lv["name"] in ("Level 2", "Level 3")}]
+    loads = {}
+    for d in doors:
+        values = ([d["measures"]["moe_door_occupant_load"]] if "moe_door_occupant_load" in d["measures"] else
+                  [r["value"] for r in (d.get("readings") or {}).get("moe_door_occupant_load") or []])
+        loads[d["name"]] = values
+    assert loads and all(v for v in loads.values()), {k: v for k, v in loads.items() if not v}
+    assert max(max(v) for v in loads.values()) <= EXPECTED["hand_work"]["story_occupant_load"]
+    rows = [r for r in got["egress"]["rows"] if r["rule"] == "general.bc_1010_1_2_1_direction_of_swing"
+            and any(r["name"].endswith(f"({d['name'].split('(')[-1]}") for d in doors)]
+    assert rows and not [r for r in rows if r["outcome"] == "fail"]
 
