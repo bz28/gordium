@@ -1302,6 +1302,15 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
         for x, g in walked_into.get(lowest, {}).items():                           # skeptic: traced through it, it
             if g in groups and ((lowest, x) not in own or x in readings):         # counted as a second exit there;
                 out.pop((lowest, x), None)                 # #374 round 1: kept only discharging by its own door out)
+    back = set()                                       # fix/1028-credit-on round 1 (F5): nor is any stair on the level
+    if readings:                                       # traced, from above, only to a credited one (a scissor drawn as
+        roots = {(lowest, canon[lowest][e]) for e in readings}   # one room above both): it too leads only back in
+        for lid, x in list(out):
+            if lid == lowest and (lowest, x) not in own and out[(lid, x)] & roots:
+                out[(lid, x)] = out[(lid, x)] - roots
+                if not out[(lid, x)]:
+                    del out[(lid, x)]
+                    back.add(x)
     got = _Traced(out)                                 # (merge train 2: what a figure resting on a derived door out
     got.unproven = frozenset(k for k in unproven if k in out)   # traced by plan alone (no flights drawn)
     got.derived = frozenset((lid, canon[lid][e]) for lid, e in derived)   # says, work_area.STORY_EXITS)
@@ -1312,7 +1321,8 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
     got.ground = f"flat at {flat:g} ft" if isinstance(flat, (int, float)) and not isinstance(flat, bool) else "stated"
     got.readings = {(lowest, canon[lowest][e]): w for e, w in readings.items()}
     got.whys = whys
-    got.through = {(lowest, e): discharge_level.HERE.format(stair=stories[lowest].rooms[e].name) for e in readings}
+    got.through = {(lowest, e): discharge_level.HERE.format(stair=stories[lowest].rooms[e].name)
+                   for e in set(readings) | back}
     return got
 
 
