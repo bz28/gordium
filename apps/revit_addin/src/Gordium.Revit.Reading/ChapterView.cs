@@ -64,6 +64,15 @@ public sealed record ChapterBox(string Key, string Kind, string? Number, string 
 
     public int NotApplicable => Clauses.Count(c => c.State == ClauseState.NotApplicable);
 
+    /// <summary>The box's counts as its glyphs show them, worst first, each glyph its state's (ChapterView.StatusOf,
+    /// so the complies glyph only ever counts clauses that comply), zero counts left out; the clauses that only don't
+    /// apply are not one of the three (said in words when they are all there is).</summary>
+    public IReadOnlyList<(PanelStatus Status, int Count)> Glyphs =>
+    [
+        .. new[] { (ClauseState.Fails, Fails), (ClauseState.Review, Review), (ClauseState.Complies, Complies) }
+            .Where(x => x.Item2 > 0).Select(x => (ChapterView.StatusOf(x.Item1, asStated: false, stale: false), x.Item2)),
+    ];
+
     /// <summary>The counts in words, worst first, zero counts left out ("1 does not comply · 3 need review · 4 comply");
     /// stale: what the check said then, in the past tense. Every clause is counted, the ones that don't apply too.</summary>
     public string CountWords(bool stale)

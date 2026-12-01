@@ -144,10 +144,8 @@ internal static class ChapterEntries
         if (!e.Stale)
         {
             var counts = new C.StackPanel { Orientation = C.Orientation.Horizontal, VerticalAlignment = W.VerticalAlignment.Top, Margin = new W.Thickness(8, 2, 0, 0) };
-            foreach (var (status, n) in new[] { (PanelStatus.Fails, ch.Fails), (PanelStatus.Review, ch.Review), (PanelStatus.Complies, ch.Complies) })
+            foreach (var (status, n) in ch.Glyphs)
             {
-                if (n == 0)
-                    continue;
                 var g = PanelLook.Glyph(status, 13);
                 g.Margin = new W.Thickness(counts.Children.Count == 0 ? 0 : 8, 0, 3, 0);
                 counts.Children.Add(g);

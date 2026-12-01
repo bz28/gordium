@@ -214,6 +214,8 @@ public sealed class ChapterViewTests
                      ch10.Clauses.Select(c => c.State));
         Assert.Equal((1, 1, 2, 1), (ch10.Fails, ch10.Review, ch10.Complies, ch10.NotApplicable));
         Assert.Equal("1 does not comply · 1 needs review · 2 comply · 1 doesn't apply", ch10.CountWords(stale: false));
+        Assert.Equal([(PanelStatus.Fails, 1), (PanelStatus.Review, 1), (PanelStatus.Complies, 2)], ch10.Glyphs);
+        Assert.Equal([(PanelStatus.Review, 1)], bc.Chapters[0].Glyphs);
         Assert.Equal("1 did not comply · 1 needed review · 2 complied · 1 didn't apply", ch10.CountWords(stale: true));
         // the clause that fails lists its rows worst first; met as stated beside complies: complies, marked as stated
         var doors = ch10.Clauses[2];
