@@ -138,6 +138,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     unknown = [u for u in _listed(description, "unknown_spaces") if isinstance(u, dict)]
     parts = {k: [] for k in KINDS}
     toward = {}                                     # door id -> the side egress travel goes into, or why not known
+    VIA_OUTSIDE.clear()
     # (a stair's door out derived only from a door the model sends as leading outside, never one onto a room read as
     # outdoors: merge train 2, a skeptic on #357 with #340)
     discharging = _discharging(floor.stories, description, ground, _sent_outside(whole))
@@ -167,6 +168,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         sp["more"].update(got["more"])
     parts["means_of_egress_door"] = door_parts(description, floor, toward, serves)   # every door (section group 6a)
     _say_derived_swings(parts["means_of_egress_door"], floor, discharging)
+    _via_outside(parts["means_of_egress_door"])
     exit_rooms = {d.get("exit_id") for d in _listed(description, "doors") if isinstance(d, dict)
                   and d.get("exit_kind") in ENTERED_EXITS and isinstance(d.get("exit_id"), str)}
     not_occupied = {r.get("id") for r in _listed(description, "rooms") if isinstance(r, dict)
@@ -472,6 +474,20 @@ UNTRACED_WITHHELD = ("story_exit_count", "egress_travel_distance", "egress_trave
 # two)
 
 
+VIA_OUTSIDE = set()   # the doors whose egress side is read from a door to outside being a way out (_egress_sides; reset
+                      # per measure)
+
+
+def _via_outside(doors) -> None:
+    """Each door's `moe_door_egress_by_outside_door`: whether the way egress runs through it is read from a door to the
+    outside being only a way out (a door out, marked or derived from the model, and a stair's entry door read from its
+    door out), so a patio's or yard's occupants coming in through that door would reverse it (1004.7; the coordinator,
+    #369: never a pass while occupied outdoor areas aren't ruled out). Measured where the egress side is read."""
+    for p in doors if isinstance(doors, list) else []:
+        if isinstance(p, dict) and "moe_door_swings_with_egress" in (p.get("measures") or {}):
+            p["measures"]["moe_door_egress_by_outside_door"] = p.get("id") in VIA_OUTSIDE
+
+
 def _say_derived_swings(doors, floor, discharging) -> None:
     """A swing read from a stair's door out derived from the model (its egress side outside, and the stair's entry
     doors' into it) says so, as every figure resting on one does (work_area.DERIVED_DOORS)."""
@@ -528,17 +544,21 @@ def _egress_sides(story, access, derived_doors=frozenset()) -> dict:
             continue
         if d.exit_kind:
             if OUTSIDE in d.sides:                   # only an exterior exit door at discharge surely leads out (round 3:
+                VIA_OUTSIDE.add(d.id)
                 out[d.id] = OUTSIDE if d.exit_kind == "exterior_at_discharge" else unclear(d)   # a roof's door
             elif d.exit_kind in ("exit_enclosure", "exit_passageway") and d.exit_id in d.sides:
                 own_outside = any(d.exit_id in story.doors[o].sides and (story.doors[o].exit_kind == "exterior_at_discharge"
                                   or o in derived_doors) for o in outside_doors)   # round 7: an unmarked one may be a
                                                                 # way in; a door out derived from the model is its own
                 out[d.id] = d.exit_id if own_outside or not outside_doors else unclear(d)
+                if own_outside and outside_doors:      # its way read from the stair's door out (#369, the
+                    VIA_OUTSIDE.add(d.id)              # coordinator: a patio's occupants may come in through it)
             else:
                 out[d.id] = unclear(d)
             continue
         if OUTSIDE in d.sides:                       # round 4: only an exit's own way out (a balcony's door back in)
             out[d.id] = OUTSIDE if d.id in derived_doors else unclear(d)   # (a stair's door out derived from the
+            VIA_OUTSIDE.add(d.id)
             continue                                 # model: its discharge, outside)
         rooms = [s for s in d.sides if s != OUTSIDE]
         if any(isinstance(access.get(s), Stop) for s in rooms):
