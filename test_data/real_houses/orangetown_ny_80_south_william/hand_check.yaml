@@ -658,6 +658,13 @@ rules:
     why: "a new house (the check states it new): Appendix BO's ceiling height for habitable space created in an existing house (R313.1.2, BO105.9) doesn't apply; a new house's rooms are R313.1's (not drafted yet)"
     predicted: not_applicable
     because: "no room carries a work-area mark (in_work_area), so there are no work_area_room parts and when_none is not applicable; stated new, the house guard sets Appendix BO's own rule not applicable"
+  # the rear addition (2026-12-01): one rule added after this file was first written, worked by hand here before the
+  # checker ran on it
+  - id: general.bo106_1_addition_room_ceiling_height
+    truth: not_applicable
+    why: "a new house (the check states it new) with no addition: R313.1's ceiling height for a room of an addition to an existing house (BO106.1) has no room to read; a new house's rooms are R313.1's (not drafted yet)"
+    predicted: not_applicable
+    because: "no room carries an addition mark (in_addition), so there are no addition_room parts and when_none is not applicable; the walk's verdict not_stricter leaves it as it is"
   - id: general.r310_3_smoke_alarms
     truth: needs_review
     why: "R310.3 places a smoke alarm in each sleeping room, outside each sleeping area and on each story; the sheets' alarm locations aren't read, so a person checks them"
@@ -678,7 +685,7 @@ predicted_other_items:
   - "Basement window CW14 in areaway (north wall): not checked"
   - "Basement window CW14 in areaway (west wall): not checked"
   # PR #110: the egress sections Gordium has no rules for yet, listed so egress never reads complies while any is left
-  - "Not checked yet by Gordium: window fall protection (R321.2.1), hallway width (R318.6) and 94 more: check these by hand"
+  - "Not checked yet by Gordium: window fall protection (R321.2.1), hallway width (R318.6) and 95 more: check these by hand"
   # what house.yaml says the house has none of (has_none), one item each: not applicable with its source, or, for a
   # claim marked as a reading, needs review (confirm it)
   - "Sleeping lofts: not applicable"

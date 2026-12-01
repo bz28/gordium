@@ -591,20 +591,43 @@ into the level is traced (an exit on the stories above) only where each conditio
 | Condition | From |
 | --- | --- |
 | 1.1 a free and unobstructed path to an exterior exit door | the model: corridors and lobbies a route may cross (decision 1a), none locked or end-only (never a dwelling unit's room, 1016.2.1), to a door marked an exterior exit door at the level of exit discharge |
-| 1.1 "readily visible and identifiable from the point of termination of the enclosure" | Gordium's reading, shown with every figure resting on it: a straight line from just past the stair's door to just inside that door, inside those rooms and the openings between them, never through a door between them, a column, a chase or anything drawn in the way (identifiable, its signs, is 1013's) |
+| 1.1 "readily visible and identifiable from the point of termination of the enclosure" | Gordium's reading, shown with every figure resting on it: from each door and opening of the stair onto the level (each is a point where the enclosure ends; every one must open into the level's common way), a straight line from just past it to just inside an exterior exit door, inside those rooms and the openings between them, never through a door between them, nor within 18 in (half a 36 in clear width) of a column, a chase or anything drawn in the way; and the free path itself 36 in clear from each door of the stair to the door out it sees (an opening, a neck of the rooms' own walls or a slot narrower than that is none) (identifiable, its signs, is 1013's) |
 | 1.2 and 2.1 the level separated from areas below at the enclosure's rating | a fact the architect states (`discharge_level_separated_below`) |
 | 1.3 the egress path sprinklered | the stated system: NFPA 13 (903.3.1.1), or NFPA 13R where it counts as 903.3.1.2 (code_scope.nfpa_13r_counts) |
 | 1.4 an exit access stair ending on the level at least 30 ft, or a quarter of the greatest diagonal, from the discharge door | the model: a stair run outside every exit room whose lowest nosing is within 24 in above the level, anywhere on it, its last tread's nearest point (between its two lowest nosings) to the door's opening, against the building's greatest diagonal over every story; none drawn, none applies, but only where every flight's treads are drawn and the model's ramps are read (an empty list, or a has_none claim the format takes): otherwise not known |
-| 2.2 at most 10 ft deep and 30 ft long | the model: the vestibule's farthest corner from the wall its door out stands in, and its outline's longest side |
+| 2.2 at most 10 ft deep and 30 ft long | the model: the vestibule's farthest corner from the wall its door out stands in, and the greater of its least rectangle's longest side and its run along that wall |
 | 2.3 a fire partition from the rest of the level | a fact the architect states (`discharge_vestibule_fire_partition`) |
-| 2.4 used only for means of egress, exiting directly outside | the model: its use corridor or lobby with no function stated, no unit's, never a sleeping room or one that locks, opening only into the stair, the level's corridors and lobbies, and outside, by a door marked an exterior exit door of its own (Gordium's reading) |
-| 50 percent of the number and width | the model, on each story the stairs serve: its exits counted as exits (stairs traced to one door-out room, a scissor pair, are one); each one's width from its nosings on every story it is traced through, which may overstate the clear width by two handrails (9 in, 1014.8): known within only where it holds with the credited stairs at their nosings and the others 9 in narrower (the coordinator: near 50 percent, needs review). Gordium's reading: the half is of the exits drawn, not the number required; where at least as many discharge directly as through the level and the drawn exits meet the required number, at least half the required discharge directly |
+| 2.4 used only for means of egress, exiting directly outside | the model: its use corridor or lobby with no function stated, or Gordium: Function Vestibule on a room of no other use (#371); no unit's, never a sleeping room or one that locks, opening only into the stair, the level's corridors and lobbies, and outside, by a door marked an exterior exit door of its own, nothing drawn on its floor (a chase, a column, casework: a clear way through isn't shown) and a way 36 in clear across it from the stair's door to its door out (Gordium's reading) |
+| 50 percent of the number and width | exceptions 1 and 2 never used together (their combined use is of the required exits: a person's check); otherwise the model, on each story the stairs serve: its exits counted as exits (stairs traced to one door-out room, a scissor pair, are one); each one's width from its nosings on every story it is traced through, which may overstate the clear width by two handrails (9 in, 1014.8): known within only where it holds with the credited stairs at their nosings and the others 9 in narrower (the coordinator: near 50 percent, needs review). Gordium's reading: the half is of the exits drawn, not the number required; where at least as many discharge directly as through the level and the drawn exits meet the required number, at least half the required discharge directly |
 
-A fact not stated is named by its mark in the reason, so it is asked only where it would change a row.
+A fact not stated is named by its mark in the reason, so it is asked only where it would change a row, on that
+fact's own card (its headline, as other building facts ask). Stairs joined at the foot by a door or an opening are
+one enclosure (1006.3): each that opens onto the level must qualify itself, or none is credited; so are stair feet
+joined above (one room over both): a foot opening onto the level uncredited withdraws the credit. A stair that opens
+into a room some other exit door names (a horizontal exit's) isn't credited (that door isn't checked). Several stair
+rooms of a story traced to one credited discharge, or flights side by side in one room, aren't credited: their
+capacity together isn't added up for the 50 percent. A credit withdrawn is withdrawn whole: the trace runs again
+without it, so nothing it seeded (through stairs a wall apart) survives. On the level itself
+no stair traced only to a credited one is an exit, whether joined at the foot or traced down from a room above both
+(a scissor drawn as one room): it leads only back into the level. On the level, each stair with no door out of its
+own keeps only the ways it has with no credit at all, and the level's own rows say such a stair is no exit there
+whether or not it is credited (so no fact is asked of them).
 
-The credit is switched off for now, both exceptions (the coordinator, 2026-12-01, under Ben's standing autonomy: review rounds on each exception kept finding false passes, and the merge train waited on it): every stair discharging through the level stays untraced, needing review, its reason saying the credit isn't checked yet. The facts, marks and asks ship; the checks above stay, tested with the switch on; #374 turns it on with its own review loop.
-
-Exception 2 is switched off for now (the coordinator, 2026-12-01, under Ben's standing autonomy: each of its review rounds found a false pass). A stair through a vestibule needs review, its reason saying the vestibule credit isn't checked yet. The 2.x rows above describe the checks kept for the follow-up PR that turns it on.
+The credit was shipped switched off in #368, both exceptions (the coordinator, 2026-12-01, under Ben's standing autonomy: review rounds on each exception kept finding false passes, and the merge train waited on it). #374 adds Gordium: Function Vestibule and four rounds' fixes, and still ships it off: its fourth round found one more false pass (fixed), and by the coordinator's rule the credit turns on only after a round finds none. fix/1028-credit-on switches it on in its branch and runs that review loop (its round 1 found five more, each fixed and pinned: a vestibule with something drawn across its floor, an unmarked lobby's reading unsaid on exception 2, a second stair door that sees no door out, a stair joined at the foot with a failing door of its own, a stair traced from above back into the level); its
+round 2 found four more, each fixed and pinned (feet joined above, what a withdrawn credit seeded, two stairways
+into one discharge read as one flight's width, a stair door into a room a horizontal exit names, a slot through
+casework read as a free path), with the facts asked only where they change a row; its round 3 found three more
+(a room joined at the foot opening into a room a horizontal exit names, narrow openings and necks of the rooms' own
+walls on exception 1's path, a vestibule pinched by its own walls), each fixed and pinned, and its asks tightened: a
+fact is named only on the stories the stair's stack reaches and only where the trace's later checks would keep the
+credit; 1.3's sprinkler condition asks its own fact (the sprinkler system, or a stated 13R system's first limit not
+stated); a stair the trace already takes to a door out of its own (a walk-out level's) is never credited through it.
+An empty datum level drawn below the level of exit discharge still turns the credit off (cautious, as #357 derives no
+door out there); whether to read the lowest drawn level instead is an open question. Its round 4 found one more
+false pass: exceptions 1 and 2 used together were counted within half of the exits drawn, a reading never said, though
+1028.2 limits their combined use to half of the required exits (a remoteness passed on it); now a building using both
+together isn't credited (a person's check). With a false pass in each of its four rounds, the review loop's cap, the
+credit ships off again (CREDIT = False), every fix and its test in, the tests run with it on. A lobby with no unit mark is crossed only where the level's own rooms are marked by their units and those marks settle (a reading, said on the row: mark a unit's foyer if it isn't).
 
 ## How we will know it is right
 

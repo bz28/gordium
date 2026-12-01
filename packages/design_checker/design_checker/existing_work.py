@@ -29,7 +29,10 @@ bedroom (docs/decisions/2026-11-30_finished_basement_bedroom.md) adds Appendix B
 pass stands only for a house stated existing, and two lifts read from the rooms marked in the work area: a stair
 whose rooms are all marked out of it would keep its passes (off until question 4.10 of docs/questions_for_architects.md
 is answered: STAIR_LIFT); and a sleeping room on a story wholly out of it needs no escape opening Appendix BO asks for (BO105.11), so R319.1's
-fail there needs review."""
+fail there needs review. The rear addition (docs/decisions/2026-12-01_rear_addition.md) adds a third lift, read from the
+rooms marked in an addition (rooms[].in_addition, Gordium: Addition): a stair every room of which is marked in it is new
+construction (BO106.1), which Appendix BO's rules for an existing stair (BO105.10.2 to BO105.10.4) don't reach, so its
+passes stand, saying what they rest on (ADDITION_KEPT)."""
 
 from __future__ import annotations
 
@@ -100,6 +103,7 @@ ASK_SAID = {False: "Not stated (Gordium: Project work)",
 # fails stand (a fail is never a false pass); one line says Appendix BO governs, or asks the question.
 HOUSE_SCOPE = "residential_code"
 WORK_AREA = "in_work_area"                       # rooms[]: the room is in the work area (Appendix BO's BO103.1)
+ADDITION = house_work_area.ADDITION              # rooms[]: the room is in an addition (R202 ADDITION; BO106)
 HOUSE_RECORDS = (REPO / "regulations/jurisdictions/new_york/new_york_state/records/"
                  "rcnys_rules_appendix_bo_can_tighten.yaml")
 HOUSE_QUESTION_ID = "existing_house.question"
@@ -112,14 +116,23 @@ HOUSE_GOVERNS_ID = "existing_house.governs"
 HOUSE_GOVERNS_NAME = "Work on an existing house: Appendix BO governs"
 HOUSE_GOVERNS_WHY = ("Stated work on an existing house, so the Residential Code's Appendix BO governs the work "
                      "(R102.6.1, R102.6.2; 19 NYCRR 1227.2(d)(1)). Gordium checks the Residential Code's limits for "
-                     "new work, and of Appendix BO's own only the ceiling height of the rooms marked in the work area "
-                     "(R313.1.2, BO105.9): where Appendix BO can be stricter, the answer needs review ({rows}). A "
-                     "person checks that the work keeps the existing level of fire and "
+                     "new work, the ceiling height of the rooms marked in an addition among them (R313.1: an addition "
+                     "is new construction, BO106.1), and of Appendix BO's own only the ceiling height of the rooms "
+                     "marked in the work area (R313.1.2, BO105.9): where Appendix BO can be stricter, the answer needs "
+                     "review ({rows}). A person checks that the work keeps the existing level of fire and "
                      "life safety protection (BO104.1.1, BO105.1.3), that it lowers no ceiling of a room already "
-                     "habitable below 7 ft and that no room marked in the work area is part of an addition (new "
-                     "construction: R313.1's 7 ft; BO105.3, BO106.1), the means of egress against Section 702 of the "
-                     "Property Maintenance Code of New York State (BO105.8), and the Fire Code of New York State, which "
-                     "binds every existing building (19 NYCRR 1225.2)")
+                     "habitable below 7 ft and that every room of an addition is marked in it, never in the work area "
+                     "alone (Gordium: Addition: new construction, R313.1's 7 ft; BO105.3, BO106.1), the means of egress "
+                     "against Section 702 of the Property Maintenance Code of New York State (BO105.8), and the Fire "
+                     "Code of New York State, which binds every existing building (19 NYCRR 1225.2){addition}")
+# said on the house's line where a room is marked in an addition: what an addition asks that Gordium doesn't measure
+HOUSE_ADDITION_WHY = (". Rooms are marked in an addition (Gordium: Addition), so a person also checks that it creates "
+                      "or extends no nonconformity in the existing house (BO106.1.1: an existing bedroom's escape "
+                      "opening it walls in, say), that work inside the existing house follows Appendix BO's rules for "
+                      "repairs and alterations (BO106.1.2), carbon monoxide alarms for a fuel-burning appliance or an "
+                      "attached garage it adds (BO106.6), and a sprinkler system where it creates a third story above "
+                      "grade plane or grows an existing third story's floor area by more than 10 percent (BO106.7), "
+                      "or adds a townhouse unit or grows one's floor area by half or more (BO106.7.1)")
 HOUSE_EXISTING_PASS = ("The Residential Code's limit is met, but this is an existing house: Appendix BO governs this "
                        "work and can be stricter here ({sections}). Gordium doesn't check it yet: a person checks")
 HOUSE_UNSTATED_PASS = ("The Residential Code's limit is met, but whether this is a new house {said}: for an existing "
@@ -159,6 +172,14 @@ STAIR_LIFT = False
 STAIR_KEPT = ("Its rooms are marked outside the work area (Gordium: Work area), so Appendix BO's stair rules "
               "(BO105.10.2 to BO105.10.4: an altered stair's headroom and landings, risers added) don't reach it: "
               "this pass rests on those marks")
+# the addition lift, on (the rear addition): a flight every room of which is marked in an addition is a stair the
+# addition builds, new construction (BO106.1: additions comply with "other applicable provisions of this code for new
+# construction"), never an existing stair "being altered or modified" or one risers are "added to" (BO105.10.2 to
+# BO105.10.4), so the passes of the stair rules the walk turns only through those sections stand, for work stated existing
+ADDITION_KEPT = ("Its rooms are all marked in an addition (Gordium: Addition), so it is a stair the addition builds, "
+                 "held to the code for new construction (BO106.1), which Appendix BO's rules for an existing stair "
+                 "(BO105.10.2 to BO105.10.4: an altered basement stair's headroom and landings, risers added to an "
+                 "existing stair) don't reach: this pass rests on those marks")
 ESCAPE_RULES = ("general.r319_1_sleeping_room_escape_opening_operable",)
 ESCAPE_LIFTED = ("R319.1 asks this of a new house, but this is an existing house and no room on this story is marked "
                  "in the work area (Gordium: Work area): Appendix BO asks escape openings of an existing basement only "
@@ -252,7 +273,8 @@ WORK_SIGNS = {"alteration_level": "an alteration level is given (Gordium: Altera
 def new_but_existing(given: dict, building, values, interior=None) -> str | None:
     """Why a project stated new can't be read as new, or None: a fact only work on an existing building has is
     stated beside it (an alteration level, a method, a change of occupancy said yes), or a room is marked in the
-    work area (rooms[].in_work_area). Read as the building block's over the check's values, as `stated` reads."""
+    work area (rooms[].in_work_area) or in an addition (rooms[].in_addition). Read as the building block's over the
+    check's values, as `stated` reads."""
     if given.get(EXISTING) is not False:
         return None
     said = {**(values if isinstance(values, dict) else {}), **(building if isinstance(building, dict) else {})}
@@ -260,6 +282,8 @@ def new_but_existing(given: dict, building, values, interior=None) -> str | None
     rooms = interior.get("rooms") if isinstance(interior, dict) else None
     if isinstance(rooms, list) and any(isinstance(r, dict) and r.get("in_work_area") is True for r in rooms):
         signs.append("a room is marked in the work area (Gordium: Work area)")
+    if isinstance(rooms, list) and any(isinstance(r, dict) and r.get(ADDITION) is True for r in rooms):
+        signs.append("a room is marked in an addition (Gordium: Addition)")
     return NEW_BUT.format(what="; ".join(signs)) if signs else None
 
 
@@ -407,18 +431,18 @@ def stair_lift() -> bool:
     return STAIR_LIFT
 
 
-def _with_kept(words) -> str:
-    """A kept stair pass's words, then what it rests on (STAIR_KEPT)."""
+def _with_kept(words, kept: str = STAIR_KEPT) -> str:
+    """A kept stair pass's words, then what it rests on (STAIR_KEPT, or ADDITION_KEPT)."""
     words = (words or "").strip()
-    return f"{words}. {STAIR_KEPT}" if words else STAIR_KEPT
+    return f"{words}. {kept}" if words else kept
 
 
-def _kept(i: dict) -> dict:
-    """A stair item whose pass the rooms marked outside the work area keep: its status as it is, its words saying what
-    the pass rests on."""
+def _kept(i: dict, kept: str = STAIR_KEPT) -> dict:
+    """A stair item whose pass the rooms' marks keep (all outside the work area, or all in an addition): its status as
+    it is, its words saying what the pass rests on."""
     detail = dict(i.get("detail") or {})
-    detail["line"] = _with_kept(detail.get("line") or i.get("reason"))
-    return {**i, "reason": _with_kept(i.get("reason")), "detail": detail}
+    detail["line"] = _with_kept(detail.get("line") or i.get("reason"), kept)
+    return {**i, "reason": _with_kept(i.get("reason"), kept), "detail": detail}
 
 
 def _apply_house(law: dict, items: list[dict], rows: list[dict], results: dict, building, own_item,
@@ -447,6 +471,11 @@ def _apply_house(law: dict, items: list[dict], rows: list[dict], results: dict, 
     # BO105.10.2 to BO105.10.4 keeps their passes, for work stated existing only (not stated, the question is asked
     # and the guard holds: never kinder before the work is stated)
     lifted = house_work_area.stairs_out_of_work_area(interior) if existing is True and stair_lift() else {}
+    # each flight a lift keeps, with the words its kept passes say: out of the work area (off: STAIR_LIFT), or built
+    # new in an addition (on: every room marked in it, for work stated existing only)
+    kept_by = {fid: STAIR_KEPT for fid in lifted}
+    if existing is True:
+        kept_by.update({fid: ADDITION_KEPT for fid in house_work_area.stairs_in_addition(interior)})
     stair_rules = {rid for rid, bo in stricter.items() if bo and set(bo) <= STAIR_SECTIONS
                    and (names.get(rid) or {}).get("for_each") == "stair"}
     rooms = interior.get("rooms") if isinstance(interior, dict) and isinstance(interior.get("rooms"), list) else []
@@ -471,9 +500,10 @@ def _apply_house(law: dict, items: list[dict], rows: list[dict], results: dict, 
         return (HOUSE_EXISTING_PASS if outcome == "pass" else HOUSE_EXISTING_NA).format(sections=sections)
 
     def unaltered(rule_id, part) -> bool:
-        """A stair rule's row or item about a flight the rooms marked out of the work area leave unaltered."""
+        """A stair rule's row or item about a flight the rooms' marks keep (kept_by): all out of the work area (left
+        unaltered), or all in an addition (built new)."""
         return rule_id in stair_rules and isinstance(part, dict) and part.get("part") == "stair" \
-            and part.get("id") in lifted
+            and part.get("id") in kept_by
 
     def turns_row(r: dict) -> str | None:
         """Why this row needs review, or None: a pass of a stricter rule; its not applicable only where the walk says
@@ -505,7 +535,7 @@ def _apply_house(law: dict, items: list[dict], rows: list[dict], results: dict, 
         elif unaltered(i.get("rule"), part):
             w = None
             if STATUS_OUTCOME.get(i.get("status")) == "pass":      # kept, saying what it rests on
-                i = _kept(i)
+                i = _kept(i, kept_by[part.get("id")])
                 kept_ids.add(i.get("id"))
         else:
             w = why(i.get("rule"), STATUS_OUTCOME.get(i.get("status")))
@@ -522,8 +552,8 @@ def _apply_house(law: dict, items: list[dict], rows: list[dict], results: dict, 
         was = _as_pass(r.get("outcome"))
         if was == "pass" and unaltered(r.get("rule"), r):
             kept_rules.add(r.get("rule"))
-            r["reason"] = _with_kept(r.get("reason"))
-            r["line"] = _with_kept(r.get("line"))
+            r["reason"] = _with_kept(r.get("reason"), kept_by[r.get("id")])
+            r["line"] = _with_kept(r.get("line"), kept_by[r.get("id")])
         w = turns_row(r)
         if w:
             r["outcome"] = "needs_review"
@@ -562,8 +592,9 @@ def _apply_house(law: dict, items: list[dict], rows: list[dict], results: dict, 
                   else NOT_STATED + (f" ({'; '.join(bad)})" if bad else "")), rows=turned)))
         out[0]["causes"] = [cause(None, (), unread, house=True)]
     else:
+        added = any(isinstance(r, dict) and r.get(ADDITION) is True for r in rooms)
         out.insert(0, own_item(HOUSE_GOVERNS_ID, HOUSE_GOVERNS_NAME, present.REVIEW,
-                               HOUSE_GOVERNS_WHY.format(rows=turned)))
+                               HOUSE_GOVERNS_WHY.format(rows=turned, addition=HOUSE_ADDITION_WHY if added else "")))
         out[0]["causes"] = [cause(True, house=True)]
     return out
 

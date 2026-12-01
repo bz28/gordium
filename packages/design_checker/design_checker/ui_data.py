@@ -124,7 +124,7 @@ FIELD_HEADLINES = {
     "building.townhouse_units": "Are the units townhouse units?",
     "building.stories_above_grade_plane": "Set the stories above grade plane",
     "building.discharge_level_separated_below": "Say whether the level of exit discharge is separated from the areas below at the exit stairway enclosure's fire-resistance rating (1028.2 exception 1.2, 2.1)",
-    "building.discharge_vestibule_fire_partition": "Say whether the vestibule a stair discharges through is separated from the rest of the level by a fire partition (1028.2 exception 2.3)",
+    "building.discharge_vestibule_fire_partition": "Say whether every vestibule a stair discharges through is separated from the rest of the level by a fire partition (1028.2 exception 2.3)",
     "building.nfpa_13r_heights_within": "Say whether the NFPA 13R system is within 903.3.1.2's heights of fire department access (roof to its highest eave or parapet, top floor, lowest floor)",
     "facts.use": "Set the building's use",
     "facts.abuts_r1_district": "Does the lot abut R-1a or R-1b land? (§325-19E)",
