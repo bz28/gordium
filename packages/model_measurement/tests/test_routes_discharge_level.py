@@ -1,6 +1,7 @@
 """A stair discharging through the level of exit discharge (BCNYS 2025 1028.2 exceptions 1 and 2, p.352;
 model_measurement/routes/discharge_level.py): credited as an exit on the stories above only where each condition is
 known to hold, from the model or a stated fact; otherwise the stories it serves need review, saying what is missing."""
+import copy
 import sys
 from pathlib import Path
 
@@ -441,9 +442,14 @@ def test_a_discharge_vestibule_marked_function_vestibule_is_never_told_it_isnt_o
         why = l1["not_measured"]["story_exit_count"]
         assert "V is marked Gordium: Function Vestibule; whether it is used only for means of egress (2.4)" in why, why
         assert "isn't a vestibule used only for egress" not in why, why
-        v.update(lockable=True, pass_through=False)
-        why = _l1(d, facts=facts)["not_measured"]["story_exit_count"]
-        assert "isn't a vestibule used only for egress" in why and "marked Gordium: Function" not in why, why
+        # (round 2: each other refusal keeps #368's reason, never hidden behind the mark's)
+        for other in ({"lockable": True, "pass_through": False}, {"sleeping": True, "pass_through": False},
+                      {"unit": "1A"}, {"use": "corridor"}):
+            o = copy.deepcopy(d)
+            (w,) = [r for r in o["rooms"] if r["id"] == "V"]
+            w.update(other)
+            why = _l1(o, facts=facts)["not_measured"]["story_exit_count"]
+            assert "isn't a vestibule used only for egress" in why and "marked Gordium: Function" not in why, (other, why)
     d = building(vestibule=True)
     assert _l1(d, facts=facts)["measures"]["story_exit_count"] == 2
 
