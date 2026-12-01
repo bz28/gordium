@@ -130,6 +130,29 @@ DOOR_OUTDOOR = ("{names} has a door to outside that isn't an exit, through which
                 "from the rooms alone: say on the building that its occupants use no outdoor areas "
                 "(occupied_outdoor_areas; Revit: Gordium: Occupied outdoor areas), or " +
                 STOPS["stated_not_given"].format(what="the door's occupant load, worked out by hand"))
+VESTIBULE_CLASH = ("{name} states the function vestibule (Gordium: Function Vestibule), yet {why}: a vestibule is a way "
+                   "out only, holding no occupant load of its own, so which it is isn't known")
+
+
+def _vestibule_only(room) -> bool:
+    """A room whose function is vestibule and nothing it states says otherwise: no other use (none, or lobby), no
+    unit's (Gordium: Unit), no sleeping room (the coordinator, after a skeptic found a kitchen, a sleeping room and a
+    unit's room marked vestibule each holding no load)."""
+    return (isinstance(room, dict) and room.get("function") == _vestibule and room.get("use") in (None, "lobby")
+            and room.get("sleeping") is not True and room.get("unit") in (None, ""))
+
+
+def _vestibule_clash(room) -> str:
+    """Why a room marked vestibule isn't one ('' where it is, or isn't marked)."""
+    if not isinstance(room, dict) or room.get("function") != _vestibule or _vestibule_only(room):
+        return ""
+    if room.get("use") not in (None, "lobby"):
+        return f"its use is {room.get('use')}"
+    if room.get("sleeping") is True:
+        return "it is a sleeping room"
+    return f"it is the unit {room.get('unit')}'s"
+
+
 CORRIDOR_FUNCTION = ("{name}'s use is corridor, yet it states the function {f!r}: a corridor holds no occupant load of "
                      "its own (Table 1004.5 has no corridor row), so which it is isn't known")
 
@@ -190,8 +213,8 @@ def _bounds(story: dict, mine: list, rooms: dict, factors: dict, building: dict 
         return
     for rid in [p["id"] for p in mine] + list(corridor_ids):    # a function stated on a corridor counts too
         fn = (rooms.get(rid) or {}).get("function")
-        if fn is None or fn == _vestibule:              # (a vestibule, a way out only: none of its own, as a corridor)
-            continue
+        if fn is None or _vestibule_only(rooms.get(rid)):   # (a vestibule, a way out only: none of its own, as a
+            continue                                        # corridor; one whose marks clash bars the ceiling)
         f = ((factors["functions"].get(fn) if isinstance(fn, str) else None) or {}).get("factor")
         if isinstance(f, bool) or not isinstance(f, (int, float)) or f <= 0:
             return
@@ -259,8 +282,8 @@ def _may_seat(room: dict, functions: dict, is_exit=None) -> bool:
     fn = room.get("function")
     if is_exit is True:
         return fn is not None
-    if fn == _vestibule:                               # a way out only: no seating, as a corridor (a skeptic)
-        return False
+    if fn == _vestibule:                               # a way out only: no seating, as a corridor (a skeptic);
+        return not _vestibule_only(room)               # one whose marks clash may be anything
     if fn is None:
         return room.get("use") not in SUPPORT_USES
     if not isinstance(fn, str) or fn not in functions:
@@ -354,7 +377,9 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
             room = rooms.get(p["id"]) or {}
             fn = room.get("function")
             area = p["measures"].get("space_floor_area")
-            if fn == _vestibule and not p["measures"].get("space_is_exit"):     # a way out only (Gordium:
+            if _vestibule_clash(room):                                          # marked vestibule against
+                odd.append(VESTIBULE_CLASH.format(name=p.get("name") or p["id"], why=_vestibule_clash(room)))
+            if _vestibule_only(room) and not p["measures"].get("space_is_exit"):  # a way out only (Gordium:
                 p["not_measured"]["space_occupant_load"] = VESTIBULE_LOAD          # Function Vestibule): none
                 plan.append((p, None, None))                                       # of its own, as a corridor's
                 own[p["id"]] = (0.0, 0.0)

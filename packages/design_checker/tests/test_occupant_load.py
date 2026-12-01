@@ -572,6 +572,7 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
         "THROUGH": (ol.THROUGH, by_hand), "SERVED": (ol.SERVED.format(names="st", es="es", their="its"), by_hand),
         "ELSEWHERE": (ol.ELSEWHERE.format(f="mall", where="402.8.2"), by_hand), "IS_EXIT": (ol.IS_EXIT, by_hand),
         "STORY_NONE": (ol.STORY_NONE, by_hand), "VESTIBULE_LOAD": (ol.VESTIBULE_LOAD, by_hand),
+        "VESTIBULE_CLASH": (ol.VESTIBULE_CLASH.format(name="v", why="its use is kitchen"), model),
         "STORY_OPEN": (ol.STORY_OPEN.format(names="k"), model),                   # its rooms' floor areas, say
         "UNKNOWN": (ol.UNKNOWN.format(f="apartment"), model),
         "EXIT_FUNCTION": (ol.EXIT_FUNCTION.format(name="s", f="business"), model),
@@ -1203,9 +1204,29 @@ def test_a_vestibule_neither_seats_nor_lifts_the_storys_ceiling():
     """The vestibule function's skeptic: a vestibule is none of Table 1004.5's functions, yet it is a way out only
     (as a corridor or a closet with no function): it rules no seating in (a room beside it stating a residential
     function rules it out as before) and leaves the story's floor-area ceiling proven, never dropping it."""
-    for room_ in ({"function": "vestibule"}, {"function": "vestibule", "use": "lobby"},
-                  {"function": "vestibule", "use": "closet"}):
+    for room_ in ({"function": "vestibule"}, {"function": "vestibule", "use": "lobby"}):
         assert occupant_load._may_seat(room_, FACTORS["functions"]) is False, room_
     parts, desc = _story(functions=(None, "vestibule"))
     occupant_load.apply(parts, desc, FACTORS, STATED)
     assert _ceilings(parts)[0].get(occupant_load.BOUND) == 360
+
+
+def test_a_room_marked_vestibule_whose_other_marks_clash_holds_its_load_unknown():
+    """A skeptic (the coordinator: before train 4): Function Vestibule zeroed the load of a kitchen, a sleeping room
+    and a unit's room marked so, so a net-factor story's load read low (Table 1006.3.4(2)'s one exit at 49). A room
+    marked vestibule whose use, sleeping, unit, lock or pass-through mark says otherwise is a clash: the story's load
+    isn't worked out, saying so, and the room may seat people; only a clean vestibule holds none (a closet marked
+    vestibule too: which it is isn't known)."""
+    for marks in ({"use": "kitchen"}, {"use": "other"}, {"use": "closet"}, {"use": None, "sleeping": True},
+                  {"use": None, "unit": "1A"}, {"use": "lobby", "unit": "2B"}):
+        v = room("v", rect(10, 6.5, 40, 36), use="lobby", lockable=False, function="vestibule")
+        v.update(marks)
+        k = room("k", rect(40.5, 6.5, 50, 16.5), use="other", lockable=False, function="library_reading_room")
+        desc = description([CORRIDOR, v, k], [EXIT, door("vc", (15, 6.25), (1, 0), ("v", "c")),
+                                              door("kc", (45, 6.25), (1, 0), ("k", "c"))])
+        parts = measure(desc)["parts"]
+        occupant_load.apply(parts, desc, FACTORS, None)
+        (story,) = parts["story"]
+        assert "story_occupant_load" not in story["measures"], marks
+        assert "states the function vestibule" in story["not_measured"]["story_occupant_load"], marks
+        assert occupant_load._may_seat(v, FACTORS["functions"]) is True, marks
