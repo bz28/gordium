@@ -414,3 +414,26 @@ def test_a_room_marked_function_vestibule_is_exception_2s_vestibule_within_its_l
         assert "story_exit_count" not in got["measures"], use
     big = l1(None, rect_=room("x", rect(36, 0, 44.5, 31)))       # 31 ft long: over 2.2
     assert "over 2.2" in big["not_measured"]["story_exit_count"]
+    for marks in ({"sleeping": True, "pass_through": False}, {"lockable": True}, {"unit": "1A"}):   # skeptic B: a
+        d = building(vestibule=True)                                    # vestibule someone occupies, never credited
+        for r in d["rooms"]:
+            if r["id"] == "V":
+                r.pop("use", None)
+                r.update({"function": "Vestibule", **marks})
+        got = _l1(d, facts=facts)
+        assert "story_exit_count" not in got["measures"], marks
+
+
+def test_a_vestibule_someone_occupies_is_never_used_only_for_egress():
+    """Skeptics (on the vestibule function): a lobby the architect also states is a sleeping room, one that locks, a
+    unit's, or one stating an occupied function (business, assembly) is someone's room, never 2.4's vestibule "used
+    only for means of egress": not credited, whatever the facts."""
+    for marks in ({"sleeping": True, "pass_through": False}, {"lockable": True, "pass_through": False},
+                  {"unit": "1A"}, {"function": "business"}, {"function": "assembly_unconcentrated"}):
+        d = building(vestibule=True)
+        for r in d["rooms"]:
+            if r["id"] == "V":
+                r.update(marks)
+        l1 = _l1(d, facts={"discharge_level_separated_below": True, "discharge_vestibule_fire_partition": True})
+        assert "story_exit_count" not in l1["measures"], marks
+        assert "used only for egress" in l1["not_measured"]["story_exit_count"], marks
