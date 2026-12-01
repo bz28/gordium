@@ -1277,3 +1277,27 @@ def test_a_stair_joined_to_a_passageway_through_a_closet_vestibule_is_one_exit_w
     discharged(d, ("S",))
     (sp,) = [s for s in measure(d)["parts"]["story"] if s["id"] == "L1"]
     assert sp["measures"]["story_exit_count"] == 2, sp["not_measured"].get("story_exit_count")
+
+
+def test_two_stairs_joined_through_a_vestibule_with_a_door_out_are_one_exit_for_the_rooms_too():
+    """Merge train 3 (skeptic A): stairs S1 and S2, each traced to its own door out below, both open into lobby V,
+    which has a door out: #360 joins them (one exit discharging through V), and only its alias does (their doors out
+    below differ). The story counts 2 with the front door x (3 without the alias: the three-exit rules), and each
+    bedroom reaches 2 separate exits at a ratio of 0.23 (`_apart` without the alias read 3 at 0.54: over the half
+    EBCNYS 804.5.1.1 asks)."""
+    d = corridor(exits=("x",))
+    d["rooms"] += [room("S1", rect(36, -6.5, 44, -0.5), use="other", lockable=True),
+                   room("S2", rect(10, -14, 18, -7), use="other", lockable=True),
+                   room("V", rect(18.5, -14, 44, -7), use="lobby", lockable=False)]
+    d["doors"] += [door("d1", (35.75, -3.5), (0, 1), ("c", "S1"), exit_id="S1", kind="exit_enclosure"),
+                   door("d2", (14, -6.75), (1, 0), ("c", "S2"), exit_id="S2", kind="exit_enclosure"),
+                   door("v2", (18.25, -10), (0, 1), ("S2", "V")), door("v1", (40, -6.75), (1, 0), ("V", "S1")),
+                   door("vo", (30, -14.25), (1, 0), ("V", "outside"), exit_id="vo")]
+    d["story_outlines"] = [outline(-0.5, -14.5, 44.5, 18.5)]
+    out = measure(discharged(d, ("S1", "S2")))
+    (sp,) = [s for s in out["parts"]["story"] if s["id"] == "L1"]
+    assert sp["measures"]["story_exit_count"] == 2, sp["not_measured"].get("story_exit_count")
+    rooms = [p["more"][EXITS_REACHED] for p in out["parts"]["space"] if p["more"].get(EXITS_REACHED)]
+    assert len(rooms) == 3
+    for r in rooms:
+        assert r["two"] and r["separate"] == 2 and r["remoteness_ratio"] < 0.5, r
