@@ -730,6 +730,15 @@ causes:
       which no measure gives; the key doesn't check it. Shown now that a spiral stair's riser height is
       R318.7.11.1's: the key passes the riser rules where the drafts' flag needs review. Never a pass by either.
     law: 'R318.7.5.1: "Risers shall be vertical or sloped from the underside of the nosing of the tread above at an angle not more than 30 degrees (0.51 rad) from the vertical."'
+  outside_this_steps_scope:
+    verdict: both_follow_the_law
+    why: >-
+      Rules hand-drafted after this eval for sections outside egress step 1's scope (the finished basement bedroom,
+      2026-11-30: the ceiling height of a room in an existing house's work area, R313.1.2 and BO105.9, and the smoke
+      and carbon monoxide alarm flags, R310.3 and R311.1). The answer key covers egress step 1 only, so it has no rule
+      to compare them with; each has its own worked examples, checked by python -m rule_format, and its decision note
+      (docs/decisions/2026-11-30_finished_basement_bedroom.md).
+    law: 'R313.1.2: "Where a habitable attic or habitable space in a basement is created in an existing building, ceiling height shall not be less than 6 feet 8 inches (2032 mm)."'
   r318_7_11_2_exemption_only:
     verdict: both_follow_the_law
     why: >-
@@ -796,6 +805,7 @@ ids:
   "R318.7.11.1/draft/general.r318_7_11_1_spiral_stair_rise#3/s1": yes_no_left_out
   "R318.7.11.1/draft/general.r318_7_11_1_spiral_stair_headroom#3/s1": yes_no_left_out
   "R318.7.11.2/only": r318_7_11_2_exemption_only
+  "no piece/only": outside_this_steps_scope
   "R318.7.2/key/general.r318_7_2_stair_headroom#5/s1": r318_7_2_floor_opening_flag
   "R318.7.2/draft/general.r318_7_2_stair_headroom#3/s1": r318_7_2_floor_opening_flag
   "R318.7.5.1/draft/general.r318_7_5_1_stair_riser_variation_max#3/s1": r318_7_5_1_riser_slope_flag

@@ -50,8 +50,8 @@ def opening(door: Door) -> Polygon:
 
 def _exits(story: Story) -> dict:
     out = {}
-    for d in story.exits():
-        out.setdefault(d.exit_id, []).append(d)
+    for d in story.exits():                          # joined exit rooms: one exit (floor._same_exit)
+        out.setdefault(story.exit_alias.get(d.exit_id, d.exit_id), []).append(d)
     return out
 
 

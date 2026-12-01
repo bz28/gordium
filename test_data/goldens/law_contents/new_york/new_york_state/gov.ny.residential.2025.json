@@ -233,7 +233,7 @@
     {
      "book_page": 11,
      "counts": {
-      "not_for_checking": 106
+      "not_for_checking": 107
      },
      "coverage": "not_for_checking",
      "number": "R202",
@@ -612,6 +612,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "R202:mechanical_system",
+       "rules": [],
+       "title": "MECHANICAL SYSTEM"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "R202:mezzanine",
        "rules": [],
        "title": "MEZZANINE"
@@ -884,9 +890,10 @@
   {
    "book_page": 35,
    "counts": {
-    "not_brought_in": 24,
+    "flag": 2,
+    "not_brought_in": 21,
     "not_checked_yet": 3,
-    "rules": 5
+    "rules": 6
    },
    "coverage": "rules",
    "kind": "chapter",
@@ -975,19 +982,66 @@
     },
     {
      "book_page": 72,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "flag": 1,
+      "not_checked_yet": 4
+     },
+     "coverage": "flag",
      "number": "R310",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "R310.2.2",
+       "rules": [],
+       "title": "Alterations, repairs and additions"
+      },
+      {
+       "coverage": "flag",
+       "id": "R310.3",
+       "rules": [
+        "general.r310_3_smoke_alarms"
+       ],
+       "title": "Location"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R310.3.1",
+       "rules": [],
+       "title": "Installation near cooking appliances"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R310.4",
+       "rules": [],
+       "title": "Interconnection"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R310.6",
+       "rules": [],
+       "title": "Power source"
+      }
+     ],
      "title": "Smoke Alarms",
      "whole": false
     },
     {
      "book_page": 73,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "flag": 1
+     },
+     "coverage": "flag",
      "number": "R311",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "flag",
+       "id": "R311.1",
+       "rules": [
+        "general.r311_1_carbon_monoxide_alarms"
+       ],
+       "title": "General"
+      }
+     ],
      "title": "Carbon Monoxide Alarms",
      "whole": false
     },
@@ -1002,12 +1056,43 @@
     },
     {
      "book_page": 74,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 2,
+      "not_for_checking": 1,
+      "rules": 1
+     },
+     "coverage": "rules",
      "number": "R313",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "R313.1",
+       "rules": [],
+       "title": "Minimum height"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R313.1.1",
+       "rules": [],
+       "title": "Basements"
+      },
+      {
+       "coverage": "rules",
+       "id": "R313.1.2",
+       "rules": [
+        "general.r313_1_2_work_area_room_ceiling_height"
+       ],
+       "title": "Habitable attics and basements in existing buildings"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R313",
+       "rules": [],
+       "title": "CEILING HEIGHT"
+      }
+     ],
      "title": "Ceiling Height",
-     "whole": false
+     "whole": true
     },
     {
      "book_page": 74,
@@ -6388,7 +6473,7 @@
     {
      "book_page": 943,
      "counts": {
-      "not_checked_yet": 4
+      "not_checked_yet": 6
      },
      "coverage": "not_checked_yet",
      "number": "BO102",
@@ -6404,6 +6489,18 @@
        "id": "BO102.1.2",
        "rules": [],
        "title": "Nonconforming features"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO102.4",
+       "rules": [],
+       "title": "Smoke alarms"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO102.5",
+       "rules": [],
+       "title": "Carbon monoxide alarms"
       },
       {
        "coverage": "not_checked_yet",
@@ -6424,7 +6521,7 @@
     {
      "book_page": 943,
      "counts": {
-      "not_for_checking": 7
+      "not_for_checking": 8
      },
      "coverage": "not_for_checking",
      "number": "BO103",
@@ -6440,6 +6537,12 @@
        "id": "BO103.1",
        "rules": [],
        "title": "General"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "BO103:appliance_fuel_burning",
+       "rules": [],
+       "title": "APPLIANCE, FUEL-BURNING"
       },
       {
        "coverage": "not_for_checking",
@@ -6502,7 +6605,7 @@
     {
      "book_page": 945,
      "counts": {
-      "not_checked_yet": 17,
+      "not_checked_yet": 19,
       "not_for_checking": 1
      },
      "coverage": "not_checked_yet",
@@ -6558,6 +6661,12 @@
       },
       {
        "coverage": "not_checked_yet",
+       "id": "BO105.9",
+       "rules": [],
+       "title": "Ceiling height"
+      },
+      {
+       "coverage": "not_checked_yet",
        "id": "BO105.10.1",
        "rules": [],
        "title": "Stair width"
@@ -6603,6 +6712,12 @@
        "id": "BO105.11",
        "rules": [],
        "title": "Emergency escape and rescue openings"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO105.12",
+       "rules": [],
+       "title": "New or relocated fuel-burning appliance"
       },
       {
        "coverage": "not_checked_yet",
