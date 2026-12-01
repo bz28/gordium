@@ -1205,6 +1205,12 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
                     del out[k]
     for e in readings:                                 # on its own level it is no exit: it leads only back into the
         out.pop((lowest, e), None)                     # level (that story's figures aren't worked out with it)
+    if readings and lowest in stories and stories[lowest] is not None:   # nor is a stair whose foot opens only into a
+        groups = {walked_into.get(lowest, {}).get(e) for e in readings} - {None}   # credited one (a confirming
+        for x, g in walked_into.get(lowest, {}).items():                           # skeptic: traced through it, it
+            if g in groups and not any(OUTSIDE in d.sides and x in d.sides         # counted as a second exit there)
+                                       for d in stories[lowest].doors.values()):
+                out.pop((lowest, x), None)
     got = _Traced(out)                                 # (merge train 2: what a figure resting on a derived door out
     got.derived = frozenset((lid, canon[lid][e]) for lid, e in derived)   # says, work_area.STORY_EXITS)
     flat = (ground or {}).get("flat") if isinstance(ground, dict) else None
