@@ -602,6 +602,8 @@ into the level is traced (an exit on the stories above) only where each conditio
 
 A fact not stated is named by its mark in the reason, so it is asked only where it would change a row.
 
+Exception 2 was shipped off in #368 (the coordinator, 2026-12-01, under Ben's standing autonomy: each of its review rounds found a false pass) and is turned on with Gordium: Function Vestibule (#374), with a review loop of its own.
+
 ## How we will know it is right
 
 **Synthetic tests, answers worked by hand** (feet; walls 6 in thick, so a door's centre sits 0.25 ft outside the room;

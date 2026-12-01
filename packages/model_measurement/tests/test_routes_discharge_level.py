@@ -4,6 +4,8 @@ known to hold, from the model or a stated fact; otherwise the stories it serves 
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from routes_layouts import door, rect, room  # noqa: E402
@@ -65,6 +67,13 @@ def building(se_width=4, lobby_door=(44.75, 5), access_foot=None, vestibule=Fals
     return d
 
 
+@pytest.fixture
+def exception_2(monkeypatch):
+    """1028.2 exception 2 switched on for a test of its checks (it is off: discharge_level.EXCEPTION_2)."""
+    from model_measurement.routes import discharge_level
+    monkeypatch.setattr(discharge_level, "EXCEPTION_2", True)
+
+
 def _l1(d, facts=FACTS):
     (l1,) = [s for s in measure(d, ground=GROUND, facts=facts)["parts"]["story"] if s["id"] == "L1"]
     return l1
@@ -104,7 +113,7 @@ def test_a_door_out_not_seen_from_the_stairs_door_or_an_open_stair_near_it_is_no
     assert "story_exit_count" not in l1["measures"] and "(1.4)" in l1["not_measured"]["story_exit_count"]
 
 
-def test_a_vestibule_within_10_by_30_ft_with_its_fire_partition_stated_is_exception_2():
+def test_a_vestibule_within_10_by_30_ft_with_its_fire_partition_stated_is_exception_2(exception_2):
     d = building(vestibule=True)
     l1 = _l1(d, facts={"discharge_level_separated_below": True, "discharge_vestibule_fire_partition": True})
     assert l1["measures"]["story_exit_count"] == 2, l1["not_measured"].get("story_exit_count")
@@ -163,7 +172,7 @@ def test_skeptic_a_no_path_through_a_unit_and_1_4_anywhere_on_the_level_by_neare
     assert "story_exit_count" not in l1["measures"] and "(1.4)" in l1["not_measured"]["story_exit_count"]
 
 
-def test_skeptic_a_a_vestibules_depth_is_from_the_wall_of_its_door_out_and_it_opens_only_onto_common_rooms():
+def test_skeptic_a_a_vestibules_depth_is_from_the_wall_of_its_door_out_and_it_opens_only_onto_common_rooms(exception_2):
     """2.2's depth "from the exterior of the building": a vestibule 12 ft deep from the wall of its door out was read
     by its corners' nearest faces (7 ft); and 2.4: a lobby also opening into a unit is no vestibule used only for
     egress."""
@@ -425,7 +434,7 @@ def test_a_room_marked_function_vestibule_is_exception_2s_vestibule_within_its_l
         assert "story_exit_count" not in got["measures"], marks
 
 
-def test_a_vestibule_someone_occupies_is_never_used_only_for_egress():
+def test_a_vestibule_someone_occupies_is_never_used_only_for_egress(exception_2):
     """Skeptics (on the vestibule function): a lobby the architect also states is a sleeping room, one that locks, a
     unit's, or one stating an occupied function (business, assembly) is someone's room, never 2.4's vestibule "used
     only for means of egress": not credited, whatever the facts."""
@@ -441,7 +450,7 @@ def test_a_vestibule_someone_occupies_is_never_used_only_for_egress():
         assert "used only for egress" in l1["not_measured"]["story_exit_count"], marks
 
 
-def test_nothing_is_credited_on_a_level_of_exit_discharge_whose_routes_arent_measured():
+def test_nothing_is_credited_on_a_level_of_exit_discharge_whose_routes_arent_measured(exception_2):
     """A confirming skeptic: a door onto a room that can't be read (or an enclosed space with no room drawn) is
     dropped from the level, so a vestibule opening into a unit's living room looked used only for egress. A level
     whose routes aren't measured credits no stair."""
@@ -461,7 +470,7 @@ def test_nothing_is_credited_on_a_level_of_exit_discharge_whose_routes_arent_mea
         assert "story_exit_count" not in l1["measures"], broken
 
 
-def test_a_door_of_the_level_filed_on_another_story_credits_nothing():
+def test_a_door_of_the_level_filed_on_another_story_credits_nothing(exception_2):
     """Round 3's confirming skeptic: a door between the vestibule and a unit's room on L0 that gives its level as L1
     is refused there ("a room on another story"), its problem on L1's story and the door dropped from L0, so the
     vestibule looked used only for egress and L2 counted 2 exits on exception 2. Another story's routes not measured
@@ -504,7 +513,7 @@ def test_a_door_of_the_level_filed_on_another_story_credits_nothing():
     assert "story_exit_count" not in l2["measures"], l2.get("rests_on")
 
 
-def test_a_room_the_vestibule_opens_into_marked_an_exit_is_still_read_as_a_room():
+def test_a_room_the_vestibule_opens_into_marked_an_exit_is_still_read_as_a_room(exception_2):
     """Round 4's confirming skeptic: a unit's room X off the vestibule whose own door out names X as its exit, or whose
     door from the vestibule is marked an exit passageway into X, was left out of the vestibule's neighbours as an
     exit room, so the vestibule looked used only for egress. Only stair enclosures are left out now."""
@@ -524,3 +533,13 @@ def test_a_room_the_vestibule_opens_into_marked_an_exit_is_still_read_as_a_room(
                            _d("xo", (44.75, 11), (0, 1), ("X", "outside"), exit_id="XO")]
         l1 = _l1(d, facts=facts)
         assert "story_exit_count" not in l1["measures"], (shape, l1.get("rests_on"))
+
+
+def test_exception_2_is_on():
+    """This PR turns 1028.2 exception 2 on (#368 shipped it off: the coordinator, 2026-12-01): a vestibule within its
+    limits, both facts stated, credits its stair."""
+    from model_measurement.routes import discharge_level
+    assert discharge_level.EXCEPTION_2 is True
+    l1 = _l1(building(vestibule=True),
+             facts={"discharge_level_separated_below": True, "discharge_vestibule_fire_partition": True})
+    assert l1["measures"]["story_exit_count"] == 2
