@@ -602,7 +602,7 @@ into the level is traced (an exit on the stories above) only where each conditio
 
 A fact not stated is named by its mark in the reason, so it is asked only where it would change a row.
 
-The credit was shipped switched off in #368, both exceptions (the coordinator, 2026-12-01, under Ben's standing autonomy: review rounds on each exception kept finding false passes, and the merge train waited on it). It is turned on with Gordium: Function Vestibule (#374), with the last rounds' fixes and a review loop of its own.
+The credit was shipped switched off in #368, both exceptions (the coordinator, 2026-12-01, under Ben's standing autonomy: review rounds on each exception kept finding false passes, and the merge train waited on it). #374 adds Gordium: Function Vestibule and four rounds' fixes, and still ships it off: its fourth round found one more false pass (fixed), and by the coordinator's rule the credit turns on only after a round finds none; a later PR turns it on. A lobby with no unit mark is crossed only where the level's own rooms are marked by their units and those marks settle (a reading, said on the row: mark a unit's foyer if it isn't).
 
 ## How we will know it is right
 

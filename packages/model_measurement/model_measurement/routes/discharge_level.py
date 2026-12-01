@@ -8,9 +8,10 @@ but opens into the level's rooms is credited as discharging (traced) only where 
 each from the model or from a fact the architect states; otherwise it isn't, and the reason says which condition is
 not known (a fact by its mark, so the fact is asked only where it would change a row) or not met.
 
-The credit is on (CREDIT, both exceptions, and EXCEPTION_2): #368 shipped both off (the coordinator, 2026-12-01,
-under Ben's standing autonomy, after review rounds on each exception found false passes); this PR turns them on, with
-the last rounds' fixes and a review loop of its own.
+The credit stays off (CREDIT; EXCEPTION_2 is on behind it): #368 shipped it off (the coordinator, 2026-12-01, under
+Ben's standing autonomy, after review rounds on each exception found false passes), and #374's fourth round found one
+more (a unit's foyer crossed on the strength of unit marks elsewhere), so by the coordinator's rule it ships off with
+every fix and test (run with the switch on); a later PR turns it on after one more clean round.
 
 Gordium's readings, each shown to the architect to confirm:
 - 1.1's "readily visible and identifiable from the point of termination of the enclosure": a straight line from the
@@ -37,7 +38,7 @@ from model_measurement.routes.floor import OUTSIDE, SAME, VESTIBULE
 
 FT = 12.0
 HANDRAILS = 9.0              # in: two handrails' projection, 4.5 in each (BCNYS 1014.8), a nosing may overstate by
-CREDIT = True                # 1028.2 exceptions 1 and 2: on (see above)
+CREDIT = False               # 1028.2 exceptions 1 and 2: still off (see above)
 OFF = ("{stair} opens into the level of exit discharge with no door out of its own: discharging through the level "
        "(1028.2 exceptions 1 and 2) isn't checked by Gordium yet, so it is a person's check")
 EXCEPTION_2 = True           # 1028.2 exception 2 (through a vestibule): on (see above)
@@ -59,6 +60,8 @@ READING_SEEN = ("{stair} is counted as an exit discharging through the level of 
                 "exception {n}): {how}; Gordium's reading, to confirm")
 SEEN_HOW = ("its door sees the exterior exit door {door} in a straight line across the level's common rooms (1.1's "
             "\"readily visible\"), and no exit access stair drawn ends within 1.4's distance of its door")
+LOBBY_SHARED = ("; Gordium's reading, to confirm: an unmarked lobby ({names}) is counted as shared because other "
+                "rooms carry unit marks; mark a unit's foyer if it isn't (Gordium: Unit)")   # (the coordinator, #374)
 HERE = ("{stair} discharges through this level (1028.2): it leads only back into it, so it is no exit for this "
         "level's own rooms")
 VESTIBULE_HOW = "it opens into the vestibule {room}, {depth:g} ft deep and {length:g} ft long, used only for egress"
@@ -101,7 +104,7 @@ def credit(story, candidates, own_stairs, description, facts, inches_of, access_
                       if isinstance(r, dict) and isinstance(r.get("id"), str)})   # each room as the architect marks it
     block = description.get("building") if isinstance(description, dict) else None
     stated.within = block.get("corridors_within_dwelling_units") if isinstance(block, dict) else None
-    stated.units = any(r.get("unit") not in (None, "") for r in stated.values())
+    stated.units = _units_settled(story, stated, exits)
     given = {**{SEPARATED: True, PARTITION: True, "sprinklered_903_3_1_1": True}, **{k: v for k, v in facts.items()
              if v is not None}}                       # the model's conditions, the facts not stated assumed (round 3:
                                                       # a fact stated no is said, never hidden by the share)
@@ -233,6 +236,22 @@ def _common(story, starts, exits, stated=None) -> set:
     return seen
 
 
+def _units_settled(story, stated, exits) -> bool:
+    """Whether the level's own rooms are marked by their units (Gordium: Unit) and those marks settle as the
+    dwelling-units count reads them (dwelling_units: every lived-in room marked, each unit's rooms joined, no unit's
+    room left unmarked), so a lobby with no mark is read as shared (#374 round 4, skeptic A: marks on another story,
+    or marks the count refuses on this one, let a unit's foyer be crossed)."""
+    from model_measurement.routes import dwelling_units
+    from model_measurement.routes.stops import Stop
+    try:
+        if not dwelling_units.marked(story, stated):
+            return False
+        dwelling_units._marked(story, stated, lambda _s, rid: rid in exits)
+    except (Stop, TypeError, AttributeError, KeyError, ValueError):
+        return False
+    return True
+
+
 class _Stated(dict):
     """{room id: the room as the description gives it}, with the building's `corridors_within_dwelling_units`
     (`within`) and whether any room is marked Gordium: Unit (`units`)."""
@@ -305,7 +324,10 @@ def _areas(story, e, links, exits, facts, access_feet, diagonal, unread="", stat
     missing = [w for w in (_separated(facts), _sprinklered(facts)) if w]
     if missing:
         return Credit(False, f"{name} through the level of exit discharge (1028.2 exception 1): " + "; ".join(missing))
-    return Credit(True, reading=READING_SEEN.format(stair=name, n=1, how=SEEN_HOW.format(door=seen.name)))
+    lobbies = sorted(story.rooms[r].name for r in rooms if story.rooms.get(r) is not None
+                     and story.rooms[r].use == "lobby")
+    return Credit(True, reading=READING_SEEN.format(stair=name, n=1, how=SEEN_HOW.format(door=seen.name))
+                  + (LOBBY_SHARED.format(names=", ".join(lobbies)) if lobbies else ""))
 
 
 def _sprinklered(facts) -> str:
