@@ -155,7 +155,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         here = [u for u in unknown if u.get("level") == level]
         access = _story_parts(story, uses, items, here, parts, clearance, description.get("building"), stairs,
                               _links_listed(description), discharging)
-        toward.update(_egress_sides(story, access))
+        toward.update(_egress_sides(story, access, getattr(discharging, "derived_doors", frozenset())))
         anywhere = any(not st.get("points") for st in stairs)
         reached = holding is None or anywhere or bool(set(story.rooms) & holding)
         serves.update(door_serves(story, access, holding, anywhere, _is_exit, here,
@@ -166,6 +166,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         sp["not_measured"].update(got["not_measured"])
         sp["more"].update(got["more"])
     parts["means_of_egress_door"] = door_parts(description, floor, toward, serves)   # every door (section group 6a)
+    _say_derived_swings(parts["means_of_egress_door"], floor, discharging)
     exit_rooms = {d.get("exit_id") for d in _listed(description, "doors") if isinstance(d, dict)
                   and d.get("exit_kind") in ENTERED_EXITS and isinstance(d.get("exit_id"), str)}
     not_occupied = {r.get("id") for r in _listed(description, "rooms") if isinstance(r, dict)
@@ -470,7 +471,31 @@ UNTRACED_WITHHELD = ("story_exit_count", "egress_travel_distance", "egress_trave
 # two)
 
 
-def _egress_sides(story, access) -> dict:
+def _say_derived_swings(doors, floor, discharging) -> None:
+    """A swing read from a stair's door out derived from the model (its egress side outside, and the stair's entry
+    doors' into it) says so, as every figure resting on one does (work_area.DERIVED_DOORS)."""
+    derived = getattr(discharging, "derived_doors", frozenset())
+    if not derived or not isinstance(doors, list):
+        return
+    every = {d.id: d for st in floor.stories.values() for d in st.doors.values()}
+    rooms = {s: every[i].name for i in derived if i in every for s in every[i].sides if s != OUTSIDE}
+    names = {i: [] for i in every}
+    for i, d in every.items():
+        if i in derived:
+            names[i] = [next((st.rooms[s].name for st in floor.stories.values() for s in d.sides
+                              if s != OUTSIDE and st.rooms.get(s) is not None), d.name)]
+        elif d.exit_kind in ("exit_enclosure", "exit_passageway") and d.exit_id in rooms:
+            names[i] = [next((st.rooms[d.exit_id].name for st in floor.stories.values()
+                              if st.rooms.get(d.exit_id) is not None), d.exit_id)]
+    ground = getattr(discharging, "ground", "") or "stated"
+    for p in doors:
+        got = names.get(p.get("id")) if isinstance(p, dict) else None
+        if got and "moe_door_swings_with_egress" in (p.get("measures") or {}):
+            p.setdefault("rests_on", {})["moe_door_swings_with_egress"] = work_area.DERIVED_DOORS.format(
+                names=f"{got[0]} is", its="its door out", each="it", ground=ground)
+
+
+def _egress_sides(story, access, derived_doors=frozenset()) -> dict:
     """{door id: the side (a room id, or "outside") egress travel goes into through it, or the Stop why that isn't
     known} for each door the story's routes read (section group 6b, 1010.1.2.1: "swing in the direction of egress
     travel"). Known only where the door can carry egress one way alone (review round 1 of section group 6b):
@@ -504,15 +529,16 @@ def _egress_sides(story, access) -> dict:
             if OUTSIDE in d.sides:                   # only an exterior exit door at discharge surely leads out (round 3:
                 out[d.id] = OUTSIDE if d.exit_kind == "exterior_at_discharge" else unclear(d)   # a roof's door
             elif d.exit_kind in ("exit_enclosure", "exit_passageway") and d.exit_id in d.sides:
-                own_outside = any(d.exit_id in story.doors[o].sides and story.doors[o].exit_kind == "exterior_at_discharge"
-                                  for o in outside_doors)       # round 7: an unmarked one may be a way in
+                own_outside = any(d.exit_id in story.doors[o].sides and (story.doors[o].exit_kind == "exterior_at_discharge"
+                                  or o in derived_doors) for o in outside_doors)   # round 7: an unmarked one may be a
+                                                                # way in; a door out derived from the model is its own
                 out[d.id] = d.exit_id if own_outside or not outside_doors else unclear(d)
             else:
                 out[d.id] = unclear(d)
             continue
         if OUTSIDE in d.sides:                       # round 4: only an exit's own way out (a balcony's door back in)
-            out[d.id] = unclear(d)
-            continue
+            out[d.id] = OUTSIDE if d.id in derived_doors else unclear(d)   # (a stair's door out derived from the
+            continue                                 # model: its discharge, outside)
         rooms = [s for s in d.sides if s != OUTSIDE]
         if any(isinstance(access.get(s), Stop) for s in rooms):
             out[d.id] = unclear(d)
@@ -939,7 +965,7 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
     order = sorted(seen, key=seen.get)
     runs = _nosings(description)                       # [[(x, y, z) in], ...]: each stair run's nosings' midpoints
     rooms, stairs, own, doors_out = {}, {}, set(), {}  # level -> {exit room id: outline}, {exit enclosures}; rooms
-    out, canon, derived, walked_into = {}, {}, set(), {}               # with a door out of their own; {plain room with one: outline};
+    out, canon, derived, walked_into, derived_doors = {}, {}, set(), {}, set()               # with a door out of their own; {plain room with one: outline};
                                                        # level -> {room: its joined group's room}
     for lid in order:
         story = stories.get(lid)
@@ -1004,12 +1030,14 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
                 continue
             if story.outer is None:                      # round 3: no outline read, the door's far side unknown
                 continue
-            if any(set(d.sides) == {e, OUTSIDE} and not d.exit_kind and _past_the_outline(story, d, e)
-                   and (sent_outside is None or d.id in sent_outside)   # (merge train 2: never onto a porch room)
-                   for d in story.doors.values()):
+            outs = [d for d in story.doors.values() if set(d.sides) == {e, OUTSIDE} and not d.exit_kind
+                    and _past_the_outline(story, d, e)
+                    and (sent_outside is None or d.id in sent_outside)]   # (merge train 2: never onto a porch room)
+            if outs:
                 own.add((lowest, e))
                 out[(lowest, e)] = {(lowest, canon[lowest][e])}
                 derived.add((lowest, e))
+                derived_doors.update(d.id for d in outs)
     changed = True
     while changed:                                     # story by story, either way, between stories drawn next to
         changed = False                                # each other
@@ -1077,7 +1105,8 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
                         out[(lid, e)] = out.get((lid, e), set()) | ways
                         changed = True
     got = _Traced(out)                                 # (merge train 2: what a figure resting on a derived door out
-    got.derived = frozenset((lid, canon[lid][e]) for lid, e in derived)   # says, work_area.STORY_EXITS)
+    got.derived = frozenset((lid, canon[lid][e]) for lid, e in derived)
+    got.derived_doors = frozenset(derived_doors)        # the doors out derived (their swing: outside)   # says, work_area.STORY_EXITS)
     flat = (ground or {}).get("flat") if isinstance(ground, dict) else None
     got.ground = f"flat at {flat:g} ft" if isinstance(flat, (int, float)) and not isinstance(flat, bool) else "stated"
     return got
@@ -1087,6 +1116,7 @@ class _Traced(dict):
     """_discharging's answer, with the door-out rooms of the stairs whose door out was derived from the model (#357),
     not marked, and the ground they were derived at, in words."""
     derived = frozenset()
+    derived_doors = frozenset()
     ground = ""
 
 

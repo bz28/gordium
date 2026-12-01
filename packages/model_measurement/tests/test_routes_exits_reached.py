@@ -925,3 +925,22 @@ def test_figures_resting_on_a_derived_door_out_say_so():
             x.update(exit_kind="exterior_at_discharge", exit_id=room)
     (l1,) = [s for s in measure(marked, ground={"flat": 0})["parts"]["story"] if s["id"] == "L1"]
     assert "worked out from the model" not in str(l1.get("rests_on") or {})
+
+
+def test_a_derived_door_outs_swing_is_read_outward_saying_so():
+    """The coordinator (after merge train 2): a stair's door out derived from the model is its discharge, so its
+    egress side is outside (1010.1.2.1: a door swinging out swings with egress), said as a reading to confirm; no
+    ground stated, nothing derived: not known."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "apps/revit_addin/tools/evals"))
+    import make_ny_build_data as build
+    d = build.interior_of()
+    for x in d["doors"]:
+        if x["id"] in ("L1WO", "L1EO"):
+            x.pop("exit_kind", None), x.pop("exit_id", None)
+            x["swings_into"] = "outside"
+    doors = {p["id"]: p for p in measure(d, ground={"flat": 0})["parts"]["means_of_egress_door"]}
+    for i in ("L1WO", "L1EO"):
+        assert doors[i]["measures"]["moe_door_swings_with_egress"] is True, doors[i]["not_measured"]
+        assert "worked out from the model" in doors[i]["rests_on"]["moe_door_swings_with_egress"]
+    doors = {p["id"]: p for p in measure(d)["parts"]["means_of_egress_door"]}
+    assert "moe_door_swings_with_egress" not in doors["L1WO"]["measures"]
