@@ -31,7 +31,7 @@ Why no area under a low ceiling: R312.3 leaves out "Portions of a room with a sl
 
 ## Rooms in the work area of an existing house (`work_area_room`)
 
-Measured by `model_measurement/interior/work_area.py` for the Residential Code's law only (`design_checker/egress.py`), one part per room marked `in_work_area: true` (a mark that isn't true, false or left out gives a part marked `maybe`: every row about it needs review). Why, and the rule that reads them (R313.1.2, BO105.9): [the finished basement bedroom](../decisions/2026-11-30_finished_basement_bedroom.md).
+Measured by `model_measurement/interior/work_area.py` for the Residential Code's law only (`design_checker/egress.py`), one part per room marked `in_work_area: true` (a mark that isn't true, false or left out, or a mark left out where another room is marked, gives a part marked `maybe`: every row about it needs review). Why, and the rule that reads them (R313.1.2, BO105.9): [the finished basement bedroom](../decisions/2026-11-30_finished_basement_bedroom.md).
 
 | Measure | How | Serves |
 |---|---|---|

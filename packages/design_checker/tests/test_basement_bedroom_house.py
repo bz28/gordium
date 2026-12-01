@@ -407,3 +407,15 @@ def test_a_room_over_six_foot_eight_is_never_told_it_is_under():
     assert row["outcome"] == "needs_review"
     item, = [i for i in got["items"] if i.get("rule") == CEILING and i["part"]["id"] == "bhall (work area)"]
     assert "Under 6 ft 8 in" not in json.dumps(item) and "Under 7 ft" in json.dumps(item)
+
+
+
+@pytest.mark.parametrize("elevation,stands", [(-110, False), (-200, True)],
+                         ids=["a space with no room on a split level 14 in down", "one a story's reach away"])
+def test_an_undrawn_space_beside_the_basement_keeps_the_existing_bedrooms_fail(elevation, stands):
+    """Review round 4: an enclosed space with no room drawn (it may be a new bedroom) on a level of its own 14 in below
+    the basement keeps the existing bedroom's fail; one 104 in below doesn't."""
+    house = _bedroom_without_window(bbed={"in_work_area": False})
+    house["levels"].append({"id": "lower", "name": "Lower level", "elevation": elevation})
+    house["unknown_spaces"] = [{"id": "u1", "level": "lower", "floor": [[0, 120], [150, 120], [150, 240], [0, 240]]}]
+    assert work_area.story_out_of_work_area(house, "bbed") is stands

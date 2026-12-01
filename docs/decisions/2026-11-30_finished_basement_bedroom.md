@@ -71,7 +71,7 @@ BO105.11 (p.970): "Emergency escape and rescue openings complying with Section R
 - R313.1 and R313.1.1 for a new house's rooms (listed as not checked yet).
 - Attics: R316.3 and BO105.13's open question.
 - BO107.2.2 (a second unit's existing stair), Revit phases, and question 4.9 of `docs/questions_for_architects.md`.
-- The other escape-opening rules (R319.2 to R319.4) for an existing sleeping room out of the work area: still held to a new house's limits (a fail there can be a false fail, never a false pass).
+- The other escape-opening rules (R319.2 to R319.4, and R319.6's escape opening in a new sleeping room of an addition, whose fail stands until a room can be said not to be in an addition) for an existing sleeping room out of the work area: still held to a new house's limits (a fail there can be a false fail, never a false pass).
 - **Smoke alarms as a counted rule:** once the Revit add-in reads Fire Alarm Devices (family instances in the model, a C# change), each sleeping room, the area outside it and each story can be counted against R310.3, and the flag becomes a rule.
 
 ## Status

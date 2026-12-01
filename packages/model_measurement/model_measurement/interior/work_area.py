@@ -217,7 +217,20 @@ def story_out_of_work_area(description, room_id) -> bool:
     unknown = description.get("unknown_spaces") if isinstance(description, dict) else None
     if unknown is not None and not isinstance(unknown, list):
         return False
-    if any(not isinstance(s, dict) or s.get("level") in (level, None) for s in unknown or []):
+    # an enclosed space with no room drawn (it may be a new bedroom) blocks it unless it stands on another level whose
+    # elevation (`levels`) is a story's reach away from the room's floor (review round 4: a split level beside it)
+    elevations = {}
+    for lv in description.get("levels") if isinstance(description.get("levels"), list) else []:
+        if isinstance(lv, dict) and isinstance(lv.get("id"), str):
+            try:
+                elevations[lv["id"]] = reader.length(lv.get("elevation"), "the level's elevation")
+            except Stop:
+                pass
+
+    def far(space) -> bool:
+        lv = space.get("level") if isinstance(space, dict) else None
+        return isinstance(lv, str) and lv != level and lv in elevations             and abs(elevations[lv] - mine) >= STORY_REACH
+    if not all(far(s) for s in unknown or []):
         return False
     here = [r for r in rooms if r.get("level") == level]
     return bool(here) and all(r.get(WORK) is False for r in here)
