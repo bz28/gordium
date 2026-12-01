@@ -36,6 +36,10 @@
 # the passes of the stair rules here reached only through BO105.10.2 to BO105.10.4, off until question 4.10 of
 # docs/questions_for_architects.md is answered, since those sections reach an altered stair whatever the work area
 # (docs/decisions/2026-11-30_finished_basement_bedroom.md).
+# The rear addition (2026-12-01) adds R313.1 for a room marked in an addition (not_stricter: an addition is new
+# construction, BO106.1) and a third lift, on: a stair every room of which is marked in an addition keeps the passes of
+# the stair rules here reached only through BO105.10.2 to BO105.10.4, which reach an existing stair, never one the
+# addition builds (docs/decisions/2026-12-01_rear_addition.md).
 rules:
 - id: general.r318_2_egress_door_per_dwelling_unit
   verdict: not_stricter
@@ -767,3 +771,12 @@ rules:
   why: 'Appendix BO''s own limit (R313.1.2 says the same of a basement or a habitable attic): it holds only for an existing
     house, so its pass stands for work stated existing, and needs review where whether the house is new isn''t stated (a
     new house''s rooms are held to R313.1''s 7 ft). Appendix BO sets it, so it can''t be stricter than itself.'
+- id: general.bo106_1_addition_room_ceiling_height
+  verdict: not_stricter
+  bo: []
+  quote: Where existing buildings with the addition are within the scope of this code, additions shall comply with this
+    section and other applicable provisions of this code for new construction or as permitted by this appendix. (BO106.1)
+  why: 'R313.1 itself, for a room the architect marks in an addition: Appendix BO holds an addition to the code for new
+    construction (BO106.1) and sets no ceiling height of its own for one; its only other ceiling heights are looser (6 ft 8
+    in where habitable space is created in an existing building, BO105.9, or exists in a change of occupancy, BO107.2.3).
+    A pass meets every limit R313.1 sets, so it stands whether the house is new or existing.'

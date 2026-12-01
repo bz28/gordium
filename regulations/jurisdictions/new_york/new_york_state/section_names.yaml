@@ -76,6 +76,8 @@ names:
   BO102.4: "existing buildings: smoke alarms"
   BO102.5: "existing buildings: carbon monoxide alarms"
   BO105.12: "existing buildings: carbon monoxide alarms for a new or moved fuel-burning appliance"
+  BO106.6: "existing buildings: carbon monoxide alarms for a fuel-burning appliance or garage an addition adds"
+  BO106.7.1: "existing buildings: sprinklers in a townhouse unit an addition adds or grows by half"
   BO102.1.2: "existing buildings: nonconforming features"
   BO102.6: "existing buildings: replacement windows"
   BO104.1: "existing buildings: repairs, general"

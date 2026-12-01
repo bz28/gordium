@@ -157,12 +157,12 @@ def test_the_headline_counts_what_an_architect_counts(checked):
     items = law_items(checked["2_two_story_small_window"])
     # 10 comply: the front door's "shall be side-hinged" among them, its operation read since #112
     assert grouping.summary(items) == ("1 does not comply · 4 to review · 10 comply · 13 parts not read yet · "
-                                       "96 sections not checked yet")
+                                       "97 sections not checked yet")
     got = grouping.lines(items)
     assert [ln["title"] for ln in got[grouping.FAILS_T]] == [
         "Bedroom 3 › Window 5: 1 does not comply (net clear area 5.12 sq ft, needs ≥ 5.7 sq ft: R319.2.1)"]
     assert got[grouping.BY_HAND_T][0]["title"].startswith("Not read from the model yet: handrails (10 rules), ")
-    assert got[grouping.BY_HAND_T][-1]["title"] == "Not checked yet by Gordium: 96 code sections: check by hand"
+    assert got[grouping.BY_HAND_T][-1]["title"] == "Not checked yet by Gordium: 97 code sections: check by hand"
 
 
 def test_only_gordiums_gaps_left_says_needs_review_first_never_a_pass():
