@@ -4,16 +4,17 @@ we have at the moment"). Plain code over the registry and the law's own lists, n
 
     codes(jurisdiction) -> [{"title", "by", "part", "covers", "gordium", "checks", "url"}, ...]
 
-- The place's own law (its jurisdiction.yaml `law`): the city's zoning code, which Gordium checks (its zoning chart
-  is the same law's tables, named with it).
+- The place's own law (its jurisdiction.yaml `law`): the city's zoning code, which Gordium checks in part (the rules
+  of the lot's district and its zoning chart, the same law's tables). The place's other local laws aren't listed yet;
+  the form says so.
 - Each book of the state's law the place's state lists (<state>/<state>_state/codes_in_force.yaml: New York's Uniform
-  Code and Energy Code, from 19 NYCRR 1219.1, 1219.2 and Part 1240), in the law's order. A book is one Gordium
+  Code and Energy Code, from 19 NYCRR 1219.1, 1219.2 and Part 1240), in the order of their Parts (1219.1's). A book is one Gordium
   checks when its `folder` is a state law folder the place inherits (jurisdiction.yaml `inherits`); then what Gordium
   checks of it is that law's results title ("Egress (NY State Residential Code 2025)"). Every other book is listed as
   one Gordium doesn't check yet, never left out.
 
-`gordium`: "checks" (the place's zoning), "checks_part" (a book Gordium checks some of: its results title says which
-part), or "not_yet". Which of the Residential Code and the Building Code governs a building is decided at the check
+`gordium`: "checks_part" (a law Gordium checks some of: `checks` says which part), or "not_yet" ("checks", a law
+checked whole, is a word the hosts read, given to none yet). Which of the Residential Code and the Building Code governs a building is decided at the check
 (code_scope.decide); the view lists both with what each covers.
 """
 
@@ -63,8 +64,8 @@ def books(state_folder: Path) -> list[dict]:
 
 
 def codes(jurisdiction: str) -> list[dict]:
-    """Every code in force at the place's addresses, the place's own first, then the state's books in the law's
-    order; each saying whether Gordium checks it (module docstring). A state law folder the place inherits that the
+    """Every code in force at the place's addresses, the place's own first, then the state's books in the order of
+    their Parts; each saying whether Gordium checks it (module docstring). A state law folder the place inherits that the
     state's list doesn't name is a problem (CodesProblem), never a book quietly left out."""
     p = place(jurisdiction)
     out = []
@@ -73,8 +74,8 @@ def codes(jurisdiction: str) -> list[dict]:
         src = _source(p.folder, zoning)
         title = src.get("title") or zoning
         out.append({"title": title.removesuffix(" (full text)"), "by": p.name, "part": None,
-                    "covers": "Every lot in the city: what may be built where, how big, how far from the lot lines",
-                    "gordium": "checks", "checks": "Zoning: the rules of the lot's district and the zoning charts",
+                    "covers": f"Every lot in {p.name}: what may be built where, how big, how far from the lot lines",
+                    "gordium": "checks_part", "checks": "Zoning: the rules of the lot's district and the zoning charts",
                     "url": src.get("url")})
     inherited = {f"{f.parent.name}/{f.name}": f for f in p.inherits}
     state = _state_folder(p)

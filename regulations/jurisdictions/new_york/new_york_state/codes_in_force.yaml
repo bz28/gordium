@@ -25,7 +25,7 @@
 # section that says so where it decides which buildings; `folder` the state law folder whose rules check it, only for a
 # book Gordium has (left out: Gordium doesn't check it yet).
 
-books:
+books:                                # in the order of their Parts (19 NYCRR 1219.1), the Energy Code last
   - title: 2025 Residential Code of New York State (RCNYS)
     part: 19 NYCRR Part 1220
     covers: "Detached one- and two-family houses and townhouses up to three stories above grade plane (R101.2)"
@@ -34,13 +34,6 @@ books:
     part: 19 NYCRR Part 1221
     covers: "Every building the Residential Code doesn't cover (101.2)"
     folder: new_york/new_york_state_building
-  - title: 2025 Existing Building Code of New York State (EBCNYS)
-    part: 19 NYCRR Part 1227
-    covers: "Work on an existing building: repair, alteration, change of occupancy, addition (101.2, 101.4)"
-    folder: new_york/new_york_state_existing_building
-  - title: 2025 Fire Code of New York State (FCNYS)
-    part: 19 NYCRR Part 1225
-    covers: "Fire prevention: alarms, sprinklers, fire department access"
   - title: 2025 Plumbing Code of New York State (PCNYS)
     part: 19 NYCRR Part 1222
     covers: "Plumbing systems and fixtures"
@@ -50,9 +43,16 @@ books:
   - title: 2025 Fuel Gas Code of New York State (FGCNYS)
     part: 19 NYCRR Part 1224
     covers: "Fuel gas piping and gas appliances"
+  - title: 2025 Fire Code of New York State (FCNYS)
+    part: 19 NYCRR Part 1225
+    covers: "Fire prevention: alarms, sprinklers, fire department access"
   - title: 2025 Property Maintenance Code of New York State (PMCNYS)
     part: 19 NYCRR Part 1226
     covers: "Upkeep of existing buildings and premises"
+  - title: 2025 Existing Building Code of New York State (EBCNYS)
+    part: 19 NYCRR Part 1227
+    covers: "Work on an existing building: repair, alteration, change of occupancy, addition (101.2, 101.4)"
+    folder: new_york/new_york_state_existing_building
   - title: Energy Conservation Construction Code of New York State
     part: 19 NYCRR Part 1240
     covers: "Energy efficiency: insulation, windows, heating and lighting"

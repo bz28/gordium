@@ -33,7 +33,8 @@ public sealed class AddressLookupTests
             "Tax parcel 500700-84.-2-6, about 7,034 sq ft on the tax map (±2 ft at its edges).",
             "On one street: not a corner lot.",
             "No historic district, gorge or flood overlay found on the City's maps.",
-        ], f.Lines);
+        ], f.Lines.Select(l => l.Words));
+        Assert.All(f.Lines, l => Assert.False(l.Doubt));
         Assert.StartsWith("From ", f.SourcesLine, StringComparison.Ordinal);
         Assert.Contains("City of Ithaca zoning map", f.SourcesLine, StringComparison.Ordinal);
         Assert.EndsWith("checked 2026-10-20.", f.SourcesLine, StringComparison.Ordinal);
@@ -84,12 +85,13 @@ public sealed class AddressLookupTests
         var town = Looked("953 Danby Rd", "953_danby_rd_town");
         Assert.True(town.OutsidePlace);
         Assert.False(town.Found);
-        Assert.Contains("Town of Ithaca", Assert.Single(town.Lines), StringComparison.Ordinal);
+        Assert.Contains("Town of Ithaca", Assert.Single(town.Lines).Words, StringComparison.Ordinal);
+        Assert.True(town.Lines[0].Doubt);
         Assert.Empty(town.Offers(["R-1b", "R-2a"]));
         var none = Looked("12345 Nowhere Blvd", "not_found");
         Assert.Equal("not_found", none.Status);
         Assert.Empty(none.Offers(Zones));
-        Assert.StartsWith("Couldn't find this address", Assert.Single(none.Lines), StringComparison.Ordinal);
+        Assert.StartsWith("Couldn't find this address", Assert.Single(none.Lines).Words, StringComparison.Ordinal);
     }
 
     /// <summary>A lot on two streets: the map leaves the corner lot to ask (never offered), and the lookup's question is
@@ -102,8 +104,12 @@ public sealed class AddressLookupTests
         Assert.Null(f.CornerLot);
         Assert.Null(f.Zone);
         Assert.Empty(f.Offers(Zones));
-        Assert.Contains("The City's zoning map doesn't say a district here: choose it below.", f.Lines);
-        Assert.Contains(f.Lines, l => l.Contains("faces two streets", StringComparison.Ordinal));
+        var words = f.Lines.Select(l => l.Words).ToList();
+        Assert.Contains("The City's zoning map doesn't say a district here: choose it below.", words);
+        Assert.Contains("This lot isn't on the City's zoning map: choose the district.", words);   // the lookup's own reason
+        Assert.Contains(f.Lines, l => l.Doubt && l.Words.Contains("faces two streets", StringComparison.Ordinal));
+        Assert.Contains(f.Lines, l => l.Doubt && l.Words.StartsWith("Overlays aren't checked", StringComparison.Ordinal));
+        Assert.DoesNotContain(words, w => w.StartsWith("No historic district", StringComparison.Ordinal));   // never "none found"
     }
 
     /// <summary>Read tolerantly: a fact missing, or of another kind, is not found, and an overlays list the lookup didn't
@@ -117,11 +123,40 @@ public sealed class AddressLookupTests
         Assert.Null(f.Zone);
         Assert.Null(f.LotArea);
         Assert.Null(f.Overlays);
-        Assert.DoesNotContain(f.Lines, l => l.Contains("overlay", StringComparison.Ordinal));
+        Assert.DoesNotContain(f.Lines, l => l.Words.Contains("overlay", StringComparison.Ordinal));
         using var empty = JsonDocument.Parse("[]");
         Assert.Equal("error", AddressFinding.Read(empty.RootElement).Status);
         Assert.Empty(AddressFinding.Failed("x").Offers(Zones));
-        Assert.Equal(["x"], AddressFinding.Failed("x").Lines);
+        Assert.Equal(["x"], AddressFinding.Failed("x").Lines.Select(l => l.Words));
+    }
+
+    /// <summary>A district the lookup itself doubts (part of the lot off the map, a lot that may be the wrong one) is
+    /// said with the lookup's reason and never offered; a lot the map draws in two districts says so, offering neither;
+    /// a fact with no standing said is never offered.</summary>
+    [Fact]
+    public void A_fact_the_lookup_doubts_is_said_with_its_reason_and_never_offered()
+    {
+        static AddressFinding Of(string json)
+        {
+            using var doc = JsonDocument.Parse(json);
+            return AddressFinding.Read(doc.RootElement);
+        }
+        var partly = Of("""{"status": "found", "facts": {"zone": {"value": "R-1b"}, "corner_lot": {"value": "no"}}, "details": {"zone": {"status": "needs_review", "reason": "Only 62% of this lot is on the City's zoning map: check the district."}, "corner_lot": {"status": "suggested"}, "lot": {"status": "suggested"}}}""");
+        Assert.Equal([Marks.CornerLot], partly.Offers(Zones).Select(o => o.Mark));
+        Assert.Contains(partly.Lines, l => l.Doubt && l.Words == "Only 62% of this lot is on the City's zoning map: check the district.");
+        Assert.DoesNotContain(partly.Lines, l => l.Words == "The City's zoning map shows R-1b.");
+        // the lot itself doubted: nothing read off it is offered
+        var wrongLot = Of("""{"status": "found", "facts": {"zone": {"value": "R-1b"}, "corner_lot": {"value": "no"}}, "details": {"zone": {"status": "suggested"}, "corner_lot": {"status": "suggested"}, "lot": {"status": "needs_review", "reason": "Worked out on a lot that may be the wrong one."}}}""");
+        Assert.Empty(wrongLot.Offers(Zones));
+        Assert.Contains(wrongLot.Lines, l => l.Doubt && l.Words == "Worked out on a lot that may be the wrong one.");
+        // two districts on the lot
+        var two = Of("""{"status": "found", "facts": {"zone": {"value": ["R-1b", "R-2a"]}}, "details": {"zone": {"status": "needs_review"}, "lot": {"status": "suggested"}}}""");
+        Assert.Empty(two.Offers(Zones));
+        Assert.Contains(two.Lines, l => l.Doubt && l.Words.Contains("more than one district on the lot (R-1b and R-2a)", StringComparison.Ordinal));
+        // no standing said: never offered
+        var unsaid = Of("""{"status": "found", "facts": {"zone": {"value": "R-1b"}}}""");
+        Assert.Empty(unsaid.Offers(Zones));
+        Assert.Contains(unsaid.Lines, l => l.Doubt && l.Words.StartsWith("The City's zoning map shows R-1b, but the lookup isn't sure", StringComparison.Ordinal));
     }
 
     /// <summary>An address is sent as one argument, never one the lookup would read as its own option.</summary>

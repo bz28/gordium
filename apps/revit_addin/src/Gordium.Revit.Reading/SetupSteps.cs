@@ -160,7 +160,10 @@ public static class SetupSteps
                           f, null, Done(f, draft)));
         foreach (var l in screen.Lines.Where(l => l.Needed && !NothingDrawn(l) && !l.Done))
             // the sleeping rooms are set once the architect has ticked them in their tab (Save writes every room there)
-            steps.Add(new(l.Key, Title(l), InModel, null, l, l.Key == SleepingRoomsKey && draft?.RoomsSeen == true));
+            // the sleeping rooms are set once Save would leave no room blank (each ticked, unticked by the architect, or
+            // stated not a sleeping room in its tab)
+            steps.Add(new(l.Key, Title(l), InModel, null, l, l.Key == SleepingRoomsKey && draft?.RoomsSeen == true
+                                                             && SleepingRooms.LeftBlank(screen.Rooms, draft).Count == 0));
         return steps;
     }
 

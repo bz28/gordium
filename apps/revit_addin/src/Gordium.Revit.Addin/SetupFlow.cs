@@ -130,6 +130,7 @@ internal static class SetupRun
     /// (SetupNotice.Keep: after a Save or an edit that set one, it goes).</summary>
     private static void ShowKept(UIApplication ui, Document doc, SetupScreen screen, string? notice)
     {
+        screen = SeenRooms(screen);
         _notice = SetupNotice.Keep(notice, _noticeFor, screen);
         notice = _notice;
         _shown = screen;
@@ -143,7 +144,7 @@ internal static class SetupRun
     {
         if (_model is null || _doc is null || !_doc.IsValidObject)
             return;
-        _shown = Screen();
+        _shown = SeenRooms(Screen());
         _notice = SetupNotice.Keep(_notice, _noticeFor, _shown);   // only while the facts it names are still needed
         ResultsPane.RedrawSetup(_shown, Draft, Handlers, _notice, Open);
     }
@@ -242,9 +243,8 @@ internal static class SetupRun
                 Draft.Forget(w.Mark);
             if (writes.Any(w => w.Mark == Marks.StreetEdge))
                 Draft.PickedWords = null;
-            // the Sleeping rooms tab's ticks, once the architect has looked at it: in the same one undo
+            // the Sleeping rooms tab's ticks, for the rooms it showed: in the same one undo (forgotten once written)
             var rooms = SleepingRooms.Writes(screen.Rooms, Draft);
-            Draft.ForgetRooms();
             return (writes.Concat(rooms).ToList(), problems);
         }, checkAfter: true),
         Discard: () =>
@@ -278,6 +278,11 @@ internal static class SetupRun
             Redraw();
         },
         LookUp = LookUpAddress,
+        OthersNotSleeping = others =>
+        {
+            Draft.OthersNotSleeping = others;
+            Redraw();
+        },
         ChooseAll = chosen =>
         {
             foreach (var (mark, value) in chosen)
@@ -287,15 +292,23 @@ internal static class SetupRun
     };
 
     /// <summary>Shows a tab of the form (kept with the folds open): "" Project, or the rooms or the codes. Showing the
-    /// rooms is the architect looking at them: Save then writes each room's tick (SetupDraft.RoomsSeen).</summary>
+    /// rooms notes the rooms drawn in it as shown when it is drawn (SeenRooms).</summary>
     private static void ShowTab(string tab)
     {
         Open.Remove(SetupView.RoomsTab);
         Open.Remove(SetupView.CodesTab);
         if (tab.Length > 0)
             Open.Add(tab);
-        if (tab == SetupView.RoomsTab)
-            Draft.SeeRooms();
+    }
+
+    /// <summary>The rooms the Sleeping rooms tab shows now, noted as shown (only they can be written on Save), when it
+    /// is the tab drawn; the screen made again after it (its footer counts what Save writes).</summary>
+    private static SetupScreen SeenRooms(SetupScreen screen)
+    {
+        if (!Open.Contains(SetupView.RoomsTab) || _model is null)
+            return screen;
+        Draft.SeeRooms(screen.Rooms.Select(r => r.Id));
+        return Screen();
     }
 
     /// <summary>Looks the address up (GOD-6: the address first; site_lookup fills what it can): the architect's click
@@ -363,6 +376,8 @@ internal static class SetupRun
             }
             var (writes, problems) = make();
             var (applied, refused, status) = RevitMarks.Write(doc, transaction, writes);
+            if (transaction == SetupWrites.FactsTransaction && status == "Committed" && refused.Count == 0)
+                Draft.ForgetRooms();                         // the room ticks written: kept until then (a refused Save keeps them)
             Trial.Log("setup", new Dictionary<string, object?>
             {
                 ["document"] = doc.Title, ["transaction"] = transaction, ["status"] = status,

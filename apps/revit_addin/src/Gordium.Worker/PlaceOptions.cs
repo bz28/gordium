@@ -40,8 +40,8 @@ public sealed record PlaceOptions(IReadOnlyList<string> Zones, IReadOnlyList<(st
     /// sprinkler system (Ben, 2026-11-23).</summary>
     public IReadOnlyList<string> BuildingCodeUses { get; init; } = [];
 
-    /// <summary>Every code in force at the place's addresses, the city's first, then the state's books in the law's
-    /// order, each saying whether Gordium checks it (asked with <c>"codes": true</c>); null from a worker that sends
+    /// <summary>Every code in force at the place's addresses, the city's first, then the state's books in the
+    /// order of their Parts, each saying whether Gordium checks it (asked with <c>"codes": true</c>); null from a worker that sends
     /// none (an older one), or when the worker couldn't make the list (<see cref="CodesProblem"/> says why).</summary>
     public IReadOnlyList<CodeInForce>? Codes { get; init; }
 

@@ -30,6 +30,10 @@ internal sealed record SetupHandlers(
     /// <summary>Look up the address given (off Revit's thread; the form shows what the maps say).</summary>
     public Action<string> LookUp { get; init; } = _ => { };
 
+    /// <summary>The Sleeping rooms tab's statement that every room not ticked is not a sleeping room, made or taken
+    /// back (the draft only, written on Save).</summary>
+    public Action<bool> OthersNotSleeping { get; init; } = _ => { };
+
     /// <summary>Choose what the lookup found, all at once (the draft only, written on Save).</summary>
     public Action<IReadOnlyList<(MarkDefinition Mark, string Value)>> ChooseAll { get; init; } = _ => { };
 }
@@ -107,7 +111,7 @@ internal sealed class SetupView : C.StackPanel
             (CodesTab, "Codes"),
         };
         var shown = ShowsRooms ? RoomsTab : ShowsCodes ? CodesTab : "";
-        var grid = new C.Grid { Margin = new W.Thickness(0, 4, 0, 4) };
+        var grid = new C.Grid { Margin = new W.Thickness(0, 2, 0, 2) };
         for (var i = 0; i < tabs.Length; i++)
         {
             grid.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(1, W.GridUnitType.Star) });
@@ -134,14 +138,14 @@ internal sealed class SetupView : C.StackPanel
     {
         var card = new C.StackPanel();
         Address(card);
-        var headline = Words(_screen.Headline, "type.title", wrap: true, top: 8);
+        var headline = Words(_screen.Headline, "type.title", wrap: true, top: 6);
         headline.ToolTip = PaneWords.SetupWhy;            // the why on hover: every numbered step stays above the fold
         card.Children.Add(headline);
         var steps = _screen.Steps;
         if (steps.Count > 0)
         {
             // "0 of 7 set" and its bar on one line, so every numbered step fits above the fold of a docked pane
-            var progress = new C.DockPanel { Margin = new W.Thickness(0, 8, 0, 0) };
+            var progress = new C.DockPanel { Margin = new W.Thickness(0, 6, 0, 0) };
             var count = Words(SetupSteps.Progress(steps), Caption, semibold: true);
             count.Margin = new W.Thickness(0, 0, 8, 0);
             count.VerticalAlignment = W.VerticalAlignment.Center;
@@ -185,6 +189,12 @@ internal sealed class SetupView : C.StackPanel
         var chosen = _draft.Chosen(f.Mark);
         var shown = chosen ?? f.Current ?? _screen.ProjectAddress;
         var row = new C.DockPanel();
+        // the label on the box's own line: every numbered step stays above the fold of a docked pane
+        var label = Words("Address", Body, semibold: true);
+        label.Margin = new W.Thickness(0, 0, 8, 0);
+        label.VerticalAlignment = W.VerticalAlignment.Center;
+        C.DockPanel.SetDock(label, C.Dock.Left);
+        row.Children.Add(label);
         var look = Button(_screen.Lookup is { Running: true } ? "Looking up…" : "Look up", primary: false,
                           "Asks the City's and State's maps what they say about this address (nothing is written until you choose it and Save)");
         look.Margin = new W.Thickness(6, 0, 0, 0);
@@ -218,9 +228,6 @@ internal sealed class SetupView : C.StackPanel
         field.Children.Add(box);
         field.Children.Add(hint);
         row.Children.Add(field);
-        var label = Words("Address", Body, semibold: true);
-        label.Margin = new W.Thickness(0, 0, 0, 3);
-        card.Children.Add(label);
         card.Children.Add(row);
         if (chosen is null && f.Current is null && _screen.ProjectAddress is not null)
             card.Children.Add(Muted("From Revit's Project Address. Look up keeps it for Gordium.", top: 2));
@@ -233,8 +240,8 @@ internal sealed class SetupView : C.StackPanel
         }
         var found = lookup.Finding!;
         var lines = new C.StackPanel { Margin = new W.Thickness(0, 4, 0, 0), Tag = FoundTag };
-        foreach (var line in found.Lines)
-            lines.Children.Add(found.Found ? Words(line, Caption, wrap: true) : Ink(Words(line, Caption, wrap: true), PanelTokens.StatusReview));
+        foreach (var line in found.Lines)                  // a doubt or a question in the review colour: one to check
+            lines.Children.Add(line.Doubt ? Ink(Words(line.Words, Caption, wrap: true), PanelTokens.StatusReview) : Words(line.Words, Caption, wrap: true));
         var offers = found.Offers(_screen.Zones);
         if (AddressFinding.UseWords(offers) is { } use && offers.Any(o => (_draft.Chosen(o.Mark) ?? _screen.Fields.FirstOrDefault(x => x.Mark == o.Mark)?.Current) != o.Value))
         {
@@ -274,8 +281,27 @@ internal sealed class SetupView : C.StackPanel
             foreach (var r in level)
                 Children.Add(RoomRow(r));
         }
-        Children.Add(Muted(SleepingRooms.TabSaveLine, top: 10));
+        // the architect's own statement: only with it is a room left unticked written as not a sleeping room
+        var others = _screen.Rooms.Count(r => !r.Ticked && !r.ByYou && r.Marked is null);
+        if (others > 0 || _draft.OthersNotSleeping)
+        {
+            var state = new C.CheckBox
+            {
+                IsChecked = _draft.OthersNotSleeping, Margin = new W.Thickness(0, 12, 0, 0), Tag = OthersTag,
+                Content = Words(SleepingRooms.OthersWords(others), Body, wrap: true),
+            };
+            W.Automation.AutomationProperties.SetName(state, SleepingRooms.OthersWords(others));
+            state.Click += (_, _) => _do.OthersNotSleeping(state.IsChecked == true);
+            Children.Add(state);
+        }
+        Children.Add(Muted(SleepingRooms.TabSaveLine, top: 8));
+        if (SleepingRooms.LeftBlank(_screen.Rooms, _draft) is { Count: > 0 } blank)
+            Children.Add(Ink(Words($"Left blank after Save: {PaneWords.And(blank.Select(r => r.Name).ToList())}. Egress waits on them.", Caption, wrap: true, top: 4),
+                             PanelTokens.StatusReview));
     }
+
+    /// <summary>The statement's tick's tag (the renders find it).</summary>
+    internal const string OthersTag = "setup.others";
 
     /// <summary>A room's tag (the renders count the rows by it).</summary>
     internal const string RoomTag = "setup.room";
@@ -302,7 +328,7 @@ internal sealed class SetupView : C.StackPanel
         var where = _draft.Chosen(Marks.Address) ?? _screen.Fields.FirstOrDefault(x => x.Mark == Marks.Address)?.Current ?? _screen.ProjectAddress;
         var head = new C.StackPanel();
         head.Children.Add(Words(where is null ? "Codes in force here" : "Codes in force at " + where, "type.title", wrap: true));
-        head.Children.Add(Muted("What the law lists for every lot here, and what Gordium checks of it.", top: 3));
+        head.Children.Add(Muted("The state's building codes and the city's zoning, and what Gordium checks of each. Other local laws may apply too: Gordium doesn't list them yet.", top: 3));
         Children.Add(Card(head, top: 4));
         if (_screen.Lookup?.Finding is { OutsidePlace: true } outside)
             Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview,
@@ -361,7 +387,7 @@ internal sealed class SetupView : C.StackPanel
         var n = 0;
         foreach (var section in _screen.Steps.GroupBy(s => s.Section))
         {
-            Children.Add(Overline(section.Key, top: 10));
+            Children.Add(Overline(section.Key, top: 8));
             if (section.Key == SetupSteps.Building && SetupSteps.BuildingNote(_screen) is { } note)
                 Children.Add(Muted(note, top: 0, bottom: 2));
             foreach (var step in section)
@@ -392,7 +418,7 @@ internal sealed class SetupView : C.StackPanel
             FieldBody(body, f);
         else if (step.Line is { } l)
             LineBody(body, l);
-        var row = new C.DockPanel { Margin = new W.Thickness(0, 6, 0, 0), Tag = StepTag };
+        var row = new C.DockPanel { Margin = new W.Thickness(0, 4, 0, 0), Tag = StepTag };
         var circle = Circle(number, step.Done);
         C.DockPanel.SetDock(circle, C.Dock.Left);
         row.Children.Add(circle);

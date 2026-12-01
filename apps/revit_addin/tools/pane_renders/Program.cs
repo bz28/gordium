@@ -156,7 +156,6 @@ internal static class Program
                             Check(box.Text == "106 Ithaca Rd", "02d: the address is the form's first input, as typed");
                             Check(box.TranslatePoint(new Point(0, 0), p.View).Y < FindAll<DockPanel>(p.View).First(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)).TranslatePoint(new Point(0, 0), p.View).Y,
                                   "02d: the address above the first numbered step");
-                            StepsAboveFold(p.View, "02d house", 740);
                         });
                         var used = new SetupDraft();
                         used.Choose(Marks.Address, "106 Ithaca Rd");
@@ -189,13 +188,15 @@ internal static class Program
                                   "02f: nothing offered from an address outside the City");
                         });
                     }
-                    // the Sleeping rooms tab: a two-storey house's rooms, ticked from their names and a bed, each with why
+                    // the Sleeping rooms tab: a two-storey house's rooms, ticked from their names and a bed, each with why;
+                    // Save writes the ticks Yes and leaves the rest blank until the architect says they aren't (never a No
+                    // of Gordium's)
                     {
                         var rooms = God6Data.RoomsModel();
                         var seen = new SetupDraft();
-                        seen.SeeRooms();
+                        seen.SeeRooms(SleepingRooms.Rows(rooms, seen).Select(r => r.Id));
                         var screen = SetupScreen.Build(rooms, [], real, seen);
-                        Step(make(theme, []), "05_setup_sleeping_rooms_house", 740, dark, p =>
+                        Step(make(theme, []), "05_setup_sleeping_rooms_house", 900, dark, p =>
                         {
                             p.Setup(title, screen, seen, [SetupView.RoomsTab]);
                             Settle(p.View);
@@ -206,15 +207,30 @@ internal static class Program
                                                         "Ticked because a bed is drawn in it (Bunk Bed: Twin)", "Not ticked: its name says Bedroom, but also closet",
                                                         "Marked not a sleeping room" })
                                 Check(said.Contains(why), $"05: \"{why}\" said beside its room");
+                            Check(said.Any(t => t.Contains("Marks 4 rooms as sleeping rooms.", StringComparison.Ordinal)),
+                                  "05: the foot says Save marks the ticked rooms only");
+                            Check(said.Any(t => t.StartsWith("Left blank after Save:", StringComparison.Ordinal)),
+                                  "05: the rooms left unticked are said to stay blank (egress waits on them), never written No");
+                            Check(FindAll<CheckBox>(p.View).Any(c => c.IsVisible && Equals(c.Tag, SetupView.OthersTag) && c.IsChecked != true),
+                                  "05: the statement that the others aren't sleeping rooms is the architect's tick, not made");
+                        });
+                        var stated = new SetupDraft { OthersNotSleeping = true };
+                        stated.SeeRooms(SleepingRooms.Rows(rooms, stated).Select(r => r.Id));
+                        var both = SetupScreen.Build(rooms, [], real, stated);
+                        Step(make(theme, []), "05c_setup_sleeping_rooms_stated_house", 900, dark, p =>
+                        {
+                            p.Setup(title, both, stated, [SetupView.RoomsTab]);
+                            Settle(p.View);
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
                             Check(said.Any(t => t.Contains("Marks 4 rooms as sleeping rooms and 4 as not.", StringComparison.Ordinal)),
-                                  "05: the foot says what Save writes on the rooms, Yes and No");
+                                  "05c: with the architect's statement, Save marks the others not sleeping rooms");
                         });
                         var ticked = new SetupDraft();
-                        ticked.SeeRooms();
+                        ticked.SeeRooms(SleepingRooms.Rows(rooms, ticked).Select(r => r.Id));
                         ticked.TickRoom("den", false);
                         ticked.TickRoom("office", true);
                         var changed = SetupScreen.Build(rooms, [], real, ticked);
-                        Step(make(theme, []), "05b_setup_sleeping_rooms_changed_house", 740, dark, p =>
+                        Step(make(theme, []), "05b_setup_sleeping_rooms_changed_house", 900, dark, p =>
                         {
                             p.Setup(title, changed, ticked, [SetupView.RoomsTab]);
                             Settle(p.View);

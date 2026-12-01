@@ -29,18 +29,23 @@ LAW = {
 }
 
 
-def test_every_book_of_the_law_is_listed_once_with_its_part():
-    listed = {c["title"]: c["part"] for c in codes_in_force.codes(ITHACA) if c["part"] is not None}
-    assert listed == LAW
+def test_every_book_of_the_law_is_listed_once_with_its_part_in_the_order_of_the_parts():
+    books = [c for c in codes_in_force.codes(ITHACA) if c["part"] is not None]
+    assert {c["title"]: c["part"] for c in books} == LAW and len(books) == len(LAW)
+    parts = [int(c["part"].rsplit(" ", 1)[1]) for c in books]
+    assert parts == sorted(parts) == [1220, 1221, 1222, 1223, 1224, 1225, 1226, 1227, 1240]    # 1219.1's order
 
 
 def test_ithaca_zoning_first_then_the_books_gordium_has_in_part_and_the_rest_not_yet():
     got = codes_in_force.codes(ITHACA)
-    assert got[0]["title"] == "City of Ithaca Code, Chapter 325 Zoning" and got[0]["gordium"] == "checks"
+    # the zoning is checked in part (the rules of the lot's district and its charts), never said as checked whole
+    assert got[0]["title"] == "City of Ithaca Code, Chapter 325 Zoning" and got[0]["gordium"] == "checks_part"
+    assert got[0]["covers"].startswith("Every lot in City of Ithaca:")
+    assert all(c["gordium"] != "checks" for c in got)
     assert got[0]["by"] == "City of Ithaca" and got[0]["url"].startswith("https://")
     status = {c["title"]: c["gordium"] for c in got}
     assert {t for t, s in status.items() if s == "checks_part"} == {
-        "2025 Residential Code of New York State (RCNYS)", "2025 Building Code of New York State (BCNYS)",
+        "City of Ithaca Code, Chapter 325 Zoning", "2025 Residential Code of New York State (RCNYS)", "2025 Building Code of New York State (BCNYS)",
         "2025 Existing Building Code of New York State (EBCNYS)"}
     assert all(s in codes_in_force.STATUSES for s in status.values())
     # what Gordium checks of each is its law's own results title, the words its results are headed with

@@ -51,6 +51,21 @@ public sealed record AddressFinding(string Status, string Message, string? Addre
         // the overlays only as the lookup lists them: no list (not looked at, or another kind) is not "none"
         List<string>? overlays = Value("overlays") is { ValueKind: JsonValueKind.Array } o ? o.EnumerateArray().Select(Text).OfType<string>().ToList() : null;
         var asks = j.TryGetProperty("asks", out var ak) && ak.ValueKind == JsonValueKind.Array ? ak.EnumerateArray().Select(Text).OfType<string>().ToList() : [];
+        // each fact's own standing (details[name].status: "suggested", or the lookup's doubt, "needs_review" or "ask",
+        // with its reason): a fact the lookup doubts is said with its reason and never offered
+        var statuses = new Dictionary<string, string>(StringComparer.Ordinal);
+        var reasons = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (j.TryGetProperty("details", out var ds) && ds.ValueKind == JsonValueKind.Object)
+            foreach (var d in ds.EnumerateObject())
+            {
+                if (d.Value.ValueKind != JsonValueKind.Object)
+                    continue;
+                if (Text(d.Value.TryGetProperty("status", out var dst) ? dst : default) is { } status)
+                    statuses[d.Name] = status;
+                if (Text(d.Value.TryGetProperty("reason", out var why) ? why : default) is { } reason)
+                    reasons[d.Name] = reason;
+            }
+        var zones = Value("zone") is { ValueKind: JsonValueKind.Array } zs ? zs.EnumerateArray().Select(Text).OfType<string>().ToList() : [];
         var sources = new Dictionary<string, string>(StringComparer.Ordinal);
         if (j.TryGetProperty("labels", out var l) && l.ValueKind == JsonValueKind.Object)
             foreach (var p in l.EnumerateObject())
@@ -59,38 +74,75 @@ public sealed record AddressFinding(string Status, string Message, string? Addre
         return new(Text(j.TryGetProperty("status", out var st) ? st : default) ?? "error",
                    Text(j.TryGetProperty("message", out var m) ? m : default) ?? "",
                    Text(Value("address")), Text(Value("zone")), Text(Value("parcel")), area, corner, overlays, asks,
-                   Text(j.TryGetProperty("checked", out var c) ? c : default), sources);
+                   Text(j.TryGetProperty("checked", out var c) ? c : default), sources)
+        {
+            Statuses = statuses, Reasons = reasons, ZoneList = zones,
+        };
     }
+
+    /// <summary>Each fact's standing in the lookup (details[name].status): "suggested", or its doubt ("needs_review",
+    /// "ask"). A fact with none said is never offered.</summary>
+    public IReadOnlyDictionary<string, string> Statuses { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>Why the lookup doubts a fact (details[name].reason), by the fact's name.</summary>
+    public IReadOnlyDictionary<string, string> Reasons { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>The districts the map draws on the lot when it draws more than one (the zone's value a list), else empty.</summary>
+    public IReadOnlyList<string> ZoneList { get; init; } = [];
+
+    /// <summary>The lookup stands by the fact as found: its status "suggested", and the lot it was worked out on not
+    /// doubted (a fact read off a lot that may be the wrong one is never offered).</summary>
+    public bool Sure(string fact) =>
+        Statuses.TryGetValue(fact, out var s) && s == "suggested"
+        && (fact == "lot" || !Statuses.TryGetValue("lot", out var lot) || lot == "suggested");
 
     /// <summary>A lookup that couldn't run (Python missing, the maps unreachable past the time limit).</summary>
     public static AddressFinding Failed(string words) =>
         new("error", words, null, null, null, null, null, null, [], null, new Dictionary<string, string>());
 
-    /// <summary>The lines the form shows under the address, each a plain sentence: what was found, or why not.</summary>
-    public IReadOnlyList<string> Lines
+    /// <summary>The lines the form shows under the address, each a plain sentence: what was found, or why not; a line
+    /// the lookup doubts (its reason, a question it asks) marked so (the form shows it as one to check).</summary>
+    public IReadOnlyList<AddressLine> Lines
     {
         get
         {
             if (!Found)
-                return [Message.Length > 0 ? Message : "Nothing found for this address: check it, or set the facts by hand."];
-            var lines = new List<string>();
+                return [new(Message.Length > 0 ? Message : "Nothing found for this address: check it, or set the facts by hand.", true)];
+            var lines = new List<AddressLine>();
+            void Doubt(string fact)
+            {
+                if (Reasons.TryGetValue(fact, out var why) && !Asks.Contains(why) && lines.All(l => l.Words != why))
+                    lines.Add(new(why, true));
+            }
             if (Address is not null)
-                lines.Add("Found: " + Address);
-            lines.Add(Zone is null ? "The City's zoning map doesn't say a district here: choose it below."
-                                   : $"The City's zoning map shows {Zone}.");
+                lines.Add(new("Found: " + Address, false));
+            if (Zone is not null && Sure("zone"))
+                lines.Add(new($"The City's zoning map shows {Zone}.", false));
+            else if (ZoneList.Count > 1)
+                lines.Add(new($"The City's zoning map draws more than one district on the lot ({PaneWords.And(ZoneList)}): choose it below.", true));
+            else if (Zone is not null)
+                lines.Add(new($"The City's zoning map shows {Zone}, but the lookup isn't sure of it: check the map and choose it below.", true));
+            else
+                lines.Add(new("The City's zoning map doesn't say a district here: choose it below.", false));
+            Doubt("zone");
             var lot = new List<string>();
             if (Parcel is not null)
                 lot.Add("tax parcel " + Parcel);
             if (LotArea is { } sf)
                 lot.Add(string.Create(CultureInfo.InvariantCulture, $"about {sf:N0} sq ft on the tax map (±2 ft at its edges)"));
             if (lot.Count > 0)
-                lines.Add(PaneWords.Capital(string.Join(", ", lot)) + ".");
-            if (CornerLot is not null)
-                lines.Add(CornerLot == "yes" ? "On two streets: a corner lot." : "On one street: not a corner lot.");
-            if (Overlays is { } overlays)
-                lines.Add(overlays.Count == 0 ? "No historic district, gorge or flood overlay found on the City's maps."
-                                              : "Also on the lot: " + PaneWords.And(overlays) + ".");
-            lines.AddRange(Asks);
+                lines.Add(new(PaneWords.Capital(string.Join(", ", lot)) + ".", false));
+            Doubt("lot");
+            if (CornerLot is not null && Sure("corner_lot"))
+                lines.Add(new(CornerLot == "yes" ? "On two streets: a corner lot." : "On one street: not a corner lot.", false));
+            else
+                Doubt("corner_lot");
+            if (Overlays is { } overlays && Sure("overlays"))
+                lines.Add(new(overlays.Count == 0 ? "No historic district, gorge or flood overlay found on the City's maps."
+                                                  : "Also on the lot: " + PaneWords.And(overlays) + ".", false));
+            else
+                Doubt("overlays");
+            lines.AddRange(Asks.Select(a => new AddressLine(a, true)));
             return lines;
         }
     }
@@ -100,15 +152,16 @@ public sealed record AddressFinding(string Status, string Message, string? Addre
         : "From " + PaneWords.And(Sources.Values.Distinct().ToList()) + (Checked is null ? "." : $", checked {Checked}.");
 
     /// <summary>The facts the form offers to choose from what was found (each written only on Save): the district, when
-    /// it is one Gordium has rules for (<paramref name="zones"/>), and the corner lot; empty when nothing was found.</summary>
+    /// it is one Gordium has rules for (<paramref name="zones"/>), and the corner lot, each only when the lookup stands by
+    /// it (<see cref="Sure"/>); empty when nothing was found.</summary>
     public IReadOnlyList<(MarkDefinition Mark, string Value, string Words)> Offers(IReadOnlyCollection<string>? zones)
     {
         if (!Found)
             return [];
         var offers = new List<(MarkDefinition, string, string)>();
-        if (Zone is { } z && zones is not null && zones.Contains(z))
+        if (Zone is { } z && Sure("zone") && zones is not null && zones.Contains(z))
             offers.Add((Marks.Zone, z, z));
-        if (CornerLot is { } c)
+        if (CornerLot is { } c && Sure("corner_lot"))
             offers.Add((Marks.CornerLot, c == "yes" ? "Yes" : "No", c == "yes" ? "a corner lot" : "not a corner lot"));
         return offers;
     }
@@ -117,6 +170,10 @@ public sealed record AddressFinding(string Status, string Message, string? Addre
     public static string? UseWords(IReadOnlyList<(MarkDefinition Mark, string Value, string Words)> offers) =>
         offers.Count == 0 ? null : "Use " + PaneWords.And(offers.Select(o => o.Words).ToList());
 }
+
+/// <summary>One line the form shows under the address: its words, and whether it is one to check (a doubt or a
+/// question the lookup leaves the architect).</summary>
+public sealed record AddressLine(string Words, bool Doubt);
 
 /// <summary>Where the form's address lookup is: none yet, running (with its stage), or done.</summary>
 /// <param name="Address">The address looked up.</param>

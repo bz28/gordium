@@ -121,10 +121,11 @@ public sealed class SleepingRoomsTests
         Assert.True(draft.RoomsSeen);                     // a tick is the architect looking at the tab
     }
 
-    /// <summary>Save writes nothing for the rooms until the tab was shown (a room nobody looked at is never written);
-    /// once it was, every room whose mark changes: ticked Yes, the others No, a mark already right left alone.</summary>
+    /// <summary>Save writes nothing for a room the tab didn't show (a room drawn after it was shown included); for one it
+    /// showed, a tick is written Yes, and a room left unticked is written No only by the architect's own untick or their
+    /// statement that every other room is not a sleeping room, never by Gordium (a No could hide a bedroom).</summary>
     [Fact]
-    public void Save_writes_every_room_looked_at_yes_or_no_and_none_before()
+    public void Save_writes_yes_for_ticks_and_no_only_on_the_architect_s_word()
     {
         var model = Model([new BedInRoom("den", "Bed", "Queen")],
             Room("bed1", "Bedroom 1"), Room("den", "Den"), Room("living", "Living"), Room("guest", "Guest", sleeping: true),
@@ -133,25 +134,64 @@ public sealed class SleepingRoomsTests
         var rows = SleepingRooms.Rows(model, draft);
         Assert.Empty(SleepingRooms.Writes(rows, draft));                     // not shown yet: nothing
         Assert.Null(SleepingRooms.SaveWords(rows, draft));
-        draft.SeeRooms();
+        draft.SeeRooms(rows.Select(r => r.Id));
         var writes = SleepingRooms.Writes(rows, draft);
-        Assert.Equal([("bed1", 1), ("den", 1), ("living", 0)], writes.Select(w => (w.Element, w.Value.Integer!.Value)));
+        Assert.Equal([("bed1", 1), ("den", 1)], writes.Select(w => (w.Element, w.Value.Integer!.Value)));   // "living": blank
         Assert.All(writes, w => Assert.Equal(Marks.SleepingRoom, w.Mark));
         Assert.All(writes, w => Assert.False(w.OnType));
+        Assert.Equal("Marks 2 rooms as sleeping rooms.", SleepingRooms.SaveWords(rows, draft));
+        Assert.Equal(["living"], SleepingRooms.LeftBlank(rows, draft).Select(r => r.Id));
+        // the architect's statement: the rooms left unticked are not sleeping rooms
+        draft.OthersNotSleeping = true;
+        rows = SleepingRooms.Rows(model, draft);
+        Assert.Equal([("bed1", 1), ("den", 1), ("living", 0)], SleepingRooms.Writes(rows, draft).Select(w => (w.Element, w.Value.Integer!.Value)));
+        Assert.Equal("Not ticked: nothing in its name or furniture says sleeping; you said it isn't one", rows.Single(r => r.Id == "living").Why);
+        Assert.Empty(SleepingRooms.LeftBlank(rows, draft));
         Assert.Equal("Marks 2 rooms as sleeping rooms and 1 as not.", SleepingRooms.SaveWords(rows, draft));
         // the footer and the Save button count them too (one undo with the facts)
         var screen = SetupScreen.Build(model, [], null, draft);
         Assert.Equal(3, PaneWords.Unsaved(screen, draft));
         Assert.Contains("Marks 2 rooms as sleeping rooms and 1 as not. One undo.", PaneWords.SetupFooter(screen, draft), StringComparison.Ordinal);
         Assert.Equal("Save 3 and check", PaneWords.SaveAndCheck(PaneWords.Unsaved(screen, draft)));
+        // a room drawn after the tab was shown is never written, statement or not, until the tab shows it
+        var later = Model([new BedInRoom("den", "Bed", "Queen")],
+            Room("bed1", "Bedroom 1"), Room("den", "Den"), Room("living", "Living"), Room("guest", "Guest", sleeping: true),
+            Room("office", "Office", sleeping: false), Room("new", "Primary"), Room("new2", "Bedroom 4"));
+        var laterRows = SleepingRooms.Rows(later, draft);
+        Assert.DoesNotContain(SleepingRooms.Writes(laterRows, draft), w => w.Element is "new" or "new2");
+        Assert.Equal(["new", "new2"], SleepingRooms.LeftBlank(laterRows, draft).Select(r => r.Id));
         // forgotten after a Save (and by Undo changes): nothing written twice, nothing written unseen
         draft.ForgetRooms();
         Assert.False(draft.RoomsSeen);
+        Assert.False(draft.OthersNotSleeping);
         Assert.Empty(SleepingRooms.Writes(SleepingRooms.Rows(model, draft), draft));
         draft.TickRoom("living", true);
         draft.Clear();
         Assert.Null(draft.RoomTick("living"));
         Assert.False(draft.RoomsSeen);
+    }
+
+    /// <summary>An untouched tab never writes a No: rows Gordium left unticked stay blank, whatever the tab showed.</summary>
+    [Fact]
+    public void An_untouched_tab_never_writes_no()
+    {
+        var model = Model(null, Room("a", "Primary"), Room("b", "Master suite"), Room("c", "Guest"), Room("d", "Bedroom 2"));
+        var draft = new SetupDraft();
+        draft.SeeRooms(SleepingRooms.Rows(model, draft).Select(r => r.Id));
+        var writes = SleepingRooms.Writes(SleepingRooms.Rows(model, draft), draft);
+        Assert.All(writes, w => Assert.Equal(1, w.Value.Integer));
+        Assert.Equal(["d"], writes.Select(w => w.Element));
+    }
+
+    /// <summary>The architect's own untick of a room Gordium ticked, or of one marked a sleeping room, is written No.</summary>
+    [Fact]
+    public void The_architect_s_own_untick_is_written_no()
+    {
+        var model = Model(null, Room("bed1", "Bedroom 1"), Room("guest", "Guest", sleeping: true));
+        var draft = new SetupDraft();
+        draft.TickRoom("bed1", false);
+        draft.TickRoom("guest", false);
+        Assert.Equal([("bed1", 0), ("guest", 0)], SleepingRooms.Writes(SleepingRooms.Rows(model, draft), draft).Select(w => (w.Element, w.Value.Integer!.Value)));
     }
 
     [Theory]
@@ -162,25 +202,33 @@ public sealed class SleepingRoomsTests
     public void What_save_does_to_the_rooms_in_words(bool[] ticks, string words)
     {
         var rows = ticks.Select((t, i) => new SleepingRoomRow("r" + i, "Room " + i, null, t, null, "", false)).ToList();
-        var draft = new SetupDraft();
-        draft.SeeRooms();
+        var draft = new SetupDraft { OthersNotSleeping = true };
+        draft.SeeRooms(rows.Select(r => r.Id));
         Assert.Equal(words, SleepingRooms.SaveWords(rows, draft));
     }
 
-    /// <summary>The project's Sleeping rooms step is set once the architect has looked at the tab (Save writes every
-    /// room there), never before; the gate still waits on the marks themselves (nothing is checked on a draft).</summary>
+    /// <summary>The project's Sleeping rooms step is set once Save would leave no room blank (ticked, unticked by the
+    /// architect, or stated not one), never by the tab merely being shown; the gate still waits on the marks themselves
+    /// (nothing is checked on a draft).</summary>
     [Fact]
-    public void The_sleeping_rooms_step_is_set_once_the_tab_was_seen()
+    public void The_sleeping_rooms_step_is_set_once_no_room_would_be_left_blank()
     {
         var model = Model(null, Room("bed1", "Bedroom 1"), Room("living", "Living"));
         var draft = new SetupDraft();
-        var before = SetupScreen.Build(model, [], null, draft);
-        Assert.False(before.Steps.Single(s => s.Key == SetupSteps.SleepingRoomsKey).Done);
-        draft.SeeRooms();
-        var after = SetupScreen.Build(model, [], null, draft);
-        Assert.True(after.Steps.Single(s => s.Key == SetupSteps.SleepingRoomsKey).Done);
+        Step(draft, false);
+        draft.SeeRooms(SleepingRooms.Rows(model, draft).Select(r => r.Id));
+        Step(draft, false);                                // "Living" would stay blank
+        draft.OthersNotSleeping = true;
+        var after = Step(draft, true);
         Assert.Contains(SetupSteps.SleepingRoomsKey, after.Needed);       // the model's marks: still not set
         Assert.Equal(2, after.Rooms.Count);
+
+        SetupScreen Step(SetupDraft d, bool done)
+        {
+            var screen = SetupScreen.Build(model, [], null, d);
+            Assert.Equal(done, screen.Steps.Single(s => s.Key == SetupSteps.SleepingRoomsKey).Done);
+            return screen;
+        }
     }
 
     /// <summary>The Setup checklist suggests a sleeping room by the same test the tab ticks by, so the two never

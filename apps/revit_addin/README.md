@@ -449,11 +449,14 @@ Revit (`SetupTests.cs`, `SetupStepsTests.cs`); the Revit side is `SetupFlow.cs` 
 - **Sleeping rooms:** every room drawn with a tick (`SleepingRooms`), pre-ticked from its name (Bedroom, BR, MBR, Bdrm,
   Bed, Sleeping, Nursery, Bunk, Dorm, any case; never a part of a bedroom such as "Bedroom 1 closet") or a bed drawn in
   it (a furniture family or type named bed, bunk, crib...), each with why ("Ticked because its name says Bedroom").
-  Choosing **New building or existing** opens it when rooms are drawn. Once shown, Save writes every room's tick (Yes
-  ticked, No unticked) in the same one undo, and the footer says so; a room never shown in the tab is never written.
-- **Codes:** every code in force at the place's addresses (`options` asked with `"codes": true`:
+  Choosing **New building or existing** opens it when rooms are drawn. Save writes, in the same one undo, Yes on each
+  ticked room the tab showed, and No only where the architect unticked a room or ticked the tab's own statement that
+  the rooms not ticked aren't sleeping rooms (never a No of Gordium's: it could hide a bedroom); any other room stays
+  blank, and egress waits on it, as the tab says. A room the tab never showed is never written.
+- **Codes:** the codes in force at the place's addresses (the state's books and the city's zoning; other local laws aren't
+  listed yet, and the tab says so) (`options` asked with `"codes": true`:
   `design_checker/codes_in_force.py`, from the registry and `new_york_state/codes_in_force.yaml`, the law's own list,
-  19 NYCRR 1219), the ones Gordium checks with what it checks, and every other book named as not checked yet. After
+  19 NYCRR 1219), the ones Gordium checks in part with what it checks, and every other book named as not checked yet. After
   **Save and check** the pane shows this tab under the check's progress until the results come.
 
 The **Save and check** button is slim (GOD-6) and its footer lighter. **How we know:** `SleepingRoomsTests.cs`,

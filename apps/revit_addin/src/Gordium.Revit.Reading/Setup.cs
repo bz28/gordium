@@ -531,30 +531,44 @@ public sealed class SetupDraft
     public int Count => _chosen.Count;
 
     private readonly Dictionary<string, bool> _rooms = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _seen = new(StringComparer.Ordinal);
 
     /// <summary>The architect ticked (or unticked) a room in the Sleeping rooms tab (not saved yet).</summary>
     public void TickRoom(string room, bool ticked)
     {
         ArgumentNullException.ThrowIfNull(room);
         _rooms[room] = ticked;
-        RoomsSeen = true;
+        _seen.Add(room);
     }
 
     /// <summary>The architect's tick for a room in the tab, or null when they didn't touch it.</summary>
     public bool? RoomTick(string room) => _rooms.TryGetValue(room, out var t) ? t : null;
 
-    /// <summary>The architect has looked at the Sleeping rooms tab: Save then writes every room's tick there
-    /// (<see cref="SleepingRooms.Writes"/>). Never set by Gordium on its own: only by showing the tab or a tick.</summary>
-    public bool RoomsSeen { get; private set; }
+    /// <summary>The rooms the Sleeping rooms tab has shown, by UniqueId: Save writes a room's tick only if it was shown
+    /// (a room drawn after the tab was last shown is never written unseen). Set only by drawing the tab, or a tick.</summary>
+    public void SeeRooms(IEnumerable<string> rooms)
+    {
+        ArgumentNullException.ThrowIfNull(rooms);
+        _seen.UnionWith(rooms);
+    }
 
-    /// <summary>The Sleeping rooms tab was shown to the architect.</summary>
-    public void SeeRooms() => RoomsSeen = true;
+    /// <summary>Whether the tab showed this room.</summary>
+    public bool Saw(string room) => _seen.Contains(room);
 
-    /// <summary>The ticks forgotten (after a Save wrote them, or Undo changes).</summary>
+    /// <summary>The tab has been shown with at least one room.</summary>
+    public bool RoomsSeen => _seen.Count > 0;
+
+    /// <summary>The architect stated, with the tab's own tick, that every other room it shows is not a sleeping room:
+    /// only then are rooms left unticked (and not marked) written No. Never set by Gordium: a No is never suggested
+    /// (it could hide a bedroom).</summary>
+    public bool OthersNotSleeping { get; set; }
+
+    /// <summary>The ticks, the rooms shown and the statement forgotten (after a Save wrote them, or Undo changes).</summary>
     public void ForgetRooms()
     {
         _rooms.Clear();
-        RoomsSeen = false;
+        _seen.Clear();
+        OthersNotSleeping = false;
     }
 
     /// <summary>Whether <paramref name="chosen"/> is what the field's mark holds already: a length by the feet it

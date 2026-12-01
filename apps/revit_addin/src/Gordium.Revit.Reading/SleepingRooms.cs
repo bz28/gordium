@@ -102,6 +102,8 @@ public static class SleepingRooms
                 null when said is { Says: { } s, PartOf: { } part } => (false, $"Not ticked: its name says {s}, but also {part}"),
                 null => (false, "Not ticked: nothing in its name or furniture says sleeping"),
             };
+            if (!ticked && marked is null && draft?.OthersNotSleeping == true)
+                why += "; you said it isn't one";
             rows.Add(new(r.UniqueId, name, r.LevelName, ticked, marked, why, false));
         }
         return rows;
@@ -110,17 +112,32 @@ public static class SleepingRooms
     private static string BedLabel(BedInRoom b) =>
         string.Join(": ", new[] { b.Family, b.Type }.Where(s => !string.IsNullOrWhiteSpace(s))) is { Length: > 0 } w ? w : "a bed";
 
-    /// <summary>The writes Save makes for the tab: every room whose mark changes (not set yet, or the other answer),
-    /// ticked Yes and unticked No; only once the architect has looked at the tab (<see cref="SetupDraft.RoomsSeen"/>),
-    /// else none (a room never shown is never written).</summary>
+    /// <summary>The writes Save makes for the tab, only for rooms the tab has shown (<see cref="SetupDraft.Saw"/>) whose
+    /// mark changes: a ticked room Yes (the cautious answer: its sleeping-room rules are checked); a room unticked No
+    /// only where the architect unticked it themselves, or stated with the tab's own tick that every other room is not
+    /// a sleeping room (<see cref="SetupDraft.OthersNotSleeping"/>). Otherwise an unticked room not marked stays blank,
+    /// and egress keeps waiting on it: never a No Gordium chose (it could hide a bedroom).</summary>
     public static IReadOnlyList<MarkWrite> Writes(IReadOnlyList<SleepingRoomRow> rows, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(rows);
-        if (draft?.RoomsSeen != true)
+        if (draft is null)
             return [];
-        return rows.Where(r => r.Writes)
+        return rows.Where(r => r.Writes && draft.Saw(r.Id) && (r.Ticked || r.ByYou || draft.OthersNotSleeping && r.Marked is null))
                    .Select(r => new MarkWrite(r.Id, false, Marks.SleepingRoom, new MarkValue(true, r.Ticked ? 1 : 0), r.Name)).ToList();
     }
+
+    /// <summary>The rooms the tab shows that would still be blank after Save (not ticked, not marked, and not stated
+    /// as no sleeping room): the ones egress still waits on.</summary>
+    public static IReadOnlyList<SleepingRoomRow> LeftBlank(IReadOnlyList<SleepingRoomRow> rows, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        var written = Writes(rows, draft).Select(w => w.Element).ToHashSet(StringComparer.Ordinal);
+        return rows.Where(r => r.Marked is null && !written.Contains(r.Id)).ToList();
+    }
+
+    /// <summary>The tab's own statement, beside its tick: every other room it shows (not ticked) is not a sleeping room.</summary>
+    public static string OthersWords(int n) =>
+        n == 1 ? "The 1 room not ticked is not a sleeping room" : $"The {n} rooms not ticked are not sleeping rooms";
 
     /// <summary>What Save does to the rooms, in words ("Marks 3 rooms as sleeping rooms and 9 as not."), or null when it
     /// writes none.</summary>
@@ -138,7 +155,7 @@ public static class SleepingRooms
     }
 
     /// <summary>The tab's one line on what Save does with a tick, said before anything is saved.</summary>
-    public const string TabSaveLine = "Save marks each ticked room as a sleeping room and every other room here as not (Gordium: Sleeping room).";
+    public const string TabSaveLine = "Save marks each ticked room as a sleeping room (Gordium: Sleeping room). A room not ticked is marked not one only when you say so below; otherwise it stays blank and egress waits on it.";
 
     /// <summary>The tab's heading line.</summary>
     public const string TabIntro = "Tick every room used or meant for sleeping. Gordium ticked the rooms whose name or bed says so: check each.";
