@@ -61,7 +61,7 @@ class Credit:
 
 
 def credit(story, candidates, own_stairs, description, facts, inches_of, access_feet=(), diagonal=None,
-           joined=None) -> dict:
+           joined=None, unmeasured=()) -> dict:
     """{stair room id: Credit} for each candidate (a stair at the lowest level, at the ground, with no door out of its
     own). `own_stairs`: the level's stairs that discharge by their own door out; `facts`: the building's stated facts
     (None: none passed, nothing credited that rests on one); `inches_of`: a length in the description's units to
@@ -69,11 +69,18 @@ def credit(story, candidates, own_stairs, description, facts, inches_of, access_
     stair drawn ending on this level (its nosings outside every exit room); `diagonal`: the building's greatest
     overall diagonal, in, every story's outline (None: not read); `joined`: {stair room: its group}, the level's exit
     rooms joined by a door or an opening (a stair whose foot opens into a credited one egresses through the level
-    too: its share counted with it)."""
+    too: its share counted with it); `unmeasured`: the names of the other stories whose routes aren't measured (a
+    door or passage that isn't read is filed on its own level's story, which may be another: then nothing is
+    credited, as on this level's own problems)."""
     facts = facts if isinstance(facts, dict) else {}
     if story.stops:                                   # a confirming skeptic: a door onto a room that isn't read is
         why = ("the level of exit discharge's routes aren't measured (" + "; ".join(story.stops) + "), so whether "
                "{name} discharges through it isn't known")   # dropped, so a vestibule's neighbour went unseen
+        return {e: Credit(False, why.format(name=_name(story, e))) for e in candidates}
+    if unmeasured:                                    # round 3: a door between the level's rooms filed on another
+        why = ("the routes of " + ", ".join(sorted(unmeasured)) + " aren't measured, and a door or opening of the "
+               "level of exit discharge may be among what isn't read, so whether {name} discharges through it isn't "
+               "known")                                # story, its problem there and the door dropped here
         return {e: Credit(False, why.format(name=_name(story, e))) for e in candidates}
     exits = {d.exit_id for d in story.doors.values() if d.exit_kind and d.exit_id in d.sides}
     unread = _unread(description)
@@ -325,8 +332,8 @@ def _egress_only(room, item=None) -> bool:
     room too). `item`: the room as the description gives it."""
     item = item if isinstance(item, dict) else {}
     return (room.use in COMMON_USES and room.end_only_why != "a sleeping room" and room.lockable is not True
-            and not room.end_only_stated              # (a confirming skeptic: one stated no route crosses it)
-            and item.get("function") is None and item.get("unit") in (None, ""))
+            and not room.end_only_stated and item.get("pass_through") is not False   # (confirming skeptics: one
+            and item.get("function") is None and item.get("unit") in (None, ""))     # stated no route crosses it)
 
 
 def _from_wall(d, p) -> float:

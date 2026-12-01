@@ -1104,7 +1104,8 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
         if candidates:
             got = discharge_level.credit(story, candidates, {e for e in stairs[lowest] if (lowest, e) in own},
                                          description, facts, lambda v: _inches(description, v), feet, diagonal,
-                                         walked_into.get(lowest))
+                                         walked_into.get(lowest),
+                                         [s.name for k, s in stories.items() if k != lowest and s is not None and s.stops])
             credited_groups = {walked_into.get(lowest, {}).get(e) for e, c in got.items() if c.ok}
             for e, c in got.items():
                 if c.ok:

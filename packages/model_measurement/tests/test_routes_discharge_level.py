@@ -421,3 +421,46 @@ def test_nothing_is_credited_on_a_level_of_exit_discharge_whose_routes_arent_mea
             d["unknown_spaces"] = [{"id": "X", "name": "Enclosed area", "level": "L0"}]
         l1 = _l1(d, facts=facts)
         assert "story_exit_count" not in l1["measures"], broken
+
+
+def test_a_door_of_the_level_filed_on_another_story_credits_nothing():
+    """Round 3's confirming skeptic: a door between the vestibule and a unit's room on L0 that gives its level as L1
+    is refused there ("a room on another story"), its problem on L1's story and the door dropped from L0, so the
+    vestibule looked used only for egress and L2 counted 2 exits on exception 2. Another story's routes not measured
+    now credit nothing."""
+    import copy
+    d = building(vestibule=True)
+    x = _on_l0(room("X", rect(36, 8.5, 44.5, 14), use="other", lockable=True, pass_through=False))
+    x["unit"] = "1A"
+    d["rooms"].append(x)
+    d["story_outlines"] = [o for o in d["story_outlines"] if o.get("level") != "L0"] + [
+        {**outline(-9.5, -7, 45, 14.5), "level": "L0"}]
+    lv1 = next(lv for lv in d["levels"] if lv["id"] == "L1")
+    d["levels"] = [{**lv1, "id": "L2", "name": "L2", "elevation": lv1["elevation"] + 10}] + d["levels"]
+    d["all_levels"] = [dict(lv) for lv in d["levels"]]
+    ids = {r["id"] for r in d["rooms"] if r.get("level") == "L1"}
+    for r in [r for r in d["rooms"] if r.get("level") == "L1"]:
+        n = copy.deepcopy(r)
+        n["id"], n["level"] = n["id"] + "_2", "L2"
+        if isinstance(n.get("floor_elevation"), (int, float)):
+            n["floor_elevation"] += 10
+        d["rooms"].append(n)
+    for dr in [dr for dr in d["doors"] if dr.get("level") == "L1"]:
+        n = copy.deepcopy(dr)
+        n["id"], n["level"] = n["id"] + "_2", "L2"
+        n["sides"] = [s + "_2" if s in ids else s for s in n["sides"]]
+        for k in ("exit_id", "swings_into"):
+            if n.get(k) in ids:
+                n[k] += "_2"
+        d["doors"].append(n)
+    for p in list(d.get("passages") or []):
+        if all(s in ids for s in p["rooms"]):
+            d["passages"].append({**p, "rooms": [s + "_2" for s in p["rooms"]]})
+    so = next(o for o in d["story_outlines"] if o.get("level") == "L1")
+    d["story_outlines"].append({**so, "level": "L2"})
+    vx = _d("vx", (40, 8.25), (1, 0), ("V", "X"))
+    vx["level"] = "L1"                                   # filed on the story above
+    d["doors"].append(vx)
+    facts = {"discharge_level_separated_below": True, "discharge_vestibule_fire_partition": True}
+    (l2,) = [s for s in measure(d, ground=GROUND, facts=facts)["parts"]["story"] if s["id"] == "L2"]
+    assert "story_exit_count" not in l2["measures"], l2.get("rests_on")
