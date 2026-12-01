@@ -71,6 +71,10 @@ def credit(story, candidates, own_stairs, description, facts, inches_of, access_
     rooms joined by a door or an opening (a stair whose foot opens into a credited one egresses through the level
     too: its share counted with it)."""
     facts = facts if isinstance(facts, dict) else {}
+    if story.stops:                                   # a confirming skeptic: a door onto a room that isn't read is
+        why = ("the level of exit discharge's routes aren't measured (" + "; ".join(story.stops) + "), so whether "
+               "{name} discharges through it isn't known")   # dropped, so a vestibule's neighbour went unseen
+        return {e: Credit(False, why.format(name=_name(story, e))) for e in candidates}
     exits = {d.exit_id for d in story.doors.values() if d.exit_kind and d.exit_id in d.sides}
     unread = _unread(description)
     stated = {r["id"]: r for r in (description.get("rooms") if isinstance(description, dict) else None) or []
@@ -321,6 +325,7 @@ def _egress_only(room, item=None) -> bool:
     room too). `item`: the room as the description gives it."""
     item = item if isinstance(item, dict) else {}
     return (room.use in COMMON_USES and room.end_only_why != "a sleeping room" and room.lockable is not True
+            and not room.end_only_stated              # (a confirming skeptic: one stated no route crosses it)
             and item.get("function") is None and item.get("unit") in (None, ""))
 
 
