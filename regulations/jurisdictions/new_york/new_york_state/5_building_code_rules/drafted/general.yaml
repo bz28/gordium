@@ -11197,7 +11197,12 @@ rules:
     habitable whose ceiling the work lowers, and a room in an addition (new construction, R313.1), are the house''s Appendix
     BO line''s person''s check. BO105.9''s exception 1 prints "6 feet 8 inches (2134 mm)": 6 feet 8 inches governs (its label''s
     notes). Hand-drafted in a Claude Code session (2026-11-30): docs/decisions/2026-11-30_finished_basement_bedroom.md.'
-  drafted_by: claude_code/claude-opus-5-5
+  revised:
+  - field: rule
+    by: claude_code/claude-opus-5-5
+    date: 2026-11-30
+    why: 'Added whole by hand after the AI''s draft (the finished basement bedroom: Appendix BO''s ceiling height for a room in an existing house''s work area): docs/decisions/2026-11-30_finished_basement_bedroom.md.'
+  drafted_by: claude_code/claude-opus-5-5 (for Ben, after the AI's draft)
   status: draft
 - id: general.r310_3_smoke_alarms
   kind: flag
@@ -11272,7 +11277,12 @@ rules:
   notes: 'Every house needs smoke alarms where R310.3 places them; R310.2.2 and BO102.4 bring a whole existing dwelling unit
     up to them when work needing a permit is done. A flag until the Revit add-in reads Fire Alarm Devices (then each room
     and story can be counted). Hand-drafted in a Claude Code session (2026-11-30): docs/decisions/2026-11-30_finished_basement_bedroom.md.'
-  drafted_by: claude_code/claude-opus-5-5
+  revised:
+  - field: rule
+    by: claude_code/claude-opus-5-5
+    date: 2026-11-30
+    why: 'Added whole by hand after the AI''s draft (the finished basement bedroom: smoke alarms, a person''s check until the add-in reads them): docs/decisions/2026-11-30_finished_basement_bedroom.md.'
+  drafted_by: claude_code/claude-opus-5-5 (for Ben, after the AI's draft)
   status: draft
 - id: general.r311_1_carbon_monoxide_alarms
   kind: flag
@@ -11314,5 +11324,10 @@ rules:
       BO102.5 asks them where R311.1 does (battery ones allowed where the existing finishes stay, then not interconnected),
       and a new or relocated fuel-burning appliance (a gas range, a furnace, a water heater) brings more (BO105.12).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-30): docs/decisions/2026-11-30_finished_basement_bedroom.md.'
-  drafted_by: claude_code/claude-opus-5-5
+  revised:
+  - field: rule
+    by: claude_code/claude-opus-5-5
+    date: 2026-11-30
+    why: 'Added whole by hand after the AI''s draft (the finished basement bedroom: carbon monoxide alarms, a person''s check (the Fire Code''s 915)): docs/decisions/2026-11-30_finished_basement_bedroom.md.'
+  drafted_by: claude_code/claude-opus-5-5 (for Ben, after the AI's draft)
   status: draft
