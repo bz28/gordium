@@ -931,3 +931,20 @@ def test_two_stair_rooms_stacked_in_plan_are_one_shaft_only_with_a_flight_drawn_
     none.pop("stairs")
     t = _discharging(read(none).stories, none)
     assert ("L1", "SW") in t and ("L1", "SW") in t.unproven
+    # round 2 (a skeptic): a stair whose flights aren't read, beside one whose are, is by plan alone, never refused
+    part = copy.deepcopy(base)
+    part["stairs"] = [s for s in part["stairs"] if not s["id"].startswith("SW")]
+    t = _discharging(read(part).stories, part)
+    assert ("L1", "SW") in t and ("L1", "SW") in t.unproven and ("L1", "SE") not in t.unproven
+    # the top of one flight and the foot of another never make one: A rises from outside SW_0 into SW, B is two steps
+    # inside SW_0 going nowhere
+    split = copy.deepcopy(part)
+    split["stairs"] += [
+        {"id": "A", "name": "A", "nosings": [[[-7, 5 - 0.5 * k, -10 + 0.6 * k], [-3, 5 - 0.5 * k, -10 + 0.6 * k]]
+                                             for k in range(1, 17)]},
+        {"id": "B", "name": "B", "nosings": [[[-7, -5 + 0.9 * k, -10 + 0.6 * k], [-3, -5 + 0.9 * k, -10 + 0.6 * k]]
+                                             for k in range(1, 3)]}]
+    t = _discharging(read(split).stories, split)
+    assert ("L1", "SW") not in t
+    (l1,) = [s for s in measure(none)["parts"]["story"] if s["id"] == "L1"]   # by plan alone, said
+    assert "no flight drawn between them" in l1["rests_on"]["story_exit_count"]

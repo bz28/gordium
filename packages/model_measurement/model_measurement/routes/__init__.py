@@ -437,6 +437,14 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
                 if m in part["measures"]:
                     del part["measures"][m]
                     part["not_measured"][m] = why
+    plan = sorted({story.rooms[e].name for (lv, e) in getattr(discharging, "unproven", ()) if lv == story.level
+                   and story.rooms.get(e) is not None and routes is not None and e in routes.exits})
+    if plan:                                             # traced by plan alone, said (no flight drawn between)
+        said = PLAN_ONLY.format(names=", ".join(plan))
+        for part in [sp] + (parts.get("space") or [])[first_space:]:
+            for m in (*UNTRACED_WITHHELD,):
+                if m in part["measures"]:
+                    part.setdefault("rests_on", {}).setdefault(m, said)
     untraced = _untraced(story, discharging) if routes is not None else set()
     if untraced:                                         # the coordinator's decision: on a story with a stair not
         why = Stop("exits_not_traced", names=", ".join(sorted(untraced))).reason   # traced to its door out, no
@@ -448,6 +456,8 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
     return access if routes is not None else None
 
 
+PLAN_ONLY = ("Gordium's reading, to confirm: {names} taken to run on to the story below by their rooms stacked in "
+             "plan, no flight drawn between them (the model's stairs not read)")
 UNTRACED_WITHHELD = ("story_exit_count", "egress_travel_distance", "egress_travel_from_room_door",
                      "egress_travel_in_sleeping_room", "common_path_of_travel", "exit_remoteness_ratio",
                      *OCCUPIED.values(), "space_common_path",   # every figure that routes to an exit (an untraced
@@ -925,6 +935,8 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
     order = sorted(seen, key=seen.get)
     runs = _nosings(description)                       # [[(x, y, z) in], ...]: each stair run's nosings' midpoints
     rooms, stairs, own, doors_out = {}, {}, set(), {}  # level -> {exit room id: outline}, {exit enclosures}; rooms
+    flights = _flights(runs)                           # each flight: its runs chained, landing to landing
+    drawn = lambda poly: any(poly.contains(Point(x, y)) for run_ in runs for x, y, _ in run_)
     out, canon, derived, walked_into, unproven = {}, {}, set(), {}, set()               # with a door out of their own; {plain room with one: outline};
                                                        # level -> {room: its joined group's room}
     for lid in order:
@@ -1021,16 +1033,21 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
                             return False
                         up, down = (upper or other), (lower or other)
                         inside = lambda poly, x, y: poly.contains(Point(x, y))
-                        points = [q for run_ in runs for q in run_]
-                        return any(high - TOP_STEP <= z <= high + 1 and inside(up, x, y) for x, y, z in points) and any(
-                            low < z <= low + TOP_STEP and inside(up, x, y) and inside(down, x, y) for x, y, z in points)
+                        return any(any(high - TOP_STEP <= z <= high + 1 and inside(up, x, y) for x, y, z in points)
+                                   and any(low < z <= low + TOP_STEP and inside(up, x, y) and inside(down, x, y)
+                                           for x, y, z in points)
+                                   for points in flights)       # (a skeptic: one flight, its runs chained, never
+                                                                # the top of one and the foot of another)
                     shaft = [f for f in stairs[order[j]]   # may serve that story alone; a skeptic on #351's guard:
                              if shape.intersection(rooms[order[j]][f]).area >= SHAFT * min(shape.area,   # two stair
                                                                                          rooms[order[j]][f].area)
-                             and (not runs or run(rooms[order[j]][f]))]   # rooms stacked in plan, no flight drawn
-                    if shaft and not runs:                 # between them, were one shaft: where the model gives
-                        unproven.add((lid, e))             # flights, one stands in both now; where it gives none, the
-                    for f in shaft:                        # trace is by plan alone, said: _Traced.unproven)
+                             and (not (drawn(shape) or drawn(rooms[order[j]][f])) or run(rooms[order[j]][f]))]
+                    if any(not (drawn(shape) or drawn(rooms[order[j]][f])) or (order[j], f) in unproven
+                           for f in shaft) and (lid, e) not in unproven:   # rooms stacked in
+                        unproven.add((lid, e))             # plan, no flight drawn between them, were one shaft:
+                        changed = True
+                    for f in shaft:                        # where a flight is drawn in either room, one stands in
+                                                           # both now; where none is, by plan alone, said (unproven)
                         got |= out.get((order[j], f), set())
                     for f, other in rooms[order[j]].items():   # model gives stands in both, between the two levels:
                         both = shape.intersection(other)       # an exit passageway the stair runs on into
@@ -1079,6 +1096,29 @@ class _Traced(dict):
     derived = frozenset()
     unproven = frozenset()                              # (level, stair) traced story to story by plan alone
     ground = ""
+
+
+LANDING = 96.0               # in: one run's top nosing and the next run's foot within this in plan: one flight's runs
+
+
+def _flights(runs) -> list:
+    """[[(x, y, z)]]: the runs chained into flights, a run's top nosing within a riser or two (TOP_STEP) of the next
+    one's foot in height and LANDING in plan (a switchback's two runs, each its own `stairs` entry, one flight)."""
+    group = list(range(len(runs)))
+
+    def top(i):
+        while group[i] != i:
+            i = group[i]
+        return i
+    ends = [(max(r, key=lambda q: q[2]), min(r, key=lambda q: q[2])) for r in runs]
+    for i, j in itertools.permutations(range(len(runs)), 2):
+        (hi, _), (_, lo) = ends[i], ends[j]
+        if 0 <= lo[2] - hi[2] <= TOP_STEP and math.dist(hi[:2], lo[:2]) <= LANDING and top(i) != top(j):
+            group[top(i)] = top(j)
+    out = {}
+    for i, r in enumerate(runs):
+        out.setdefault(top(i), []).extend(r)
+    return list(out.values())
 
 
 TOP_STEP = 24.0              # in: a flight's top nosings lie within this of the level it arrives at (risers of 7 to 8 in)
