@@ -602,6 +602,10 @@ into the level is traced (an exit on the stories above) only where each conditio
 
 A fact not stated is named by its mark in the reason, so it is asked only where it would change a row.
 
+The credit is switched off for now, both exceptions (the coordinator, 2026-12-01, under Ben's standing autonomy: review rounds on each exception kept finding false passes, and the merge train waited on it): every stair discharging through the level stays untraced, needing review, its reason saying the credit isn't checked yet. The facts, marks and asks ship; the checks above stay, tested with the switch on; #374 turns it on with its own review loop.
+
+Exception 2 is switched off for now (the coordinator, 2026-12-01, under Ben's standing autonomy: each of its review rounds found a false pass). A stair through a vestibule needs review, its reason saying the vestibule credit isn't checked yet. The 2.x rows above describe the checks kept for the follow-up PR that turns it on.
+
 ## How we will know it is right
 
 **Synthetic tests, answers worked by hand** (feet; walls 6 in thick, so a door's centre sits 0.25 ft outside the room;

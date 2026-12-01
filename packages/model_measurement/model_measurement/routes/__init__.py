@@ -1187,7 +1187,8 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
         if candidates:
             got = discharge_level.credit(story, candidates, {e for e in stairs[lowest] if (lowest, e) in own},
                                          description, facts, lambda v: _inches(description, v), feet, diagonal,
-                                         walked_into.get(lowest))
+                                         walked_into.get(lowest),
+                                         [s.name for k, s in stories.items() if k != lowest and s is not None and s.stops])
             credited_groups = {walked_into.get(lowest, {}).get(e) for e, c in got.items() if c.ok}
             for e, c in got.items():
                 if c.ok:
@@ -1295,6 +1296,12 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
                     del out[k]
     for e in readings:                                 # on its own level it is no exit: it leads only back into the
         out.pop((lowest, e), None)                     # level (that story's figures aren't worked out with it)
+    if readings and lowest in stories and stories[lowest] is not None:   # nor is a stair whose foot opens only into a
+        groups = {walked_into.get(lowest, {}).get(e) for e in readings} - {None}   # credited one (a confirming
+        for x, g in walked_into.get(lowest, {}).items():                           # skeptic: traced through it, it
+            if g in groups and not any(OUTSIDE in d.sides and x in d.sides         # counted as a second exit there)
+                                       for d in stories[lowest].doors.values()):
+                out.pop((lowest, x), None)
     got = _Traced(out)                                 # (merge train 2: what a figure resting on a derived door out
     got.unproven = frozenset(k for k in unproven if k in out)   # traced by plan alone (no flights drawn)
     got.derived = frozenset((lid, canon[lid][e]) for lid, e in derived)   # says, work_area.STORY_EXITS)

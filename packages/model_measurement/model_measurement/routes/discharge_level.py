@@ -8,6 +8,16 @@ but opens into the level's rooms is credited as discharging (traced) only where 
 each from the model or from a fact the architect states; otherwise it isn't, and the reason says which condition is
 not known (a fact by its mark, so the fact is asked only where it would change a row) or not met.
 
+The credit is switched off (CREDIT, both exceptions: the coordinator, 2026-12-01, under Ben's standing autonomy,
+after review rounds on each exception found false passes; Ben can change it): every stair discharging through the level
+stays untraced, needing review, its reason saying the credit isn't checked yet. Every check below stays, tested with
+the switch on, for the PR that turns it on (#374).
+
+Exception 2 is also switched off on its own (EXCEPTION_2: the coordinator, after its review rounds each found a false pass; Ben can
+change it): a stair through a vestibule with a door out of its own isn't credited, its reason saying the vestibule
+credit isn't checked yet, so it needs review. Its checks stay below, tested with it switched on, for the PR that
+turns it on.
+
 Gordium's readings, each shown to the architect to confirm:
 - 1.1's "readily visible and identifiable from the point of termination of the enclosure": a straight line from the
   stair's door to an exterior exit door, inside the level's common rooms and their doorways (signs are 1013's rows).
@@ -32,6 +42,12 @@ from model_measurement.routes.floor import OUTSIDE, SAME
 
 FT = 12.0
 HANDRAILS = 9.0              # in: two handrails' projection, 4.5 in each (BCNYS 1014.8), a nosing may overstate by
+CREDIT = False               # 1028.2 exceptions 1 and 2: off, so no stair is credited (see above)
+OFF = ("{stair} opens into the level of exit discharge with no door out of its own: discharging through the level "
+       "(1028.2 exceptions 1 and 2) isn't checked by Gordium yet, so it is a person's check")
+EXCEPTION_2 = False          # 1028.2 exception 2 (through a vestibule): off, so never credited (see above)
+UNCHECKED = ("{stair} opens only into {room}, which has an exterior exit door: if {room} is a vestibule, discharging "
+             "through it (1028.2 exception 2) isn't checked by Gordium yet, so it is a person's check")
 VESTIBULE_DEPTH = 10 * FT    # 2.2: "The depth from the exterior of the building is not greater than 10 feet"
 VESTIBULE_LENGTH = 30 * FT   # and "the length is not greater than 30 feet"
 ACCESS_STAIR_APART = 30 * FT  # 1.4: 30 ft, or a quarter of the building's greatest diagonal if less
@@ -61,7 +77,7 @@ class Credit:
 
 
 def credit(story, candidates, own_stairs, description, facts, inches_of, access_feet=(), diagonal=None,
-           joined=None) -> dict:
+           joined=None, unmeasured=()) -> dict:
     """{stair room id: Credit} for each candidate (a stair at the lowest level, at the ground, with no door out of its
     own). `own_stairs`: the level's stairs that discharge by their own door out; `facts`: the building's stated facts
     (None: none passed, nothing credited that rests on one); `inches_of`: a length in the description's units to
@@ -69,11 +85,20 @@ def credit(story, candidates, own_stairs, description, facts, inches_of, access_
     stair drawn ending on this level (its nosings outside every exit room); `diagonal`: the building's greatest
     overall diagonal, in, every story's outline (None: not read); `joined`: {stair room: its group}, the level's exit
     rooms joined by a door or an opening (a stair whose foot opens into a credited one egresses through the level
-    too: its share counted with it)."""
+    too: its share counted with it); `unmeasured`: the names of the other stories whose routes aren't measured (a
+    door or passage that isn't read is filed on its own level's story, which may be another: then nothing is
+    credited, as on this level's own problems)."""
+    if not CREDIT:                                    # off: said, never credited, nothing asked
+        return {e: Credit(False, OFF.format(stair=_name(story, e))) for e in candidates}
     facts = facts if isinstance(facts, dict) else {}
     if story.stops:                                   # a confirming skeptic: a door onto a room that isn't read is
         why = ("the level of exit discharge's routes aren't measured (" + "; ".join(story.stops) + "), so whether "
                "{name} discharges through it isn't known")   # dropped, so a vestibule's neighbour went unseen
+        return {e: Credit(False, why.format(name=_name(story, e))) for e in candidates}
+    if unmeasured:                                    # round 3: a door between the level's rooms filed on another
+        why = ("the routes of " + ", ".join(sorted(unmeasured)) + " aren't measured, and a door or opening of the "
+               "level of exit discharge may be among what isn't read, so whether {name} discharges through it isn't "
+               "known")                                # story, its problem there and the door dropped here
         return {e: Credit(False, why.format(name=_name(story, e))) for e in candidates}
     exits = {d.exit_id for d in story.doors.values() if d.exit_kind and d.exit_id in d.sides}
     unread = _unread(description)
@@ -104,9 +129,11 @@ def _unread(description) -> str:
     stairs = description.get("stairs") if isinstance(description, dict) else None
     for st in stairs if isinstance(stairs, list) else []:
         nosings = st.get("nosings") if isinstance(st, dict) else None
+        name = st.get("name") if isinstance(st, dict) and isinstance(st.get("name"), str) else "a stair"
         if not isinstance(nosings, list) or not nosings:
-            name = st.get("name") if isinstance(st, dict) and isinstance(st.get("name"), str) else "a stair"
             return f"{name}'s treads aren't drawn, so where it ends isn't known (1.4)"
+        if not all(_nosing_read(description, n) for n in nosings):   # (a confirming skeptic: a tread that can't be
+            return (f"some of {name}'s treads can't be read, so where it ends isn't known (1.4)")   # read was dropped)
     ramps = description.get("ramps") if isinstance(description, dict) else None
     from model_measurement.interior.has_none import read as has_none
     try:                                              # the format's own reading of the claims (round 3: one refused,
@@ -118,6 +145,21 @@ def _unread(description) -> str:
     return "whether an exit access ramp ends on the level isn't read (1.4: the model's ramps aren't read yet)"
 
 
+def _nosing_read(description, nosing) -> bool:
+    """Whether a stair nosing reads as its two ends, each a point of three numbers in the description's units (as
+    routes._treads reads it)."""
+    from model_measurement.interior.read import Reader
+    from model_measurement.interior.stops import Stop as InteriorStop
+    from model_measurement.routes.stops import Stop
+    try:
+        reader = Reader(description["units"])
+        ends = [reader.point(q, 3, "a stair nosing") for q in nosing] if isinstance(nosing, list) else []
+    except (KeyError, TypeError, ValueError, InteriorStop, Stop):
+        return False
+    return len(ends) == 2 and all(isinstance(c, (int, float)) and not isinstance(c, bool) and math.isfinite(c)
+                                  for q in ends for c in q)
+
+
 def _one(story, e, exits, facts, access_feet, diagonal, unread="", stated=None) -> Credit:
     links = _links(story, e, exits)
     if not links:
@@ -126,9 +168,12 @@ def _one(story, e, exits, facts, access_feet, diagonal, unread="", stated=None) 
     tried = []
     if len(starts) == 1:
         (v,) = starts
-        tried.append(_vestibule(story, e, v, exits, facts, stated or {}))
-        if tried[-1].ok:
-            return tried[-1]
+        if EXCEPTION_2:
+            tried.append(_vestibule(story, e, v, exits, facts, stated or {}))
+            if tried[-1].ok:
+                return tried[-1]
+        elif _doors_out(story, {v}):                  # off: said, never credited
+            tried.append(Credit(False, UNCHECKED.format(stair=_name(story, e), room=story.rooms[v].name)))
     tried.append(_areas(story, e, links, exits, facts, access_feet, diagonal, unread))
     if tried[-1].ok:
         return tried[-1]
@@ -288,14 +333,6 @@ def _vestibule(story, e, v, exits, facts, stated=None) -> Credit:
     """Exception 2: through a vestibule."""
     name, room = _name(story, e), story.rooms[v]
     if not _egress_only(room, (stated or {}).get(v)):
-        item = (stated or {}).get(v) if isinstance((stated or {}).get(v), dict) else {}
-        # (merge train 4, #371 with #368: a room marked Function Vestibule is never told "isn't a vestibule" against
-        # the architect's own mark where that mark is the one thing refusing it)
-        if (room.function == "vestibule" and room.use in (None, "lobby") and room.end_only_why != "a sleeping room"
-                and room.lockable is not True and not room.end_only_stated and item.get("unit") in (None, "")):
-            return Credit(False, f"{room.name} is marked Gordium: Function Vestibule; whether it is used only for "
-                                 "means of egress (2.4) isn't read from that mark yet, only from a use of corridor or "
-                                 "lobby with no function stated")
         return Credit(False, f"{room.name} isn't a vestibule used only for egress (2.4: its use is corridor or lobby, "
                              "with no function stated, no unit's, never a sleeping room or one that locks)")
     if not _doors_out(story, {v}):
@@ -305,7 +342,9 @@ def _vestibule(story, e, v, exits, facts, stated=None) -> Credit:
     depth = min(max(_from_wall(d, p) for p in room.outline.exterior.coords) for d in _doors_out(story, {v}))
     others = {s for d in story.doors.values() if v in d.sides for s in d.sides} | \
         {s for a, b, _ in story.passages if v in (a, b) for s in (a, b)}
-    others -= {v, OUTSIDE} | exits
+    stairs = {d.exit_id for d in story.doors.values() if d.exit_kind == "exit_enclosure" and d.exit_id in d.sides}
+    others -= {v, OUTSIDE} | stairs                  # (round 4: only stair enclosures; a room some door marks an
+                                                      # exit into, a unit's room say, is checked as any other)
     if any(story.rooms.get(q) is None or not _egress_only(story.rooms[q], (stated or {}).get(q)) for q in others):
         return Credit(False, f"{room.name} opens into rooms other than the level's corridors and lobbies (2.4: used "
                              "only for means of egress)")
@@ -333,8 +372,8 @@ def _egress_only(room, item=None) -> bool:
     room too). `item`: the room as the description gives it."""
     item = item if isinstance(item, dict) else {}
     return (room.use in COMMON_USES and room.end_only_why != "a sleeping room" and room.lockable is not True
-            and not room.end_only_stated              # (a confirming skeptic: one stated no route crosses it)
-            and item.get("function") is None and item.get("unit") in (None, ""))
+            and not room.end_only_stated and item.get("pass_through") is not False   # (confirming skeptics: one
+            and item.get("function") is None and item.get("unit") in (None, ""))     # stated no route crosses it)
 
 
 def _from_wall(d, p) -> float:
@@ -355,9 +394,9 @@ def _widths(story, e, description, inches_of, shapes=None) -> tuple | None:
             try:
                 (a, b) = [tuple(inches_of(c) for c in q[:2]) for q in nosing]
             except (TypeError, ValueError):
-                continue
-            if None in a or None in b:
-                continue
+                return None                           # (a confirming skeptic: a tread that can't be read, never
+            if None in a or None in b or not all(math.isfinite(c) for c in a + b):   # skipped: its stair's width
+                return None                           # may be the narrower)
             if shape.contains(Point((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)):
                 got.append(math.dist(a, b))
     return (min(got), max(got)) if got else None
