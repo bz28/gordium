@@ -461,3 +461,35 @@ def test_a_vestibule_someone_occupies_is_never_used_only_for_egress():
         l1 = _l1(d, facts={"discharge_level_separated_below": True, "discharge_vestibule_fire_partition": True})
         assert "story_exit_count" not in l1["measures"], marks
         assert "used only for egress" in l1["not_measured"]["story_exit_count"], marks
+
+
+def test_a_room_reaching_a_stair_by_plan_alone_and_one_credited_through_the_level_says_both_readings():
+    """Merge train 4 (#368 with #370, skeptic A): `_separate` gives a room's count the readings it rests on under one
+    key; #368's 1028.2 reading and #370's plan-alone line are joined, never one in place of the other. Stair NW (in
+    b0's place, entered from corridor c) runs down to NW_0 by plan alone (no flight in its column) and on into SW_0;
+    SE is credited through the lobby; a door outside on L1. The rooms' counts and 804.5.1.1's figure say both."""
+    from model_measurement.routes import work_area
+    d = building()
+    for r in d["rooms"]:
+        if r["id"] == "L":
+            r["floor"] = [list(p) for p in rect(12, 0, 44.5, 10)]
+    for x in d["doors"]:
+        if x["id"] == "e0":
+            x.update(sides=["NW", "c"], exit_kind="exit_enclosure", exit_id="NW")
+    d["rooms"] = [r for r in d["rooms"] if r["id"] != "b0"] + [room("NW", rect(0, 0, 11.5, 10), use="other",
+                                                                    lockable=True)]
+    d["rooms"].append(_on_l0(room("NW_0", rect(-9, 0, 11.5, 10), use="other", lockable=True)))
+    d["doors"].append(_d("sn", (-5, -0.25), (1, 0), ("SW_0", "NW_0"), exit_id="NW_0", kind="exit_enclosure"))
+    d["doors"].append(door("dx", (20, -6.75), (1, 0), ("c", "outside"), exit_id="x"))
+    for r in d["rooms"]:
+        if r["level"] == "L1":
+            r[work_area.WORK] = True
+    out = measure(d, ground=GROUND, facts=FACTS)
+    (l1,) = [s for s in out["parts"]["story"] if s["id"] == "L1"]
+    assert work_area.STORY_EXITS in l1["measures"], l1["not_measured"].get(work_area.STORY_EXITS)
+    said = l1["rests_on"][work_area.STORY_EXITS]
+    assert "1028.2 exception 1" in said and "no flight of theirs drawn between them" in said, said
+    (b1,) = [p for p in out["parts"]["space"] if p["id"] == "b1"]
+    got = b1["more"][work_area.SEPARATE]
+    readings = " ".join(got.get("readings") or [])
+    assert "1028.2 exception 1" in readings and "no flight of theirs" in readings, got

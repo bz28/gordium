@@ -1450,3 +1450,30 @@ def test_a_story_traced_by_plan_alone_to_derived_doors_out_says_both_readings():
     said = l2["rests_on"]["story_exit_count"]
     assert "no flight of theirs drawn between them" in said and "worked out from the model" in said, said
     assert said.count("worked out from the model") == 1 and said.count("no flight of theirs") == 1, said
+
+
+def test_an_upper_storys_count_names_the_stair_rooms_holding_the_derived_doors_out():
+    """Merge train 4 (#372 with #367, skeptic A): on a work-area story with a door outside, a room's count through
+    stairs whose doors out were derived on the story below names the stair rooms that hold those doors (Level 1's),
+    never the story's own stair rooms."""
+    import copy
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "apps/revit_addin/tools/evals"))
+    import make_ny_build_data as build
+    from model_measurement.routes import work_area
+    d = build.interior_of()
+    for x in d["doors"]:
+        if x["id"] in ("L1WO", "L1EO"):
+            x.pop("exit_kind", None), x.pop("exit_id", None)
+    src = next(x for x in d["doors"] if x["id"] == "L2DS")
+    bal = copy.deepcopy(src)                                   # a door outside on Level 2 (so #351's guard is moot)
+    bal.update(id="L2BAL", name="Stair West window door L2", sides=["L2SW", "outside"])
+    bal["plan"] = dict(src["plan"], centre=[-0.25, 15], along=[0, 1])
+    d["building"]["corridors_within_dwelling_units"] = False
+    d["doors"].append(bal)
+    for r in d["rooms"]:
+        r[work_area.WORK] = True
+    (l2,) = [s for s in measure(d, ground={"flat": 0})["parts"]["story"] if s["id"] == "L2"]
+    said = (l2.get("rests_on") or {}).get(work_area.STORY_EXITS) or ""
+    assert "Stair East L1 and Stair West L1 are taken to discharge" in said, (said, l2["not_measured"].get(
+        work_area.STORY_EXITS))
+    assert "Stair East L2 and Stair West L2 are taken to discharge" not in said, said
