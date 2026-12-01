@@ -7,6 +7,17 @@ namespace Gordium.Worker;
 /// the chart's words when it doesn't (a special permit, with the chart's page).</summary>
 public sealed record UseChoice(string Id, string Name, bool? Permitted, string? Note);
 
+/// <summary>One code in force at the place's addresses (design_checker codes_in_force.codes, the worker's words): its
+/// title as the law names it, who makes it, its NYCRR part (null for the city's own), what it covers, whether Gordium
+/// checks it (<see cref="Checks"/>, <see cref="CheckedPart"/>) and its link.</summary>
+/// <param name="Gordium">"checks", "checks_part" or "not_yet"; a word the add-in doesn't know is read as not yet
+/// (never as checked).</param>
+public sealed record CodeInForce(string Title, string? By, string? Part, string Covers, string Gordium, string? CheckedPart, string? Url)
+{
+    /// <summary>Gordium checks it, whole or in part (anything else, a word it doesn't know included, is not yet).</summary>
+    public bool Checks => Gordium is "checks" or "checks_part";
+}
+
 /// <summary>What the older <c>options</c> command answers (<see cref="WorkerClient.OptionsAsync"/>): the place's
 /// districts that have a rulebook, the city's use words with their names, and each district's uses, all read from the
 /// rulebooks and the city's uses file by the worker, never kept by hand here. The add-in's Setup form offers them as
@@ -22,6 +33,14 @@ public sealed record PlaceOptions(IReadOnlyList<string> Zones, IReadOnlyList<(st
     /// elsewhere, and from a worker that doesn't send them. The Setup form then requires the occupancy group and the
     /// sprinkler system (Ben, 2026-11-23).</summary>
     public IReadOnlyList<string> BuildingCodeUses { get; init; } = [];
+
+    /// <summary>Every code in force at the place's addresses, the city's first, then the state's books in the law's
+    /// order, each saying whether Gordium checks it (asked with <c>"codes": true</c>); null from a worker that sends
+    /// none (an older one), or when the worker couldn't make the list (<see cref="CodesProblem"/> says why).</summary>
+    public IReadOnlyList<CodeInForce>? Codes { get; init; }
+
+    /// <summary>Why the worker couldn't make the codes list, or null.</summary>
+    public string? CodesProblem { get; init; }
 
     /// <summary>Reads the answer strictly: a field missing or of another kind is refused (the worker is then stopped
     /// by the client, as for any answer it can't read). Fields the form doesn't use (follow_ups, implied) are left.</summary>
@@ -68,6 +87,27 @@ public sealed record PlaceOptions(IReadOnlyList<string> Zones, IReadOnlyList<(st
             building.AddRange(bc.EnumerateArray().Select((u, i) => u.ValueKind == JsonValueKind.String && u.GetString()!.Length > 0
                 ? u.GetString()! : throw new WorkerProtocolException($"{where}.building_code_uses[{i}] is {StrictJson.Kind(u)}, not a use")));
         }
-        return new PlaceOptions(zoneList, uses, district) { BuildingCodeUses = building };
+        // optional too (asked for, but an older worker sends none): a list of codes, null, or anything else refused
+        List<CodeInForce>? codes = null;
+        if (result.TryGetProperty("codes", out var cs) && cs.ValueKind != JsonValueKind.Null)
+        {
+            if (cs.ValueKind != JsonValueKind.Array)
+                throw new WorkerProtocolException($"{where}.codes is {StrictJson.Kind(cs)}, not a list");
+            codes = cs.EnumerateArray().Select((c, i) =>
+            {
+                var at = $"{where}.codes[{i}]";
+                if (c.ValueKind != JsonValueKind.Object)
+                    throw new WorkerProtocolException($"{at} is {StrictJson.Kind(c)}, not a code");
+                return new CodeInForce(StrictJson.String(c, "title", at, nonEmpty: true), StrictJson.StringOrNull(c, "by", at),
+                                       StrictJson.StringOrNull(c, "part", at), StrictJson.String(c, "covers", at),
+                                       StrictJson.String(c, "gordium", at, nonEmpty: true), StrictJson.StringOrNull(c, "checks", at),
+                                       StrictJson.StringOrNull(c, "url", at));
+            }).ToList();
+        }
+        string? codesProblem = null;
+        if (result.TryGetProperty("codes_problem", out var cp) && cp.ValueKind != JsonValueKind.Null)
+            codesProblem = cp.ValueKind == JsonValueKind.String ? cp.GetString()
+                : throw new WorkerProtocolException($"{where}.codes_problem is {StrictJson.Kind(cp)}, not words");
+        return new PlaceOptions(zoneList, uses, district) { BuildingCodeUses = building, Codes = codes, CodesProblem = codesProblem };
     }
 }

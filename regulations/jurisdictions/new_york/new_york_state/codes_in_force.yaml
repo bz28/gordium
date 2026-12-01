@@ -1,0 +1,58 @@
+# Every book of New York State's building law in force at every address in the state, as the law lists them: the
+# Uniform Fire Prevention and Building Code (the Uniform Code) and the Energy Conservation Construction Code (the
+# Energy Code). Kept by hand. Read by design_checker/codes_in_force.py: the Setup form's "Codes" view lists each book,
+# and says which ones Gordium checks (a book whose `folder` is a state law folder the place inherits, from its
+# jurisdiction.yaml) and which it doesn't check yet. Nothing here decides a result.
+#
+# The law:
+# - 19 NYCRR 1219.1: "The New York State Uniform Fire Prevention and Building Code (the Uniform Code), adopted
+#   pursuant to Article 18 of the Executive Law, includes Part 1220 (Residential Construction), Part 1221 (Building
+#   Construction), Part 1222 (Plumbing Systems), Part 1223 (Mechanical Systems), Part 1224 (Fuel Gas Equipment and
+#   Systems), Part 1225 (Fire Prevention), Part 1226 (Property Maintenance), Part 1227 (Existing Buildings), Part 1228
+#   (Rail Stations), and Part 1229 (Other Uniform Code Provisions) of this Title and the publications incorporated by
+#   reference into those Parts."
+# - 19 NYCRR 1219.2(a)(1) to (8) name each 2025 book and its Part ("The 2025 FCNYS is incorporated by reference in Part
+#   1225 of this Title", and so on).
+#   Source: https://dos.ny.gov/19-nycrr-part-1219 (New York Department of State, read 2026-12-01).
+# - The Energy Code is 19 NYCRR Part 1240: "The 2016 Energy Code is included in 19 NYCRR as Part 1240" (DOS Technical
+#   Bulletin TB-2014-BCNYS, "Legal citations to code provisions", https://dos.ny.gov/legal-citations-code-provisions,
+#   read 2026-12-01). Its edition isn't named here (the bulletin is of 2016): the title is said without one.
+#
+# Left out: Part 1228 (rail stations: no building Gordium checks is one) and Part 1229 (other Uniform Code provisions:
+# not a book). The city's own laws are the place's (its jurisdiction.yaml `law`), never listed here.
+#
+# Each book: `title` as the law names it; `part` its NYCRR Part; `covers` what it governs, in plain words, with the
+# section that says so where it decides which buildings; `folder` the state law folder whose rules check it, only for a
+# book Gordium has (left out: Gordium doesn't check it yet).
+
+books:
+  - title: 2025 Residential Code of New York State (RCNYS)
+    part: 19 NYCRR Part 1220
+    covers: "Detached one- and two-family houses and townhouses up to three stories above grade plane (R101.2)"
+    folder: new_york/new_york_state
+  - title: 2025 Building Code of New York State (BCNYS)
+    part: 19 NYCRR Part 1221
+    covers: "Every building the Residential Code doesn't cover (101.2)"
+    folder: new_york/new_york_state_building
+  - title: 2025 Existing Building Code of New York State (EBCNYS)
+    part: 19 NYCRR Part 1227
+    covers: "Work on an existing building: repair, alteration, change of occupancy, addition (101.2, 101.4)"
+    folder: new_york/new_york_state_existing_building
+  - title: 2025 Fire Code of New York State (FCNYS)
+    part: 19 NYCRR Part 1225
+    covers: "Fire prevention: alarms, sprinklers, fire department access"
+  - title: 2025 Plumbing Code of New York State (PCNYS)
+    part: 19 NYCRR Part 1222
+    covers: "Plumbing systems and fixtures"
+  - title: 2025 Mechanical Code of New York State (MCNYS)
+    part: 19 NYCRR Part 1223
+    covers: "Heating, ventilation and other mechanical systems"
+  - title: 2025 Fuel Gas Code of New York State (FGCNYS)
+    part: 19 NYCRR Part 1224
+    covers: "Fuel gas piping and gas appliances"
+  - title: 2025 Property Maintenance Code of New York State (PMCNYS)
+    part: 19 NYCRR Part 1226
+    covers: "Upkeep of existing buildings and premises"
+  - title: Energy Conservation Construction Code of New York State
+    part: 19 NYCRR Part 1240
+    covers: "Energy efficiency: insulation, windows, heating and lighting"
