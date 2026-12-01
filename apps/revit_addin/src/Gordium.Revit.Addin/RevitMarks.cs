@@ -44,7 +44,7 @@ internal static class RevitMarks
         Elements = RevitRead.HouseOutline(doc),          // the site slabs' rows (SiteSlabs), no geometry
         // the Setup form's address box shows Revit's own Project Address while Gordium: Address is blank (never
         // Revit's placeholder), and its Sleeping rooms tab pre-ticks a room a bed is drawn in
-        ProjectAddress = ProjectAddress(doc.ProjectInformation?.Address),
+        ProjectAddress = ReadProjectAddress(doc.ProjectInformation?.Address),
         Beds = ReadBeds(doc),
     };
 
@@ -52,7 +52,7 @@ internal static class RevitMarks
     private const string RevitPlaceholderAddress = "Enter address here";
 
     /// <summary>Revit's Project Address as typed, or null when blank or Revit's placeholder.</summary>
-    private static string? ProjectAddress(string? typed) =>
+    private static string? ReadProjectAddress(string? typed) =>
         string.IsNullOrWhiteSpace(typed) || string.Equals(typed.Trim(), RevitPlaceholderAddress, StringComparison.OrdinalIgnoreCase)
             ? null : typed.Trim();
 
