@@ -130,6 +130,137 @@ internal static class Program
                               "picking ended: the form back, the card gone");
                     });
                 }
+                // GOD-6's Setup: the address first, looked up (the real lookup of 106 Ithaca Rd, recorded, and of an
+                // address in the Town of Ithaca); the Sleeping rooms tab, each tick with why; the Codes tab from the
+                // real worker's list, and left in view under a check's progress after Save; the slim Save button
+                {
+                    var (_, hm, hs) = Fixture(Path.Combine(fix, "setup_ithaca106.json"));
+                    const string title = "106 Ithaca Rd";
+                    var god = God6.Value;
+                    var real = god.Options ?? options;
+                    if (god.House is { } house106)
+                    {
+                        var typed = new SetupDraft();
+                        typed.Choose(Marks.Address, "106 Ithaca Rd");
+                        var found = SetupScreen.Build(hm, hs, real, typed, lookup: new AddressLookupState("106 Ithaca Rd", null, house106));
+                        Step(make(theme, []), "02d_setup_address_found_house", 740, dark, p =>
+                        {
+                            p.Setup(title, found, typed);
+                            Settle(p.View);
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(said.Contains("The City's zoning map shows R-1b."), "02d: the lookup's district said as the map's");
+                            var use = FindAll<Button>(p.View).Where(b => b.IsVisible).Select(b => b.Content as string).ToList();
+                            Check(use.Contains("Use R-1b and not a corner lot"), $"02d: the district offered, chosen only by a click ({string.Join(" | ", use)})");
+                            Check(found.Steps.Single(st => st.Field?.Mark == Marks.Zone).Done == false, "02d: found, the zoning district is still not set (never taken unchosen)");
+                            var box = FindAll<TextBox>(p.View).Single(t => Equals(t.Tag, SetupView.AddressTag));
+                            Check(box.Text == "106 Ithaca Rd", "02d: the address is the form's first input, as typed");
+                            Check(box.TranslatePoint(new Point(0, 0), p.View).Y < FindAll<DockPanel>(p.View).First(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)).TranslatePoint(new Point(0, 0), p.View).Y,
+                                  "02d: the address above the first numbered step");
+                            StepsAboveFold(p.View, "02d house", 740);
+                        });
+                        var used = new SetupDraft();
+                        used.Choose(Marks.Address, "106 Ithaca Rd");
+                        foreach (var (m, v, _) in house106.Offers(real.Zones))
+                            used.Choose(m, v);                      // as the Use button chooses them
+                        var chosen = SetupScreen.Build(hm, hs, real, used, lookup: new AddressLookupState("106 Ithaca Rd", null, house106));
+                        Step(make(theme, []), "02e_setup_address_used_house", 740, dark, p =>
+                        {
+                            p.Setup(title, chosen, used);
+                            Settle(p.View);
+                            Check(chosen.Steps.Single(st => st.Field?.Mark == Marks.Zone).Done, "02e: Use chose R-1b (written on Save)");
+                            Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && (b.Content as string ?? "").StartsWith("Use ", StringComparison.Ordinal)),
+                                  "02e: nothing left to use");
+                            var save = FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag));
+                            Check((save.Content as string) == "Save 3 and check", $"02e: Save writes the address, the district and the corner lot ({save.Content})");
+                        });
+                    }
+                    if (god.Outside is { } town)
+                    {
+                        var typed = new SetupDraft();
+                        typed.Choose(Marks.Address, "953 Danby Rd");
+                        var outside = SetupScreen.Build(hm, hs, real, typed, lookup: new AddressLookupState("953 Danby Rd", null, town));
+                        Step(make(theme, []), "02f_setup_address_outside_house", 740, dark, p =>
+                        {
+                            p.Setup(title, outside, typed);
+                            Settle(p.View);
+                            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("Town of Ithaca", StringComparison.Ordinal)),
+                                  "02f: an address outside the City says so, in the lookup's words");
+                            Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && (b.Content as string ?? "").StartsWith("Use ", StringComparison.Ordinal)),
+                                  "02f: nothing offered from an address outside the City");
+                        });
+                    }
+                    // the Sleeping rooms tab: a two-storey house's rooms, ticked from their names and a bed, each with why
+                    {
+                        var rooms = God6Data.RoomsModel();
+                        var seen = new SetupDraft();
+                        seen.SeeRooms();
+                        var screen = SetupScreen.Build(rooms, [], real, seen);
+                        Step(make(theme, []), "05_setup_sleeping_rooms_house", 740, dark, p =>
+                        {
+                            p.Setup(title, screen, seen, [SetupView.RoomsTab]);
+                            Settle(p.View);
+                            var rows = FindAll<StackPanel>(p.View).Count(s => s.IsVisible && Equals(s.Tag, SetupView.RoomTag));
+                            Check(rows == screen.Rooms.Count && rows == 9, $"05: every room drawn has its row ({rows})");
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            foreach (var why in new[] { "Ticked because its name says Bedroom", "Ticked because its name says BR", "Ticked because its name says Nursery",
+                                                        "Ticked because a bed is drawn in it (Bunk Bed: Twin)", "Not ticked: its name says Bedroom, but also closet",
+                                                        "Marked not a sleeping room" })
+                                Check(said.Contains(why), $"05: \"{why}\" said beside its room");
+                            Check(said.Any(t => t.Contains("Marks 4 rooms as sleeping rooms and 4 as not.", StringComparison.Ordinal)),
+                                  "05: the foot says what Save writes on the rooms, Yes and No");
+                        });
+                        var ticked = new SetupDraft();
+                        ticked.SeeRooms();
+                        ticked.TickRoom("den", false);
+                        ticked.TickRoom("office", true);
+                        var changed = SetupScreen.Build(rooms, [], real, ticked);
+                        Step(make(theme, []), "05b_setup_sleeping_rooms_changed_house", 740, dark, p =>
+                        {
+                            p.Setup(title, changed, ticked, [SetupView.RoomsTab]);
+                            Settle(p.View);
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(said.Contains("Ticked by you") && said.Contains("Unticked by you"), "05b: the architect's own ticks say so");
+                        });
+                    }
+                    // the Codes tab: every code in force at the address, Gordium's own and the ones it doesn't check yet
+                    {
+                        var typed = new SetupDraft();
+                        typed.Choose(Marks.Address, "106 Ithaca Rd");
+                        var codes = SetupScreen.Build(hm, hs, real, typed);
+                        Check(god.Options?.Codes is { Count: > 0 }, $"06: the real worker gives the codes ({god.Problem ?? "no problem"})");
+                        Step(make(theme, []), "06_setup_codes_house", 900, dark, p =>
+                        {
+                            p.Setup(title, codes, typed, [SetupView.CodesTab]);
+                            Settle(p.View);
+                            var rows = FindAll<StackPanel>(p.View).Count(s => s.IsVisible && Equals(s.Tag, SetupView.CodeTag));
+                            Check(rows == (codes.Codes?.Count ?? -1), $"06: every code in the worker's list has its row ({rows} of {codes.Codes?.Count})");
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(said.Contains("2025 Fire Code of New York State (FCNYS)") && said.Contains("Not checked by Gordium yet"),
+                                  "06: a code Gordium doesn't check yet is named, as not checked");
+                            Check(said.Contains("Gordium checks: Egress (NY State Residential Code 2025)"), "06: what Gordium checks of a code is said");
+                        });
+                        Step(make(theme, []), "07_setup_codes_while_checking_house", 740, dark, p =>
+                        {
+                            p.Setup(title, codes, typed, [SetupView.CodesTab]);
+                            p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-6));
+                            Settle(p.View);
+                            Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ResultsView.ProgressTag)), "07: the check's progress shows");
+                            Check(FindAll<StackPanel>(p.View).Any(s => s.IsVisible && Equals(s.Tag, SetupView.CodeTag)), "07: the codes stay in view under it, after Save");
+                        });
+                    }
+                    // the slim Save button (GOD-6: "a lot smaller in vertical size"), measured
+                    Step(make(theme, []), "02g_setup_footer_house", 740, dark, p =>
+                    {
+                        var blank = SetupScreen.Build(hm, hs, real, new SetupDraft());
+                        p.Setup(title, blank, new SetupDraft());
+                        Settle(p.View);
+                        var save = FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag));
+                        var foot = FindAll<Border>(p.View).Single(b => b.IsVisible && Equals(b.Tag, SetupView.FootTag));
+                        Console.WriteLine($"02g: Save button {save.ActualHeight:0} px tall, the foot {foot.ActualHeight:0} px");
+                        Check(save.ActualHeight <= 22, $"02g: the Save button is slim ({save.ActualHeight:0} px)");
+                        Check(foot.ActualHeight <= 70, $"02g: the foot is at most 70 px ({foot.ActualHeight:0} px)");
+                    });
+                }
                 // the results as two views (UI polish PR 3): the four-unit apartment's real answer (Ben's 2026-11-23
                 // request), What to fix (the default) and By code, light and dark; stale By code never green
                 {
