@@ -558,23 +558,24 @@ public sealed class SetupDraft
     /// <summary>The tab has been shown with at least one room.</summary>
     public bool RoomsSeen => _seen.Count > 0;
 
-    private readonly HashSet<string> _statedNot = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _statedNot = new(StringComparer.Ordinal);
 
     /// <summary>The architect stated, with the tab's own tick, that the rooms it showed unticked are not sleeping
-    /// rooms: these rooms, by UniqueId, exactly those shown when they ticked it (a room drawn or renamed since is not
-    /// covered: it stays blank until they tick again). Only these, left unticked and not marked, are written No. Never
-    /// set by Gordium: a No is never suggested (it could hide a bedroom).</summary>
-    public void StateNotSleeping(IEnumerable<string> rooms)
+    /// rooms: these rooms, by UniqueId with the name each had, exactly those shown when they ticked it (a room drawn
+    /// since, or renamed since, is not covered: it stays blank until they tick again). Only these, left unticked and
+    /// not marked, are written No. Never set by Gordium: a No is never suggested (it could hide a bedroom).</summary>
+    public void StateNotSleeping(IEnumerable<SleepingRoomRow> rooms)
     {
         ArgumentNullException.ThrowIfNull(rooms);
-        _statedNot.UnionWith(rooms);
+        foreach (var r in rooms)
+            _statedNot[r.Id] = r.Name;
     }
 
     /// <summary>The statement taken back: no room left unticked is written No.</summary>
     public void TakeBackNotSleeping() => _statedNot.Clear();
 
-    /// <summary>Whether the architect's statement covers this room.</summary>
-    public bool StatedNot(string room) => _statedNot.Contains(room);
+    /// <summary>Whether the architect's statement covers this room, under the name it had when they made it.</summary>
+    public bool StatedNot(string room, string name) => _statedNot.TryGetValue(room, out var was) && was == name;
 
     /// <summary>The architect has made the statement for at least one room.</summary>
     public bool OthersNotSleeping => _statedNot.Count > 0;

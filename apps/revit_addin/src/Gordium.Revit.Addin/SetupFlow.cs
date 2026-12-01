@@ -284,7 +284,7 @@ internal static class SetupRun
         OthersNotSleeping = others =>
         {
             if (others && _shown is { } shown)
-                Draft.StateNotSleeping(SleepingRooms.Uncovered(shown.Rooms, Draft).Select(r => r.Id));
+                Draft.StateNotSleeping(SleepingRooms.Uncovered(shown.Rooms, Draft));
             else if (!others)
                 Draft.TakeBackNotSleeping();
             Redraw();
@@ -292,7 +292,9 @@ internal static class SetupRun
         // what the lookup found, chosen only while it is the address the form holds (an address changed since: nothing)
         ChooseAll = chosen =>
         {
-            var address = Draft.Chosen(Marks.Address) ?? (_model is null ? null : Marks.Text(SetupFacts.Value(_model, Marks.Address)));
+            // the address the box shows (SetupView.Address: chosen, kept, or Revit's Project Address)
+            var address = Draft.Chosen(Marks.Address) ?? (_model is null ? null : Marks.Text(SetupFacts.Value(_model, Marks.Address)))
+                          ?? _shown?.ProjectAddress;
             if (_lookup is { Finding: not null } done && AddressLookupRun.Sendable(address) == done.Address)
                 foreach (var (mark, value) in chosen)
                     Draft.Choose(mark, value);

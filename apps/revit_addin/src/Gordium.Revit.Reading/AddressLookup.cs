@@ -107,7 +107,7 @@ public sealed record AddressFinding(string Status, string Message, string? Addre
         get
         {
             if (!Found)
-                return [new(Message.Length > 0 ? Message : "Nothing found for this address: check it, or set the facts by hand.", true)];
+                return [new(Message.Length > 0 ? InForm(Message) : "Nothing found for this address: check it, or set the facts by hand.", true)];
             var lines = new List<AddressLine>();
             void Doubt(string fact)
             {
@@ -147,6 +147,12 @@ public sealed record AddressFinding(string Status, string Message, string? Addre
             return lines;
         }
     }
+
+    /// <summary>The lookup's own words (written for the Rhino start box, where the lot is drawn) as this form says
+    /// them: the facts are set by hand here.</summary>
+    private static string InForm(string words) => words
+        .Replace("check it, or draw the lot.", "check it, or set the facts by hand.", StringComparison.Ordinal)
+        .Replace("enter the site by hand.", "set the facts by hand.", StringComparison.Ordinal);
 
     /// <summary>Where the facts came from, and when: one line, the sources by name.</summary>
     public string? SourcesLine => Sources.Count == 0 ? null

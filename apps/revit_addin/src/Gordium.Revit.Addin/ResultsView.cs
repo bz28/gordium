@@ -959,6 +959,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             C.DockPanel.SetDock(_setupFoot, C.Dock.Top);
             if (_setupScroll is not null && _setup?.ShowsCodes != true)
                 _setupScroll.Visibility = W.Visibility.Collapsed;
+            if (_setup is not null)
+                _setup.IsEnabled = false;                    // read only while checked: its tabs and fields wait
             Say("");
         }
         _ticks?.Stop();
@@ -992,6 +994,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         C.DockPanel.SetDock(_setupFoot, C.Dock.Bottom);
         if (_setupScroll is not null)
             _setupScroll.Visibility = W.Visibility.Visible;     // the form back as it was
+        if (_setup is not null)
+            _setup.IsEnabled = true;
         if (ShowsSetup && _setup is not null)
             _setupFoot.Child = _setup.Footer;                   // the form's own foot back
         if (_content is null && _sub.Text == CheckingNoResults)
@@ -1105,7 +1109,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             return;
         var offset = _setupScroll.VerticalOffset;
         var anchor = SetupAnchor(_setup, _setupScroll);
-        _setup = new SetupView(screen, draft, handlers, notice, open);
+        _setup = new SetupView(screen, draft, handlers, notice, open) { IsEnabled = !_checkAgainState.IsRunning };
         _setupScroll.Content = _setup;
         if (!_checkAgainState.IsRunning)                        // while a check runs, its progress holds the foot
             _setupFoot.Child = _setup.Footer;

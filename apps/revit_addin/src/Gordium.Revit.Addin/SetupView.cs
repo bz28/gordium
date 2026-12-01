@@ -295,7 +295,7 @@ internal sealed class SetupView : C.StackPanel
         var covered = SleepingRooms.Covered(_screen.Rooms, _draft).Count;
         if (uncovered > 0 || covered > 0)
         {
-            var n = uncovered > 0 ? uncovered : covered;
+            var n = uncovered + covered;                   // every room shown unticked: what the tick, ticked, covers
             var state = new C.CheckBox
             {
                 IsChecked = uncovered == 0, Margin = new W.Thickness(0, 12, 0, 0), Tag = OthersTag,
@@ -344,7 +344,7 @@ internal sealed class SetupView : C.StackPanel
         head.Children.Add(Words(found ? "Codes in force at " + where : place is null ? "Codes in force" : "Codes in force in " + place, "type.title", wrap: true));
         head.Children.Add(Muted("The state's building codes and the city's zoning, and what Gordium checks of each. Other local laws may apply too: Gordium doesn't list them yet.", top: 3));
         Children.Add(Card(head, top: 4));
-        if (_screen.Lookup?.Finding is { OutsidePlace: true } outside)
+        if (_screen.Lookup is { Finding: { OutsidePlace: true } outside } looked && AddressLookupRun.Sendable(where) == looked.Address)
             Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview,
                                 Words(outside.Message, Caption, wrap: true), bottom: 0, top: 8));
         if (_screen.Codes is not { } codes)
@@ -361,7 +361,7 @@ internal sealed class SetupView : C.StackPanel
             foreach (var c in checks)
                 Children.Add(CodeRow(c));
             Children.Add(Muted(_screen.BuildingCode
-                ? "This building's use is one the Building Code covers, so its egress is checked against the Building Code."
+                ? "As set up (its use, or designed to the Building Code), the NY Building Code governs this building's egress."
                 : "Which of the Residential and Building Codes governs this building is decided when it is checked (R101.2): its results say which.", top: 6));
         }
         var notYet = codes.Where(c => !c.Checks).ToList();

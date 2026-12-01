@@ -143,7 +143,7 @@ public sealed class SleepingRoomsTests
         Assert.Equal(["living"], SleepingRooms.LeftBlank(rows, draft).Select(r => r.Id));
         // the architect's statement: the rooms left unticked are not sleeping rooms (those shown unticked now)
         Assert.Equal(["living"], SleepingRooms.Uncovered(rows, draft).Select(r => r.Id));
-        draft.StateNotSleeping(SleepingRooms.Uncovered(rows, draft).Select(r => r.Id));
+        draft.StateNotSleeping(SleepingRooms.Uncovered(rows, draft));
         rows = SleepingRooms.Rows(model, draft);
         Assert.Empty(SleepingRooms.Uncovered(rows, draft));
         Assert.Equal(["living"], SleepingRooms.Covered(rows, draft).Select(r => r.Id));
@@ -175,6 +175,13 @@ public sealed class SleepingRoomsTests
         var renamedRows = SleepingRooms.Rows(renamed, draft);
         Assert.DoesNotContain(SleepingRooms.Writes(renamedRows, draft), w => w.Element == "bed1");
         Assert.Equal(["bed1"], SleepingRooms.LeftBlank(renamedRows, draft).Select(r => r.Id));
+        // and a room the statement covered, renamed since ("Living" to "Guest"), is no longer covered (review round 3)
+        var guest = Model([new BedInRoom("den", "Bed", "Queen")],
+            Room("bed1", "Bedroom 1"), Room("den", "Den"), Room("living", "Guest"), Room("guest", "Guest", sleeping: true),
+            Room("office", "Office", sleeping: false));
+        var guestRows = SleepingRooms.Rows(guest, draft);
+        Assert.DoesNotContain(SleepingRooms.Writes(guestRows, draft), w => w.Element == "living");
+        Assert.Equal(["living"], SleepingRooms.Uncovered(guestRows, draft).Select(r => r.Id));
         // forgotten after a Save (and by Undo changes): nothing written twice, nothing written unseen
         draft.ForgetRooms();
         Assert.False(draft.RoomsSeen);
@@ -219,7 +226,7 @@ public sealed class SleepingRoomsTests
         var rows = ticks.Select((t, i) => new SleepingRoomRow("r" + i, "Room " + i, null, t, null, "", false)).ToList();
         var draft = new SetupDraft();
         draft.SeeRooms(rows.Select(r => r.Id));
-        draft.StateNotSleeping(SleepingRooms.Uncovered(rows, draft).Select(r => r.Id));
+        draft.StateNotSleeping(SleepingRooms.Uncovered(rows, draft));
         Assert.Equal(words, SleepingRooms.SaveWords(rows, draft));
     }
 
@@ -234,7 +241,7 @@ public sealed class SleepingRoomsTests
         Step(draft, false);
         draft.SeeRooms(SleepingRooms.Rows(model, draft).Select(r => r.Id));
         Step(draft, false);                                // "Living" would stay blank
-        draft.StateNotSleeping(SleepingRooms.Uncovered(SleepingRooms.Rows(model, draft), draft).Select(r => r.Id));
+        draft.StateNotSleeping(SleepingRooms.Uncovered(SleepingRooms.Rows(model, draft), draft));
         var after = Step(draft, true);
         Assert.Contains(SetupSteps.SleepingRoomsKey, after.Needed);       // the model's marks: still not set
         Assert.Equal(2, after.Rooms.Count);

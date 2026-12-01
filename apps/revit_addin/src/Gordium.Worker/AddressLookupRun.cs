@@ -17,7 +17,16 @@ public static class AddressLookupRun
     /// <summary>The address as given to the lookup: trimmed, or null when it can't be looked up (blank, or starting
     /// with "-", which the lookup would read as one of its own options).</summary>
     public static string? Sendable(string? address) =>
-        address?.Trim() is { Length: > 0 } a && !a.StartsWith('-') ? a : null;
+        OneLine(address) is { Length: > 0 } a && !a.StartsWith('-') ? a : null;
+
+    private static readonly char[] LineBreaks = ['\r', '\n'];
+
+    /// <summary>An address on one line: its lines (Revit's Project Address is often typed on two) joined by ", ",
+    /// each trimmed, blank ones left out; null for none.</summary>
+    public static string? OneLine(string? address) =>
+        address is null ? null
+            : string.Join(", ", address.Split(LineBreaks, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                                       .Where(l => l.Length > 0));
 
     /// <summary>Runs the lookup for <paramref name="address"/> and gives its answer (the last line, parsed). The address
     /// is passed as one argument (never through a shell). <paramref name="fixture"/>: a recorded lookup's name

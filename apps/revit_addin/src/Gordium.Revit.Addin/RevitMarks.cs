@@ -53,8 +53,8 @@ internal static class RevitMarks
 
     /// <summary>Revit's Project Address as typed, or null when blank or Revit's placeholder.</summary>
     private static string? ReadProjectAddress(string? typed) =>
-        string.IsNullOrWhiteSpace(typed) || string.Equals(typed.Trim(), RevitPlaceholderAddress, StringComparison.OrdinalIgnoreCase)
-            ? null : typed.Trim();
+        Gordium.Worker.AddressLookupRun.OneLine(typed) is { Length: > 0 } line
+        && !string.Equals(line, RevitPlaceholderAddress, StringComparison.OrdinalIgnoreCase) ? line : null;
 
     /// <summary>Each furniture instance whose family or type name says it is a bed (SleepingRooms.IsBed), with the room
     /// it stands in in the last phase (<c>FamilyInstance.Room</c>); one with no room is left out (it pre-ticks nothing).</summary>

@@ -233,7 +233,7 @@ internal static class Program
                         });
                         var stated = new SetupDraft();
                         stated.SeeRooms(SleepingRooms.Rows(rooms, stated).Select(r => r.Id));
-                        stated.StateNotSleeping(SleepingRooms.Uncovered(SleepingRooms.Rows(rooms, stated), stated).Select(r => r.Id));   // as the tick does
+                        stated.StateNotSleeping(SleepingRooms.Uncovered(SleepingRooms.Rows(rooms, stated), stated));   // as the tick does
                         var both = SetupScreen.Build(rooms, [], real, stated);
                         Step(make(theme, []), "05c_setup_sleeping_rooms_stated_house", 900, dark, p =>
                         {

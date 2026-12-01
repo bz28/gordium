@@ -167,5 +167,7 @@ public sealed class AddressLookupTests
     [InlineData(null, null)]
     [InlineData("--fixture x", null)]
     [InlineData("-1 Main St", null)]
+    [InlineData("106 Ithaca Rd\r\nIthaca, NY 14850", "106 Ithaca Rd, Ithaca, NY 14850")]   // Revit's Project Address, two lines
+    [InlineData("106 Ithaca Rd\n\n  Ithaca ", "106 Ithaca Rd, Ithaca")]
     public void Only_an_address_is_sent(string? typed, string? sent) => Assert.Equal(sent, AddressLookupRun.Sendable(typed));
 }
