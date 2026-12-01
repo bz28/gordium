@@ -40,9 +40,12 @@ public sealed class RoomFunctionTests
         Assert.Equal((MarkValueKind.Text, MarkBinding.Instance, "rooms[].function"), (m.Kind, m.Binding, m.Feeds));
         // the table's rows, then the four words for a room that is outdoors (none of the table's: read as the outside,
         // model_measurement/routes/outdoor.py's OUTDOOR, the coordinator's decision of 2026-11-29)
-        Assert.Equal(TableRows.Concat(OutdoorRows), RoomFunctions.Words.Select(w => RoomFunctions.Table.Of(w)));
+        Assert.Equal(TableRows.Concat(OutdoorRows).Append("vestibule"), RoomFunctions.Words.Select(w => RoomFunctions.Table.Of(w)));
         Assert.Equal(OutdoorRows, RoomFunctions.Outdoor);
-        Assert.Equal(45, RoomFunctions.Words.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(46, RoomFunctions.Words.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        // a room only a way out behind an exit stair (the coordinator, after #360): no load of its own, behind the stair
+        Assert.Equal("vestibule", RoomFunctions.Of("Vestibule"));
+        Assert.Contains("or Vestibule for a room that is only a way out behind an exit stair", m.Description, StringComparison.Ordinal);
         Assert.Equal(("porch", "balcony", "deck", "terrace"), (RoomFunctions.Of("Porch"), RoomFunctions.Of(" BALCONY "), RoomFunctions.Of("deck"), RoomFunctions.Of("Terrace")));
         Assert.Contains("or Porch, Balcony, Deck or Terrace for a room that is outdoors", m.Description, StringComparison.Ordinal);
         // the table's Decks row sits under "Skating rinks, swimming pools": a rink's deck too (review round 1)

@@ -222,7 +222,8 @@ def test_the_listed_other_uses_are_table_1004_5_but_residential_and_sleeping():
     record = REPO / ("regulations/jurisdictions/new_york/new_york_state_building/5_building_code_rules/drafted/"
                      "records/occupant_load_factors.yaml")
     table = set(yaml.safe_load(record.read_text(encoding="utf-8"))["functions"])
-    assert NOT_DWELLING == table - {"residential", "dormitory", "institutional_sleeping"}
+    assert NOT_DWELLING == table - {"residential", "dormitory", "institutional_sleeping"} | {"vestibule"}   # and a
+    # vestibule (Gordium: Function Vestibule, none of the table's: a way out only, no dwelling)
 
 
 # --- review round 2 (PR 3) -----------------------------------------------------------------------------------------
