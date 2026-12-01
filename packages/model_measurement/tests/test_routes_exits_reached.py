@@ -700,3 +700,25 @@ def test_an_untraced_stair_named_by_another_id_or_standing_in_a_corridor_is_neve
     one = measure(discharged(_upper_two_stairs(), ("SW",)))
     (c,) = [p for p in one["parts"]["corridor"] if p["id"] == "c"]
     assert "aren't traced" in c["not_measured"]["corridor_dead_end_length"]
+
+
+def test_an_untraced_stair_withholds_each_spaces_exit_access_and_the_rooms_its_routes_pass():
+    """Train 2's review: beside a stair not traced to its door out, a space's exit access doors and the rooms its
+    routes pass before an exit (1016.2: a locked room, a kitchen, another sleeping room) were counted to the stair, the
+    way on beyond it not read (0 rooms passed where the real way out may cross one, a pass). Withheld with the story's:
+    every one measured with both stairs traced is withheld with one."""
+    from model_measurement.routes import intervening
+
+    def offices(traced):
+        d = discharged(_upper_two_stairs(), traced)
+        for r in d["rooms"]:
+            if r["id"].startswith("b"):
+                r.update(function="business", sleeping=False)
+        return measure(d)
+    both, one = offices(("SW", "SE")), offices(("SW",))
+    measured = {(p["id"], m) for p in both["parts"]["space"] if p["id"].startswith("b")
+                for m in ("space_exit_count", *intervening.MEASURES) if m in p["measures"]}
+    assert {m for _, m in measured} >= {"space_exit_count", intervening.LOCKED}, measured
+    spaces = {p["id"]: p for p in one["parts"]["space"]}
+    for rid, m in measured:
+        assert m not in spaces[rid]["measures"] and "aren't traced" in spaces[rid]["not_measured"][m], (rid, m)
