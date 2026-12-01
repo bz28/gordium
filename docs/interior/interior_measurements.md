@@ -29,6 +29,16 @@ The input is the [interior description](interior_description_format.md); the che
 
 Why no area under a low ceiling: R312.3 leaves out "Portions of a room with a sloping ceiling measuring less than 5 feet (1524 mm) or a furred ceiling measuring less than 7 feet (2134 mm)" (p.74). Which parts those are (sloping or furred, and where the 5 ft line falls) isn't measured yet; giving the whole drawn area would overstate it. A sleeping loft counts its area differently again (R315.3, under 3 ft), so a loft with a low ceiling also gets no value.
 
+## Rooms in the work area of an existing house (`work_area_room`)
+
+Measured by `model_measurement/interior/work_area.py` for the Residential Code's law only (`design_checker/egress.py`), one part per room marked `in_work_area: true` (a mark that isn't true, false or left out, or a mark left out where another room is marked, gives a part marked `maybe`: every row about it needs review). Why, and the rule that reads them (R313.1.2, BO105.9): [the finished basement bedroom](../decisions/2026-11-30_finished_basement_bedroom.md).
+
+| Measure | How | Serves |
+|---|---|---|
+| `work_area_room_ceiling_height` (in) | The least height from the finished floor to whatever is over the room, over the whole room, as `least_ceiling_height` (a flat `ceiling_height`, or the ceiling pieces, which must cover the room; the Revit reader sends every downward face over the room, beams, ducts and soffits included) | R313.1.2, BO105.9 "ceiling height shall not be less than 6 feet 8 inches (2032 mm)" (pp.97, 970) |
+| `work_area_room_ceiling_flat` (yes/no) | Yes where what is over the room, seen from its floor, is one height: a flat `ceiling_height`, or the ceiling pieces at the least height (within 1/16 in, each wholly at it) covering the whole floor; the pieces above them (the slab, floors and roof the Revit reader also sends) are hidden. A slope, or a beam, duct or soffit lower than the rest, is no | R313.1.2's exceptions 1 (sloped ceilings) and 2 (beams, girders, ducts or other obstructions): only a ceiling that is one height can fail outright |
+| `work_area_room_sleeping` (yes/no) | The room's own `sleeping` mark | R202 HABITABLE SPACE: a sleeping room is habitable space, held to 6 ft 8 in; any other room may be a bathroom, toilet or laundry room (6 ft 4 in) or no habitable space at all |
+
 ## Emergency escape and rescue openings (`emergency_escape_opening`)
 
 **The clear opening.** R319.2.2: "The net clear opening dimensions shall be the result of normal operation of the opening" (p.79). Gordium measures it seen straight on, perpendicular to the wall (what a person climbing straight out passes through), in the opening's own elevation:

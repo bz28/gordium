@@ -1,4 +1,6 @@
-"""Sleeping rooms: the floor area (sleeping_room_floor_area), and the least ceiling height it depends on.
+"""Sleeping rooms: the floor area (sleeping_room_floor_area), and the least ceiling height it depends on. Rooms in the
+work area of work on an existing house: their least ceiling height and whether it is one flat height (R313.1.2,
+BO105.9: measure_work_area_room).
 
 R312.1 sets a habitable room's least floor area; R312.3 leaves out of it the parts under a sloping ceiling lower
 than 5 ft or a furred ceiling lower than 7 ft. Which parts those are is not measured yet, so the floor area is given
@@ -6,8 +8,10 @@ only when no part of the ceiling is under 7 ft (then every part counts, whatever
 value: never the whole drawn area, which would be too much. Definitions: docs/interior/interior_measurements.md.
 """
 
-from model_measurement.interior.geometry import Surface, least_gap
-from model_measurement.interior.read import tidy
+import math
+
+from model_measurement.interior.geometry import FLAT, Surface, corners, covers, least_gap, shapes
+from model_measurement.interior.read import tidy, yes_no
 from model_measurement.interior.stops import Stop
 
 SEVEN_FEET = 84.0
@@ -54,4 +58,58 @@ def measure_room(room: dict, reader) -> tuple[dict, dict, dict]:
         measures["sleeping_room_floor_area"] = tidy(floor.area / 144)
     else:
         stopped["sleeping_room_floor_area"] = Stop("low_ceiling", height=tidy(ceiling)).reason
+    return measures, more, stopped
+
+
+def ceiling_flat(room: dict, reader, floor) -> bool:
+    """Whether what is over the whole room, seen from its finished floor, is at one height: a flat `ceiling_height`
+    (the description says so), or ceiling pieces that, within FLAT (1/16 in) of the least height over the floor
+    (least_gap), cover the whole floor, each wholly at that height. The pieces above them (the slab, floors and roof
+    the Revit reader sends too: InteriorReader.Building) are hidden by them. A sloped ceiling, or a beam, duct or
+    soffit drawn lower than the rest, is not one height (the cautious side: "not one height" never fails a room,
+    R313.1.2's exceptions 1 and 2). Raises Stop where the ceiling can't be read, as least_ceiling does."""
+    has_height, has_surfaces = room.get("ceiling_height") is not None, room.get("ceilings") is not None
+    if has_height and has_surfaces:
+        raise Stop("two_ceilings")
+    if has_height:
+        reader.size(room["ceiling_height"], "the room's ceiling height")
+        return True
+    if not has_surfaces:
+        raise Stop("no_ceiling")
+    pieces = room["ceilings"]
+    if not isinstance(pieces, list) or not pieces:
+        raise Stop("not_a_polyline", what="the room's ceilings")
+    level = floor_elevation(room, reader)
+    surfaces = [Surface(reader.points(p, 3, f"ceiling piece {n}", 3), f"ceiling piece {n}")
+                for n, p in enumerate(pieces, 1)]
+    least = least_gap(surfaces, [(floor, lambda x, y: level)], "the ceiling", "room")
+    # what is seen from the floor is the lowest surface: one height where the pieces horizontal at the least height
+    # cover the whole floor (a slab, floor or roof above a flat ceiling is hidden by it; review round 1: every piece's
+    # corners read a 6 ft ceiling under the floor above as not one height, so it never failed)
+    with shapes("the ceiling"):
+        low = []
+        for s in surfaces:
+            heights = [s.z(x, y) - level for x, y in corners(s.plan.intersection(floor))]
+            if heights and all(map(math.isfinite, heights)) and max(heights) - least <= FLAT:
+                low.append(s)
+        return bool(low) and covers(low, [floor])
+
+
+def measure_work_area_room(room: dict, reader) -> tuple[dict, dict, dict]:
+    """(measures, more, not_measured) for one room marked in the work area: its least ceiling height over the whole
+    room (least_ceiling: whatever is over it, beams and ducts drawn included), whether that is one flat height, and
+    whether it is a sleeping room (habitable space, R202), as the architect labels it."""
+    measures, more, stopped = {}, {}, {}
+    try:
+        measures["work_area_room_sleeping"] = yes_no(room, "sleeping", "it", "it is a sleeping room", required=True)
+    except Stop as s:
+        stopped["work_area_room_sleeping"] = s.reason
+    try:
+        floor = reader.outline(room.get("floor"), "the room's floor outline")
+        measures["work_area_room_ceiling_height"] = tidy(least_ceiling(room, reader, floor))
+        measures["work_area_room_ceiling_flat"] = ceiling_flat(room, reader, floor)
+    except Stop as s:
+        for name in ("work_area_room_ceiling_height", "work_area_room_ceiling_flat"):
+            if name not in measures:
+                stopped[name] = s.reason
     return measures, more, stopped

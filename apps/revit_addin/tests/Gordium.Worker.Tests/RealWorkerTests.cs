@@ -145,6 +145,9 @@ public sealed class RealWorkerTests(RealWorker worker) : IClassFixture<RealWorke
         Assert.True(int.Parse(Client.About.Protocol.Split('.')[1]) >= Protocol.InteriorMinor, Client.About.Protocol);
         var c = SceneCase.All.Single(x => x.Scene == "01_box_house");
         var ranch = Interior("1_ranch_compliant");
+        // stated a new house, as Setup asks every project: where the work isn't stated, the house guard (PR #358)
+        // holds a pass Appendix BO can make stricter at needs review, R319.2.3's sill among them (BO108.4)
+        ranch["building"] = Json.Obj("""{"existing_building_work": false}""");
         var result = await Client.CheckSiteAsync(c.Site, c.Facts, interior: ranch);
         var sections = result.Raw.GetProperty("sections");
         Assert.NotEqual("waiting", sections[1].GetProperty("state").GetString());

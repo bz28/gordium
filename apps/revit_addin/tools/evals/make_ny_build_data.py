@@ -402,7 +402,7 @@ def interior_of() -> dict:
     levels, rooms (inside the walls, with the route marks), doors (each clear opening's plan, the rooms either side,
     the exits) and each story's outline (the outside and inside faces of its exterior walls), in apartment.yaml's
     plan; the building block from the Project Information marks. What the Python eval checks
-    (packages/design_checker/tests/test_four_unit_apartment.py)."""
+    (packages/design_checker/tests/four_unit_apartment/)."""
     _, a = _apartment_source()
     x0, y0, x1, y1 = a["inside"]
     t = a["wall"]
