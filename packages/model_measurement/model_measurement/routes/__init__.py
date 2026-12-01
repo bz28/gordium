@@ -367,6 +367,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
     sp = _part(story.level, story.name)
     parts["story"].append(sp)
     first_space = len(parts.get("space") or [])
+    first_corridor = len(parts.get("corridor") or [])
     routes = None
     if story.stops:
         why = Stop("story_not_measured", reasons="; ".join(story.stops)).reason
@@ -445,6 +446,19 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
                 if m in part["measures"]:
                     del part["measures"][m]
                     part["not_measured"][m] = why
+    derived = getattr(discharging, "derived", frozenset())   # the coordinator (after merge train 2): every figure
+    if routes is not None and derived and not untraced:     # routing to a stair whose door out was derived from the
+        names = sorted({story.rooms[e].name if story.rooms.get(e) is not None else e   # model, not marked, says so,
+                        for e in routes.exits if (discharging or {}).get((story.level, e), set()) & derived})   # as
+        if names:                                            # 804.5.1.1's does (work_area.DERIVED_DOORS)
+            said = work_area.DERIVED_DOORS.format(
+                names=(", ".join(names[:-1]) + " and " + names[-1] + " are") if len(names) > 1 else f"{names[0]} is",
+                its="their doors out" if len(names) > 1 else "its door out", each="each" if len(names) > 1 else "it",
+                ground=getattr(discharging, "ground", "") or "stated")
+            for part in [sp] + (parts.get("space") or [])[first_space:] +                     (parts.get("corridor") or [])[first_corridor:]:
+                for m in (*UNTRACED_WITHHELD, "corridor_dead_end_length", "corridor_dead_end_least_width"):
+                    if m in part["measures"] or m in (part.get("readings") or {}):
+                        part.setdefault("rests_on", {}).setdefault(m, said)
     return access if routes is not None else None
 
 
