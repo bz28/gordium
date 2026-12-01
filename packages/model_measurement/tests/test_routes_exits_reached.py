@@ -722,3 +722,21 @@ def test_an_untraced_stair_withholds_each_spaces_exit_access_and_the_rooms_its_r
     spaces = {p["id"]: p for p in one["parts"]["space"]}
     for rid, m in measured:
         assert m not in spaces[rid]["measures"] and "aren't traced" in spaces[rid]["not_measured"][m], (rid, m)
+
+
+def test_a_door_into_an_untraced_stair_swings_no_known_way():
+    """The skeptic on the untraced withholding: a door into a stair not traced to its door out was read as egress into
+    the stair (the story has no door to outside), so 1010.1.2.1's swing passed; the stair may bring people down to
+    this story and out through the door. Its egress side isn't known; a traced stair's door still swings into it."""
+    def sides(traced):
+        d = discharged(_upper_two_stairs(), traced)
+        for x in d["doors"]:
+            if x["id"] in ("dE", "dW"):
+                x.update(operation="side_hinged", swings_into=x["exit_id"])
+        doors = {p["id"]: p for p in measure(d)["parts"]["means_of_egress_door"]}
+        return doors["dE"], doors["dW"]
+    e, w = sides(("SW",))
+    assert "moe_door_swings_with_egress" not in e["measures"]
+    assert w["measures"]["moe_door_swings_with_egress"] is True
+    e, _ = sides(("SW", "SE"))
+    assert e["measures"]["moe_door_swings_with_egress"] is True
