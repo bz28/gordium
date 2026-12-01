@@ -1324,3 +1324,27 @@ def test_a_room_whose_function_is_vestibule_is_behind_its_stair():
     assert st.doors["vo"].exit_id == "S" and not any("V" in a for a, _ in st.exit_areas)
     st = story(None)
     assert st.doors["vo"].exit_id == "vo" and any("V" in a for a, _ in st.exit_areas)
+
+
+def test_a_stair_whose_door_out_is_its_vestibules_is_traced_through_it_saying_so():
+    """The coordinator (after #360, train 3's review): a stair whose only door outside goes through its vestibule was
+    never traced (cautious, at a cost). The vestibule's door out is the stair's (floor._vestibules: a room only a way
+    out behind it), so the stair discharges by it: traced, the story's exit count 2, the reading said."""
+    def story(function):
+        d = corridor(exits=("x",))
+        v = room("V", rect(44.5, -6.5, 52, -0.5), use="other", lockable=True)
+        if function:
+            v["function"] = function
+        d["rooms"] += [room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True), v]
+        d["doors"] += [door("dS", (35.75, -3.5), (0, 1), ("c", "S"), exit_id="S", kind="exit_enclosure"),
+                       door("sv", (44.25, -3.5), (0, 1), ("S", "V"), exit_id="S", kind="exit_enclosure"),
+                       door("vo", (52.25, -3.5), (0, 1), ("V", "outside"), exit_id="vo")]
+        d["story_outlines"] = [outline(-0.5, -7, 53, 18.5)]
+        d["all_levels"] = [dict(x) for x in d["levels"]]
+        (sp,) = measure(d)["parts"]["story"]
+        return sp
+    sp = story("vestibule")
+    assert sp["measures"]["story_exit_count"] == 2, sp["not_measured"].get("story_exit_count")
+    assert "S through V" in sp["rests_on"]["story_exit_count"]
+    sp = story(None)                                     # no function: an area of its own, the stair untraced
+    assert "story_exit_count" not in sp["measures"] or sp["measures"]["story_exit_count"] != 2 or         "S through V" not in str(sp.get("rests_on"))

@@ -438,6 +438,15 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
                 if m in part["measures"]:
                     del part["measures"][m]
                     part["not_measured"][m] = why
+    through = sorted({w for e in (routes.exits if routes is not None else ())
+                      for r in ((discharging or {}).get((story.level, e)) or ())
+                      for w in [(getattr(discharging, "vestibules", None) or {}).get(r)] if w})
+    if through:                                          # a stair traced through a vestibule's door out: every figure
+        said = THROUGH_VESTIBULE.format(each="; ".join(f"{s} through {v}" for s, v in through))   # resting on it
+        for part in [sp] + (parts.get("space") or [])[first_space:]:                              # says so
+            for m in UNTRACED_WITHHELD:
+                if m in part["measures"]:
+                    part.setdefault("rests_on", {}).setdefault(m, said)
     untraced = _untraced(story, discharging) if routes is not None else set()
     if untraced:                                         # the coordinator's decision: on a story with a stair not
         why = Stop("exits_not_traced", names=", ".join(sorted(untraced))).reason   # traced to its door out, no
@@ -473,6 +482,9 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
     return access if routes is not None else None
 
 
+THROUGH_VESTIBULE = ("Gordium's reading, to confirm: {each}, taken to discharge by the vestibule's door out (the "
+                     "vestibule only a way out behind the stair: its use lobby, corridor or closet, or Gordium: "
+                     "Function Vestibule)")
 UNTRACED_WITHHELD = ("story_exit_count", "egress_travel_distance", "egress_travel_from_room_door",
                      "egress_travel_in_sleeping_room", "common_path_of_travel", "exit_remoteness_ratio",
                      *OCCUPIED.values(), "space_common_path",   # every figure that routes to an exit (an untraced
@@ -934,6 +946,9 @@ def _own_doors_out(stories: dict) -> dict:
     for lid, story in stories.items():
         for d in story.doors.values():
             if OUTSIDE in d.sides and d.exit_kind == "exterior_at_discharge":
+                if d.exit_id not in d.sides and any(x.exit_kind in ENTERED_EXITS and x.exit_id == d.exit_id
+                                                    and d.exit_id in x.sides for x in story.doors.values()):
+                    out[(lid, d.exit_id)] = {(lid, d.exit_id)}   # a vestibule's door out, its stair's
                 for s in d.sides:
                     if s != OUTSIDE and any(x.exit_kind in ENTERED_EXITS and x.exit_id == s and s in x.sides
                                             for x in story.doors.values()):
@@ -985,7 +1000,7 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
     order = sorted(seen, key=seen.get)
     runs = _nosings(description)                       # [[(x, y, z) in], ...]: each stair run's nosings' midpoints
     rooms, stairs, own, doors_out = {}, {}, set(), {}  # level -> {exit room id: outline}, {exit enclosures}; rooms
-    out, canon, derived, walked_into = {}, {}, set(), {}               # with a door out of their own; {plain room with one: outline};
+    out, canon, derived, walked_into, through_vestibule = {}, {}, set(), {}, {}               # with a door out of their own; {plain room with one: outline};
                                                        # level -> {room: its joined group's room}
     for lid in order:
         story = stories.get(lid)
@@ -997,6 +1012,11 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
         stairs[lid] = {d.exit_id for d in story.doors.values() if d.exit_kind == "exit_enclosure"} & set(rooms[lid])
         for d in story.doors.values():
             if OUTSIDE in d.sides and d.exit_kind == "exterior_at_discharge":
+                if d.exit_id in rooms[lid] and d.exit_id not in d.sides:   # a vestibule's door out, the stair's
+                    own.add((lid, d.exit_id))          # (floor._vestibules: the rooms behind it; the coordinator,
+                    vestibule = next((story.rooms[s].name for s in d.sides if s != OUTSIDE   # after #360: a stair
+                                      and story.rooms.get(s) is not None), d.name)   # traced through it, said)
+                    through_vestibule[(lid, d.exit_id)] = (story.rooms[d.exit_id].name, vestibule)
                 for s in d.sides:
                     if s in rooms[lid]:
                         own.add((lid, s))
@@ -1124,6 +1144,7 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
                         changed = True
     got = _Traced(out)                                 # (merge train 2: what a figure resting on a derived door out
     got.derived = frozenset((lid, canon[lid][e]) for lid, e in derived)   # says, work_area.STORY_EXITS)
+    got.vestibules = {(lid, canon[lid][e]): w for (lid, e), w in through_vestibule.items()}   # root: (stair, vestibule)
     flat = (ground or {}).get("flat") if isinstance(ground, dict) else None
     got.ground = f"flat at {flat:g} ft" if isinstance(flat, (int, float)) and not isinstance(flat, bool) else "stated"
     return got
@@ -1133,6 +1154,7 @@ class _Traced(dict):
     """_discharging's answer, with the door-out rooms of the stairs whose door out was derived from the model (#357),
     not marked, and the ground they were derived at, in words."""
     derived = frozenset()
+    vestibules: dict = {}                               # root: (stair, vestibule) a stair discharges through
     ground = ""
 
 
