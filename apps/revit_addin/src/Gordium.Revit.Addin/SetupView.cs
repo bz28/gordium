@@ -307,11 +307,11 @@ internal sealed class SetupView : C.StackPanel
             state.Click += (_, _) => _do.OthersNotSleeping(state.IsChecked == true);
             Children.Add(state);
             if (covered > 0 && uncovered > 0)
-                Children.Add(Muted($"Not covered (drawn or renamed since): {PaneWords.And(SleepingRooms.Uncovered(_screen.Rooms, _draft).Select(r => r.Name).ToList())}. Untick and tick again to cover them too.", top: 2));
+                Children.Add(Muted($"Not covered (drawn, renamed or changed since): {PaneWords.And(SleepingRooms.Uncovered(_screen.Rooms, _draft).Select(r => r.Name).ToList())}. Untick and tick again to cover them too.", top: 2));
         }
         Children.Add(Muted(SleepingRooms.TabSaveLine, top: 8));
         if (SleepingRooms.LeftBlank(_screen.Rooms, _draft) is { Count: > 0 } blank)
-            Children.Add(Ink(Words($"Left blank after Save: {PaneWords.And(blank.Select(r => r.Name).ToList())}. Egress waits on them.", Caption, wrap: true, top: 4),
+            Children.Add(Ink(Words($"Left blank after Save: {PaneWords.And(blank.Select(r => r.Name).ToList())}. Egress waits on them. To mark one not a sleeping room, tick it and untick it.", Caption, wrap: true, top: 4),
                              PanelTokens.StatusReview));
     }
 
