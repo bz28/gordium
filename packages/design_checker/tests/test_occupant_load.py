@@ -1279,3 +1279,19 @@ def test_a_clean_vestibule_holds_no_load_only_behind_an_exit_within_its_size():
         assert "story_occupant_load" not in story["measures"], change
         assert not story.get("readings", {}).get("story_occupant_load"), change
         assert why in story["not_measured"]["story_occupant_load"], (change, story["not_measured"])
+
+
+def test_a_vestibule_whose_door_out_isnt_marked_holds_its_load_unknown():
+    """Merge train 4 (#371 with #367's doors out derived from the model, round 6): a room marked vestibule holds no load
+    only with an exterior exit door of its own marked so; a door straight outside left unmarked (which the routes may
+    take as a stair's door out, derived from the model) is no such door, so the story's load isn't worked out."""
+    desc = _vestibule_story()
+    for d in desc["doors"]:
+        if d["id"] == "vo":
+            d.pop("exit_kind", None), d.pop("exit_id", None)
+    parts = measure(desc, ground={"flat": 0})["parts"]
+    occupant_load.apply(parts, desc, FACTORS, None)
+    (story,) = parts["story"]
+    assert "story_occupant_load" not in story["measures"]
+    assert not story.get("readings", {}).get("story_occupant_load")
+    assert "no exterior exit door of its own" in story["not_measured"]["story_occupant_load"], story["not_measured"]
