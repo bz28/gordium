@@ -8,6 +8,11 @@ but opens into the level's rooms is credited as discharging (traced) only where 
 each from the model or from a fact the architect states; otherwise it isn't, and the reason says which condition is
 not known (a fact by its mark, so the fact is asked only where it would change a row) or not met.
 
+Exception 2 is switched off (EXCEPTION_2: the coordinator, after its review rounds each found a false pass; Ben can
+change it): a stair through a vestibule with a door out of its own isn't credited, its reason saying the vestibule
+credit isn't checked yet, so it needs review. Its checks stay below, tested with it switched on, for the PR that
+turns it on.
+
 Gordium's readings, each shown to the architect to confirm:
 - 1.1's "readily visible and identifiable from the point of termination of the enclosure": a straight line from the
   stair's door to an exterior exit door, inside the level's common rooms and their doorways (signs are 1013's rows).
@@ -32,6 +37,9 @@ from model_measurement.routes.floor import OUTSIDE, SAME
 
 FT = 12.0
 HANDRAILS = 9.0              # in: two handrails' projection, 4.5 in each (BCNYS 1014.8), a nosing may overstate by
+EXCEPTION_2 = False          # 1028.2 exception 2 (through a vestibule): off, so never credited (see above)
+UNCHECKED = ("{stair} opens only into {room}, which has an exterior exit door: discharging through a vestibule (1028.2 "
+             "exception 2) isn't checked by Gordium yet, so it is a person's check")
 VESTIBULE_DEPTH = 10 * FT    # 2.2: "The depth from the exterior of the building is not greater than 10 feet"
 VESTIBULE_LENGTH = 30 * FT   # and "the length is not greater than 30 feet"
 ACCESS_STAIR_APART = 30 * FT  # 1.4: 30 ft, or a quarter of the building's greatest diagonal if less
@@ -133,9 +141,12 @@ def _one(story, e, exits, facts, access_feet, diagonal, unread="", stated=None) 
     tried = []
     if len(starts) == 1:
         (v,) = starts
-        tried.append(_vestibule(story, e, v, exits, facts, stated or {}))
-        if tried[-1].ok:
-            return tried[-1]
+        if EXCEPTION_2:
+            tried.append(_vestibule(story, e, v, exits, facts, stated or {}))
+            if tried[-1].ok:
+                return tried[-1]
+        elif _doors_out(story, {v}):                  # off: said, never credited
+            tried.append(Credit(False, UNCHECKED.format(stair=_name(story, e), room=story.rooms[v].name)))
     tried.append(_areas(story, e, links, exits, facts, access_feet, diagonal, unread))
     if tried[-1].ok:
         return tried[-1]
