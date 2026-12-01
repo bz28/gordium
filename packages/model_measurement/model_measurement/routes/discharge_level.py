@@ -71,6 +71,10 @@ def credit(story, candidates, own_stairs, description, facts, inches_of, access_
     rooms joined by a door or an opening (a stair whose foot opens into a credited one egresses through the level
     too: its share counted with it)."""
     facts = facts if isinstance(facts, dict) else {}
+    if story.stops:                                   # a confirming skeptic: a door onto a room that isn't read is
+        why = ("the level of exit discharge's routes aren't measured (" + "; ".join(story.stops) + "), so whether "
+               "{name} discharges through it isn't known")   # dropped, so a vestibule's neighbour went unseen
+        return {e: Credit(False, why.format(name=_name(story, e))) for e in candidates}
     exits = {d.exit_id for d in story.doors.values() if d.exit_kind and d.exit_id in d.sides}
     unread = _unread(description)
     stated = {r["id"]: r for r in (description.get("rooms") if isinstance(description, dict) else None) or []
@@ -285,11 +289,13 @@ def _vestibule(story, e, v, exits, facts, stated=None) -> Credit:
     name, room = _name(story, e), story.rooms[v]
     if not _egress_only(room, (stated or {}).get(v)):
         item = (stated or {}).get(v) if isinstance((stated or {}).get(v), dict) else {}
-        if room.function == "vestibule" and room.use in (None, "lobby") and room.end_only_why != "a sleeping room" \
-                and room.lockable is not True and item.get("unit") in (None, ""):   # (merge train 4, #371 with
-            return Credit(False, f"{room.name} is marked Gordium: Function Vestibule; whether it is used only for "   # #368:
-                                 "means of egress (2.4) isn't read from that mark yet, only from a use of corridor or "   # never
-                                 "lobby with no function stated")   # "isn't a vestibule" against the architect's own mark)
+        # (merge train 4, #371 with #368: a room marked Function Vestibule is never told "isn't a vestibule" against
+        # the architect's own mark where that mark is the one thing refusing it)
+        if (room.function == "vestibule" and room.use in (None, "lobby") and room.end_only_why != "a sleeping room"
+                and room.lockable is not True and not room.end_only_stated and item.get("unit") in (None, "")):
+            return Credit(False, f"{room.name} is marked Gordium: Function Vestibule; whether it is used only for "
+                                 "means of egress (2.4) isn't read from that mark yet, only from a use of corridor or "
+                                 "lobby with no function stated")
         return Credit(False, f"{room.name} isn't a vestibule used only for egress (2.4: its use is corridor or lobby, "
                              "with no function stated, no unit's, never a sleeping room or one that locks)")
     if not _doors_out(story, {v}):
@@ -327,6 +333,7 @@ def _egress_only(room, item=None) -> bool:
     room too). `item`: the room as the description gives it."""
     item = item if isinstance(item, dict) else {}
     return (room.use in COMMON_USES and room.end_only_why != "a sleeping room" and room.lockable is not True
+            and not room.end_only_stated              # (a confirming skeptic: one stated no route crosses it)
             and item.get("function") is None and item.get("unit") in (None, ""))
 
 

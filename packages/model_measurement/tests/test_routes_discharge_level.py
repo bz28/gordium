@@ -444,7 +444,8 @@ def test_a_discharge_vestibule_marked_function_vestibule_is_never_told_it_isnt_o
         assert "isn't a vestibule used only for egress" not in why, why
         # (round 2: each other refusal keeps #368's reason, never hidden behind the mark's)
         for other in ({"lockable": True, "pass_through": False}, {"sleeping": True, "pass_through": False},
-                      {"unit": "1A"}, {"use": "corridor"}):
+                      {"unit": "1A"}, {"use": "corridor"},
+                      {"use": "lobby", "lockable": False, "pass_through": False}):
             o = copy.deepcopy(d)
             (w,) = [r for r in o["rooms"] if r["id"] == "V"]
             w.update(other)
@@ -459,6 +460,7 @@ def test_a_vestibule_someone_occupies_is_never_used_only_for_egress():
     unit's, or one stating an occupied function (business, assembly) is someone's room, never 2.4's vestibule "used
     only for means of egress": not credited, whatever the facts."""
     for marks in ({"sleeping": True, "pass_through": False}, {"lockable": True, "pass_through": False},
+                  {"pass_through": False, "lockable": False},
                   {"unit": "1A"}, {"function": "business"}, {"function": "assembly_unconcentrated"}):
         d = building(vestibule=True)
         for r in d["rooms"]:
@@ -499,3 +501,23 @@ def test_a_room_reaching_a_stair_by_plan_alone_and_one_credited_through_the_leve
     got = b1["more"][work_area.SEPARATE]
     readings = " ".join(got.get("readings") or [])
     assert "1028.2 exception 1" in readings and "no flight of theirs" in readings, got
+
+
+def test_nothing_is_credited_on_a_level_of_exit_discharge_whose_routes_arent_measured():
+    """A confirming skeptic: a door onto a room that can't be read (or an enclosed space with no room drawn) is
+    dropped from the level, so a vestibule opening into a unit's living room looked used only for egress. A level
+    whose routes aren't measured credits no stair."""
+    facts = {"discharge_level_separated_below": True, "discharge_vestibule_fire_partition": True}
+    for broken in ("unread", "unknown"):
+        d = building(vestibule=True)
+        x = room("X", rect(45, 0, 55, 8), use="other")
+        x["level"], x["unit"] = "L0", "1A"
+        if broken == "unread":
+            del x["obstructions"]
+        d["rooms"].append(x)
+        d["doors"].append(_d("vx", (44.75, 6), (0, 1), ("V", "X")))
+        if broken == "unknown":
+            d["rooms"].remove(x)
+            d["unknown_spaces"] = [{"id": "X", "name": "Enclosed area", "level": "L0"}]
+        l1 = _l1(d, facts=facts)
+        assert "story_exit_count" not in l1["measures"], broken
