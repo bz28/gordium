@@ -213,7 +213,7 @@ internal sealed class EntryStyles : C.StyleSelector
             ChapterItem or ClauseItem or ClauseMoreItem => "list.opener",                    // the chapters view's openers too
             // and its words a keyboard and a screen reader must reach: a clause's detail, a chapter's parts not checked,
             // a code's chapters not checked (never a chapter read as passed for want of them)
-            ClauseDetailItem or ChapterEndItem { Entry.Gaps: not null } or NotCheckedItem => "list.opener",
+            ClauseDetailItem or ChapterEndItem { Entry.Gaps: not null } or NotCheckedItem or CodeBookItem => "list.opener",
             _ => "list.heading",
         });
     }

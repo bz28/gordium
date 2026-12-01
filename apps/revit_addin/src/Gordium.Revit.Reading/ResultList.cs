@@ -369,7 +369,7 @@ public static class ResultList
     /// review round 1), and the chapters' words a keyboard must reach (a clause's detail, the parts not checked).</summary>
     public static bool Stops(ListEntry e) => e is ListRowEntry or FixGroupEntry or FixCardEntry or CodeNodeEntry or QuestionEntry or MoreQuestionsEntry or AnswerFootEntry
                                              or ChapterEntry or ClauseEntry or ClauseMoreEntry or ClauseDetailEntry or ChapterEndEntry { Gaps: not null }
-                                             or NotCheckedEntry;
+                                             or NotCheckedEntry or CodeBookEntry;
 
     /// <summary>A row's second line in the list (its first is its glyph, name and section): its verdict's words when its
     /// place's heading doesn't already say them ("not checked", "not applicable", a word the add-in doesn't know: "needs

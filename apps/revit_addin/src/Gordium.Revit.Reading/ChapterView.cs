@@ -24,8 +24,8 @@ public enum ClauseState { Fails, Review, Complies, NotApplicable }
 /// in the code.</param>
 /// <param name="Heading">The code's own short heading for it ("Institutional Group I-4, day care facilities").</param>
 /// <param name="State">The worst state of its rows (<see cref="ChapterView.StateOf"/>).</param>
-/// <param name="AsStated">Complies with a row of it met as the architect stated (not checked by Gordium itself): shown
-/// as complies, marked as stated.</param>
+/// <param name="AsStated">Complies with a row of it met as the architect stated (not checked by Gordium itself): counted
+/// and shown apart, under the ticked box and its own words, never as complies.</param>
 /// <param name="About">The short plain description: each rule's own name, once ("Door clear width at least 32 in").</param>
 /// <param name="Quotes">The code's exact words the rows were decided on, each once, with where they are (section, book
 /// and page).</param>
@@ -212,7 +212,7 @@ public static class ChapterView
                 if (Box(doc.Document, "chapter", g.Key.Length == 0 ? null : g.Key, g.First().In!.ChapterTitle ?? OtherRules, g.ToList(), shownIds, null) is { } box)
                     chapters.Add(box);
                 else
-                    off.Add((g.Key.Length == 0 ? "" : "chapter", g.Key.Length == 0 ? OtherRules : g.Key));
+                    off.Add((g.Key.Length == 0 ? "" : "chapter", g.Key.Length == 0 ? TitleCase(g.First().In!.ChapterTitle ?? OtherRules) : g.Key));
             used.UnionWith(mineAll.Select(p => p.Row.Id));
             var note = isGoverning && why is not null ? $"Governs this building: {why}" : null;
             books.Add(new CodeBook(doc.Document, note, chapters, NotCheckedWords(NotCheckedLead, notChecked)) { Off = NotCheckedWords(OffLead, off) });
@@ -226,7 +226,7 @@ public static class ChapterView
                                              c.First().In?.ChapterTitle ?? (c.Key.Length == 0 ? NoChapter : OtherRules), c.ToList(), shownIds, null))
                             .OfType<ChapterBox>().ToList();
             var offHere = g.GroupBy(p => p.In?.Chapter ?? "").Where(c => !chapters.Any(b => b.Number == (c.Key.Length == 0 ? null : c.Key)))
-                           .Select(c => (c.Key.Length == 0 ? "" : "chapter", c.Key.Length == 0 ? NoChapter : c.Key)).ToList();
+                           .Select(c => (c.Key.Length == 0 ? "" : "chapter", c.Key.Length == 0 ? TitleCase(c.First().In?.ChapterTitle ?? NoChapter) : c.Key)).ToList();
             if (chapters.Count > 0 || offHere.Count > 0)
                 books.Add(new CodeBook(g.Key.Length == 0 ? ResultViews.Unplaced : g.Key, null, chapters, null) { Off = NotCheckedWords(OffLead, offHere) });
         }
@@ -356,6 +356,14 @@ public static class ChapterView
         int.TryParse(a, NumberStyles.None, CultureInfo.InvariantCulture, out var x) && int.TryParse(b, NumberStyles.None, CultureInfo.InvariantCulture, out var y) && y == x + 1
         || a.Length == 1 && b.Length == 1 && char.IsAsciiLetterUpper(a[0]) && b[0] == a[0] + 1;
 
+    private static readonly System.Text.RegularExpressions.Regex Roman =
+        new(@"^\(?(?:II|III|IV|V|VI|VII|VIII|IX|X)(?:-?[AB])?\)?[,.;:]?$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    private static readonly HashSet<string> Acronyms = new(StringComparer.Ordinal)
+    {
+        "NFPA", "ICC", "IBC", "IRC", "IFC", "IEBC", "IECC", "ANSI", "ASTM", "ASME", "UL", "ADA", "HVAC", "LP", "CBD", "NYS", "USA",
+    };
+
     private static readonly HashSet<string> Small = new(StringComparer.Ordinal)
     {
         "a", "an", "and", "as", "at", "by", "for", "from", "in", "into", "of", "on", "or", "the", "to", "with",
@@ -374,6 +382,14 @@ public static class ChapterView
             var w = words[i];
             if (w.Length == 0 || (i > 0 && Small.Contains(w)))
                 continue;
+            // the code's own capitals kept: a roman numeral with its letter ("IIA", "V-B"), a word with a figure ("R-2",
+            // "NFPA13"), a known acronym ("NFPA")
+            var upper = w.ToUpperInvariant();
+            if (Roman.IsMatch(upper) || upper.Any(char.IsAsciiDigit) || Acronyms.Contains(upper.Trim(',', '.', ';', ':', '(', ')')))
+            {
+                words[i] = upper;
+                continue;
+            }
             // each part of a word joined by a dash or slash starts with a capital ("U—Agricultural")
             var chars = w.ToCharArray();
             for (var k = 0; k < chars.Length; k++)

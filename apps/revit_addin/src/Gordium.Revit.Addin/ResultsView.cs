@@ -1418,7 +1418,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             // a heading is never the selection; an opener of the two views is (the keyboard is on it), sent to Revit never
             if (!_quiet && _list.SelectedItem is not null and not (FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem)
                 && _list.SelectedItem is not (CheckSetsItem or SetToggleItem or OffFailsItem)
-                && _list.SelectedItem is not (ChapterItem or ClauseItem or ClauseMoreItem or ClauseDetailItem or ChapterEndItem or NotCheckedItem))
+                && _list.SelectedItem is not (ChapterItem or ClauseItem or ClauseMoreItem or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem))
                 _list.SelectedItem = null;
             return;
         }
@@ -1477,7 +1477,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         }
         if (!ResultList.ListTakesKey(onRow: on is RowItem or FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem
                                             or CheckSetsItem or SetToggleItem or OffFailsItem or ChapterItem or ClauseItem or ClauseMoreItem
-                                            or ClauseDetailItem or ChapterEndItem or NotCheckedItem,
+                                            or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem,
                                      onList: ReferenceEquals(e.OriginalSource, _list)))
             return;
         // a key in a question's own control (its dropdown, its box, its Yes / No) is the control's: never the list's

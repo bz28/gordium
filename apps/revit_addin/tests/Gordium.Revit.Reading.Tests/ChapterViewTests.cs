@@ -7,7 +7,7 @@ namespace Gordium.Revit.Reading.Tests;
 
 /// <summary>The results by chapter (ChapterView, ResultViewList's chapters view; Ben's GOD-5 and GOD-6, 2026-12-01):
 /// one box per chapter in the code's order with its clauses' counts, clauses in the code's order, the three states
-/// always told apart (met as stated counted with complies and marked so; doesn't apply said quietly), the chapters not
+/// always told apart (met as stated counted and shown apart, never as complies; doesn't apply said quietly), the chapters not
 /// checked named, every result in exactly one clause, and never a false pass: a clause with anything unsettled is
 /// never complies, and nothing is a verdict's glyph once stale. Pinned with numbers on a small answer counted by hand,
 /// and on the four-unit apartment's real answer counted from its own JSON.</summary>
@@ -268,6 +268,10 @@ public sealed class ChapterViewTests
     {
         Assert.Equal("Occupancy Classification and Use", ChapterView.TitleCase("OCCUPANCY CLASSIFICATION AND USE"));
         Assert.Equal("Group U—Agricultural Buildings", ChapterView.TitleCase("GROUP U—AGRICULTURAL BUILDINGS"));
+        // the code's own capitals kept: roman numerals, words with figures, known acronyms (review round 4)
+        Assert.Equal("Type IIA Construction", ChapterView.TitleCase("TYPE IIA CONSTRUCTION"));
+        Assert.Equal("Group R-2 Sprinklers (NFPA 13R)", ChapterView.TitleCase("GROUP R-2 SPRINKLERS (NFPA 13R)"));
+        Assert.Equal("Types V-B and IV", ChapterView.TitleCase("TYPES V-B AND IV"));
         Assert.Equal("General Provisions", ChapterView.TitleCase("General Provisions"));
     }
 
@@ -337,6 +341,11 @@ public sealed class ChapterViewTests
         // (review round 1)
         Assert.All(entries.Where(e => e is ChapterEndEntry { Gaps: not null } or NotCheckedEntry), e => Assert.True(ResultList.Stops(e)));
         Assert.Equal("Not checked by Gordium yet: Chapters 1, 4–6.", ResultViewList.Spoken(entries.OfType<NotCheckedEntry>().First()));
+        // a code's heading is a stop too, said with which code governs (review round 4: two "Chapter 3" boxes of two
+        // codes couldn't be told apart by ear)
+        var book = entries.OfType<CodeBookEntry>().First();
+        Assert.True(ResultList.Stops(book));
+        Assert.Equal(Bc + ". Governs this building: a building of Group R-2", ResultViewList.Spoken(book));
         Assert.Equal("Not checked by Gordium yet: sections 1001, 1002; parts of 1006",
                      ResultViewList.Spoken(entries.OfType<ChapterEndEntry>().Single(e => e.Gaps is not null)));
         Assert.False(ResultList.Stops(new ChapterEndEntry(null)));
@@ -499,6 +508,6 @@ public sealed class ChapterViewTests
         var off = Small(CheckSetChoice.All.Only("door_hardware_and_labels", Small().Views!.Sets!.Catalog), placed).Views!;
         var third = off.Chapters.Single(b => b.Document == "A third book");
         Assert.Empty(third.Chapters);
-        Assert.Equal("In check sets turned off: " + ChapterView.NoChapter + ".", third.Off);
+        Assert.Equal("In check sets turned off: x.", third.Off);       // named as its box was: its chapter's title (review round 4)
     }
 }

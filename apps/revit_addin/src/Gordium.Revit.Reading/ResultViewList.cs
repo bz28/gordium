@@ -430,6 +430,7 @@ public static class ResultViewList
         ChapterEntry c => string.Join(", ", new[] { c.Chapter.Name, c.Chapter.Sub, c.Chapter.CountWords(c.Stale), c.Chapter.Note }.OfType<string>().Where(s => s.Length > 0))
                           + (c.Open ? ", open" : ", folded"),
         ClauseDetailEntry d => DetailWords(d.Clause),
+        CodeBookEntry b => b.Book.Note is { } bookNote ? $"{b.Book.Document}. {bookNote}" : b.Book.Document,
         ChapterEndEntry { Gaps: { } gaps } => gaps,
         NotCheckedEntry n => n.Words,
         ClauseEntry c => $"{c.Clause.Title}, {ClauseWords(c.Clause, c.Status)}" + (c.Open ? ", open" : ", folded"),

@@ -18,6 +18,8 @@ namespace Gordium.Revit.Addin;
 internal sealed class CodeBookItem(IListHost host, CodeBookEntry entry) : ListItem(host)
 {
     internal CodeBookEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
 
 /// <summary>A chapter's box.</summary>
