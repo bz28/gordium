@@ -119,6 +119,9 @@ class Story:
     outline_stop: str | None = None                  # why those aren't read (the diagonal and areas need review)
     exit_alias: dict = field(default_factory=dict)   # exit id -> the id of the one exit it is part of (joined exit
                                                      # rooms: counted and compared as one, _same_exit)
+    exit_areas: list = field(default_factory=list)   # the story's areas, each the rooms joined without passing
+                                                     # through an exit room (vestibules apart): each reaches its own
+                                                     # exits (BCNYS 1006.3.3, "all spaces ... shall have access")
 
     def exits(self) -> list:
         return [d for d in self.doors.values() if d.exit_kind]
@@ -253,7 +256,8 @@ def _same_exit(story) -> None:
         if x in entered and y in entered and top(x) != top(y):
             a_, b_ = sorted((top(x), top(y)))
             group[b_] = a_
-    vestibule, joined = _vestibules(story, entered, top)    # round 2 and 3 (skeptics): rooms behind exit rooms (a
+    vestibule, joined, areas = _vestibules(story, entered, top)
+    story.exit_areas = areas    # round 2 and 3 (skeptics): rooms behind exit rooms (a
     for core in joined:                                # vestibule, several in a row, one with a closet, one beside a
         for x in core:                                 # stair with its own door out): their doors out each their
             if top(x) != top(min(core)):               # exit's; exits discharging through one, one
@@ -328,7 +332,7 @@ def _vestibules(story, entered, top=lambda e: e) -> tuple:
             continue                                     # a room not read beside it: not known
         if any(story.rooms[r].use not in VESTIBULE_USES or story.rooms[r].end_only_why == "a sleeping room"
                for r in rooms):
-            continue                                     # a room someone occupies: the story's own
+            continue                                     # a room someone may occupy: an area of the story's own
         if any(outs(r) for r in rooms):
             mine = {top(e) for e in exits_}              # (the confirming skeptic: exit rooms already joined, a
             if not any(mine & {top(e) for e in other} for j, (_, other) in enumerate(groups) if j != i):   # stair
@@ -343,7 +347,58 @@ def _vestibules(story, entered, top=lambda e: e) -> tuple:
                 joined.append(frozenset(through))        # into a passageway with doors out of both)
         elif len(exits_) >= 2 and exits_ & passageways:
             joined.append(frozenset(exits_))
-    return found, joined
+    areas = _areas(story, entered, near, set(found))
+    return found, joined, areas
+
+
+def _areas(story, entered, near, behind) -> list:
+    """The story's areas: rooms joined through rooms a route may cross (decision 1a), never through an exit room, a
+    vestibule behind one, or outside (a skeptic: a bedroom with its own door out joined the corridor's area, its door
+    counted the corridor's). Rooms no route crosses, alone or in a chain (an en-suite bath behind a bedroom, a bedroom
+    in a unit drawn as one room), are ends of the area they open toward, their own doors out none of its; a chain
+    touching no crossable room is an area of its own, its doors out its exits. Every room of the story counts (one
+    with no door at all is an area reaching nothing); closets and rooms nobody occupies are no area of their own.
+    Returns [(rooms, ends)]: each area's rooms routes cross (or the chain), and its end rooms."""
+    def own(r):
+        return story.rooms.get(r) is not None and r not in entered and r not in behind
+
+    every = {r for r in story.rooms if own(r)}
+    crossable = {r for r in every if story.rooms[r].crossable}
+
+    def flood(start, inside):
+        rooms, todo = set(), [start]
+        while todo:
+            r = todo.pop()
+            if r in rooms:
+                continue
+            rooms.add(r)
+            todo += [q for q in near.get(r, ()) if q in inside and q not in rooms]
+        return rooms
+
+    out, seen = [], set()
+    ends_of = {}
+    for start in sorted(crossable):
+        if start in seen:
+            continue
+        rooms = flood(start, crossable)
+        seen |= rooms
+        ends = set()
+        for r in rooms:                                  # the end rooms beside it, and those behind them
+            for q in near.get(r, ()):
+                if q in every and q not in crossable and q not in ends:
+                    ends |= flood(q, every - crossable)
+        out.append((rooms, ends))
+        for q in ends:
+            ends_of.setdefault(q, []).append(len(out) - 1)
+    for r in sorted(every - crossable - set(ends_of)):
+        if r in seen:
+            continue
+        chain = flood(r, every - crossable)
+        seen |= chain
+        if all(story.rooms[q].not_occupied or story.rooms[q].use == "closet" for q in chain):
+            continue
+        out.append((chain, set()))
+    return out
 
 
 def _finish(stops, stories) -> Floor:

@@ -569,12 +569,44 @@ def _try(part, name, work):
         return None
 
 
+def _area_exits(story) -> list:
+    """[(rooms, {exit}, [unsure room names], {exit id as entered})]: for each area of the story
+    (floor.Story.exit_areas), the exits its rooms' doors and openings lead into (an opening into an exit room too, a
+    skeptic), joined exit rooms as one; and the same exits by their own ids (merge train 3: for _distinct_exits, which
+    joins them again with the stairs merging below, each exit room's own trace read)."""
+    entered = {d.exit_id for d in story.doors.values() if d.exit_kind in ENTERED_EXITS and d.exit_id in d.sides}
+    out = []
+    listed = getattr(story, "exit_areas", None) or []
+    shared = {r for i, (_, ends) in enumerate(listed) for r in ends
+              if any(r in other for j, (_, other) in enumerate(listed) if j != i)}   # (round 4: a lobby joining two
+    for rooms, ends in listed:                                                   # halves, its crossing not stated)
+        raw = {d.exit_id for d in story.exits() if set(d.sides) & rooms}
+        raw |= {x for a, b, _ in story.passages for x in (a, b) if x in entered and {a, b} & rooms}
+        got = {story.exit_alias.get(x, x) for x in raw}
+        unsure = sorted(story.rooms[r].name for r in ends if not story.rooms[r].end_only_stated
+                        and (r in shared or any(d.exit_kind for d in story.doors.values() if r in d.sides)))
+        out.append((rooms, got, unsure, raw))
+    return out
+
+
 def _story_routes(sp, story, routes, uses, items, access, untraced=frozenset(), discharging=None) -> dict:
     m, more = sp["measures"], sp["more"]
+    areas = _area_exits(story)                    # each area's own exits (1006.3.3: "all spaces ... shall have
+    apart = len({frozenset(x) for _, x, _, _ in areas}) > 1   # access"): where areas reach different numbers (an
+    unsure = sorted({n for _, _, u, _ in areas for n in u})   # office behind a stair, a room with no way in), whether
+    counts = [_distinct_exits(story.level, raw, discharging, story.exit_alias) for _, _, _, raw in areas]   # each
     if untraced:                                 # a stair not traced to its door out may not be an exit at all
         sp["not_measured"]["story_exit_count"] = Stop("exits_not_traced", names=", ".join(sorted(untraced))).reason
-    else:                                        # merging below (#357) or joined on the story (#360): one exit
-        m["story_exit_count"] = _distinct_exits(story.level, routes.exits, discharging, story.exit_alias)
+    elif unsure:                                  # reaches enough is per space (1006.2.1 may allow one exit): a
+        sp["not_measured"]["story_exit_count"] = Stop("exits_end_room_unknown", rooms=", ".join(unsure)).reason
+    elif len(set(counts)) > 1:                    # person's check, never the story's count; a room beside an area
+        k = min(range(len(areas)), key=lambda i: (counts[i], sorted(areas[i][0])))   # holding an exit, whether routes
+        sp["not_measured"]["story_exit_count"] = Stop(   # may cross it not stated: not known (a skeptic: a lobby with
+            "exits_by_area_count", rooms=", ".join(sorted(story.rooms[r].name for r in areas[k][0])),   # the front
+            n=counts[k]).reason                   # door, its pass-through left out, read 1)
+    else:                                         # merging below (#357) or joined on the story (#360): one exit
+        m["story_exit_count"] = counts[0] if areas else _distinct_exits(story.level, routes.exits, discharging,
+                                                                        story.exit_alias)
     travel = _try(sp, "egress_travel_distance", lambda: farthest(routes))
     if travel is not None:
         m["egress_travel_distance"] = _feet(travel.figure)
@@ -593,7 +625,9 @@ def _story_routes(sp, story, routes, uses, items, access, untraced=frozenset(), 
     _common(sp, story, routes, uses, figures, "common_path_of_travel", None)
     left_out = sorted(k for k, v in story.rooms.items() if v is not None and v.not_occupied)
     _occupied(sp, story, routes, uses, figures, left_out)
-    got = _try(sp, "exit_remoteness_ratio", lambda: straight.ratio(story))
+    got = _try(sp, "exit_remoteness_ratio", lambda: straight.ratio(story)) if not apart else None
+    if apart:                                     # areas reaching different exits: the story's pairs of exits
+        sp["not_measured"]["exit_remoteness_ratio"] = Stop("exits_by_area").reason   # aren't each area's
     if got is not None and _distinct_exits(story.level, routes.exits, discharging) < len(routes.exits):
         sp["not_measured"]["exit_remoteness_ratio"] = Stop("exits_merge_below").reason   # round 2: the farthest pair
         got = None                                                                         # may be one exit

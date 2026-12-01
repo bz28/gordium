@@ -1092,3 +1092,92 @@ def test_confirming_a_vestibule_beyond_a_passageway_the_stair_opens_into_is_no_e
     story = read(d).stories["L1"]
     assert not story.stops, story.stops
     assert len({story.exit_alias.get(x.exit_id, x.exit_id) for x in story.doors.values() if x.exit_kind}) == 2
+
+
+def test_each_area_of_the_story_counts_the_exits_it_reaches_and_areas_that_differ_need_review():
+    """BCNYS 1006.3.3: "all spaces located on a story ... shall have access to the required number of separate and
+    distinct exits". The coordinator, and its skeptic: a room with no use (or an office's) opening inside only into a
+    stair the corridor reaches too, with a door out of its own, counted a third exit (on main): its door out is no exit
+    of the corridor's. Each area (rooms joined through rooms a route may cross, never through an exit room) counts its
+    own; where areas reach different exits, whether each space reaches enough is a person's check (1006.2.1 allows
+    some spaces one exit), never the story's count. A lobby so placed is the stair's vestibule: 2, measured. A bedroom
+    off the corridor with its own door out is an end of the corridor's area, its door none of the corridor's: 1, never
+    2 (the skeptic's false pass, on main too)."""
+    def story(rooms, doors, exits=("x",), wide=53, **k):
+        d = corridor(exits=exits, **k)
+        d["rooms"] += [room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True)] + rooms
+        d["doors"] += [door("dS", (35.75, -3.5), (0, 1), ("c", "S"), exit_id="S", kind="exit_enclosure")] + doors
+        d["story_outlines"] = [outline(-0.5, -7, wide, 18.5)]
+        discharged(d, ("S",))                    # merge train 3: S traced to its door out below (#355), so the story
+        (sp,) = [s for s in measure(d)["parts"]["story"] if s["id"] == "L1"]   # counts its exits at all
+        return sp
+    behind = [door("sv", (44.25, -3.5), (0, 1), ("S", "V"), exit_id="S", kind="exit_enclosure"),
+              door("vo", (52.25, -3.5), (0, 1), ("V", "outside"), exit_id="vo")]
+    for use in (None, "other", "workroom"):
+        sp = story([room("V", rect(44.5, -6.5, 52, -0.5), use=use, lockable=True)], behind)
+        assert sp["measures"]["story_exit_count"] == 2, use      # each area 2 (the corridor x and S, V vo and S)
+        assert "reach different exits" in sp["not_measured"]["exit_remoteness_ratio"], use
+    sp = story([room("V", rect(44.5, -6.5, 52, -0.5), use="lobby")], behind)
+    assert sp["measures"]["story_exit_count"] == 2 and "exit_remoteness_ratio" in sp["measures"]
+    d = corridor(exits=("x",), bedroom_exit=True)
+    (sp,) = measure(d)["parts"]["story"]
+    assert sp["measures"]["story_exit_count"] == 1
+
+
+def test_areas_round_3_end_rooms_in_a_chain_a_lobby_not_stated_crossable_and_areas_of_equal_counts():
+    """The skeptic, round 3: an en-suite bath behind a bedroom (or a bedroom in a unit drawn as one lockable room)
+    became an area of its own with no exit, sending ordinary floors to review: a chain of end rooms is the end of the
+    area it opens toward. A lobby holding the front door, between the corridor and the stair, its pass-through not
+    stated, read 1 (a fail on missing data): not known. Areas reaching the same number of exits by different ones
+    count it. A room with no door at all is an area reaching nothing (it was never seen: 2 measured)."""
+    d = corridor()
+    d["rooms"].append(room("ba", rect(0, 10.5, 11.5, 18), use="other", lockable=True))
+    d["doors"].append(door("bb", (5, 10.25), (1, 0), ("b0", "ba")))
+    (sp,) = measure(d)["parts"]["story"]
+    assert sp["measures"]["story_exit_count"] == 2
+    for pt, want in ((True, 2), (None, None)):
+        d = corridor(exits=())
+        d["rooms"] += [room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True),
+                       room("L", rect(28, -14, 44, -7), use="lobby", lockable=False, pass_through=pt)]
+        d["doors"] += [door("dS", (35.75, -3.5), (0, 1), ("c", "S"), exit_id="S", kind="exit_enclosure"),
+                       door("cL", (32, -6.75), (1, 0), ("c", "L")),
+                       door("sL", (40, -6.75), (1, 0), ("S", "L"), exit_id="S", kind="exit_enclosure"),
+                       door("Lo", (44.25, -10), (0, 1), ("L", "outside"), exit_id="Lo")]
+        d["story_outlines"] = [outline(-0.5, -14.5, 53, 18.5)]
+        discharged(d, ("S",))                    # merge train 3: S traced to its door out below (#355)
+        (sp,) = [s for s in measure(d)["parts"]["story"] if s["id"] == "L1"]
+        assert sp["measures"].get("story_exit_count") == want, (pt, sp["not_measured"].get("story_exit_count"))
+    d = corridor(exits=("x",))
+    d["rooms"] += [room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True),
+                   room("V", rect(44.5, -6.5, 52, -0.5), use="other", lockable=True)]
+    d["doors"] += [door("dS", (35.75, -3.5), (0, 1), ("c", "S"), exit_id="S", kind="exit_enclosure"),
+                   door("sv", (44.25, -3.5), (0, 1), ("S", "V"), exit_id="S", kind="exit_enclosure"),
+                   door("vo", (52.25, -3.5), (0, 1), ("V", "outside"), exit_id="vo")]
+    d["story_outlines"] = [outline(-0.5, -7, 53, 18.5)]
+    discharged(d, ("S",))                        # merge train 3: S traced to its door out below (#355)
+    (sp,) = [s for s in measure(d)["parts"]["story"] if s["id"] == "L1"]
+    assert sp["measures"]["story_exit_count"] == 2 and "exit_remoteness_ratio" not in sp["measures"]
+    d = corridor()
+    d["rooms"].append(room("O", rect(40, 0, 50, 10), use="other", lockable=True))
+    d["story_outlines"] = [outline(-0.5, -7, 51, 18.5)]
+    (sp,) = measure(d)["parts"]["story"]
+    assert "story_exit_count" not in sp["measures"]
+
+
+def test_areas_round_4_a_lobby_joining_two_halves_its_crossing_not_stated_is_not_known():
+    """The skeptic, round 4: a lobby with no pass-through mark between a corridor's two halves (each with a front
+    door) read 1 (each half 1): whether it joins them isn't stated, so the count isn't known; stated crossable, 2."""
+    for pt, want in ((None, None), (True, 2)):
+        rooms = [room("c1", rect(0, 0, 20, 6), use="corridor", pass_through=True),
+                 room("L", rect(20.5, 0, 30, 6), use="lobby", lockable=False, pass_through=pt),
+                 room("c2", rect(30.5, 0, 50, 6), use="corridor", pass_through=True),
+                 room("b", rect(0, 6.5, 10, 16), use="other", lockable=True, sleeping=True),
+                 room("b2", rect(40, 6.5, 50, 16), use="other", lockable=True, sleeping=True)]
+        doors = [door("x", (-0.25, 3), (0, 1), ("c1", "outside"), exit_id="x"),
+                 door("y", (50.25, 3), (0, 1), ("c2", "outside"), exit_id="y"),
+                 door("d1", (20.25, 3), (0, 1), ("c1", "L")), door("d2", (30.25, 3), (0, 1), ("L", "c2")),
+                 door("eb", (5, 6.25), (1, 0), ("b", "c1")), door("eb2", (45, 6.25), (1, 0), ("b2", "c2"))]
+        d = description(rooms, doors)
+        d["story_outlines"] = [outline(-0.5, -0.5, 50.5, 16.5)]
+        (sp,) = measure(d)["parts"]["story"]
+        assert sp["measures"].get("story_exit_count") == want, (pt, sp["not_measured"].get("story_exit_count"))

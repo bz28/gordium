@@ -394,6 +394,9 @@ PATH_KEYS = {"story_not_measured", "not_on_floor", "no_route", "route_reenters",
 LATER_KEYS = {"corridor_not_legs", "corridor_end_only", "door_off_legs", "dead_end_unbounded",   # test_routes_dead_ends.py
               "exit_door_other_exit", "exits_not_traced", "exits_merge_below",        # test_routes_exits_reached.py
               "exits_joined",                                                         # test_routes_exits_reached.py
+              "exits_by_area",                                                        # test_routes_exits_reached.py
+              "exits_by_area_count",                                                  # test_routes_exits_reached.py
+              "exits_end_room_unknown",                                               # test_routes_exits_reached.py
               "dead_end_open_room",
               "corridor_width_stepped",
               "too_few_exits", "outline_needed", "outline_short", "outline_not_outer", "area_room_not_read", "area_no_use", "area_unknown_space",
