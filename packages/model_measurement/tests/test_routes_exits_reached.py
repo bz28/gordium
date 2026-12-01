@@ -614,3 +614,22 @@ def test_areas_round_3_end_rooms_in_a_chain_a_lobby_not_stated_crossable_and_are
     d["story_outlines"] = [outline(-0.5, -7, 51, 18.5)]
     (sp,) = measure(d)["parts"]["story"]
     assert "story_exit_count" not in sp["measures"]
+
+
+def test_areas_round_4_a_lobby_joining_two_halves_its_crossing_not_stated_is_not_known():
+    """The skeptic, round 4: a lobby with no pass-through mark between a corridor's two halves (each with a front
+    door) read 1 (each half 1): whether it joins them isn't stated, so the count isn't known; stated crossable, 2."""
+    for pt, want in ((None, None), (True, 2)):
+        rooms = [room("c1", rect(0, 0, 20, 6), use="corridor", pass_through=True),
+                 room("L", rect(20.5, 0, 30, 6), use="lobby", lockable=False, pass_through=pt),
+                 room("c2", rect(30.5, 0, 50, 6), use="corridor", pass_through=True),
+                 room("b", rect(0, 6.5, 10, 16), use="other", lockable=True, sleeping=True),
+                 room("b2", rect(40, 6.5, 50, 16), use="other", lockable=True, sleeping=True)]
+        doors = [door("x", (-0.25, 3), (0, 1), ("c1", "outside"), exit_id="x"),
+                 door("y", (50.25, 3), (0, 1), ("c2", "outside"), exit_id="y"),
+                 door("d1", (20.25, 3), (0, 1), ("c1", "L")), door("d2", (30.25, 3), (0, 1), ("L", "c2")),
+                 door("eb", (5, 6.25), (1, 0), ("b", "c1")), door("eb2", (45, 6.25), (1, 0), ("b2", "c2"))]
+        d = description(rooms, doors)
+        d["story_outlines"] = [outline(-0.5, -0.5, 50.5, 16.5)]
+        (sp,) = measure(d)["parts"]["story"]
+        assert sp["measures"].get("story_exit_count") == want, (pt, sp["not_measured"].get("story_exit_count"))

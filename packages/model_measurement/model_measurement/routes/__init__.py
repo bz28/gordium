@@ -499,12 +499,15 @@ def _area_exits(story) -> list:
     openings lead into (an opening into an exit room too, a skeptic), joined exit rooms as one."""
     entered = {d.exit_id for d in story.doors.values() if d.exit_kind in ENTERED_EXITS and d.exit_id in d.sides}
     out = []
-    for rooms, ends in getattr(story, "exit_areas", None) or []:
+    listed = getattr(story, "exit_areas", None) or []
+    shared = {r for i, (_, ends) in enumerate(listed) for r in ends
+              if any(r in other for j, (_, other) in enumerate(listed) if j != i)}   # (round 4: a lobby joining two
+    for rooms, ends in listed:                                                   # halves, its crossing not stated)
         got = {story.exit_alias.get(d.exit_id, d.exit_id) for d in story.exits() if set(d.sides) & rooms}
         got |= {story.exit_alias.get(x, x) for a, b, _ in story.passages for x in (a, b)
                 if x in entered and {a, b} & rooms}
         unsure = sorted(story.rooms[r].name for r in ends if not story.rooms[r].end_only_stated
-                        and any(d.exit_kind for d in story.doors.values() if r in d.sides))
+                        and (r in shared or any(d.exit_kind for d in story.doors.values() if r in d.sides)))
         out.append((rooms, got, unsure))
     return out
 
