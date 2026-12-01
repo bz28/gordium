@@ -323,7 +323,8 @@ public static class Marks
         "Gordium: Function", new("de595662-5386-4cab-9245-600eefb9462d"), MarkValueKind.Text, MarkBinding.Instance,
         [Rooms], "rooms[].function",
         "The room's function as the 2025 Building Code of New York State's Table 1004.5 lists them (its occupant load factor is read from it), " +
-        "or Porch, Balcony, Deck or Terrace for a room that is outdoors (its area is then no indoor floor area, and a door into it a door to the outside), one of: " +
+        "or Porch, Balcony, Deck or Terrace for a room that is outdoors (its area is then no indoor floor area, and a door into it a door to the outside), " +
+        "or Vestibule for a room that is only a way out behind an exit stair (no occupant load of its own; its door out is the stair's), one of: " +
         RoomFunctions.Listed + ". Leave it blank on an exit stair enclosure or exit passageway and on a room whose Gordium: Use is Corridor, Closet or Toilet. " +
         "Blank on any other room, or a word not in the list (sent as typed, and said): the room's occupant load and its story's need review " +
         "(a room named just Porch, Balcony, Deck or Terrace is read as outdoors; one whose name only holds such a word leaves its story's escape routes at review).");
@@ -1193,7 +1194,8 @@ public static class RoomFunctions
         ("Mercantile", "mercantile"), ("Storage, stock or shipping area", "storage_stock_shipping"),
         ("Parking garage", "parking_garage"), ("Residential", "residential"), ("Rink or pool", "rink_pool"),
         ("Rink or pool deck", "pool_deck"), ("Stage or platform", "stage_platform"), ("Warehouse", "warehouse"),
-        ("Porch", "porch"), ("Balcony", "balcony"), ("Deck", "deck"), ("Terrace", "terrace"));
+        ("Porch", "porch"), ("Balcony", "balcony"), ("Deck", "deck"), ("Terrace", "terrace"),
+        ("Vestibule", "vestibule"));
 
     /// <summary>The words for a room that is outdoors, none of Table 1004.5's rows: such a room holds no occupant load
     /// of the table's and is read as the outside (the coordinator's decision, 2026-11-29).</summary>

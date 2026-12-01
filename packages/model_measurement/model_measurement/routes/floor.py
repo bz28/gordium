@@ -49,6 +49,7 @@ class Room:
     crossable: bool                  # decision 1a: a route may pass through it
     end_only_why: str = ""           # why it isn't crossable (shown with the routes)
     use: str | None = None           # the room's `use`, as given (None: not given)
+    function: str | None = None      # its Table 1004.5 `function`, as given (vestibule: a way out only, behind an exit)
     lockable: bool | None = None     # as given (None: not given)
     not_occupied: bool = False       # decision 1b: the architect states nobody occupies it (left out or false: occupied)
     end_only_stated: bool = False    # end-only by what is stated (sleeping, an end-only use, lockable, or pass_through
@@ -281,6 +282,7 @@ def _same_exit(story) -> None:
             story.doors[k] = replace(d, exit_id=room)
 
 
+VESTIBULE = "vestibule"   # the function (Gordium: Function Vestibule) of a room only a way out, behind an exit
 VESTIBULE_USES = ("corridor", "lobby", "closet")   # the uses a room behind an exit may have: a way through, or a closet
 
 
@@ -330,7 +332,8 @@ def _vestibules(story, entered, top=lambda e: e) -> tuple:
         if not exits_ or any(q != OUTSIDE and q not in entered and story.rooms.get(q) is None
                              for r in rooms for q in near.get(r, ())):
             continue                                     # a room not read beside it: not known
-        if any(story.rooms[r].use not in VESTIBULE_USES or story.rooms[r].end_only_why == "a sleeping room"
+        if any((story.rooms[r].use not in VESTIBULE_USES and story.rooms[r].function != VESTIBULE)
+               or story.rooms[r].end_only_why == "a sleeping room"
                for r in rooms):
             continue                                     # a room someone may occupy: an area of the story's own
         if any(outs(r) for r in rooms):
@@ -547,7 +550,9 @@ def _room(item, reader, level) -> Room:
                         if not (use == "corridor" or through)
                         else ""))
     stated = bool(end_only) or (use is not None and use != "corridor" and lockable is not None and through is False)
+    fn = item.get("function")
     return Room(item["id"], name, level, outline, holes, obstructions, crossable=not why, end_only_why=why, use=use,
+                function=fn.strip().lower() if isinstance(fn, str) else None,
                 lockable=lockable, not_occupied=not_occupied, end_only_stated=stated, unconfirmed=unconfirmed)
 
 

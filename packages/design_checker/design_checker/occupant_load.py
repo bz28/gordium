@@ -80,6 +80,8 @@ EXIT_FUNCTION = ("{name} is itself an exit (a door into it is an exit enclosure'
                  "the function {f!r}: an exit holds no occupant load of its own, so which it is isn't known")
 IS_EXIT = ("it is itself an exit (an exit stair's enclosure, an exit passageway): it holds no occupant load of its own, "
            "so a rule that reads one for it is a person's check: ") + LOAD_STATED
+VESTIBULE_LOAD = ("a vestibule (Gordium: Function Vestibule) is a way out only, holding no occupant load of its own, as "
+                  "a corridor holds none, so a rule that reads one for it is a person's check: ") + LOAD_STATED
 NO_LOAD = ("a {use} with no function stated holds no occupant load of its own (202 FLOOR AREA, NET leaves closets and "
            "toilet rooms out), so a rule that reads one for it is a person's check: ") + LOAD_STATED   # never the
 # Function mark, which Revit's tooltip says to leave blank on a closet or toilet (round 14)
@@ -348,6 +350,11 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
             room = rooms.get(p["id"]) or {}
             fn = room.get("function")
             area = p["measures"].get("space_floor_area")
+            if fn == "vestibule" and not p["measures"].get("space_is_exit"):   # a way out only (Gordium:
+                p["not_measured"]["space_occupant_load"] = VESTIBULE_LOAD          # Function Vestibule): none
+                plan.append((p, None, None))                                       # of its own, as a corridor's
+                own[p["id"]] = (0.0, 0.0)
+                continue
             if p["measures"].get("space_is_exit") or (fn is None and room.get("use") in SUPPORT_USES):
                 if p["measures"].get("space_is_exit") and fn is not None:      # a mark against a function: said
                     odd.append(EXIT_FUNCTION.format(name=p.get("name") or p["id"], f=fn))

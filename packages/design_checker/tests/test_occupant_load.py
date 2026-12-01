@@ -1181,3 +1181,18 @@ def test_a_doors_most_takes_the_rest_of_the_story_at_its_smallest_gross_factor_w
     assert most["x"] >= most["d1"] - 1e-9, most
     assert most["x"] >= (3000 + 4500 + rest) / 150 + k2 / 500 - 0.5, (most, gross)
 
+
+
+def test_a_vestibule_holds_no_load_of_its_own():
+    """The coordinator (after #360): a room whose function is vestibule (Gordium: Function Vestibule) is a way out
+    only, holding no occupant load of its own, as a corridor holds none; never an unknown function leaving the story's
+    load not worked out."""
+    v = room("v", rect(10, 6.5, 20, 12), use="lobby", lockable=False, function="vestibule")
+    k = room("k", rect(20.5, 6.5, 30, 16.5), use="kitchen", lockable=False, function="residential")
+    desc = description([CORRIDOR, v, k], [EXIT, door("vc", (15, 6.25), (1, 0), ("v", "c")),
+                                          door("kc", (25, 6.25), (1, 0), ("k", "c"))])
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, None)
+    assert "a vestibule" in _space(parts, "v")["not_measured"]["space_occupant_load"]
+    (story,) = parts["story"]
+    assert story["measures"].get("story_occupant_load") or "unknown" not in str(story["not_measured"])
