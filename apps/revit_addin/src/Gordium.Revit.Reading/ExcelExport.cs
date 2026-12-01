@@ -34,8 +34,10 @@ public static class ExcelExport
         try
         {
             Directory.CreateDirectory(folder);
-            var checks = Directory.GetFiles(folder, Prefix + "*")
-                                  .GroupBy(f => Path.GetFileName(f)[Prefix.Length..].Split('.')[0], StringComparer.Ordinal)
+            // each check's files, with the checker's hidden part files (".check_<time>.site.json.part"), which a check
+            // cancelled or stopped while it wrote leaves behind
+            var checks = Directory.GetFiles(folder, Prefix + "*").Concat(Directory.GetFiles(folder, "." + Prefix + "*"))
+                                  .GroupBy(f => Path.GetFileName(f).TrimStart('.')[Prefix.Length..].Split('.')[0], StringComparer.Ordinal)
                                   .OrderByDescending(g => long.TryParse(g.Key, NumberStyles.None, CultureInfo.InvariantCulture, out var t) ? t : 0)
                                   .Skip(Kept - 1);
             foreach (var file in checks.SelectMany(g => g))

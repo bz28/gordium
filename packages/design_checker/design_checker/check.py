@@ -753,7 +753,8 @@ def _report(t: dict, view: dict, report_path: Path, site_file: "Path | list[Path
                         (i["detail"].get("links") or [""])[0]])
     write_block(ws, len(lines) + 3, [("Group", 22), ("Mark", 6), ("Item", 34), ("Proposed", 12), ("Required", 12),
                                      (COLUMN_DELTA, 10), ("Why it needs review", 60), ("Citation", 50), ("Link", 40)], out)
-    wb.move_sheet("Check", offset=-wb.sheetnames.index("Check"))     # the architect's sheet first, open on it
+    # the Check sheet first of the check's own tabs (the export's tabs go in front of it; it opens on the worksheet)
+    wb.move_sheet("Check", offset=-wb.sheetnames.index("Check"))
     wb.active = 0
     for ws_ in wb.worksheets:
         ws_.sheet_view.tabSelected = ws_.title == "Check"
@@ -1092,7 +1093,8 @@ def check_site(site: dict, facts: dict, name: str = "model", report_path: Path |
         try:
             say(STEPS["report"])
             _report(t, v, report_path, site_file, law["interior_sha256"], law["waiting"], facts=facts,
-                    rule_ids=list(by_id), which_code=egress.which_code(law))
+                    rule_ids={r: rule.get("title") or r for r, rule in by_id.items()},
+                    which_code=egress.which_code(law))
         except OSError as e:
             report_error = e.words if isinstance(e, _SiteInTheWay) else f"{e.strerror or e} ({report_path})"
         except excel_export.ExportError as e:     # nothing written: never a report without its export

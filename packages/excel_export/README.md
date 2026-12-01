@@ -19,7 +19,7 @@ here, and nothing is ever kinder than the check.
 | District Regulation for Proposed | The District Regulations Chart's own cell for the district, as the rules Gordium ran quote it ("Multiple family dwelling, new construction: 6,000 sf [fn7]"), the footnote's words when the rule quotes it, and "This lot: ≥ 30'-0\"" when the check settled the column on one limit |
 | Proposed Condition and/or Use | The measured value, as the panel shows it. A value that needs review is **never written as a number**: "Needs review: \<why\>" |
 | Note Non-Conforming Conditions for Proposal | **"Non-conforming" only for a measured fail** (with the value and the limit). "Needs review", "Not checked yet", "Met as you stated" or "Not applicable" in words; "Conforms as noted (see Proposed): confirm" when the pass rests on a reading of the law or an assumption (the Proposed cell gives it, as the pane does); **blank only when Gordium measured it and it conforms, with nothing to note**. A column Gordium has no rule for: "Not checked by Gordium: check by hand" |
-| The first three rows | The existing condition (its last row is the one not "for Proposal"). Gordium doesn't measure the existing building for zoning, so they are left for the architect; their District Regulation row has the chart's words, as on the City's form, without Gordium's limit for this lot (that is the proposal's) |
+| The first three rows | The existing condition, on Gordium's reading of the form (both blocks are labelled "Proposed"; only the second's last row says "for Proposal": a reading to confirm). Gordium doesn't measure the existing building for zoning, so they are left for the architect; their District Regulation row has the chart's words, as on the City's form, without Gordium's limit for this lot (that is the proposal's) |
 
 Which rules fill which column: `worksheet.COLUMNS` (by the part of the rule id after the district). The side yards
 are one rule with two lines: the wider side is the form's **Side Yard** (the chart's "one side minimum", the larger
@@ -59,5 +59,9 @@ scenarios with one measured non-conforming condition each (an R-1b rear yard 6 i
 | `code_tabs.py` | The code tabs: their content (`code_tabs`, `clause_row`), then the tabs (`write`) |
 | `__init__.py` | `add_to(wb, view, facts, rule_ids, not_applicable, which_code)`: both, in front of the report's tabs |
 | `__main__.py` | The samples |
+
+After pulling this package into an existing checkout, run `pip install -e ".[dev]"` again: an editable install
+made before it doesn't know the package (the Revit and Rhino workers set their own path to every package, so only a
+developer's own shell is affected).
 
 A second place needs its own form: the worksheet's columns are the City of Ithaca's chart's (§325-8A).

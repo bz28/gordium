@@ -15,7 +15,8 @@ same row labels, word for word. What Gordium writes in it:
 - **Note Non-Conforming Condition(s):** "Non-conforming" only where the check measured a fail. Needs review, not
   applicable, met as stated and not checked by Gordium each say so in words; a blank cell means Gordium measured it
   and it conforms. A column Gordium has no rule for says "Not checked by Gordium: check by hand", never blank.
-- **The existing condition** (the first three rows, whose non-conforming row is the one not "for Proposal"): Gordium
+- **The existing condition** (the first three rows, on Gordium's reading of the form: both blocks are labelled
+  "Proposed", and only the second's last row says "for Proposal"; a reading to confirm): Gordium
   doesn't measure the existing building for zoning, so its Proposed and Non-Conforming rows are left blank for the
   architect; its District Regulation row has the chart's words, as on the City's form, without Gordium's limit for
   this lot (worked out for the proposed design, so not the existing building's).
@@ -95,20 +96,25 @@ NOT_CHECKED_WORDS = "Not checked yet"
 CONFORMS_AS_NOTED = "Conforms as noted (see Proposed): confirm"
 DRAFT = ("Prepared with Gordium from its check of the model: draft rules, not yet reviewed by a licensed professional. "
          "Verify before submission.")
-EXISTING_NOTE = ("The first three rows are the existing condition: Gordium doesn't measure the existing building for "
-                 "zoning, so they are left for you to fill in (the District Regulation row has the chart's words, "
-                 "as on the City's form; Gordium's limit for this lot is worked out for the proposal, so it is only "
-                 "in the proposal's rows). The next three rows are the proposal, from Gordium's check.")
+EXISTING_NOTE = ("Gordium reads the first three rows as the existing condition and the next three as the proposal (the "
+                 "City's form labels both \"Proposed\"; only the last row says \"for Proposal\": a reading to confirm). "
+                 "Gordium doesn't measure the existing building for zoning, so the existing condition is left for you "
+                 "to fill in; its District Regulation row has the chart's words, as on the City's form (Gordium's "
+                 "limit for this lot is worked out for the proposal, so it is only in the proposal's rows).")
 KEY_NOTE = ("In the proposal's Non-Conforming row: \"Non-conforming\" only where Gordium measured a fail; \"Needs "
-            "review\" where it couldn't decide (the reason is in the Proposed row); \"Conforms as noted\" where it "
-            "conforms on a reading of the law or an assumption Gordium states in the Proposed row, for you to confirm; "
-            "a blank cell means measured and conforming, with nothing to note. A value that needs review is never "
+            "review\" where it couldn't decide, and \"Not checked yet\" where it waits on what the model doesn't show "
+            "(the reason is in the Proposed row); \"Conforms as noted\" where it conforms on a reading of the law or "
+            "an assumption Gordium states in the Proposed row, for you to confirm; \"Met as you stated\" where it "
+            "rests on your statement, which Gordium doesn't check; \"Not applicable\" where the column's rules don't "
+            "apply to this design; \"Not checked by Gordium\" where Gordium has no rule for it (check by hand). A "
+            "blank cell means measured and conforming, with nothing to note. A value that needs review is never "
             "written as a number.")
 OTHER_TITLE = "Other zoning lines of Gordium's check (not columns of this form)"
 OTHER_HEADERS = ["Requirement", "District Regulation", "Proposed", "Non-Conforming?"]
 
 CHART = re.compile(r"^(?P<section>.*?) · (?P<row>.*?) · (?P<column>[^·]+?): (?P<value>.*)$")
 FOOTNOTE = re.compile(r"^\((\d+)\)\s*(.*)$")
+WHERE = re.compile(r"^(?P<doc>.*?), p\.(?P<page>\d+)")
 NUMBER = re.compile(r"\d")
 
 
@@ -226,33 +232,44 @@ def non_conforming_cell(items: list[dict]) -> str:
         lines.append(NEEDS_REVIEW)
     elif any(i.get("status") == NOT_CHECKED for i in items):
         lines.append(NOT_CHECKED_WORDS)
-    if not lines and any(i.get("status") == MET for i in items):
-        lines.append(MET_WORDS)
-    if not lines and any(noted(i) for i in items):
-        lines.append(CONFORMS_AS_NOTED)
+    if not lines:            # settled: each kind of settled-but-not-plain line said (met as stated, a noted pass)
+        if any(i.get("status") == MET for i in items):
+            lines.append(MET_WORDS)
+        if any(noted(i) for i in items):
+            lines.append(CONFORMS_AS_NOTED)
     if not lines and items and all(i.get("status") == NOT_APPLICABLE for i in items):
         lines.append(NOT_APPLICABLE_WORDS)
     return "\n".join(lines)
 
 
 def _chart_quotes(item: dict) -> list[dict]:
-    """The chart cells an item quotes ({section, row, value}) and its footnotes ({note, text})."""
+    """The chart cells an item quotes ({section, row, value, at, cited}) and the numbered notes it quotes ({note, text,
+    at}). `at` is (document, page), read from where the quote is: a chart's note is that page's own, so a "(3) ..."
+    paragraph of the law is never taken for the chart's note 3. `cited`: the notes the cell's value, its row label
+    and its heading cite ([fnN] where the cell is; "see note N" in the value)."""
     out = []
     for q in (item.get("detail") or {}).get("quotes") or []:
-        text = _clean(q.get("text"))
+        text, where = _clean(q.get("text")), _clean(q.get("where"))
+        at = WHERE.match(where)
+        at = (at.group("doc"), at.group("page")) if at else None
         m = CHART.match(text) if q.get("chart") else None
         if m:
-            out.append({k: m.group(k).strip() for k in ("section", "row", "value")})
-        elif FOOTNOTE.match(text):
+            value = m.group("value").strip()
+            cited = [n for found in re.findall(r"\[fn([\d,]+)\]", value + " " + where) for n in found.split(",")]
+            cited += re.findall(r"see note (\d+)", value, flags=re.IGNORECASE)
+            out.append({"section": m.group("section").strip(), "row": m.group("row").strip(), "value": value,
+                        "at": at, "cited": cited})
+        elif FOOTNOTE.match(text) and at:
             n, words = FOOTNOTE.match(text).groups()
-            out.append({"note": n, "text": words})
+            out.append({"note": n, "text": words, "at": at})
     return out
 
 
 def regulation_cell(number: str, items: list[dict], use: str = "", this_lot: bool = True) -> str:
-    """The chart's own words for the column, from the rules that applied (each cell once), the footnotes they cite,
-    then Gordium's limit for this lot where it worked one out and it is a single line. `this_lot` False: the chart's
-    words only (the existing condition's row: a limit worked out for the proposed design is not the existing one's)."""
+    """The chart's own words for the column, from the rules that applied (each cell once; the proposed use's own row
+    where the column has rows by use), the chart notes they cite, then Gordium's limit for this lot where it worked
+    one out and it is a single line. `this_lot` False: the chart's words only (the existing condition's row: a limit
+    worked out for the proposed design is not the existing one's)."""
     _, _, _, wanted = next(c for c in COLUMNS if c[0] == number)
     applied = [i for i in items if i.get("status") != NOT_APPLICABLE]
     cells, notes = [], {}
@@ -261,17 +278,19 @@ def regulation_cell(number: str, items: list[dict], use: str = "", this_lot: boo
             continue
         for q in _chart_quotes(i):
             if "note" in q:
-                notes.setdefault(q["note"], q["text"])
+                notes.setdefault((q["at"], q["note"]), q["text"])
             elif wanted(q["section"], q["row"]) and (number != "2" or q["row"].lower() == use.lower()):
-                line = (q["row"], q["value"])
-                if line not in cells:
-                    cells.append(line)
-    if any(value.strip() not in ("-", "") for _, value in cells):     # a "-" row beside the rows that apply: noise
-        cells = [(row, value) for row, value in cells if value.strip() not in ("-", "")]
+                if not any((c["row"], c["value"]) == (q["row"], q["value"]) for c in cells):
+                    cells.append(q)
+    if number in ("4", "5", "6", "7") and use:
+        # rows by use (lot size, width, parking, loading): the proposed use's own rows, else "Other use", else all
+        own = [c for c in cells if c["row"].lower().startswith(use.lower())]
+        other = [c for c in cells if c["row"].lower().startswith("other use")]
+        cells = own or other or cells
     named = number in ("2", "3", "4", "5", "6", "7") or len(cells) > 1
-    lines = [f"{row}: {value}" if named else value for row, value in cells]
-    cited = [n for _, value in cells for n in re.findall(r"\[fn([\d,]+)\]", value) for n in n.split(",")]
-    lines += [f"Note {n}: {notes[n]}" for n in dict.fromkeys(cited) if n in notes]
+    lines = [f"{c['row']}: {c['value']}" if named else c["value"] for c in cells]
+    cited = list(dict.fromkeys((c["at"], n) for c in cells for n in c["cited"]))
+    lines += [f"Note {n}: {notes[(at, n)]}" for at, n in cited if (at, n) in notes]
     # Gordium's limit for this lot: only from lines the check settled (a line that needs review may wait on a limit
     # still to be worked out, such as the height bonus), and only when they agree on one
     settled = [i for i in applied if i.get("status") in (COMPLIES, FAILS)]
@@ -290,7 +309,8 @@ def regulation_cell(number: str, items: list[dict], use: str = "", this_lot: boo
 def worksheet(view: dict, facts: dict, rule_ids, not_applicable=()) -> dict:
     """The worksheet's content from a check's view: header values, each column's three cells for the proposal (the
     existing condition's are blank but its regulation), and every zoning line of the check that is no column.
-    `rule_ids`: every rule of the district's rulebook (a column with none says Gordium doesn't check it);
+    `rule_ids`: every rule of the district's rulebook (a column with none says Gordium doesn't check it), or
+    {id: title} to name one in words;
     `not_applicable`: the ids of the rules that don't apply to this design (a column with only those says so)."""
     zoning = [i for i in view.get("items") or [] if not i.get("law")]
     use = next((_clean(i.get("proposed")) for i in zoning if _suffix(i.get("rule")) == "use"), "")
@@ -302,6 +322,7 @@ def worksheet(view: dict, facts: dict, rule_ids, not_applicable=()) -> dict:
             placed[n].append(i)
         if not found:
             other.append(i)
+    titles = dict(rule_ids) if isinstance(rule_ids, dict) else {}
     has_rules = {n: [r for r in rule_ids if n in rule_columns(r)] for n in NUMBERS}
     not_applicable = set(not_applicable)
     columns = []
@@ -315,8 +336,8 @@ def worksheet(view: dict, facts: dict, rule_ids, not_applicable=()) -> dict:
             shown = {i.get("rule") for i in items}
             missing = [r for r in has_rules[number] if r not in shown and r not in not_applicable]
             if missing:
-                cell["non_conforming"] = "\n".join(p for p in (cell["non_conforming"],
-                                                               f"{NO_RULE_SHORT}: {', '.join(missing)}") if p)
+                named = "; ".join(_clean(titles.get(r)) or r for r in missing)
+                cell["non_conforming"] = "\n".join(p for p in (cell["non_conforming"], f"{NO_RULE_SHORT}: {named}") if p)
         elif has_rules[number] and set(has_rules[number]) <= not_applicable:
             cell = {"proposed": NOT_APPLICABLE_WORDS, "regulation": "", "regulation_chart": "",
                     "non_conforming": f"{NOT_APPLICABLE_WORDS}: Gordium's rules for this column don't apply to "

@@ -214,15 +214,80 @@ def test_the_wider_side_yard_is_the_forms_side_yard_and_the_narrower_its_other_s
     assert W.columns_of(unknown) == ["12", "13"]          # side not known: in both, never out of sight
 
 
+CHARTS = "City of Ithaca Zoning Charts (April 2026)"
+LAW = "City of Ithaca Code, Chapter 325 Zoning (full text)"
+
+
+def _cell(text, where):
+    return {"text": text, "where": f"{CHARTS}, {where}", "chart": True}
+
+
+def _note(text, page, document=CHARTS):
+    return {"text": text, "where": f"{document}, p.{page}, line 50", "chart": False}
+
+
 def test_the_district_regulation_is_the_charts_own_cell_with_its_note():
-    quotes = [{"text": "Yard Dimensions · Rear (minimum, % of depth or feet, whichever is less) · R-1B: 25%/ 50 ft [fn16]",
-               "chart": True},
-              {"text": "Yard Dimensions · Front (minimum) · R-1B: 25 ft", "chart": True},
-              {"text": "(16) But not less than 20 ft.", "chart": False}]
+    quotes = [_cell("Yard Dimensions · Rear (minimum, % of depth or feet, whichever is less) · R-1B: 25%/ 50 ft [fn16]",
+                    "p.3, Yard Dimensions · Rear (minimum, % of depth or feet, whichever is less) · R-1B"),
+              _cell("Yard Dimensions · Front (minimum) · R-1B: 25 ft", "p.3, Yard Dimensions · Front (minimum) · R-1B"),
+              _note("(16) But not less than 20 ft.", 3)]
     item = _item("R-1b.rear_yard", "complies", "31'-0\"", "30'-0\"", "≥", detail={"quotes": quotes})
     assert W.regulation_cell("14/15", [item]) == "25%/ 50 ft [fn16]\nNote 16: But not less than 20 ft.\nThis lot: ≥ 30'-0\""
     item["status"] = "needs_review"      # a line still under review gives no limit for this lot
     assert W.regulation_cell("14/15", [item]) == "25%/ 50 ft [fn16]\nNote 16: But not less than 20 ft."
+
+
+def test_a_paragraph_of_the_law_is_never_taken_for_the_charts_note():
+    """Review round 2, finding 1: Chapter 325's own "(16) ..." paragraph, quoted first, is not the chart's note 16:
+    a note is the chart page's own."""
+    quotes = [_note("(16) In each district, the number of additional feet may not exceed 10%.", 47, LAW),
+              _cell("Yard Dimensions · Rear (minimum, % of depth or feet, whichever is less) · R-1B: 25%/ 50 ft [fn16]",
+                    "p.3, Yard Dimensions · Rear (minimum, % of depth or feet, whichever is less) · R-1B"),
+              _note("(16) But not less than 20 ft.", 3)]
+    item = _item("R-1b.rear_yard", "needs_review", detail={"quotes": quotes})
+    assert W.regulation_cell("14/15", [item]) == "25%/ 50 ft [fn16]\nNote 16: But not less than 20 ft."
+
+
+def test_a_note_on_the_charts_heading_and_a_see_note_cell_carry_the_notes_words():
+    """Review round 2, finding 6: "Maximum Building Height [fn10]" (its heading's note) and CBD's "see note 5"."""
+    height = _item("R-1b.height", "needs_review", detail={"quotes": [
+        _cell("Maximum Building Height · Height in feet · R-1B: 35 ft", "p.3, Maximum Building Height [fn10] · Height in feet · R-1B"),
+        _note("(10) See §325-16.", 3)]})
+    assert W.regulation_cell("9", [height]) == "35 ft\nNote 10: See §325-16."
+    cbd = _item("CBD-60.height", "needs_review", detail={"quotes": [
+        _cell("Maximum Building Height · Height in feet · Central Business: see note 5",
+              "p.5, Maximum Building Height [fn3] · Height in feet · Central Business"),
+        _note("(5) CBD-60: 60 feet; CBD-85: 85 feet.", 5), _note("(5) a note of another page", 3)]})
+    assert W.regulation_cell("9", [cbd]) == "see note 5\nNote 5: CBD-60: 60 feet; CBD-85: 85 feet."
+
+
+def test_a_column_by_use_quotes_the_proposed_uses_own_row():
+    """Review round 2, finding 7: lot size is by use: the proposed use's own rows, else "Other use", never every row;
+    a use's own "-" (not permitted) is kept."""
+    rows = [("One-family dwelling, detached", "5,000 sf"), ("Multiple family dwelling, new construction", "6,000 sf"),
+            ("Multiple family dwelling, by conversion", "7,000 sf"), ("Motel", "-"), ("Other use", "3,000 sf")]
+    item = _item("R-3a.lot_area_multiple_family", "needs_review", detail={"quotes": [
+        _cell(f"Minimum Lot Size · {r} · R-3A: {v}", f"p.3, Minimum Lot Size · {r} · R-3A") for r, v in rows]})
+    assert W.regulation_cell("6", [item], use="Multiple family dwelling") == (
+        "Multiple family dwelling, new construction: 6,000 sf\nMultiple family dwelling, by conversion: 7,000 sf")
+    assert W.regulation_cell("6", [item], use="Business or professional office") == "Other use: 3,000 sf"
+    assert W.regulation_cell("6", [item], use="Motel") == "Motel: -"
+
+
+def test_met_as_stated_beside_a_noted_pass_says_both():
+    """Review round 2, finding 8."""
+    met = _item("R-1b.height", "met_as_stated")
+    flat = _item("R-1b.height", "complies", "20'-0\"", "35'-0\"", "≤", note="assuming flat ground")
+    assert W.non_conforming_cell([met, flat]) == f"{W.MET_WORDS}\n{W.CONFORMS_AS_NOTED}"
+
+
+def test_a_columns_unshown_rule_is_named_in_words():
+    """Review round 2, finding 9: the rule's title, never its id, when the titles are given."""
+    data = W.worksheet({"items": [_item("R-3a.lot_area_multiple_family", "complies", "9,000 sf", "6,750 sf", "≥")]},
+                       {"zone": "R-3a"}, {"R-3a.lot_area_multiple_family": "Lot size, multiple dwelling",
+                                          "R-3a.lot_area_each_primary_building": "Each further primary building"})
+    (cell,) = [c for c in data["columns"] if c["number"] == "6"]
+    assert cell["non_conforming"] == "Not checked by Gordium: Each further primary building"
 
 
 def test_the_place_is_the_one_whose_form_this_is():

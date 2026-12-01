@@ -166,3 +166,11 @@ def test_a_pass_that_rests_on_a_reading_says_no_as_noted():
     row = C.clause_row("1010.1.1 Size of doors", [line])
     assert row["non_conforming"] == "No, as noted (confirm): Gordium's reading · confirm with the code official: …"
     assert C.clause_row("1010.1.1 Size of doors", [dict(line, reason=None)])["non_conforming"] == "No"
+
+
+def test_met_as_stated_beside_a_noted_pass_says_both():
+    """Review round 2, finding 8: neither is a plain pass, and each is said."""
+    met = _line(1, "met_as_stated")
+    noted = _line(2, "complies", "36 in", "32 in", "≥", "Gordium's reading · confirm with the code official")
+    words = C.clause_row("1010.1.1 Size of doors", [met, noted])["non_conforming"].splitlines()
+    assert words == [C.MET_WORDS, "No, as noted (confirm): Gordium's reading · confirm with the code official"]

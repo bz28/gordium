@@ -33,11 +33,14 @@ public sealed class ExcelExportTests
                 File.WriteAllText(Path.Combine(folder, $"check_{i}.site.json"), "{}");
             }
             File.WriteAllText(Path.Combine(folder, "notes.txt"), "not Gordium's");
+            // the checker's hidden part files, left by a check cancelled while it wrote (review round 2, finding 2)
+            File.WriteAllText(Path.Combine(folder, ".check_2.site.json.part"), "{");
+            File.WriteAllText(Path.Combine(folder, ".check_6.interior.json.part"), "{");
             Assert.Equal(Path.Combine(folder, "check_8.xlsx"), ExcelExport.Prepare(folder, new DateTime(8)));
             var left = Directory.GetFiles(folder).Select(f => Path.GetFileName(f)).OrderBy(n => n, StringComparer.Ordinal).ToList();
             // the four newest checks stay, each with its site file, so with the check about to be written five are kept
-            Assert.Equal(["check_4.site.json", "check_4.xlsx", "check_5.site.json", "check_5.xlsx", "check_6.site.json",
-                          "check_6.xlsx", "check_7.site.json", "check_7.xlsx", "notes.txt"], left);
+            Assert.Equal([".check_6.interior.json.part", "check_4.site.json", "check_4.xlsx", "check_5.site.json", "check_5.xlsx",
+                          "check_6.site.json", "check_6.xlsx", "check_7.site.json", "check_7.xlsx", "notes.txt"], left);
             Assert.Equal(5, ExcelExport.Kept);
         }
         finally
@@ -82,6 +85,27 @@ public sealed class ExcelExportTests
         {
             Directory.Delete(folder, recursive: true);
         }
+    }
+
+    /// <summary>Review round 2, finding 4: the button saves the workbook of the check the pane follows, because the
+    /// add-in names it by the same time twice: the read's time when the check is sent (CheckRun), and the followed
+    /// check's When when it is exported (PaneExtras), which is that read's time (CheckProject.Show).</summary>
+    [Fact]
+    public void The_add_in_names_the_workbook_by_the_checks_own_time_on_send_and_on_export()
+    {
+        static string Addin(string f) => File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", f));
+        const string Folder = "ExcelExport.Folder(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData))";
+        var run = Addin("CheckRun.cs");
+        Assert.Contains($"var report = ExcelExport.Prepare({Folder}, ReadAt);", run, StringComparison.Ordinal);
+        Assert.Contains("ResultsPane.Step(step))),\n            report);", run, StringComparison.Ordinal);
+        Assert.Contains("ExcelExport.KeepError(report, why);", run, StringComparison.Ordinal);
+        var extras = Addin("PaneExtras.cs");
+        Assert.Contains($"var folder = {Folder};", extras, StringComparison.Ordinal);
+        Assert.Contains("ExcelExport.ReportPath(folder, check.When)", extras, StringComparison.Ordinal);
+        Assert.Contains("new FollowedCheck(content.Project, content.When,", extras, StringComparison.Ordinal);
+        var check = Addin("CheckProject.cs");
+        Assert.Contains("Show(ui, doc, run, check.MarksAdded, check.Ask, check.Clear, check.ReadAt, stale:", check, StringComparison.Ordinal);
+        Assert.Contains("new PanelContent(doc.Title, when, model,", check, StringComparison.Ordinal);
     }
 
     [Fact]

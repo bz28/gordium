@@ -103,12 +103,11 @@ def clause_row(clause: str, items: list[dict]) -> dict:
         if len(reasons) > REASONS:
             said += f"; and {len(reasons) - REASONS} more reasons (each on the Check tab)"
         words.append(("Also " + head[0].lower() + head[1:] + said[len(head):]) if fails else said)
-    if not words and met:
-        words = [MET_WORDS]
-    if not words and any(i.get("status") == COMPLIES for i in items):
-        # a pass that rests on a reading or an assumption (as the pane says it with it) is said with it
+    if not words:            # settled: met as stated and a pass that rests on a reading are each said
         rests = list(dict.fromkeys(noted(i) for i in items if noted(i)))
-        words = [f"{NO_AS_NOTED}: " + "; ".join(rests[:REASONS])] if rests else [NO]
+        words = ([MET_WORDS] if met else []) + ([f"{NO_AS_NOTED}: " + "; ".join(rests[:REASONS])] if rests else [])
+        if not words and any(i.get("status") == COMPLIES for i in items):
+            words = [NO]
     if not words:                    # every line not applicable
         words = [f"Not applicable: {short_reason(items[0])}"]
     notes, seen = [], set()
