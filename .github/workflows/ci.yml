@@ -130,15 +130,6 @@ jobs:
       - name: Restore the pinned test packages (fails if a version differs from the lock files)
         working-directory: apps/revit_addin
         run: dotnet restore --locked-mode
-      # TEMPORARY (PR #380 only, removed in the next commit): record the box house's detail snapshot on CI, since no
-      # agent builds C# on the Windows laptop, and print it so it can be committed
-      - name: TEMP record and print the box house snapshot
-        working-directory: apps/revit_addin
-        run: |
-          GORDIUM_UPDATE_SNAPSHOTS=1 dotnet test --no-restore --framework net8.0 --filter "FullyQualifiedName~Every_row_of_the_box_house_has_its_detail_as_snapshotted" || true
-          echo SNAPSHOT-BEGIN; base64 -w 1000 tests/Gordium.Revit.Reading.Tests/snapshots/box_house_details.txt; echo SNAPSHOT-END
-        env:
-          GORDIUM_PYTHON: python
       - name: The worker client's and the Revit reader's tests on .NET 8 (every conformance scene, read from fake Revit records too; crashes, timeouts, bad answers)
         working-directory: apps/revit_addin
         run: dotnet test --no-restore --framework net8.0
