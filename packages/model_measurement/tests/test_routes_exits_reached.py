@@ -900,3 +900,34 @@ def test_a_rooms_own_exit_count_is_withheld_beside_an_untraced_stair():
     both = measure(discharged(_upper_two_stairs(), ("SW", "SE")))
     b0 = next(p for p in both["parts"]["space"] if p["id"] == "b0")
     assert b0["measures"]["space_exit_count"] == 1          # its one door out of the room, given as before
+
+
+def test_two_stair_rooms_stacked_in_plan_are_one_shaft_only_with_a_flight_drawn_between_them():
+    """A skeptic on #351's guard (on main since #355): two stair rooms on next stories, overlapping in plan, were traced
+    as one shaft with no flight between them (a stair rising only from the lower story, one running only down from
+    it). Where the model gives flights, one must stand in both now; where it gives none, the trace is by plan alone and
+    said so (`unproven`)."""
+    import copy
+    from model_measurement.routes import _discharging
+    from model_measurement.routes.floor import read
+    base = discharged(_upper_two_stairs(), ("SW", "SE"))
+    h = room("h0", rect(-9, 0, 44.5, 6), use="corridor")
+    h["level"] = "L0"
+    base["rooms"].append(h)
+    base["doors"] += [door("dW0", (-5, -0.25), (1, 0), ("h0", "SW_0"), exit_id="SW_0", kind="exit_enclosure",
+                           width=2.5, level="L0"),
+                      door("dE0", (40, -0.25), (1, 0), ("h0", "SE_0"), exit_id="SE_0", kind="exit_enclosure",
+                           width=2.5, level="L0")]
+    t = _discharging(read(base).stories, base)
+    assert ("L1", "SW") in t and ("L1", "SW") not in t.unproven
+    down = copy.deepcopy(base)
+    for st in down["stairs"]:
+        for n in st["nosings"]:
+            for q in n:
+                q[2] -= 10
+    t = _discharging(read(down).stories, down)
+    assert ("L1", "SW") not in t and ("L1", "SE") not in t
+    none = copy.deepcopy(base)
+    none.pop("stairs")
+    t = _discharging(read(none).stories, none)
+    assert ("L1", "SW") in t and ("L1", "SW") in t.unproven

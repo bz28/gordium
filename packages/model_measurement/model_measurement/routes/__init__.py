@@ -925,7 +925,7 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
     order = sorted(seen, key=seen.get)
     runs = _nosings(description)                       # [[(x, y, z) in], ...]: each stair run's nosings' midpoints
     rooms, stairs, own, doors_out = {}, {}, set(), {}  # level -> {exit room id: outline}, {exit enclosures}; rooms
-    out, canon, derived, walked_into = {}, {}, set(), {}               # with a door out of their own; {plain room with one: outline};
+    out, canon, derived, walked_into, unproven = {}, {}, set(), {}, set()               # with a door out of their own; {plain room with one: outline};
                                                        # level -> {room: its joined group's room}
     for lid in order:
         story = stories.get(lid)
@@ -1007,11 +1007,6 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
                     if (lid, e) in own or e not in stairs[lid]:   # round 3: one with its own door out discharges
                         continue                       # there; only a stair runs story to story (a passageway runs
                     got = set(out.get((lid, e), ()))   # level), and only into a stair (round 4: a passageway under it
-                    shaft = [f for f in stairs[order[j]]   # may serve that story alone)
-                             if shape.intersection(rooms[order[j]][f]).area >= SHAFT * min(shape.area,
-                                                                                         rooms[order[j]][f].area)]
-                    for f in shaft:
-                        got |= out.get((order[j], f), set())
                     low, high = _inches(description, seen[order[min(i, j)]]), _inches(description,
                                                                                       seen[order[max(i, j)]])
                     upper, lower = (shape, None) if j < i else (None, shape)   # the stair's own room on the higher
@@ -1029,6 +1024,14 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
                         points = [q for run_ in runs for q in run_]
                         return any(high - TOP_STEP <= z <= high + 1 and inside(up, x, y) for x, y, z in points) and any(
                             low < z <= low + TOP_STEP and inside(up, x, y) and inside(down, x, y) for x, y, z in points)
+                    shaft = [f for f in stairs[order[j]]   # may serve that story alone; a skeptic on #351's guard:
+                             if shape.intersection(rooms[order[j]][f]).area >= SHAFT * min(shape.area,   # two stair
+                                                                                         rooms[order[j]][f].area)
+                             and (not runs or run(rooms[order[j]][f]))]   # rooms stacked in plan, no flight drawn
+                    if shaft and not runs:                 # between them, were one shaft: where the model gives
+                        unproven.add((lid, e))             # flights, one stands in both now; where it gives none, the
+                    for f in shaft:                        # trace is by plan alone, said: _Traced.unproven)
+                        got |= out.get((order[j], f), set())
                     for f, other in rooms[order[j]].items():   # model gives stands in both, between the two levels:
                         both = shape.intersection(other)       # an exit passageway the stair runs on into
                         if f not in stairs[order[j]] and both.area >= SHAFT * min(shape.area, other.area) and \
@@ -1063,6 +1066,7 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
                         out[(lid, e)] = out.get((lid, e), set()) | ways
                         changed = True
     got = _Traced(out)                                 # (merge train 2: what a figure resting on a derived door out
+    got.unproven = frozenset(k for k in unproven if k in out)   # traced by plan alone (no flights drawn)
     got.derived = frozenset((lid, canon[lid][e]) for lid, e in derived)   # says, work_area.STORY_EXITS)
     flat = (ground or {}).get("flat") if isinstance(ground, dict) else None
     got.ground = f"flat at {flat:g} ft" if isinstance(flat, (int, float)) and not isinstance(flat, bool) else "stated"
@@ -1073,6 +1077,7 @@ class _Traced(dict):
     """_discharging's answer, with the door-out rooms of the stairs whose door out was derived from the model (#357),
     not marked, and the ground they were derived at, in words."""
     derived = frozenset()
+    unproven = frozenset()                              # (level, stair) traced story to story by plan alone
     ground = ""
 
 
