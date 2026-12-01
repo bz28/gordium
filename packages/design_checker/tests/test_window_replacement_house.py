@@ -46,6 +46,17 @@ def _house(openings=None, building=None, rooms=None):
     return house
 
 
+def _new_house(openings=None):
+    """House 9 as a new house: stated new, no window marked a replacement and no room marked in or out of the work area
+    (marks only work on an existing house has)."""
+    changes = {"w1": {"replacement": None}, "w2": {"replacement": None}, "w3": {"replacement": None},
+               "w4": {"replacement": None}}
+    for k, v in (openings or {}).items():
+        changes[k] = {**changes[k], **v, "replacement": None}
+    return _house(openings=changes, building={"existing_building_work": False},
+                  rooms={r: {"in_work_area": None} for r in ("hall", "living", "uphall", "bed1", "bed2", "bed3")})
+
+
 def _check(house, values=None):
     v = {k: x for k, x in egress_house.HOUSE.items() if k != "existing_building_work"}
     v.update(stories_above_grade_plane=2, dwelling_units=1, **(values or {}))
@@ -210,9 +221,8 @@ def test_stated_new_beside_a_replacement_window_is_read_as_neither():
 
 def test_a_new_house_is_held_to_every_limit():
     """A new house (stated new, no replacement marked): the small window and the low window fail; the sills pass."""
-    house = _house(openings={"w1": {"replacement": None}, "w2": {"replacement": None}},
-                   building={"existing_building_work": False})
-    got = _check(house)
+    got = _check(_new_house())
+    assert not [i for i in got["items"] if i["id"] == existing_work.HOUSE_QUESTION_ID]
     assert _rows(got, AREA)["w1"]["outcome"] == "fail"
     assert _rows(got, FALL)["w4 (window)"]["outcome"] == "fail"
     assert {r["outcome"] for r in _rows(got, SILL).values()} == {"pass"}
@@ -224,15 +234,9 @@ def test_a_new_house_is_held_to_every_limit():
 def test_no_variant_passes_a_row_a_new_house_fails(building):
     """Never a false pass: for every reading of the work and the fact, each row that fails when the same house is
     checked as a new one (no replacement marked) is never a pass here; the reliefs only turn fails to needs review."""
-    house = _house() if building is None else _house(building=building)
-    new = _house(openings={"w1": {"replacement": None}, "w2": {"replacement": None}},
-                 building={"existing_building_work": False})
     for variant in ({}, {"w1": {"frame": {"left": 0, "right": 24, "bottom": 150, "top": 184}}}):
-        got = _check(_house(openings=variant, building=house.get("building")) if building is not None
-                     else _check(_house(openings=variant)))
-        base = _check(_house(openings={**{"w1": {"replacement": None}, "w2": {"replacement": None}},
-                                       **{k: {**v, "replacement": None} for k, v in variant.items()}},
-                             building=new["building"]))
+        got = _check(_house(openings=variant, building=building))
+        base = _check(_new_house(variant))
         failed = {(r["rule"], r["id"]) for r in base["rows"] if r["outcome"] == "fail"}
         assert failed
         for r in got["rows"]:
