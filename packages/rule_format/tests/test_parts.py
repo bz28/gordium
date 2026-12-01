@@ -211,6 +211,47 @@ def test_the_when_none_row_cant_stand_in_for_a_part_that_fails(check):
     assert not any("a part that fails it" in p for p in validate(book(flag | {"examples": []}), CTX))
 
 
+# SYNTHETIC: a riser rule that never fails (a review_when that is exactly "not (<its check>)"), as BCNYS 1003.2's
+# ceiling height is: every exception only loosens the limit, so a part over it needs review, never a fail
+NEVER_FAILS = RISER | {"review_when": [{"when": "not (stair_riser_height <= 8.25)", "reason": "A person checks."}],
+                       "examples": [RISER["examples"][0],
+                                    {"given": {}, "parts": stairs(8.5), "rows": [{"part": "s1", "outcome": "needs_review"}],
+                                     "expect": "needs_review"},
+                                    RISER["examples"][2]]}
+
+
+def test_a_rule_whose_review_when_is_not_its_check_never_fails_and_needs_no_fail_example():
+    assert parts.never_fails(NEVER_FAILS) and not parts.never_fails(RISER)
+    assert validate(book(NEVER_FAILS), CTX) == []
+    for h, want in ((0, "pass"), (8.25, "pass"), (8.26, "needs_review"), (100, "needs_review")):   # never a fail
+        [row] = rows(NEVER_FAILS, stairs(h), {}, ALLOWED)
+        assert row["outcome"] == want, h
+
+
+@pytest.mark.parametrize("when", [
+    "not (stair_riser_height < 8.25)",               # not the check's negation: a fail is still possible
+    "stair_riser_height > 8.25",                      # the same in words, but not read from the check itself
+    "not (stair_riser_height <= 8.25) and stair_riser_height < 20",   # only part of the way: fails over 20
+    "not stair_riser_height <= 8.25 or stair_riser_height > 30",
+])
+def test_only_a_review_when_exactly_not_the_check_makes_a_rule_never_fail(when):
+    rule = NEVER_FAILS | {"review_when": [{"when": when, "reason": "A person checks."}]}
+    assert not parts.never_fails(rule)
+    assert any("that pass and that fail" in p for p in validate(book(rule), CTX)), validate(book(rule), CTX)
+
+
+def test_a_never_failing_rule_must_show_a_part_failing_its_check_with_its_measures_given():
+    """A needs-review row from a part missing its measure doesn't exercise the check (an always-true check would
+    pass every part that has one): a part whose measure is given and fails the check is needed."""
+    missing = {"given": {}, "parts": {"stair": [{"id": "s1", "measures": {}}]},
+               "rows": [{"part": "s1", "outcome": "needs_review"}], "expect": "needs_review"}
+    rule = NEVER_FAILS | {"examples": [NEVER_FAILS["examples"][0], missing, NEVER_FAILS["examples"][2]]}
+    assert any("its check's measures given, that fails it" in p for p in validate(book(rule), CTX))
+    # and a worked example can't claim it fails: the rule can't
+    rule = NEVER_FAILS | {"examples": NEVER_FAILS["examples"] + [RISER["examples"][1]]}
+    assert any("can't have an example that fails" in p for p in validate(book(rule), CTX))
+
+
 def test_a_none_row_that_is_not_the_when_none_answer_does_not_count():
     rule = AREA | {"applies_when": 'use == "one_family_detached"'}
     examples = [ex | {"given": {"use": "one_family_detached"}} for ex in AREA["examples"][:3]]
