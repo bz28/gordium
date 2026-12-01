@@ -309,6 +309,8 @@ POINTING_OUT = {
     ("BO106.1.2", "BO105"), ("BO107.1", "BO105"), ("BF103.1", "R324"),
     # the finished basement bedroom: carbon monoxide alarms sent to the Fire Code and to R311 (both flags)
     ("R311.1", "915"), ("BO105.12", "R311"),
+    # the rear addition: a townhouse unit's sprinklers sent to R309.1 (a flag)
+    ("BO106.7.1", "R309.1"),
 }
 
 
@@ -636,6 +638,31 @@ def test_the_basement_bedroom_second_reading_is_its_kept_transcript():
     assert set(rebuilt) == BASEMENT_BEDROOM
     assert {pid: recorded[pid]["second_reading_numbers"] for pid in rebuilt} == rebuilt
     assert sum(len(v) for v in rebuilt.values()) == 83
+
+REAR_ADDITION = {"R202:public_water_main", "R202:water_main", "BO103:carport", "BO103:motor_vehicle_related_occupancy",
+                 "BO106.6", "BO106.7.1"}
+
+
+def test_the_rear_addition_second_reading_is_its_kept_transcript():
+    # the rear addition's 6 pieces (2026-12-01), read again from 7 crops by a helper that never saw the extracted text:
+    # where the transcript is kept (the Windows trial laptop's code cache), their second-reading numbers must be
+    # rebuilt from it, every file as its README's sha256 says
+    import hashlib
+    from rule_format.rulebook import cached, load, read_jsonl
+    entry = load(NY_STATE / "1_source_documents/sources.yaml")["documents"][0]
+    folder = cached(entry).parent / "second_reading"
+    if not (folder / "rear_addition_transcript.txt").exists():
+        pytest.skip("the rear addition's second-reading transcript is not on this machine")
+    for line in (folder / "README.md").read_text(encoding="utf-8").splitlines():
+        if len(parts := line.split()) == 2 and len(parts[0]) == 64 and parts[1].startswith("rear_addition"):
+            assert hashlib.sha256((folder / parts[1]).read_bytes()).hexdigest() == parts[0], parts[1]
+    pieces = {p["id"]: p for p in read_jsonl(NY_STATE / "2_extracted_text/gov.ny.residential.2025.sections.jsonl")[1:]}
+    recorded = load(NY_STATE / "text_verification.yaml")["pieces"]
+    rebuilt = _transcript_numbers(folder, "rear_addition", pieces)
+    assert set(rebuilt) == REAR_ADDITION
+    assert {pid: recorded[pid]["second_reading_numbers"] for pid in rebuilt} == rebuilt
+    assert sum(len(v) for v in rebuilt.values()) == 3
+
 
 def test_every_part_of_appendix_bo_is_brought_in_or_named_in_the_readme():
     # review round 3 of egress step 1b: the README's list of what is not brought in left out BO102.1.1, BO106.5 and others

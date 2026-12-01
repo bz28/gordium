@@ -646,7 +646,8 @@ pieces:
   BO106.1:
     label: flag
     heading: General
-    rules: []
+    rules:
+    - general.bo106_1_addition_room_ceiling_height
   BO106.1.1:
     label: flag
     heading: General › Creation or extension of nonconformity
@@ -655,9 +656,17 @@ pieces:
     label: flag
     heading: General › Other work
     rules: []
+  BO106.6:
+    label: flag
+    heading: New fuel-burning appliance or motor vehicle related occupancy
+    rules: []
   BO106.7:
     label: flag
     heading: Automatic sprinkler systems
+    rules: []
+  BO106.7.1:
+    label: flag
+    heading: Automatic sprinkler systems › Automatic sprinkler systems in townhouse units
     rules: []
   BO107.1:
     label: flag
@@ -785,10 +794,11 @@ not_checked_yet:
 - BO105.11
 - BO105.12
 - BO105.13
-- BO106.1
 - BO106.1.1
 - BO106.1.2
+- BO106.6
 - BO106.7
+- BO106.7.1
 - BO107.1
 - BO107.2
 - BO107.2.1
