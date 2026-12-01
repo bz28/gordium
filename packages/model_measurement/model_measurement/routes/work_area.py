@@ -235,6 +235,6 @@ def _work_area_exits(sp: dict, here: list, parts: dict, marked: dict, rooms: dic
             names=(", ".join(names[:-1]) + " and " + names[-1] + " are") if len(names) > 1 else f"{names[0]} is",
             its="their doors out" if len(names) > 1 else "its door out", each="each" if len(names) > 1 else "it",
             ground=next((g for _, g in derived if g), "stated"))
-    if leans:                                         # (1028 round 2: resting on a stair through the level, said)
-        said = (sp.get("rests_on") or {}).get(STORY_EXITS)
+    if leans:                                         # (1028 round 2, #370: resting on a reading of the trace, a
+        said = (sp.get("rests_on") or {}).get(STORY_EXITS)   # stair through the level or by plan alone, said)
         sp.setdefault("rests_on", {})[STORY_EXITS] = "; ".join(x for x in (said, *sorted(set(leans))) if x)

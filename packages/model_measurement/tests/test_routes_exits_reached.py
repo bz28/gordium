@@ -995,6 +995,66 @@ def test_a_derived_door_outs_swing_is_read_outward_saying_so():
     assert "moe_door_swings_with_egress" not in doors["L1WO"]["measures"]
 
 
+def test_two_stair_rooms_stacked_in_plan_are_one_shaft_only_with_a_flight_drawn_between_them():
+    """A skeptic on #351's guard (on main since #355): two stair rooms on next stories, overlapping in plan, were traced
+    as one shaft with no flight between them (a stair rising only from the lower story, one running only down from
+    it). Where the model gives flights, one must stand in both now; where it gives none, the trace is by plan alone and
+    said so (`unproven`)."""
+    import copy
+    from model_measurement.routes import _discharging
+    from model_measurement.routes.floor import read
+    base = discharged(_upper_two_stairs(), ("SW", "SE"))
+    h = room("h0", rect(-9, 0, 44.5, 6), use="corridor")
+    h["level"] = "L0"
+    base["rooms"].append(h)
+    base["doors"] += [door("dW0", (-5, -0.25), (1, 0), ("h0", "SW_0"), exit_id="SW_0", kind="exit_enclosure",
+                           width=2.5, level="L0"),
+                      door("dE0", (40, -0.25), (1, 0), ("h0", "SE_0"), exit_id="SE_0", kind="exit_enclosure",
+                           width=2.5, level="L0")]
+    t = _discharging(read(base).stories, base)
+    assert ("L1", "SW") in t and ("L1", "SW") not in t.unproven
+    down = copy.deepcopy(base)
+    for st in down["stairs"]:
+        for n in st["nosings"]:
+            for q in n:
+                q[2] -= 10
+    t = _discharging(read(down).stories, down)
+    assert ("L1", "SW") not in t and ("L1", "SE") not in t
+    none = copy.deepcopy(base)
+    none.pop("stairs")
+    t = _discharging(read(none).stories, none)
+    assert ("L1", "SW") in t and ("L1", "SW") in t.unproven
+    # round 2 (a skeptic): a stair whose flights aren't read, beside one whose are, is by plan alone, never refused
+    part = copy.deepcopy(base)
+    part["stairs"] = [s for s in part["stairs"] if not s["id"].startswith("SW")]
+    t = _discharging(read(part).stories, part)
+    assert ("L1", "SW") in t and ("L1", "SW") in t.unproven and ("L1", "SE") not in t.unproven
+    # the top of one flight and the foot of another never make one: A rises from outside SW_0 into SW, B is two steps
+    # inside SW_0 going nowhere
+    split = copy.deepcopy(part)
+    split["stairs"] += [
+        {"id": "A", "name": "A", "nosings": [[[-7, 5 - 0.5 * k, -10 + 0.6 * k], [-3, 5 - 0.5 * k, -10 + 0.6 * k]]
+                                             for k in range(1, 17)]},
+        {"id": "B", "name": "B", "nosings": [[[-7, -5 + 0.9 * k, -10 + 0.6 * k], [-3, -5 + 0.9 * k, -10 + 0.6 * k]]
+                                             for k in range(1, 3)]}]
+    t = _discharging(read(split).stories, split)
+    assert ("L1", "SW") not in t
+    (l1,) = [s for s in measure(none)["parts"]["story"] if s["id"] == "L1"]   # by plan alone, said
+    assert "no flight of theirs drawn between them" in l1["rests_on"]["story_exit_count"]
+    (c,) = [p for p in measure(none)["parts"]["corridor"] if p["id"] == "c"]   # round 3: the dead ends say it too
+    assert all("no flight of theirs" in c["rests_on"][m] for m in ("corridor_dead_end_length",) if m in c["measures"])
+    assert "corridor_dead_end_length" in c["measures"]
+    from model_measurement.routes import work_area                       # and 804.5.1.1's figure (on a story with a
+    work = copy.deepcopy(none)                                           # door outside: a front door)
+    work["doors"].append(door("fx", (17, -6.75), (1, 0), ("c", "outside"), exit_id="FX"))
+    work["story_outlines"] = [outline(-9.5, -7, 45, 18.5)]
+    for r in work["rooms"]:
+        r[work_area.WORK] = True
+    (l1,) = [s for s in measure(work)["parts"]["story"] if s["id"] == "L1"]
+    assert work_area.STORY_EXITS in l1["measures"], l1["not_measured"].get(work_area.STORY_EXITS)
+    assert "no flight of theirs" in l1["rests_on"][work_area.STORY_EXITS]
+
+
 def test_round_2_two_vestibules_two_doors_out_and_a_vestibule_into_a_passageway_are_no_extra_exits():
     """Overcounts round 2 (a skeptic; each a false pass on main): a stair out through two vestibules in a row, a
     vestibule with two doors out, and a stair through a vestibule into an exit passageway each counted 3 or 4 exits.
