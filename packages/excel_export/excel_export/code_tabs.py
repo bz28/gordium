@@ -27,7 +27,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 from excel_export.worksheet import (COMPLIES, FAILS, MET, MET_WORDS, NEEDS_REVIEW, NOT_APPLICABLE, NOT_CHECKED,
-                                    NOT_CHECKED_WORDS, _clean, _limit, _review_like, noted)
+                                    NOT_CHECKED_WORDS, _clean, _limit, _review_like, fail_rests_on, noted)
 
 HEADERS = ["Clause", "Required", "Proposed", "Non-conforming?", "Notes"]
 YES, NO = "Yes", "No"
@@ -60,6 +60,16 @@ def short_reason(item: dict) -> str:
     if len(reason) > 200:
         reason = reason[:200].rsplit(" ", 1)[0] + "…"
     return reason or "Gordium couldn't decide it"
+
+
+def _not_applicable_why(item: dict) -> str:
+    """Why a line doesn't apply, whole (never cut: its end may say it rests on the architect's statement, "as stated
+    (…)"), without the part's name or a "Not applicable:" of its own."""
+    reason = _clean(item.get("reason"))
+    element = _clean(item.get("element"))
+    if element and reason.startswith(element + ": "):
+        reason = reason[len(element) + 2:]
+    return re.sub(r"^not applicable:\s*", "", reason, flags=re.IGNORECASE) or "the rule doesn't apply here"
 
 
 def _rests_on(item: dict) -> str:
@@ -102,8 +112,9 @@ def clause_row(clause: str, items: list[dict]) -> dict:
         proposed.append(f"{len(met)} met as you stated")
     words = []
     if fails:
-        words = [YES] + _listed([f"{_part(i)}: {_clean(i.get('proposed'))} ({_limit(i)} required)"
-                                 if _clean(i.get("proposed")) and _limit(i) else f"{_part(i)}: {short_reason(i)}"
+        words = [YES] + _listed([(f"{_part(i)}: {_clean(i.get('proposed'))} ({_limit(i)} required)"
+                                  if _clean(i.get("proposed")) and _limit(i) else f"{_part(i)}: {short_reason(i)}")
+                                 + (f" (rests on: {fail_rests_on(i)})" if fail_rests_on(i) else "")
                                  for i in fails])
     if reviews:
         reasons = list(dict.fromkeys(short_reason(i) for i in reviews))
@@ -118,8 +129,10 @@ def clause_row(clause: str, items: list[dict]) -> dict:
         words = ([MET_WORDS] if met else []) + ([f"{NO_AS_NOTED}: " + "; ".join(rests[:REASONS]) + more] if rests else [])
         if not words and any(i.get("status") == COMPLIES for i in items):
             words = [NO]
-    if not words:                    # every line not applicable
-        words = [f"Not applicable: {short_reason(items[0])}"]
+    if not words:                    # every line not applicable: each reason whole, once (one may rest on a statement)
+        whys = list(dict.fromkeys(_not_applicable_why(i) for i in items))
+        more = f"; and {len(whys) - REASONS} more (each on the Check tab)" if len(whys) > REASONS else ""
+        words = ["Not applicable: " + "; ".join(whys[:REASONS]) + more]
     notes, seen = [], set()
     for i in items:
         q = next(iter((i.get("detail") or {}).get("quotes") or []), None)

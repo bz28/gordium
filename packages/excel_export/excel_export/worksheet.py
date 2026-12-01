@@ -113,9 +113,10 @@ OTHER_TITLE = "Other zoning lines of Gordium's check (not columns of this form)"
 OTHER_HEADERS = ["Requirement", "District Regulation", "Proposed", "Non-Conforming?"]
 
 CHART = re.compile(r"^(?P<section>.*?) · (?P<row>.*?) · (?P<column>[^·]+?): (?P<value>.*)$")
-FOOTNOTE = re.compile(r"^\((\d+)\)\s*(.*)$")
+FOOTNOTE = re.compile(r"^(?:NOTES:\s*)?\((\d+)\)\s*(.*)$")
 WHERE = re.compile(r"^(?P<doc>.*?), p\.(?P<page>\d+)")
 NUMBER = re.compile(r"\d")
+READING = re.compile(r"reading|confirm", re.IGNORECASE)            # a line resting on Gordium's reading
 PLAIN_PASS = re.compile(r"(^|: )complies\.?$", re.IGNORECASE)    # a pass's own line with nothing added to it
 
 
@@ -180,6 +181,16 @@ def noted(item: dict) -> str:
     return " · ".join(p for p in (reason, _clean(item.get("note"))) if p)
 
 
+def fail_rests_on(item: dict) -> str:
+    """What a measured fail rests on, when its reason says it rests on Gordium's reading of the law (to confirm with the
+    City: a fail 1 sf over on one reading may conform on another) or the line has a note: said with it, never dropped."""
+    if item.get("status") != FAILS:
+        return ""
+    reason = _clean(item.get("reason"))
+    reason = reason if READING.search(reason) else ""
+    return " · ".join(p for p in (reason, _clean(item.get("note"))) if p)
+
+
 def _proposed_value(item: dict) -> str:
     """What the Proposed row says of one item: the measured value only where the check settled it (complies or fails),
     with what a pass rests on; otherwise the status in words, with its reason. Never a number for a value that needs
@@ -188,7 +199,8 @@ def _proposed_value(item: dict) -> str:
     value = _clean(item.get("proposed"))
     if status in (COMPLIES, FAILS):
         said = value or ("Complies" if status == COMPLIES else NON_CONFORMING_WORD)
-        return f"{said} ({noted(item)})" if noted(item) else said
+        rests = noted(item) or fail_rests_on(item)
+        return f"{said} ({rests})" if rests else said
     if status == NOT_APPLICABLE:
         return f"{NOT_APPLICABLE_WORDS}: {_reason(item)}"
     if status == MET:
@@ -229,6 +241,7 @@ def non_conforming_cell(items: list[dict]) -> str:
             limit, value = _limit(i), _clean(i.get("proposed"))
             if value:
                 said = f"{NON_CONFORMING_WORD}: {value}" + (f" ({limit} required)" if limit else "")
+                said += " (rests on Gordium's reading: confirm, see Proposed)" if fail_rests_on(i) else ""
             else:               # no value shown (a building partly off the lot): its reason says why
                 said = NON_CONFORMING_WORD + (f": {_clean(i.get('reason'))}" if _clean(i.get("reason")) else "")
             lines.append(_named(i, said, many))
@@ -293,15 +306,24 @@ def regulation_cell(number: str, items: list[dict], use: str = "", this_lot: boo
             elif wanted(q["section"], q["row"]) and (number != "2" or q["row"].lower() == use.lower()):
                 if not any((c["row"], c["value"]) == (q["row"], q["value"]) for c in cells):
                     cells.append(q)
+    no_row = False
     if number in ("4", "5", "6", "7") and use:
-        # rows by use (lot size, width, parking, loading): the proposed use's own rows, else "Other use", else all
+        # rows by use (lot size, width, parking, loading): the proposed use's own rows, else "Other use", else (parking)
+        # the rows by a dwelling's sleeping rooms, which name no use; never another use's row (review round 4: a
+        # church's parking quoted as "Dormitory: -", which reads as none required)
         own = [c for c in cells if c["row"].lower().startswith(use.lower())] or \
             [c for c in cells if _same_use(c["row"], use)]
         other = [c for c in cells if c["row"].lower().startswith("other use")]
-        cells = own or other or cells
+        generic = [c for c in cells if "sleeping room" in c["row"].lower()] if number == "4" else []
+        picked = own or other or generic
+        no_row = bool(cells) and not picked
+        quoted, cells = cells, picked
     named = number in ("2", "3", "4", "5", "6", "7") or len(cells) > 1
     lines = [f"{c['row']}: {c['value']}" if named else c["value"] for c in cells]
-    cited = list(dict.fromkeys((c["at"], n) for c in cells for n in c["cited"]))
+    if no_row:
+        lines.append(f"No row of the chart for {use}: see the rule's section (Check tab)")
+    # the notes the cells cite; with no row for the use, the notes of the rows quoted ("For all other uses see §325-20")
+    cited = list(dict.fromkeys((c["at"], n) for c in (quoted if no_row else cells) for n in c["cited"]))
     lines += [f"Note {n}: {notes[(at, n)]}" for at, n in cited if (at, n) in notes]
     # Gordium's limit for this lot: only from lines the check settled (a line that needs review may wait on a limit
     # still to be worked out, such as the height bonus), and only when they agree on one
@@ -310,7 +332,8 @@ def regulation_cell(number: str, items: list[dict], use: str = "", this_lot: boo
     if this_lot and len(limits) == 1 and number != "2" and len(settled) == len(applied):
         lines.append(f"This lot: {limits[0]}")
     if not lines and number == "2":       # the use's own chart row not found: Gordium's word for it
-        lines = [f"{use}: {_clean(i.get('required'))}" for i in applied if _clean(i.get("required"))]
+        lines = [f"{use}: {_clean(i.get('required'))}" for i in applied
+                 if _clean(i.get("required")) not in ("", "—", "-")]
     if not lines and this_lot:       # no chart cell: Gordium's own requirement for each settled line
         lines = [f"{_clean(i.get('name'))}: {_limit(i)}" for i in settled if _limit(i)]
     return "\n".join(dict.fromkeys(lines))

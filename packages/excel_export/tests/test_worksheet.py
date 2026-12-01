@@ -359,3 +359,35 @@ def test_no_limit_for_this_lot_beside_a_line_still_under_review():
     assert W.regulation_cell("12", [wider]) == "This lot: ≥ 10'-0\""
     assert "This lot:" not in W.regulation_cell("12", [wider, waiting])
     assert W.regulation_cell("12", [wider, waiting], this_lot=False) == ""
+
+
+def test_a_by_use_column_never_quotes_another_uses_row():
+    """Review round 4, finding 1: a church in R-3aa, whose parking rule quotes only the chart's Dormitory row ("-"):
+    never "Dormitory: -" (which reads as no parking required), but that the chart has no row for the use. A dwelling's
+    parking rows by sleeping rooms name no use, and stay."""
+    dorm = _item("R-3aa.parking_other_uses", "needs_review", detail={"quotes": [
+        _cell("Residential · Dormitory · R-3AA: -", "p.14, Residential · Dormitory · R-3AA")]})
+    said = W.regulation_cell("4", [dorm], use="Church or related building")
+    assert "Dormitory" not in said and said.startswith("No row of the chart for Church or related building")
+    rooms = _item("R-3a.parking_dwelling_units", "needs_review", detail={"quotes": [
+        _cell("Residential · First three bed or sleeping rooms per dwelling unit · R-3A: 1 space per dwelling unit",
+              "p.14, Residential · First three bed or sleeping rooms per dwelling unit · R-3A")]})
+    assert W.regulation_cell("4", [rooms], use="Multiple family dwelling") == (
+        "First three bed or sleeping rooms per dwelling unit: 1 space per dwelling unit")
+
+
+def test_a_fail_that_rests_on_gordiums_reading_says_so(tmp_path):
+    """Review round 4, finding 3: scenario 05's coverage fails 1 sf over on Gordium's reading of what coverage counts
+    ("confirm with the City zoning office"); the sheet says the reading with the fail, as the pane does."""
+    from design_checker import scenarios
+    from design_checker.check import check_site
+    site, facts, extras = scenarios.site(scenarios.load(scenarios.FOLDER / "05_coverage_one_square_foot_over.yaml"))
+    path = tmp_path / "report.xlsx"
+    got = check_site(site, facts, report_path=path, extras=extras)
+    (coverage,) = [i for i in got["view"]["items"] if i["rule"] == "R-1b.lot_coverage"]
+    assert coverage["status"] == "does_not_comply"
+    ws = openpyxl.load_workbook(path)[W.SHEET]
+    col = 2 + TYPED_NUMBERS.index("10")
+    assert "confirm with the City zoning office" in ws.cell(row=TOP + 5, column=col).value
+    nc = ws.cell(row=TOP + 7, column=col).value
+    assert nc.startswith("Non-conforming: ") and "rests on Gordium's reading: confirm" in nc

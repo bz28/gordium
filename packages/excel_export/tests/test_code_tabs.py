@@ -206,3 +206,15 @@ def test_the_same_reading_on_many_parts_is_said_once_and_a_different_one_is_said
     said = C.clause_row("1006.2.1.1 Three or more exits", level1 + level2)["non_conforming"]
     assert said == ("No, as noted (confirm): Gordium's reading, to confirm: the stairs run on; Gordium's reading, to "
                     "confirm: stacked in plan")
+
+
+def test_a_clause_not_applicable_says_each_reason_whole_once():
+    """Review round 4, finding 2: no "Not applicable: Not applicable:", the "as stated (…)" ending never cut, and each
+    part's different reason said."""
+    long = ("Not applicable: occupancy group I-4 or a care facility is not so, as stated " + "x " * 120 +
+            "(Gordium: Occupancy group)")
+    lines = [_line(1, "not_applicable", reason=f"Level 1 › D1: {long}"),
+             _line(2, "not_applicable", reason="Level 1 › D2: Not applicable: no stair here")]
+    said = C.clause_row("1010.1.1 Size of doors", lines)["non_conforming"]
+    assert said.startswith("Not applicable: occupancy group I-4") and "Not applicable: Not applicable" not in said
+    assert said.endswith("(Gordium: Occupancy group); no stair here")
