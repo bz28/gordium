@@ -73,14 +73,16 @@ def credit(story, candidates, own_stairs, description, facts, inches_of, access_
     facts = facts if isinstance(facts, dict) else {}
     exits = {d.exit_id for d in story.doors.values() if d.exit_kind and d.exit_id in d.sides}
     unread = _unread(description)
+    stated = {r["id"]: r for r in (description.get("rooms") if isinstance(description, dict) else None) or []
+              if isinstance(r, dict) and isinstance(r.get("id"), str)}   # each room as the architect marks it
     given = {**{SEPARATED: True, PARTITION: True, "sprinklered_903_3_1_1": True}, **{k: v for k, v in facts.items()
              if v is not None}}                       # the model's conditions, the facts not stated assumed (round 3:
                                                       # a fact stated no is said, never hidden by the share)
     found, drawn = {}, set()                          # alone first (round 2: a fact is asked only where it would
     for e in sorted(candidates):                      # change a row, never where the share keeps it in review)
-        if _one(story, e, exits, given, access_feet, diagonal, unread).ok:
+        if _one(story, e, exits, given, access_feet, diagonal, unread, stated).ok:
             drawn.add(e)
-        found[e] = _one(story, e, exits, facts, access_feet, diagonal, unread)
+        found[e] = _one(story, e, exits, facts, access_feet, diagonal, unread, stated)
     if drawn:
         joined = joined or {}
         through = drawn | {s for s in joined if joined[s] in {joined.get(e) for e in drawn}}
@@ -112,7 +114,7 @@ def _unread(description) -> str:
     return "whether an exit access ramp ends on the level isn't read (1.4: the model's ramps aren't read yet)"
 
 
-def _one(story, e, exits, facts, access_feet, diagonal, unread="") -> Credit:
+def _one(story, e, exits, facts, access_feet, diagonal, unread="", stated=None) -> Credit:
     links = _links(story, e, exits)
     if not links:
         return Credit(False, f"{_name(story, e)} opens into no room on the level of exit discharge")
@@ -120,7 +122,7 @@ def _one(story, e, exits, facts, access_feet, diagonal, unread="") -> Credit:
     tried = []
     if len(starts) == 1:
         (v,) = starts
-        tried.append(_vestibule(story, e, v, exits, facts))
+        tried.append(_vestibule(story, e, v, exits, facts, stated or {}))
         if tried[-1].ok:
             return tried[-1]
     tried.append(_areas(story, e, links, exits, facts, access_feet, diagonal, unread))
@@ -278,15 +280,18 @@ def _door_line(d) -> LineString:
     return LineString([(cx - ax * w, cy - ay * w), (cx + ax * w, cy + ay * w)])
 
 
-def _vestibule(story, e, v, exits, facts) -> Credit:
+def _vestibule(story, e, v, exits, facts, stated=None) -> Credit:
     """Exception 2: through a vestibule."""
     name, room = _name(story, e), story.rooms[v]
-    if room.use not in COMMON_USES:
-        if room.use is None and room.function == "vestibule":     # (merge train 4, #371 with #368: never "isn't a
-            return Credit(False, f"{room.name} is marked Gordium: Function Vestibule but no use is stated, and 2.4's "
-                                 "used only for means of egress is read from its use (corridor or lobby): mark its "
-                                 "Gordium: Use Lobby if it is one")     # vestibule" against the architect's own mark)
-        return Credit(False, f"{room.name} isn't a vestibule used only for egress (2.4: its use is corridor or lobby)")
+    if not _egress_only(room, (stated or {}).get(v)):
+        item = (stated or {}).get(v) if isinstance((stated or {}).get(v), dict) else {}
+        if room.function == "vestibule" and room.use in (None, "lobby") and room.end_only_why != "a sleeping room" \
+                and room.lockable is not True and item.get("unit") in (None, ""):   # (merge train 4, #371 with
+            return Credit(False, f"{room.name} is marked Gordium: Function Vestibule; whether it is used only for "   # #368:
+                                 "means of egress (2.4) isn't read from that mark yet, only from a use of corridor or "   # never
+                                 "lobby with no function stated")   # "isn't a vestibule" against the architect's own mark)
+        return Credit(False, f"{room.name} isn't a vestibule used only for egress (2.4: its use is corridor or lobby, "
+                             "with no function stated, no unit's, never a sleeping room or one that locks)")
     if not _doors_out(story, {v}):
         return Credit(False, f"{room.name} has no exterior exit door of its own (2.4: exits directly to the outside)")
     if story.outer is None:
@@ -295,7 +300,7 @@ def _vestibule(story, e, v, exits, facts) -> Credit:
     others = {s for d in story.doors.values() if v in d.sides for s in d.sides} | \
         {s for a, b, _ in story.passages if v in (a, b) for s in (a, b)}
     others -= {v, OUTSIDE} | exits
-    if any(story.rooms.get(q) is None or story.rooms[q].use not in COMMON_USES for q in others):
+    if any(story.rooms.get(q) is None or not _egress_only(story.rooms[q], (stated or {}).get(q)) for q in others):
         return Credit(False, f"{room.name} opens into rooms other than the level's corridors and lobbies (2.4: used "
                              "only for means of egress)")
     box = room.outline.minimum_rotated_rectangle
@@ -313,6 +318,16 @@ def _vestibule(story, e, v, exits, facts) -> Credit:
         return Credit(False, f"{name} through the vestibule {room.name} (1028.2 exception 2): " + "; ".join(missing))
     return Credit(True, reading=READING_SEEN.format(stair=name, n=2, how=VESTIBULE_HOW.format(
         room=room.name, depth=round(depth / FT, 1), length=round(length / FT, 1))))
+
+
+def _egress_only(room, item=None) -> bool:
+    """2.4's "used only for means of egress", as the model shows it: its use corridor or lobby, no function stated
+    (a lobby stating business or assembly is occupied), no unit's (Gordium: Unit), never a room stated a sleeping room
+    or one that locks (skeptics on the vestibule function: each was credited; floor's vestibules refuse a sleeping
+    room too). `item`: the room as the description gives it."""
+    item = item if isinstance(item, dict) else {}
+    return (room.use in COMMON_USES and room.end_only_why != "a sleeping room" and room.lockable is not True
+            and item.get("function") is None and item.get("unit") in (None, ""))
 
 
 def _from_wall(d, p) -> float:

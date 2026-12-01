@@ -425,17 +425,39 @@ def test_a_story_with_no_door_out_through_a_credited_stair_counts_its_exits_sayi
             assert "SE: a stair or passageway on a story with no door to outside, not traced" in why, why
 
 
-def test_a_discharge_vestibule_marked_function_vestibule_with_no_use_is_asked_its_use_never_told_it_isnt_one():
-    """Merge train 4 (#371 with #368): a room the architect marks Gordium: Function Vestibule, no use stated, was told
-    "isn't a vestibule used only for egress" by 1028.2 exception 2. Still no credit (2.4 is read from the use), but the
-    reason now says what to mark; with its use Lobby it is credited."""
-    d = building(vestibule=True)
-    (v,) = [r for r in d["rooms"] if r["id"] == "V"]
-    v.pop("use", None)
-    v["function"] = "vestibule"
+def test_a_discharge_vestibule_marked_function_vestibule_is_never_told_it_isnt_one():
+    """Merge train 4 (#371 with #368): a room the architect marks Gordium: Function Vestibule (no use, or Lobby) was
+    told "isn't a vestibule used only for egress" by 1028.2 exception 2, against the architect's own mark. Still no
+    credit (#368 reads 2.4 from a use of corridor or lobby with no function stated), but the reason says so; a lobby
+    with no function is credited; a Function Vestibule room that locks keeps #368's reason."""
     facts = {"discharge_level_separated_below": True, "discharge_vestibule_fire_partition": True}
-    why = _l1(d, facts=facts)["not_measured"]["story_exit_count"]
-    assert "marked Gordium: Function Vestibule but no use is stated" in why and "Gordium: Use Lobby" in why, why
-    assert "isn't a vestibule used only for egress" not in why, why
-    v["use"] = "lobby"
+    for use in (None, "lobby"):
+        d = building(vestibule=True)
+        (v,) = [r for r in d["rooms"] if r["id"] == "V"]
+        v.pop("use", None)
+        v.update({"function": "vestibule"}, **({"use": use} if use else {}))
+        l1 = _l1(d, facts=facts)
+        assert "story_exit_count" not in l1["measures"], use
+        why = l1["not_measured"]["story_exit_count"]
+        assert "V is marked Gordium: Function Vestibule; whether it is used only for means of egress (2.4)" in why, why
+        assert "isn't a vestibule used only for egress" not in why, why
+        v.update(lockable=True, pass_through=False)
+        why = _l1(d, facts=facts)["not_measured"]["story_exit_count"]
+        assert "isn't a vestibule used only for egress" in why and "marked Gordium: Function" not in why, why
+    d = building(vestibule=True)
     assert _l1(d, facts=facts)["measures"]["story_exit_count"] == 2
+
+
+def test_a_vestibule_someone_occupies_is_never_used_only_for_egress():
+    """Skeptics (on the vestibule function): a lobby the architect also states is a sleeping room, one that locks, a
+    unit's, or one stating an occupied function (business, assembly) is someone's room, never 2.4's vestibule "used
+    only for means of egress": not credited, whatever the facts."""
+    for marks in ({"sleeping": True, "pass_through": False}, {"lockable": True, "pass_through": False},
+                  {"unit": "1A"}, {"function": "business"}, {"function": "assembly_unconcentrated"}):
+        d = building(vestibule=True)
+        for r in d["rooms"]:
+            if r["id"] == "V":
+                r.update(marks)
+        l1 = _l1(d, facts={"discharge_level_separated_below": True, "discharge_vestibule_fire_partition": True})
+        assert "story_exit_count" not in l1["measures"], marks
+        assert "used only for egress" in l1["not_measured"]["story_exit_count"], marks
