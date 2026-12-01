@@ -1219,3 +1219,89 @@ def test_credit_on_round_2_the_readings_say_each_thing_once_and_name_what_they_m
     d["doors"].append(_d("se2", (43, -0.25), (1, 0), ("L", "SE_0"), exit_id="SE_0", kind="exit_enclosure"))
     said = _l1(d)["rests_on"]["story_exit_count"]
     assert "its doors each see" in said and "of its doors" in said
+
+
+# --- fix/1028-credit-on round 3 ----------------------------------------------------------------------------------
+
+def test_credit_on_round_3_a_room_joined_at_the_foot_opening_into_an_exit_named_room_is_checked_too():
+    """R3-1: SE_0 is joined at its foot to P, an exit passageway with a few steps and no door out, whose other door
+    opens into corridor R, which a horizontal exit's door names: neither `named` (the stair's own doors only) nor the
+    joined check (_links leaves R out) saw it, and SE_0 was credited (a third stair Z with its own door out keeps the
+    share within half). Control: R unmarked, refused as before."""
+    def make(hx):
+        d = building()
+        d["rooms"] += [room("Z", rect(0, -15, 8, -7), use="other", lockable=True),
+                       _on_l0(room("Z_0", rect(0, -15, 8, -7), use="other", lockable=True)),
+                       _on_l0(room("R", rect(20, -14, 35.5, -7), use="corridor", pass_through=True)),
+                       _on_l0(room("P", rect(36, -14, 44.5, -7), use="other", lockable=True))]
+        d["doors"] += [door("dZ", (4, -6.75), (1, 0), ("c", "Z"), exit_id="Z", kind="exit_enclosure", width=2.5),
+                       _d("zo", (-0.25, -11), (0, 1), ("Z_0", "outside"), exit_id="Z_0"),
+                       _d("hz", (4, -6.75), (1, 0), ("h0", "Z_0"), exit_id="Z_0", kind="exit_enclosure"),
+                       _d("ps", (40, -6.75), (1, 0), ("SE_0", "P")),
+                       _d("rp", (35.75, -10.5), (0, 1), ("R", "P"), exit_id="P", kind="exit_passageway"),
+                       _d("hr", (28, -6.75), (1, 0), ("h0", "R"),
+                          **({"exit_id": "R", "kind": "horizontal_exit"} if hx else {}))]
+        d["stairs"] += [{"id": "runZ", "name": "Z run", "nosings": [[[1, -14, -10 + 0.6 * n], [7, -14, -10 + 0.6 * n]]
+                                                                    for n in range(1, 16)]},
+                        {"id": "runP", "name": "P steps", "nosings": [[[38, -13 + 0.9 * n, -10 + 0.6 * n],
+                                                                       [42, -13 + 0.9 * n, -10 + 0.6 * n]]
+                                                                      for n in range(1, 4)]}]
+        for o in d["story_outlines"]:
+            o.update(outline(-9.5, -15.5, 45, 10.5 if o.get("level") == "L0" else 18.5), level=o["level"])
+        return d
+    for hx in (True, False):
+        assert "story_exit_count" not in _l1(make(hx))["measures"], hx
+
+
+def _lobby_with_neck(w, opening):
+    """building() with the lobby's way from SE_0's door to its door out LO narrowed to w ft on the sight line: by an
+    opening w wide into a second lobby L2 holding LO (`opening`), or by the lobby's own walls pinched to w."""
+    d = building()
+    d["rooms"] = [r for r in d["rooms"] if r["id"] != "L"]
+    xc, p0 = 38.5, (40, 1 / 12)
+    a, b = xc - w / 2, xc + w / 2
+    k = (xc - p0[0]) / (5.25 - p0[1])
+    top = 12 if opening else 10
+    xd = p0[0] + k * (top - 1 / 12 - p0[1])
+    if opening:
+        d["rooms"] += [_on_l0(room("L", [(0, 0), (44.5, 0), (44.5, 5), (b, 5), (b, 5.25), (a, 5.25), (a, 5), (0, 5)],
+                                   use="lobby", pass_through=True)),
+                       _on_l0(room("L2", [(0, 5.5), (a, 5.5), (a, 5.25), (b, 5.25), (b, 5.5), (44.5, 5.5), (44.5, 12),
+                                          (0, 12)], use="lobby", pass_through=True))]
+        d["passages"] = list(d.get("passages") or []) + [{"rooms": ["L", "L2"], "line": [[a, 5.25], [b, 5.25]]}]
+        d["story_outlines"] = [o for o in d["story_outlines"] if o.get("level") != "L0"] + \
+            [{**outline(-9.5, -7, 45, 12.5), "level": "L0"}]
+    else:
+        d["rooms"].append(_on_l0(room("L", [(0, 0), (44.5, 0), (44.5, 5), (b, 5), (b, 5.5), (44.5, 5.5), (44.5, 10),
+                                            (0, 10), (0, 5.5), (a, 5.5), (a, 5), (0, 5)], use="lobby",
+                                      pass_through=True)))
+    d["doors"] = [x for x in d["doors"] if x["id"] != "lo"]
+    d["doors"].append(_d("lo", (xd, top + 0.25), (1, 0), ("L2" if opening else "L", "outside"), exit_id="LO"))
+    for x in d["doors"]:
+        if x["id"] == "lu":
+            x["plan"]["centre"] = [-0.25, 2.5]
+    return d
+
+
+def test_credit_on_round_3_an_opening_or_a_neck_narrower_than_36_in_is_no_free_path():
+    """R3-2: R2-8 kept the path off things drawn on the floor only; an opening between lobbies, or the lobby's own
+    walls pinched, to 3 in or 12 in on the sight line was still a free path. The way must now be 36 in clear (each
+    door's own width apart). Control: 9 ft, credited."""
+    for opening in (True, False):
+        assert _l1(_lobby_with_neck(9.0, opening))["measures"]["story_exit_count"] == 2, opening
+        for w in (0.25, 1.0, 2.5):
+            l1 = _l1(_lobby_with_neck(w, opening))
+            assert "story_exit_count" not in l1["measures"], (opening, w)
+
+
+def test_credit_on_round_3_a_vestibule_pinched_by_its_own_walls_is_no_vestibule():
+    """R3-3: F1 refused casework or a chase on the vestibule's floor, never a wall of its own pinching it: a 3 or 12 in
+    gap between the stair's door and its door out was credited."""
+    assert _l1(building(vestibule=True), facts=VESTIBULE_FACTS)["measures"]["story_exit_count"] == 2
+    for w in (0.25, 1.0, 2.5):
+        d = building(vestibule=True)
+        for r in d["rooms"]:
+            if r["id"] == "V":
+                g = 36 + w
+                r["floor"] = [[36, 0], [44.5, 0], [44.5, 2], [g, 2], [g, 2.5], [44.5, 2.5], [44.5, 8], [36, 8]]
+        assert "story_exit_count" not in _l1(d, facts=VESTIBULE_FACTS)["measures"], w

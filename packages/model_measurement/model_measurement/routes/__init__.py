@@ -1401,7 +1401,6 @@ def _not_simple(story, stories, order, lowest, out, readings, own, canon, rooms,
     - on a story, more than one stair room traced to the credited one, or one room holding flights side by side (their
       rises overlapping): several stairways through one discharge, whose capacity the share doesn't add up (R2-6)."""
     from model_measurement.routes.floor import OUTSIDE
-    exits_here = {d.exit_id for d in story.doors.values() if d.exit_kind and d.exit_id in d.sides}
     roots = {}
     for e in readings:
         roots.setdefault((lowest, canon[lowest][e]), []).append(e)
@@ -1411,7 +1410,8 @@ def _not_simple(story, stories, order, lowest, out, readings, own, canon, rooms,
         if not hit:
             continue
         if lid == lowest and (lowest, x) not in own and x not in readings and \
-                discharge_level._links(story, x, exits_here):
+                discharge_level._openings_to(story, x) - set(rooms.get(lowest, {})):   # (round 3, R3-1: into any
+                                                      # room but the level's exit rooms, an exit's named room too)
             for r in hit:
                 for e in roots[r]:
                     found.setdefault(e, discharge_level.ABOVE.format(stair=story.rooms[e].name,

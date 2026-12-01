@@ -123,8 +123,10 @@ def credit(story, candidates, own_stairs, description, facts, inches_of, access_
                                                       # a fact stated no is said, never hidden by the share)
     level_stairs = set(candidates) | set(own_stairs)   # the stairs read at this level (#374 round 1)
     joined = joined or {}
-    named = {e: sorted({story.rooms[q].name if story.rooms.get(q) is not None else q for q in _openings_to(story, e)
-                        if q in exits and q not in joined}) for e in candidates}   # (fix/1028-credit-on round 2,
+    named = {e: sorted({story.rooms[q].name if story.rooms.get(q) is not None else q for s in _group(e, joined)
+                        for q in _openings_to(story, s) if q in exits and q not in _group(e, joined)})
+             for e in candidates}                     # (fix/1028-credit-on round 2, and round 3, R3-1: each of the
+                                                      # stairs joined at its foot too,
     alone = _as_one({e: _one(story, e, exits, given, access_feet, diagonal, unread, stated, level_stairs)
                      for e in sorted(candidates)}, story, exits, joined, own_stairs)   # alone first (round 2: a fact is
     drawn = {e for e, c in alone.items() if c.ok}     # asked only where it would change a row, never where the share
@@ -148,6 +150,23 @@ def credit(story, candidates, own_stairs, description, facts, inches_of, access_
     return found
 
 
+def _group(e, joined) -> set:
+    """The stair rooms joined at the foot with `e` (by a door or an opening), `e` among them."""
+    return {s for s in joined if joined[s] == joined.get(e, e)} | {e}
+
+
+def _clear_way(area, a, b) -> bool:
+    """Whether a way CLEAR wide joins the points a and b (each just inside a door) across `area`: the area shrunk by
+    half that width, one piece of it within reach of both (fix/1028-credit-on round 3: a slot left by casework, an
+    opening or a room's own walls narrower than that is no free and unobstructed path, 1.1 and 2.4)."""
+    core = area.buffer(-CLEAR / 2)
+    if core.is_empty:
+        return False
+    reach = CLEAR / 2 + 2.0
+    return any(g.distance(Point(a)) <= reach and g.distance(Point(b)) <= reach
+               for g in (core.geoms if hasattr(core, "geoms") else [core]))
+
+
 def _as_one(found, story, exits, joined, own_stairs) -> dict:
     """`found` with stairs joined at the foot by a door or an opening taken as one enclosure (1006.3; fix/1028-credit-on
     round 1, F4): each of them that opens onto the level must be credited itself, or none of them is."""
@@ -159,7 +178,8 @@ def _as_one(found, story, exits, joined, own_stairs) -> dict:
             if not found[e].ok:
                 continue
             for x in sorted(s for s in joined if s != e and joined[s] == joined.get(e) and s not in own_stairs):
-                if _links(story, x, exits) and not (x in found and found[x].ok):
+                if _openings_to(story, x) - _group(e, joined) and not (x in found and found[x].ok):   # (round 3,
+                                                      # R3-1: into any room outside the group, an exit's too)
                     said = ("isn't credited itself (its reason is given)" if x in found
                             else "isn't checked as discharging through the level")   # (round 2: its reason once)
                     found[e] = Credit(False, f"{_name(story, e)} is joined at its foot to {_name(story, x)}, which "
@@ -379,6 +399,16 @@ def _areas(story, e, links, exits, facts, access_feet, diagonal, unread="", stat
         return Credit(False, f"no exterior exit door is seen in a straight line from {name}'s door"
                              f"{' or opening into ' + ', '.join(into) if len(sees) > 1 else ''} (1.1's readily "
                              "visible, Gordium's reading)")
+    way = unary_union([story.rooms[r].outline for r in rooms]   # (round 3, R3-2: the rooms and the openings
+                      + [line.buffer(CLEAR / 3, cap_style="flat") for a, b, line in story.passages   # between them,
+                         if {a, b} <= rooms])                    # as wide as drawn; anything drawn in the way out)
+    if blocks:
+        way = way.difference(unary_union(blocks))
+    narrow = sorted({story.rooms[r].name for (r, p), d in zip(links, sees)
+                     if not _clear_way(way, p, _past(d, next(s for s in d.sides if s != OUTSIDE)))})
+    if narrow:
+        return Credit(False, f"no way {CLEAR:g} in clear is drawn from {name}'s door into {', '.join(narrow)} to the "
+                             "exterior exit door it sees (1.1's free and unobstructed path, Gordium's reading)")
     seen = sees[0]
     apart = unread or _access_stairs(story, e, access_feet, diagonal)
     if apart:
@@ -452,6 +482,11 @@ def _vestibule(story, e, v, exits, facts, stated=None, level_stairs=()) -> Credi
         return Credit(False, f"something is drawn on {room.name}'s floor (a chase, a column, casework), so a clear "   # across
                              f"way from {name}'s door to its door out isn't shown (2.4: exits directly to the "         # it was
                              "outside)")                                                                                # credited)
+    stair_doors = [d for d in story.doors.values() if set(d.sides) == {e, v}]
+    if not stair_doors or not all(_clear_way(room.outline, _past(s, v), _past(o, v))
+                                  for s in stair_doors for o in _doors_out(story, {v})):   # (round 3, R3-3)
+        return Credit(False, f"no way {CLEAR:g} in clear is drawn across {room.name} from {name}'s door to its door out "
+                             "(2.4: exits directly to the outside, Gordium's reading)")
     depths = [_depth(story, d, room) for d in _doors_out(story, {v})]
     if any(x is None for x in depths):
         return Credit(False, f"{room.name}'s door out isn't on the building's outline as read, so its depth from the "
