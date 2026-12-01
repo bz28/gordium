@@ -1906,9 +1906,9 @@
     {
      "book_page": 81,
      "counts": {
-      "not_checked_yet": 3,
+      "not_checked_yet": 2,
       "not_for_checking": 3,
-      "rules": 3
+      "rules": 4
      },
      "coverage": "rules",
      "number": "R321",
@@ -1948,9 +1948,11 @@
        "title": "Exterior plastic composite guards"
       },
       {
-       "coverage": "not_checked_yet",
+       "coverage": "rules",
        "id": "R321.2.1",
-       "rules": [],
+       "rules": [
+        "general.r321_2_1_window_fall_protection"
+       ],
        "title": "Window opening height"
       },
       {
@@ -6486,7 +6488,8 @@
     {
      "book_page": 943,
      "counts": {
-      "not_checked_yet": 6
+      "not_checked_yet": 5,
+      "not_for_checking": 1
      },
      "coverage": "not_checked_yet",
      "number": "BO102",
@@ -6522,7 +6525,7 @@
        "title": "Replacement windows"
       },
       {
-       "coverage": "not_checked_yet",
+       "coverage": "not_for_checking",
        "id": "BO102.6.3",
        "rules": [],
        "title": "Window fall protection"
