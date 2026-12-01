@@ -151,3 +151,18 @@ def test_one_tab_per_chapter_in_the_books_order():
     assert C.tab_name(law["short"], ch) == "BCNYS Ch 10"
     assert [r["clause"] for r in ch["rows"]] == ["1003.2 Ceiling height", "1010.1.1 Size of doors"]
     assert ch["not_checked"] == ["1009 Accessible Means of Egress", "1010.1.2 Door swing"]
+
+
+def test_clauses_are_in_number_order_a_section_before_its_pieces():
+    """Review round 1, finding 4: the contents list a section's own piece after its sub-pieces (1003: …, 1003.7, 1003,
+    1003.1, 1003.3); the tab lists them by number, a table right after its clause."""
+    pieces = ["1003.7", "1003.3.2", "1003.3", "Table 1006.2.1", "1006.2.1.1", "1006.2.1", "1003.10"]
+    assert sorted(pieces, key=C._clause_order) == ["1003.3", "1003.3.2", "1003.7", "1003.10", "1006.2.1",
+                                                   "Table 1006.2.1", "1006.2.1.1"]
+
+
+def test_a_pass_that_rests_on_a_reading_says_no_as_noted():
+    line = _line(1, "complies", "36 in", "32 in", "≥", "Gordium's reading · confirm with the code official: …")
+    row = C.clause_row("1010.1.1 Size of doors", [line])
+    assert row["non_conforming"] == "No, as noted (confirm): Gordium's reading · confirm with the code official: …"
+    assert C.clause_row("1010.1.1 Size of doors", [dict(line, reason=None)])["non_conforming"] == "No"

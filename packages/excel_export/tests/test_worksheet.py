@@ -99,12 +99,19 @@ def test_the_measured_fail_is_the_only_non_conforming_condition(rear_yard_short)
     assert "25%/ 50 ft [fn16]" in ws.cell(row=regulation, column=column["14/15"]).value
     others = [ws.cell(row=nc, column=c).value or "" for c in range(2, 16) if c != column["14/15"]]
     assert not [v for v in others if "Non-conforming" in v]
-    for n in ("6", "7", "8", "9", "10", "11", "12", "13"):         # measured and conforming: blank, as on the form
+    for n in ("6", "7", "8", "9", "11", "12", "13"):     # measured and conforming, nothing to note: blank, as on the form
         assert ws.cell(row=nc, column=column[n]).value is None, n
+    # lot coverage complies on Gordium's reading of the law ("confirm with the City zoning office"): said as such
+    assert ws.cell(row=nc, column=column["10"]).value == W.CONFORMS_AS_NOTED
     assert ws.cell(row=proposal, column=column["6"]).value == "7,200 sf"
     assert [ws.cell(row=r, column=c).value for r in (TOP + 2, TOP + 4) for c in range(2, 16)] == [None] * 28
-    for c in range(2, 16):       # the existing condition's District Regulation row is the proposal's, as on the form
-        assert ws.cell(row=TOP + 3, column=c).value == ws.cell(row=regulation, column=c).value
+    # the existing condition's District Regulation row: the chart's words, as on the form, never this lot's limit
+    # (worked out for the proposed design: review round 1, finding 3)
+    for c in range(2, 16):
+        chart = [line for line in (ws.cell(row=regulation, column=c).value or "").splitlines()
+                 if not line.startswith("This lot:")]
+        assert (ws.cell(row=TOP + 3, column=c).value or "").splitlines() == chart
+    assert "This lot: ≥ 30'-0" in ws.cell(row=regulation, column=column["14/15"]).value
 
 
 def test_every_zoning_line_of_the_check_is_on_the_sheet(rear_yard_short):
@@ -124,7 +131,8 @@ def _item(rule, status, proposed="", required="", sign="", reason=None, **more):
             **more}
 
 
-STATUSES = [("complies", ""), ("does_not_comply", "Non-conforming"), ("needs_review", "Needs review"),
+# a pass with a reason (here "why not") is said as resting on it: a plain pass, with nothing to note, is blank
+STATUSES = [("complies", W.CONFORMS_AS_NOTED), ("does_not_comply", "Non-conforming"), ("needs_review", "Needs review"),
             ("not_checked", "Not checked yet"), ("met_as_stated", W.MET_WORDS), ("not_applicable", "Not applicable")]
 
 
@@ -246,3 +254,38 @@ def test_a_columns_rule_the_check_gave_no_line_is_said_never_read_as_conforming(
                        {"zone": "R-3a"}, ["R-3a.lot_area_multiple_family", "R-3a.lot_area_each_primary_building"])
     (cell,) = [c for c in data["columns"] if c["number"] == "6"]
     assert cell["non_conforming"] == "Not checked by Gordium: R-3a.lot_area_each_primary_building"
+
+
+def test_a_pass_that_rests_on_a_reading_is_said_with_it_never_a_blank_cell(tmp_path):
+    """Review round 1, finding 1: scenario 01's lot coverage complies on Gordium's reading of the law ("confirm with
+    the City zoning office"), as the pane says it. The worksheet says it too, and its Non-Conforming cell isn't the
+    blank of a plain pass."""
+    from design_checker import scenarios
+    from design_checker.check import check_site
+    site, facts, extras = scenarios.site(scenarios.load(scenarios.FOLDER / "01_every_limit_at_the_line.yaml"))
+    path = tmp_path / "report.xlsx"
+    got = check_site(site, facts, report_path=path, extras=extras)
+    (coverage,) = [i for i in got["view"]["items"] if i["rule"] == "R-1b.lot_coverage"]
+    assert coverage["status"] == "complies" and "confirm with the City zoning office" in coverage["reason"]
+    ws = openpyxl.load_workbook(path)[W.SHEET]
+    col = 2 + TYPED_NUMBERS.index("10")
+    assert "confirm with the City zoning office" in ws.cell(row=TOP + 5, column=col).value
+    assert ws.cell(row=TOP + 7, column=col).value == W.CONFORMS_AS_NOTED
+
+
+def test_a_plain_pass_stays_blank_and_a_noted_one_says_so():
+    plain = _item("R-1b.front_yard", "complies", "30'-0\"", "25'-0\"", "≥")
+    flat = _item("R-1b.height", "complies", "20'-0\"", "35'-0\"", "≤", note="assuming flat ground")
+    assert W.non_conforming_cell([plain]) == ""
+    assert W.non_conforming_cell([flat]) == W.CONFORMS_AS_NOTED
+    assert W.proposed_cell([flat]) == "20'-0\" (assuming flat ground)"
+
+
+def test_no_limit_for_this_lot_beside_a_line_still_under_review():
+    """Review round 1, finding 2: a column with a settled line and one under review (which may wait on a limit still
+    to be worked out) gives no "This lot:" limit; once both are settled on one limit, it does."""
+    wider = _item("R-2b.side_yards", "complies", "12'-0\"", "10'-0\"", "≥", measure="side_yard_larger")
+    waiting = _item("R-2b.side_yards", "needs_review", "", "12'-0\"", "≥", "height bonus?", measure="side_yard_larger")
+    assert W.regulation_cell("12", [wider]) == "This lot: ≥ 10'-0\""
+    assert "This lot:" not in W.regulation_cell("12", [wider, waiting])
+    assert W.regulation_cell("12", [wider, waiting], this_lot=False) == ""

@@ -26,10 +26,11 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 from excel_export.worksheet import (COMPLIES, FAILS, MET, MET_WORDS, NEEDS_REVIEW, NOT_APPLICABLE, NOT_CHECKED,
-                                    NOT_CHECKED_WORDS, _clean, _limit, _review_like)
+                                    NOT_CHECKED_WORDS, _clean, _limit, _review_like, noted)
 
 HEADERS = ["Clause", "Required", "Proposed", "Non-conforming?", "Notes"]
 YES, NO = "Yes", "No"
+NO_AS_NOTED = "No, as noted (confirm)"
 SHOWN = 12                     # parts listed in one cell before "and N more"
 REASONS = 3                    # distinct reasons listed before "and N more"
 QUOTE = 600                    # characters of one quote before it is cut ("…")
@@ -105,7 +106,9 @@ def clause_row(clause: str, items: list[dict]) -> dict:
     if not words and met:
         words = [MET_WORDS]
     if not words and any(i.get("status") == COMPLIES for i in items):
-        words = [NO]
+        # a pass that rests on a reading or an assumption (as the pane says it with it) is said with it
+        rests = list(dict.fromkeys(noted(i) for i in items if noted(i)))
+        words = [f"{NO_AS_NOTED}: " + "; ".join(rests[:REASONS])] if rests else [NO]
     if not words:                    # every line not applicable
         words = [f"Not applicable: {short_reason(items[0])}"]
     notes, seen = [], set()
@@ -122,7 +125,8 @@ def clause_row(clause: str, items: list[dict]) -> dict:
 
 def code_tabs(view: dict, which_code: dict | None = None) -> dict:
     """The code export's content from a check's view: for each code checked, its chapters (in the book's order), each
-    with one row per clause in the book's order and what in it Gordium doesn't check yet; and the general lines."""
+    with one row per clause in number order (_clause_order) and what in it Gordium doesn't check yet; and the general
+    lines."""
     items = [i for i in view.get("items") or [] if i.get("law")]
     contents = {c.get("key"): c for c in view.get("contents") or []}
     laws, general = {}, []
@@ -140,7 +144,7 @@ def code_tabs(view: dict, which_code: dict | None = None) -> dict:
     out = []
     for key, law in laws.items():
         book = contents.get(key) or {}
-        order, kinds, not_yet = {}, {}, {}
+        kinds, not_yet = {}, {}
         for ch in book.get("chapters") or []:
             kinds[str(ch.get("number"))] = ch.get("kind") or "chapter"
             missing = not_yet.setdefault(str(ch.get("number")), [])
@@ -148,12 +152,11 @@ def code_tabs(view: dict, which_code: dict | None = None) -> dict:
                 if s.get("coverage") == "not_brought_in":
                     missing.append(f"{s.get('number')} {_clean(s.get('title'))}")
                 for p in s.get("pieces") or []:
-                    order.setdefault(p.get("id"), len(order))
                     if p.get("coverage") == "not_checked_yet":
                         missing.append(f"{p.get('id')} {_clean(p.get('title'))}")
         chapters = []
         for number, ch in sorted(law["chapters"].items(), key=lambda kv: _book_order(kv[0], book)):
-            pieces = sorted(ch["pieces"].items(), key=lambda kv: (order.get(kv[0], len(order)), _natural(kv[0])))
+            pieces = sorted(ch["pieces"].items(), key=lambda kv: _clause_order(kv[0]))
             chapters.append({"number": number, "title": _clean(ch["title"]), "kind": kinds.get(number, "chapter"),
                              "rows": [clause_row(f"{piece} {_clean(p['title'])}".strip(), p["items"])
                                       for piece, p in pieces],
@@ -170,7 +173,7 @@ def _general(item: dict) -> dict:
     if status == FAILS:
         said = YES
     elif status == COMPLIES:
-        said = NO
+        said = f"{NO_AS_NOTED}: {noted(item)}" if noted(item) else NO
     elif status == NOT_APPLICABLE:
         said = "Not applicable"
     elif status == MET:
@@ -184,6 +187,12 @@ def _general(item: dict) -> dict:
 def _book_order(number: str, book: dict) -> tuple:
     numbers = [str(c.get("number")) for c in book.get("chapters") or []]
     return (numbers.index(number), "") if number in numbers else (len(numbers), number)
+
+
+def _clause_order(piece: str) -> tuple:
+    """A clause's place in its chapter: by its number (1003.3 before 1003.3.2 before 1003.4), a table right after the
+    clause of its number. Not the contents' order, which lists a section's own pieces after its sub-pieces."""
+    return _natural(piece.removeprefix("Table ")), piece.startswith("Table ")
 
 
 def _natural(text: str) -> list:
@@ -218,7 +227,7 @@ def _write(ws, row, col, value, bold=False, size=10, fill=None, color=None, wrap
 def _ink(text: str) -> str | None:
     if (text or "").startswith(YES):
         return RED
-    if any(w in (text or "") for w in (NEEDS_REVIEW, "needs review", NOT_CHECKED_WORDS)):
+    if any(w in (text or "") for w in (NEEDS_REVIEW, "needs review", NOT_CHECKED_WORDS, NO_AS_NOTED)):
         return AMBER
     return None
 
