@@ -23,6 +23,8 @@ topics:
   procedures:              Permits, reviews, approvals.
   existing_buildings:      Work on existing buildings (repairs, alterations, additions, changes of occupancy, historic
                            buildings), from a building code such as Appendix BO of New York's Residential Code.
+  alarms:                  Smoke, heat and carbon monoxide alarms (where they go, how they are powered and
+                           interconnected), from a building code such as New York's Residential Code R310 and R311.
   patio_covers:            Patio covers (roofed structures with open or glazed walls for outdoor living), from a building
                            code such as Appendix BF of New York's Residential Code.
   means_of_egress:         Ways out of a building (exits, stairs, ramps, landings, handrails, guards,
