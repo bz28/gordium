@@ -247,9 +247,11 @@ internal static class SetupRun
             var rooms = SleepingRooms.Writes(screen.Rooms, Draft);
             return (writes.Concat(rooms).ToList(), problems);
         }, checkAfter: true),
+        // back to the project's facts: the Sleeping rooms tab shown again would take its rooms as seen at once
         Discard: () =>
         {
             Draft.Clear();
+            ShowTab("");
             Redraw();
         },
         Accept: accepted => Write("Accept suggestions", SetupWrites.SuggestionsTransaction,
@@ -278,15 +280,22 @@ internal static class SetupRun
             Redraw();
         },
         LookUp = LookUpAddress,
+        // the statement covers exactly the rooms the tab shows unticked now (never one drawn or renamed later)
         OthersNotSleeping = others =>
         {
-            Draft.OthersNotSleeping = others;
+            if (others && _shown is { } shown)
+                Draft.StateNotSleeping(SleepingRooms.Uncovered(shown.Rooms, Draft).Select(r => r.Id));
+            else if (!others)
+                Draft.TakeBackNotSleeping();
             Redraw();
         },
+        // what the lookup found, chosen only while it is the address the form holds (an address changed since: nothing)
         ChooseAll = chosen =>
         {
-            foreach (var (mark, value) in chosen)
-                Draft.Choose(mark, value);
+            var address = Draft.Chosen(Marks.Address) ?? (_model is null ? null : Marks.Text(SetupFacts.Value(_model, Marks.Address)));
+            if (_lookup is { Finding: not null } done && AddressLookupRun.Sendable(address) == done.Address)
+                foreach (var (mark, value) in chosen)
+                    Draft.Choose(mark, value);
             Redraw();
         },
     };
@@ -340,27 +349,39 @@ internal static class SetupRun
         var doc = _doc;
         Task.Run(() =>
         {
-            AddressFinding found;
+            var found = AddressFinding.Failed("The lookup failed: set the facts by hand.");
             try
             {
                 found = AddressFinding.Read(AddressLookupRun.Run(python, sent));
+                Log(new() { ["lookup_status"] = found.Status, ["lookup_zone"] = found.Zone });
             }
             catch (Exception e)                              // whatever went wrong, the form says so: never "Looking up…" for ever
             {
-                found = AddressFinding.Failed(e is TimeoutException
-                    ? $"The maps didn't answer within {AddressLookupRun.Limit.TotalSeconds:0} s. Try again, or set the facts by hand."
-                    : "The lookup failed: set the facts by hand.");
-                Trial.Log("setup", new Dictionary<string, object?> { ["lookup"] = $"{e.GetType().Name}: {e.Message}" });
+                if (e is TimeoutException)
+                    found = AddressFinding.Failed($"The maps didn't answer within {AddressLookupRun.Limit.TotalSeconds:0} s. Try again, or set the facts by hand.");
+                Log(new() { ["lookup"] = $"{e.GetType().Name}: {e.Message}" });
             }
-            Trial.Log("setup", new Dictionary<string, object?> { ["lookup_status"] = found.Status, ["lookup_zone"] = found.Zone });
-            ResultsPane.Ui(() =>
+            finally
             {
-                if (!ReferenceEquals(doc, _doc) || _lookup?.Address != sent)
-                    return;                                  // another project, or another address looked up since
-                _lookup = new AddressLookupState(sent, null, found);
-                Redraw();
-            });
+                ResultsPane.Ui(() =>
+                {
+                    if (!ReferenceEquals(doc, _doc) || _lookup?.Address != sent)
+                        return;                              // another project, or another address looked up since
+                    _lookup = new AddressLookupState(sent, null, found);
+                    Redraw();
+                });
+            }
         });
+    }
+
+    /// <summary>The lookup's line in the log, never throwing (a log that can't be written loses only the line).</summary>
+    private static void Log(Dictionary<string, object?> fields)
+    {
+        try
+        {
+            Trial.Log("setup", fields);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
     /// <summary>One write (Revit's thread): the writes made from what is chosen now, in one transaction; then the

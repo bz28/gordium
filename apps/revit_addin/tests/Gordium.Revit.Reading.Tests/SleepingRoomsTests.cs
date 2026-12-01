@@ -141,9 +141,12 @@ public sealed class SleepingRoomsTests
         Assert.All(writes, w => Assert.False(w.OnType));
         Assert.Equal("Marks 2 rooms as sleeping rooms.", SleepingRooms.SaveWords(rows, draft));
         Assert.Equal(["living"], SleepingRooms.LeftBlank(rows, draft).Select(r => r.Id));
-        // the architect's statement: the rooms left unticked are not sleeping rooms
-        draft.OthersNotSleeping = true;
+        // the architect's statement: the rooms left unticked are not sleeping rooms (those shown unticked now)
+        Assert.Equal(["living"], SleepingRooms.Uncovered(rows, draft).Select(r => r.Id));
+        draft.StateNotSleeping(SleepingRooms.Uncovered(rows, draft).Select(r => r.Id));
         rows = SleepingRooms.Rows(model, draft);
+        Assert.Empty(SleepingRooms.Uncovered(rows, draft));
+        Assert.Equal(["living"], SleepingRooms.Covered(rows, draft).Select(r => r.Id));
         Assert.Equal([("bed1", 1), ("den", 1), ("living", 0)], SleepingRooms.Writes(rows, draft).Select(w => (w.Element, w.Value.Integer!.Value)));
         Assert.Equal("Not ticked: nothing in its name or furniture says sleeping; you said it isn't one", rows.Single(r => r.Id == "living").Why);
         Assert.Empty(SleepingRooms.LeftBlank(rows, draft));
@@ -160,6 +163,18 @@ public sealed class SleepingRoomsTests
         var laterRows = SleepingRooms.Rows(later, draft);
         Assert.DoesNotContain(SleepingRooms.Writes(laterRows, draft), w => w.Element is "new" or "new2");
         Assert.Equal(["new", "new2"], SleepingRooms.LeftBlank(laterRows, draft).Select(r => r.Id));
+        // and once the tab shows them, the statement made before still doesn't cover them: never a No they didn't see
+        // under it (review round 2); "Bedroom 4" is ticked from its name, "Primary" stays blank until they say
+        draft.SeeRooms(laterRows.Select(r => r.Id));
+        Assert.Equal([("new2", 1)], SleepingRooms.Writes(laterRows, draft).Where(w => w.Element is "new" or "new2").Select(w => (w.Element, w.Value.Integer!.Value)));
+        Assert.Equal(["new"], SleepingRooms.Uncovered(laterRows, draft).Select(r => r.Id));
+        // a room renamed out of its name's tick ("Bedroom 1" to "Study") is not covered either
+        var renamed = Model([new BedInRoom("den", "Bed", "Queen")],
+            Room("bed1", "Study"), Room("den", "Den"), Room("living", "Living"), Room("guest", "Guest", sleeping: true),
+            Room("office", "Office", sleeping: false));
+        var renamedRows = SleepingRooms.Rows(renamed, draft);
+        Assert.DoesNotContain(SleepingRooms.Writes(renamedRows, draft), w => w.Element == "bed1");
+        Assert.Equal(["bed1"], SleepingRooms.LeftBlank(renamedRows, draft).Select(r => r.Id));
         // forgotten after a Save (and by Undo changes): nothing written twice, nothing written unseen
         draft.ForgetRooms();
         Assert.False(draft.RoomsSeen);
@@ -202,8 +217,9 @@ public sealed class SleepingRoomsTests
     public void What_save_does_to_the_rooms_in_words(bool[] ticks, string words)
     {
         var rows = ticks.Select((t, i) => new SleepingRoomRow("r" + i, "Room " + i, null, t, null, "", false)).ToList();
-        var draft = new SetupDraft { OthersNotSleeping = true };
+        var draft = new SetupDraft();
         draft.SeeRooms(rows.Select(r => r.Id));
+        draft.StateNotSleeping(SleepingRooms.Uncovered(rows, draft).Select(r => r.Id));
         Assert.Equal(words, SleepingRooms.SaveWords(rows, draft));
     }
 
@@ -218,7 +234,7 @@ public sealed class SleepingRoomsTests
         Step(draft, false);
         draft.SeeRooms(SleepingRooms.Rows(model, draft).Select(r => r.Id));
         Step(draft, false);                                // "Living" would stay blank
-        draft.OthersNotSleeping = true;
+        draft.StateNotSleeping(SleepingRooms.Uncovered(SleepingRooms.Rows(model, draft), draft).Select(r => r.Id));
         var after = Step(draft, true);
         Assert.Contains(SetupSteps.SleepingRoomsKey, after.Needed);       // the model's marks: still not set
         Assert.Equal(2, after.Rooms.Count);

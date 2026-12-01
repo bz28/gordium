@@ -173,6 +173,23 @@ internal static class Program
                             Check((save.Content as string) == "Save 3 and check", $"02e: Save writes the address, the district and the corner lot ({save.Content})");
                         });
                     }
+                    // the address changed after the lookup: what was found is said as another address's, nothing offered
+                    // (review round 2: Save could write a new address with the old one's district)
+                    if (god.House is { } before)
+                    {
+                        var moved = new SetupDraft();
+                        moved.Choose(Marks.Address, "110 Ithaca Rd");
+                        var stale = SetupScreen.Build(hm, hs, real, moved, lookup: new AddressLookupState("106 Ithaca Rd", null, before));
+                        Step(make(theme, []), "02h_setup_address_changed_house", 740, dark, p =>
+                        {
+                            p.Setup(title, stale, moved);
+                            Settle(p.View);
+                            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "Found for 106 Ithaca Rd, not the address above: Look up again."),
+                                  "02h: a lookup of another address is said as such");
+                            Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && (b.Content as string ?? "").StartsWith("Use ", StringComparison.Ordinal)),
+                                  "02h: nothing offered from another address's lookup");
+                        });
+                    }
                     if (god.Outside is { } town)
                     {
                         var typed = new SetupDraft();
@@ -214,8 +231,9 @@ internal static class Program
                             Check(FindAll<CheckBox>(p.View).Any(c => c.IsVisible && Equals(c.Tag, SetupView.OthersTag) && c.IsChecked != true),
                                   "05: the statement that the others aren't sleeping rooms is the architect's tick, not made");
                         });
-                        var stated = new SetupDraft { OthersNotSleeping = true };
+                        var stated = new SetupDraft();
                         stated.SeeRooms(SleepingRooms.Rows(rooms, stated).Select(r => r.Id));
+                        stated.StateNotSleeping(SleepingRooms.Uncovered(SleepingRooms.Rows(rooms, stated), stated).Select(r => r.Id));   // as the tick does
                         var both = SetupScreen.Build(rooms, [], real, stated);
                         Step(make(theme, []), "05c_setup_sleeping_rooms_stated_house", 900, dark, p =>
                         {
@@ -254,6 +272,7 @@ internal static class Program
                             Check(said.Contains("2025 Fire Code of New York State (FCNYS)") && said.Contains("Not checked by Gordium yet"),
                                   "06: a code Gordium doesn't check yet is named, as not checked");
                             Check(said.Contains("Gordium checks: Egress (NY State Residential Code 2025)"), "06: what Gordium checks of a code is said");
+                            Check(said.Contains("Codes in force in City of Ithaca"), "06: with no lookup of the address, the list is the place's, never said to be the address's");
                         });
                         Step(make(theme, []), "07_setup_codes_while_checking_house", 740, dark, p =>
                         {

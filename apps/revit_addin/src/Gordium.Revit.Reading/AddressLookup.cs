@@ -115,7 +115,8 @@ public sealed record AddressFinding(string Status, string Message, string? Addre
                     lines.Add(new(why, true));
             }
             if (Address is not null)
-                lines.Add(new("Found: " + Address, false));
+                lines.Add(new("Found: " + Address, !Sure("address")));
+            Doubt("address");
             if (Zone is not null && Sure("zone"))
                 lines.Add(new($"The City's zoning map shows {Zone}.", false));
             else if (ZoneList.Count > 1)
@@ -131,14 +132,14 @@ public sealed record AddressFinding(string Status, string Message, string? Addre
             if (LotArea is { } sf)
                 lot.Add(string.Create(CultureInfo.InvariantCulture, $"about {sf:N0} sq ft on the tax map (±2 ft at its edges)"));
             if (lot.Count > 0)
-                lines.Add(new(PaneWords.Capital(string.Join(", ", lot)) + ".", false));
+                lines.Add(new(PaneWords.Capital(string.Join(", ", lot)) + ".", !Sure("lot")));
             Doubt("lot");
             if (CornerLot is not null && Sure("corner_lot"))
                 lines.Add(new(CornerLot == "yes" ? "On two streets: a corner lot." : "On one street: not a corner lot.", false));
             else
                 Doubt("corner_lot");
             if (Overlays is { } overlays && Sure("overlays"))
-                lines.Add(new(overlays.Count == 0 ? "No historic district, gorge or flood overlay found on the City's maps."
+                lines.Add(new(overlays.Count == 0 ? "No historic district, gorge or flood overlay found on the City's or FEMA's maps."
                                                   : "Also on the lot: " + PaneWords.And(overlays) + ".", false));
             else
                 Doubt("overlays");

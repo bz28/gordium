@@ -558,17 +558,33 @@ public sealed class SetupDraft
     /// <summary>The tab has been shown with at least one room.</summary>
     public bool RoomsSeen => _seen.Count > 0;
 
-    /// <summary>The architect stated, with the tab's own tick, that every other room it shows is not a sleeping room:
-    /// only then are rooms left unticked (and not marked) written No. Never set by Gordium: a No is never suggested
-    /// (it could hide a bedroom).</summary>
-    public bool OthersNotSleeping { get; set; }
+    private readonly HashSet<string> _statedNot = new(StringComparer.Ordinal);
+
+    /// <summary>The architect stated, with the tab's own tick, that the rooms it showed unticked are not sleeping
+    /// rooms: these rooms, by UniqueId, exactly those shown when they ticked it (a room drawn or renamed since is not
+    /// covered: it stays blank until they tick again). Only these, left unticked and not marked, are written No. Never
+    /// set by Gordium: a No is never suggested (it could hide a bedroom).</summary>
+    public void StateNotSleeping(IEnumerable<string> rooms)
+    {
+        ArgumentNullException.ThrowIfNull(rooms);
+        _statedNot.UnionWith(rooms);
+    }
+
+    /// <summary>The statement taken back: no room left unticked is written No.</summary>
+    public void TakeBackNotSleeping() => _statedNot.Clear();
+
+    /// <summary>Whether the architect's statement covers this room.</summary>
+    public bool StatedNot(string room) => _statedNot.Contains(room);
+
+    /// <summary>The architect has made the statement for at least one room.</summary>
+    public bool OthersNotSleeping => _statedNot.Count > 0;
 
     /// <summary>The ticks, the rooms shown and the statement forgotten (after a Save wrote them, or Undo changes).</summary>
     public void ForgetRooms()
     {
         _rooms.Clear();
         _seen.Clear();
-        OthersNotSleeping = false;
+        _statedNot.Clear();
     }
 
     /// <summary>Whether <paramref name="chosen"/> is what the field's mark holds already: a length by the feet it

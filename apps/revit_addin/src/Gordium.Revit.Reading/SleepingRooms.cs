@@ -102,7 +102,7 @@ public static class SleepingRooms
                 null when said is { Says: { } s, PartOf: { } part } => (false, $"Not ticked: its name says {s}, but also {part}"),
                 null => (false, "Not ticked: nothing in its name or furniture says sleeping"),
             };
-            if (!ticked && marked is null && draft?.OthersNotSleeping == true)
+            if (!ticked && marked is null && draft?.StatedNot(r.UniqueId) == true)
                 why += "; you said it isn't one";
             rows.Add(new(r.UniqueId, name, r.LevelName, ticked, marked, why, false));
         }
@@ -115,14 +115,14 @@ public static class SleepingRooms
     /// <summary>The writes Save makes for the tab, only for rooms the tab has shown (<see cref="SetupDraft.Saw"/>) whose
     /// mark changes: a ticked room Yes (the cautious answer: its sleeping-room rules are checked); a room unticked No
     /// only where the architect unticked it themselves, or stated with the tab's own tick that every other room is not
-    /// a sleeping room (<see cref="SetupDraft.OthersNotSleeping"/>). Otherwise an unticked room not marked stays blank,
+    /// a sleeping room (<see cref="SetupDraft.StatedNot"/>: only the rooms shown when they ticked it). Otherwise an unticked room not marked stays blank,
     /// and egress keeps waiting on it: never a No Gordium chose (it could hide a bedroom).</summary>
     public static IReadOnlyList<MarkWrite> Writes(IReadOnlyList<SleepingRoomRow> rows, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(rows);
         if (draft is null)
             return [];
-        return rows.Where(r => r.Writes && draft.Saw(r.Id) && (r.Ticked || r.ByYou || draft.OthersNotSleeping && r.Marked is null))
+        return rows.Where(r => r.Writes && draft.Saw(r.Id) && (r.Ticked || r.ByYou || draft.StatedNot(r.Id) && r.Marked is null))
                    .Select(r => new MarkWrite(r.Id, false, Marks.SleepingRoom, new MarkValue(true, r.Ticked ? 1 : 0), r.Name)).ToList();
     }
 
@@ -133,6 +133,21 @@ public static class SleepingRooms
         ArgumentNullException.ThrowIfNull(rows);
         var written = Writes(rows, draft).Select(w => w.Element).ToHashSet(StringComparer.Ordinal);
         return rows.Where(r => r.Marked is null && !written.Contains(r.Id)).ToList();
+    }
+
+    /// <summary>The rooms the tab shows unticked, not marked and not unticked by the architect, that their statement
+    /// doesn't cover yet (a room drawn or renamed since they ticked it included): what ticking it now would cover.</summary>
+    public static IReadOnlyList<SleepingRoomRow> Uncovered(IReadOnlyList<SleepingRoomRow> rows, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        return rows.Where(r => !r.Ticked && !r.ByYou && r.Marked is null && draft?.StatedNot(r.Id) != true).ToList();
+    }
+
+    /// <summary>The rooms the architect's statement covers, as the tab shows them (unticked, not marked).</summary>
+    public static IReadOnlyList<SleepingRoomRow> Covered(IReadOnlyList<SleepingRoomRow> rows, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        return rows.Where(r => !r.Ticked && !r.ByYou && r.Marked is null && draft?.StatedNot(r.Id) == true).ToList();
     }
 
     /// <summary>The tab's own statement, beside its tick: every other room it shows (not ticked) is not a sleeping room.</summary>

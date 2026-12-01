@@ -240,6 +240,13 @@ internal sealed class SetupView : C.StackPanel
         }
         var found = lookup.Finding!;
         var lines = new C.StackPanel { Margin = new W.Thickness(0, 4, 0, 0), Tag = FoundTag };
+        // found for another address than the box holds now: said so, nothing offered (Look up the new one)
+        if (AddressLookupRun.Sendable(shown) != lookup.Address)
+        {
+            lines.Children.Add(Ink(Words($"Found for {lookup.Address}, not the address above: Look up again.", Caption, wrap: true), PanelTokens.StatusReview));
+            card.Children.Add(lines);
+            return;
+        }
         foreach (var line in found.Lines)                  // a doubt or a question in the review colour: one to check
             lines.Children.Add(line.Doubt ? Ink(Words(line.Words, Caption, wrap: true), PanelTokens.StatusReview) : Words(line.Words, Caption, wrap: true));
         var offers = found.Offers(_screen.Zones);
@@ -282,15 +289,19 @@ internal sealed class SetupView : C.StackPanel
                 Children.Add(RoomRow(r));
         }
         // the architect's own statement: only with it is a room left unticked written as not a sleeping room
-        var others = _screen.Rooms.Count(r => !r.Ticked && !r.ByYou && r.Marked is null);
-        if (others > 0 || _draft.OthersNotSleeping)
+        // ticked, it covers exactly the rooms unticked when the architect ticks it; a room drawn or renamed since is
+        // not covered (the box shows unticked again, counting those): never a No for a room they didn't see under it
+        var uncovered = SleepingRooms.Uncovered(_screen.Rooms, _draft).Count;
+        var covered = SleepingRooms.Covered(_screen.Rooms, _draft).Count;
+        if (uncovered > 0 || covered > 0)
         {
+            var n = uncovered > 0 ? uncovered : covered;
             var state = new C.CheckBox
             {
-                IsChecked = _draft.OthersNotSleeping, Margin = new W.Thickness(0, 12, 0, 0), Tag = OthersTag,
-                Content = Words(SleepingRooms.OthersWords(others), Body, wrap: true),
+                IsChecked = uncovered == 0, Margin = new W.Thickness(0, 12, 0, 0), Tag = OthersTag,
+                Content = Words(SleepingRooms.OthersWords(n), Body, wrap: true),
             };
-            W.Automation.AutomationProperties.SetName(state, SleepingRooms.OthersWords(others));
+            W.Automation.AutomationProperties.SetName(state, SleepingRooms.OthersWords(n));
             state.Click += (_, _) => _do.OthersNotSleeping(state.IsChecked == true);
             Children.Add(state);
         }
@@ -325,9 +336,12 @@ internal sealed class SetupView : C.StackPanel
     /// the ones it doesn't check yet, named as such; never a code left off because Gordium doesn't check it.</summary>
     private void CodesPage()
     {
+        // at the address only when the lookup found that lot in the place; else the place's own list, by its name
         var where = _draft.Chosen(Marks.Address) ?? _screen.Fields.FirstOrDefault(x => x.Mark == Marks.Address)?.Current ?? _screen.ProjectAddress;
+        var place = _screen.Codes?.FirstOrDefault(c => c.Part is null)?.By;
+        var found = _screen.Lookup is { Finding.Found: true } l && AddressLookupRun.Sendable(where) == l.Address;
         var head = new C.StackPanel();
-        head.Children.Add(Words(where is null ? "Codes in force here" : "Codes in force at " + where, "type.title", wrap: true));
+        head.Children.Add(Words(found ? "Codes in force at " + where : place is null ? "Codes in force" : "Codes in force in " + place, "type.title", wrap: true));
         head.Children.Add(Muted("The state's building codes and the city's zoning, and what Gordium checks of each. Other local laws may apply too: Gordium doesn't list them yet.", top: 3));
         Children.Add(Card(head, top: 4));
         if (_screen.Lookup?.Finding is { OutsidePlace: true } outside)
