@@ -482,6 +482,17 @@ def _escape_openings(interior, stated_stories=None) -> dict:
     return {"parts": parts, "problems": got["problems"] + [p for p in windows["problems"] if p not in got["problems"]]}
 
 
+def _route_facts(interior, values) -> dict:
+    """The building's facts the routes read where a stair discharges through the level of exit discharge (BCNYS
+    1028.2, model_measurement routes/discharge_level.py): its sprinkler systems as they count
+    (code_scope.building_measures: an NFPA 13R one only where 903.3.1.2's limits are known to hold) and the stated
+    construction (the level separated from below, the vestibule's fire partition), from the check's values and the
+    description's building block, as _law_values merges them; a fact not stated is left out (not known)."""
+    block = interior.get("building") if isinstance(interior, dict) else None
+    given = {k: v for k, v in (values or {}).items() if k in code_scope.FACTS}
+    return code_scope.building_measures({**given, **(block if isinstance(block, dict) else {})}, interior)
+
+
 def _measured(law: dict, interior, readings: dict, ground: dict | None = None, values: dict | None = None) -> dict:
     """The parts a law's rules read, measured once per kind of reading: the house code's from the interior measuring
     (model_measurement.interior), the Building Code's from the routes (model_measurement.routes: story, space,
@@ -498,7 +509,8 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
         kind = f"{kind} and the interior's {ESCAPE}"          # its own readings key (section group 8a)
     if kind not in readings:
         if kind.startswith(ROUTES):
-            got = measure_routes(interior, ground=ground, stated_stories=_routes_stories(interior, values))
+            got = measure_routes(interior, ground=ground, stated_stories=_routes_stories(interior, values),
+                                 facts=_route_facts(interior, values))
             # 1004.5: each room's function's load, from the law's own Table 1004.5, or the one of a law it cites (the
             # Existing Building Code has none: its occupant loads are the Building Code's, cross-law citation)
             factors = next((f for f in [Path(law["folder"]) / OCCUPANT_LOAD_FACTORS]

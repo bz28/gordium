@@ -270,6 +270,14 @@ building:
                                        # floor 30 ft or less below it): with Group R alone and stories_above_grade_plane
                                        # four or fewer, true makes a stated nfpa_13r count as 903.3.1.2's, false makes
                                        # it not; left out, whether it counts isn't known (its rules need review)
+  discharge_level_separated_below: true  # the level of exit discharge separated from the areas below by
+                                       # construction of the interior exit stairway's fire-resistance rating (BCNYS
+                                       # 1028.2 exceptions 1.2 and 2.1): with the model's other conditions, a stair
+                                       # discharging through that level, or a vestibule on it, is an exit on the
+                                       # stories above (routes/discharge_level.py); left out: such a stair isn't
+                                       # traced, and the reason names this mark
+  discharge_vestibule_fire_partition: true  # the vestibule a stair discharges through separated from the rest of
+                                       # the level by a fire partition per 708 (1028.2 exception 2.3)
   existing_building_work: false        # work on an existing building (an alteration, a change of use, an addition),
                                        # which the 2025 Existing Building Code of New York State governs (19 NYCRR
                                        # Part 1227); false: a new building, the Building Code's answers stand; true:
