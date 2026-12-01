@@ -302,7 +302,7 @@ internal sealed class SetupView : C.StackPanel
         var where = _draft.Chosen(Marks.Address) ?? _screen.Fields.FirstOrDefault(x => x.Mark == Marks.Address)?.Current ?? _screen.ProjectAddress;
         var head = new C.StackPanel();
         head.Children.Add(Words(where is null ? "Codes in force here" : "Codes in force at " + where, "type.title", wrap: true));
-        head.Children.Add(Muted("What the law lists for every lot in the City of Ithaca, and what Gordium checks of it.", top: 3));
+        head.Children.Add(Muted("What the law lists for every lot here, and what Gordium checks of it.", top: 3));
         Children.Add(Card(head, top: 4));
         if (_screen.Lookup?.Finding is { OutsidePlace: true } outside)
             Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview,

@@ -10,7 +10,7 @@ namespace Gordium.Revit.PaneRenders;
 /// missing is said (and a failed check on CI), never drawn from a stand-in.</summary>
 internal sealed record God6(PlaceOptions? Options, AddressFinding? House, AddressFinding? Outside, string? Problem)
 {
-    internal static readonly Lazy<God6> Value = new(Make);
+    internal static readonly Lazy<God6> Made = new(Make);
 
     private static God6 Make()
     {

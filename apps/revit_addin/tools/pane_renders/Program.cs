@@ -136,7 +136,7 @@ internal static class Program
                 {
                     var (_, hm, hs) = Fixture(Path.Combine(fix, "setup_ithaca106.json"));
                     const string title = "106 Ithaca Rd";
-                    var god = God6.Value;
+                    var god = God6.Made.Value;
                     var real = god.Options ?? options;
                     if (god.House is { } house106)
                     {
