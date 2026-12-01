@@ -697,7 +697,7 @@ ELEMENTS:
   Element 3
 
 [59 of 167] needs review · Basement bedroom (1) › Gordium test window: 30 x 36 (Window 1) · Escape openings under decks, porches, cantilevers (R319.2.4) · R319.2.4
-WHY: fully openable not measured: Gordium doesn't measure this yet; path height not measured: Gordium doesn't measure this yet; path width not measured: Gordium doesn't measure this yet; under projection not measured: Gordium doesn't measure this yet
+WHY: fully openable not measured: Gordium doesn't measure this yet; path height not measured: Gordium doesn't measure this yet; under projection not measured: Gordium doesn't measure this yet
 WHAT TO DO:
   1. Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it by hand against the law's words below.
   2. Show Element 3 in the model. [ShowElements]
