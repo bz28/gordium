@@ -40,7 +40,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -e .
+      - run: pip install -e ".[dev]"     # the checker reads its workbooks with openpyxl, a dev extra
       # each law published first (the tool does it), then the checker's answer to the four-unit building's Revit
       # request: made here, never committed (apps/revit_addin/README.md); the tool's build needs it
       - name: Make the four-unit building's answer (the checker's answer to its Revit request)
