@@ -1,7 +1,7 @@
 # Hand-worked expected results for the four-unit eval building (apartment.yaml) under the 2025 Building Code of New
 # York State (regulations/jurisdictions/new_york/new_york_state_building/5_building_code_rules/drafted/general.yaml),
 # worked by hand from the plan before the check was run, 2026-11-22. Checked by
-# packages/design_checker/tests/test_four_unit_apartment.py (the interior description the Revit reader gives) and by
+# packages/design_checker/tests/four_unit_apartment/ (the interior description the Revit reader gives) and by
 # apps/revit_addin/tools/evals/compare_check_result.py's `which_code` and egress rows once built in Revit.
 #
 # The building as stated on Project Information: Group R-2 (BCNYS 310.3), no sprinkler system, a new building (Gordium:

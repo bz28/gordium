@@ -128,7 +128,7 @@ For every method: repairs keep the level of protection (404.1); 302 (dangerous c
       - The Fire Code of New York State's Chapter 11 also binds work on existing buildings (101.2.2, 301.3.1) and isn't brought in: a flag for every existing-building check.
   - As first proposed (superseded): the decider (`code_scope`) sends existing-building work in a building the BCNYS covers to the EBCNYS. As built, what the work is never decides the book (`code_scope.NOT_FOR_DECIDING`): the BCNYS's law runs and the guard (`design_checker/existing_work.py`) turns its answers; the EBCNYS's own rules come with parts c to g.
   - Moved to a later part (the one bringing in Chapter 10, change of occupancy): Table 1011.5's hazard categories as a rule over the stated old and new groups.
-  - The four-unit apartment checked as each answer (new, existing, unanswered): `test_four_unit_apartment.py`, its hand-worked answers being the new building's.
+  - The four-unit apartment checked as each answer (new, existing, unanswered): `packages/design_checker/tests/four_unit_apartment/test_four_unit_apartment_existing_work.py`, its hand-worked answers being the new building's.
 - **c. Work area, Levels 1 and 2:** 704, 802.4 and 804 (as brought in by c1: 701, 703, 704, 801, 802.1, 802.2, 802.4, 802.5 and 804).
   - Rules where the model measures: 804.6.1.1's two doorways, 804.6.2's door swing, 804.8's dead ends and 804.5.1.1's single-exit items 1, 3 and 7. Item 3 also needs a one-hour exit enclosure and opening protection, which the model can't show: it passes only where the rating is stated, as Chapter 7's plan has it.
   - Flags otherwise, including Tables 804.5.1.1(1) and (2).
