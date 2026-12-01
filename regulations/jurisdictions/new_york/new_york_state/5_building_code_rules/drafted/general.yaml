@@ -11209,6 +11209,168 @@ rules:
     why: 'Added whole by hand after the AI''s draft (the finished basement bedroom: Appendix BO''s ceiling height for a room in an existing house''s work area): docs/decisions/2026-11-30_finished_basement_bedroom.md.'
   drafted_by: claude_code/claude-opus-5-5 (for Ben, after the AI's draft)
   status: draft
+- id: general.bo106_1_addition_room_ceiling_height
+  kind: rule
+  topic: existing_buildings
+  title: 'Existing house, room in an addition: ceiling height (BO106.1, R313.1)'
+  check: addition_room_ceiling_height >= 84
+  review_when:
+  - when: not (addition_room_ceiling_height >= 84) and not addition_room_ceiling_flat
+    reason: 'Under 7 ft somewhere, but what is over the room isn''t one height: a sloped ceiling needs 5 ft over the
+      room''s required floor area and 7 ft over half of it (exception 1); over a bathroom''s or toilet room''s fixtures the
+      height need only let them be used, with 6 ft 8 in over a shower (exception 2); beams, girders, ducts or other
+      obstructions in a basement with habitable space may come down to 6 ft 4 in (exception 3), and beams and girders at
+      least 36 in apart to 78 in (exception 4). Which parts are which isn''t in the model: a person checks.'
+  - when: not (addition_room_ceiling_height >= 84) and not addition_room_sleeping
+    reason: 'Under 7 ft, and the room isn''t marked a sleeping room: habitable space and hallways need 7 ft, a bathroom,
+      toilet room or laundry room 6 ft 8 in (R313.1), and a closet or storage room isn''t habitable space. What the room
+      is isn''t in the model: a person checks.'
+  for_each: addition_room
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.residential.2025.pdf
+    page: 971
+    lines:
+    - 9
+    - 11
+    quote: '[NY] BO106.1 General. Where existing buildings with the addition are within the scope of this code, additions
+      shall comply with this section and other applicable provisions of this code for new construction or as permitted by
+      this appendix. Engineered design in accordance with Section R301.1.3 shall be permitted to meet the requirements of
+      this section.'
+  - file: gov.ny.residential.2025.pdf
+    page: 97
+    lines:
+    - 9
+    - 11
+    quote: R313.1 Minimum height. Habitable space, hallways and portions of basements containing these spaces shall have
+      a ceiling height of not less than 7 feet (2134 mm). Bathrooms, toilet rooms and laundry rooms shall have a ceiling
+      height of not less than 6 feet 8 inches (2032 mm).
+  - file: gov.ny.residential.2025.pdf
+    page: 97
+    lines:
+    - 12
+    - 21
+    quote: 'Exceptions: 1. For rooms with sloped ceilings, the required floor area of the room shall have a ceiling height
+      of not less than 5 feet (1524 mm) and not less than 50 percent of the required floor area shall have a ceiling height
+      of not less than 7 feet (2134 mm). 2. The ceiling height above bathroom and toilet room fixtures shall be such that
+      the fixture is capable of being used for its intended purpose. A shower or tub equipped with a showerhead shall have
+      a ceiling height of not less than 6 feet 8 inches (2032 mm) above an area of not less than 30 inches (762 mm) by 30
+      inches (762 mm) at the showerhead. 3. Beams, girders, ducts or other obstructions in basements containing habitable
+      space shall be permitted to project to within 6 feet 4 inches (1931 mm) of the finished floor. 4. Beams and girders
+      spaced apart not less than 36 inches (914 mm) in clear finished width shall project not more than 78 inches (1981
+      mm) from the finished floor.'
+  examples:
+  - given: {}
+    parts:
+      addition_room:
+      - id: bed
+        name: Addition bedroom
+        measures:
+          addition_room_ceiling_height: 96
+          addition_room_ceiling_flat: true
+          addition_room_sleeping: true
+    rows:
+    - part: bed
+      outcome: pass
+    expect: pass
+    note: 'A bedroom in the addition at 8 ft everywhere: R313.1''s 7 ft is met.'
+  - given: {}
+    parts:
+      addition_room:
+      - id: bed
+        name: Addition bedroom
+        measures:
+          addition_room_ceiling_height: 84
+          addition_room_ceiling_flat: true
+          addition_room_sleeping: true
+    rows:
+    - part: bed
+      outcome: pass
+    expect: pass
+    note: Exactly 7 ft everywhere meets "not less than 7 feet".
+  - given: {}
+    parts:
+      addition_room:
+      - id: bed
+        name: Addition bedroom
+        measures:
+          addition_room_ceiling_height: 82
+          addition_room_ceiling_flat: true
+          addition_room_sleeping: true
+    rows:
+    - part: bed
+      outcome: fail
+    expect: fail
+    note: 'A flat ceiling at 6 ft 10 in over a new bedroom: under 7 ft, and no exception reaches a ceiling that is one height
+      over a sleeping room (the addition is new construction: Appendix BO''s 6 ft 8 in for created space, BO105.9, is for
+      alterations).'
+  - given: {}
+    parts:
+      addition_room:
+      - id: bed
+        name: Addition bedroom
+        measures:
+          addition_room_ceiling_height: 60
+          addition_room_ceiling_flat: false
+          addition_room_sleeping: true
+    rows:
+    - part: bed
+      outcome: needs_review
+    expect: needs_review
+    note: 'A bedroom under a roof sloping down to 5 ft: exception 1 asks 7 ft over half its required floor area, which isn''t
+      measured.'
+  - given: {}
+    parts:
+      addition_room:
+      - id: bath
+        name: Addition bathroom
+        measures:
+          addition_room_ceiling_height: 80
+          addition_room_ceiling_flat: true
+          addition_room_sleeping: false
+    rows:
+    - part: bath
+      outcome: needs_review
+    expect: needs_review
+    note: 'A room that isn''t a bedroom at 6 ft 8 in: enough for a bathroom, not for a hallway or a family room. Which it is
+      isn''t in the model.'
+  - given: {}
+    parts:
+      addition_room:
+      - id: fam
+        name: Family room
+        measures:
+          addition_room_ceiling_height: 90
+          addition_room_ceiling_flat: false
+          addition_room_sleeping: false
+    rows:
+    - part: fam
+      outcome: pass
+    expect: pass
+    note: 'Everything over the room at least 7 ft, whatever the room is: every limit R313.1 sets is met.'
+  - given: {}
+    parts:
+      addition_room: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: No room is marked in an addition.
+  notes: 'An addition is new construction: it complies "with this section and other applicable provisions of this code
+    for new construction" (BO106.1), so a room in it is held to R313.1''s ceiling heights, not Appendix BO''s 6 ft 8 in
+    for habitable space created in an existing building (BO105.9 and R313.1.2 are for alterations: BO106.1.2 sends
+    alteration work within the existing building to BO105). Read over each room the architect marks in the addition
+    (Gordium: Addition). Its pass meets every limit R313.1 sets, so it stands whether the house is stated new, existing or
+    neither (the walk''s verdict not_stricter: Appendix BO asks no more of an addition''s ceiling). R313.1 stays listed as
+    not checked yet for a new house''s rooms. Hand-drafted in a Claude Code session (2026-12-01):
+    docs/decisions/2026-12-01_rear_addition.md.'
+  revised:
+  - field: rule
+    by: claude_code/claude-opus-5-5
+    date: 2026-12-01
+    why: 'Added whole by hand after the AI''s draft (the rear addition: R313.1''s ceiling height for a room in an addition to
+      an existing house, BO106.1): docs/decisions/2026-12-01_rear_addition.md.'
+  drafted_by: claude_code/claude-opus-5-5 (for Ben, after the AI's draft)
+  status: draft
 - id: general.r310_3_smoke_alarms
   kind: flag
   topic: alarms

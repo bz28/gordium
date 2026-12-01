@@ -46,7 +46,8 @@ from model_measurement.interior import measure as measure_interior
 from model_measurement.interior.read import FORMAT as INTERIOR_FORMAT
 from model_measurement.interior.stops import Stop as InteriorStop
 from model_measurement.interior.windows import measure_windows
-from model_measurement.interior.work_area import KIND as WORK_AREA_ROOM, work_area_rooms
+from model_measurement.interior.work_area import ADDITION_KIND as ADDITION_ROOM, KIND as WORK_AREA_ROOM, \
+    addition_rooms, work_area_rooms
 import model_measurement.interior as interior_landing
 from model_measurement.routes import measure as measure_routes
 from model_measurement.routes import outdoor, stair_rooms, work_area
@@ -564,6 +565,8 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
             # the house law's rooms in the work area of work on an existing house (R313.1.2, BO105.9: the finished
             # basement bedroom), read here, never by the interior measuring every host's conformance compares
             readings[kind]["parts"][WORK_AREA_ROOM] = work_area_rooms(interior)
+            # and the rooms of an addition to it (R313.1 by BO106.1: the rear addition)
+            readings[kind]["parts"][ADDITION_ROOM] = addition_rooms(interior)
     return readings[kind]
 
 
