@@ -120,6 +120,8 @@ class Story:
     outline_stop: str | None = None                  # why those aren't read (the diagonal and areas need review)
     exit_alias: dict = field(default_factory=dict)   # exit id -> the id of the one exit it is part of (joined exit
                                                      # rooms: counted and compared as one, _same_exit)
+    vestibule_doors: dict = field(default_factory=dict)   # door id -> (exit room, vestibule name): a door out of
+                                                     # rooms only a way out behind that exit (_same_exit), its discharge
     exit_areas: list = field(default_factory=list)   # the story's areas, each the rooms joined without passing
                                                      # through an exit room (vestibules apart): each reaches its own
                                                      # exits (BCNYS 1006.3.3, "all spaces ... shall have access")
@@ -280,6 +282,18 @@ def _same_exit(story) -> None:
                                             room=story.rooms[room].name, exit=d.exit_id).reason)   # disagree, never
                     continue                                                                    # one taken over
             story.doors[k] = replace(d, exit_id=room)
+            if inner not in entered and inner in vestibule and _way_out_only(story, inner, vestibule):
+                story.vestibule_doors[k] = (room, story.rooms[inner].name)   # (the stair discharges by it: routes)
+
+
+def _way_out_only(story, room, vestibule) -> bool:
+    """Whether the group behind an exit that `room` is in is only a way out: each of its rooms a corridor or lobby, or
+    of function vestibule (a skeptic: a closet, or storage, is no discharge path, 1016.2 item 6), so the exit
+    discharges through it (its door out, the exit's own: routes _discharging)."""
+    target = vestibule.get(room)
+    group = [r for r, e in vestibule.items() if e == target]
+    return bool(group) and all(story.rooms[r].use in ("corridor", "lobby") or story.rooms[r].function == VESTIBULE
+                               for r in group if story.rooms.get(r) is not None)
 
 
 VESTIBULE = "vestibule"   # the function (Gordium: Function Vestibule) of a room only a way out, behind an exit
@@ -332,7 +346,8 @@ def _vestibules(story, entered, top=lambda e: e) -> tuple:
         if not exits_ or any(q != OUTSIDE and q not in entered and story.rooms.get(q) is None
                              for r in rooms for q in near.get(r, ())):
             continue                                     # a room not read beside it: not known
-        if any((story.rooms[r].use not in VESTIBULE_USES and story.rooms[r].function != VESTIBULE)
+        if any((story.rooms[r].use not in VESTIBULE_USES and not (story.rooms[r].function == VESTIBULE
+                                                                    and story.rooms[r].use in (None, "lobby")))
                or story.rooms[r].end_only_why == "a sleeping room"
                for r in rooms):
             continue                                     # a room someone may occupy: an area of the story's own

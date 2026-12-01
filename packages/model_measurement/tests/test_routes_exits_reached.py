@@ -1311,7 +1311,7 @@ def test_a_room_whose_function_is_vestibule_is_behind_its_stair():
 
     def story(function):
         d = corridor(exits=("x",))
-        v = room("V", rect(44.5, -6.5, 52, -0.5), use="other", lockable=True)
+        v = room("V", rect(44.5, -6.5, 52, -0.5), use=None if function else "other", lockable=True)
         if function:
             v["function"] = function
         d["rooms"] += [room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True), v]
@@ -1332,7 +1332,7 @@ def test_a_stair_whose_door_out_is_its_vestibules_is_traced_through_it_saying_so
     out behind it), so the stair discharges by it: traced, the story's exit count 2, the reading said."""
     def story(function):
         d = corridor(exits=("x",))
-        v = room("V", rect(44.5, -6.5, 52, -0.5), use="other", lockable=True)
+        v = room("V", rect(44.5, -6.5, 52, -0.5), use=None if function else "other", lockable=True)
         if function:
             v["function"] = function
         d["rooms"] += [room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True), v]
@@ -1348,3 +1348,29 @@ def test_a_stair_whose_door_out_is_its_vestibules_is_traced_through_it_saying_so
     assert "S through V" in sp["rests_on"]["story_exit_count"]
     sp = story(None)                                     # no function: an area of its own, the stair untraced
     assert "story_exit_count" not in sp["measures"] or sp["measures"]["story_exit_count"] != 2 or         "S through V" not in str(sp.get("rests_on"))
+
+
+def test_round_1_the_vestibule_trace_only_through_rooms_floor_reads_as_a_way_out():
+    """The vestibule trace's skeptic: a hand-typed exit id on an office's door out (floor never read it behind the
+    stair) traced the stair; a closet behind the stair traced it (1016.2 item 6: no egress through closets or
+    storage); a kitchen marked Function Vestibule was read behind it (a function never overrides a use but none,
+    lobby). None traces now."""
+    def story(use, function=None, typed=False):
+        d = corridor(exits=("x",))
+        v = room("V", rect(44.5, -6.5, 52, -0.5), use=use, lockable=True)
+        if function:
+            v["function"] = function
+        d["rooms"] += [room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True), v]
+        d["doors"] += [door("dS", (35.75, -3.5), (0, 1), ("c", "S"), exit_id="S", kind="exit_enclosure"),
+                       door("sv", (44.25, -3.5), (0, 1), ("S", "V"), exit_id="S", kind="exit_enclosure"),
+                       door("vo", (52.25, -3.5), (0, 1), ("V", "outside"), exit_id="S" if typed else "vo")]
+        if typed:                                        # the office opens off the corridor too
+            d["doors"].append(door("cv", (48, -0.25), (1, 0), ("c", "V")))
+        d["story_outlines"] = [outline(-0.5, -7, 53, 18.5)]
+        d["all_levels"] = [dict(x) for x in d["levels"]]
+        (sp,) = measure(d)["parts"]["story"]
+        return sp
+    assert story("lobby")["measures"]["story_exit_count"] == 2           # the control: a lobby behind it traces
+    for sp in (story("other", typed=True), story("closet"), story("kitchen", "vestibule")):
+        assert "S through V" not in str(sp.get("rests_on")), sp.get("rests_on")
+        assert sp["measures"].get("story_exit_count") != 2 or "S" in sp["not_measured"].get("exit_remoteness_ratio", "")
