@@ -4,7 +4,8 @@
        dark, 340 px wide at 430 and 900 px: what docs/revit/ui_design_pass.md's images are made with. It compiles the
        add-in's own view files (linked, unchanged), so what it draws is what Revit shows; it is not part of the add-in,
        is never loaded by Revit, and is not in Gordium.Worker.slnx. CI renders it on every pull request that changes the
-       pane or the checker's answers (.github/workflows/pane_renders.yml) and keeps the pictures as the run's download.
+       pane, the checker's code (design_checker) or the two test buildings (.github/workflows/pane_renders.yml) and
+       keeps the pictures as the run's download.
        The view files name one Revit type (PanelLook.OfRevit, never called here): with Revit 2027 installed it compiles
        against Revit's own API files; without (CI, or a laptop with no Revit) against Revit 2027's API files from NuGet
        (compile-only reference files: nothing of Revit's is copied or run).
