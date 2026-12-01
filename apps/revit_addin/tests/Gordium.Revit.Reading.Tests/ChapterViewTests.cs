@@ -413,7 +413,7 @@ public sealed class ChapterViewTests
         Assert.True(at > 0 && opened[at + 1] is ListRowEntry { Row.Row.Id: "b2" });
         Assert.True(ResultList.Stops(opened[at]));
         Assert.Equal("1006.2.1 Egress based on occupant load. Two exits. Two exits, the doors. The code says: “words of b1” (b1, " + Bc + ", PDF p.9). " +
-                     "The code says: “words of b2” (b2, " + Bc + ", PDF p.9).", ResultViewList.Spoken(opened[at]));
+                     "The code says: “words of b2” (b2, " + Bc + ", PDF p.9). What settles it: r", ResultViewList.Spoken(opened[at]));
     }
 
     [Fact]
