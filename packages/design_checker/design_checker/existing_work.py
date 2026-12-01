@@ -39,7 +39,14 @@ not, the work too, since only a bed and breakfast dwelling is reached); an escap
 (openings[].replacement, Gordium: Replacement window) has its R319 fails turned to needs review (R319.5, BO105.2.2,
 BO105.2.3: REPLACEMENT_LIFTED, never a pass); and a window's fall protection fail (R321.2.1) needs review where the
 window is neither marked a replacement (BO102.6.3) nor in a room of an addition, since Appendix BO asks it of an existing
-window only when it is replaced (WINDOW_FALL_LIFTED)."""
+window only when it is replaced (WINDOW_FALL_LIFTED). The change of occupancy (docs/decisions/2026-12-01_change_of_occupancy.md),
+for a house stated existing whose work is stated a change of occupancy (building.change_of_occupancy, Gordium: Change of
+occupancy; a one-family house made two-family): Appendix BO's own BO107.2.3 sets every room's ceiling height (COO_CEILING;
+not stated, its row asks the fact); BO107.2.1 and BO107.2.2 only relax, an existing escape opening's R319 fail and an
+existing stair's R318.7 fail (where the flight is within BO107.2.2's limits or may be: bo107_2_2) needing review, never
+passing; and where the house is made two or more units, the escape-opening lift is off (BO101.1, BO107.2). Where the units
+after the work aren't stated two or more, BO107.2's exception (two-family to one-family) may spare it all: a BO107.2.3 fail
+needs review."""
 
 from __future__ import annotations
 
@@ -125,13 +132,15 @@ HOUSE_GOVERNS_WHY = ("Stated work on an existing house, so the Residential Code'
                      "(R102.6.1, R102.6.2; 19 NYCRR 1227.2(d)(1)). Gordium checks the Residential Code's limits for "
                      "new work, the ceiling height of the rooms marked in an addition among them (R313.1: an addition "
                      "is new construction, BO106.1), and of Appendix BO's own only the ceiling height of the rooms "
-                     "marked in the work area (R313.1.2, BO105.9): where Appendix BO can be stricter, the answer needs "
+                     "marked in the work area (R313.1.2, BO105.9) and, in a change of occupancy, of every room "
+                     "(BO107.2.3): where Appendix BO can be stricter, the answer needs "
                      "review ({rows}). A person checks that the work keeps the existing level of fire and "
                      "life safety protection (BO104.1.1, BO105.1.3), that it lowers no ceiling of a room already "
                      "habitable below 7 ft and that every room of an addition is marked in it, never in the work area "
                      "alone (Gordium: Addition: new construction, R313.1's 7 ft; BO105.3, BO106.1), the means of egress "
                      "against Section 702 of the Property Maintenance Code of New York State (BO105.8), and the Fire "
-                     "Code of New York State, which binds every existing building (19 NYCRR 1225.2){addition}{replacement}")
+                     "Code of New York State, which binds every existing building (19 NYCRR 1225.2){addition}{replacement}"
+                     "{change}")
 # said on the house's line where a room is marked in an addition: what an addition asks that Gordium doesn't measure
 HOUSE_ADDITION_WHY = (". Rooms are marked in an addition (Gordium: Addition), so a person also checks that it creates "
                       "or extends no nonconformity in the existing house (BO106.1.1: an existing bedroom's escape "
@@ -192,7 +201,9 @@ ESCAPE_LIFTED = ("R319.1 asks this of a new house, but this is an existing house
                  "in the work area (Gordium: Work area): Appendix BO asks escape openings of an existing basement only "
                  "where it is reconfigured to create habitable space or new sleeping rooms (BO105.11), and work on an "
                  "existing house doesn't bring the rest of it up to this code (R102.6.1). If this room was lawfully "
-                 "built as a sleeping room (BO102.1.2) and isn't in an addition, none is required: a person checks")
+                 "built as a sleeping room (BO102.1.2), isn't in an addition, and the work is no change of occupancy "
+                 "(in one, Appendix BO holds every sleeping room to R319.1, BO101.1 and BO107.2, unless the change is "
+                 "from a two-family dwelling to a one-family dwelling), none is required: a person checks")
 # ---- window replacement (docs/decisions/2026-12-01_window_replacement.md) ----------------------------------------
 # A house stated no bed and breakfast dwelling (R202 BED AND BREAKFAST DWELLING; Appendix BO's Section BO108 reaches only
 # "Owner-occupied one-family dwellings converted for use as bed and breakfast dwellings", BO108.1): BO108.4's escape
@@ -248,14 +259,91 @@ WINDOW_FALL_LIFTED = ("R321.2.1 asks this of a new house's window, but this is a
                       "neither marked a replacement (Gordium: Replacement window) nor in a room marked in an addition "
                       "(Gordium: Addition): Appendix BO asks fall protection of a replaced window (BO102.6.3) and of a "
                       "newly built one (BO105.2, BO106.1), not of an existing window lawfully installed that the work "
-                      "leaves in place (BO102.1.1). If the work replaces or newly builds it, or it was installed in "
-                      "conflict with the code in effect then (BO102.1.2), this fails: a person checks")
+                      "leaves in place (BO102.1.1). If the work replaces or newly builds it, it was installed in "
+                      "conflict with the code in effect then (BO102.1.2), or the work is a change of occupancy (in one, "
+                      "BO101.1 holds every window to this code, unless the change is from a two-family dwelling to a "
+                      "one-family dwelling), this fails: a person checks")
 # said on the house's line where a window is marked a replacement: what Appendix BO asks of one that Gordium doesn't
 # measure
 HOUSE_REPLACEMENT_WHY = (". Windows are marked replacements (Gordium: Replacement window), so a person also checks a "
                          "replaced escape window against R319.5's conditions or BO105.2.3 where it falls short of "
                          "R319.2, a window opening control or fall prevention device on one as low as R319.5.1 "
                          "allows, and its energy efficiency and safety glazing (BO102.6.1, BO102.6.2)")
+# ---- the change of occupancy (docs/decisions/2026-12-01_change_of_occupancy.md) ------------------------------------
+# A house stated existing whose work is stated a change of occupancy (building.change_of_occupancy, Gordium: Change of
+# occupancy; R202 CHANGE OF OCCUPANCY; a one-family house made two-family): BO107 holds the whole building to the code
+# for new construction except as it relaxes it (BO101.1, BO107.2, R102.6.2). Its reliefs only relax: an existing escape
+# opening's R319 fail (BO107.2.1) and an existing stair's R318.7 fail where the flight is within or may be within
+# BO107.2.2's limits need review, never pass (whether the opening or stair existed lawfully when this code was adopted
+# isn't in the model). Its requirements only add: every room's ceiling height (BO107.2.3, the rule COO_CEILING), and the
+# escape-opening lift off where the house is made two-family (BO107.2.1 spares existing openings, never a sleeping room
+# with none), and the window fall protection lift off too (BO101.1 holds every window to R321.2.1, and nothing in BO107
+# relaxes it; BO102.1.1, which the lift also cites, is the energy code's existing-installations clause, which Gordium
+# doesn't read as sparing a change of occupancy's egress and fall protection: docs/decisions/2026-12-01_change_of_occupancy.md,
+# reading 4). BO107.2's exception spares a change from a two-family dwelling to a one-family dwelling all of BO107, so
+# where the dwelling units stated after the work aren't two or more, a BO107.2.3 fail needs review and the lifts stay.
+CHANGE = "change_of_occupancy"
+COO_CEILING = "general.bo107_2_3_occupancy_room_ceiling_height"
+COO_SECTIONS = ("BO107.2.3",)
+# stated existing, the change not stated (or not read): the one fact that settles BO107.2.3's row, asked on it alone
+HOUSE_COO_ASK = ("This is an existing house, and whether its work is a change of occupancy {said}: in one (a "
+                 "one-family house made two-family, say), Appendix BO sets the ceiling height of every habitable room, "
+                 "existing or created ({sections}: 6 ft 8 in; a bathroom, toilet room or laundry room 6 ft 4 in). Stated "
+                 "no change of occupancy, this stands")
+COO_SAID = {False: "isn't stated (Gordium: Change of occupancy)",
+            True: "can't be read (Gordium: Change of occupancy: tick Yes or No)"}
+HOUSE_COO_ASK_WORDS = ("Is this work a change of occupancy (R202: a change in the house's use that changes which of this "
+                       "code's requirements apply, a one-family house made two-family among them)? {said}: stated no, "
+                       "this stands")
+COO_ASK_SAID = {False: "Not stated (Gordium: Change of occupancy)", True: "Gordium: Change of occupancy can't be read"}
+# BO107.2.3's fail where the dwelling units stated after the work aren't two or more (BO107.2's exception)
+COO_ONE_UNIT = ("Under BO107.2.3's limit, but the dwelling units after the work are {units}: BO107.2's exception spares "
+                "a change from a two-family dwelling to a one-family dwelling all of BO107, while a change to a "
+                "one-family dwelling from another use, or to a bed and breakfast dwelling, is held to it. Which this is "
+                "isn't in the model: a person checks")
+UNITS_WORDS = {None: "not stated (Gordium's dwelling units)"}
+# BO107.2.1: an existing escape opening's R319 fail (never one in a room of an addition: new construction, BO106.1)
+COO_ESCAPE = ("This is an existing house whose work is stated a change of occupancy (Gordium: Change of occupancy), so "
+              "this limit may not bind this opening: an emergency escape and rescue opening lawfully in existence when "
+              "this code was adopted need not meet it (BO107.2.1). An opening the work makes, or one in a sleeping room "
+              "the work creates, meets R319 in full (BO101.1), and one installed against the code of its day gets no "
+              "relief (BO102.1.2). Which this is isn't in the model: a person checks")
+COO_REPLACEMENT = ("This window is marked a replacement (Gordium: Replacement window) on an existing house whose work is "
+                   "stated a change of occupancy, so this limit may not bind it: R319.5's exemption doesn't reach a "
+                   "replacement that is part of a change of occupancy, but BO107.2.1 spares an escape opening lawfully "
+                   "in existence when this code was adopted, BO105.2.3 a replacement that conforms to the code in effect "
+                   "when the house was built, and BO105.2.2 allows minor reductions in its clear opening from different "
+                   "materials. Which holds isn't in the model: a person checks")
+# BO107.2.2: an existing stair's R318.7 fail (its geometry; not its handrails, R318.7.8, which BO107.2.2 doesn't name,
+# nor a spiral stair's own limits, R318.7.11), where the flight is within its limits or may be; never a flight every
+# room of which is marked in an addition (new construction)
+COO_STAIR = ("This is an existing house whose work is stated a change of occupancy (Gordium: Change of occupancy), so "
+             "this limit may not bind this stair: an existing stair may remain where riser times tread comes to 70 to "
+             "80 sq in on every step, no riser is over 9 in and they vary by 3/8 in at most, its headroom is at least 6 "
+             "ft 6 in (6 ft 4 in for a stair used only now and then to a basement or attic) and it is at least 30 in "
+             "wide (BO107.2.2){how}. A stair the work builds or alters is held to R318.7 (BO101.1, BO107.1), and one "
+             "built against the code of its day gets no relief (BO102.1.2). Which this is isn't in the model: a person "
+             "checks")
+COO_STAIR_MET = "; measured, this one is within them"
+COO_STAIR_UNKNOWN = "; not all of that is known here ({what})"
+COO_STAIR_BROKEN = ("An existing stair may remain in a change of occupancy only within BO107.2.2's limits, and this one "
+                    "isn't within them ({why}): it is held to R318.7")
+# said on the house's line where the work is stated a change of occupancy
+HOUSE_COO_WHY = (". The work is stated a change of occupancy (Gordium: Change of occupancy), so Appendix BO's BO107 holds "
+                 "the whole house to the code for new construction except where it relaxes it (BO101.1, BO107.2, "
+                 "R102.6.2): Gordium checks every room's ceiling height (BO107.2.3), an existing escape opening's or "
+                 "stair's fail that BO107.2.1 or BO107.2.2 may spare needs review, and a sleeping room with no escape "
+                 "opening, or a window with no fall protection, is held to this code (Gordium's reading: BO107.2.1 spares "
+                 "openings that exist, and BO102.1.1 is the energy code's clause for existing systems); a person also "
+                 "checks the fire "
+                 "separation between the dwelling units (R302.3), a separate means of egress for each (R101.2 item 2: "
+                 "without one, the house leaves this code), a sprinkler system where R309 asks one (BO107.2.6), smoke "
+                 "alarms in each unit (R310.3), and the existing foundations and seismic detailing (BO107.2.4, "
+                 "BO107.2.5){exempt}")
+HOUSE_COO_EXEMPT = (". The dwelling units after the work aren't stated two or more: a change from a two-family dwelling "
+                    "to a one-family dwelling needs none of BO107 (BO107.2's exception), so a BO107.2.3 fail needs review, "
+                    "and a sleeping room's missing escape opening or an existing window's fall protection is read as for "
+                    "other work")
 HOUSE_CONFIRM_WORDS = ("Check this against the Residential Code's Appendix BO, which governs work on an existing "
                        "house (R102.6.1): Gordium checks the limits for new work, not Appendix BO's yet")
 HOUSE_CONFIRM_HEADLINE = "Check against Appendix BO"
@@ -368,18 +456,97 @@ def new_but_existing(given: dict, building, values, interior=None) -> str | None
     return NEW_BUT.format(what="; ".join(signs)) if signs else None
 
 
-def bed_and_breakfast(building, values) -> tuple[bool | None, bool]:
-    """(whether the house is stated a bed and breakfast dwelling: True, False, or None where not stated or not read;
-    whether it was given but not read): the building block's over the check's values, as `stated` reads the work; a
-    value that isn't Yes or No, or the two stating it two ways, is not read (never taken as No)."""
+def _yes_no_fact(building, values, key: str) -> tuple[bool | None, bool]:
+    """(the yes/no fact `key` as stated: True, False, or None where not stated or not read; whether it was given but not
+    read): the building block's and the check's values, as `stated` reads the work; a value that isn't Yes or No, or
+    the two stating it two ways, is not read (never taken as No)."""
     vals = values if isinstance(values, dict) else {}
     block = building if isinstance(building, dict) else {}
-    given = [d[BED_AND_BREAKFAST] for d in (block, vals) if BED_AND_BREAKFAST in d]
+    given = [d[key] for d in (block, vals) if key in d]
     if not given:
         return None, False
     if any(type(v) is not bool for v in given) or len(set(given)) > 1:
         return None, True
     return given[0], False
+
+
+def bed_and_breakfast(building, values) -> tuple[bool | None, bool]:
+    """(whether the house is stated a bed and breakfast dwelling: True, False, or None where not stated or not read;
+    whether it was given but not read): the building block's over the check's values, as `stated` reads the work; a
+    value that isn't Yes or No, or the two stating it two ways, is not read (never taken as No)."""
+    return _yes_no_fact(building, values, BED_AND_BREAKFAST)
+
+
+def change_of_occupancy(building, values) -> tuple[bool | None, bool]:
+    """(whether the work is stated a change of occupancy, Gordium: Change of occupancy: True, False, or None where not
+    stated or not read; whether it was given but not read), read as `bed_and_breakfast` reads its fact."""
+    return _yes_no_fact(building, values, CHANGE)
+
+
+def _dwelling_units(values) -> int | None:
+    """The dwelling units stated (the check's `dwelling_units`, a whole number), or None where not stated or not one."""
+    units = values.get("dwelling_units") if isinstance(values, dict) else None
+    return units if isinstance(units, int) and not isinstance(units, bool) else None
+
+
+def _inches(x) -> str:
+    return f"{round(x, 3):g}"
+
+
+def bo107_2_2(measures) -> tuple[str, list[str]]:
+    """Whether a flight is within BO107.2.2's limits for an existing stair that may remain in a change of occupancy, from
+    its measures (each the cautious way): ("met", []) where every limit is measured and met; ("broken", why) where one is
+    measured and surely broken; else ("unknown", what isn't settled). Item 1's product, riser height times tread depth,
+    is bounded from the flight's tallest riser and shallowest tread with their variations: the step with the tallest
+    riser comes to at least tallest x shallowest, the step with the shallowest tread to at most that; every step lies
+    between (tallest - riser variation) x shallowest and tallest x (shallowest + tread variation). Headroom: 6 ft 6 in,
+    or 6 ft 4 in for a stair used only now and then to a basement or attic, which the model doesn't say (between the
+    two: unknown). Width: BO107.2.2 doesn't say where it is measured, so broken only where even the flight's full width
+    between finished surfaces is under 30 in, and met only where its clear widths above and at the handrails are both
+    30 in or more."""
+    m = measures if isinstance(measures, dict) else {}
+
+    def num(k):
+        v = m.get(k)
+        return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+    riser, tread, rv, tv = num("stair_riser_height"), num("stair_tread_depth"), num("stair_riser_variation"), \
+        num("stair_tread_variation")
+    head, full = num("stair_headroom"), num("stair_width")
+    clear = [num("stair_clear_width"), num("stair_clear_width_at_handrail")]
+    broken, unknown = [], []
+    if riser is None:
+        unknown.append("the riser height")
+    elif riser > 9:
+        broken.append(f"a riser of {_inches(riser)} in, over 9 in")
+    if rv is None:
+        unknown.append("how much the risers vary")
+    elif rv > 0.375:
+        broken.append(f"risers varying by {_inches(rv)} in, over 3/8 in")
+    if riser is None or tread is None:
+        unknown.append("riser times tread")
+    elif riser * tread > 80:
+        broken.append(f"riser times tread over 80 sq in on the step with the tallest riser ({_inches(riser)} in by at "
+                      f"least {_inches(tread)} in)")
+    elif riser * tread < 70:
+        broken.append(f"riser times tread under 70 sq in on the step with the shallowest tread ({_inches(tread)} in by "
+                      f"at most {_inches(riser)} in)")
+    elif rv is None or tv is None or (riser - rv) * tread < 70 or riser * (tread + tv) > 80:
+        unknown.append("riser times tread on every step")
+    if head is None:
+        unknown.append("the headroom")
+    elif head < 76:
+        broken.append(f"headroom of {_inches(head)} in, under 6 ft 4 in")
+    elif head < 78:
+        unknown.append("whether it is a stair used only now and then to a basement or attic (its headroom is under 6 ft "
+                       "6 in, at least 6 ft 4 in)")
+    if full is not None and full < 30:
+        broken.append(f"a width of {_inches(full)} in, under 30 in")
+    elif None in clear or min(clear) < 30:
+        unknown.append("its width where BO107.2.2 measures it (its clear width is under 30 in at or above the "
+                       "handrails, or not measured)")
+    if broken:
+        return "broken", broken
+    return ("unknown", unknown) if unknown else ("met", [])
 
 
 def facts(given: dict) -> tuple[bool | None, str | None]:
@@ -395,6 +562,13 @@ def bb_cause(unread: bool = False) -> dict:
     return {"kind": "mark", "key": f"fact:{BED_AND_BREAKFAST}", "words": HOUSE_BB_ASK_WORDS.format(
         said=BB_ASK_SAID[unread]), "elements": [], "measure": BED_AND_BREAKFAST,
             "field": f"building.{BED_AND_BREAKFAST}"}
+
+
+def coo_cause(unread: bool = False) -> dict:
+    """The cause of BO107.2.3's row where the house is stated existing and the change of occupancy isn't read: the fact
+    asked on that row alone (a question on Project Information, never a person's check)."""
+    return {"kind": "mark", "key": f"fact:{CHANGE}", "words": HOUSE_COO_ASK_WORDS.format(said=COO_ASK_SAID[unread]),
+            "elements": [], "measure": CHANGE, "field": f"building.{CHANGE}"}
 
 
 def cause(existing: bool | None, elements=(), unread: bool = False, house: bool = False) -> dict:
@@ -452,12 +626,12 @@ def _review(i: dict, why: str, existing: bool | None, unread: bool = False, hous
 
 
 def apply(law: dict, items: list[dict], rows: list[dict], results: dict, building: dict, own_item,
-          values: dict | None = None, interior=None, decorate=None) -> list[dict]:
+          values: dict | None = None, interior=None, decorate=None, parts=None) -> list[dict]:
     """The law's items with the guard applied (rows and results changed in place to match); `building`: the
     description's building block, `values` the check's (`stated`); `own_item(id, name, status, reason)` makes the
     law's own line. The Residential Code's law has its own guard (`_apply_house`); any other is returned as it is."""
     if law.get("scope") == HOUSE_SCOPE:
-        return _apply_house(law, items, rows, results, building, own_item, values, interior, decorate)
+        return _apply_house(law, items, rows, results, building, own_item, values, interior, decorate, parts)
     if law.get("scope") != SCOPE:
         return items
     given, bad = stated(building, values)
@@ -549,11 +723,22 @@ def _kept(i: dict, kept: str = STAIR_KEPT) -> dict:
     return {**i, "reason": _with_kept(i.get("reason"), kept), "detail": detail}
 
 
+def _flights(parts) -> dict[str, dict]:
+    """{flight id: its measures} for each stair part (the law's measured parts) whose id is given once."""
+    stairs = parts.get("stair") if isinstance(parts, dict) else None
+    stairs = [s for s in stairs if isinstance(s, dict)] if isinstance(stairs, list) else []
+    ids = [s.get("id") for s in stairs]
+    # a figure measured but kept beside the rules' measures (`more`: the tread variation) counts as measured
+    return {s["id"]: {**(s.get("more") or {}), **(s.get("measures") or {})} for s in stairs
+            if isinstance(s.get("id"), str) and ids.count(s["id"]) == 1}
+
+
 def _apply_house(law: dict, items: list[dict], rows: list[dict], results: dict, building, own_item,
-                 values: dict | None, interior=None, decorate=None) -> list[dict]:
+                 values: dict | None, interior=None, decorate=None, parts=None) -> list[dict]:
     """The Residential Code's items for work on an existing house (rows and results changed in place to match):
     stated new, unchanged; stated existing or not stated, a pass of a rule Appendix BO can make stricter
-    (house_tightened) needs review, every other answer stands, and one line says Appendix BO governs or asks."""
+    (house_tightened) needs review, every other answer stands, and one line says Appendix BO governs or asks. `parts`:
+    the law's measured parts (each flight's measures, for BO107.2.2 in a change of occupancy)."""
     given, bad = stated(building, values)
     contradiction = new_but_existing(given, building, values, interior)
     if contradiction:
@@ -592,6 +777,22 @@ def _apply_house(law: dict, items: list[dict], rows: list[dict], results: dict, 
     r319_opening = {rid for rid, r in names.items() if isinstance(r, dict) and r.get("kind") == "rule"
                     and r.get("for_each") == "emergency_escape_opening" and rid.startswith("general.r319_")}
     windows = house_work_area.window_openings(interior) if existing is True else {}
+    # the change of occupancy, for a house stated existing: its reliefs (BO107.2.1's escape openings, BO107.2.2's stairs:
+    # fails to needs review, never a pass) and requirements (BO107.2.3's rooms; the escape lift off where the house is
+    # made two or more units: BO107.2's exception spares only a change from two-family to one-family)
+    coo_fact, coo_unread = change_of_occupancy(building, values)
+    coo = existing is True and coo_fact is True
+    units = _dwelling_units(values)
+    coo_two = coo and units is not None and units >= 2
+    added_openings = house_work_area.openings_in_addition(interior) if coo else set()
+    # the openings drawn (each given once): BO107.2.1 spares an existing opening, never a sleeping room with none
+    drawn_openings = set(house_work_area.openings_once(interior)) if coo else set()
+    added_flights = set(house_work_area.stairs_in_addition(interior)) if coo else set()
+    coo_escape = {rid for rid in r319_opening if not rid.startswith("general.r319_6_")}
+    coo_stair = {rid for rid, r in names.items() if isinstance(r, dict) and r.get("kind") == "rule"
+                 and r.get("for_each") == "stair" and rid.startswith("general.r318_7_")
+                 and not rid.startswith(("general.r318_7_8_", "general.r318_7_11_"))}
+    flights = _flights(parts) if coo else {}
 
     def why(rule_id: str | None, outcome: str | None) -> str | None:
         if (names.get(rule_id) or {}).get("kind") != "rule":
@@ -600,6 +801,10 @@ def _apply_house(law: dict, items: list[dict], rows: list[dict], results: dict, 
             sections = ", ".join(own[rule_id])
             if existing is None and outcome == "pass":
                 return HOUSE_UNSTATED_OWN.format(sections=sections, said=SAID[unread])
+            if rule_id == COO_CEILING:       # no room read: the change of occupancy not stated (or not read) asks it
+                if existing is True and coo_fact is None and outcome == "not_applicable":
+                    return HOUSE_COO_ASK.format(sections=sections, said=COO_SAID[coo_unread])
+                return None
             if no_marks and outcome == "not_applicable":
                 return HOUSE_NO_MARKS.format(sections=sections)
             return None
@@ -639,9 +844,11 @@ def _apply_house(law: dict, items: list[dict], rows: list[dict], results: dict, 
 
     def the_cause(rule_id, outcome) -> dict | None:
         """A turned row's cause where it isn't the guard's own: the bed and breakfast fact, asked only on the rows it
-        frees (a house stated existing, the fact not read)."""
+        frees (a house stated existing, the fact not read); the change of occupancy, on BO107.2.3's row alone."""
         if rule_id in bb_rules and existing is True and bb is None and outcome == "pass":
             return bb_cause(bb_unread)
+        if rule_id == COO_CEILING and existing is True and coo_fact is None and outcome == "not_applicable":
+            return coo_cause(coo_unread)
         return None
 
     def bb_kept(rule_id, outcome) -> bool:
@@ -655,9 +862,18 @@ def _apply_house(law: dict, items: list[dict], rows: list[dict], results: dict, 
         addition (WINDOW_FALL_LIFTED). Never a pass."""
         if existing is not True or outcome != "fail":
             return None
+        if coo and rule_id in coo_escape and part_id in drawn_openings and part_id not in added_openings:   # BO107.2.1
+            return COO_REPLACEMENT if part_id in replaced else COO_ESCAPE
+        if coo and rule_id in coo_stair and part_id not in added_flights:        # BO107.2.2
+            state, what = bo107_2_2(flights.get(part_id))
+            if state != "broken":
+                return COO_STAIR.format(how=COO_STAIR_MET if state == "met"
+                                        else COO_STAIR_UNKNOWN.format(what="; ".join(what)))
+        if coo and rule_id == COO_CEILING and not coo_two:                      # BO107.2's exception may spare it
+            return COO_ONE_UNIT.format(units=UNITS_WORDS.get(units, units))
         if rule_id in r319_opening and part_id in replaced:
             return REPLACEMENT_R319_2 if rule_id.startswith("general.r319_2_") else REPLACEMENT_R319
-        if rule_id in FALL_RULES:
+        if rule_id in FALL_RULES and not coo_two:        # in a house made two units, BO101.1 reaches every window
             opening, room = windows.get(part_id, (None, None))
             if opening is None or (opening.get(REPLACEMENT) is not True
                                    and not (isinstance(room, dict) and room.get(ADDITION) is True)):
@@ -666,10 +882,20 @@ def _apply_house(law: dict, items: list[dict], rows: list[dict], results: dict, 
 
     def escape_lifted(rule_id, outcome, within) -> bool:
         """R319.1's fail for a sleeping room on a story every room of which is marked out of the work area, in a
-        house stated existing (ESCAPE_LIFTED)."""
+        house stated existing (ESCAPE_LIFTED); never in a change of occupancy that makes the house two or more units
+        (BO101.1, BO107.2: every sleeping room is held to R319.1, and BO107.2.1 spares existing openings, not a room
+        with none)."""
         room = within.get("id") if isinstance(within, dict) else None
-        return existing is True and outcome == "fail" and rule_id in ESCAPE_RULES \
+        return existing is True and outcome == "fail" and rule_id in ESCAPE_RULES and not coo_two \
             and house_work_area.story_out_of_work_area(interior, room)
+
+    def stair_broken(rule_id, outcome, part_id) -> str | None:
+        """For a stair rule's fail on an existing flight in a change of occupancy that BO107.2.2 can't spare (a limit
+        of it measured and broken): words saying so, the fail standing."""
+        if not (coo and outcome == "fail" and rule_id in coo_stair and part_id not in added_flights):
+            return None
+        state, why = bo107_2_2(flights.get(part_id))
+        return COO_STAIR_BROKEN.format(why="; ".join(why)) if state == "broken" else None
 
     out, kept_ids, lifted_ids = [], set(), set()
     for i in items:
@@ -687,6 +913,10 @@ def _apply_house(law: dict, items: list[dict], rows: list[dict], results: dict, 
         elif bb_kept(i.get("rule"), status):                       # kept: not a bed and breakfast, as stated
             w = None
             i = _kept(i, BB_KEPT)
+            kept_ids.add(i.get("id"))
+        elif broke := stair_broken(i.get("rule"), status, part.get("id")):   # a fail BO107.2.2 can't spare: said
+            w = None
+            i = _kept(i, broke)
             kept_ids.add(i.get("id"))
         else:
             w = why(i.get("rule"), STATUS_OUTCOME.get(i.get("status")))
@@ -706,6 +936,10 @@ def _apply_house(law: dict, items: list[dict], rows: list[dict], results: dict, 
             r["reason"] = _turned(r.get("reason"), w)
             r["line"] = _turned(r.get("line"), w)
             lifted_rules.add(r.get("rule"))
+            continue
+        if broke := stair_broken(r.get("rule"), r.get("outcome"), r.get("id")):
+            r["reason"] = _with_kept(r.get("reason"), broke)
+            r["line"] = _with_kept(r.get("line"), broke)
             continue
         was = _as_pass(r.get("outcome"))
         if was == "pass" and unaltered(r.get("rule"), r):
@@ -729,7 +963,8 @@ def _apply_house(law: dict, items: list[dict], rows: list[dict], results: dict, 
                 item["element"] = item["name"]
                 item = decorate(item) if decorate else {**own_item(item["id"], item["name"], present.REVIEW,
                                                                    r["line"]), **item}
-                item["causes"] = [cause(existing, [r["id"]] if r.get("id") else [], unread, house=True)]
+                item["causes"] = [the_cause(r.get("rule"), was)
+                                  or cause(existing, [r["id"]] if r.get("id") else [], unread, house=True)]
                 out.append(item)
                 shown.add(_key(r))
     for key, outcome in list(results.items()):
@@ -756,7 +991,10 @@ def _apply_house(law: dict, items: list[dict], rows: list[dict], results: dict, 
         added = any(isinstance(r, dict) and r.get(ADDITION) is True for r in rooms)
         out.insert(0, own_item(HOUSE_GOVERNS_ID, HOUSE_GOVERNS_NAME, present.REVIEW,
                                HOUSE_GOVERNS_WHY.format(rows=turned, addition=HOUSE_ADDITION_WHY if added else "",
-                                                        replacement=HOUSE_REPLACEMENT_WHY if replaced else "")))
+                                                        replacement=HOUSE_REPLACEMENT_WHY if replaced else "",
+                                                        change=HOUSE_COO_WHY.format(
+                                                            exempt="" if coo_two else HOUSE_COO_EXEMPT)
+                                                        if coo else "")))
         out[0]["causes"] = [cause(True, house=True)]
     return out
 

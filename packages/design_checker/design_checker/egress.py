@@ -48,7 +48,7 @@ from model_measurement.interior.stops import Stop as InteriorStop
 from model_measurement.interior import has_none
 from model_measurement.interior.windows import COMPLETE_PART, measure_windows
 from model_measurement.interior.work_area import ADDITION_KIND as ADDITION_ROOM, KIND as WORK_AREA_ROOM, \
-    WINDOW_AS, addition_rooms, work_area_rooms
+    OCCUPANCY_KIND as OCCUPANCY_ROOM, WINDOW_AS, addition_rooms, occupancy_rooms, work_area_rooms
 import model_measurement.interior as interior_landing
 from model_measurement.routes import measure as measure_routes
 from model_measurement.routes import outdoor, stair_rooms, work_area
@@ -313,7 +313,8 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
             by_id = {r["id"]: r for r in law["rules"] if isinstance(r, dict) and isinstance(r.get("id"), str)}
             mine = existing_work.apply(law, mine, rows, results, building,
                                        lambda i, n, s, r, law=law: _own_item(law, i, n, s, r), values, interior,
-                                       lambda i, law=law, by_id=by_id: _decorated(i, law, by_id.get(i["rule"])))
+                                       lambda i, law=law, by_id=by_id: _decorated(i, law, by_id.get(i["rule"])),
+                                       parts=(measured or {}).get("parts"))
         if scope is not None and law.get("scope"):
             mine += _scope_items(law, scope)
         if law.get("runs_for") and not waiting:   # the stated alteration level against the work area drawn
@@ -596,6 +597,11 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
             readings[kind]["parts"][WORK_AREA_ROOM] = work_area_rooms(interior)
             # and the rooms of an addition to it (R313.1 by BO106.1: the rear addition)
             readings[kind]["parts"][ADDITION_ROOM] = addition_rooms(interior)
+            # and, where the work is stated a change of occupancy (read as the house guard reads it), every room but an
+            # addition's (BO107.2.3: the change of occupancy); none where it isn't stated so
+            block = interior.get("building") if isinstance(interior, dict) else None
+            change = existing_work.change_of_occupancy(block, values)[0]
+            readings[kind]["parts"][OCCUPANCY_ROOM] = occupancy_rooms(interior) if change is True else []
             # and every window, for its fall protection (R321.2.1; BO102.6.3 for a replacement window: window
             # replacement), only where a rule of the law reads windows
             if any(isinstance(r, dict) and r.get("for_each") == WINDOW for r in law.get("rules") or []):

@@ -50,6 +50,18 @@ addition_room:
     addition_room_ceiling_flat: {unit: yes_no, meaning: "Everything over the room is at one height above its finished floor: no slope, and no beam, duct or soffit drawn lower than the rest (R313.1's exceptions reach only sloped ceilings, exception 1, fixtures in bathrooms and toilet rooms, exception 2, and beams, girders, ducts or other obstructions, exceptions 3 and 4)"}
     addition_room_sleeping: {unit: yes_no, meaning: "The room is a sleeping room (a bedroom), as the architect labels it: habitable space (R202 HABITABLE SPACE: \"A space in a building for living, sleeping, eating or cooking\")"}
 
+# The change of occupancy (2026-12-01, docs/decisions/2026-12-01_change_of_occupancy.md): every room of an existing house
+# whose use the work changes (a one-family house made two-family), stated so (building.change_of_occupancy, Revit's
+# Gordium: Change of occupancy), but those marked in an addition; BO107.2.3 sets the ceiling height of every habitable
+# space that exists or is created. Measured by model_measurement/interior/work_area.py as a work_area_room is, read by the
+# house law only.
+occupancy_room:
+  meaning: "A room of an existing house whose work is stated a change of occupancy (building.change_of_occupancy; RCNYS R202 CHANGE OF OCCUPANCY: \"A change in the use of a building or portion of a building that involves a change in the application of the requirements of this code\"), not marked in an addition"
+  measures:
+    occupancy_room_ceiling_height: {unit: in, meaning: "Least height from the room's finished floor to whatever is over it, over the whole room: its finished ceiling, and any beam, girder, duct or soffit drawn under it (R202 CEILING HEIGHT: \"The clear vertical distance from the finished floor to the finished ceiling\")"}
+    occupancy_room_ceiling_flat: {unit: yes_no, meaning: "Everything over the room is at one height above its finished floor: no slope, and no beam, duct or soffit drawn lower than the rest (BO107.2.3's exceptions reach only a sloped ceiling, exception 1, and beams, girders, ducts or other obstructions, exception 2)"}
+    occupancy_room_sleeping: {unit: yes_no, meaning: "The room is a sleeping room (a bedroom), as the architect labels it: habitable space (R202 HABITABLE SPACE: \"A space in a building for living, sleeping, eating or cooking\")"}
+
 habitable_attic:
   meaning: "A habitable attic (R202 ATTIC, HABITABLE; R316), as the architect labels it"
   measures:
