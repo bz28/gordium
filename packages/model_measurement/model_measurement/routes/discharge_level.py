@@ -304,7 +304,9 @@ def _vestibule(story, e, v, exits, facts, stated=None) -> Credit:
     depth = min(max(_from_wall(d, p) for p in room.outline.exterior.coords) for d in _doors_out(story, {v}))
     others = {s for d in story.doors.values() if v in d.sides for s in d.sides} | \
         {s for a, b, _ in story.passages if v in (a, b) for s in (a, b)}
-    others -= {v, OUTSIDE} | exits
+    stairs = {d.exit_id for d in story.doors.values() if d.exit_kind == "exit_enclosure" and d.exit_id in d.sides}
+    others -= {v, OUTSIDE} | stairs                  # (round 4: only stair enclosures; a room some door marks an
+                                                      # exit into, a unit's room say, is checked as any other)
     if any(story.rooms.get(q) is None or not _egress_only(story.rooms[q], (stated or {}).get(q)) for q in others):
         return Credit(False, f"{room.name} opens into rooms other than the level's corridors and lobbies (2.4: used "
                              "only for means of egress)")

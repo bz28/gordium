@@ -464,3 +464,25 @@ def test_a_door_of_the_level_filed_on_another_story_credits_nothing():
     facts = {"discharge_level_separated_below": True, "discharge_vestibule_fire_partition": True}
     (l2,) = [s for s in measure(d, ground=GROUND, facts=facts)["parts"]["story"] if s["id"] == "L2"]
     assert "story_exit_count" not in l2["measures"], l2.get("rests_on")
+
+
+def test_a_room_the_vestibule_opens_into_marked_an_exit_is_still_read_as_a_room():
+    """Round 4's confirming skeptic: a unit's room X off the vestibule whose own door out names X as its exit, or whose
+    door from the vestibule is marked an exit passageway into X, was left out of the vestibule's neighbours as an
+    exit room, so the vestibule looked used only for egress. Only stair enclosures are left out now."""
+    facts = {"discharge_level_separated_below": True, "discharge_vestibule_fire_partition": True}
+    for shape in ("its door out", "a passageway door"):
+        d = building(vestibule=True)
+        x = _on_l0(room("X", rect(36, 8.5, 44.5, 14), use="other", lockable=True))
+        x["unit"] = "1A"
+        d["rooms"].append(x)
+        d["story_outlines"] = [o for o in d["story_outlines"] if o.get("level") != "L0"] + [
+            {**outline(-9.5, -7, 45, 14.5), "level": "L0"}]
+        if shape == "its door out":
+            d["doors"] += [_d("vx", (40, 8.25), (1, 0), ("V", "X")),
+                           _d("xo", (44.75, 11), (0, 1), ("X", "outside"), exit_id="X")]
+        else:
+            d["doors"] += [_d("vx", (40, 8.25), (1, 0), ("V", "X"), exit_id="X", kind="exit_passageway"),
+                           _d("xo", (44.75, 11), (0, 1), ("X", "outside"), exit_id="XO")]
+        l1 = _l1(d, facts=facts)
+        assert "story_exit_count" not in l1["measures"], (shape, l1.get("rests_on"))
