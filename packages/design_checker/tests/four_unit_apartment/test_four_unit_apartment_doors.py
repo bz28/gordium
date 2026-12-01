@@ -63,12 +63,11 @@ def test_door_swing_as_sent_and_with_each_doors_swing_stated(got):
     """Before: every door is side-hinged, so 1010.1.2's flag sets it aside, and the swing rule needs review (the side
     each swings into isn't stated). After, each stated to swing into the side egress travel goes into (the corridor
     from an apartment, the stair from the corridor, outside from the stair) with no occupied outdoor areas stated:
-    every door complies but Level 1's stair doors (their stairs' outside doors unmarked: either may be a way in, so the
-    corridor door may be the discharge, review round 7) and those outside doors (not known which way: rounds 5 and 6),
-    and nothing else changes; the other way round, it needs review (how many each door serves isn't worked out, so
+    every door complies (Level 1's stair doors and outside doors on their doors out derived from the model, saying so:
+    unmarked and not derived, either may be a way in, review rounds 5 to 7), and nothing else changes; the other way round, it needs review (how many each door serves isn't worked out, so
     under 50 can't be ruled out), never a pass and never a fail. (Merge train 2: main's form again, the stairs' doors
-    out unmarked as the eval draws them; derived as their stairs' discharge (#357), they still aren't marked, so which
-    way egress goes through them is still not read.)"""
+    out unmarked as the eval draws them, derived as their stairs' discharge (#357): fix/derived-door-swing reads egress
+    out through them, and into the stairs through Level 1's corridor doors, as for marked doors, saying the reading.)"""
     assert got["results"][KIND] == "not_applicable" and got["results"][SWING] == present.REVIEW
     desc = build.interior_of()
     for d in desc["doors"]:
@@ -77,13 +76,16 @@ def test_door_swing_as_sent_and_with_each_doors_swing_stated(got):
     assert stated["results"][SWING] == present.REVIEW     # round 1: the stairs' outside doors may lead in from a patio
     desc["building"] = {**desc["building"], "occupied_outdoor_areas": False}
     stated = _check(desc, egress.measure_routes(desc, ground=FLAT))
-    # review rounds 5 and 6: the stairs' outside doors aren't marked exits (the eval marks the exit at the stair door), so
-    # which way egress goes through them isn't known: they need review; every other door complies
-    rows = {r["id"]: r["outcome"] for r in stated["rows"] if r["rule"] == SWING}
-    assert {k for k, v in rows.items() if v != "pass"} == {"L1WO", "L1EO", "L1W", "L1E"}
-    assert {rows[k] for k in ("L1WO", "L1EO")} == {present.REVIEW} and stated["results"][SWING] == present.REVIEW
+    # review rounds 5 and 6 read the stairs' outside doors, unmarked, as not known; derived as the stairs' discharge
+    # from the model at the ground stated (#357; fix/derived-door-swing, the coordinator), egress runs out through
+    # them and into the stairs through Level 1's corridor doors: every door complies, those four saying the reading
+    rows = {r["id"]: r for r in stated["rows"] if r["rule"] == SWING}
+    assert {k for k, r in rows.items() if r["outcome"] != "pass"} == set()
+    assert all("worked out from the model" in str(rows[k].get("rests_on")) for k in ("L1WO", "L1EO", "L1W", "L1E"))
+    assert stated["results"][SWING] == "pass"
     assert {k for k in got["results"] if stated["results"][k] != got["results"][k]} == {
-        "general.bc_1004_7_outdoor_areas", "general.bc_903_2_1_6_assembly_on_roofs"}     # Chapter 9 part b's too
+        "general.bc_1004_7_outdoor_areas", "general.bc_903_2_1_6_assembly_on_roofs",     # Chapter 9 part b's too
+        SWING}                                                                          # (each door's stated now)
     for d in desc["doors"]:
         d["swings_into"] = d["sides"][0]
     wrong = _check(desc, egress.measure_routes(desc, ground=FLAT))

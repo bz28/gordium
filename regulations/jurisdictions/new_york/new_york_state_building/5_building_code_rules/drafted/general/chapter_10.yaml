@@ -15954,6 +15954,11 @@ rules:
     reason: 'A door to outside that isn''t an exit, in a building whose occupants use outdoor areas (stated, or not ruled
       out): a patio''s or roof''s occupants may come in through it (1004.7), so which way egress travel goes through it isn''t
       known: a person checks.'
+  - when: moe_door_swinging and moe_door_egress_by_outside_door and occupied_outdoor_areas
+    reason: 'Its way of egress travel is read from a door to outside being only a way out (an exterior exit door, or a stair''s
+      door out its entry door leads to), in a building whose occupants may use outdoor areas (stated, or not ruled out): a
+      patio''s, yard''s or roof''s occupants may come in through that door (1004.7), so which way egress travel goes through
+      it isn''t known until outdoor areas are ruled out (Gordium: Occupied outdoor areas No): a person checks.'
   - when: moe_door_swinging and not moe_door_swings_with_egress and occupancy_group not in ["H-1", "H-2", "H-3", "H-4", "H-5"]
       and not moe_door_occupant_load >= 50 and not moe_door_occupant_load < 50
     reason: 'Swinging against egress travel (or which way isn''t known), but 1010.1.2.1 asks it to swing with egress travel

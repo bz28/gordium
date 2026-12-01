@@ -1,0 +1,429 @@
+"""A stair that discharges through the level of exit discharge (BCNYS 2025 1028.2 exceptions 1 and 2, p.352).
+
+1028.2: "Exits shall discharge directly to the exterior of the building", except that "not more than 50 percent of the
+number and minimum width or required capacity of interior exit stairways and ramps" may egress through areas on the
+level of exit discharge (exception 1, conditions 1.1 to 1.4) or through a vestibule (exception 2, conditions 2.1 to
+2.4), the two together within the same 50 percent. A stair at the lowest level whose room has no door out of its own
+but opens into the level's rooms is credited as discharging (traced) only where every condition is known to hold,
+each from the model or from a fact the architect states; otherwise it isn't, and the reason says which condition is
+not known (a fact by its mark, so the fact is asked only where it would change a row) or not met.
+
+The credit is switched off (CREDIT, both exceptions: the coordinator, 2026-12-01, under Ben's standing autonomy,
+after review rounds on each exception found false passes; Ben can change it): every stair discharging through the level
+stays untraced, needing review, its reason saying the credit isn't checked yet. Every check below stays, tested with
+the switch on, for the PR that turns it on (#374).
+
+Exception 2 is also switched off on its own (EXCEPTION_2: the coordinator, after its review rounds each found a false pass; Ben can
+change it): a stair through a vestibule with a door out of its own isn't credited, its reason saying the vestibule
+credit isn't checked yet, so it needs review. Its checks stay below, tested with it switched on, for the PR that
+turns it on.
+
+Gordium's readings, each shown to the architect to confirm:
+- 1.1's "readily visible and identifiable from the point of termination of the enclosure": a straight line from the
+  stair's door to an exterior exit door, inside the level's common rooms and their doorways (signs are 1013's rows).
+- 1.1's "free and unobstructed path": the rooms between are ones a route may cross (decision 1a), none end-only.
+- 2.4's "used only for means of egress": the vestibule's use is corridor or lobby, and it opens only into the stair,
+  the level's rooms and outside.
+- The 50 percent of width: each stair's width from its drawn nosings (`stairs`); a nosing runs wall to wall, so the
+  clear width may be up to 9 in less (two handrails, 4.5 in each, 1014.8). The share is known within 50 percent only
+  where it holds with the credited stairs at their nosings and the others 9 in narrower; known over only where it is
+  over with the credited 9 in narrower and the others at their nosings; between, it needs review.
+"""
+from __future__ import annotations
+
+import itertools
+import math
+from dataclasses import dataclass
+
+from shapely.geometry import LineString, MultiPoint, Point, Polygon
+from shapely.ops import unary_union
+
+from model_measurement.routes.floor import OUTSIDE, SAME
+
+FT = 12.0
+HANDRAILS = 9.0              # in: two handrails' projection, 4.5 in each (BCNYS 1014.8), a nosing may overstate by
+CREDIT = False               # 1028.2 exceptions 1 and 2: off, so no stair is credited (see above)
+OFF = ("{stair} opens into the level of exit discharge with no door out of its own: discharging through the level "
+       "(1028.2 exceptions 1 and 2) isn't checked by Gordium yet, so it is a person's check")
+EXCEPTION_2 = False          # 1028.2 exception 2 (through a vestibule): off, so never credited (see above)
+UNCHECKED = ("{stair} opens only into {room}, which has an exterior exit door: if {room} is a vestibule, discharging "
+             "through it (1028.2 exception 2) isn't checked by Gordium yet, so it is a person's check")
+VESTIBULE_DEPTH = 10 * FT    # 2.2: "The depth from the exterior of the building is not greater than 10 feet"
+VESTIBULE_LENGTH = 30 * FT   # and "the length is not greater than 30 feet"
+ACCESS_STAIR_APART = 30 * FT  # 1.4: 30 ft, or a quarter of the building's greatest diagonal if less
+COMMON_USES = ("corridor", "lobby")
+
+# the facts (the building block's, code_scope.building_measures'), by their marks, as the architect is asked
+SEPARATED = "discharge_level_separated_below"
+PARTITION = "discharge_vestibule_fire_partition"
+MARKS = {SEPARATED: "Gordium: Discharge level separated from below",
+         PARTITION: "Gordium: Discharge vestibule fire partition",
+         "sprinkler_system": "Gordium: Sprinkler system"}
+
+READING_SEEN = ("{stair} is counted as an exit discharging through the level of exit discharge (BCNYS 1028.2 "
+                "exception {n}): {how}; Gordium's reading, to confirm")
+SEEN_HOW = ("its door sees the exterior exit door {door} in a straight line across the level's common rooms (1.1's "
+            "\"readily visible\"), and no exit access stair drawn ends within 1.4's distance of its door")
+HERE = ("{stair} discharges through this level (1028.2): it leads only back into it, so it is no exit for this "
+        "level's own rooms")
+VESTIBULE_HOW = "it opens into the vestibule {room}, {depth:g} ft deep and {length:g} ft long, used only for egress"
+
+
+@dataclass
+class Credit:
+    ok: bool
+    why: str = ""            # where not credited: what isn't known or isn't met
+    reading: str = ""        # where credited: the reading it stands on
+
+
+def credit(story, candidates, own_stairs, description, facts, inches_of, access_feet=(), diagonal=None,
+           joined=None, unmeasured=()) -> dict:
+    """{stair room id: Credit} for each candidate (a stair at the lowest level, at the ground, with no door out of its
+    own). `own_stairs`: the level's stairs that discharge by their own door out; `facts`: the building's stated facts
+    (None: none passed, nothing credited that rests on one); `inches_of`: a length in the description's units to
+    inches, or None; `access_feet`: [[(x, y), ...]] in, the last tread (its nosing and the next) of each exit access
+    stair drawn ending on this level (its nosings outside every exit room); `diagonal`: the building's greatest
+    overall diagonal, in, every story's outline (None: not read); `joined`: {stair room: its group}, the level's exit
+    rooms joined by a door or an opening (a stair whose foot opens into a credited one egresses through the level
+    too: its share counted with it); `unmeasured`: the names of the other stories whose routes aren't measured (a
+    door or passage that isn't read is filed on its own level's story, which may be another: then nothing is
+    credited, as on this level's own problems)."""
+    if not CREDIT:                                    # off: said, never credited, nothing asked
+        return {e: Credit(False, OFF.format(stair=_name(story, e))) for e in candidates}
+    facts = facts if isinstance(facts, dict) else {}
+    if story.stops:                                   # a confirming skeptic: a door onto a room that isn't read is
+        why = ("the level of exit discharge's routes aren't measured (" + "; ".join(story.stops) + "), so whether "
+               "{name} discharges through it isn't known")   # dropped, so a vestibule's neighbour went unseen
+        return {e: Credit(False, why.format(name=_name(story, e))) for e in candidates}
+    if unmeasured:                                    # round 3: a door between the level's rooms filed on another
+        why = ("the routes of " + ", ".join(sorted(unmeasured)) + " aren't measured, and a door or opening of the "
+               "level of exit discharge may be among what isn't read, so whether {name} discharges through it isn't "
+               "known")                                # story, its problem there and the door dropped here
+        return {e: Credit(False, why.format(name=_name(story, e))) for e in candidates}
+    exits = {d.exit_id for d in story.doors.values() if d.exit_kind and d.exit_id in d.sides}
+    unread = _unread(description)
+    stated = {r["id"]: r for r in (description.get("rooms") if isinstance(description, dict) else None) or []
+              if isinstance(r, dict) and isinstance(r.get("id"), str)}   # each room as the architect marks it
+    given = {**{SEPARATED: True, PARTITION: True, "sprinklered_903_3_1_1": True}, **{k: v for k, v in facts.items()
+             if v is not None}}                       # the model's conditions, the facts not stated assumed (round 3:
+                                                      # a fact stated no is said, never hidden by the share)
+    found, drawn = {}, set()                          # alone first (round 2: a fact is asked only where it would
+    for e in sorted(candidates):                      # change a row, never where the share keeps it in review)
+        if _one(story, e, exits, given, access_feet, diagonal, unread, stated).ok:
+            drawn.add(e)
+        found[e] = _one(story, e, exits, facts, access_feet, diagonal, unread, stated)
+    if drawn:
+        joined = joined or {}
+        through = drawn | {s for s in joined if joined[s] in {joined.get(e) for e in drawn}}
+        share = _share(story, through, set(own_stairs) - through, description, inches_of)
+        if share:
+            for e in drawn:
+                found[e] = Credit(False, share)
+    return found
+
+
+def _unread(description) -> str:
+    """'' where every exit access stair and ramp that may end on the level is drawn; else why 1.4 can't be checked
+    (round 2, skeptic A: a flight sent without nosings, Revit's when it can't read them, read as no stair; ramps never
+    read, the format's silence "not read")."""
+    stairs = description.get("stairs") if isinstance(description, dict) else None
+    for st in stairs if isinstance(stairs, list) else []:
+        nosings = st.get("nosings") if isinstance(st, dict) else None
+        name = st.get("name") if isinstance(st, dict) and isinstance(st.get("name"), str) else "a stair"
+        if not isinstance(nosings, list) or not nosings:
+            return f"{name}'s treads aren't drawn, so where it ends isn't known (1.4)"
+        if not all(_nosing_read(description, n) for n in nosings):   # (a confirming skeptic: a tread that can't be
+            return (f"some of {name}'s treads can't be read, so where it ends isn't known (1.4)")   # read was dropped)
+    ramps = description.get("ramps") if isinstance(description, dict) else None
+    from model_measurement.interior.has_none import read as has_none
+    try:                                              # the format's own reading of the claims (round 3: one refused,
+        claims, _ = has_none(description)             # contradicted, given twice or a reading, isn't "none")
+    except (TypeError, AttributeError, KeyError, ValueError):
+        claims = {}
+    if ramps == [] or (ramps is None and (claims.get("ramp") or {}).get("reading") is False):
+        return ""
+    return "whether an exit access ramp ends on the level isn't read (1.4: the model's ramps aren't read yet)"
+
+
+def _nosing_read(description, nosing) -> bool:
+    """Whether a stair nosing reads as its two ends, each a point of three numbers in the description's units (as
+    routes._treads reads it)."""
+    from model_measurement.interior.read import Reader
+    from model_measurement.interior.stops import Stop as InteriorStop
+    from model_measurement.routes.stops import Stop
+    try:
+        reader = Reader(description["units"])
+        ends = [reader.point(q, 3, "a stair nosing") for q in nosing] if isinstance(nosing, list) else []
+    except (KeyError, TypeError, ValueError, InteriorStop, Stop):
+        return False
+    return len(ends) == 2 and all(isinstance(c, (int, float)) and not isinstance(c, bool) and math.isfinite(c)
+                                  for q in ends for c in q)
+
+
+def _one(story, e, exits, facts, access_feet, diagonal, unread="", stated=None) -> Credit:
+    links = _links(story, e, exits)
+    if not links:
+        return Credit(False, f"{_name(story, e)} opens into no room on the level of exit discharge")
+    starts = {r for r, _ in links}
+    tried = []
+    if len(starts) == 1:
+        (v,) = starts
+        if EXCEPTION_2:
+            tried.append(_vestibule(story, e, v, exits, facts, stated or {}))
+            if tried[-1].ok:
+                return tried[-1]
+        elif _doors_out(story, {v}):                  # off: said, never credited
+            tried.append(Credit(False, UNCHECKED.format(stair=_name(story, e), room=story.rooms[v].name)))
+    tried.append(_areas(story, e, links, exits, facts, access_feet, diagonal, unread))
+    if tried[-1].ok:
+        return tried[-1]
+    return Credit(False, "; ".join(c.why for c in tried))
+
+
+def _links(story, e, exits) -> list:
+    """[(room, point)]: the level's rooms (not exit rooms) the stair's room opens into, each with the point of its
+    door's centre or its opening's middle."""
+    out = []
+    for d in story.doors.values():
+        if e in d.sides and OUTSIDE not in d.sides:
+            other = next((s for s in d.sides if s != e), None)
+            if other and other not in exits and story.rooms.get(other) is not None:
+                out.append((other, _past(d, other)))
+    for a, b, line in story.passages:
+        if e in (a, b):
+            other = b if a == e else a
+            if other not in exits and story.rooms.get(other) is not None:
+                mid = line.interpolate(0.5, normalized=True)
+                out.append((other, (mid.x, mid.y)))
+    return out
+
+
+def _past(d, room) -> tuple:
+    """The point just past a door's wall, 1 in, on `room`'s side (skeptic B: from the door's centre, in the wall, a
+    line at a slant clipped the corridor's wall: a 72.5 ft corridor read as not seeing its end doors)."""
+    side = d.face.get(room, 0)
+    reach = d.thickness / 2 + 1
+    return (d.centre[0] + side * d.normal[0] * reach, d.centre[1] + side * d.normal[1] * reach)
+
+
+def _door_rect(d) -> Polygon:
+    (cx, cy), (ax, ay), (nx, ny) = d.centre, d.along, d.normal
+    w, t = d.width / 2, d.thickness / 2 + SAME
+    return Polygon([(cx + ax * w + nx * t, cy + ay * w + ny * t), (cx - ax * w + nx * t, cy - ay * w + ny * t),
+                    (cx - ax * w - nx * t, cy - ay * w - ny * t), (cx + ax * w - nx * t, cy + ay * w - ny * t)])
+
+
+def _common(story, starts, exits) -> set:
+    """The level's rooms reached from `starts` through rooms a route may cross, never through an exit room."""
+    seen, todo = set(), [r for r in starts if _crossable(story, r)]
+    while todo:
+        r = todo.pop()
+        if r in seen:
+            continue
+        seen.add(r)
+        for d in story.doors.values():
+            if r in d.sides and OUTSIDE not in d.sides:
+                q = next((s for s in d.sides if s != r), None)
+                if q and q not in exits and q not in seen and _crossable(story, q):
+                    todo.append(q)
+        for a, b, _ in story.passages:
+            if r in (a, b):
+                q = b if a == r else a
+                if q not in exits and q not in seen and _crossable(story, q):
+                    todo.append(q)
+    return seen
+
+
+def _crossable(story, r) -> bool:
+    """A room of the level's common way: a corridor or lobby a route may cross (skeptic A: a unit's living room,
+    crossable, is no free path, 1016.2.1, its front door locked)."""
+    room = story.rooms.get(r)
+    return room is not None and room.crossable and not room.end_only_stated and room.lockable is not True \
+        and room.use in COMMON_USES
+
+
+def _doors_out(story, rooms) -> list:
+    """The exterior exit doors from these rooms: marked an exterior exit door at the level of exit discharge."""
+    return [d for d in story.doors.values() if OUTSIDE in d.sides and set(d.sides) & rooms
+            and d.exit_kind == "exterior_at_discharge"]
+
+
+def _separated(facts) -> str:
+    """'' where the level is stated separated from below; else why (the mark, so the fact is asked)."""
+    v = facts.get(SEPARATED)
+    if v is True:
+        return ""
+    if v is False:
+        return f"the level of exit discharge is stated not separated from the areas below (the mark {MARKS[SEPARATED]})"
+    return f"whether the level of exit discharge is separated from the areas below isn't stated (the mark {MARKS[SEPARATED]})"
+
+
+def _areas(story, e, links, exits, facts, access_feet, diagonal, unread="") -> Credit:
+    """Exception 1: through areas on the level of exit discharge."""
+    name = _name(story, e)
+    rooms = _common(story, {r for r, _ in links}, exits)
+    if not rooms:
+        return Credit(False, f"{name} opens into no room a route may cross (1.1's free and unobstructed path)")
+    doors = _doors_out(story, rooms)
+    if not doors:
+        return Credit(False, f"no exterior exit door is reached from {name} through the level's common rooms (1.1)")
+    ends = {d.id for d in doors} | {d.id for d in story.doors.values() if e in d.sides}   # (round 3: through the
+    area = unary_union([story.rooms[r].outline for r in rooms]      # stair's door and the door out only, never a
+                       + [_door_rect(d) for d in story.doors.values()   # closed door between lobbies; an opening
+                          if d.id in ends and set(d.sides) & rooms]     # between them seen through; never through a
+                       + [line.buffer(SAME, cap_style="flat") for a, b, line in story.passages   # column,
+                          if {a, b} <= rooms]).buffer(SAME)
+    blocks = [x for r in rooms for x in (*story.rooms[r].holes, *story.rooms[r].obstructions)]   # a chase or anything
+    if blocks:                                                  # drawn in the room's way)
+        area = area.difference(unary_union(blocks))
+    seen = next((d for _, p in links for d in sorted(doors, key=lambda x: x.name)
+                 if area.covers(LineString([p, _past(d, next(s for s in d.sides if s != OUTSIDE))]))), None)
+    if seen is None:
+        return Credit(False, f"no exterior exit door is seen in a straight line from {name}'s door (1.1's readily "
+                             "visible, Gordium's reading)")
+    apart = unread or _access_stairs(story, e, access_feet, diagonal)
+    if apart:
+        return Credit(False, apart)
+    missing = [w for w in (_separated(facts), _sprinklered(facts)) if w]
+    if missing:
+        return Credit(False, f"{name} through the level of exit discharge (1028.2 exception 1): " + "; ".join(missing))
+    return Credit(True, reading=READING_SEEN.format(stair=name, n=1, how=SEEN_HOW.format(door=seen.name)))
+
+
+def _sprinklered(facts) -> str:
+    if facts.get("sprinklered_903_3_1_1") is True or facts.get("sprinklered_903_3_1_2") is True:
+        return ""
+    if facts.get("sprinklered_903_3_1_1") is False and facts.get("sprinklered_903_3_1_2") is not True and \
+            facts.get("nfpa_13r_stated") is not True:
+        return (f"the building is stated with no NFPA 13 or 13R sprinkler system (1.3: the egress path is to be "
+                f"sprinklered; the mark {MARKS['sprinkler_system']})")
+    return (f"whether the egress path is sprinklered per 903.3.1.1 or 903.3.1.2 isn't known (1.3; "
+            f"the mark {MARKS['sprinkler_system']})")
+
+
+def _access_stairs(story, e, near, diagonal) -> str:
+    """1.4: an exit access stair ending on this level, anywhere on it (skeptic A: one in a room the path doesn't
+    cross is still one), its last tread at least 30 ft, or a quarter of the building's greatest diagonal if less, from
+    the stair's discharge door, nearest points (the door's opening to the tread's nosing); '' where none is drawn or
+    each is far enough."""
+    if not near:
+        return ""
+    if diagonal is None:
+        return "an exit access stair ends on the level, and the building's diagonal isn't read (1.4)"
+    need = min(ACCESS_STAIR_APART, diagonal / 4)
+    doors = [_door_line(d) for d in story.doors.values() if e in d.sides and OUTSIDE not in d.sides]
+    doors += [line for a, b, line in story.passages if e in (a, b)]
+    for tread in near:
+        shape = MultiPoint(tread).convex_hull if len(tread) >= 3 else LineString(tread[:2])   # (round 3: the
+                                                      # next nosing's ends in either order)
+        gap = min(shape.distance(d) for d in doors) if doors else 0.0
+        if gap < need:
+            return (f"an exit access stair ends {gap / FT:.1f} ft from {_name(story, e)}'s discharge door, under "
+                    f"{need / FT:.1f} ft (1.4)")
+    return ""
+
+
+def _door_line(d) -> LineString:
+    (cx, cy), (ax, ay) = d.centre, d.along
+    w = d.width / 2
+    return LineString([(cx - ax * w, cy - ay * w), (cx + ax * w, cy + ay * w)])
+
+
+def _vestibule(story, e, v, exits, facts, stated=None) -> Credit:
+    """Exception 2: through a vestibule."""
+    name, room = _name(story, e), story.rooms[v]
+    if not _egress_only(room, (stated or {}).get(v)):
+        return Credit(False, f"{room.name} isn't a vestibule used only for egress (2.4: its use is corridor or lobby, "
+                             "with no function stated, no unit's, never a sleeping room or one that locks)")
+    if not _doors_out(story, {v}):
+        return Credit(False, f"{room.name} has no exterior exit door of its own (2.4: exits directly to the outside)")
+    if story.outer is None:
+        return Credit(False, f"the building's outline isn't read, so {room.name}'s depth isn't known (2.2)")
+    depth = min(max(_from_wall(d, p) for p in room.outline.exterior.coords) for d in _doors_out(story, {v}))
+    others = {s for d in story.doors.values() if v in d.sides for s in d.sides} | \
+        {s for a, b, _ in story.passages if v in (a, b) for s in (a, b)}
+    stairs = {d.exit_id for d in story.doors.values() if d.exit_kind == "exit_enclosure" and d.exit_id in d.sides}
+    others -= {v, OUTSIDE} | stairs                  # (round 4: only stair enclosures; a room some door marks an
+                                                      # exit into, a unit's room say, is checked as any other)
+    if any(story.rooms.get(q) is None or not _egress_only(story.rooms[q], (stated or {}).get(q)) for q in others):
+        return Credit(False, f"{room.name} opens into rooms other than the level's corridors and lobbies (2.4: used "
+                             "only for means of egress)")
+    box = room.outline.minimum_rotated_rectangle
+    sides = [math.dist(a, b) for a, b in zip(box.exterior.coords, list(box.exterior.coords)[1:])]
+    length = max(sides) if sides else 0
+    if depth > VESTIBULE_DEPTH + SAME or length > VESTIBULE_LENGTH + SAME:
+        return Credit(False, f"{room.name} is {depth / FT:.1f} ft deep and {length / FT:.1f} ft long, over 2.2's 10 "
+                             "and 30 ft")
+    missing = [w for w in (_separated(facts),) if w]
+    if facts.get(PARTITION) is not True:
+        missing.append(f"whether {room.name} is separated from the rest of the level by a fire partition (708) "
+                       f"{'is stated not so' if facts.get(PARTITION) is False else 'is not stated'} "
+                       f"(the mark {MARKS[PARTITION]})")
+    if missing:
+        return Credit(False, f"{name} through the vestibule {room.name} (1028.2 exception 2): " + "; ".join(missing))
+    return Credit(True, reading=READING_SEEN.format(stair=name, n=2, how=VESTIBULE_HOW.format(
+        room=room.name, depth=round(depth / FT, 1), length=round(length / FT, 1))))
+
+
+def _egress_only(room, item=None) -> bool:
+    """2.4's "used only for means of egress", as the model shows it: its use corridor or lobby, no function stated
+    (a lobby stating business or assembly is occupied), no unit's (Gordium: Unit), never a room stated a sleeping room
+    or one that locks (skeptics on the vestibule function: each was credited; floor's vestibules refuse a sleeping
+    room too). `item`: the room as the description gives it."""
+    item = item if isinstance(item, dict) else {}
+    return (room.use in COMMON_USES and room.end_only_why != "a sleeping room" and room.lockable is not True
+            and not room.end_only_stated and item.get("pass_through") is not False   # (confirming skeptics: one
+            and item.get("function") is None and item.get("unit") in (None, ""))     # stated no route crosses it)
+
+
+def _from_wall(d, p) -> float:
+    """A point's distance from the line of the wall a door stands in (the exterior, at a door out: 2.2's depth "from
+    the exterior of the building", skeptic A: corners near another face of a wing read 0.5 ft for 11.8)."""
+    (cx, cy), (nx, ny) = d.centre, d.normal
+    return abs((p[0] - cx) * nx + (p[1] - cy) * ny)
+
+
+def _widths(story, e, description, inches_of, shapes=None) -> tuple | None:
+    """(least, greatest) nosing length, in inches, of the stair runs drawn in the stair's room, or None. `shapes`:
+    {stair room: its rooms on every story it is traced through} (round 3: a narrower flight above, outside the
+    lowest room's outline, was never read)."""
+    stairs = description.get("stairs") if isinstance(description, dict) else None
+    shape, got = (shapes or {}).get(e) or story.rooms[e].outline, []
+    for st in stairs if isinstance(stairs, list) else []:
+        for nosing in (st.get("nosings") if isinstance(st, dict) else None) or []:
+            try:
+                (a, b) = [tuple(inches_of(c) for c in q[:2]) for q in nosing]
+            except (TypeError, ValueError):
+                return None                           # (a confirming skeptic: a tread that can't be read, never
+            if None in a or None in b or not all(math.isfinite(c) for c in a + b):   # skipped: its stair's width
+                return None                           # may be the narrower)
+            if shape.contains(Point((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)):
+                got.append(math.dist(a, b))
+    return (min(got), max(got)) if got else None
+
+
+def _share(story, credited, own, description, inches_of, counted=True, shapes=None) -> str:
+    """'' where the credited stairs are known within 1028.2's 50 percent of the number and width; else why.
+    `counted` False: the width alone (the number is the caller's, by distinct exits)."""
+    total = len(credited) + len(own)
+    if counted and 2 * len(credited) > total:
+        return (f"{len(credited)} of the level's {total} interior exit stairs would discharge through it, over 1028.2's "
+                "50 percent of their number")
+    w = {s: _widths(story, s, description, inches_of, shapes) for s in credited | own}
+    if any(v is None for v in w.values()):
+        return "the stairs' widths aren't drawn (their nosings), so 1028.2's 50 percent of width isn't known"
+    hi = sum(w[s][1] for s in credited)
+    lo_rest = sum(max(w[s][0] - HANDRAILS, 0) for s in own)
+    if hi <= (hi + lo_rest) / 2:
+        return ""
+    lo = sum(max(w[s][0] - HANDRAILS, 0) for s in credited)
+    hi_rest = sum(w[s][1] for s in own)
+    if lo > (lo + hi_rest) / 2:
+        return "the stairs through the level are over 1028.2's 50 percent of the width"
+    return ("the stairs through the level are within a handrail's allowance of 1028.2's 50 percent of the width (their "
+            "nosings, not their clear widths, are drawn)")
+
+
+def _name(story, e) -> str:
+    room = story.rooms.get(e)
+    return room.name if room is not None else e

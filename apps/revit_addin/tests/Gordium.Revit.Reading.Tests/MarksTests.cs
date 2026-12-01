@@ -119,6 +119,9 @@ public sealed class MarksTests
             ("Gordium: Standpipe system", "0b8e1e05-9838-44f4-b859-b18e0455e851", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
             // 903.3.1.2 items 2 and 3 (the 13R limits PR): an NFPA 13R system's heights
             ("Gordium: 13R heights within limits", "fb542ab9-5869-4104-8996-2508dc05d9c6", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            // 1028.2 exceptions 1 and 2: the stated construction a stair discharging through the level rests on
+            ("Gordium: Discharge level separated from below", "3f6b2c1e-8d47-4a95-b0c2-5e9d1a7f4c38", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Discharge vestibule fire partition", "9a2e7d4b-1c63-4f8a-a5d0-6b3e8f2c7d91", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
             // new building or work on an existing building, and its method (the Existing Building Code, part b)
             ("Gordium: Project work", "362098b3-738f-49c7-8003-cde694e8a6e5", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Existing building method", "0afd8b94-6350-4deb-9572-3d0c0e2790ab", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),

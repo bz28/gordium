@@ -64,7 +64,12 @@ def _one_exit_building(interior, sprinkler):
                      "r2_sleeping_units": False, "emergency_escape_openings_1031": True,
                      "corridors_within_dwelling_units": False,
                      "underground_building": False}    # 405.7.1 (main's Chapter 4): no floor 30 ft below discharge
-    i["stairs"] = [{"id": "flight west", "nosings": [[[4.5, 13, 0], [4.5, 17, 0]]]}]    # within the west enclosure
+    # within the west enclosure: a flight rising from Level 1 to Level 2 (merge train 4, #370: a flight drawn in a stair
+    # room links it to the story above only where it stands in both and rises between them; the one stub nosing at
+    # Level 1's floor drawn here before linked nothing, so Level 2's stair wasn't traced)
+    # (its treads are only there to link the stories, not a stair the stair rules would pass)
+    i["stairs"] = [{"id": "flight west", "nosings": [[[1 + 0.45 * n, 13, 0.625 * n], [1 + 0.45 * n, 17, 0.625 * n]]
+                                                     for n in range(1, 17)]}]
     i["has_none"] = [{"kind": k, "source": "the eval building: none drawn"}
                      for k in ("ramp", "alternating_tread_device", "ships_ladder")]
     return {k: i[k] for k in ("doors", "rooms", "building", "stairs", "has_none")}
@@ -113,6 +118,9 @@ def test_counted_from_the_unit_marks_the_row_says_the_marks_not_the_reading():
     for r in interior["rooms"]:
         if "APARTMENT" in r["name"].upper():
             r["unit"] = r["name"]
+    for d in interior["doors"]:                  # the west stair's door out marked (merge train 4: left unmarked, it is
+        if d["id"] == "L1WO":                    # derived from the model, and #367's line says the rows rest on that)
+            d.update(exit_kind="exterior_at_discharge", exit_id=next(x for x in d["sides"] if x != "outside"))
     got = _check(interior)
     rows = [r for r in got["rows"] if r["rule"] == ROW]
     assert [r["outcome"] for r in rows] == ["pass", "pass"] and all(r["values"][UNITS] == 2 for r in rows)

@@ -84,6 +84,12 @@ FACTS = {
     # above it; the lowest story's floor 30 ft or less below it), which the model can't show: the architect's
     # statement, without which a stated NFPA 13R system isn't known to count (building_measures)
     "nfpa_13r_heights_within": "yes_no",
+    # BCNYS 1028.2 exceptions 1.2 and 2.1: the level of exit discharge separated from the areas below by construction
+    # of the interior exit stairway's fire-resistance rating; 2.3: the vestibule a stair discharges through separated
+    # from the rest of that level by a fire partition (708). Construction the architect provides: read where a stair
+    # discharges through the level (model_measurement routes/discharge_level.py), asked only where it would change a row
+    "discharge_level_separated_below": "yes_no",
+    "discharge_vestibule_fire_partition": "yes_no",
     # Chapter 4 part f: the building has a stage, a platform or a technical production area (202; 410.5, and Table
     # 1006.2.1's 125 ft rows held to 410.5.3.3's 100 ft common path); and it is or holds an aircraft-related occupancy
     # (Section 412: an airport traffic control tower, an aircraft hangar, an aircraft paint hangar, an aircraft
@@ -236,6 +242,8 @@ MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stor
         "standpipe_system": "Gordium: Standpipe system",
         # 903.3.1.2 items 2 and 3: an NFPA 13R system's heights (building_measures)
         "nfpa_13r_heights_within": "Gordium: 13R heights within limits",
+        "discharge_level_separated_below": "Gordium: Discharge level separated from below",
+        "discharge_vestibule_fire_partition": "Gordium: Discharge vestibule fire partition",
         # work on an existing building (the Existing Building Code: design_checker/existing_work.py)
         "existing_building_work": "Gordium: Project work", "existing_building_method": "Gordium: Existing building method",
         "alteration_level": "Gordium: Alteration level", "change_of_occupancy": "Gordium: Change of occupancy",
@@ -774,6 +782,8 @@ DERIVED = {
     "underground_building": ("underground_building", lambda v: v),
     # read by no rule: in the values so field_of can ask for it where a 13R system's count waits on it
     "nfpa_13r_heights_within": ("nfpa_13r_heights_within", lambda v: v),
+    "discharge_level_separated_below": ("discharge_level_separated_below", lambda v: v),
+    "discharge_vestibule_fire_partition": ("discharge_vestibule_fire_partition", lambda v: v),
     "stages_or_platforms": ("stages_or_platforms", lambda v: v),
     "aircraft_related_occupancy": ("aircraft_related_occupancy", lambda v: v),
     "service_corridors": ("service_corridors", lambda v: v),

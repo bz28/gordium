@@ -323,7 +323,8 @@ public static class Marks
         "Gordium: Function", new("de595662-5386-4cab-9245-600eefb9462d"), MarkValueKind.Text, MarkBinding.Instance,
         [Rooms], "rooms[].function",
         "The room's function as the 2025 Building Code of New York State's Table 1004.5 lists them (its occupant load factor is read from it), " +
-        "or Porch, Balcony, Deck or Terrace for a room that is outdoors (its area is then no indoor floor area, and a door into it a door to the outside), one of: " +
+        "or Porch, Balcony, Deck or Terrace for a room that is outdoors (its area is then no indoor floor area, and a door into it a door to the outside), " +
+        "or Vestibule for a room that is only a way out behind an exit stair (no occupant load of its own; its door out is the stair's), one of: " +
         RoomFunctions.Listed + ". Leave it blank on an exit stair enclosure or exit passageway and on a room whose Gordium: Use is Corridor, Closet or Toilet. " +
         "Blank on any other room, or a word not in the list (sent as typed, and said): the room's occupant load and its story's need review " +
         "(a room named just Porch, Balcony, Deck or Terrace is read as outdoors; one whose name only holds such a word leaves its story's escape routes at review).");
@@ -648,6 +649,26 @@ public static class Marks
         "For a building with an NFPA 13R sprinkler system (Gordium: Sprinkler system nfpa_13r). Yes when its Group R occupancy meets BCNYS 903.3.1.2 items 2 and 3. Item 2: \"For other than Group R-2 occupancies, the floor level of the highest story is 30 feet (9144 mm) or less above the lowest level of fire department vehicle access.\" For Group R-2, its roof assembly is less than 45 ft above that level, measured from the lowest required fire vehicle access road surface beside the building to the eave of the highest pitched roof, the intersection of the highest roof to the exterior wall, or the top of the highest parapet, whichever is the greatest distance. Item 3: \"The floor level of the lowest story is 30 feet (9144 mm) or less below the lowest level of fire department vehicle access.\" " +
         "The model can't show where fire trucks reach the building, so Gordium never decides it. " +
         "Yes, with Group R alone and the stories above grade plane stated four or fewer, and not a Group R-2 high-rise: the 13R system counts as one per 903.3.1.2 (Chapter 10's sprinklered allowances). No, in a building of Group R alone (and in a Group R-2 high-rise, whatever this mark says): it doesn't, so no allowance counts it and 903.2.8 fails it. Blank, or a building of Group R beside another group, Group I-1, or a high-rise of a Group R other than R-2: whether it counts isn't known, so every rule resting on it needs review.");
+
+    /// <summary>Whether the level of exit discharge is separated from the areas below at the interior exit stairway's
+    /// fire-resistance rating (<c>building.discharge_level_separated_below</c>, BCNYS 1028.2 exceptions 1.2 and 2.1):
+    /// construction the architect provides, read where a stair discharges through that level
+    /// (model_measurement routes/discharge_level.py).</summary>
+    public static readonly MarkDefinition DischargeLevelSeparatedBelow = new(
+        "Gordium: Discharge level separated from below", new("3f6b2c1e-8d47-4a95-b0c2-5e9d1a7f4c38"), MarkValueKind.YesNo,
+        MarkBinding.Instance, [ProjectInformation], "building.discharge_level_separated_below",
+        "Yes when the entire area of the level of exit discharge is separated from the areas below by construction conforming to the fire-resistance rating of the interior exit stairway enclosure (BCNYS 1028.2 exceptions 1.2 and 2.1). " +
+        "Read only where a stair empties into that level (its lobby, corridor or a vestibule) instead of straight outside: with the other conditions the model shows, Yes lets it count as an exit on the stories above. " +
+        "No or blank: it doesn't count, and those stories need review, saying so.");
+
+    /// <summary>Whether the vestibule a stair discharges through is separated from the rest of the level of exit
+    /// discharge by a fire partition (<c>building.discharge_vestibule_fire_partition</c>, BCNYS 1028.2 exception 2.3).</summary>
+    public static readonly MarkDefinition DischargeVestibuleFirePartition = new(
+        "Gordium: Discharge vestibule fire partition", new("9a2e7d4b-1c63-4f8a-a5d0-6b3e8f2c7d91"), MarkValueKind.YesNo,
+        MarkBinding.Instance, [ProjectInformation], "building.discharge_vestibule_fire_partition",
+        "Yes when a vestibule an interior exit stairway discharges through is separated from the remainder of the level of exit discharge by a fire partition constructed in accordance with BCNYS Section 708 (1028.2 exception 2.3). " +
+        "Read only where a stair empties into such a vestibule: with its other conditions (at most 10 ft deep and 30 ft long, used only for egress, its own exterior exit door), Yes lets the stair count as an exit on the stories above. " +
+        "No or blank: it doesn't.");
 
     /// <summary>Which interior exit stairways and ramps are smokeproof enclosures per BCNYS 909.20 and 1023.12, one of
     /// <see cref="SmokeproofWords"/> (<c>building.smokeproof_enclosures</c>: All true, None false, Some nothing; the
@@ -1035,7 +1056,7 @@ public static class Marks
         EscapeOpenings1031, Atrium, OccupiedOutdoorAreas, OccupantLoadIncreased, OtherLevelsReachCorridors,
         AmbulatoryCareFacility, CorridorsWithinDwellingUnits, EmergencyVoiceAlarm, Mezzanines, LoadsNotByArea, HighRiseBuilding, UndergroundBuilding,
         StagesOrPlatforms, AircraftRelatedOccupancy, ServiceCorridors, AssemblySpaces, ManualFireAlarmSystem, SmokeproofEnclosures, StandpipeSystem,
-        NfpaThirteenRHeights, ProjectWork, ExistingBuildingMethod, AlterationLevel, ChangeOfOccupancy, SharedExitsOrCorridors,
+        NfpaThirteenRHeights, DischargeLevelSeparatedBelow, DischargeVestibuleFirePartition, ProjectWork, ExistingBuildingMethod, AlterationLevel, ChangeOfOccupancy, SharedExitsOrCorridors,
         WorkArea,
         DwellingUnits, UnitsInAttachedBuilding, HomeOccupation, RoomsLetForProfit, AccessoryDwellingUnit,
         AduDetached, AdusOnParcel,
@@ -1171,7 +1192,8 @@ public static class RoomUses
 /// in its order (the BCNYS rulebook's records/occupant_load_factors.yaml <c>functions</c>, each with its factor), each
 /// in words close to the table's own, then the four words for a room that is outdoors (<see cref="Outdoor"/>: a porch,
 /// a balcony, a deck or a terrace drawn as a room, no indoor floor area and no indoor route room:
-/// model_measurement/routes/outdoor.py).</summary>
+/// model_measurement/routes/outdoor.py), then Vestibule (a room only a way out behind an exit stair: no occupant load of
+/// its own, its door out the stair's: model_measurement/routes/floor.py).</summary>
 public static class RoomFunctions
 {
     public static WordTable Table { get; } = new(
@@ -1193,7 +1215,8 @@ public static class RoomFunctions
         ("Mercantile", "mercantile"), ("Storage, stock or shipping area", "storage_stock_shipping"),
         ("Parking garage", "parking_garage"), ("Residential", "residential"), ("Rink or pool", "rink_pool"),
         ("Rink or pool deck", "pool_deck"), ("Stage or platform", "stage_platform"), ("Warehouse", "warehouse"),
-        ("Porch", "porch"), ("Balcony", "balcony"), ("Deck", "deck"), ("Terrace", "terrace"));
+        ("Porch", "porch"), ("Balcony", "balcony"), ("Deck", "deck"), ("Terrace", "terrace"),
+        ("Vestibule", "vestibule"));
 
     /// <summary>The words for a room that is outdoors, none of Table 1004.5's rows: such a room holds no occupant load
     /// of the table's and is read as the outside (the coordinator's decision, 2026-11-29).</summary>
