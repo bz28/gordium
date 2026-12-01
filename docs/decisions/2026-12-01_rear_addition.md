@@ -83,8 +83,8 @@ The addition's ceiling rule is not applicable, and the house's Appendix BO line 
 
 - R313.1 for a new house's rooms (still listed as not checked yet).
 - Smoke alarms for the whole unit when an addition is permitted (R310.2.2): the smoke alarm flag already says so.
-- Whether the addition walls in an existing bedroom's escape opening (BO106.1.1): the rule that an escape opening opens to a yard, court or public way (`general.r319_1_escape_opening_opens_to_public_way_or_yard`) checks it where the window is drawn, as for any window.
-- Sprinklers where an addition makes a third story (BO106.7) or grows a townhouse unit by half (BO106.7.1): flags, since the system and the floor area before the work aren't in the model.
+- Whether the addition walls in an existing bedroom's escape opening (BO106.1.1): the rule that an escape opening opens to a yard, court or public way (`general.r319_1_escape_opening_opens_to_public_way_or_yard`) isn't measured from the model yet, so it needs review on every escape window, and the house's Appendix BO line names BO106.1.1 when a room is marked in an addition: a person checks.
+- Sprinklers where an addition makes a third story or grows an existing third story by more than 10 percent (BO106.7), or adds a townhouse unit or grows one by half (BO106.7.1): flags, since the system and the floor area before the work aren't in the model.
 
 ## Status
 
