@@ -1281,6 +1281,30 @@ def test_a_clean_vestibule_holds_no_load_only_behind_an_exit_within_its_size():
         assert why in story["not_measured"]["story_occupant_load"], (change, story["not_measured"])
 
 
+
+def test_a_textbook_vestibule_as_revit_sends_it_holds_no_load():
+    """#374 round 2 (skeptic B): Revit sends a textbook vestibule's stair door with no exit_id; the vestibule is
+    still one (its only other door its marked door out), holding none; a door with no exit_id into a vestibule that
+    has another door doesn't show it."""
+    desc = _vestibule_story()
+    for d in desc["doors"]:
+        if d["id"] == "sv":
+            d.pop("exit_id")
+    assert occupant_load._vestibule_clash(next(r for r in desc["rooms"] if r["id"] == "v"), "v", desc, 75) == ""
+    desc["doors"].append(door("vk", (20, 16), (0, 1), ("v", "k")))
+    assert occupant_load._vestibule_clash(next(r for r in desc["rooms"] if r["id"] == "v"), "v", desc, 75)
+
+
+def test_a_vestibule_beside_doors_that_arent_a_list_never_crashes():
+    """#374 round 3 (skeptic B): the vestibule's check iterated a doors value that isn't a list and crashed; it is
+    a clash instead (no door out shown)."""
+    desc = _vestibule_story()
+    v = next(r for r in desc["rooms"] if r["id"] == "v")
+    for doors in (5, 5.0, True, {"a": 1}, [{"sides": [{"x": 1}, "v"]}]):
+        desc["doors"] = doors
+        assert occupant_load._vestibule_clash(v, "v", desc, 75)
+
+
 def test_a_vestibule_whose_door_out_isnt_marked_holds_its_load_unknown():
     """Merge train 4 (#371 with #367's doors out derived from the model, round 6): a room marked vestibule holds no load
     only with an exterior exit door of its own marked so; a door straight outside left unmarked (which the routes may

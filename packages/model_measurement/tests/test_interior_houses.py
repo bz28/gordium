@@ -1,4 +1,4 @@
-"""The six made-up houses (test_data/interior_houses/): every measure the code gives equals the one worked out by
+"""The made-up houses (test_data/interior_houses/): every measure the code gives equals the one worked out by
 hand in the house's expected.yaml (written, with its working, before the code ran on it), every measure it can't
 give is the one expected.yaml says, and nothing else. Then the measured parts go through the checker's per-part
 rows (design_checker.each_part) with SYNTHETIC rules, end to end.
@@ -31,9 +31,10 @@ HEADROOM = dict(RISER, id="R-1b.synthetic_headroom", title="SYNTHETIC stair head
 NOT_YET = {STOPS["not_measured_yet"], STOPS["in_more_not_rules"]}
 
 
-def test_there_are_seven_houses():
+def test_there_are_eight_houses():
     assert NAMES == ["1_ranch_compliant", "2_two_story_small_window", "3_tall_riser", "4_loft",
-                     "5_basement_window_well", "6_door_stated_clear", "7_existing_basement_bedroom"]
+                     "5_basement_window_well", "6_door_stated_clear", "7_existing_basement_bedroom",
+                     "8_existing_rear_addition"]
 
 
 @pytest.mark.parametrize("name", NAMES)

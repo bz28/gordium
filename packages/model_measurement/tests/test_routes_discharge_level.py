@@ -43,11 +43,19 @@ def building(se_width=4, lobby_door=(44.75, 5), access_foot=None, vestibule=Fals
         d["rooms"].append(_on_l0(room("V", rect(36, 0, 44.5, 8), use="lobby", pass_through=True)))
         d["doors"] += [_d("se", (40, -0.25), (1, 0), ("V", "SE_0"), exit_id="SE_0", kind="exit_enclosure"),
                        _d("vo", (44.75, 4), (0, 1), ("V", "outside"), exit_id="VO")]
+        u0 = _on_l0(room("U0", rect(0, 0, 35.5, 8), use="other", lockable=True))   # (#374 round 4: the level's own
+        u0["unit"] = "0A"                                # rooms marked by their units, so the lobby V is read as
+        d["rooms"].append(u0)                            # shared)
+        d["doors"].append(_d("hu", (20, -0.25), (1, 0), ("h0", "U0")))
         d["story_outlines"].append({**outline(-9.5, -7, 45, 8.5), "level": "L0"})
     else:
         d["rooms"].append(_on_l0(room("L", rect(0, 0, 44.5, 10), use="lobby", pass_through=True)))
         d["doors"] += [_d("hl", (20, -0.25), (1, 0), ("h0", "L")),
                        _d("se", (40, -0.25), (1, 0), ("L", "SE_0"), exit_id="SE_0", kind="exit_enclosure")]
+        u0 = _on_l0(room("U0", rect(-9, 0, -0.5, 10), use="other", lockable=True))   # (#374 round 4: the level's own
+        u0["unit"] = "0A"                                # rooms marked by their units, so the unmarked lobby L is
+        d["rooms"].append(u0)                            # read as shared)
+        d["doors"].append(_d("lu", (-0.25, 5), (0, 1), ("L", "U0")))
         if lobby_door is None:                          # the door out in a room beyond the lobby, out of sight
             d["rooms"].append(_on_l0(room("L2", rect(0, 10.5, 10, 20), use="lobby", pass_through=True)))
             d["doors"] += [_d("l2", (5, 10.25), (1, 0), ("L", "L2")),
@@ -57,6 +65,10 @@ def building(se_width=4, lobby_door=(44.75, 5), access_foot=None, vestibule=Fals
             d["doors"].append(_d("lo", lobby_door, (0, 1), ("L", "outside"), exit_id="LO"))
             d["story_outlines"].append({**outline(-9.5, -7, 45, 10.5), "level": "L0"})
     d["ramps"] = []                                    # the model's ramps read: none (1.4 reads them too)
+    d["building"] = {**(d.get("building") or {}), "corridors_within_dwelling_units": False}   # (#374 round 3: no
+    for r in d["rooms"]:                               # hall inside a unit; the rooms marked by their units)
+        if r["id"] in ("b0", "b1", "b2"):
+            r["unit"] = "1" + r["id"][1]
     runs = [(-8, 6), (37, se_width)]
     d["stairs"] = [{"id": f"run{k}", "name": "run", "nosings": [[[x, -6, -10 + 0.6 * n], [x + w, -6, -10 + 0.6 * n]]
                                                               for n in range(1, 16)]} for k, (x, w) in enumerate(runs)]
@@ -174,6 +186,7 @@ def test_skeptic_a_no_path_through_a_unit_and_1_4_anywhere_on_the_level_by_neare
     assert "story_exit_count" not in _l1(d)["measures"]
     d = building(access_foot=(40, 11.1))
     d["rooms"].append(_on_l0(room("R", rect(30, 10.5, 44.5, 20), use="other", lockable=True)))
+    d["rooms"][-1]["unit"] = "0B"                        # (a unit's room, marked: the lobby read as shared)
     _l0_outline(d, 20.5)
     l1 = _l1(d)
     assert "story_exit_count" not in l1["measures"] and "(1.4)" in l1["not_measured"]["story_exit_count"]
@@ -231,6 +244,8 @@ def test_skeptic_b_the_sight_line_starts_past_the_doors_not_in_their_walls():
     for x in d["doors"]:
         if x["id"] == "lo":
             x["plan"]["centre"] = [-0.25, 3]
+    d["rooms"] = [r for r in d["rooms"] if r["id"] != "U0"]   # (its door out where the unit U0 stands; L a corridor
+    d["doors"] = [x for x in d["doors"] if x["id"] != "lu"]   # here, crossed with no unit marks needed)
     l1 = _l1(d)
     assert l1["measures"].get("story_exit_count") == 2, l1["not_measured"].get("story_exit_count")
 
@@ -400,9 +415,50 @@ def test_round_4_the_sight_line_never_through_a_walls_end_beside_an_opening():
         d["story_outlines"] = [o for o in d["story_outlines"] if o.get("level") != "L0"] + \
             [{**outline(-9.5, -7, 45, 12.5), "level": "L0"}]
         d["passages"] = list(d.get("passages") or []) + [{"rooms": ["L", "L2"], "line": [[30, 5.25], [39, 5.25]]}]
+        for x in d["doors"]:
+            if x["id"] == "lu":                          # (the unit U0's door, on the narrower L)
+                x["plan"]["centre"] = [-0.25, 2.5]
         return d
     assert "story_exit_count" not in _l1(make(0.30))["measures"]
     assert _l1(make(-0.5))["measures"].get("story_exit_count") == 2       # through the opening itself: seen
+
+
+def test_a_room_marked_function_vestibule_is_exception_2s_vestibule_within_its_limits():
+    """The vestibule trace's round 3 (both skeptics): a stair whose only door out is its vestibule's discharges only
+    under 1028.2 exception 2 (or as an exit passageway, 1023.3), never on the vestibule's being behind the stair alone,
+    so Gordium: Function Vestibule (#371) is read here, where 2.1 to 2.4 and the half are checked: on a room of no use,
+    credited within 10 by 30 ft with the facts stated; over 2.2's size, or on a room of another use, never."""
+    facts = {"discharge_level_separated_below": True, "discharge_vestibule_fire_partition": True}
+
+    def l1(use, rect_=None):
+        d = building(vestibule=True)
+        for r in d["rooms"]:
+            if r["id"] == "V":
+                r["function"] = "vestibule"
+                if use is None:
+                    r.pop("use", None)
+                else:
+                    r["use"] = use
+                if rect_ is not None:
+                    r["floor"] = rect_["floor"]
+        return _l1(d, facts=facts)
+    got = l1(None)
+    assert got["measures"]["story_exit_count"] == 2, got["not_measured"].get("story_exit_count")
+    assert "1028.2 exception 2" in got["rests_on"]["story_exit_count"]
+    for use in ("other", "kitchen", "closet"):
+        got = l1(use)
+        assert "story_exit_count" not in got["measures"], use
+    big = l1(None, rect_=room("x", rect(36, 0, 44.5, 31)))       # 31 ft long: over 2.2
+    assert "over 2.2" in big["not_measured"]["story_exit_count"]
+    for marks in ({"sleeping": True, "pass_through": False}, {"lockable": True}, {"unit": "1A"},   # skeptic B: a
+                  {"pass_through": False, "lockable": False}):   # (round 3: no route crosses it, stated)
+        d = building(vestibule=True)                                    # vestibule someone occupies, never credited
+        for r in d["rooms"]:
+            if r["id"] == "V":
+                r.pop("use", None)
+                r.update({"function": "Vestibule", **marks})
+        got = _l1(d, facts=facts)
+        assert "story_exit_count" not in got["measures"], marks
 
 
 def test_a_count_on_a_credited_stair_and_a_derived_door_out_says_both_readings():
@@ -466,9 +522,12 @@ def test_a_room_reaching_a_stair_by_plan_alone_and_one_credited_through_the_leve
     SE is credited through the lobby; a door outside on L1. The rooms' counts and 804.5.1.1's figure say both."""
     from model_measurement.routes import work_area
     d = building()
+    d["rooms"] = [r for r in d["rooms"] if r["id"] != "U0"]   # (#374 round 4: the marked unit U0 stands where NW_0
+    d["doors"] = [x for x in d["doors"] if x["id"] != "lu"]   # goes; L, read here as a corridor, needs no unit marks)
     for r in d["rooms"]:
         if r["id"] == "L":
             r["floor"] = [list(p) for p in rect(12, 0, 44.5, 10)]
+            r["use"] = "corridor"
     for x in d["doors"]:
         if x["id"] == "e0":
             x.update(sides=["NW", "c"], exit_kind="exit_enclosure", exit_id="NW")
@@ -576,17 +635,14 @@ def test_a_room_the_vestibule_opens_into_marked_an_exit_is_still_read_as_a_room(
         assert "story_exit_count" not in l1["measures"], (shape, l1.get("rests_on"))
 
 
-def test_exception_2_is_off_so_a_stair_through_its_vestibule_is_never_credited():
-    """The coordinator (2026-12-01): exception 2 is switched off; a stair whose only room on the level is a vestibule
-    with its own exterior exit door needs review, even with every condition met and both facts stated, its reason
-    saying the vestibule credit isn't checked yet; nothing is asked of the vestibule's fire partition."""
+def test_exception_2_is_on_behind_the_credit():
+    """This PR turns 1028.2 exception 2 on (#368 shipped it off: the coordinator, 2026-12-01): a vestibule within its
+    limits, both facts stated, credits its stair."""
     from model_measurement.routes import discharge_level
-    assert discharge_level.EXCEPTION_2 is False
+    assert discharge_level.EXCEPTION_2 is True      # (the credit itself on here by the fixture; off as shipped)
     l1 = _l1(building(vestibule=True),
              facts={"discharge_level_separated_below": True, "discharge_vestibule_fire_partition": True})
-    assert "story_exit_count" not in l1["measures"]
-    why = l1["not_measured"]["story_exit_count"]
-    assert "isn't checked by Gordium yet" in why and "Discharge vestibule fire partition" not in why
+    assert l1["measures"]["story_exit_count"] == 2
 
 
 def test_exception_1_with_treads_that_cant_be_read_is_never_credited():
@@ -653,3 +709,202 @@ def test_the_credit_is_off_so_no_stair_is_credited(monkeypatch):
         why = l1["not_measured"]["story_exit_count"]
         assert "isn't checked by Gordium yet" in why and "Gordium: Discharge" not in why
         assert not l1.get("rests_on")
+
+
+# --- #374 round 1 (exception 2 on) ------------------------------------------------------------------------------
+
+def _l0_outer(d, pts):
+    d["story_outlines"] = [o for o in d["story_outlines"] if o.get("level") != "L0"]
+    d["story_outlines"].append({"level": "L0", "outer": [list(p) for p in pts], "inner": [list(p) for p in pts]})
+
+
+VESTIBULE_FACTS = {"discharge_level_separated_below": True, "discharge_vestibule_fire_partition": True}   # no
+# sprinklers: exception 1 out of reach, so only exception 2 may credit
+
+
+def test_round_1_a_vestibules_depth_is_from_its_stretch_of_the_outline(exception_2):
+    """Skeptic A: V 8.5 by 28 ft along its door's wall, past a re-entrant corner where the building turns east into a
+    wing, read 8.8 ft deep from the endless line through the door's wall; its far corner is 21.5 ft from that wall."""
+    d = building(vestibule=True)
+    for r in d["rooms"]:
+        if r["id"] == "V":
+            r["floor"] = [list(p) for p in rect(36, 0, 44.5, 28)]
+    _l0_outer(d, [(-9.5, -7), (45, -7), (45, 8.5), (80, 8.5), (80, 45), (-9.5, 45)])
+    l1 = _l1(d, facts=VESTIBULE_FACTS)
+    assert "story_exit_count" not in l1["measures"], l1.get("rests_on")
+
+
+def test_round_1_a_room_off_the_vestibule_marked_a_stair_is_read_as_a_room(exception_2):
+    """Skeptic A: a unit's room X off V whose door from V is marked an exit stair enclosure into X (X not a stair read
+    at the level) left V's neighbours, so V looked used only for egress."""
+    for drop_floor in (True, False):
+        d = building(vestibule=True)
+        x = _on_l0(room("X", rect(36, 8.5, 44.5, 14), use="other", lockable=True, pass_through=False))
+        x["unit"] = "1A"
+        if drop_floor:
+            x.pop("floor_elevation")
+        d["rooms"].append(x)
+        _l0_outer(d, [(-9.5, -7), (45, -7), (45, 14.5), (-9.5, 14.5)])
+        d["doors"].append(_d("vx", (40, 8.25), (1, 0), ("V", "X"), exit_id="X", kind="exit_enclosure"))
+        l1 = _l1(d, facts=VESTIBULE_FACTS)
+        assert "story_exit_count" not in l1["measures"], (drop_floor, l1.get("rests_on"))
+
+
+def test_round_1_a_vestibule_open_to_the_level_without_a_door_is_no_vestibule(exception_2):
+    """Skeptic B: V joined to a 36 by 8 ft lobby by an opening (a room separation line, no wall) read 8.5 ft long and
+    was credited: the open space is 44.5 ft long, and an opening is no fire partition."""
+    d = building(vestibule=True)
+    d["rooms"].append(_on_l0(room("L", rect(0, 0, 36, 8), use="lobby", pass_through=True)))
+    d["passages"] = d.get("passages", []) + [{"rooms": ["L", "V"], "line": [[36, 0], [36, 8]]}]
+    d["doors"].append(_d("hl", (20, -0.25), (1, 0), ("h0", "L")))
+    l1 = _l1(d, facts=VESTIBULE_FACTS)
+    assert "story_exit_count" not in l1["measures"]
+    assert "without a door" in l1["not_measured"]["story_exit_count"] or "1028.2 exception 2" not in str(
+        l1.get("rests_on"))
+
+
+def test_round_1_a_joined_stair_with_a_door_outside_not_its_own_way_out_is_no_exit_on_the_level():
+    """#368's second confirming round: the drop kept a stair joined at its foot to the credited one wherever any
+    door of its opened outside, though that door (unmarked, not derived: the outline runs past it) is no way out of
+    its own; only a stair discharging by its own door out is kept."""
+    from model_measurement.routes import _discharging, _sent_outside, outdoor
+    from model_measurement.routes.floor import read
+    d = building(se_width=2)
+    d["rooms"].append(room("X", rect(24, -15, 35.5, -7), use="other", lockable=True))
+    d["doors"].append(door("dX", (30, -6.75), (1, 0), ("c", "X"), exit_id="X", kind="exit_enclosure", width=2.5))
+    d["rooms"].append(_on_l0(room("X_0", rect(24, -15, 44.5, -7), use="other", lockable=True)))
+    d["doors"] += [_d("hx", (26, -6.75), (1, 0), ("h0", "X_0"), exit_id="X_0", kind="exit_enclosure"),
+                   _d("xs", (40, -6.75), (1, 0), ("X_0", "SE_0"), exit_id="SE_0", kind="exit_enclosure"),
+                   _d("xo", (30, -15.25), (1, 0), ("X_0", "outside"))]
+    d["stairs"].append({"id": "runX", "name": "run", "nosings": [[[25, -12, -10 + 0.6 * n], [27, -12, -10 + 0.6 * n]]
+                                                               for n in range(1, 16)]})
+    d["rooms"].append(_on_l0(room("SW2_0", rect(0, -15, 10, -7), use="other", lockable=True)))
+    d["doors"] += [_d("h2", (5, -6.75), (1, 0), ("h0", "SW2_0"), exit_id="SW2_0", kind="exit_enclosure"),
+                   _d("o2", (5, -15.25), (1, 0), ("SW2_0", "outside"), exit_id="SW2_0")]
+    d["stairs"].append({"id": "run2", "name": "run", "nosings": [[[1, -12, -10 + 0.6 * n], [7, -12, -10 + 0.6 * n]]
+                                                               for n in range(1, 16)]})
+    for o in d["story_outlines"]:
+        o["outer"] = [list(p) for p in rect(o["outer"][0][0], -15.5, o["outer"][1][0], o["outer"][2][1])]
+        o["inner"] = [list(p) for p in rect(o["inner"][0][0], -15, o["inner"][1][0], o["inner"][2][1])]
+        if o["level"] == "L0":                           # the outline past the door: no way out derived by it
+            o.update(outline(-9.5, -16.5, 45, 10.5), level="L0")
+    desc, _ = outdoor.indoors(d)
+    got = _discharging(read(desc).stories, desc, GROUND, _sent_outside(d), FACTS)
+    assert ("L0", "SE_0") in got.through
+    assert ("L0", "X_0") not in got
+
+
+# --- #374 round 2 ------------------------------------------------------------------------------------------------
+
+def test_round_2_exception_1_never_crosses_a_units_lobby():
+    """Skeptic A: the lobby the stair's door sees the door out across, marked Gordium: Unit, was crossed as the
+    level's common way (1016.2.1: never through a dwelling unit), though exception 2 refused the same room."""
+    d = building()
+    for r in d["rooms"]:
+        if r["id"] == "L":
+            r["unit"] = "1A"
+    l1 = _l1(d)
+    assert "story_exit_count" not in l1["measures"], l1.get("rests_on")
+
+
+def test_round_2_a_vestibules_length_is_its_run_along_its_wall_too(exception_2):
+    """Skeptic B: an angled vestibule 30.5 ft along its exterior wall read 29.9 ft long (its least rectangle's
+    longest side), under 2.2's 30 ft."""
+    d = building(vestibule=True)
+    for r in d["rooms"]:
+        if r["id"] == "V":
+            r["floor"] = [list(q) for q in [(38.5, 0), (41.5, 0), (44.5, 11.7), (44.5, 14.9), (39.9, 30.5),
+                                             (39.5, 30.5), (35.1, 13.4), (35.1, 12.9)]]
+    for x in d["doors"]:
+        if x["id"] == "vo":
+            x["plan"]["centre"] = [44.75, 13.3]
+    _l0_outer(d, [(-9.5, -7), (45, -7), (45, 31), (-9.5, 31)])
+    l1 = _l1(d, facts=VESTIBULE_FACTS)
+    assert "story_exit_count" not in l1["measures"], l1.get("rests_on")
+
+
+# --- #374 round 3 ------------------------------------------------------------------------------------------------
+
+def test_round_3_exception_1_crosses_a_hall_only_where_it_cant_be_inside_a_unit():
+    """Skeptic A: exception 1 crossed a corridor where the building states corridors within dwelling units exist,
+    and a lobby (a unit's foyer, maybe) with nothing stated, where the 1031.2 reach crosses neither. A corridor is
+    crossed only where none is stated within a unit; a lobby only where, too, the rooms are marked by their units."""
+    for change in ("halls within units", "fact not stated", "no unit marks"):
+        d = building()
+        if change == "halls within units":
+            d["building"]["corridors_within_dwelling_units"] = True
+        elif change == "fact not stated":
+            del d["building"]["corridors_within_dwelling_units"]
+        else:
+            for r in d["rooms"]:
+                r.pop("unit", None)
+        l1 = _l1(d)
+        assert "story_exit_count" not in l1["measures"], (change, l1.get("rests_on"))
+        assert "inside a dwelling unit" in l1["not_measured"]["story_exit_count"], change
+    assert _l1(building())["measures"]["story_exit_count"] == 2            # both stated: credited
+
+
+def test_round_3_a_passages_list_that_isnt_one_never_crashes_the_textbook_reading():
+    """Skeptic B: the textbook vestibule's door reading iterated a passages value that isn't a list (or a passage
+    whose rooms hold a dict) and crashed; the door stays unread instead."""
+    from model_measurement.routes.floor import _into_beside_vestibule, read
+    d = building(vestibule=True)
+    for r in d["rooms"]:
+        if r["id"] == "V":
+            r["function"] = "vestibule"
+            r.pop("use", None)
+    st = read(d).stories["L0"]
+    se = next(x for x in d["doors"] if x["id"] == "se")
+    assert _into_beside_vestibule(st, ["V", "SE_0"], se, d["doors"], []) == "SE_0"     # the textbook layout itself
+    for passages in (5, [{"rooms": [{"a": 1}, "V"]}], [{"rooms": [["x"], "V"]}]):
+        assert _into_beside_vestibule(st, ["V", "SE_0"], se, d["doors"], passages) is None, passages
+
+
+# --- #374 round 4 ------------------------------------------------------------------------------------------------
+
+def test_round_4_a_lobby_is_shared_only_by_the_levels_own_unit_marks_that_settle():
+    """Skeptic A: lobby L, a ground-floor unit's foyer (the unit's front door out, opening into its living room U, the
+    common corridor's door into L removed), was crossed as shared on the strength of unit marks on another story, or
+    of marks this story's count refuses (U lived in, left unmarked). Crossed only where this level's own rooms are
+    marked and those marks settle; where they do, the row says the reading."""
+    def foyer(marks):
+        d = building()
+        d["doors"] = [x for x in d["doors"] if x["id"] not in ("hl", "lu")]
+        d["rooms"] = [r for r in d["rooms"] if r["id"] != "U0"]
+        u = _on_l0(room("U", rect(0, 10.5, 10, 20), use="other", lockable=True))
+        u["function"] = "residential"
+        d["rooms"].append(u)
+        d["doors"].append(_d("lu", (5, 10.25), (1, 0), ("L", "U")))
+        _l0_outline(d, 20.5)
+        for rid, unit in marks.items():
+            if rid == "B0":
+                d["rooms"].append(_on_l0(room("B0", rect(-9, 0, -0.5, 10), use="other", lockable=True)))
+                d["doors"].append(_d("lb", (-0.25, 5), (0, 1), ("L", "B0")))
+            next(r for r in d["rooms"] if r["id"] == rid)["unit"] = unit
+        return _l1(d)
+    for marks in ({}, {"B0": "0B"}):                       # this level unmarked; marked but U left out
+        l1 = foyer(marks)
+        assert "story_exit_count" not in l1["measures"], (marks, l1.get("rests_on"))
+    l1 = _l1(building())                                   # the level's own marks settle: L read as shared, said
+    assert l1["measures"]["story_exit_count"] == 2
+    assert "an unmarked lobby (L) is counted as shared" in l1["rests_on"]["story_exit_count"]
+
+
+def test_round_4_exception_2_never_takes_a_lobby_that_may_be_a_units_foyer(exception_2):
+    """Skeptic B: V (a lobby, no vestibule mark) opening into a hall uh off which a sleeping room opens, nothing on the
+    level marked by its unit and halls within dwelling units stated or not stated, was credited as 2.4's vestibule:
+    a unit's foyer, maybe. A lobby or corridor is taken only as exception 1's halls are."""
+    for within in (True, None):
+        d = building(vestibule=True)
+        d["rooms"] = [r for r in d["rooms"] if r["id"] != "U0"]
+        d["doors"] = [x for x in d["doors"] if x["id"] != "hu"]
+        d["rooms"] += [_on_l0(room("uh", rect(36, 8.5, 44.5, 12), use="corridor", pass_through=True)),
+                       _on_l0(room("ub", rect(36, 12.5, 44.5, 20), use="other", lockable=True, sleeping=True))]
+        d["doors"] += [_d("vu", (40, 8.25), (1, 0), ("V", "uh")), _d("ub1", (40, 12.25), (1, 0), ("uh", "ub"))]
+        _l0_outer(d, [(-9.5, -7), (45, -7), (45, 20.5), (-9.5, 20.5)])
+        if within is None:
+            del d["building"]["corridors_within_dwelling_units"]
+        else:
+            d["building"]["corridors_within_dwelling_units"] = within
+        l1 = _l1(d, facts=VESTIBULE_FACTS)
+        assert "story_exit_count" not in l1["measures"], (within, l1.get("rests_on"))
