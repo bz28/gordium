@@ -36,6 +36,10 @@
 # the passes of the stair rules here reached only through BO105.10.2 to BO105.10.4, off until question 4.10 of
 # docs/questions_for_architects.md is answered, since those sections reach an altered stair whatever the work area
 # (docs/decisions/2026-11-30_finished_basement_bedroom.md).
+# The rear addition (2026-12-01) adds R313.1 for a room marked in an addition (not_stricter: an addition is new
+# construction, BO106.1) and a third lift, on: a stair every room of which is marked in an addition keeps the passes of
+# the stair rules here reached only through BO105.10.2 to BO105.10.4, which reach an existing stair, never one the
+# addition builds (docs/decisions/2026-12-01_rear_addition.md).
 rules:
 - id: general.r318_2_egress_door_per_dwelling_unit
   verdict: not_stricter
