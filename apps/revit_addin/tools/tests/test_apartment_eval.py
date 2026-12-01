@@ -1,6 +1,6 @@
 """The Building Code eval's marks file (test_data/test_sites/new_york/ithaca_city/four_unit_apartment/eval_marks.yaml)
 says exactly what apartment.yaml says, for the rooms and doors the build data places: so the model checked in Revit
-is the interior the Python eval checks (design_checker/tests/test_four_unit_apartment.py)."""
+is the interior the Python eval checks (design_checker/tests/four_unit_apartment/)."""
 
 from __future__ import annotations
 

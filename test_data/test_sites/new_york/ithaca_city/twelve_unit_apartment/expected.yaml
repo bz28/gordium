@@ -108,8 +108,8 @@ results:
     gordium: {pass: 60}
   general.bc_1010_1_2_1_direction_of_swing:
     truth: complies                  # every door serves under 50 (hand_work.story_occupant_load)
-    gordium: {pass: 7, needs_review: 53}
-    why: "each door's occupant load is the rooms' whose egress passes through it (routes/serves.py, PR #329), but ramps, alternating tread devices and ship's ladders aren't ruled out, so one may stand in any room and another story's occupants may pass through every door that doesn't already swing with egress (finding 7); the 7 that do comply whatever their load"
+    gordium: {pass: 3, needs_review: 57}
+    why: "each door's occupant load is the rooms' whose egress passes through it (routes/serves.py, PR #329), but ramps, alternating tread devices and ship's ladders aren't ruled out, so one may stand in any room and another story's occupants may pass through every door that doesn't already swing with egress (finding 7); the 3 that do comply whatever their load. 4 doors into the stairs, swinging into them, are review until the stairs trace to their doors out (fix/untraced-intervening: an untraced stair may bring people down through its door, so which way egress runs isn't known; restored with the stairs' tracing, UNTRACED_NOTE)"
   general.bc_1011_5_2_riser_height:
     truth: complies
     except:                          # PLANTED: Stair 2, Level 2 to Level 3, 7.5 in risers (both its flights)

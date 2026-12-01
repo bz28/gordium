@@ -1,0 +1,236 @@
+"""The work area of work on an existing house (the Residential Code's Appendix BO; docs/decisions/
+2026-11-30_finished_basement_bedroom.md), read from the architect's marks on rooms (rooms[].in_work_area, Revit's
+Gordium: Work area: BO103.1 WORK AREA, "That portion or portions of a building consisting of any alteration work as
+indicated on the construction documents"). Plain code over the description, never a guess:
+
+- `work_area_rooms`: each room marked in the work area, measured as R313.1.2 and BO105.9 read it (rooms.
+  measure_work_area_room): the `work_area_room` parts the ceiling-height rule repeats over. A mark that can't be read
+  (not true, false or left out), or one left out where another room is marked, gives a part marked `maybe`: whether
+  the room is in the work area isn't known, so every row about it needs review. Where no room is marked at all, none
+  is a part (the guard says so for a house stated existing: design_checker/existing_work.py).
+- `stairs_out_of_work_area`: the flights whose every room is marked not in the work area: the rooms under each of
+  its nosings, the room at its foot (one tread back from the first nosing, at the foot's floor) and the room at its
+  head (one tread on from the top nosing, at the top floor), and every room over the flight up to its overhead (whose
+  floor, or what hangs from it, is the stair's headroom: review round 2). Each must be found and marked false; a point
+  over no room, a room not marked, a flight with no overhead given, or anything that can't be read leaves the flight
+  out (not known). The mark is read as the Revit tooltip gives it for a house: any alteration work in the room,
+  incidental work included (wider than BO103.1's WORK AREA, which leaves incidental work out).
+- `story_out_of_work_area`: whether every room on a room's story is marked not in the work area (and no enclosed
+  space with no room drawn stands on it)."""
+
+from shapely.geometry import Point
+
+from model_measurement.interior.read import Reader, name_of, yes_no
+from model_measurement.interior.rooms import floor_elevation, measure_work_area_room
+from model_measurement.interior.stops import Stop
+
+WORK = "in_work_area"
+KIND = "work_area_room"
+TOUCH = 1 / 16          # in: a point on a room's outline (a wall's face) is in that room
+LEVEL = 0.5             # in: a floor this close to a stair's foot or head is that floor (interior.SAME_FLOOR)
+MAYBE = "whether it is in the work area can't be read ({why})"
+# a room not marked where others are: not known (review round 1: left out, a bedroom forgotten read as no room in the
+# work area, its ceiling unchecked and its rule "not applicable")
+NOT_MARKED = "whether it is in the work area isn't marked (Gordium: Work area), though other rooms are"
+# a part's id: the room's, read as a room in the work area (ids are unique across every part of a building, and the
+# room is a sleeping room's part too; a room read two ways carries its reading in brackets, as the routes' do)
+AS = "{id} (work area)"
+
+
+def part_id(room: dict):
+    return AS.format(id=room["id"]) if isinstance(room.get("id"), str) else room.get("id")
+
+
+def _reader(description):
+    if not isinstance(description, dict) or not isinstance(description.get("units"), str):
+        return None
+    try:
+        return Reader(description["units"])
+    except (KeyError, TypeError, ValueError, Stop):
+        return None
+
+
+def _rooms(description) -> list | None:
+    rooms = description.get("rooms") if isinstance(description, dict) else None
+    if not isinstance(rooms, list) or not all(isinstance(r, dict) for r in rooms):
+        return None
+    return rooms
+
+
+def work_area_rooms(description) -> list | None:
+    """The work_area_room parts: one per room marked in the work area, measured; one marked `maybe` per room whose
+    mark can't be read. None where the rooms aren't read (a description that isn't one, or no list of rooms); []
+    where no room is marked in it."""
+    reader, rooms = _reader(description), _rooms(description)
+    if reader is None or rooms is None:
+        return None
+    parts = []
+    names = ("work_area_room_ceiling_height", "work_area_room_ceiling_flat", "work_area_room_sleeping")
+    some = any(isinstance(r.get(WORK), bool) for r in rooms)
+    for r in rooms:
+        try:
+            marked = yes_no(r, WORK, "it", "it is in the work area", required=False)
+        except Stop as s:
+            marked, why = None, MAYBE.format(why=s.reason)
+        else:
+            why = NOT_MARKED if marked is None and some else None
+        if why:
+            parts.append({"id": part_id(r), "name": name_of(r), "measures": {},
+                          "not_measured": {n: why for n in names}, "more": {}, "maybe": why})
+            continue
+        if marked is True:
+            measures, more, stopped = measure_work_area_room(r, reader)
+            parts.append({"id": part_id(r), "name": name_of(r), "measures": measures, "not_measured": stopped,
+                          "more": more})
+    return parts
+
+
+def _covering(rooms, reader, x, y, z, low):
+    """The rooms whose floor outline holds (x, y) (on its edge counts) with the highest finished floor at or below z
+    and not below `low` (each within LEVEL): the room a point at that height stands in, on the floor the point is
+    read at, never a room on a story under it standing in for one not drawn (review round 1). None where a room's
+    outline or floor can't be read (never a room left out)."""
+    found = []
+    for r in rooms:
+        try:
+            outline = reader.outline(r.get("floor"), "the room's floor").buffer(TOUCH)
+            if not outline.covers(Point(x, y)):
+                continue
+            floor = floor_elevation(r, reader)
+        except Stop:
+            return None
+        if low - LEVEL <= floor <= z + LEVEL:
+            found.append((floor, r))
+    if not found:
+        return []
+    top = max(f for f, _ in found)
+    return [r for f, r in found if f >= top - LEVEL]
+
+
+def _flight_points(st, reader) -> list[tuple] | None:
+    """(x, y, z, low) points the flight's rooms are read at, each with the lowest floor its room may have: every
+    nosing's two ends at the nosing's height, on the foot's floor or above it (the top nosing, the head's floor edge,
+    on the head's floor only); its foot one tread back from the first nosing, on the foot's floor; its head one tread
+    on from the top nosing, on the head's floor."""
+    nosings = st.get("nosings")
+    if not isinstance(nosings, list) or len(nosings) < 2:
+        return None
+    try:
+        lines = [reader.points(n, 3, f"nosing {k}", 2) for k, n in enumerate(nosings, 1)]
+        bottom = reader.length(st.get("bottom_elevation"), "the flight's foot")
+    except Stop:
+        return None
+    if any(len(ln) != 2 for ln in lines):
+        return None
+    pts = [(*p, bottom) for ln in lines[:-1] for p in ln] + [(*p, p[2]) for p in lines[-1]]
+    (a0, a1), (b0, b1) = lines[0], lines[1]
+    (y0, y1), (z0, z1) = lines[-1], lines[-2]
+    for (p, q) in ((a0, b0), (a1, b1)):            # one tread back from the first nosing, at the foot
+        pts.append((2 * p[0] - q[0], 2 * p[1] - q[1], bottom, bottom))
+    for (p, q) in ((y0, z0), (y1, z1)):            # one tread on from the top nosing, at the top floor
+        pts.append((2 * p[0] - q[0], 2 * p[1] - q[1], p[2], p[2]))
+    return pts
+
+
+def _overhead_top(st, reader):
+    """The highest point of what the description gives over the flight (`overhead`), or None where it gives none or
+    can't be read: the rooms up to it are the ones whose floor, or what hangs from it, is the stair's headroom."""
+    pieces = st.get("overhead")
+    if not isinstance(pieces, list) or not pieces:
+        return None
+    try:
+        return max(p[2] for n, piece in enumerate(pieces, 1) for p in reader.points(piece, 3, f"overhead {n}", 3))
+    except (Stop, TypeError, ValueError, IndexError):
+        return None
+
+
+def _above(rooms, reader, x, y, z, top):
+    """Every room whose floor outline holds (x, y) with its floor above z and not above `top` (each within LEVEL):
+    the rooms over the flight there, up to its overhead. None where a room can't be read."""
+    found = []
+    for r in rooms:
+        try:
+            outline = reader.outline(r.get("floor"), "the room's floor").buffer(TOUCH)
+            if not outline.covers(Point(x, y)):
+                continue
+            floor = floor_elevation(r, reader)
+        except Stop:
+            return None
+        if z + LEVEL < floor <= top + LEVEL:
+            found.append(r)
+    return found
+
+
+def stairs_out_of_work_area(description) -> dict[str, bool]:
+    """{flight id: True} for each flight every room of which (_flight_points) is found and marked not in the work
+    area; a flight with any point over no room, a room not marked false, or anything that can't be read is left out.
+    A flight id given twice is left out (which one a row is about isn't known)."""
+    reader, rooms = _reader(description), _rooms(description)
+    stairs = description.get("stairs") if isinstance(description, dict) else None
+    if reader is None or rooms is None or not isinstance(stairs, list):
+        return {}
+    ids = [s.get("id") for s in stairs if isinstance(s, dict)]
+    out = {}
+    for st in stairs:
+        if not isinstance(st, dict) or not isinstance(st.get("id"), str) or ids.count(st["id"]) > 1:
+            continue
+        pts, top = _flight_points(st, reader), _overhead_top(st, reader)
+        if not pts or top is None:
+            continue
+        seen = []
+        for x, y, z, low in pts:
+            got, over = _covering(rooms, reader, x, y, z, low), _above(rooms, reader, x, y, z, top)
+            if not got or over is None:
+                break
+            seen += got + over
+        else:
+            if seen and all(r.get(WORK) is False for r in seen):
+                out[st["id"]] = True
+    return out
+
+
+STORY_REACH = 72.0      # in: rooms whose floors are this close to the room's are read as on its story too (a split
+#                         basement drawn on its own level id; 6 ft, R202 STORY ABOVE GRADE PLANE's own measure)
+
+
+def story_out_of_work_area(description, room_id) -> bool:
+    """Whether the room's story is wholly out of the work area: the room is found once; every room of the house says
+    its story (`level`) and has a readable floor; every room on its story, and every room whose floor is within
+    STORY_REACH of its floor (a split level on its own level id), is marked not in it; and no enclosed space with no
+    room drawn stands on its story or says none (review round 2: a new bedroom drawn with no level, or on a level of
+    its own beside the basement, let an existing bedroom's fail turn)."""
+    rooms, reader = _rooms(description), _reader(description)
+    if rooms is None or reader is None or not isinstance(room_id, str):
+        return False
+    same = [r for r in rooms if r.get("id") == room_id]
+    if len(same) != 1 or not all(isinstance(r.get("level"), str) for r in rooms):
+        return False
+    try:
+        floors = [floor_elevation(r, reader) for r in rooms]
+    except Stop:
+        return False
+    mine = floors[rooms.index(same[0])]
+    near = [r for r, f in zip(rooms, floors) if abs(f - mine) < STORY_REACH]
+    if not all(r.get(WORK) is False for r in near):
+        return False
+    level = same[0]["level"]
+    unknown = description.get("unknown_spaces") if isinstance(description, dict) else None
+    if unknown is not None and not isinstance(unknown, list):
+        return False
+    # an enclosed space with no room drawn (it may be a new bedroom) blocks it unless it stands on another level whose
+    # elevation (`levels`) is a story's reach away from the room's floor (review round 4: a split level beside it)
+    elevations = {}
+    for lv in description.get("levels") if isinstance(description.get("levels"), list) else []:
+        if isinstance(lv, dict) and isinstance(lv.get("id"), str):
+            try:
+                elevations[lv["id"]] = reader.length(lv.get("elevation"), "the level's elevation")
+            except Stop:
+                pass
+
+    def far(space) -> bool:
+        lv = space.get("level") if isinstance(space, dict) else None
+        return isinstance(lv, str) and lv != level and lv in elevations             and abs(elevations[lv] - mine) >= STORY_REACH
+    if not all(far(s) for s in unknown or []):
+        return False
+    here = [r for r in rooms if r.get("level") == level]
+    return bool(here) and all(r.get(WORK) is False for r in here)

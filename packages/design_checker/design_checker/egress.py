@@ -46,6 +46,7 @@ from model_measurement.interior import measure as measure_interior
 from model_measurement.interior.read import FORMAT as INTERIOR_FORMAT
 from model_measurement.interior.stops import Stop as InteriorStop
 from model_measurement.interior.windows import measure_windows
+from model_measurement.interior.work_area import KIND as WORK_AREA_ROOM, work_area_rooms
 import model_measurement.interior as interior_landing
 from model_measurement.routes import measure as measure_routes
 from model_measurement.routes import outdoor, stair_rooms, work_area
@@ -307,8 +308,10 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
         if not waiting and not law["problems"]:   # rules refused: none was used (BAD_RULES says so); waiting stays
             mine += _not_yet_items(law)           # waiting, its row lists them (_waiting_item)
         if not waiting and not law["problems"]:   # work on an existing building: the Building Code's answers guarded
+            by_id = {r["id"]: r for r in law["rules"] if isinstance(r, dict) and isinstance(r.get("id"), str)}
             mine = existing_work.apply(law, mine, rows, results, building,
-                                       lambda i, n, s, r, law=law: _own_item(law, i, n, s, r), values)
+                                       lambda i, n, s, r, law=law: _own_item(law, i, n, s, r), values, interior,
+                                       lambda i, law=law, by_id=by_id: _decorated(i, law, by_id.get(i["rule"])))
         if scope is not None and law.get("scope"):
             mine += _scope_items(law, scope)
         if law.get("runs_for") and not waiting:   # the stated alteration level against the work area drawn
@@ -546,6 +549,9 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
                 readings[kind].update(routes_parts=routes_parts, load_factors=load_factors)
         else:
             readings[kind] = measure_interior(interior, stated_stories=_stated_stories(interior, values))
+            # the house law's rooms in the work area of work on an existing house (R313.1.2, BO105.9: the finished
+            # basement bedroom), read here, never by the interior measuring every host's conformance compares
+            readings[kind]["parts"][WORK_AREA_ROOM] = work_area_rooms(interior)
     return readings[kind]
 
 

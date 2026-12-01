@@ -307,6 +307,8 @@ POINTING_OUT = {
     ("BO101.1", "R101.2"), ("BO102.6", "BO102.6.1"), ("BO105.1", "R301.1.3"), ("BO105.1.1", "BO105.2"),
     ("BO105.1.2", "BO105.2"), ("BO105.8", "702"), ("BO106.1", "R301.1.3"), ("BO106.1.2", "BO104"),
     ("BO106.1.2", "BO105"), ("BO107.1", "BO105"), ("BF103.1", "R324"),
+    # the finished basement bedroom: carbon monoxide alarms sent to the Fire Code and to R311 (both flags)
+    ("R311.1", "915"), ("BO105.12", "R311"),
 }
 
 
@@ -594,8 +596,9 @@ def test_the_recorded_second_reading_is_the_kept_transcripts():
     from rule_format.rulebook import cached, cached_text, kept_text, load, read_jsonl
     entry = load(NY_STATE / "1_source_documents/sources.yaml")["documents"][0]
     folder = cached(entry).parent / "second_reading"
-    if not folder.exists():
-        pytest.skip("the code cache with New York's Residential Code is not on this machine (CI)")
+    if not (folder / "step_1b_transcript.txt").exists():
+        # (a cache holding only a later transcript, such as the finished basement bedroom's: tested below)
+        pytest.skip("the code cache with New York's Residential Code's step 1 transcripts is not on this machine (CI)")
     for line in (folder / "README.md").read_text(encoding="utf-8").splitlines():   # "    <sha256>  <file>"
         if len(parts := line.split()) == 2 and len(parts[0]) == 64:
             assert hashlib.sha256((folder / parts[1]).read_bytes()).hexdigest() == parts[0], parts[1]
@@ -607,6 +610,32 @@ def test_the_recorded_second_reading_is_the_kept_transcripts():
     assert len(rebuilt) >= 110
     assert {pid: recorded[pid]["second_reading_numbers"] for pid in rebuilt} == rebuilt
 
+
+
+BASEMENT_BEDROOM = {"R202:mechanical_system", "R310.2.2", "R310.3", "R310.3.1", "R310.4", "R310.6", "R311.1", "R313",
+                    "R313.1", "R313.1.1", "R313.1.2", "BO102.4", "BO102.5", "BO103:appliance_fuel_burning", "BO105.9",
+                    "BO105.12"}
+
+
+def test_the_basement_bedroom_second_reading_is_its_kept_transcript():
+    # the finished basement bedroom's 16 pieces (2026-11-30), read again from 11 crops by a helper that never saw the
+    # extracted text: where the transcript is kept (the Windows trial laptop's code cache), their second-reading
+    # numbers must be rebuilt from it, every file as its README's sha256 says
+    import hashlib
+    from rule_format.rulebook import cached, load, read_jsonl
+    entry = load(NY_STATE / "1_source_documents/sources.yaml")["documents"][0]
+    folder = cached(entry).parent / "second_reading"
+    if not (folder / "basement_bedroom_transcript.txt").exists():
+        pytest.skip("the finished basement bedroom's second-reading transcript is not on this machine")
+    for line in (folder / "README.md").read_text(encoding="utf-8").splitlines():
+        if len(parts := line.split()) == 2 and len(parts[0]) == 64 and parts[1].startswith("basement_bedroom"):
+            assert hashlib.sha256((folder / parts[1]).read_bytes()).hexdigest() == parts[0], parts[1]
+    pieces = {p["id"]: p for p in read_jsonl(NY_STATE / "2_extracted_text/gov.ny.residential.2025.sections.jsonl")[1:]}
+    recorded = load(NY_STATE / "text_verification.yaml")["pieces"]
+    rebuilt = _transcript_numbers(folder, "basement_bedroom", pieces)
+    assert set(rebuilt) == BASEMENT_BEDROOM
+    assert {pid: recorded[pid]["second_reading_numbers"] for pid in rebuilt} == rebuilt
+    assert sum(len(v) for v in rebuilt.values()) == 83
 
 def test_every_part_of_appendix_bo_is_brought_in_or_named_in_the_readme():
     # review round 3 of egress step 1b: the README's list of what is not brought in left out BO102.1.1, BO106.5 and others

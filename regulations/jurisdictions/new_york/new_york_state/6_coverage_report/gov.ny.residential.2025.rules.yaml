@@ -16,6 +16,45 @@ pieces:
     label: flag
     heading: Existing structures › Change in use or occupancy
     rules: []
+  R310.2.2:
+    label: flag
+    heading: Alterations, repairs and additions
+    rules: []
+  R310.3:
+    label: flag
+    heading: Location
+    rules:
+    - general.r310_3_smoke_alarms
+  R310.3.1:
+    label: flag
+    heading: Location › Installation near cooking appliances
+    rules: []
+  R310.4:
+    label: flag
+    heading: Interconnection
+    rules: []
+  R310.6:
+    label: flag
+    heading: Power source
+    rules: []
+  R311.1:
+    label: flag
+    heading: General
+    rules:
+    - general.r311_1_carbon_monoxide_alarms
+  R313.1:
+    label: rule
+    heading: Ceiling height › Minimum height
+    rules: []
+  R313.1.1:
+    label: rule
+    heading: Minimum height › Basements
+    rules: []
+  R313.1.2:
+    label: rule
+    heading: Minimum height › Habitable attics and basements in existing buildings
+    rules:
+    - general.r313_1_2_work_area_room_ceiling_height
   R314.2:
     label: rule
     heading: Mezzanines › Mezzanines
@@ -504,6 +543,14 @@ pieces:
     label: flag
     heading: General › Nonconforming features
     rules: []
+  BO102.4:
+    label: flag
+    heading: Smoke alarms
+    rules: []
+  BO102.5:
+    label: flag
+    heading: Carbon monoxide alarms
+    rules: []
   BO102.6:
     label: flag
     heading: Replacement windows
@@ -552,6 +599,10 @@ pieces:
     label: flag
     heading: Means of egress
     rules: []
+  BO105.9:
+    label: rule
+    heading: Ceiling height
+    rules: []
   BO105.10.1:
     label: flag
     heading: Stairs, handrails and guards › Stair width
@@ -583,6 +634,10 @@ pieces:
   BO105.11:
     label: rule
     heading: Emergency escape and rescue openings
+    rules: []
+  BO105.12:
+    label: flag
+    heading: New or relocated fuel-burning appliance
     rules: []
   BO105.13:
     label: flag
@@ -652,6 +707,12 @@ not_checked_yet:
 - R102.6
 - R102.6.1
 - R102.6.2
+- R310.2.2
+- R310.3.1
+- R310.4
+- R310.6
+- R313.1
+- R313.1.1
 - R314.2
 - R314.3
 - R314.5
@@ -699,6 +760,8 @@ not_checked_yet:
 - BO101.1
 - BO102.1
 - BO102.1.2
+- BO102.4
+- BO102.5
 - BO102.6
 - BO102.6.3
 - BO104.1
@@ -711,6 +774,7 @@ not_checked_yet:
 - BO105.2.3
 - BO105.3
 - BO105.8
+- BO105.9
 - BO105.10.1
 - BO105.10.2
 - BO105.10.3
@@ -719,6 +783,7 @@ not_checked_yet:
 - BO105.10.6
 - BO105.10.7
 - BO105.11
+- BO105.12
 - BO105.13
 - BO106.1
 - BO106.1.1

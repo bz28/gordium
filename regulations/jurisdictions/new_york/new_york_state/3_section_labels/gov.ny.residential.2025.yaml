@@ -1195,6 +1195,22 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-12); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  R202:mechanical_system:
+    label: reference
+    topic: definitions
+    reason: Defines MECHANICAL SYSTEM, printed in italics in R310.2.2. A definition sets no requirement itself.
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 47
+      lines:
+      - 43
+      - 44
+      quote: '[MP] MECHANICAL SYSTEM. A system specifically addressed and regulated in this code and composed of components,
+        devices, appli- ances and equipment.'
+    piece_sha256: f9674230353d622bd4c7840cef26283c1dcf326d0abcc643d151eb5aeb59cc96
+    notes: Drafted by hand in a Claude Code session (2026-11-30); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   R202:mezzanine:
     label: reference
     topic: definitions
@@ -1924,6 +1940,188 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-12); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  R310.2.2:
+    label: flag
+    topic: alarms
+    reason: 'Where alterations, repairs or additions needing a permit occur, the whole dwelling unit gets smoke alarms where
+      a new dwelling needs them (R310.3), but for exterior-only work and plumbing or mechanical work: whether the work needs
+      a permit, and where the smoke alarms are, aren''t in the model.'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 95
+      lines:
+      - 29
+      - 30
+      quote: R310.2.2 Alterations, repairs and additions. Where alterations, repairs or additions requiring a permit occur,
+        the individual dwelling unit shall be equipped with smoke alarms located as required for new dwellings.
+    piece_sha256: 02b0476ae1076ae00a0f8f97b5da9d72f9301d7325d91063b45c8b11aa59454f
+    notes: Drafted by hand in a Claude Code session (2026-11-30); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R310.3:
+    label: flag
+    topic: alarms
+    reason: 'Where smoke alarms go: in each sleeping room, outside each separate sleeping area, on each story including basements
+      and habitable attics, and the other places it lists: smoke alarms aren''t read from the model yet.'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 95
+      lines:
+      - 40
+      - 42
+      quote: '[NY] R310.3 Location. Smoke alarms shall be installed in the following locations: 1. In each sleeping room. 2.
+        Outside each separate sleeping area in the immediate vicinity of the bedrooms.'
+    piece_sha256: c76142ec839e4ebade1ef6c64e63ab6ebb0d8a21ed2805e0f8329237b86a4ba8
+    notes: Drafted by hand in a Claude Code session (2026-11-30); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R310.3.1:
+    label: flag
+    topic: alarms
+    reason: 'Smoke alarms at least 10 ft (6 ft where needed to meet R310.3) from a permanently installed cooking appliance:
+      smoke alarms aren''t read from the model yet.'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 96
+      lines:
+      - 8
+      - 9
+      quote: R310.3.1 Installation near cooking appliances. Smoke alarms shall be installed not less than 10 feet (3048 mm)
+        horizontally from a permanently installed cooking appliance.
+    piece_sha256: b702e51a7c0d82b0e39bd6e46ac38709d6bc529368ee5529e2771267309ef51b
+    notes: Drafted by hand in a Claude Code session (2026-11-30); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R310.4:
+    label: flag
+    topic: alarms
+    reason: 'Where more than one smoke alarm is required, they are interconnected (or listed wireless alarms that all sound),
+      except new alarms that can''t be connected to existing ones: not in the model.'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 96
+      lines:
+      - 12
+      - 13
+      quote: '[NY] R310.4 Interconnection. Where more than one smoke alarm is required to be installed within an individual
+        dwelling unit in accordance with Section R310.3, the alarm devices shall be interconnected in such a manner that the
+        actuation of one alarm will acti-'
+    piece_sha256: 196cf1379f1a04d3aec31bdeab0268d1832c83f75ddbe1dffd2e9e3d5524cef1
+    notes: Drafted by hand in a Claude Code session (2026-11-30); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R310.6:
+    label: flag
+    topic: alarms
+    reason: 'Smoke alarms take their power from the building wiring with a battery backup; battery power is allowed without
+      commercial power and where installed under R310.2.2 (work on an existing house): not in the model.'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 96
+      lines:
+      - 24
+      - 26
+      quote: '[NY] R310.6 Power source. Smoke alarms and heat detection shall receive their primary power from the building
+        wiring where such wiring is served from a commercial source and, where primary power is interrupted, shall receive power
+        from a battery. Wiring shall be permanent and without a disconnecting switch other than those required for overcurrent
+        protection.'
+    piece_sha256: 24c738a88602fa3df94beacf110b20df93fc778ef93dc6c1f24a0a6d460fa665
+    notes: Drafted by hand in a Claude Code session (2026-11-30); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R311.1:
+    label: flag
+    topic: alarms
+    reason: 'Sends carbon monoxide alarms to Section 915 of the Fire Code of New York State, another code, not brought in: a
+      person checks them.'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 96
+      lines:
+      - 53
+      - 53
+      quote: '[NY] R311.1 General. Carbon monoxide alarms shall be provided in accordance with Section 915 of the Fire Code
+        of New York State.'
+    piece_sha256: d82c60b52b59130636fa1effcc2ab4def4b2f1e6b944c581aba15565373c462d
+    notes: Drafted by hand in a Claude Code session (2026-11-30); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R313:
+    label: not_for_checking
+    topic: dimensions
+    reason: 'A section heading only: its title, with no requirement of its own (its numbered parts are labeled one by one).'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 97
+      lines:
+      - 8
+      - 8
+      quote: SECTION R313—CEILING HEIGHT
+    piece_sha256: e43ee1b23f79670abad5e7ad975aeac8953c73a52e23d17f27dc3784252cd493
+    notes: Drafted by hand in a Claude Code session (2026-11-30); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R313.1:
+    label: rule
+    topic: dimensions
+    reason: Sets the least ceiling height of habitable space, hallways and the basement portions holding them (7 ft), and of
+      bathrooms, toilet rooms and laundry rooms (6 ft 8 in), with exceptions for sloped ceilings, fixtures, and beams, girders
+      and ducts.
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 97
+      lines:
+      - 9
+      - 11
+      quote: R313.1 Minimum height. Habitable space, hallways and portions of basements containing these spaces shall have a
+        ceiling height of not less than 7 feet (2134 mm). Bathrooms, toilet rooms and laundry rooms shall have a ceiling height
+        of not less than 6 feet 8 inches (2032 mm).
+    piece_sha256: 14d0e1223a55991e553c44c3dd6a33df5c9ad56d966829fd6c4f56a32f0fce62
+    notes: 'Exception 4 prints "Beams and girders spaced apart not less than 36 inches (914 mm) in clear finished width shall
+      project not more than 78 inches (1981 mm) from the finished floor" (p.97, lines 20-21): read literally, a beam''s height
+      above the floor would be capped. Gordium''s reading: the beams reach no lower than 78 inches above the finished floor
+      (a least height, as exception 3''s "project to within 6 feet 4 inches of the finished floor"), a reading to confirm before
+      a rule is drafted from it. No rule is drafted from R313.1 yet (a new house''s ceiling heights): listed as not checked
+      yet. Drafted by hand in a Claude Code session (2026-11-30); no recorded labeling run.'
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R313.1.1:
+    label: rule
+    topic: dimensions
+    reason: Sets a 6 ft 8 in least ceiling height (6 ft 4 in at beams, girders, ducts or other obstructions) for the portions
+      of basements without habitable space or hallways.
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 97
+      lines:
+      - 22
+      - 23
+      quote: R313.1.1 Basements. Portions of basements that do not contain habitable space or hallways shall have a ceiling
+        height of not less than 6 feet 8 inches (2032 mm).
+    piece_sha256: a49ae06252d1cc68394ee78e2fdb13dbf96ddb54c5d77e9ca01f346fa3f8036d
+    notes: 'No rule is drafted from it yet: listed as not checked yet. Drafted by hand in a Claude Code session (2026-11-30);
+      no recorded labeling run.'
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  R313.1.2:
+    label: rule
+    topic: existing_buildings
+    reason: 'Sets the least ceiling height where a habitable attic or habitable space in a basement is created in an existing
+      building: 6 ft 8 in, and 6 ft 4 in for bathrooms, toilet rooms and laundry rooms, with exceptions for sloped ceilings
+      and for beams, girders, ducts or other obstructions (6 ft 4 in).'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 97
+      lines:
+      - 26
+      - 28
+      quote: R313.1.2 Habitable attics and basements in existing buildings. Where a habitable attic or habitable space in a
+        basement is created in an existing building, ceiling height shall not be less than 6 feet 8 inches (2032 mm). Bathrooms,
+        toilet rooms and laundry rooms shall have a ceiling height of not less than 6 feet 4 inches (1930 mm).
+    piece_sha256: 397dd8e9b52fd8b83c7066900c4a447a91b14453fc1e5a8d428a0c694c31bb55
+    notes: Drafted by hand in a Claude Code session (2026-11-30); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   R314:
     label: not_for_checking
     topic: dimensions
@@ -2293,8 +2491,8 @@ labels:
   R316.2:
     label: flag
     topic: dimensions
-    reason: 'Requires a habitable attic''s floor area and ceiling height to meet R312 and R313, which are not brought in (they
-      are not egress): shown as needing review until they are.'
+    reason: 'Requires a habitable attic''s floor area and ceiling height to meet R312 (not brought in) and R313 (brought in,
+      but no rule reads R313.1 for a new house''s rooms yet): shown as needing review until both are checked.'
     sources:
     - file: gov.ny.residential.2025.pdf
       page: 98
@@ -4028,6 +4226,39 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-12); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  BO102.4:
+    label: flag
+    topic: alarms
+    reason: 'For work on an existing house, smoke alarms where R310.2.2 requires them; in other than bed and breakfast dwellings,
+      those in existing areas whose finishes aren''t removed needn''t be interconnected or hard-wired, and battery alarms needn''t
+      be interconnected: not in the model.'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 964
+      lines:
+      - 39
+      - 39
+      quote: '[NY] BO102.4 Smoke alarms. Smoke alarms shall be provided where required by Section R310.2.2.'
+    piece_sha256: 589371371300eae830a6c6e80febed5b250d494e0380400783eee13e14516591
+    notes: Drafted by hand in a Claude Code session (2026-11-30); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  BO102.5:
+    label: flag
+    topic: alarms
+    reason: 'For work on an existing house, carbon monoxide alarms where R311.1 requires them (the Fire Code''s Section 915);
+      battery alarms allowed in the cases it lists, and then not interconnected: not in the model.'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 964
+      lines:
+      - 44
+      - 44
+      quote: '[NY] BO102.5 Carbon monoxide alarms. Carbon monoxide alarms shall be provided where required by Section R311.1.'
+    piece_sha256: bc782d65418c7170cbb8712ec7a5a37cda014cb292bd10a52db5b9dcb08e5199
+    notes: Drafted by hand in a Claude Code session (2026-11-30); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   BO102.6:
     label: flag
     topic: existing_buildings
@@ -4090,6 +4321,23 @@ labels:
       quote: 'BO103.1 General. The terms used in this appendix, and not provided in Chapter 2, are defined as follows:'
     piece_sha256: aa67a49e3ea32ca8d7bbe89b5b9da05fc266ab3b6369f1253a530342bab6c928
     notes: Drafted by hand in a Claude Code session (2026-11-12); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  BO103:appliance_fuel_burning:
+    label: reference
+    topic: definitions
+    reason: Defines APPLIANCE, FUEL-BURNING, named in roman type in BO105.12 (Appendix BO's own definition, BO103.1; brought
+      in so the reader sees it). A definition sets no requirement itself.
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 966
+      lines:
+      - 12
+      - 12
+      quote: '[NY] APPLIANCE, FUEL-BURNING. Any appliance, equipment, device, machine, or system that may emit carbon monoxide.
+        Exam-'
+    piece_sha256: 8e50dece06d4ce231f95884c3ffe26cad50d6a6cefcb8e1ea6ad563d054f1c5c
+    notes: Drafted by hand in a Claude Code session (2026-11-30); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   BO103:dangerous:
@@ -4370,6 +4618,28 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-12); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  BO105.9:
+    label: rule
+    topic: existing_buildings
+    reason: 'Sets the least ceiling height where a habitable attic or habitable space is created in an existing building: 6
+      ft 8 in, and 6 ft 4 in for bathrooms, toilet rooms and laundry rooms, with exceptions for sloped ceilings and for beams,
+      girders, ducts or other obstructions (6 ft 4 in).'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 970
+      lines:
+      - 21
+      - 23
+      quote: '[NY] BO105.9 Ceiling height. Where a habitable attic or habitable space is created in an existing building, ceiling
+        heights shall be not less than 6 feet 8 inches (2032 mm). Bathrooms, toilet rooms, and laundry rooms shall have a ceiling
+        height of not less than 6 feet 4 inches (1930 mm).'
+    piece_sha256: 4a197187ab7298ec056d91ff7727564bb736720e6ecaf2ec2001af914cf568cc
+    notes: 'Exception 1 prints "6 feet 8 inches (2134 mm)" (p.970, line 26-27); 6 feet 8 inches is 2032 mm, and 2134 mm is 7
+      feet (R313.1''s new-house figure). Gordium''s reading: 6 feet 8 inches governs, as the section''s main text and R313.1.2''s
+      exception 1 print it with 2032 mm; a reading for the architects to confirm (docs/decisions/2026-11-30_existing_houses_which_law.md,
+      section 4). Drafted by hand in a Claude Code session (2026-11-30); no recorded labeling run.'
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   BO105.10:
     label: reference
     topic: means_of_egress
@@ -4521,6 +4791,26 @@ labels:
         sleeping rooms.'
     piece_sha256: a017567144df860f95771a657ab3175e80774d0d452abf4810cf495eafa1add5
     notes: Drafted by hand in a Claude Code session (2026-11-12); no recorded labeling run.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  BO105.12:
+    label: flag
+    topic: alarms
+    reason: 'A new or relocated fuel-burning appliance in an existing dwelling unit brings more carbon monoxide alarms, as R311
+      requires: the appliances and alarms aren''t in the model.'
+    sources:
+    - file: gov.ny.residential.2025.pdf
+      page: 970
+      lines:
+      - 52
+      - 56
+      quote: '[NY] BO105.12 New or relocated fuel-burning appliance. When a new fuel-burning appliance is added to, installed
+        in, or attached to an existing dwelling unit, or when an existing fuel-burning appliance is relocated to a different
+        room or space in an existing dwell- ing unit, the dwelling unit shall be provided with additional carbon monoxide alarms
+        to accommodate the new or relocated fuel- burning appliance. The selection, design, and location of the additional carbon
+        monoxide alarms shall comply with the requirements of Section R311.'
+    piece_sha256: 2c5e3532ca3012fe839f1de17d0ca6e67745021ea412c19e00ef687d817322c1
+    notes: Drafted by hand in a Claude Code session (2026-11-30); no recorded labeling run.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   BO105.13:

@@ -256,7 +256,7 @@ def test_an_obstructions_fixed_and_a_flights_spiral_are_yes_no_marks_too():
     assert why == "the flight gives whether it is a spiral stairway as the text 'no', not as a yes/no value"
 
 
-PROPER = re.compile(r"^(Gordium|IBC|NFPA|R\d|BF\d|Revit|Rhino)")
+PROPER = re.compile(r"^(Gordium|IBC|NFPA|BCNYS|EBCNYS|RCNYS|FCNYS|R\d|BF\d|Revit|Rhino)")
 
 
 def _broken_reasons():
