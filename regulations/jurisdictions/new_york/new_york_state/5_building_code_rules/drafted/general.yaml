@@ -11498,3 +11498,194 @@ rules:
     why: 'Added whole by hand after the AI''s draft (the finished basement bedroom: carbon monoxide alarms, a person''s check (the Fire Code''s 915)): docs/decisions/2026-11-30_finished_basement_bedroom.md.'
   drafted_by: claude_code/claude-opus-5-5 (for Ben, after the AI's draft)
   status: draft
+- id: general.r321_2_1_window_fall_protection
+  kind: rule
+  topic: means_of_egress
+  title: Window fall protection at sills under 24 inches (R321.2.1, BO102.6.3)
+  applies_when: window_operable and window_sill_above_floor < 24 and window_sill_above_grade > 72
+  check: not window_admits_4_in_sphere or window_opening_control_device_f2090 or window_fall_prevention_device_f2090
+  for_each: window
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.residential.2025.pdf
+    page: 104
+    lines:
+    - 56
+    - 58
+    quote: 'R321.2.1 Window opening height. In dwelling units, where the bottom of the clear opening of an operable window
+      opening is located less than 24 inches (610 mm) above the finished floor and greater than 72 inches (1829 mm) above
+      the finished grade or other surface below on the exterior of the building, the operable window shall comply with
+      one of the following:'
+  - file: gov.ny.residential.2025.pdf
+    page: 105
+    lines:
+    - 3
+    - 6
+    quote: 1. Operable window openings will not allow a 4-inch-diameter (102 mm) sphere to pass through where the openings
+      are in their largest opened position. 2. Operable windows are provided with window opening control devices or fall
+      prevention devices that comply with ASTM F2090.
+  - file: gov.ny.residential.2025.pdf
+    page: 964
+    lines:
+    - 50
+    - 51
+    quote: BO102.6 Replacement windows. Where an existing window, including the sash and glazed portion, or safety glazing
+      is replaced, the replacement window or safety glazing shall comply with the requirements of Sections BO102.6.1 through
+      BO102.6.3, as applicable.
+  - file: gov.ny.residential.2025.pdf
+    page: 965
+    lines:
+    - 5
+    - 5
+    quote: BO102.6.3 Window fall protection. Window fall protection shall be installed in accordance with Section R321.2.
+  examples:
+  - given: {}
+    parts:
+      window:
+      - id: w1
+        name: Bedroom window
+        measures:
+          window_operable: true
+          window_sill_above_floor: 18
+          window_sill_above_grade: 140
+          window_admits_4_in_sphere: true
+          window_opening_control_device_f2090: true
+          window_fall_prevention_device_f2090: false
+    rows:
+    - part: w1
+      outcome: pass
+    expect: pass
+    note: 'A sill 18 in above the floor and 140 in above the ground, its opening fitted with an ASTM F2090 window opening
+      control device: item 2.'
+  - given: {}
+    parts:
+      window:
+      - id: w1
+        name: Bedroom window
+        measures:
+          window_operable: true
+          window_sill_above_floor: 18
+          window_sill_above_grade: 140
+          window_admits_4_in_sphere: false
+    rows:
+    - part: w1
+      outcome: pass
+    expect: pass
+    note: 'Its opening, fully open, stops a 4 in sphere: item 1, whatever its devices.'
+  - given: {}
+    parts:
+      window:
+      - id: w1
+        name: Bedroom window
+        measures:
+          window_operable: true
+          window_sill_above_floor: 16
+          window_sill_above_grade: 140
+          window_admits_4_in_sphere: true
+          window_opening_control_device_f2090: false
+          window_fall_prevention_device_f2090: false
+    rows:
+    - part: w1
+      outcome: fail
+    expect: fail
+    note: 'A sill 16 in above the floor, 140 in above the ground, a 4 in sphere passes and no device is fitted (stated
+      none): neither item holds.'
+  - given: {}
+    parts:
+      window:
+      - id: w1
+        name: Bedroom window
+        measures:
+          window_operable: true
+          window_sill_above_floor: 16
+          window_sill_above_grade: 140
+          window_admits_4_in_sphere: true
+    rows:
+    - part: w1
+      outcome: needs_review
+    expect: needs_review
+    note: 'A 4 in sphere passes, and whether a device is fitted isn''t stated: a person checks.'
+  - given: {}
+    parts:
+      window:
+      - id: w1
+        name: Bedroom window
+        measures:
+          window_operable: true
+          window_sill_above_floor: 24
+          window_sill_above_grade: 140
+          window_admits_4_in_sphere: true
+    rows:
+    - part: w1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'A sill exactly 24 in above the floor is not "less than 24 inches": R321.2.1 doesn''t reach it.'
+  - given: {}
+    parts:
+      window:
+      - id: w1
+        name: Bedroom window
+        measures:
+          window_operable: true
+          window_sill_above_floor: 16
+          window_sill_above_grade: 72
+          window_admits_4_in_sphere: true
+    rows:
+    - part: w1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'A sill exactly 72 in above the ground outside is not "greater than 72 inches": R321.2.1 doesn''t reach it.'
+  - given: {}
+    parts:
+      window:
+      - id: w1
+        name: Living room window
+        measures:
+          window_operable: false
+          window_admits_4_in_sphere: false
+    rows:
+    - part: w1
+      outcome: not_applicable
+    expect: not_applicable
+    note: Fixed glass is no operable window.
+  - given: {}
+    parts:
+      window:
+      - id: w1
+        name: Stair window
+        measures:
+          window_operable: true
+          window_sill_above_grade: 140
+          window_admits_4_in_sphere: true
+    rows:
+    - part: w1
+      outcome: needs_review
+    expect: needs_review
+    note: 'How high its sill stands above the floor isn''t known (a stair in the room: the floor below it may be a landing),
+      and the window is high above the ground: whether R321.2.1 reaches it is a person''s check.'
+  - given: {}
+    parts:
+      window: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: No windows.
+  notes: 'R321.2.1 for every operable window of a house, read from the windows the Building Code''s 1015.8 reads
+    (model_measurement/interior/windows.py, the same measures, taken the cautious way: the lowest the sill could be above
+    the floor, the highest above the ground, so a window it may reach is never left out). R321.2.1''s 24 in is the
+    Residential Code''s own (the Building Code''s 1015.8 says 36 in); its item 2 names ASTM F2090 devices only (an ASTM
+    F2006 device meets neither item). For work on an existing house, Appendix BO asks it of a replacement window (BO102.6
+    and BO102.6.3) and of newly built work (BO105.2, BO106.1); a fail on a window neither marked a replacement nor in a
+    room of an addition needs review (design_checker/existing_work.py: an existing window the work leaves in place may
+    stay). R321.2.2 (a device on an escape opening, released, keeps R319.2''s opening) is not checked yet. No host sends a
+    window''s fall prevention yet (the description''s fall_prevention), so a window it reaches whose opening passes a 4 in
+    sphere needs review until one does. Hand-drafted in a Claude Code session (2026-12-01):
+    docs/decisions/2026-12-01_window_replacement.md.'
+  revised:
+  - field: rule
+    by: claude_code/claude-opus-5-5
+    date: 2026-12-01
+    why: 'Added whole by hand after the AI''s draft (window replacement: R321.2.1''s window fall protection, which BO102.6.3
+      applies to replacement windows): docs/decisions/2026-12-01_window_replacement.md.'
+  drafted_by: claude_code/claude-opus-5-5 (for Ben, after the AI's draft)
+  status: draft

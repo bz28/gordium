@@ -45,9 +45,10 @@ from pathlib import Path
 from model_measurement.interior import measure as measure_interior
 from model_measurement.interior.read import FORMAT as INTERIOR_FORMAT
 from model_measurement.interior.stops import Stop as InteriorStop
-from model_measurement.interior.windows import measure_windows
+from model_measurement.interior import has_none
+from model_measurement.interior.windows import COMPLETE_PART, measure_windows
 from model_measurement.interior.work_area import ADDITION_KIND as ADDITION_ROOM, KIND as WORK_AREA_ROOM, \
-    addition_rooms, work_area_rooms
+    WINDOW_AS, addition_rooms, work_area_rooms
 import model_measurement.interior as interior_landing
 from model_measurement.routes import measure as measure_routes
 from model_measurement.routes import outdoor, stair_rooms, work_area
@@ -486,6 +487,34 @@ def _escape_openings(interior, stated_stories=None) -> dict:
     return {"parts": parts, "problems": got["problems"] + [p for p in windows["problems"] if p not in got["problems"]]}
 
 
+WINDOW = "window"
+# the kinds a house says it has none of that leave no walking surface but its floors and stairs under a window
+# (model_measurement/interior/windows.py stair_points: a ramp, alternating tread device or ship's ladder in a room puts
+# the floor below its window above the room's floor)
+NO_WALKING = ("ramp", "alternating_tread_device", "ships_ladder")
+
+
+def _house_windows(interior, stated_stories=None) -> dict:
+    """The house law's windows (model_measurement/interior/windows.py, as the Building Code's 1015.8 reads them), for
+    R321.2.1's fall protection: every window of the description's openings, each part named WINDOW_AS from its
+    opening's id (a part id is one part across every kind, and the opening's id is its escape opening's too), its
+    description id kept in `more`. A house's trusted `has_none` claims of no ramps, alternating tread devices or ship's
+    ladders (not a reading to confirm) stand for those lists, empty, as the windows' stair reading needs them, never
+    over a list the description gives."""
+    whole = interior
+    if isinstance(interior, dict):
+        claims, _ = has_none.read(interior)
+        lists = {has_none.KINDS[k]["list"]: [] for k in NO_WALKING
+                 if k in claims and not claims[k]["reading"] and has_none.KINDS[k]["list"] not in interior}
+        whole = {**interior, **lists}
+    got = measure_windows(whole, stated_stories)
+    for part in got["parts"] or []:
+        if isinstance(part, dict) and isinstance(part.get("id"), str) and part["id"] != COMPLETE_PART:
+            part.setdefault("more", {})["described_id"] = part["id"]
+            part["id"] = WINDOW_AS.format(id=part["id"])
+    return got
+
+
 def _route_facts(interior, values) -> dict:
     """The building's facts the routes read where a stair discharges through the level of exit discharge (BCNYS
     1028.2, model_measurement routes/discharge_level.py): its sprinkler systems as they count
@@ -567,6 +596,13 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
             readings[kind]["parts"][WORK_AREA_ROOM] = work_area_rooms(interior)
             # and the rooms of an addition to it (R313.1 by BO106.1: the rear addition)
             readings[kind]["parts"][ADDITION_ROOM] = addition_rooms(interior)
+            # and every window, for its fall protection (R321.2.1; BO102.6.3 for a replacement window: window
+            # replacement), only where a rule of the law reads windows
+            if any(isinstance(r, dict) and r.get("for_each") == WINDOW for r in law.get("rules") or []):
+                windows = _house_windows(interior, _stated_stories(interior, values))
+                readings[kind]["parts"][WINDOW] = windows["parts"]
+                readings[kind]["problems"] = list(readings[kind]["problems"]) + [
+                    p for p in windows["problems"] if p not in readings[kind]["problems"]]
     return readings[kind]
 
 
