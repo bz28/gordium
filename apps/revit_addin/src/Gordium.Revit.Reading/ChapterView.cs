@@ -142,7 +142,7 @@ public static class ChapterView
             if (mine.Count == 0 && (mineAll.Count > 0 || !isGoverning))
                 continue;
             var chapters = new List<ChapterBox>();
-            var unchecked = new List<(string Kind, string Number)>();
+            var notChecked = new List<(string Kind, string Number)>();
             foreach (var chapter in doc.Chapters)
             {
                 var inAll = mineAll.Where(p => p.In!.Chapter == chapter.Number).ToList();
@@ -152,7 +152,7 @@ public static class ChapterView
                     // or the code reserves it
                     if (!(chapter.Sections.Count > 0 && chapter.Sections.All(ResultViews.NothingIn))
                         && !string.Equals(chapter.Title.Trim(), "RESERVED", StringComparison.OrdinalIgnoreCase))
-                        unchecked.Add((chapter.Kind, chapter.Number));
+                        notChecked.Add((chapter.Kind, chapter.Number));
                     continue;
                 }
                 var inShown = mine.Where(p => p.In!.Chapter == chapter.Number).ToList();
@@ -163,11 +163,11 @@ public static class ChapterView
             }
             // a row whose chapter the contents don't list: its own chapter, after the code's own, never dropped
             foreach (var g in mine.Where(p => doc.Chapters.All(c => c.Number != p.In!.Chapter)).GroupBy(p => p.In!.Chapter ?? "")
-                                  .OrderBy(g => g.Key, CodeOrder.Instance))
+                                  .OrderBy(x => x.Key, CodeOrder.Instance))
                 chapters.Add(Box(doc.Document, "chapter", g.Key.Length == 0 ? null : g.Key, g.First().In!.ChapterTitle ?? "Other rules", g.ToList(), null));
             used.UnionWith(mine.Select(p => p.Row.Id));
             var note = isGoverning && why is not null ? $"Governs this building: {why}" : null;
-            books.Add(new CodeBook(doc.Document, note, chapters, NotCheckedWords(unchecked)));
+            books.Add(new CodeBook(doc.Document, note, chapters, NotCheckedWords(notChecked)));
         }
         // the rows the contents can't place (no in_code, or a code they don't list): by their code, last, never dropped
         var left = placedShown.Where(p => !used.Contains(p.Row.Id)).ToList();
