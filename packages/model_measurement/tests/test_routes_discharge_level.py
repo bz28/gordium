@@ -385,3 +385,15 @@ def test_round_4_the_sight_line_never_through_a_walls_end_beside_an_opening():
         return d
     assert "story_exit_count" not in _l1(make(0.30))["measures"]
     assert _l1(make(-0.5))["measures"].get("story_exit_count") == 2       # through the opening itself: seen
+
+
+def test_a_vestibule_stated_a_sleeping_room_is_never_used_only_for_egress():
+    """A skeptic (on the vestibule function): a lobby the architect also states is a sleeping room is someone's
+    room, never 2.4's vestibule "used only for means of egress": not credited, whatever the facts."""
+    d = building(vestibule=True)
+    for r in d["rooms"]:
+        if r["id"] == "V":
+            r["sleeping"], r["pass_through"] = True, False
+    l1 = _l1(d, facts={"discharge_level_separated_below": True, "discharge_vestibule_fire_partition": True})
+    assert "story_exit_count" not in l1["measures"]
+    assert "no sleeping room" in l1["not_measured"]["story_exit_count"]

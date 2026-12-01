@@ -281,8 +281,9 @@ def _door_line(d) -> LineString:
 def _vestibule(story, e, v, exits, facts) -> Credit:
     """Exception 2: through a vestibule."""
     name, room = _name(story, e), story.rooms[v]
-    if room.use not in COMMON_USES:
-        return Credit(False, f"{room.name} isn't a vestibule used only for egress (2.4: its use is corridor or lobby)")
+    if not _egress_only(room):
+        return Credit(False, f"{room.name} isn't a vestibule used only for egress (2.4: its use is corridor or lobby, "
+                             "and it is no sleeping room)")
     if not _doors_out(story, {v}):
         return Credit(False, f"{room.name} has no exterior exit door of its own (2.4: exits directly to the outside)")
     if story.outer is None:
@@ -291,7 +292,7 @@ def _vestibule(story, e, v, exits, facts) -> Credit:
     others = {s for d in story.doors.values() if v in d.sides for s in d.sides} | \
         {s for a, b, _ in story.passages if v in (a, b) for s in (a, b)}
     others -= {v, OUTSIDE} | exits
-    if any(story.rooms.get(q) is None or story.rooms[q].use not in COMMON_USES for q in others):
+    if any(story.rooms.get(q) is None or not _egress_only(story.rooms[q]) for q in others):
         return Credit(False, f"{room.name} opens into rooms other than the level's corridors and lobbies (2.4: used "
                              "only for means of egress)")
     box = room.outline.minimum_rotated_rectangle
@@ -309,6 +310,12 @@ def _vestibule(story, e, v, exits, facts) -> Credit:
         return Credit(False, f"{name} through the vestibule {room.name} (1028.2 exception 2): " + "; ".join(missing))
     return Credit(True, reading=READING_SEEN.format(stair=name, n=2, how=VESTIBULE_HOW.format(
         room=room.name, depth=round(depth / FT, 1), length=round(length / FT, 1))))
+
+
+def _egress_only(room) -> bool:
+    """2.4's "used only for means of egress", as the model shows it: its use corridor or lobby, and never a room
+    stated a sleeping room (a skeptic: a lobby marked sleeping was credited; floor's vestibules refuse it too)."""
+    return room.use in COMMON_USES and room.end_only_why != "a sleeping room"
 
 
 def _from_wall(d, p) -> float:
