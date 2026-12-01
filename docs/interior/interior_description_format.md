@@ -277,7 +277,7 @@ building:
                                        # discharging through that level, or a vestibule on it, is an exit on the
                                        # stories above (routes/discharge_level.py); left out: such a stair isn't
                                        # traced, and the reason names this mark
-  discharge_vestibule_fire_partition: true  # the vestibule a stair discharges through separated from the rest of
+  discharge_vestibule_fire_partition: true  # every vestibule a stair discharges through separated from the rest of
                                        # the level by a fire partition per 708 (1028.2 exception 2.3)
   existing_building_work: false        # work on an existing building (an alteration, a change of use, an addition),
                                        # which the 2025 Existing Building Code of New York State governs (19 NYCRR

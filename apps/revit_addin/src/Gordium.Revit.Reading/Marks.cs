@@ -666,7 +666,7 @@ public static class Marks
     public static readonly MarkDefinition DischargeVestibuleFirePartition = new(
         "Gordium: Discharge vestibule fire partition", new("9a2e7d4b-1c63-4f8a-a5d0-6b3e8f2c7d91"), MarkValueKind.YesNo,
         MarkBinding.Instance, [ProjectInformation], "building.discharge_vestibule_fire_partition",
-        "Yes when a vestibule an interior exit stairway discharges through is separated from the remainder of the level of exit discharge by a fire partition constructed in accordance with BCNYS Section 708 (1028.2 exception 2.3). " +
+        "Yes when every vestibule an interior exit stairway discharges through is separated from the remainder of the level of exit discharge by a fire partition constructed in accordance with BCNYS Section 708 (1028.2 exception 2.3). " +
         "Read only where a stair empties into such a vestibule: with its other conditions (at most 10 ft deep and 30 ft long, used only for egress, its own exterior exit door), Yes lets the stair count as an exit on the stories above. " +
         "No or blank: it doesn't.");
 

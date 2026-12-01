@@ -155,12 +155,19 @@ def _vestibule_clash(room, rid=None, description=None, area=None) -> str:
         return "it locks"
     if description is None:
         return ""
-    doors = [d for d in (description.get("doors") if isinstance(description, dict) else None) or []
-             if isinstance(d, dict) and isinstance(d.get("sides"), list) and rid in d["sides"]]
+    raw = description.get("doors") if isinstance(description, dict) else None   # (#374 round 3, skeptic B: never a
+    doors = [d for d in (raw if isinstance(raw, list) else [])                  # crash on doors that aren't a list)
+             if isinstance(d, dict) and isinstance(d.get("sides"), list) and isinstance(rid, str)
+             and all(isinstance(s, str) for s in d["sides"]) and rid in d["sides"]]
     if not any("outside" in d["sides"] and d.get("exit_kind") == "exterior_at_discharge" for d in doors):
         return "it has no exterior exit door of its own"
-    if not any(d.get("exit_kind") in ("exit_enclosure", "exit_passageway") and d.get("exit_id") in d["sides"]
-               and d.get("exit_id") != rid for d in doors):
+    if not any(d.get("exit_kind") in ("exit_enclosure", "exit_passageway") and rid in d["sides"]
+               and "outside" not in d["sides"] and len(d["sides"]) == 2
+               and (d.get("exit_id") in d["sides"] and d.get("exit_id") != rid      # (#374 round 2, skeptic B: Revit
+                    or d.get("exit_id") in (None, "") and all(                      # sends a textbook vestibule's
+                        "outside" in o["sides"] and o.get("exit_kind") == "exterior_at_discharge"   # stair door with
+                        for o in doors if o is not d))                              # no exit_id: only where its
+               for d in doors):                                                     # other doors are its doors out)
         return "no door from an exit stair or passageway opens into it"
     if isinstance(area, bool) or not isinstance(area, (int, float)) or not area == area or area > VESTIBULE_MOST:
         return f"its floor area isn't shown to be at most {VESTIBULE_MOST} sq ft (a vestibule is at most 10 by 30 ft)"
