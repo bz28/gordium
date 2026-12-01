@@ -1,5 +1,5 @@
 """The rear addition, end to end (docs/decisions/2026-12-01_rear_addition.md): an existing two-story house with a new
-two-story rear addition, its four rooms marked in the addition (test_data/interior_houses/8_existing_rear_addition),
+two-story rear addition, its three rooms marked in the addition (test_data/interior_houses/8_existing_rear_addition),
 checked through egress.check as every host calls it, in three variants: as drawn (everything measurable passes, the
 new stair's passes kept), the addition bedroom's ceiling at 6 ft 10 in (fails: an addition is new construction, held
 to R313.1's 7 ft, not Appendix BO's 6 ft 8 in for created space), and its project work not stated (the guard holds).
@@ -191,3 +191,14 @@ def test_a_room_marked_in_the_addition_and_the_work_area_is_read_by_both_ceiling
     got = _check(_house(abed={"in_work_area": True, "ceiling_height": 82}))
     assert _rows(got, CEILING, "abed (addition)")[0]["outcome"] == "fail"
     assert _rows(got, WORK_CEILING, "abed (work area)")[0]["outcome"] == "needs_review"
+
+
+def test_the_revit_marks_say_the_lift_holds_only_for_work_stated_existing():
+    """Review round 1: the Project work and Addition tooltips said a new stair's passes stand with the project work
+    blank too; the lift runs only where it is stated existing (blank: the guard holds, as the test above pins)."""
+    text = (REPO / "apps/revit_addin/src/Gordium.Revit.Reading/Marks.cs").read_text(encoding="utf-8")
+    assert ("except a stair whose rooms are all marked Gordium: Addition (new construction); blank, they all need "
+            "review; stated new, its answers stand.") in text
+    assert "stated existing building work, or blank, the rows Appendix BO can make stricter" not in text
+    assert ("whose passes stand where Gordium: Project work states existing building work (blank, they need review "
+            "until it is stated)") in text
