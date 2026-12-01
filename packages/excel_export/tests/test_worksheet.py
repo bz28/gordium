@@ -272,6 +272,11 @@ def test_a_column_by_use_quotes_the_proposed_uses_own_row():
         "Multiple family dwelling, new construction: 6,000 sf\nMultiple family dwelling, by conversion: 7,000 sf")
     assert W.regulation_cell("6", [item], use="Business or professional office") == "Other use: 3,000 sf"
     assert W.regulation_cell("6", [item], use="Motel") == "Motel: -"
+    # review round 3, finding 3: the chart's own spelling ("dweling") is still the use's row
+    loading = _item("R-3a.loading", "needs_review", detail={"quotes": [
+        _cell(f"Minimum Loading Requirement · {r} · R-3A: {v}", f"p.14, Minimum Loading Requirement · {r} · R-3A")
+        for r, v in [("Multiple dweling with 25 + units", "1 space"), ("Nursing home, hospital, or sanitarium", "1 space")]]})
+    assert W.regulation_cell("5", [loading], use="Multiple family dwelling") == "Multiple dweling with 25 + units: 1 space"
 
 
 def test_met_as_stated_beside_a_noted_pass_says_both():

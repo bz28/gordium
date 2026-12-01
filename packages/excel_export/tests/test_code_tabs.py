@@ -174,3 +174,35 @@ def test_met_as_stated_beside_a_noted_pass_says_both():
     noted = _line(2, "complies", "36 in", "32 in", "≥", "Gordium's reading · confirm with the code official")
     words = C.clause_row("1010.1.1 Size of doors", [met, noted])["non_conforming"].splitlines()
     assert words == [C.MET_WORDS, "No, as noted (confirm): Gordium's reading · confirm with the code official"]
+
+
+def test_a_plain_pass_is_no_and_a_reading_is_never_cut():
+    """Review round 3, finding 1: a building-code pass's own line ("<part>: <rule>: complies") adds nothing, so a
+    clause of plain passes says "No"; a reading on a fourth or later part is never cut silently."""
+    plain = [_line(n, "complies", "36 in", "32 in", "≥", f"Level 1 › D{n}: Door clear width: complies") for n in range(1, 4)]
+    assert C.clause_row("1010.1.1 Size of doors", plain)["non_conforming"] == "No"
+    reads = [_line(n, "complies", "36 in", "32 in", "≥",
+                   f"Level 1 › D{n}: Door clear width: complies (Gordium's reading {n}: confirm)") for n in range(1, 6)]
+    said = C.clause_row("1010.1.1 Size of doors", plain + reads)["non_conforming"]
+    assert said.startswith("No, as noted (confirm): ") and said.endswith("; and 2 more (each on the Check tab)")
+
+
+def test_the_ranch_s_plain_passing_clauses_say_no(sill_too_high):
+    """The real check: a clause whose every line is a plain pass says "No" (never "as noted" for nothing)."""
+    data = C.code_tabs(sill_too_high["view"])
+    by_id = {i["id"]: i for i in sill_too_high["view"]["items"]}
+    rows = [r for law in data["laws"] for ch in law["chapters"] for r in ch["rows"]
+            if {by_id[i]["status"] for i in r["items"]} == {"complies"}]
+    assert rows and all(r["non_conforming"] == "No" for r in rows), [r["non_conforming"] for r in rows][:3]
+
+
+def test_the_same_reading_on_many_parts_is_said_once_and_a_different_one_is_said():
+    """Review round 3 (skeptics): the four-unit's 1006.2.1.1 holds one reading on its Level 1 parts and another on
+    Level 2's; each is said, once, never cut behind the first three parts."""
+    level1 = [_line(n, "complies", reason=f"Level 1 › D{n}: Three exits: complies (Gordium's reading, to confirm: the "
+                                          f"stairs run on)") for n in range(1, 5)]
+    level2 = [_line(9, "complies", reason="Level 2 › D9: Three exits: complies (Gordium's reading, to confirm: stacked "
+                                          "in plan)")]
+    said = C.clause_row("1006.2.1.1 Three or more exits", level1 + level2)["non_conforming"]
+    assert said == ("No, as noted (confirm): Gordium's reading, to confirm: the stairs run on; Gordium's reading, to "
+                    "confirm: stacked in plan")

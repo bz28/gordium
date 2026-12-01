@@ -1,6 +1,7 @@
 """The building code export: one tab per chapter of each New York code Gordium checked (the Building Code, the
-Residential Code, the Existing Building Code: whichever the check ran), one row per clause, and a summary tab with
-which code governs and the check's general lines about each code (Linear GOD-5).
+Residential Code: whichever the check ran), one row per clause, and a summary tab with which code governs and the
+check's general lines about each code (Linear GOD-5). A line the code's contents list doesn't place (no chapter and
+clause: the Existing Building Code's lines, until its contents are in Gordium) is on the summary tab, never left out.
 
 Each row is one clause of the code (a piece of a section, as the law's contents list cuts it: "1006.2.1 Egress
 based on occupant load and common path of egress travel distance"), over every rule Gordium ran on it and every part
@@ -61,6 +62,14 @@ def short_reason(item: dict) -> str:
     return reason or "Gordium couldn't decide it"
 
 
+def _rests_on(item: dict) -> str:
+    """What a noted pass rests on, without the part's own words: the reading the pane adds after "complies" ("Gordium's
+    reading, to confirm: …"), so the same reading on many parts is said once and each different one is said."""
+    said = noted(item)
+    m = re.search(r":\s*complies\s*\((.+)\)", said)
+    return m.group(1) + said[m.end():] if m else said
+
+
 def _part(item: dict) -> str:
     return _clean(item.get("element")) or _clean(item.get("name"))
 
@@ -104,8 +113,9 @@ def clause_row(clause: str, items: list[dict]) -> dict:
             said += f"; and {len(reasons) - REASONS} more reasons (each on the Check tab)"
         words.append(("Also " + head[0].lower() + head[1:] + said[len(head):]) if fails else said)
     if not words:            # settled: met as stated and a pass that rests on a reading are each said
-        rests = list(dict.fromkeys(noted(i) for i in items if noted(i)))
-        words = ([MET_WORDS] if met else []) + ([f"{NO_AS_NOTED}: " + "; ".join(rests[:REASONS])] if rests else [])
+        rests = list(dict.fromkeys(_rests_on(i) for i in items if noted(i)))
+        more = f"; and {len(rests) - REASONS} more (each on the Check tab)" if len(rests) > REASONS else ""
+        words = ([MET_WORDS] if met else []) + ([f"{NO_AS_NOTED}: " + "; ".join(rests[:REASONS]) + more] if rests else [])
         if not words and any(i.get("status") == COMPLIES for i in items):
             words = [NO]
     if not words:                    # every line not applicable

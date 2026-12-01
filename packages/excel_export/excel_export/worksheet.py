@@ -116,6 +116,7 @@ CHART = re.compile(r"^(?P<section>.*?) · (?P<row>.*?) · (?P<column>[^·]+?): (
 FOOTNOTE = re.compile(r"^\((\d+)\)\s*(.*)$")
 WHERE = re.compile(r"^(?P<doc>.*?), p\.(?P<page>\d+)")
 NUMBER = re.compile(r"\d")
+PLAIN_PASS = re.compile(r"(^|: )complies\.?$", re.IGNORECASE)    # a pass's own line with nothing added to it
 
 
 def _suffix(rule_id: str | None) -> str | None:
@@ -173,7 +174,10 @@ def noted(item: dict) -> str:
     flat ground"). Never dropped: a pass that rests on one is said as such, not as a plain pass."""
     if item.get("status") != COMPLIES:
         return ""
-    return " · ".join(p for p in (_clean(item.get("reason")), _clean(item.get("note"))) if p)
+    reason = _clean(item.get("reason"))
+    if PLAIN_PASS.search(reason):       # "<part>: <rule>: complies" (each_part's line for a pass) says nothing more
+        reason = ""
+    return " · ".join(p for p in (reason, _clean(item.get("note"))) if p)
 
 
 def _proposed_value(item: dict) -> str:
@@ -265,6 +269,13 @@ def _chart_quotes(item: dict) -> list[dict]:
     return out
 
 
+def _same_use(row: str, use: str) -> bool:
+    """A chart row for the use, though not spelt as Gordium names it: its first word and the start of the use's
+    last ("Multiple dweling with 25 + units", the chart's own spelling, for "Multiple family dwelling")."""
+    words, said = use.lower().split(), row.lower().split()
+    return len(words) > 1 and bool(said) and said[0] == words[0] and words[-1][:4] in row.lower()
+
+
 def regulation_cell(number: str, items: list[dict], use: str = "", this_lot: bool = True) -> str:
     """The chart's own words for the column, from the rules that applied (each cell once; the proposed use's own row
     where the column has rows by use), the chart notes they cite, then Gordium's limit for this lot where it worked
@@ -284,7 +295,8 @@ def regulation_cell(number: str, items: list[dict], use: str = "", this_lot: boo
                     cells.append(q)
     if number in ("4", "5", "6", "7") and use:
         # rows by use (lot size, width, parking, loading): the proposed use's own rows, else "Other use", else all
-        own = [c for c in cells if c["row"].lower().startswith(use.lower())]
+        own = [c for c in cells if c["row"].lower().startswith(use.lower())] or \
+            [c for c in cells if _same_use(c["row"], use)]
         other = [c for c in cells if c["row"].lower().startswith("other use")]
         cells = own or other or cells
     named = number in ("2", "3", "4", "5", "6", "7") or len(cells) > 1
