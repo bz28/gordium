@@ -966,7 +966,7 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
     order = sorted(seen, key=seen.get)
     runs = _nosings(description)                       # [[(x, y, z) in], ...]: each stair run's nosings' midpoints
     rooms, stairs, own, doors_out = {}, {}, set(), {}  # level -> {exit room id: outline}, {exit enclosures}; rooms
-    out, canon, derived, walked_into, derived_doors = {}, {}, set(), {}, set()               # with a door out of their own; {plain room with one: outline};
+    out, canon, derived, walked_into, derived_doors = {}, {}, set(), {}, set()   # with a door out of their own;
                                                        # level -> {room: its joined group's room}
     for lid in order:
         story = stories.get(lid)
