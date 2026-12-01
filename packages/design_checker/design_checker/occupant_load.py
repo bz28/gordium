@@ -80,8 +80,10 @@ EXIT_FUNCTION = ("{name} is itself an exit (a door into it is an exit enclosure'
                  "the function {f!r}: an exit holds no occupant load of its own, so which it is isn't known")
 IS_EXIT = ("it is itself an exit (an exit stair's enclosure, an exit passageway): it holds no occupant load of its own, "
            "so a rule that reads one for it is a person's check: ") + LOAD_STATED
+_vestibule = "vestibule"   # Gordium: Function Vestibule, a room only a way out behind an exit stair
 VESTIBULE_LOAD = ("a vestibule (Gordium: Function Vestibule) is a way out only, holding no occupant load of its own, as "
-                  "a corridor holds none, so a rule that reads one for it is a person's check: ") + LOAD_STATED
+                  "a corridor holds none (202 FLOOR AREA, NET leaves such areas out), so a rule that reads one for it "
+                  "is a person's check: ") + LOAD_STATED
 NO_LOAD = ("a {use} with no function stated holds no occupant load of its own (202 FLOOR AREA, NET leaves closets and "
            "toilet rooms out), so a rule that reads one for it is a person's check: ") + LOAD_STATED   # never the
 # Function mark, which Revit's tooltip says to leave blank on a closet or toilet (round 14)
@@ -188,7 +190,7 @@ def _bounds(story: dict, mine: list, rooms: dict, factors: dict, building: dict 
         return
     for rid in [p["id"] for p in mine] + list(corridor_ids):    # a function stated on a corridor counts too
         fn = (rooms.get(rid) or {}).get("function")
-        if fn is None:
+        if fn is None or fn == _vestibule:              # (a vestibule, a way out only: none of its own, as a corridor)
             continue
         f = ((factors["functions"].get(fn) if isinstance(fn, str) else None) or {}).get("factor")
         if isinstance(f, bool) or not isinstance(f, (int, float)) or f <= 0:
@@ -257,6 +259,8 @@ def _may_seat(room: dict, functions: dict, is_exit=None) -> bool:
     fn = room.get("function")
     if is_exit is True:
         return fn is not None
+    if fn == _vestibule:                               # a way out only: no seating, as a corridor (a skeptic)
+        return False
     if fn is None:
         return room.get("use") not in SUPPORT_USES
     if not isinstance(fn, str) or fn not in functions:
@@ -350,7 +354,7 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
             room = rooms.get(p["id"]) or {}
             fn = room.get("function")
             area = p["measures"].get("space_floor_area")
-            if fn == "vestibule" and not p["measures"].get("space_is_exit"):   # a way out only (Gordium:
+            if fn == _vestibule and not p["measures"].get("space_is_exit"):     # a way out only (Gordium:
                 p["not_measured"]["space_occupant_load"] = VESTIBULE_LOAD          # Function Vestibule): none
                 plan.append((p, None, None))                                       # of its own, as a corridor's
                 own[p["id"]] = (0.0, 0.0)

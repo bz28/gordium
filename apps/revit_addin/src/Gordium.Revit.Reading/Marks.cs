@@ -1172,7 +1172,8 @@ public static class RoomUses
 /// in its order (the BCNYS rulebook's records/occupant_load_factors.yaml <c>functions</c>, each with its factor), each
 /// in words close to the table's own, then the four words for a room that is outdoors (<see cref="Outdoor"/>: a porch,
 /// a balcony, a deck or a terrace drawn as a room, no indoor floor area and no indoor route room:
-/// model_measurement/routes/outdoor.py).</summary>
+/// model_measurement/routes/outdoor.py), then Vestibule (a room only a way out behind an exit stair: no occupant load of
+/// its own, its door out the stair's: model_measurement/routes/floor.py).</summary>
 public static class RoomFunctions
 {
     public static WordTable Table { get; } = new(

@@ -571,7 +571,7 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
         "NOT_GIVEN": (ol.NOT_GIVEN, function), "NO_LOAD": (ol.NO_LOAD.format(use="closet"), by_hand),
         "THROUGH": (ol.THROUGH, by_hand), "SERVED": (ol.SERVED.format(names="st", es="es", their="its"), by_hand),
         "ELSEWHERE": (ol.ELSEWHERE.format(f="mall", where="402.8.2"), by_hand), "IS_EXIT": (ol.IS_EXIT, by_hand),
-        "STORY_NONE": (ol.STORY_NONE, by_hand),
+        "STORY_NONE": (ol.STORY_NONE, by_hand), "VESTIBULE_LOAD": (ol.VESTIBULE_LOAD, by_hand),
         "STORY_OPEN": (ol.STORY_OPEN.format(names="k"), model),                   # its rooms' floor areas, say
         "UNKNOWN": (ol.UNKNOWN.format(f="apartment"), model),
         "EXIT_FUNCTION": (ol.EXIT_FUNCTION.format(name="s", f="business"), model),
@@ -1188,11 +1188,12 @@ def test_a_vestibule_holds_no_load_of_its_own():
     only, holding no occupant load of its own, as a corridor holds none; never an unknown function leaving the story's
     load not worked out."""
     v = room("v", rect(10, 6.5, 20, 12), use="lobby", lockable=False, function="vestibule")
-    k = room("k", rect(20.5, 6.5, 30, 16.5), use="kitchen", lockable=False, function="residential")
+    k = room("k", rect(20.5, 6.5, 30, 16.5), use="other", lockable=False, function="library_reading_room")
     desc = description([CORRIDOR, v, k], [EXIT, door("vc", (15, 6.25), (1, 0), ("v", "c")),
                                           door("kc", (25, 6.25), (1, 0), ("k", "c"))])
     parts = measure(desc)["parts"]
     occupant_load.apply(parts, desc, FACTORS, None)
     assert "a vestibule" in _space(parts, "v")["not_measured"]["space_occupant_load"]
-    (story,) = parts["story"]
-    assert story["measures"].get("story_occupant_load") or "unknown" not in str(story["not_measured"])
+    (story,) = parts["story"]                     # the story's load worked out (the kitchen's), never left open
+    assert story["measures"].get("story_occupant_load") is not None or story.get("readings", {}).get(
+        "story_occupant_load"), story["not_measured"].get("story_occupant_load")
