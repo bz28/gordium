@@ -451,9 +451,9 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
 UNTRACED_WITHHELD = ("story_exit_count", "egress_travel_distance", "egress_travel_from_room_door",
                      "egress_travel_in_sleeping_room", "common_path_of_travel", "exit_remoteness_ratio",
                      *OCCUPIED.values(), "space_common_path",   # every figure that routes to an exit (an untraced
-                     "space_exit_count")                        # stair: 130 ft read where 271 is real, a pass; merge
+                     "space_exit_count", *intervening.MEASURES)  # stair: 130 ft read where 271 is real, a pass; merge
 # train 2: a space's own exit count counted a door reaching only an untraced stair, so EBCNYS 804.6.1.1 could pass on
-# two)
+# two; and the rooms its routes pass (1016.2) end at the stair too, the way on beyond it not read)
 
 
 def _egress_sides(story, access) -> dict:
