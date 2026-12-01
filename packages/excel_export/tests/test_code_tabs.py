@@ -1,0 +1,153 @@
+"""The building code tabs: one tab per chapter checked, one row per clause, "Yes" under Non-conforming? only for a
+measured fail, "No" only when every line complies, a value that needs review never written as a number, and every
+line of the check on exactly one row (or on the summary tab)."""
+
+import copy
+import sys
+
+import openpyxl
+import pytest
+import yaml
+
+from excel_export import code_tabs as C
+from rule_format.rulebook import REPO
+
+sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
+from test_measure import FACTS, box, lot  # noqa: E402
+
+RANCH = REPO / "test_data/interior_houses/1_ranch_compliant/house.yaml"
+SITE = {"units": "ft", "lot": lot([(0, 0), (60, 0), (60, 110), (0, 110)]),
+        "buildings": [box(10, 25, 40, 75, 0, 30)], "problems": []}
+RCNYS = "2025 Residential Code of New York State (RCNYS)"
+
+
+@pytest.fixture(scope="module")
+def sill_too_high(tmp_path_factory):
+    """test_egress.py's worked example, as the report writes it: the ranch, a new house, with Bedroom 1's escape window
+    raised so its sill is 48 in (R319.2.3 allows 44 in at most)."""
+    from design_checker.check import check_site
+    house = yaml.safe_load(RANCH.read_text(encoding="utf-8"))
+    house["building"] = {"existing_building_work": False, **(house.get("building") or {})}
+    w1 = next(o for o in house["openings"] if o["id"] == "w1")
+    w1["frame"] = {"left": 0, "right": 26, "bottom": 48, "top": 84}
+    path = tmp_path_factory.mktemp("ranch") / "report.xlsx"
+    got = check_site(copy.deepcopy(SITE), dict(FACTS), report_path=path, interior=house)
+    assert got["report_error"] is None
+    return {"wb": openpyxl.load_workbook(path), "view": got["view"], "which_code": got["which_code"]}
+
+
+def _rows(ws):
+    rows = list(ws.iter_rows(values_only=True))
+    top = next(n for n, r in enumerate(rows) if list(r[:5]) == C.HEADERS)
+    out = []
+    for r in rows[top + 1:]:
+        if not r[0]:
+            break
+        out.append(dict(zip(C.HEADERS, r)))
+    return out
+
+
+def test_the_failing_escape_window_is_a_yes_on_its_chapters_tab(sill_too_high):
+    wb = sill_too_high["wb"]
+    assert wb.sheetnames[:2] == ["Zoning worksheet", C.SUMMARY] and "RCNYS Ch 3" in wb.sheetnames
+    ws = wb["RCNYS Ch 3"]
+    assert ws["A1"].value.startswith(RCNYS + ": Chapter 3")
+    assert (ws["C5"].value, ws["D5"].value) == ("Code:", RCNYS)
+    (row,) = [r for r in _rows(ws) if r["Clause"].startswith("R319.2.3 ")]
+    assert row["Non-conforming?"].splitlines()[0] == "Yes"
+    assert row["Non-conforming?"].splitlines()[1] == "Bedroom 1 › Window 1: sill height 48 in, needs ≤ 44 in"
+    assert "R319.2.3" in row["Notes"] and "44 inches" in row["Notes"]
+    yes = [(ws.title, r["Clause"]) for name in wb.sheetnames if name.startswith("RCNYS")
+           for r in _rows(wb[name]) if str(r["Non-conforming?"]).startswith("Yes")]
+    assert yes == [("RCNYS Ch 3", row["Clause"])]          # the one measured fail, and nothing else
+
+
+def test_every_line_of_the_check_is_on_exactly_one_row(sill_too_high):
+    view = sill_too_high["view"]
+    data = C.code_tabs(view, sill_too_high["which_code"])
+    placed = [i for law in data["laws"] for ch in law["chapters"] for r in ch["rows"] for i in r["items"]]
+    placed += [g["id"] for g in data["general"]]
+    assert sorted(placed) == sorted(i["id"] for i in view["items"] if i.get("law"))
+    assert len(placed) == len(set(placed))
+
+
+def test_no_means_every_line_complies_and_yes_means_a_measured_fail(sill_too_high):
+    data = C.code_tabs(sill_too_high["view"])
+    by_id = {i["id"]: i for i in sill_too_high["view"]["items"]}
+    for law in data["laws"]:
+        for ch in law["chapters"]:
+            for r in ch["rows"]:
+                statuses = {by_id[i]["status"] for i in r["items"]}
+                first = r["non_conforming"].splitlines()[0]
+                assert (first == "Yes") == ("does_not_comply" in statuses), r
+                if first == "No":
+                    assert statuses <= {"complies", "not_applicable"}, r
+
+
+# ---- the words, on made-up lines --------------------------------------------------------------------------------------
+
+def _line(n, status, proposed="", required="", sign="", reason=None, open_=None, piece="1010.1.1"):
+    return {"id": f"general.door_width@d{n}", "rule": "general.door_width", "rule_name": "Door clear width",
+            "name": f"Level 1 › D{n} · Door clear width", "element": f"Level 1 › D{n}", "status": status,
+            "proposed": proposed, "required": required, "sign": sign, "reason": reason, "open": open_,
+            "law": "Egress (NY State Building Code 2025)", "law_key": "new_york/new_york_state_building",
+            "in_code": {"document": "2025 Building Code of New York State (BCNYS)", "chapter": "10",
+                        "chapter_title": "MEANS OF EGRESS", "section": "1010", "piece": piece, "piece_title": "Size of doors"},
+            "detail": {"quotes": [{"text": "The required capacity of each door opening shall be sufficient",
+                                   "where": "1010.1.1, BCNYS, PDF p.330"}]}}
+
+
+def test_a_clause_with_a_fail_and_a_review_says_yes_then_also_needs_review():
+    lines = [_line(1, "does_not_comply", "30 in", "32 in", "≥"), _line(2, "complies", "36 in", "32 in", "≥"),
+             _line(3, "needs_review", "31 in", "32 in", "≥", "Level 1 › D3: the door's leaf isn't read",
+                   {"measures": ["door clear width"]})]
+    row = C.clause_row("1010.1.1 Size of doors", lines)
+    assert row["non_conforming"].splitlines() == ["Yes", "Level 1 › D1: 30 in (≥ 32 in required)",
+                                                  "Also needs review: not known yet: door clear width"]
+    assert "Level 1 › D2: 36 in" in row["proposed"] and "31 in" not in row["proposed"]
+    assert "1 line not settled: no value written" in row["proposed"]
+    assert row["required"] == "Door clear width: ≥ 32 in"
+    assert row["notes"] == "“The required capacity of each door opening shall be sufficient” (1010.1.1, BCNYS, PDF p.330)"
+
+
+@pytest.mark.parametrize("status,first", [("complies", "No"), ("does_not_comply", "Yes"), ("needs_review", "Needs review"),
+                                          ("not_checked", "Not checked yet"), ("met_as_stated", C.MET_WORDS),
+                                          ("not_applicable", "Not applicable"), ("waiting", "Needs review")])
+def test_each_status_in_words(status, first):
+    row = C.clause_row("1010.1.1 Size of doors", [_line(1, status, "33 in", "32 in", "≥", "Level 1 › D1: why")])
+    assert row["non_conforming"].startswith(first)
+    if status not in ("complies", "does_not_comply"):
+        assert "33 in" not in row["proposed"] + row["non_conforming"]     # never a number for an unsettled value
+
+
+def test_a_long_list_is_cut_with_a_count_never_silently():
+    lines = [_line(n, "does_not_comply", "30 in", "32 in", "≥") for n in range(20)]
+    row = C.clause_row("1010.1.1 Size of doors", lines)
+    assert row["non_conforming"].splitlines()[0] == "Yes"
+    assert row["non_conforming"].splitlines()[-1] == "and 8 more (each on the Check tab)"
+
+
+def test_a_short_reason_takes_off_the_parts_name_and_says_a_person_decides():
+    assert C.short_reason({"element": "Level 1", "reason": "Level 1: no rooms"}) == "no rooms"
+    assert C.short_reason({"reason": "A person checks this (Gordium doesn't decide it): walls' ratings"}) == \
+        "a person checks this (Gordium doesn't decide it)"
+    assert C.short_reason({"open": {"measures": ["a", "b", "a"]}}) == "not known yet: a, b"
+
+
+def test_one_tab_per_chapter_in_the_books_order():
+    view = {"items": [_line(1, "complies", "36 in", "32 in", "≥"),
+                      {**_line(2, "complies", "36 in", "32 in", "≥", piece="1003.2"),
+                       "in_code": {**_line(2, "complies")["in_code"], "piece": "1003.2", "piece_title": "Ceiling height"}}],
+            "contents": [{"key": "new_york/new_york_state_building", "chapters": [
+                {"number": "10", "kind": "chapter", "sections": [
+                    {"number": "1003", "coverage": "rules", "pieces": [{"id": "1003.2", "coverage": "rules"}]},
+                    {"number": "1009", "title": "Accessible Means of Egress", "coverage": "not_brought_in", "pieces": []},
+                    {"number": "1010", "coverage": "rules", "pieces": [{"id": "1010.1.1", "coverage": "rules"},
+                                                                       {"id": "1010.1.2", "title": "Door swing",
+                                                                        "coverage": "not_checked_yet"}]}]}]}]}
+    data = C.code_tabs(view)
+    (law,) = data["laws"]
+    (ch,) = law["chapters"]
+    assert C.tab_name(law["short"], ch) == "BCNYS Ch 10"
+    assert [r["clause"] for r in ch["rows"]] == ["1003.2 Ceiling height", "1010.1.1 Size of doors"]
+    assert ch["not_checked"] == ["1009 Accessible Means of Egress", "1010.1.2 Door swing"]

@@ -156,6 +156,7 @@ Kept on claude.ai, not in this repository, so they can be read without GitHub.
 | [rule_export](../packages/rule_export/README.md) | The rules spreadsheet people read, with links to the City's words | Engineers | The spreadsheet changes |
 | [project_report](../packages/project_report/README.md) | A project's compliance report in the architects' own spreadsheet format | Engineers | The report changes |
 | [permit_sheets](../packages/permit_sheets/README.md) | The egress sheets an architect attaches to a permit: code analysis, life-safety plan, escape-window schedule, printed from the check ([plan](permit_sheets/plan.md)) | Engineers, architects | The sheets change |
+| [excel_export](../packages/excel_export/README.md) | Export to Excel: the City's zoning worksheet and one tab per building code chapter, filled in from the check, for an architect to submit | Engineers, architects | The export changes |
 | [site_lookup](../packages/site_lookup/README.md) | Type an address, get the site: the lot, street side, corner lot, ground and a zoning suggestion, each with its source | Engineers | The lookup changes |
 | [model_measurement](../packages/model_measurement/README.md) | Measures a Rhino model the way the City defines each measurement (lot, yards, building area, height) | Engineers | A measurement is added or changes |
 | [interior/interior_description_format.md](interior/interior_description_format.md) | The host-neutral interior description (`gordium.interior/1`) a Rhino, Revit or IFC reader sends for egress: rooms, escape openings, stairs, guards, the exit door | Engineers writing a reader | The format changes |
@@ -171,6 +172,7 @@ Kept on claude.ai, not in this repository, so they can be read without GitHub.
 | [regulations/README.md](../regulations/README.md) | What the regulations folder holds and how its steps are numbered | Everyone | The steps change |
 | [City of Ithaca](../regulations/jurisdictions/new_york/ithaca_city/README.md) | Which Ithaca (the City, not the Town) and which districts | Everyone | Scope changes |
 | [1_source_documents](../regulations/jurisdictions/new_york/ithaca_city/1_source_documents/README.md) | The City's original documents, never edited, with fingerprints | Engineers | A document is added or replaced |
+| [forms](../regulations/jurisdictions/new_york/ithaca_city/forms/README.md) | The City's forms an applicant fills in (the Board of Zoning Appeals worksheet), as received, with fingerprints | Engineers | A form is added or replaced |
 | [2_extracted_text](../regulations/jurisdictions/new_york/ithaca_city/2_extracted_text/README.md) | The text pulled from those documents (generated) | Engineers | Extraction changes |
 | [3_section_labels](../regulations/jurisdictions/new_york/ithaca_city/3_section_labels/README.md) | What kind of text each piece of the law is | Engineers, reviewers | Labels change |
 | [4_term_definitions](../regulations/jurisdictions/new_york/ithaca_city/4_term_definitions/README.md) | How Ithaca defines the words its rules depend on | Engineers, architects | A definition changes |
