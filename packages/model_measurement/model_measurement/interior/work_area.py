@@ -331,10 +331,14 @@ def _openings_once(description) -> dict[str, dict]:
 
 
 def replacement_openings(description) -> set[str]:
-    """The ids of the openings marked replacements (openings[].replacement true): a mark not true (false, left out, or
+    """The ids of the windows marked replacements (openings[].replacement true): a mark not true (false, left out, or
     one that can't be read) is no replacement, which leaves every row about the opening as the code for new work gives
-    it (a fail stands: never a false pass)."""
-    return {i for i, o in _openings_once(description).items() if o.get(REPLACEMENT) is True}
+    it (a fail stands: never a false pass). A door marked one is none: R319.5 and BO105.2.3 relieve replacement windows
+    only (review round 1 of window replacement; Revit's mark is a window's alone)."""
+    from model_measurement.interior.openings import IS_DOOR
+    return {i for i, o in _openings_once(description).items()
+            if o.get(REPLACEMENT) is True and not (isinstance(o.get("operation"), str)
+                                                   and IS_DOOR.get(o["operation"]) is True)}
 
 
 def window_openings(description) -> dict[str, tuple[dict, dict | None]]:

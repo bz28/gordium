@@ -154,8 +154,8 @@ def run(tmp_path, building: str, result: dict, name="answer.json") -> dict:
 def test_a_result_as_predicted_compares_with_no_false_pass(tmp_path):
     made = run(tmp_path, "orangetown", predicted_result())
     s = made["summary"]
-    assert made["ok"] and s["rules"] == 119 and s["as_predicted"] == 119
-    assert s["same_as_truth"] == 1 + 65 + 35                     # evaluation.md: the checker agrees on 101
+    assert made["ok"] and s["rules"] == 120 and s["as_predicted"] == 120
+    assert s["same_as_truth"] == 1 + 66 + 35                     # evaluation.md: the checker agrees on 102
     assert not s["false_passes"] and not s["not_as_predicted"] and not s["not_in_the_result"]
     # every rule more cautious than the truth names evaluation.md's reason for it
     cautious = [r for r in made["rules"] if r["gordium"] != r["truth"]]
@@ -311,7 +311,7 @@ def test_the_orangetown_reading_checked_by_the_real_worker_compares_as_predicted
     (tmp_path / "a.json").write_text(json.dumps(got), encoding="utf-8")
     made = compare.compare_orangetown(compare.result_of(tmp_path / "a.json"))
     assert made["ok"], made["summary"]
-    assert made["summary"]["as_predicted"] == 119
+    assert made["summary"]["as_predicted"] == 120
 
 
 def as_revit_parts(site: dict) -> dict:
@@ -394,7 +394,7 @@ def test_the_command_line_writes_the_comparison_and_says_whether_it_is_ok(tmp_pa
     out = tmp_path / "c.yaml"
     assert compare.main(["orangetown", str(path), "--out", str(out)]) == 0
     written = yaml.safe_load(out.read_text(encoding="utf-8"))
-    assert written["summary"]["as_predicted"] == 119
+    assert written["summary"]["as_predicted"] == 120
     # review round 1: no local absolute path in the committed comparison, from an answer file or the trial log
     assert written["result"] == {"file": "answer.json"} and str(tmp_path) not in out.read_text(encoding="utf-8")
     log = tmp_path / "results.jsonl"

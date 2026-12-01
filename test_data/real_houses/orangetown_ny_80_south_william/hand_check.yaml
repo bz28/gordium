@@ -692,7 +692,7 @@ predicted_other_items:
   - "Basement window CW14 in areaway (north wall): not checked"
   - "Basement window CW14 in areaway (west wall): not checked"
   # PR #110: the egress sections Gordium has no rules for yet, listed so egress never reads complies while any is left
-  - "Not checked yet by Gordium: window fall protection (R321.2.1), hallway width (R318.6) and 95 more: check these by hand"
+  - "Not checked yet by Gordium: hallway width (R318.6), ceiling height of a new house's rooms (R313.1) and 93 more: check these by hand"
   # what house.yaml says the house has none of (has_none), one item each: not applicable with its source, or, for a
   # claim marked as a reading, needs review (confirm it)
   - "Sleeping lofts: not applicable"

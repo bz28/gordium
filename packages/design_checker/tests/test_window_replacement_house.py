@@ -242,3 +242,70 @@ def test_no_variant_passes_a_row_a_new_house_fails(building):
         for r in got["rows"]:
             if (r["rule"], r["id"]) in failed:
                 assert r["outcome"] in ("fail", "needs_review"), (r["rule"], r["id"], r["outcome"])
+
+
+@pytest.mark.parametrize("rule", [ESCAPE, "general.r319_1_loft_room_escape_opening_operable"])
+def test_the_bed_and_breakfast_fact_reaches_r319_1s_rows_too(rule):
+    """The fact frees every rule the walk turns only through BO108.4, R319.1's escape opening in a sleeping room and in
+    the room a loft is open to among them (house 9 measures no operable opening, so its R319.1 rows never pass: pinned
+    here on a row as the checker makes it). Stated No: the pass stands, saying so; blank: it needs review."""
+    law = next(x for x in FOUND["laws"] if x.get("scope") == existing_work.HOUSE_SCOPE)
+    assert rule in existing_work.house_tightened() and existing_work.house_tightened()[rule] == ["BO108.4"]
+
+    def run(building):
+        rows = [{"rule": rule, "part": "emergency_escape_opening", "id": "w9", "within": None, "outcome": "pass",
+                 "reason": "complies", "line": "complies", "values": {}}]
+        results = {rule: "pass"}
+        existing_work.apply(law, [], rows, results, building,
+                            lambda i, n, s, r: {"id": i, "name": n, "status": s, "reason": r}, {}, None)
+        return rows[0], results[rule]
+
+    row, result = run({"existing_building_work": True, "bed_and_breakfast": False})
+    assert (row["outcome"], result) == ("pass", "pass") and existing_work.BB_KEPT in row["line"]
+    row, result = run({"existing_building_work": True})
+    assert (row["outcome"], result) == ("needs_review", "needs_review")
+    row, result = run({"bed_and_breakfast": False})
+    assert (row["outcome"], result) == ("pass", "pass")
+
+
+def test_stated_new_beside_a_bed_and_breakfast_is_read_as_neither():
+    """Review round 1 (two skeptics): R202 makes a bed and breakfast dwelling only by converting an existing one-family
+    house, so a Yes beside a house stated new says two things at once. Neither is read: the sills' passes need review
+    and the question names the mark (before, the Yes was dropped unsaid and BO108.4's rows passed)."""
+    house = _new_house()
+    house["building"] = {"existing_building_work": False, "bed_and_breakfast": True}
+    got = _check(house)
+    question, = [i for i in got["items"] if i["id"] == existing_work.HOUSE_QUESTION_ID]
+    assert "stated a bed and breakfast dwelling (Gordium: Bed and breakfast)" in question["reason"]
+    assert {r["outcome"] for r in _rows(got, SILL).values()} == {"needs_review"}
+    # a No, or a value Gordium can't read, beside a new house is no sign of existing work
+    for bb in (False, "yes"):
+        house["building"] = {"existing_building_work": False, "bed_and_breakfast": bb}
+        got = _check(house)
+        assert not [i for i in got["items"] if i["id"] == existing_work.HOUSE_QUESTION_ID], bb
+        assert {r["outcome"] for r in _rows(got, SILL).values()} == {"pass"}, bb
+
+
+def test_an_existing_windows_fall_protection_review_names_both_ways_it_fails():
+    """Review round 1: Appendix BO spares only an existing window lawfully installed (BO102.1.1); one installed against
+    the code of its day may not stay (BO102.1.2). The row says both."""
+    got = _check(_house())
+    line = _rows(got, FALL)["w4 (window)"]["line"]
+    assert "BO102.1.1" in line and "BO102.1.2" in line and "lawfully installed" in line
+
+
+def test_a_door_marked_a_replacement_gets_no_window_relief():
+    """Review round 1: R319.5 and BO105.2.3 relieve replacement windows only; a door (an escape door in a description
+    from a host other than Revit, whose mark is a window's alone) marked a replacement keeps its fail."""
+    house = _house()
+    door = {"id": "dx", "name": "Bedroom 1 escape door", "room": "bed1", "escape": True, "replacement": True,
+            "operation": "side_hinged_door", "frame": {"left": 0, "right": 24, "bottom": 104, "top": 128},
+            "hinged": {"side": "left", "open_angle": 90, "sash_width": 24, "sash_thickness": 1.75, "hinge_offset": 0},
+            "ground_outside": 103}
+    house["openings"].append(door)
+    assert work_area.replacement_openings(house) == {"w1", "w2"}
+    got = _check(house)
+    rows = [r for r in got["rows"] if r.get("id") == "dx" and r["outcome"] in ("fail", "needs_review")]
+    assert rows and not any(existing_work.REPLACEMENT_R319_2 in (r.get("line") or "") or
+                            existing_work.REPLACEMENT_R319 in (r.get("line") or "") for r in rows)
+    assert any(r["outcome"] == "fail" for r in rows)

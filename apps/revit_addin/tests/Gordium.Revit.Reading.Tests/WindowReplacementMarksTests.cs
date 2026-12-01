@@ -50,6 +50,22 @@ public sealed class WindowReplacementMarksTests
         Assert.False(Opening(read, "w2")["replacement"]!.GetValue<bool>());
         Assert.Null(Opening(read, "w3")["replacement"]);
         Assert.DoesNotContain(read.Notes, n => n.Field == "replacement");
+        // the mark never stands in for the operation (review round 1: its block once sat between the operation's if and
+        // its else, so a window with no replacement mark was said to have no operation, and one marked had no note)
+        Assert.DoesNotContain(read.Notes, n => n.Field == "operation");
+    }
+
+    [Fact]
+    public void A_replacement_mark_never_hides_a_missing_operation()
+    {
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        SetMark(house, "w1", Marks.ReplacementWindow, new(true, 1));
+        var i = house.MarkedIndex("w1");
+        house.Marked[i] = house.Marked[i] with { Type = new Dictionary<Guid, MarkValue>() };   // no operation on its type
+        var read = InteriorReader.Read(house.Model());
+        Assert.True(Opening(read, "w1")["replacement"]!.GetValue<bool>());
+        Assert.Null(Opening(read, "w1")["operation"]);
+        Assert.Contains(read.Notes, n => n.Field == "operation" && n.Part == FakeHouse.Uid("w1"));
     }
 
     [Fact]

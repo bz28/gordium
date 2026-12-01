@@ -199,7 +199,8 @@ ESCAPE_LIFTED = ("R319.1 asks this of a new house, but this is an existing house
 # openings for its guest bedrooms can't reach it, so the passes of the rules the walk turns only through BO108.4 stand,
 # saying what they rest on. A classification (what the house is), never a fact that meets a requirement: the pass is
 # the measured one, never "met as stated" (docs/decisions/2026-11-30_met_as_stated.md). Read for a house stated existing
-# or not stated (only a bed and breakfast dwelling is reached, whatever the work); stated new, nothing is turned.
+# or not stated (only a bed and breakfast dwelling is reached, whatever the work); stated new, nothing is turned, and a
+# Yes beside it says two things at once, so neither is read (new_but_existing).
 BED_AND_BREAKFAST = "bed_and_breakfast"
 BB_SECTIONS = frozenset({"BO108.4"})
 BB_KEPT = ("Stated not a bed and breakfast dwelling (Gordium: Bed and breakfast = No), so Appendix BO's escape openings "
@@ -246,8 +247,9 @@ FALL_RULES = ("general.r321_2_1_window_fall_protection",)
 WINDOW_FALL_LIFTED = ("R321.2.1 asks this of a new house's window, but this is an existing house and this window is "
                       "neither marked a replacement (Gordium: Replacement window) nor in a room marked in an addition "
                       "(Gordium: Addition): Appendix BO asks fall protection of a replaced window (BO102.6.3) and of a "
-                      "newly built one (BO105.2, BO106.1), not of an existing window the work leaves in place. If the "
-                      "work replaces or newly builds it, this fails: a person checks")
+                      "newly built one (BO105.2, BO106.1), not of an existing window lawfully installed that the work "
+                      "leaves in place (BO102.1.1). If the work replaces or newly builds it, or it was installed in "
+                      "conflict with the code in effect then (BO102.1.2), this fails: a person checks")
 # said on the house's line where a window is marked a replacement: what Appendix BO asks of one that Gordium doesn't
 # measure
 HOUSE_REPLACEMENT_WHY = (". Windows are marked replacements (Gordium: Replacement window), so a person also checks a "
@@ -355,6 +357,13 @@ def new_but_existing(given: dict, building, values, interior=None) -> str | None
     openings = interior.get("openings") if isinstance(interior, dict) else None
     if isinstance(openings, list) and any(isinstance(o, dict) and o.get(REPLACEMENT) is True for o in openings):
         signs.append("a window is marked a replacement (Gordium: Replacement window)")
+    # R202 makes a bed and breakfast dwelling only by converting an existing one-family dwelling (review round 1 of
+    # window replacement, two skeptics: stated new, a Yes was dropped unsaid and BO108.4's rows passed); only a Yes
+    # Gordium reads counts (bed_and_breakfast: never one stated two ways or unreadable)
+    if bed_and_breakfast(building, values)[0] is True:
+        signs.append("the house is stated a bed and breakfast dwelling (Gordium: Bed and breakfast), which R202 makes "
+                     "only by converting an existing one-family dwelling (a house built new to lodge guests is a "
+                     "lodging house, R101.2 item 6)")
     return NEW_BUT.format(what="; ".join(signs)) if signs else None
 
 
