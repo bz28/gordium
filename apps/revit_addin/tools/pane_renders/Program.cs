@@ -131,7 +131,7 @@ internal static class Program
                     var rows = ResultRows.Build(apartment, "New Construction", [], null);
                     var views = rows.Views!;
                     Check(views.Fix.Count > 0 && views.Code.Count > 0, "apartment: both views have entries");
-                    Step(make(theme, []), "13_what_to_fix_apartment", 900, dark, p => p.Show(title, when, rows, Labels(apartment)));
+                    Step(make(theme, []), "13_what_to_fix_apartment", 900, dark, p => p.Show(title, when, rows, Labels(apartment), view: ResultsViewKind.WhatToFix));
                     // check sets and phase presets (docs/decisions/2026-11-29_check_sets.md): schematic design chosen
                     // (the headline counts what is off), the sets' fold open (each set's toggle and counts), and a
                     // fail in a set turned off (this answer has none: one Chapter 8 result made to fail here, so the
@@ -141,18 +141,21 @@ internal static class Program
                         var sd = CheckSetChoice.All.Pick("schematic_design");
                         Step(make(theme, []), "13c_sets_schematic_design_apartment", 900, dark, p =>
                         {
-                            p.Show(title, when, rows, Labels(apartment));
+                            p.Show(title, when, rows, Labels(apartment), view: ResultsViewKind.WhatToFix);
                             p.Sets(sd);
                             Settle(p.View);
                             var shown = p.ShownSets!;
                             Check(shown.Off > 0 && FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).Contains("more results are in sets you haven't turned on", StringComparison.Ordinal)),
                                   "13c: the headline counts what is off");
-                            Check(FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Count(b => Equals(b.Tag, ResultsView.PhaseTag)) == 1 + shown.Catalog.Presets.Count,
-                                  "13c: a chip for All and one per phase");
+                            var menu = FindAll<ComboBox>(p.View).Single(c => Equals(c.Tag, ResultsView.CodeMenuTag));
+                            Check(menu.Items.OfType<ComboBoxItem>().Count(i => i.Tag is CheckSetChoice) == 1 + shown.Catalog.Presets.Count + shown.Catalog.Sets.Count,
+                                  "13c: the code menu has All codes, each phase and each set");
+                            Check(menu.SelectedItem is ComboBoxItem { Content: string picked } && picked == shown.Choice.Title(shown.Catalog),
+                                  "13c: the code menu shows the phase picked");
                         });
                         Step(make(theme, []), "13d_sets_open_apartment", 1100, dark, p =>
                         {
-                            p.Show(title, when, rows, Labels(apartment));
+                            p.Show(title, when, rows, Labels(apartment), view: ResultsViewKind.WhatToFix);
                             p.Sets(sd);
                             p.Toggle(ResultViewList.SetsKey);
                             Settle(p.View);
@@ -163,7 +166,7 @@ internal static class Program
                         var failRows = ResultRows.Build(failing, "New Construction", [], null);
                         Step(make(theme, []), "13e_sets_fail_in_a_set_off_apartment", 900, dark, p =>
                         {
-                            p.Show(title, when, failRows, Labels(failing));
+                            p.Show(title, when, failRows, Labels(failing), view: ResultsViewKind.WhatToFix);
                             p.Sets(sd);
                             Settle(p.View);
                             Check(p.ShownSets!.OffFails.Count == 1, "13e: the one fail made is in a set turned off");
@@ -174,14 +177,14 @@ internal static class Program
                         });
                         Step(make(theme, []), "13f_sets_fail_shown_apartment", 900, dark, p =>
                         {
-                            p.Show(title, when, failRows, Labels(failing));
+                            p.Show(title, when, failRows, Labels(failing), view: ResultsViewKind.WhatToFix);
                             p.Sets(sd);
                             p.Toggle(ResultViewList.OffFailsKey);
                         });
                     }
                     Step(make(theme, []), "13b_what_to_fix_card_open_apartment", 900, dark, p =>
                     {
-                        p.Show(title, when, rows, Labels(apartment));
+                        p.Show(title, when, rows, Labels(apartment), view: ResultsViewKind.WhatToFix);
                         p.Toggle(ResultViewList.CardKey(views.Fix.First(g => g.Kind == FixKind.Answer).Cards[0]));
                     });
                     Step(make(theme, []), "14_by_code_apartment", 900, dark, p =>
@@ -208,7 +211,7 @@ internal static class Program
                     var answerGroup = views.Fix.First(g => g.Kind == FixKind.Answer);
                     Step(make(theme, []), "16_questions_apartment", 1100, dark, p =>
                     {
-                        p.Show(title, when, rows, Labels(apartment), questions);
+                        p.Show(title, when, rows, Labels(apartment), questions, view: ResultsViewKind.WhatToFix);
                         Settle(p.View);
                         var combos = FindAll<ComboBox>(p.View).Count(c => c.IsVisible);
                         var yesNo = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Count(t => t.IsVisible && (t.Content as string) is "Yes" or "No");
@@ -260,7 +263,7 @@ internal static class Program
                     });
                     Step(make(theme, []), "16s_questions_scope_note_apartment", 1100, dark, p =>
                     {
-                        p.Show(title, when, scopedRows, Labels(apartmentScoped), questions);
+                        p.Show(title, when, scopedRows, Labels(apartmentScoped), questions, view: ResultsViewKind.WhatToFix);
                         Settle(p.View);
                         Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, EntryView.ScopeTag)), "16s: the scope note in the card, for its own result");
                     });
@@ -372,7 +375,7 @@ internal static class Program
                     var rows = ResultRows.Build(twelve, "New Construction", [], null);
                     var views = rows.Views!;
                     Check(views.Fix.Count > 0 && views.Code.Count > 0, "twelve-unit: both views have entries");
-                    Step(make(theme, []), "30_what_to_fix_twelve_unit", 900, dark, p => p.Show(title, when, rows, Labels(twelve)));
+                    Step(make(theme, []), "30_what_to_fix_twelve_unit", 900, dark, p => p.Show(title, when, rows, Labels(twelve), view: ResultsViewKind.WhatToFix));
                     Step(make(theme, []), "31_by_code_twelve_unit", 900, dark, p =>
                     {
                         p.Show(title, when, rows, Labels(twelve));
@@ -392,6 +395,91 @@ internal static class Program
                         });
                     else
                         Console.WriteLine("twelve-unit: no result fails, so no detail of one is drawn");
+                }
+                // the results by chapter (Ben's GOD-5 and GOD-6, the pane's first view since 2026-12-01), the four-unit and
+                // twelve-unit buildings: the first screen, a chapter open, a clause open, the code menu's pick of one set,
+                // stale, and the foot (the chapters not checked, the logo)
+                foreach (var (tag, title, answer) in new[] { ("apartment", "Four-unit apartment", (CheckResult?)apartment), ("twelve_unit", "Twelve-unit apartment", twelve) })
+                {
+                    if (answer is null)
+                        continue;
+                    var when = new DateTime(2026, 12, 1, 9, 30, 0);
+                    var rows = ResultRows.Build(answer, "New Construction", [], null);
+                    var views = rows.Views!;
+                    var labels = Labels(answer);
+                    var books = views.Chapters;
+                    var inClauses = books.SelectMany(b => b.Chapters).SelectMany(c => c.Clauses).SelectMany(c => c.Rows).Select(r => r.Id).ToList();
+                    Check(books.Count > 0 && inClauses.Count == inClauses.Distinct().Count() && inClauses.Count == rows.Groups.SelectMany(g => g.AllRows).Count(),
+                          $"{tag} chapters: every result in exactly one clause ({inClauses.Count})");
+                    var firstOpen = ResultViewList.OpenAtFirst(views).ToHashSet();
+                    // the chapter with the most clauses that fail, then in review; its first clause that fails, else
+                    // the first in review the code's words are quoted for, else its first
+                    var chapter = books.SelectMany(b => b.Chapters).OrderByDescending(c => c.Fails).ThenByDescending(c => c.Review).First();
+                    var clause = chapter.Clauses.FirstOrDefault(c => c.State == ClauseState.Fails)
+                                 ?? chapter.Clauses.FirstOrDefault(c => c.State == ClauseState.Review && c.Quotes.Count > 0) ?? chapter.Clauses[0];
+                    void OpenChapter(Pane pane)
+                    {
+                        if (!firstOpen.Contains(chapter.Key))
+                            pane.Toggle(chapter.Key);
+                    }
+                    Step(make(theme, []), $"40_chapters_{tag}", 900, dark, p =>
+                    {
+                        p.Show(title, when, rows, labels);
+                        Settle(p.View);
+                        Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ChapterEntries.ChapterTag)), $"40 {tag}: the chapters are the first view");
+                        Check(FindAll<ComboBox>(p.View).Any(c => c.IsVisible && Equals(c.Tag, ResultsView.CodeMenuTag)), $"40 {tag}: the code menu at the top");
+                        ClausesSayTheirState(p.View, $"40 {tag}");
+                    });
+                    Step(make(theme, []), $"41_chapter_open_{tag}", 900, dark, p =>
+                    {
+                        p.Show(title, when, rows, labels);
+                        OpenChapter(p);
+                        ScrollToItem(p.View, i => i is ChapterItem c && c.Entry.Key == chapter.Key);
+                        Check(FindAll<FrameworkElement>(p.View).Count(e => e.IsVisible && Equals(e.Tag, ChapterEntries.ClauseTag)) > 0, $"41 {tag}: {chapter.Name}'s clauses listed");
+                        ClausesSayTheirState(p.View, $"41 {tag}");
+                    });
+                    Step(make(theme, []), $"42_clause_open_{tag}", 900, dark, p =>
+                    {
+                        p.Show(title, when, rows, labels);
+                        OpenChapter(p);
+                        p.Toggle(clause.Key);
+                        ScrollToItem(p.View, i => i is ClauseItem c && c.Entry.Key == clause.Key);
+                        Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ChapterEntries.ClauseDetailTag)), $"42 {tag}: {clause.Title} open to its detail");
+                        Check(clause.Quotes.Count == 0 || FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).StartsWith("“", StringComparison.Ordinal)),
+                              $"42 {tag}: the code's own words quoted");
+                        ClausesSayTheirState(p.View, $"42 {tag}");
+                    });
+                    if (views.Sets is { } menuSets && menuSets.Catalog.Set("zoning") is not null)
+                        Step(make(theme, []), $"43_code_menu_zoning_{tag}", 900, dark, p =>
+                        {
+                            p.Show(title, when, rows, labels);
+                            p.Sets(menuSets.Choice.Only("zoning", menuSets.Catalog));
+                            Settle(p.View);
+                            var menu = FindAll<ComboBox>(p.View).Single(c => Equals(c.Tag, ResultsView.CodeMenuTag));
+                            Check(menu.SelectedItem is ComboBoxItem { Content: "Zoning" }, $"43 {tag}: the code menu shows Zoning");
+                            var shownRows = p.ShownChapters.SelectMany(b => b.Chapters).SelectMany(c => c.Clauses).SelectMany(c => c.Rows).ToList();
+                            var fails = rows.Groups.SelectMany(g => g.AllRows).Count(r => r.Verdict == Gordium.Worker.Verdict.DoesNotComply);
+                            Check(shownRows.Count(r => r.Verdict == Gordium.Worker.Verdict.DoesNotComply) == fails, $"43 {tag}: every fail still listed, in whatever set ({fails})");
+                        });
+                    Step(make(theme, []), $"44_chapters_stale_{tag}", 900, dark, p =>
+                    {
+                        p.Show(title, when, rows, labels);
+                        OpenChapter(p);
+                        p.Toggle(clause.Key);
+                        p.Stale();
+                        NoComplies(p.View, $"44 {tag} chapters stale");
+                    });
+                    Step(make(theme, []), $"45_chapters_foot_{tag}", 900, dark, p =>
+                    {
+                        p.Show(title, when, rows, labels);
+                        Settle(p.View);
+                        var list = FindAll<ListBox>(p.View).First();
+                        FindAll<ScrollViewer>(list).First().ScrollToBottom();
+                        Settle(p.View);
+                        Check(FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, ChapterEntries.LogoTag)), $"45 {tag}: the logo at the foot");
+                        Check(books.All(b => b.NotChecked is null) || FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).StartsWith(ChapterView.NotCheckedLead, StringComparison.Ordinal)),
+                              $"45 {tag}: the chapters not checked are named");
+                    });
                 }
                 foreach (var (tag, title, setupFile, answer) in new[] { ("house", "106 Ithaca Rd", "setup_ithaca106.json", house), ("childcare", "Children's Odyssey", "setup_childcare.json", childcare) })
                 {
@@ -478,7 +566,7 @@ internal static class Program
                     Step(make(theme, []), $"07_detail_{tag}", 900, dark, p =>
                     {
                         p.Show(title, when, rows, labels);
-                        p.OpenRow(p.FirstFixRows[0]);
+                        p.OpenResult(p.FirstFixRows[0]);
                     });
                     if (tag != "house")
                         continue;
@@ -610,13 +698,50 @@ internal static class Program
     {
         Settle(view);
         var pass = ((SolidColorBrush)view.FindResource(PanelTokens.StatusPass)).Color;
-        bool Green(Brush? b) => b is SolidColorBrush c && c.Color == pass;
-        var green = FindAll<System.Windows.Shapes.Shape>(view).Count(s => s.IsVisible && (Green(s.Fill) || Green(s.Stroke)))
-                    + FindAll<TextBlock>(view).Count(t => t.IsVisible && Green(t.Foreground));
+        var passGlyph = ((SolidColorBrush)view.FindResource(PanelTokens.StatusPassGlyph)).Color;      // the complies glyph's own ink
+        bool Green(Brush? b) => b is SolidColorBrush c && (c.Color == pass || c.Color == passGlyph);
+        // the logo's slate is the brand's, never a verdict's
+        static bool InLogo(DependencyObject d)
+        {
+            for (DependencyObject? x = d; x is not null; x = VisualTreeHelper.GetParent(x))
+                if (x is FrameworkElement { Tag: ChapterEntries.LogoTag })
+                    return true;
+            return false;
+        }
+        var green = FindAll<System.Windows.Shapes.Shape>(view).Count(s => s.IsVisible && !InLogo(s) && (Green(s.Fill) || Green(s.Stroke)))
+                    + FindAll<TextBlock>(view).Count(t => t.IsVisible && !InLogo(t) && Green(t.Foreground));
         Check(green == 0, $"{what}: nothing in a complies colour ({green})");
     }
 
     internal static int Failures;
+
+    /// <summary>Each clause drawn says its own state with one glyph (never two), and a clause that fails or needs
+    /// review never wears the complies glyph (never a false pass).</summary>
+    private static void ClausesSayTheirState(FrameworkElement view, string what)
+    {
+        Settle(view);
+        var lines = FindAll<FrameworkElement>(view).Where(e => e.IsVisible && Equals(e.Tag, ChapterEntries.ClauseTag)).ToList();
+        var two = lines.Count(l => FindAll<Viewbox>(l).Count() != 1);
+        var kinder = lines.Count(l => l.DataContext is ClauseItem c && c.Entry.Clause.State is ClauseState.Fails or ClauseState.Review
+                                      && FindAll<Viewbox>(l).Any(g => System.Windows.Automation.AutomationProperties.GetName(g) == StatusLook.Word(PanelStatus.Complies)));
+        Check(two == 0 && kinder == 0, $"{what}: {lines.Count} clauses, each one glyph ({two} not), none that fails or needs review drawn as complying ({kinder})");
+    }
+
+    /// <summary>Scrolls the pane's list so the first item <paramref name="which"/> picks is at the top.</summary>
+    private static void ScrollToItem(FrameworkElement view, Func<object, bool> which)
+    {
+        Settle(view);
+        var list = FindAll<ListBox>(view).First();
+        var at = Enumerable.Range(0, list.Items.Count).FirstOrDefault(i => which(list.Items[i]), -1);
+        if (at < 0)
+            return;
+        var sv = FindAll<ScrollViewer>(list).First();
+        list.ScrollIntoView(list.Items[at]);
+        list.UpdateLayout();
+        if (list.ItemContainerGenerator.ContainerFromIndex(at) is FrameworkElement box)
+            sv.ScrollToVerticalOffset(sv.VerticalOffset + box.TranslatePoint(new Point(0, 0), sv).Y - 8);
+        Settle(view);
+    }
 
     internal static void Check(bool ok, string what)
     {

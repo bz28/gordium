@@ -65,26 +65,44 @@ public static class PanelTokens
     public const string StatusNa = "status.na";
     /// <summary>Stale: the muted text colour (hatched where it fills a bar), never a status hue.</summary>
     public const string StatusStale = "status.stale";
-    /// <summary>A fact the architect marked (a confirmed mark, the checklist): blue, never the pass green.</summary>
+    /// <summary>A fact the architect marked (a confirmed mark, the checklist, met as stated): sand, never the pass slate.</summary>
     public const string Marked = "marked";
     public const string MarkedFill = "marked.fill";
+    /// <summary>A status glyph's own ink (the ✓, ! and ? and their outlines): the Gordium colour itself where it holds
+    /// 3:1 as a mark (the slate), else the nearest shade of it that does (the ochre, the sage); the status's text ink
+    /// (<see cref="StatusFail"/>...) is darker still, for 4.5:1 as words.</summary>
+    public const string StatusFailGlyph = "status.fail.glyph";
+    public const string StatusReviewGlyph = "status.review.glyph";
+    public const string StatusPassGlyph = "status.pass.glyph";
+    /// <summary>The Gordium colours themselves, for the logo only (never a status, a word or a line).</summary>
+    public const string BrandSlate = "brand.slate";
+    public const string BrandSand = "brand.sand";
+    public const string BrandOchre = "brand.ochre";
 
-    // The design note's values (docs/revit/ui_design_pass.md section 2.5, origin/design/revit-ui-pass 5758d576):
-    // section 2.5's first table with the mockup's fills, changed where a text colour was under 4.5:1 on a background
-    // or its own fill (light accent, fail, review, pass, na; dark text.muted, accent, bg.selected, fail, pass, na).
+    // The Gordium colours (Ben's GOD-5 and GOD-6, 2026-12-01: the logo's, as in the decks and artifacts): cream
+    // #E0D4B8 the background, slate blue #5D767C the main colour, sage #858B74, sand #B8A47D, ochre #A5875A. The cream
+    // is the pane, the cards a lighter cream, sand the lines; does not comply is ochre, needs review sage, complies
+    // slate, met as stated sand. Words need 4.5:1 on what they sit on and a mark 3:1 (TextOn, MarksOn): the slate holds
+    // 3:1 on the cream, so the complies glyph is the slate itself; the ochre and the sage don't, so their glyphs are the
+    // nearest shades that do (status.*.glyph), and every word is a deeper shade of its colour (the text a deep slate).
+    // Revit's dark theme keeps the same colours, light on a deep slate.
     private static readonly Dictionary<string, Rgb> LightColours = Table(
-        (BgPane, "#F4F5F7"), (BgSurface, "#FFFFFF"), (BgHover, "#EEF1F5"), (BgSelected, "#DCE9FA"), (Line, "#D7DBE1"),
-        (Text, "#1D2229"), (TextMuted, "#5B6470"), (Accent, "#0A5FC2"), (AccentInk, "#FFFFFF"),
-        (StatusFail, "#B03A0A"), (StatusFailFill, "#FDE8DF"), (StatusReview, "#8A5C00"), (StatusReviewFill, "#FFF4D6"),
-        (StatusPass, "#0B6E61"), (StatusPassFill, "#DDF3EF"), (StatusNa, "#5F6672"), (StatusStale, "#5B6470"),
-        (Marked, "#1F5FAD"), (MarkedFill, "#E3EEFB"));
+        (BgPane, "#E0D4B8"), (BgSurface, "#FCF9F2"), (BgHover, "#F0E8D6"), (BgSelected, "#D8E1E2"), (Line, "#B8A47D"),
+        (Text, "#2C3D41"), (TextMuted, "#465659"), (Accent, "#3B5A62"), (AccentInk, "#FFFFFF"),
+        (StatusFail, "#6F5122"), (StatusFailFill, "#F3E9D6"), (StatusReview, "#4E5440"), (StatusReviewFill, "#E9ECDF"),
+        (StatusPass, "#35545B"), (StatusPassFill, "#E1EAEC"), (StatusNa, "#4F5A5C"), (StatusStale, "#465659"),
+        (Marked, "#5B4E32"), (MarkedFill, "#EFE6D3"),
+        (StatusFailGlyph, "#8C7046"), (StatusReviewGlyph, "#737962"), (StatusPassGlyph, "#5D767C"),
+        (BrandSlate, "#5D767C"), (BrandSand, "#B8A47D"), (BrandOchre, "#A5875A"));
 
     private static readonly Dictionary<string, Rgb> DarkColours = Table(
-        (BgPane, "#2B3038"), (BgSurface, "#343A44"), (BgHover, "#3D4450"), (BgSelected, "#284263"), (Line, "#4A5260"),
-        (Text, "#E7EAEE"), (TextMuted, "#B8C0CA"), (Accent, "#82B8F7"), (AccentInk, "#0E1620"),
-        (StatusFail, "#FFA07A"), (StatusFailFill, "#4A2A1E"), (StatusReview, "#F2C14E"), (StatusReviewFill, "#4A3F1E"),
-        (StatusPass, "#5ED3C0"), (StatusPassFill, "#1C3E3A"), (StatusNa, "#B4BCC6"), (StatusStale, "#B8C0CA"),
-        (Marked, "#9CC4F3"), (MarkedFill, "#22344D"));
+        (BgPane, "#232D30"), (BgSurface, "#2D3A3D"), (BgHover, "#36464A"), (BgSelected, "#3A5157"), (Line, "#6B5F47"),
+        (Text, "#F1EADB"), (TextMuted, "#CCC4B2"), (Accent, "#A9CCD4"), (AccentInk, "#10191B"),
+        (StatusFail, "#E3C08A"), (StatusFailFill, "#4A3D28"), (StatusReview, "#C6CCAF"), (StatusReviewFill, "#3B4033"),
+        (StatusPass, "#A6C7CE"), (StatusPassFill, "#2A4046"), (StatusNa, "#D2CBBB"), (StatusStale, "#CCC4B2"),
+        (Marked, "#E0CFA6"), (MarkedFill, "#463D2B"),
+        (StatusFailGlyph, "#D9B27A"), (StatusReviewGlyph, "#B9C09F"), (StatusPassGlyph, "#9CBEC5"),
+        (BrandSlate, "#9CBEC5"), (BrandSand, "#B8A47D"), (BrandOchre, "#D9B27A"));
 
     private static Dictionary<string, Rgb> Table(params (string Name, string Hex)[] rows) =>
         rows.ToDictionary(r => r.Name, r => Rgb.Parse(r.Hex), StringComparer.Ordinal);
@@ -130,7 +148,8 @@ public static class PanelTokens
     ];
 
     /// <summary>Every status colour and each background its glyph or bar sits on (WCAG 1.4.11: at least 3:1; each
-    /// also passes 4.5:1 as text, <see cref="TextOn"/>), and the selected row's accent outline.</summary>
+    /// also passes 4.5:1 as text, <see cref="TextOn"/>), the selected row's accent outline, and each glyph's own ink on
+    /// what it sits on and its fill.</summary>
     public static IReadOnlyList<(string Mark, IReadOnlyList<string> On)> MarksOn { get; } =
     [
         (StatusFail, [.. Backgrounds, StatusFailFill]),
@@ -140,6 +159,9 @@ public static class PanelTokens
         (StatusStale, [.. Backgrounds, StatusReviewFill]),
         (Marked, [.. Backgrounds, MarkedFill]),
         (Accent, [BgSelected]),
+        (StatusFailGlyph, [.. Backgrounds, StatusFailFill]),
+        (StatusReviewGlyph, [.. Backgrounds, StatusReviewFill]),
+        (StatusPassGlyph, [.. Backgrounds, StatusPassFill]),
     ];
 
     /// <summary>The type tokens of section 2.5 (Segoe UI, Revit's own; the law's words in a serif, so they read as the

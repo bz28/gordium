@@ -57,8 +57,43 @@ public sealed record PhaseNamesEntry(CheckSetsShown Sets) : ListEntry;
 /// and Show, opening to the rows.</summary>
 public sealed record OffFailsEntry(string Words, int Count, string Key, bool Open, PanelStatus Status) : ListEntry;
 
+/// <summary>A code's heading in the chapters view: its name, and which code governs and why.</summary>
+public sealed record CodeBookEntry(CodeBook Book) : ListEntry;
+
+/// <summary>A chapter's box: its name and title, its clauses' counts; open to its clauses.</summary>
+/// <param name="Chapter">The chapter.</param>
+/// <param name="Key">What the open set names it by.</param>
+/// <param name="Open">Whether its clauses are listed under it.</param>
+/// <param name="Stale">The model changed since the check: its counts in the past tense, no verdict's glyph.</param>
+public sealed record ChapterEntry(ChapterBox Chapter, string Key, bool Open, bool Stale) : ListEntry;
+
+/// <summary>One clause of an open chapter: its number and heading, its state's glyph on the right; open to its detail.</summary>
+public sealed record ClauseEntry(Clause Clause, string Key, bool Open, PanelStatus Status) : ListEntry;
+
+/// <summary>An open clause's detail: the short plain description, the code's exact words with where they are, and what
+/// settles it when it needs review; its rows (what the design did) follow as rows.</summary>
+public sealed record ClauseDetailEntry(Clause Clause, PanelStatus Status) : ListEntry;
+
+/// <summary>"Show all 60 results" (or "Show fewer") after an open clause's first <see cref="ResultViewList.ClauseRowsAtFirst"/> rows.</summary>
+public sealed record ClauseMoreEntry(string Key, int Hidden, bool Open) : ListEntry;
+
+/// <summary>The foot of an open chapter: the parts of it Gordium has no rules for, or nothing to say (its box closes).</summary>
+public sealed record ChapterEndEntry(string? Gaps) : ListEntry;
+
+/// <summary>A code's quiet last line: the chapters Gordium has no rules for yet.</summary>
+public sealed record NotCheckedEntry(string Words) : ListEntry;
+
+/// <summary>The Gordium logo at the foot of the chapters.</summary>
+public sealed record LogoEntry : ListEntry;
+
 public static class ResultViewList
 {
+    /// <summary>How many rows an open clause lists before "Show all".</summary>
+    public const int ClauseRowsAtFirst = 5;
+
+    /// <summary>The key of an open clause's "Show all" (its rows past the first few).</summary>
+    public static string ClauseMoreKey(Clause c) => "more:" + c.Key;
+
     /// <summary>The key of the check sets' fold.</summary>
     public const string SetsKey = "sets:choose";
 
@@ -74,7 +109,15 @@ public static class ResultViewList
     public const string MoreQuestionsKey = "questions:more";
 
     /// <summary>The words of the switch (change 17), in its order.</summary>
-    public static string Words(ResultsViewKind view) => view == ResultsViewKind.WhatToFix ? "What to fix" : "By code";
+    public static string Words(ResultsViewKind view) => view switch
+    {
+        ResultsViewKind.WhatToFix => "What to fix",
+        ResultsViewKind.Chapters => "Chapters",
+        _ => "By code",
+    };
+
+    /// <summary>The views in the switch's order: the chapters (the default), What to fix, By code.</summary>
+    public static IReadOnlyList<ResultsViewKind> Switch { get; } = [ResultsViewKind.Chapters, ResultsViewKind.WhatToFix, ResultsViewKind.ByCode];
 
     public static string GroupKey(FixGroup g) => "fix:" + g.Kind;
 
@@ -122,7 +165,7 @@ public static class ResultViewList
     };
 
     /// <summary>Which groups and nodes start open: what fails and the first group of work (the architect's next
-    /// step); in By code, each document.</summary>
+    /// step); in By code, each document; in the chapters, each chapter holding a clause that does not comply.</summary>
     public static IEnumerable<string> OpenAtFirst(ResultViewsModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -131,6 +174,8 @@ public static class ResultViewList
             yield return GroupKey(g);
         for (var i = 0; i < model.Code.Count; i++)
             yield return NodeKey("", i);
+        foreach (var c in model.Chapters.SelectMany(b => b.Chapters).Where(c => c.Fails > 0))
+            yield return c.Key;
     }
 
     private static string NodeKey(string parent, int index) => parent + "/" + index;
@@ -155,6 +200,40 @@ public static class ResultViewList
             foreach (var r in rows)
                 if (byId.TryGetValue(r.Id, out var p))
                     entries.Add(new ListRowEntry(p));
+        }
+        if (view == ResultsViewKind.Chapters)
+        {
+            // each code: its heading, its chapters' boxes (open: the clauses, an open clause's detail and rows, the
+            // chapter's gaps), the chapters not checked; the logo at the foot
+            foreach (var book in model.Chapters)
+            {
+                entries.Add(new CodeBookEntry(book));
+                foreach (var chapter in book.Chapters)
+                {
+                    var chapterOpen = open.Contains(chapter.Key);
+                    entries.Add(new ChapterEntry(chapter, chapter.Key, chapterOpen, stale));
+                    if (!chapterOpen)
+                        continue;
+                    foreach (var clause in chapter.Clauses)
+                    {
+                        var clauseOpen = open.Contains(clause.Key);
+                        var status = ChapterView.StatusOf(clause.State, clause.AsStated, stale);
+                        entries.Add(new ClauseEntry(clause, clause.Key, clauseOpen, status));
+                        if (!clauseOpen)
+                            continue;
+                        entries.Add(new ClauseDetailEntry(clause, status));
+                        var all = open.Contains(ClauseMoreKey(clause));
+                        Rows(all ? clause.Rows : clause.Rows.Take(ClauseRowsAtFirst));
+                        if (clause.Rows.Count > ClauseRowsAtFirst)
+                            entries.Add(new ClauseMoreEntry(ClauseMoreKey(clause), clause.Rows.Count - ClauseRowsAtFirst, all));
+                    }
+                    entries.Add(new ChapterEndEntry(chapter.Gaps));
+                }
+                if (book.NotChecked is { } words)
+                    entries.Add(new NotCheckedEntry(words));
+            }
+            entries.Add(new LogoEntry());
+            return entries;
         }
         if (view == ResultsViewKind.WhatToFix)
         {
@@ -257,6 +336,9 @@ public static class ResultViewList
             CodeNodeEntry n => (n.Key, n.Open, n.CanOpen),
             QuestionEntry q => (q.Key, q.Open, true),
             MoreQuestionsEntry m => (m.Key, m.Open, true),
+            ChapterEntry c => (c.Key, c.Open, true),
+            ClauseEntry c => (c.Key, c.Open, true),
+            ClauseMoreEntry m => (m.Key, m.Open, true),
             CheckSetsEntry s => (s.Key, s.Open, true),
             OffFailsEntry f => (f.Key, f.Open, true),
             _ => ((string?)null, false, false),
@@ -343,8 +425,25 @@ public static class ResultViewList
         SetToggleEntry t => $"{t.Count.Set.Name}, {(t.Count.On ? "on" : "off")}, {t.Count.Words}",
         OffFailsEntry f => $"{f.Words} {(f.Open ? "Shown" : "Show them")}",
         PhaseNamesEntry => "The phases' names",
+        ChapterEntry c => string.Join(", ", new[] { c.Chapter.Name, c.Chapter.Sub, c.Chapter.CountWords(c.Stale) }.OfType<string>().Where(s => s.Length > 0))
+                          + (c.Open ? ", open" : ", folded"),
+        ClauseEntry c => $"{c.Clause.Title}, {ClauseWords(c.Clause, c.Status)}" + (c.Open ? ", open" : ", folded"),
+        ClauseMoreEntry m => m.Open ? "Show fewer results" : $"Show {m.Hidden} more {(m.Hidden == 1 ? "result" : "results")}",
         _ => null,
     };
+
+    /// <summary>A clause's state in words, as its glyph says it: met as stated is said so, never plain complies;
+    /// stale is the clock's words.</summary>
+    public static string ClauseWords(Clause clause, PanelStatus status)
+    {
+        ArgumentNullException.ThrowIfNull(clause);
+        return status switch
+        {
+            PanelStatus.MetAsStated => "Complies (as you stated)",
+            PanelStatus.NotApplicable => "Doesn't apply",
+            _ => StatusLook.Word(status),
+        };
+    }
 
     /// <summary>An opener's tooltip, shown on hover and on the item the keyboard is on: a card's headline and the
     /// checker's words behind it ("Why"); a book's note and the law's quoted words behind which code governs; null for
@@ -357,6 +456,7 @@ public static class ResultViewList
         CodeNodeEntry { Node.Note: { } note } n => n.Node.NoteTooltip is { } quotes ? $"{note}\n\n{quotes}" : note,
         SetToggleEntry t => t.Count.Set.Covers,
         CheckSetsEntry => SetsTip,
+        ClauseEntry c => c.Clause.About.Count == 0 ? null : string.Join("\n", c.Clause.About),
         _ => null,
     };
 
@@ -381,6 +481,19 @@ public static class ResultViewList
                                                IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null)
     {
         ArgumentNullException.ThrowIfNull(model);
+        if (view == ResultsViewKind.Chapters)
+        {
+            // its chapter and clause, and the clause's "Show all" when it is past the first few
+            foreach (var chapter in model.Chapters.SelectMany(b => b.Chapters))
+                foreach (var clause in chapter.Clauses)
+                {
+                    var at = clause.Rows.ToList().FindIndex(r => r.Id == rowId);
+                    if (at < 0)
+                        continue;
+                    return at >= ClauseRowsAtFirst ? [chapter.Key, clause.Key, ClauseMoreKey(clause)] : [chapter.Key, clause.Key];
+                }
+            return [];
+        }
         if (view == ResultsViewKind.WhatToFix)
         {
             foreach (var g in model.Fix)

@@ -116,7 +116,7 @@ internal static class PanelLook
     internal static W.FrameworkElement Glyph(PanelStatus s, double size = 16)
     {
         var look = StatusLook.GlyphOf(s);
-        var colour = StatusLook.Colour(s);
+        var colour = StatusLook.Ink(s);                          // the glyph's own ink (the Gordium ochre, sage, slate)
         var outline = new S.Path { StrokeThickness = 1.4, StrokeLineJoin = M.PenLineJoin.Round };
         outline.SetResourceReference(S.Path.DataProperty, GlyphKey(s, outline: true));
         outline.SetResourceReference(S.Shape.StrokeProperty, colour);

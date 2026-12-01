@@ -525,7 +525,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (content.Model?.Views is { } views)
             _openView.UnionWith(ResultViewList.OpenAtFirst(views));
         _openFiltered = true;                                    // Show opens them again from the check sets' views
-        _view = content.Key is { } k ? Views.Of(k) : ResultsViewKind.WhatToFix;
+        _view = content.Key is { } k ? Views.Of(k) : ResultsViewKind.Chapters;       // the chapters, unless the project was left in another
         _allCards = false;
         _groups = null;
         if (content.Model is not { } model)
@@ -1203,36 +1203,27 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _chips.Children.Clear();
         if (_content?.Model?.Views is not null)
         {
-            // the phase presets (check sets): All, then each phase, the team's names; the choice is one click
+            // the code menu (Ben, 2026-12-01): every code that applies is checked, and the menu filters what is listed
+            // by the check sets (All codes, each phase, each set), never a starting choice
             if (_content.Model.Views.Sets is { } sets)
             {
-                var shownPreset = sets.Choice.PresetShown(sets.Catalog);
-                foreach (var preset in sets.Catalog.Presets.Select(p => p.Key).Prepend(CheckSetCatalog.All))
-                {
-                    var name = sets.Choice.NameOf(preset, sets.Catalog);
-                    var chip = new C.Primitives.ToggleButton
-                    {
-                        Content = Typed(new C.TextBlock { Text = name }, Caption), IsChecked = preset == shownPreset,
-                        Padding = new W.Thickness(9, 2, 9, 2), Margin = new W.Thickness(0, 0, 4, 4), Tag = PhaseTag,
-                        ToolTip = preset == CheckSetCatalog.All ? "Every check set: the permit view"
-                            : $"{name}: {string.Join(", ", sets.Catalog.Preset(preset)!.Sets.Select(s => sets.Catalog.Set(s)!.Name))}",
-                    };
-                    W.Automation.AutomationProperties.SetName(chip, name);
-                    var picked = preset;
-                    chip.Click += (_, _) => PickSets(sets.Choice.Pick(picked));
-                    _chips.Children.Add(chip);
-                }
+                _chips.Children.Add(CodeMenuBox(sets));
                 _chips.Children.Add(new C.Border { Width = 4000, Height = 0 });     // the views' switch on a line of its own
             }
-            // change 17: one switch, What to fix (the default) · By code; filters go (change 20), Search stays
+            // the switch: the chapters (the default), What to fix, By code; filters go (change 20), Search stays
             _filter = ListFilter.All;
-            foreach (var view in new[] { ResultsViewKind.WhatToFix, ResultsViewKind.ByCode })
+            foreach (var view in ResultViewList.Switch)
             {
                 var b = new C.Primitives.ToggleButton
                 {
                     Content = Typed(new C.TextBlock { Text = ResultViewList.Words(view) }, Caption), IsChecked = view == _view,
                     Padding = new W.Thickness(9, 2, 9, 2), Margin = new W.Thickness(0, 0, 0, 4),
-                    ToolTip = view == ResultsViewKind.WhatToFix ? "The results grouped by what you can do next" : "The results in the order of the code's own chapters and sections",
+                    ToolTip = view switch
+                    {
+                        ResultsViewKind.Chapters => "The results by the code's chapters and clauses, in the code's order",
+                        ResultsViewKind.WhatToFix => "The results grouped by what you can do next",
+                        _ => "Every part of the code, checked or not, in its order",
+                    },
                 };
                 W.Automation.AutomationProperties.SetName(b, ResultViewList.Words(view));
                 b.Click += (_, _) => UseView(view);
@@ -1363,6 +1354,30 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 case OffFailsEntry f:
                     items.Add(new OffFailsItem(this, f));
                     break;
+                case CodeBookEntry b:
+                    items.Add(new CodeBookItem(this, b));
+                    break;
+                case ChapterEntry c:
+                    items.Add(new ChapterItem(this, c));
+                    break;
+                case ClauseEntry c:
+                    items.Add(new ClauseItem(this, c));
+                    break;
+                case ClauseDetailEntry d:
+                    items.Add(new ClauseDetailItem(this, d));
+                    break;
+                case ClauseMoreEntry m:
+                    items.Add(new ClauseMoreItem(this, m));
+                    break;
+                case ChapterEndEntry end:
+                    items.Add(new ChapterEndItem(this, end));
+                    break;
+                case NotCheckedEntry n:
+                    items.Add(new NotCheckedItem(this, n));
+                    break;
+                case LogoEntry:
+                    items.Add(new LogoItem(this));
+                    break;
                 case ListRowEntry r:
                     var row = new RowItem(this, r.Row);
                     if (r.Row.Row.Id == _selectedId)
@@ -1402,7 +1417,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         {
             // a heading is never the selection; an opener of the two views is (the keyboard is on it), sent to Revit never
             if (!_quiet && _list.SelectedItem is not null and not (FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem)
-                && _list.SelectedItem is not (CheckSetsItem or SetToggleItem or OffFailsItem))
+                && _list.SelectedItem is not (CheckSetsItem or SetToggleItem or OffFailsItem)
+                && _list.SelectedItem is not (ChapterItem or ClauseItem or ClauseMoreItem))
                 _list.SelectedItem = null;
             return;
         }
@@ -1460,7 +1476,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             }
         }
         if (!ResultList.ListTakesKey(onRow: on is RowItem or FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem
-                                            or CheckSetsItem or SetToggleItem or OffFailsItem,
+                                            or CheckSetsItem or SetToggleItem or OffFailsItem or ChapterItem or ClauseItem or ClauseMoreItem,
                                      onList: ReferenceEquals(e.OriginalSource, _list)))
             return;
         // a key in a question's own control (its dropdown, its box, its Yes / No) is the control's: never the list's
@@ -1850,10 +1866,56 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             : content;
     }
 
-    /// <summary>The phase chips' tag (the renders find them by it).</summary>
-    internal const string PhaseTag = "pane.phase";
+    /// <summary>The code menu's tag (the renders find it by it).</summary>
+    internal const string CodeMenuTag = "pane.code_menu";
+
+    /// <summary>The code menu: All codes, each phase, each check set (CodeMenu), the choice shown selected (the
+    /// architect's own mix of sets, from What to fix's toggles, said as its title); a pick filters every view.</summary>
+    private C.ComboBox CodeMenuBox(CheckSetsShown sets)
+    {
+        var items = CodeMenu.Items(sets);
+        var menu = new C.ComboBox
+        {
+            MinWidth = 200, MaxDropDownHeight = 420, Margin = new W.Thickness(0, 0, 0, 4), Tag = CodeMenuTag,
+            ToolTip = "Codes shown. Gordium checks every code that applies; this only filters the list. Every fail is " +
+                      "still shown wherever it is, and the headline counts what is left out.",
+        };
+        W.Automation.AutomationProperties.SetName(menu, "Codes shown");
+        string? group = null;
+        foreach (var item in items)
+        {
+            if (item.Group != group && item.Group != "all")
+                menu.Items.Add(new C.ComboBoxItem
+                {
+                    Content = Typed(new C.TextBlock { Text = item.Group == "phase" ? "PHASES" : "CHECK SETS" }, "type.overline"),
+                    IsEnabled = false, Focusable = false,
+                });
+            group = item.Group;
+            menu.Items.Add(new C.ComboBoxItem { Content = item.Words, Tag = item.Choice });
+        }
+        var at = CodeMenu.Selected(items, sets);
+        if (at >= 0)
+            menu.SelectedItem = menu.Items.OfType<C.ComboBoxItem>().First(i => ReferenceEquals(i.Tag, items[at].Choice));
+        else
+        {
+            // the architect's own mix: its title, shown and not pickable
+            var mix = new C.ComboBoxItem { Content = sets.Choice.Title(sets.Catalog), IsEnabled = false };
+            menu.Items.Insert(0, mix);
+            menu.SelectedItem = mix;
+        }
+        menu.SelectionChanged += (_, _) =>
+        {
+            // after the menu's own selection is done (PickSets draws a new menu in its place)
+            if (menu.SelectedItem is C.ComboBoxItem { Tag: CheckSetChoice choice })
+                Dispatcher.InvokeAsync(() => PickSets(choice));
+        };
+        return menu;
+    }
 
     public CheckSetsShown? Sets => _content?.Model?.Views?.Sets;
+
+    /// <summary>The chapters the pane lists for the check sets chosen (the code menu's pick).</summary>
+    internal IReadOnlyList<CodeBook> Chapters => _content?.Model?.Views?.Chapters ?? [];
 
     /// <summary>The check sets chosen: the views made again from the same answer (nothing checked again: the checker
     /// ran every rule), the chips and the list redrawn, and the choice kept on Project Information for the team.</summary>

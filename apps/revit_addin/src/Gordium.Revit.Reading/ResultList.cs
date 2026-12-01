@@ -364,9 +364,11 @@ public static class ResultList
         return from >= 0 && from < entries.Count && Stops(entries[from]) ? from : -1;
     }
 
-    /// <summary>The entries Up and Down stop on: a row, and an opener of the two results views (a group, a card, a node
-    /// of the law's tree), so a keyboard reaches every result (UI polish PR 3 review round 1).</summary>
-    public static bool Stops(ListEntry e) => e is ListRowEntry or FixGroupEntry or FixCardEntry or CodeNodeEntry or QuestionEntry or MoreQuestionsEntry or AnswerFootEntry;
+    /// <summary>The entries Up and Down stop on: a row, and an opener of the results views (a group, a card, a node of
+    /// the law's tree; a chapter, a clause, a clause's "Show all"), so a keyboard reaches every result (UI polish PR 3
+    /// review round 1).</summary>
+    public static bool Stops(ListEntry e) => e is ListRowEntry or FixGroupEntry or FixCardEntry or CodeNodeEntry or QuestionEntry or MoreQuestionsEntry or AnswerFootEntry
+                                             or ChapterEntry or ClauseEntry or ClauseMoreEntry;
 
     /// <summary>A row's second line in the list (its first is its glyph, name and section): its verdict's words when its
     /// place's heading doesn't already say them ("not checked", "not applicable", a word the add-in doesn't know: "needs

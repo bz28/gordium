@@ -210,6 +210,7 @@ internal sealed class EntryStyles : C.StyleSelector
             RowItem => "list.row",
             CheckSetsItem or OffFailsItem or SetToggleItem => "list.opener",       // the check sets: reached by the keyboard too
             FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem => "list.opener",   // reached and opened by the keyboard too
+            ChapterItem or ClauseItem or ClauseMoreItem => "list.opener",                    // the chapters view's openers too
             _ => "list.heading",
         });
     }
@@ -252,6 +253,14 @@ public sealed class EntryView : C.Border
             SetToggleItem s => SetToggleView(s),
             PhaseNamesItem n => PhaseNamesView(n),
             OffFailsItem f => OffFailsView(f),
+            CodeBookItem b => ChapterEntries.Book(b),
+            ChapterItem c => ChapterEntries.Chapter(c),
+            ClauseItem c => ChapterEntries.Clause(c),
+            ClauseDetailItem d => ChapterEntries.Detail(d),
+            ClauseMoreItem m => ChapterEntries.More(m),
+            ChapterEndItem e => ChapterEntries.End(e),
+            NotCheckedItem n => ChapterEntries.NotChecked(n),
+            LogoItem => ChapterEntries.Logo(),
             _ => null,
         };
     }
