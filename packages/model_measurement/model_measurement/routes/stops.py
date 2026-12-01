@@ -128,6 +128,8 @@ STOPS = {
                         "stated)",
     "exits_merge_below": "two of the story's exits are traced to one door out below (they merge before discharge, "
                          "1006.3.3), so which of them are separate exits, and how far apart, isn't worked out",
+    "exits_joined": "the exit rooms {names} are joined to another (one exit), which the common path's and the dead "
+                    "ends' pairs of exits don't read yet: they aren't worked out",
     "dead_end_unbounded": "from one of its closed ends no point of the corridors has routes along them to two "
                           "distinct exits (a way out through a room off them, a lobby say, never counts along "
                           "them): where its dead end ends isn't defined",

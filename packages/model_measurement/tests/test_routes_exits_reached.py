@@ -680,6 +680,52 @@ def test_a_stairs_door_out_marked_with_its_own_id_is_the_same_exit_as_its_enclos
     stories = {s["id"]: s for s in measure(swapped)["parts"]["story"]}
     assert "story_exit_count" not in stories["L1"]["measures"]
     assert "another exit's" in stories["L1"]["not_measured"]["story_exit_count"]
+
+
+def test_a_vestibules_door_out_and_a_stair_into_a_passageway_are_no_extra_exits():
+    """Skeptics on #352 (each a false pass on main, for the three- and four-exit rules and remoteness): a stair going
+    outside through a vestibule (a room opening only into the stair) counted the vestibule's door out as an extra exit;
+    a stair opening into an exit passageway with its own door out counted as two. Each is one exit."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "apps/revit_addin/tools/evals"))
+    import make_ny_build_data as build
+    d = build.interior_of()                               # the four-unit: west stair's door out through a vestibule
+    for x in d["doors"]:
+        if x["id"] == "L1WO":
+            x.update(sides=["L1V", "outside"], exit_kind="exterior_at_discharge", exit_id="L1WO")
+            x["plan"]["centre"] = [-4.25, 15]
+        if x["id"] == "L1EO":
+            x["exit_kind"], x["exit_id"] = "exterior_at_discharge", "L1EO"
+    sw = next(r for r in d["rooms"] if r["id"] == "L1SW")
+    xs = [p[0] for p in sw["floor"]]; ys = [p[1] for p in sw["floor"]]
+    d["rooms"].append({**sw, "id": "L1V", "name": "Vestibule", "use": "lobby", "lockable": False, "floor": [[min(xs) - 4, min(ys)], [min(xs) - 0.5, min(ys)],
+                                                                          [min(xs) - 0.5, max(ys)], [min(xs) - 4, max(ys)]]})
+    d["doors"].append({**next(x for x in d["doors"] if x["id"] == "L1EO"), "id": "L1VS", "name": "vestibule door",
+                       "sides": ["L1V", "L1SW"], "plan": {**next(x for x in d["doors"] if x["id"] == "L1EO")["plan"],
+                                                          "centre": [min(xs) - 0.25, 15]}})
+    d["doors"][-1].pop("exit_kind", None), d["doors"][-1].pop("exit_id", None)
+    from model_measurement.routes.floor import read
+    story = read(d).stories["L1"]
+    assert not story.stops, story.stops
+    assert {x.exit_id for x in story.doors.values() if x.exit_kind} == {"L1SW", "L1SE"}
+    into = corridor(exits=("x",))                        # a stair S off the corridor opening into a passageway P
+    into["rooms"] += [room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True),
+                      room("P", rect(44.5, -6.5, 60, -0.5), use="other", lockable=True)]
+    into["doors"] += [door("dS", (35.75, -3.5), (0, 1), ("c", "S"), exit_id="S", kind="exit_enclosure"),
+                      door("dP", (44.25, -3.5), (0, 1), ("S", "P"), exit_id="P", kind="exit_passageway"),
+                      door("Po", (60.25, -3.5), (0, 1), ("P", "outside"), exit_id="Pout")]
+    into["story_outlines"] = [outline(-0.5, -7, 61, 18.5)]
+    story = read(into).stories["L1"]
+    assert not story.stops, story.stops
+    assert len({story.exit_alias.get(x.exit_id, x.exit_id) for x in story.doors.values() if x.exit_kind}) == 2   # x,
+    (sp,) = measure(into)["parts"]["story"]          # merge train 3: with no level order (all_levels) the stair,
+    assert "story_exit_count" not in sp["measures"]   # whose door out is P's, isn't traced (#355): withheld
+    assert "aren't traced" in sp["not_measured"]["story_exit_count"]
+    into["all_levels"] = [dict(lv) for lv in into["levels"]]   # every level, as Revit sends it: S traced through P
+    (sp,) = measure(into)["parts"]["story"]                                     # and the two joined: and the
+    assert sp["measures"]["story_exit_count"] == 2 and "common_path_of_travel" not in sp["measures"]   # common path
+    (c,) = [x for x in measure(into)["parts"]["corridor"] if x["id"] == "c"]          # and the dead ends withheld
+    assert "corridor_dead_end_length" not in c["measures"] and "S" in c["not_measured"]["corridor_dead_end_length"]
+    # withheld (a skeptic: its pairs of exits read the joined rooms as two)
     mark = corridor(exits=("x",))                        # marked as another door's (the front door's, x)
     mark["rooms"].append(room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True))
     mark["doors"] += [door("dS", (35.75, -3.5), (0, 1), ("c", "S"), exit_id="S", kind="exit_enclosure"),
@@ -900,3 +946,149 @@ def test_a_rooms_own_exit_count_is_withheld_beside_an_untraced_stair():
     both = measure(discharged(_upper_two_stairs(), ("SW", "SE")))
     b0 = next(p for p in both["parts"]["space"] if p["id"] == "b0")
     assert b0["measures"]["space_exit_count"] == 1          # its one door out of the room, given as before
+
+
+def test_round_2_two_vestibules_two_doors_out_and_a_vestibule_into_a_passageway_are_no_extra_exits():
+    """Overcounts round 2 (a skeptic; each a false pass on main): a stair out through two vestibules in a row, a
+    vestibule with two doors out, and a stair through a vestibule into an exit passageway each counted 3 or 4 exits.
+    Each is one exit with the stair: with the front door x, two on the story."""
+    from model_measurement.routes.floor import read
+
+    def stair_and(rooms, doors, wide=61):
+        d = corridor(exits=("x",))
+        d["rooms"] += [room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True)] + [
+            room(i, rect(x0, -6.5, x0 + 7.5, -0.5), use="other" if i == "P" else "closet" if i == "K" else "lobby",
+                 lockable=i in ("P", "K")) for i, x0 in rooms]
+        d["doors"] += [door("dS", (35.75, -3.5), (0, 1), ("c", "S"), exit_id="S", kind="exit_enclosure")] + doors
+        d["story_outlines"] = [outline(-0.5, -7, wide, 18.5)]
+        story = read(d).stories["L1"]
+        assert not story.stops, story.stops
+        return len({story.exit_alias.get(x.exit_id, x.exit_id) for x in story.doors.values() if x.exit_kind})
+    assert stair_and([("V1", 44.5), ("V2", 52.5)],
+                     [door("s1", (44.25, -3.5), (0, 1), ("S", "V1")), door("v12", (52.25, -3.5), (0, 1), ("V1", "V2")),
+                      door("vo", (60.25, -3.5), (0, 1), ("V2", "outside"), exit_id="vo")]) == 2
+    assert stair_and([("V", 44.5)],
+                     [door("s1", (44.25, -3.5), (0, 1), ("S", "V")),
+                      door("o1", (52.25, -2), (0, 1), ("V", "outside"), exit_id="o1"),
+                      door("o2", (52.25, -5), (0, 1), ("V", "outside"), exit_id="o2")]) == 2
+    assert stair_and([("V", 44.5), ("P", 52.5)],
+                     [door("s1", (44.25, -3.5), (0, 1), ("S", "V")),
+                      door("vp", (52.25, -3.5), (0, 1), ("V", "P"), exit_id="P", kind="exit_passageway"),
+                      door("po", (60.25, -3.5), (0, 1), ("P", "outside"), exit_id="po")]) == 2
+    # round 3 (a skeptic): three in a row, a closet off the vestibule, the stair with its own door out beside one
+    assert stair_and([("V1", 44.5), ("V2", 52.5), ("V3", 60.5)],
+                     [door("s1", (44.25, -3.5), (0, 1), ("S", "V1")), door("v12", (52.25, -3.5), (0, 1), ("V1", "V2")),
+                      door("v23", (60.25, -3.5), (0, 1), ("V2", "V3")),
+                      door("vo", (68.25, -3.5), (0, 1), ("V3", "outside"), exit_id="vo")], wide=69) == 2
+    assert stair_and([("V", 44.5), ("K", 52.5)],
+                     [door("s1", (44.25, -3.5), (0, 1), ("S", "V")), door("vk", (52.25, -3.5), (0, 1), ("V", "K")),
+                      door("vo", (48, -6.75), (1, 0), ("V", "outside"), exit_id="vo")]) == 2
+    assert stair_and([("V", 44.5)],
+                     [door("so", (40, -6.75), (1, 0), ("S", "outside"), exit_id="so",
+                           kind="exterior_at_discharge"),
+                      door("s1", (44.25, -3.5), (0, 1), ("S", "V")),
+                      door("vo", (52.25, -3.5), (0, 1), ("V", "outside"), exit_id="vo")]) == 2
+
+
+def test_round_3_joined_exits_withhold_a_dead_ends_two_readings():
+    """Overcounts round 3 (a skeptic): with the exit rooms joined, a dead end given as two readings (open question 7:
+    a door into a room with another way out) kept both (19.5 and 3.5 ft, a pass under 20 for Group B): its readings
+    are withheld with its value. Stairs S1 and S2 joined by passageway P; a 15 ft branch c2 off the corridor; a room X
+    off c2 with its own door out."""
+    rooms = [room("c", rect(0, 0, 60, 8)), room("c2", rect(26, 8.5, 34, 23.5)),
+             room("X", rect(34.5, 8.5, 50, 23.5), use="other", lockable=True),
+             room("S1", rect(-10, 0, -0.5, 8), use="other", lockable=True),
+             room("S2", rect(60.5, 0, 70, 8), use="other", lockable=True),
+             room("P", rect(-10, -8, 70, -0.5), use="other", lockable=True)]
+    doors = [door("cc", (30, 8.25), (1, 0), ("c", "c2")), door("x1", (34.25, 20), (0, 1), ("c2", "X"), swings_into="X"),
+             door("x2", (42, 23.75), (1, 0), ("X", "outside"), exit_id="XO"),
+             door("e1", (-0.25, 4), (0, 1), ("c", "S1"), exit_id="S1", kind="exit_enclosure"),
+             door("e2", (60.25, 4), (0, 1), ("c", "S2"), exit_id="S2", kind="exit_enclosure"),
+             door("po", (30, -8.25), (1, 0), ("P", "outside"), exit_id="P"),
+             door("p1", (-5, -0.25), (1, 0), ("S1", "P"), exit_id="P", kind="exit_passageway"),
+             door("p2", (65, -0.25), (1, 0), ("S2", "P"), exit_id="P", kind="exit_passageway")]
+    d = description(rooms, doors)
+    d["story_outlines"] = [outline(-10.5, -8.5, 70.5, 24.5)]
+    d["all_levels"] = [dict(lv) for lv in d["levels"]]   # merge train 3: the stairs traced through P (#355), so the
+    (c2,) = [p for p in measure(d)["parts"]["corridor"] if p["id"] == "c2"]   # joined exits' own reason holds
+    assert "corridor_dead_end_length" not in c2["measures"]
+    assert "corridor_dead_end_length" not in (c2.get("readings") or {})
+    assert "joined" in c2["not_measured"]["corridor_dead_end_length"]
+
+
+def test_round_4_a_vestibules_marked_door_into_the_stair_is_no_extra_exit():
+    """Overcounts round 4 (a skeptic): the format marks every door into a stair, the vestibule's too (the Revit reader
+    gives none an id otherwise), and a marked stair-to-vestibule door made the vestibule's door out a second exit (3,
+    a remoteness ratio of 0.39 read as 0.66). Behind is read from the rooms (a way through or a closet), never from
+    the marks: the same counts, marked or not."""
+    from model_measurement.routes.floor import read
+
+    def count(rooms, doors):
+        d = corridor(exits=("x",))
+        d["rooms"] += [room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True)] + [
+            room(i, rect(x0, -6.5, x0 + 7.5, -0.5), use="closet" if i == "K" else "lobby", lockable=i == "K")
+            for i, x0 in rooms]
+        d["doors"] += [door("dS", (35.75, -3.5), (0, 1), ("c", "S"), exit_id="S", kind="exit_enclosure")] + doors
+        d["story_outlines"] = [outline(-0.5, -7, 69, 18.5)]
+        story = read(d).stories["L1"]
+        assert not story.stops, story.stops
+        return len({story.exit_alias.get(x.exit_id, x.exit_id) for x in story.doors.values() if x.exit_kind})
+    s1 = door("s1", (44.25, -3.5), (0, 1), ("S", "V1"), exit_id="S", kind="exit_enclosure")
+    assert count([("V1", 44.5), ("V2", 52.5)],
+                 [s1, door("v12", (52.25, -3.5), (0, 1), ("V1", "V2")),
+                  door("vo", (60.25, -3.5), (0, 1), ("V2", "outside"), exit_id="vo")]) == 2
+    assert count([("V1", 44.5), ("K", 52.5)],
+                 [s1, door("vk", (52.25, -3.5), (0, 1), ("V1", "K")),
+                  door("vo", (48, -6.75), (1, 0), ("V1", "outside"), exit_id="vo")]) == 2
+    assert count([("V1", 44.5)],
+                 [s1, door("o1", (52.25, -2), (0, 1), ("V1", "outside"), exit_id="o1"),
+                  door("o2", (52.25, -5), (0, 1), ("V1", "outside"), exit_id="o2")]) == 2
+
+
+def test_round_4_an_unmarked_stair_door_out_and_a_vestibule_into_a_passageway_are_no_extra_exits():
+    """Overcounts round 4 (skeptic B): a stair's unmarked door to outside (a way in, perhaps) was read as its own door
+    out, so a second stair through the same vestibule stayed apart (3 exits where 2); and a vestibule with a door out
+    and a door into an exit passageway with its own kept the stair and the passageway apart (4 where 2)."""
+    from model_measurement.routes.floor import read
+
+    def count(rooms, doors, low=-7):
+        d = corridor(exits=("x",))
+        d["rooms"] += rooms
+        d["doors"] += [door("dS", (35.75, -3.5), (0, 1), ("c", "S"), exit_id="S", kind="exit_enclosure")] + doors
+        d["story_outlines"] = [outline(-0.5, low, 61, 18.5)]
+        story = read(d).stories["L1"]
+        assert not story.stops, story.stops
+        return len({story.exit_alias.get(x.exit_id, x.exit_id) for x in story.doors.values() if x.exit_kind})
+    S = room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True)
+    V = room("V", rect(44.5, -6.5, 52, -0.5), use="lobby")
+    assert count([S, V, room("P", rect(52.5, -6.5, 60, -0.5), use="corridor")],
+                 [door("s1", (44.25, -3.5), (0, 1), ("S", "V")),
+                  door("vo", (48, -6.75), (1, 0), ("V", "outside"), exit_id="vo"),
+                  door("vp", (52.25, -3.5), (0, 1), ("V", "P"), exit_id="P", kind="exit_passageway"),
+                  door("po", (60.25, -3.5), (0, 1), ("P", "outside"), exit_id="po")]) == 2
+    assert count([S, V, room("S2", rect(52.5, -6.5, 60, -0.5), use="other", lockable=True),
+                  room("c3", rect(0, -14, 60, -7), use="corridor", pass_through=True)],
+                 [door("cc", (10, -6.75), (1, 0), ("c", "c3")),
+                  door("e9", (56, -6.75), (1, 0), ("c3", "S2"), exit_id="S2", kind="exit_enclosure"),
+                  door("s1", (44.25, -3.5), (0, 1), ("S", "V")), door("s2", (52.25, -3.5), (0, 1), ("V", "S2")),
+                  door("vo", (48, -0.25), (1, 0), ("V", "outside"), exit_id="vo"),
+                  door("so", (40, -0.25), (1, 0), ("S", "outside"))], low=-14.5) == 2
+
+
+def test_confirming_a_vestibule_beyond_a_passageway_the_stair_opens_into_is_no_extra_exit():
+    """The overcounts confirming skeptic: the corridor opens into stair S, S into passageway P, P into a lobby V with
+    a door out; only S bordered the corridor's rooms, only P V's, so V was never read as behind (3 exits where 2; a
+    remoteness ratio of 0.66 read where 0.39 is real). The exit rooms already joined are one in that test."""
+    from model_measurement.routes.floor import read
+    d = corridor(exits=("x",))
+    d["rooms"] += [room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True),
+                   room("P", rect(44.5, -6.5, 52, -0.5), use="other", lockable=True),
+                   room("V", rect(52.5, -6.5, 60, -0.5), use="lobby")]
+    d["doors"] += [door("dS", (35.75, -3.5), (0, 1), ("c", "S"), exit_id="S", kind="exit_enclosure"),
+                   door("sp", (44.25, -3.5), (0, 1), ("S", "P"), exit_id="P", kind="exit_passageway"),
+                   door("pv", (52.25, -3.5), (0, 1), ("P", "V"), exit_id="P", kind="exit_passageway"),
+                   door("vo", (60.25, -3.5), (0, 1), ("V", "outside"), exit_id="vo")]
+    d["story_outlines"] = [outline(-0.5, -7, 61, 18.5)]
+    story = read(d).stories["L1"]
+    assert not story.stops, story.stops
+    assert len({story.exit_alias.get(x.exit_id, x.exit_id) for x in story.doors.values() if x.exit_kind}) == 2
