@@ -835,8 +835,10 @@ def test_door_swing_as_sent_and_with_each_doors_swing_stated(got):
 def test_a_stair_that_may_discharge_through_the_corridor_never_passes_on_its_door_swinging_in(got):
     """Review round 1 of group 6b (F2): with the west stair's outside door gone, Level 1's corridor door into it may be
     its discharge (1028.1: through a lobby or corridor), so egress may run out of the stair through it: a door
-    swinging into the stair needs review there, never a pass; Level 2's, with no door to outside on its story, still
-    leads into the stair."""
+    swinging into the stair needs review there, never a pass. Level 2's, with no door to outside on its story, once
+    passed as leading into the stair; with its door out gone the stair isn't traced (#355), and a door into an untraced
+    stair swings no known way (#364: the stair may bring people down through it), so it needs review too (merge train 3:
+    #364's own CI failed here)."""
     desc = build.interior_of()
     desc["doors"] = [d for d in desc["doors"] if d["id"] != "L1WO"]
     desc["building"] = {**desc["building"], "occupied_outdoor_areas": False}
@@ -845,7 +847,8 @@ def test_a_stair_that_may_discharge_through_the_corridor_never_passes_on_its_doo
     stated = _check(desc, egress.measure_routes(desc, ground=FLAT))
     rows = {r["id"]: r["outcome"] for r in stated["rows"] if r["rule"] == SWING}
     assert rows["L1W"] == present.REVIEW and stated["results"][SWING] == present.REVIEW
-    assert rows["L2W"] == "pass"
+    assert rows["L2W"] == present.REVIEW                  # its stair untraced (#364), never a pass
+    assert rows["L2E"] == "pass"                          # the east stair, traced by its door out, as before
 
 
 def test_a_door_to_outside_asks_whether_the_occupants_use_outdoor_areas(got):
