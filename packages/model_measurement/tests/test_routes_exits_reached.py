@@ -993,7 +993,19 @@ def test_two_stair_rooms_stacked_in_plan_are_one_shaft_only_with_a_flight_drawn_
     t = _discharging(read(split).stories, split)
     assert ("L1", "SW") not in t
     (l1,) = [s for s in measure(none)["parts"]["story"] if s["id"] == "L1"]   # by plan alone, said
-    assert "no flight drawn between them" in l1["rests_on"]["story_exit_count"]
+    assert "no flight of theirs drawn between them" in l1["rests_on"]["story_exit_count"]
+    (c,) = [p for p in measure(none)["parts"]["corridor"] if p["id"] == "c"]   # round 3: the dead ends say it too
+    assert all("no flight of theirs" in c["rests_on"][m] for m in ("corridor_dead_end_length",) if m in c["measures"])
+    assert "corridor_dead_end_length" in c["measures"]
+    from model_measurement.routes import work_area                       # and 804.5.1.1's figure (on a story with a
+    work = copy.deepcopy(none)                                           # door outside: a front door)
+    work["doors"].append(door("fx", (17, -6.75), (1, 0), ("c", "outside"), exit_id="FX"))
+    work["story_outlines"] = [outline(-9.5, -7, 45, 18.5)]
+    for r in work["rooms"]:
+        r[work_area.WORK] = True
+    (l1,) = [s for s in measure(work)["parts"]["story"] if s["id"] == "L1"]
+    assert work_area.STORY_EXITS in l1["measures"], l1["not_measured"].get(work_area.STORY_EXITS)
+    assert "no flight of theirs" in l1["rests_on"][work_area.STORY_EXITS]
 
 
 def test_round_2_two_vestibules_two_doors_out_and_a_vestibule_into_a_passageway_are_no_extra_exits():

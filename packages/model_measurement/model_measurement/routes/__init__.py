@@ -1292,7 +1292,10 @@ def _separate(story, reached, discharging=None) -> dict:
     on = sorted({story.rooms[e].name if story.rooms.get(e) is not None else e       # derived from the model says so)
                  for got in (reached.get("doors") or {}).values() for e in got
                  if (discharging or {}).get((story.level, e), set()) & derived})
-    return {"count": reached["separate"], **({"derived": on, "ground": discharging.ground} if on else {})}
+    plan = sorted({story.rooms[e].name for got in (reached.get("doors") or {}).values() for e in got   # (a trace by
+                   if (story.level, e) in getattr(discharging, "unproven", ()) and story.rooms.get(e) is not None})
+    return {"count": reached["separate"], **({"derived": on, "ground": discharging.ground} if on else {}),   # plan
+            **({"readings": [PLAN_ONLY.format(names=", ".join(plan))]} if plan else {})}                 # alone, said)
 
 
 def _exits_reached(story, routes, room, access, figure, building=None, discharging=None) -> dict:
