@@ -10,8 +10,14 @@ public sealed record UseChoice(string Id, string Name, bool? Permitted, string? 
 /// <summary>One code in force at the place's addresses (design_checker codes_in_force.codes, the worker's words): its
 /// title as the law names it, who makes it, its NYCRR part (null for the city's own), what it covers, whether Gordium
 /// checks it (<see cref="Checks"/>, <see cref="CheckedPart"/>) and its link.</summary>
+/// <param name="Title">Its title as the law names it.</param>
+/// <param name="By">Who makes it ("City of Ithaca", "New York State"), or null.</param>
+/// <param name="Part">Its NYCRR part, or null for the city's own.</param>
+/// <param name="Covers">What it covers, in plain words.</param>
 /// <param name="Gordium">"checks", "checks_part" or "not_yet"; a word the add-in doesn't know is read as not yet
 /// (never as checked).</param>
+/// <param name="CheckedPart">What Gordium checks of it (its results' heading), or null.</param>
+/// <param name="Url">Where to read it, or null.</param>
 public sealed record CodeInForce(string Title, string? By, string? Part, string Covers, string Gordium, string? CheckedPart, string? Url)
 {
     /// <summary>Gordium checks it, whole or in part (anything else, a word it doesn't know included, is not yet).</summary>

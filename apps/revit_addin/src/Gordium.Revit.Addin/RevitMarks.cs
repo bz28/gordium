@@ -44,13 +44,17 @@ internal static class RevitMarks
         Elements = RevitRead.HouseOutline(doc),          // the site slabs' rows (SiteSlabs), no geometry
         // the Setup form's address box shows Revit's own Project Address while Gordium: Address is blank (never
         // Revit's placeholder), and its Sleeping rooms tab pre-ticks a room a bed is drawn in
-        ProjectAddress = doc.ProjectInformation?.Address is { } address && !string.IsNullOrWhiteSpace(address)
-                         && !string.Equals(address.Trim(), RevitPlaceholderAddress, StringComparison.OrdinalIgnoreCase) ? address.Trim() : null,
+        ProjectAddress = ProjectAddress(doc.ProjectInformation?.Address),
         Beds = ReadBeds(doc),
     };
 
     /// <summary>What Revit's Project Address holds in a new project until someone types one.</summary>
     private const string RevitPlaceholderAddress = "Enter address here";
+
+    /// <summary>Revit's Project Address as typed, or null when blank or Revit's placeholder.</summary>
+    private static string? ProjectAddress(string? typed) =>
+        string.IsNullOrWhiteSpace(typed) || string.Equals(typed.Trim(), RevitPlaceholderAddress, StringComparison.OrdinalIgnoreCase)
+            ? null : typed.Trim();
 
     /// <summary>Each furniture instance whose family or type name says it is a bed (SleepingRooms.IsBed), with the room
     /// it stands in in the last phase (<c>FamilyInstance.Room</c>); one with no room is left out (it pre-ticks nothing).</summary>
