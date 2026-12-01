@@ -1350,3 +1350,27 @@ def test_a_textbook_vestibules_stair_door_enters_the_stair_by_the_vestibule_mark
     for marks in ({}, {"function": "vestibule", "use": "kitchen"}, {"function": "vestibule", "sleeping": True}):
         st = story(marks).stories["L1"]
         assert "sv" not in st.doors and st.stops, marks
+    # round 2 (skeptic B, the coordinator): only the textbook vestibule, its door out marked: never where its door
+    # out is unmarked (one the routes may derive), nor where it or the stair has another door, nor an opening
+    def variant(change):
+        d = corridor(exits=("x",))
+        v = room("V", rect(44.5, -6.5, 52, -0.5), use=None, lockable=False)
+        v["function"] = "vestibule"
+        d["rooms"] += [room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True), v]
+        sv = door("sv", (44.25, -3.5), (0, 1), ("S", "V"), exit_id="S", kind="exit_enclosure")
+        del sv["exit_id"]
+        vo = door("vo", (52.25, -3.5), (0, 1), ("V", "outside"), exit_id="vo")
+        d["doors"] += [door("dS", (35.75, -3.5), (0, 1), ("c", "S"), exit_id="S", kind="exit_enclosure"), sv, vo]
+        if change == "unmarked door out":
+            vo.pop("exit_kind"), vo.pop("exit_id")
+        elif change == "a door from the corridor":
+            d["rooms"].append(room("c2", rect(44.5, 0, 52, 6), use="corridor"))
+            d["doors"].append(door("vc", (48, -0.25), (1, 0), ("V", "c2")))
+        elif change == "an opening":
+            d["rooms"].append(room("c2", rect(44.5, 0, 52, 6), use="corridor"))
+            d["passages"] = d.get("passages", []) + [{"rooms": ["V", "c2"], "line": [[44.5, -0.25], [52, -0.25]]}]
+        d["story_outlines"] = [outline(-0.5, -7, 53, 18.5)]
+        return read(d).stories["L1"]
+    for change in ("unmarked door out", "a door from the corridor", "an opening"):
+        st = variant(change)
+        assert "sv" not in st.doors or st.doors["sv"].exit_id is None, change

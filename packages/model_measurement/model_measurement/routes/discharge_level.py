@@ -170,7 +170,7 @@ def _one(story, e, exits, facts, access_feet, diagonal, unread="", stated=None, 
                 return tried[-1]
         elif _doors_out(story, {v}):                  # off: said, never credited
             tried.append(Credit(False, UNCHECKED.format(stair=_name(story, e), room=story.rooms[v].name)))
-    tried.append(_areas(story, e, links, exits, facts, access_feet, diagonal, unread))
+    tried.append(_areas(story, e, links, exits, facts, access_feet, diagonal, unread, stated or {}))
     if tried[-1].ok:
         return tried[-1]
     return Credit(False, "; ".join(c.why for c in tried))
@@ -209,9 +209,9 @@ def _door_rect(d) -> Polygon:
                     (cx - ax * w - nx * t, cy - ay * w - ny * t), (cx + ax * w - nx * t, cy + ay * w - ny * t)])
 
 
-def _common(story, starts, exits) -> set:
+def _common(story, starts, exits, stated=None) -> set:
     """The level's rooms reached from `starts` through rooms a route may cross, never through an exit room."""
-    seen, todo = set(), [r for r in starts if _crossable(story, r)]
+    seen, todo = set(), [r for r in starts if _crossable(story, r, stated)]
     while todo:
         r = todo.pop()
         if r in seen:
@@ -220,22 +220,24 @@ def _common(story, starts, exits) -> set:
         for d in story.doors.values():
             if r in d.sides and OUTSIDE not in d.sides:
                 q = next((s for s in d.sides if s != r), None)
-                if q and q not in exits and q not in seen and _crossable(story, q):
+                if q and q not in exits and q not in seen and _crossable(story, q, stated):
                     todo.append(q)
         for a, b, _ in story.passages:
             if r in (a, b):
                 q = b if a == r else a
-                if q not in exits and q not in seen and _crossable(story, q):
+                if q not in exits and q not in seen and _crossable(story, q, stated):
                     todo.append(q)
     return seen
 
 
-def _crossable(story, r) -> bool:
+def _crossable(story, r, stated=None) -> bool:
     """A room of the level's common way: a corridor or lobby a route may cross (skeptic A: a unit's living room,
-    crossable, is no free path, 1016.2.1, its front door locked)."""
+    crossable, is no free path, 1016.2.1, its front door locked), never a unit's (#374 round 2, skeptic A: a lobby
+    marked Gordium: Unit was crossed; 1016.2.1 forbids egress through dwelling units)."""
     room = story.rooms.get(r)
+    item = (stated or {}).get(r) if isinstance(stated, dict) else None
     return room is not None and room.crossable and not room.end_only_stated and room.lockable is not True \
-        and room.use in COMMON_USES
+        and room.use in COMMON_USES and (item or {}).get("unit") in (None, "")
 
 
 def _doors_out(story, rooms) -> list:
@@ -254,10 +256,10 @@ def _separated(facts) -> str:
     return f"whether the level of exit discharge is separated from the areas below isn't stated (the mark {MARKS[SEPARATED]})"
 
 
-def _areas(story, e, links, exits, facts, access_feet, diagonal, unread="") -> Credit:
+def _areas(story, e, links, exits, facts, access_feet, diagonal, unread="", stated=None) -> Credit:
     """Exception 1: through areas on the level of exit discharge."""
     name = _name(story, e)
-    rooms = _common(story, {r for r, _ in links}, exits)
+    rooms = _common(story, {r for r, _ in links}, exits, stated)
     if not rooms:
         return Credit(False, f"{name} opens into no room a route may cross (1.1's free and unobstructed path)")
     doors = _doors_out(story, rooms)
@@ -353,7 +355,7 @@ def _vestibule(story, e, v, exits, facts, stated=None, level_stairs=()) -> Credi
                              "only for means of egress)")
     box = room.outline.minimum_rotated_rectangle
     sides = [math.dist(a, b) for a, b in zip(box.exterior.coords, list(box.exterior.coords)[1:])]
-    length = max(sides) if sides else 0
+    length = max(sides + [_along_wall(story, v, room)]) if sides else _along_wall(story, v, room)
     if depth > VESTIBULE_DEPTH + SAME or length > VESTIBULE_LENGTH + SAME:
         return Credit(False, f"{room.name} is {depth / FT:.1f} ft deep and {length / FT:.1f} ft long, over 2.2's 10 "
                              "and 30 ft")
@@ -381,6 +383,17 @@ def _egress_only(room, item=None) -> bool:
     if room.function == VESTIBULE:
         return room.use in (None, "lobby")
     return room.use in COMMON_USES and item.get("function") is None
+
+
+def _along_wall(story, v, room) -> float:
+    """The vestibule's extent along the wall of each of its doors out, the greatest (#374 round 2, skeptic B: an
+    angled vestibule ran 30.5 ft along its wall while its least rectangle's longest side read 29.9)."""
+    out = 0.0
+    for d in _doors_out(story, {v}):
+        ux, uy = d.along
+        proj = [x * ux + y * uy for x, y in room.outline.exterior.coords]
+        out = max(out, max(proj) - min(proj))
+    return out
 
 
 def _depth(story, d, room):

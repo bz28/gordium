@@ -700,3 +700,32 @@ def test_round_1_a_joined_stair_with_a_door_outside_not_its_own_way_out_is_no_ex
     got = _discharging(read(desc).stories, desc, GROUND, _sent_outside(d), FACTS)
     assert ("L0", "SE_0") in got.through
     assert ("L0", "X_0") not in got
+
+
+# --- #374 round 2 ------------------------------------------------------------------------------------------------
+
+def test_round_2_exception_1_never_crosses_a_units_lobby():
+    """Skeptic A: the lobby the stair's door sees the door out across, marked Gordium: Unit, was crossed as the
+    level's common way (1016.2.1: never through a dwelling unit), though exception 2 refused the same room."""
+    d = building()
+    for r in d["rooms"]:
+        if r["id"] == "L":
+            r["unit"] = "1A"
+    l1 = _l1(d)
+    assert "story_exit_count" not in l1["measures"], l1.get("rests_on")
+
+
+def test_round_2_a_vestibules_length_is_its_run_along_its_wall_too(exception_2):
+    """Skeptic B: an angled vestibule 30.5 ft along its exterior wall read 29.9 ft long (its least rectangle's
+    longest side), under 2.2's 30 ft."""
+    d = building(vestibule=True)
+    for r in d["rooms"]:
+        if r["id"] == "V":
+            r["floor"] = [list(q) for q in [(38.5, 0), (41.5, 0), (44.5, 11.7), (44.5, 14.9), (39.9, 30.5),
+                                             (39.5, 30.5), (35.1, 13.4), (35.1, 12.9)]]
+    for x in d["doors"]:
+        if x["id"] == "vo":
+            x["plan"]["centre"] = [44.75, 13.3]
+    _l0_outer(d, [(-9.5, -7), (45, -7), (45, 31), (-9.5, 31)])
+    l1 = _l1(d, facts=VESTIBULE_FACTS)
+    assert "story_exit_count" not in l1["measures"], l1.get("rests_on")

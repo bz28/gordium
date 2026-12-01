@@ -1279,3 +1279,17 @@ def test_a_clean_vestibule_holds_no_load_only_behind_an_exit_within_its_size():
         assert "story_occupant_load" not in story["measures"], change
         assert not story.get("readings", {}).get("story_occupant_load"), change
         assert why in story["not_measured"]["story_occupant_load"], (change, story["not_measured"])
+
+
+
+def test_a_textbook_vestibule_as_revit_sends_it_holds_no_load():
+    """#374 round 2 (skeptic B): Revit sends a textbook vestibule's stair door with no exit_id; the vestibule is
+    still one (its only other door its marked door out), holding none; a door with no exit_id into a vestibule that
+    has another door doesn't show it."""
+    desc = _vestibule_story()
+    for d in desc["doors"]:
+        if d["id"] == "sv":
+            d.pop("exit_id")
+    assert occupant_load._vestibule_clash(next(r for r in desc["rooms"] if r["id"] == "v"), "v", desc, 75) == ""
+    desc["doors"].append(door("vk", (20, 16), (0, 1), ("v", "k")))
+    assert occupant_load._vestibule_clash(next(r for r in desc["rooms"] if r["id"] == "v"), "v", desc, 75)
