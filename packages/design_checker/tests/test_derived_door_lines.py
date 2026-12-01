@@ -57,8 +57,10 @@ def test_a_swing_read_from_a_door_out_passes_only_with_outdoor_areas_ruled_out()
                     d.update(exit_kind="exterior_at_discharge", exit_id=room)
                 else:
                     d.pop("exit_kind", None), d.pop("exit_id", None)
-        doors = [p for p in measure(desc, ground={"flat": 0.0})["parts"]["means_of_egress_door"]
-                 if p["id"] in ("L1WO", "L1EO", "L1W", "L1E")]
+        every = measure(desc, ground={"flat": 0.0})["parts"]["means_of_egress_door"]
+        others = [p for p in every if p["id"] not in ("L1WO", "L1EO", "L1W", "L1E")]   # (a skeptic: measured on every
+        assert others and all(p["measures"]["moe_door_egress_by_outside_door"] is False for p in others)   # door)
+        doors = [p for p in every if p["id"] in ("L1WO", "L1EO", "L1W", "L1E")]
         assert all(p["measures"].get("moe_door_egress_by_outside_door") is True for p in doors), marked
         base = {"occupancy_group": "R-2", "occupancy_group_i4": False, "other_occupancy_present": True}
         unstated = {r["id"]: r["outcome"] for r in rows(rule, {"means_of_egress_door": doors}, base, allowed)}
