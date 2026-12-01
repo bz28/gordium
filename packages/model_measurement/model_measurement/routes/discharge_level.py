@@ -65,7 +65,7 @@ def credit(story, candidates, own_stairs, description, facts, inches_of, access_
     """{stair room id: Credit} for each candidate (a stair at the lowest level, at the ground, with no door out of its
     own). `own_stairs`: the level's stairs that discharge by their own door out; `facts`: the building's stated facts
     (None: none passed, nothing credited that rests on one); `inches_of`: a length in the description's units to
-    inches, or None; `access_feet`: [((x, y), (x, y))] in, the last tread (its nosing's ends) of each exit access
+    inches, or None; `access_feet`: [[(x, y), ...]] in, the last tread (its nosing and the next) of each exit access
     stair drawn ending on this level (its nosings outside every exit room); `diagonal`: the building's greatest
     overall diagonal, in, every story's outline (None: not read); `joined`: {stair room: its group}, the level's exit
     rooms joined by a door or an opening (a stair whose foot opens into a credited one egresses through the level
@@ -161,7 +161,8 @@ def _crossable(story, r) -> bool:
     """A room of the level's common way: a corridor or lobby a route may cross (skeptic A: a unit's living room,
     crossable, is no free path, 1016.2.1, its front door locked)."""
     room = story.rooms.get(r)
-    return room is not None and room.crossable and not room.end_only_stated and room.lockable is not True         and room.use in COMMON_USES
+    return room is not None and room.crossable and not room.end_only_stated and room.lockable is not True \
+        and room.use in COMMON_USES
 
 
 def _doors_out(story, rooms) -> list:
@@ -230,7 +231,8 @@ def _access_stairs(story, e, near, diagonal) -> str:
     doors = [_door_line(d) for d in story.doors.values() if e in d.sides and OUTSIDE not in d.sides]
     doors += [line for a, b, line in story.passages if e in (a, b)]
     for tread in near:
-        gap = min(LineString(tread).distance(d) for d in doors) if doors else 0.0
+        shape = Polygon(tread) if len(tread) >= 3 and Polygon(tread).area > 0 else LineString(tread[:2])
+        gap = min(shape.distance(d) for d in doors) if doors else 0.0
         if gap < need:
             return (f"an exit access stair ends {gap / FT:.1f} ft from {_name(story, e)}'s discharge door, under "
                     f"{need / FT:.1f} ft (1.4)")
@@ -253,7 +255,8 @@ def _vestibule(story, e, v, exits, facts) -> Credit:
     if story.outer is None:
         return Credit(False, f"the building's outline isn't read, so {room.name}'s depth isn't known (2.2)")
     depth = min(max(_from_wall(d, p) for p in room.outline.exterior.coords) for d in _doors_out(story, {v}))
-    others = {s for d in story.doors.values() if v in d.sides for s in d.sides} |         {s for a, b, _ in story.passages if v in (a, b) for s in (a, b)}
+    others = {s for d in story.doors.values() if v in d.sides for s in d.sides} | \
+        {s for a, b, _ in story.passages if v in (a, b) for s in (a, b)}
     others -= {v, OUTSIDE} | exits
     if any(story.rooms.get(q) is None or story.rooms[q].use not in COMMON_USES for q in others):
         return Credit(False, f"{room.name} opens into rooms other than the level's corridors and lobbies (2.4: used "

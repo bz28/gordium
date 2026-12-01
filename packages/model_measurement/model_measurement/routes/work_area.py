@@ -208,7 +208,7 @@ def _work_area_exits(sp: dict, here: list, parts: dict, marked: dict, rooms: dic
     for p in parts.get("space") or []:
         if isinstance(p, dict) and isinstance(p.get("id"), str):
             spaces.setdefault(_base(p["id"]), []).append(p)
-    counts, derived = [], []
+    counts, derived, leans = [], [], []
     for rid in here:
         mine = spaces.get(rid) or []
         if mine and all(p["measures"].get("space_is_exit") is True for p in mine):
@@ -224,6 +224,7 @@ def _work_area_exits(sp: dict, here: list, parts: dict, marked: dict, rooms: dic
             return
         counts += [g["count"] for g in got]
         derived += [(n, g.get("ground")) for g in got for n in g.get("derived") or []]
+        leans += [w for g in got for w in g.get("readings") or []]
     if not counts:
         _put(sp, STORY_EXITS, None, f"no room other than corridors and exits is drawn on {sp.get('name') or sp['id']}")
         return
@@ -234,3 +235,6 @@ def _work_area_exits(sp: dict, here: list, parts: dict, marked: dict, rooms: dic
             names=(", ".join(names[:-1]) + " and " + names[-1] + " are") if len(names) > 1 else f"{names[0]} is",
             its="their doors out" if len(names) > 1 else "its door out", each="each" if len(names) > 1 else "it",
             ground=next((g for _, g in derived if g), "stated"))
+    if leans:                                         # (1028 round 2: resting on a stair through the level, said)
+        said = (sp.get("rests_on") or {}).get(STORY_EXITS)
+        sp.setdefault("rests_on", {})[STORY_EXITS] = "; ".join(x for x in (said, *sorted(set(leans))) if x)

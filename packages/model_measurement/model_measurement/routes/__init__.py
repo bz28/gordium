@@ -1029,10 +1029,14 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
         inside = list(rooms[lowest].values())
         feet = []                                      # 1.4: each exit access stair's last tread on this level (a
         for run_ in _treads(description):              # run outside every exit room, its lowest nosing just above),
-            a, b = min(run_, key=lambda q: q[0][2] + q[1][2])   # by its nosing's two ends
-            x, y, z = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)
+            up = sorted(run_, key=lambda q: q[0][2] + q[1][2])  # by its nosing's two ends and the next's: the
+            a, b = up[0]                                        # tread between them (skeptic B: its back edge
+            x, y, z = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)   # nearer the door)
             if floor_at < z <= floor_at + TOP_STEP and not any(o.contains(Point(x, y)) for o in inside):
-                feet.append(((a[0], a[1]), (b[0], b[1])))
+                tread = [(a[0], a[1]), (b[0], b[1])]
+                if len(up) > 1:
+                    tread += [(up[1][1][0], up[1][1][1]), (up[1][0][0], up[1][0][1])]
+                feet.append(tread)
         outlines = [s.outer for s in stories.values() if s is not None and s.outer is not None]
         diagonal = None                                # the building's greatest overall diagonal, every story's
         if outlines and all(s.outer is not None for s in stories.values() if s is not None):   # outline
@@ -1118,7 +1122,11 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
                         changed = True
     credited = {(lowest, canon[lowest][e]) for e in readings}
     if credited:                                       # skeptic B: 1028.2's half is of the stairs serving each story
-        over = _over_half(stories, order, lowest, out, credited, description)   # (two short stairs at the ground
+        members = {}                                   # each root's stair rooms at the level (round 2: a root may
+        for e in stairs[lowest]:                       # be another stair a wall apart)
+            members.setdefault((lowest, canon[lowest][e]), set()).add(e)
+        over = _over_half(stories, order, lowest, out, credited, description, members,   # the stairs with no
+                          {e for e in stairs[lowest] if e in readings or (lowest, e) not in own})   # door out their own
         if over:                                       # made the tall ones half; a scissor pair counted two)
             for e in list(readings):
                 whys[e] = over
@@ -1139,7 +1147,7 @@ def _discharging(stories: dict, description, ground: dict | None = None, sent_ou
     return got
 
 
-def _over_half(stories, order, lowest, out, credited, description) -> str:
+def _over_half(stories, order, lowest, out, credited, description, members=None, through_rooms=()) -> str:
     """'' where, on every story above the level of exit discharge, the exits through the level (traced to a credited
     stair) are within 1028.2's half of that story's exits, by number (distinct exits: stairs traced to one door-out
     room are one) and by width (each exit by its stair's nosings at the level, the handrail allowance either way:
@@ -1157,9 +1165,16 @@ def _over_half(stories, order, lowest, out, credited, description) -> str:
         if 2 * len(through) > len(ways):
             return (f"{len(through)} of the {len(ways)} exits of {stories[lid].name} would discharge through the "
                     "level of exit discharge, over 1028.2's 50 percent of their number")
-        rooms_of = lambda ws: {e for w in ws for (lv, e) in w if lv == lowest and e in story.rooms}
-        why = discharge_level._share(story, rooms_of(through), rooms_of(ways - through), description,
-                                     lambda v: _inches(description, v), counted=False)
+        members = members or {}
+        inches = lambda v: _inches(description, v)    # (round 2, skeptic B: the root room's nosings measured another
+        mine = {e for w in through for r in w for e in members.get(r, ()) if e in through_rooms}   # stair's width)
+        rest = set()                                  # each other exit by its narrowest stair (the strict side)
+        for w in ways - through:
+            group = sorted({e for r in w for e in members.get(r, ())} or {e for (lv, e) in w if lv == lowest})
+            widths = [(discharge_level._widths(story, e, description, inches) or (math.inf,))[0] for e in group]
+            if group:
+                rest.add(group[widths.index(min(widths))])
+        why = discharge_level._share(story, mine, rest, description, inches, counted=False)
         if why:
             return f"{stories[lid].name}: {why}"
     return ""
@@ -1315,7 +1330,11 @@ def _separate(story, reached, discharging=None) -> dict:
     on = sorted({story.rooms[e].name if story.rooms.get(e) is not None else e       # derived from the model says so)
                  for got in (reached.get("doors") or {}).values() for e in got
                  if (discharging or {}).get((story.level, e), set()) & derived})
-    return {"count": reached["separate"], **({"derived": on, "ground": discharging.ground} if on else {})}
+    leans = sorted({w for r, w in (getattr(discharging, "readings", None) or {}).items()   # (1028 round 2: a count
+                    for got in (reached.get("doors") or {}).values() for e in got          # resting on a stair through
+                    if r in ((discharging or {}).get((story.level, e)) or ())})            # the level says so)
+    return {"count": reached["separate"], **({"derived": on, "ground": discharging.ground} if on else {}),
+            **({"readings": leans} if leans else {})}
 
 
 def _exits_reached(story, routes, room, access, figure, building=None, discharging=None) -> dict:

@@ -227,3 +227,41 @@ def test_skeptic_b_the_half_is_of_each_storys_exits_a_scissor_pair_one():
     assert "2 of the 3 exits of L2" in _over_half(stories, ["L0", "L2"], "L0", out, {("L0", "C"), ("L0", "D")}, {})
     out[("L2", "B")] = {("L0", "B")}
     assert "2 of the" not in _over_half(stories, ["L0", "L2"], "L0", out, {("L0", "C"), ("L0", "D")}, {})
+
+
+def test_round_2_the_half_by_the_credited_stairs_own_width_and_1_4_to_the_whole_last_tread():
+    """1028 round 2, skeptic B: a narrow stair Z with its own door out, a wall apart from SE, became SE's root, and the
+    half per story measured SE's way by Z's 3 ft (SE's real 7.5 ft is over half: credited); and 1.4 measured to the
+    lowest nosing, where the last tread's back edge, 0.9 ft nearer the door, is under the distance."""
+    d = building(se_width=7.5)
+    for st in d["stairs"]:
+        if st["id"] == "run0":
+            st["nosings"] = [[[-8, -6, -10 + 0.6 * n], [-1.5, -6, -10 + 0.6 * n]] for n in range(1, 16)]
+    d["rooms"].append(_on_l0(room("Z_0", rect(27, -12, 35.5, -7), use="other", lockable=True)))
+    d["doors"] += [_d("hz", (31, -6.75), (1, 0), ("h0", "Z_0"), exit_id="Z_0", kind="exit_enclosure"),
+                   _d("zo", (31, -12.25), (1, 0), ("Z_0", "outside"), exit_id="Z_0")]
+    d["stairs"].append({"id": "runZ", "name": "run", "nosings": [[[28, -11, -10 + 0.6 * n], [31, -11, -10 + 0.6 * n]]
+                                                               for n in range(1, 16)]})
+    for o in d["story_outlines"]:
+        if o["level"] == "L0":
+            o.update(outline(-9.5, -12.5, 45, o["outer"][2][1]), level="L0")
+    assert "story_exit_count" not in _l1(d)["measures"]
+    d = building()
+    d["stairs"].append({"id": "open", "name": "open stair",
+                        "nosings": [[[23.8 + 0.9 * (n - 1), 3, -10 + 0.6 * n], [23.8 + 0.9 * (n - 1), 7, -10 + 0.6 * n]]
+                                    for n in range(1, 6)]})
+    l1 = _l1(d)
+    assert "story_exit_count" not in l1["measures"] and "(1.4)" in l1["not_measured"]["story_exit_count"]
+
+
+def test_round_2_the_work_areas_story_exits_through_a_credited_stair_say_the_reading():
+    """1028 round 2, skeptic B: EBCNYS 804.5.1.1's figure counted the credited stair without its reading."""
+    from model_measurement.routes import work_area
+    d = building()
+    d["doors"].append(door("dx", (20, -6.75), (1, 0), ("c", "outside"), exit_id="x"))
+    for r in d["rooms"]:
+        if r["level"] == "L1":
+            r[work_area.WORK] = True
+    (l1,) = [s for s in measure(d, ground=GROUND, facts=FACTS)["parts"]["story"] if s["id"] == "L1"]
+    assert l1["measures"][work_area.STORY_EXITS] == 3, l1["not_measured"].get(work_area.STORY_EXITS)
+    assert "1028.2" in l1["rests_on"][work_area.STORY_EXITS]
