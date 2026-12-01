@@ -226,8 +226,9 @@ def test_804_8_a_dead_end_across_the_work_area_line_is_a_persons_check_never_a_m
 
 def test_804_5_1_1_needs_review_on_the_apartment_whose_stairs_this_story_cant_show_lead_out():
     """804.5.1.1 on the drawn apartment, every room in the work area under stated Level 3. Level 2 has no door to
-    outside, and each story draws its stairs as rooms of their own, so its stairs aren't shown to reach the exit
-    discharge (BCNYS 1006.3.3): needs review. Level 1's stairs may discharge back through the story (1028.1) where
+    outside: its stairs are shown to reach the exit discharge only where each is traced to its door out by a flight
+    drawn between the stories (BCNYS 1006.3.3; #351's guard, dropped where the trace shows it: the coordinator, after
+    merge train 2); the eval draws no flights, so its trace is by plan alone: needs review. Level 1's stairs may discharge back through the story (1028.1) where
     their doors out aren't known: with no ground stated nothing is derived, and it needs review too. (Merge train 2:
     with the eval's stated ground, flat at 0, each stair's door straight outside is derived as its discharge (#357),
     so every room of Level 1 reaches the two stairs, 0.599 of the diagonal apart: it passes where the building states

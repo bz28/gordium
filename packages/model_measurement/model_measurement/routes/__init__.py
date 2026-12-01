@@ -1500,9 +1500,15 @@ def _separate(story, reached, discharging=None) -> dict:
         return {"why": "a door or opening between corridor rooms on the story may lead into another tenant's own "
                        "corridor, so which exits it reaches without passing through an adjacent tenant space isn't "
                        "shown (BCNYS 1016.2.1)"}
-    if not any(OUTSIDE in d.sides for d in story.doors.values()):
+    got = {e for doors in (reached.get("doors") or {}).values() for e in doors}
+    if not any(OUTSIDE in d.sides for d in story.doors.values()) and (
+            discharging is None or not got or any((story.level, e) not in discharging
+                                                  or (story.level, e) in getattr(discharging, "unproven", ())
+                                                  for e in got)):   # (a skeptic: a trace by plan alone, no flight
+                                                                    # drawn between the stories, shows nothing)
         return {"why": "no door on the story leads outside, so whether its stairs or passageways reach the exit discharge "
-                       "isn't shown on it (BCNYS 1006.3.3)"}
+                       "isn't shown on it (BCNYS 1006.3.3)"}   # (the coordinator, after merge train 2: shown where
+                                                              # each exit it reaches is traced to its door out)
     ratio = reached.get("remoteness_ratio")
     if not isinstance(ratio, (int, float)) or ratio < REMOTE:
         return {"why": f"the exits it reaches are {math.floor(ratio * 100) / 100:.2f} of the story's diagonal apart "
@@ -1510,9 +1516,10 @@ def _separate(story, reached, discharging=None) -> dict:
                        "(BCNYS 1007.1.1: half the diagonal, a third with sprinklers throughout)"
                 if isinstance(ratio, (int, float)) else "how far apart the exits it reaches are isn't measured"}
     derived = getattr(discharging, "derived", frozenset())   # (merge train 2: a count resting on a stair's door out
-    on = sorted({story.rooms[e].name if story.rooms.get(e) is not None else e       # derived from the model says so)
+    names = getattr(discharging, "derived_names", {})      # (a skeptic on #351's guard: the stair rooms holding the
+    on = sorted({names.get(r, r[1])                         # doors, never the upper story's own)
                  for got in (reached.get("doors") or {}).values() for e in got
-                 if (discharging or {}).get((story.level, e), set()) & derived})
+                 for r in (discharging or {}).get((story.level, e), set()) & derived})
     leans = sorted({w for r, w in (getattr(discharging, "readings", None) or {}).items()   # (1028 round 2: a count
                     for got in (reached.get("doors") or {}).values() for e in got          # resting on a stair through
                     if r in ((discharging or {}).get((story.level, e)) or ())})            # the level says so)
