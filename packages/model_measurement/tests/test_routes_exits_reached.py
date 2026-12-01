@@ -1311,7 +1311,7 @@ def test_a_room_whose_function_is_vestibule_is_behind_its_stair():
 
     def story(function):
         d = corridor(exits=("x",))
-        v = room("V", rect(44.5, -6.5, 52, -0.5), use="other", lockable=True)
+        v = room("V", rect(44.5, -6.5, 52, -0.5), use=None if function else "other", lockable=True)
         if function:
             v["function"] = function
         d["rooms"] += [room("S", rect(36, -6.5, 44, -0.5), use="other", lockable=True), v]

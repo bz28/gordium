@@ -332,7 +332,8 @@ def _vestibules(story, entered, top=lambda e: e) -> tuple:
         if not exits_ or any(q != OUTSIDE and q not in entered and story.rooms.get(q) is None
                              for r in rooms for q in near.get(r, ())):
             continue                                     # a room not read beside it: not known
-        if any((story.rooms[r].use not in VESTIBULE_USES and story.rooms[r].function != VESTIBULE)
+        if any((story.rooms[r].use not in VESTIBULE_USES and not (story.rooms[r].function == VESTIBULE
+                                                                    and story.rooms[r].use in (None, "lobby")))
                or story.rooms[r].end_only_why == "a sleeping room"
                for r in rooms):
             continue                                     # a room someone may occupy: an area of the story's own
