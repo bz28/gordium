@@ -88,7 +88,7 @@ public sealed class ChapterViewTests
             Placed(Item("d1", "not_applicable"), Bc, "10", "MEANS OF EGRESS", "1010", "1010.1.2", "Door swing", "r10102", "Door swing", "stairs_ramps_and_doors"),
             Placed(Item("e1", "met_as_stated"), Bc, "10", "MEANS OF EGRESS", "1010", "1010.1.3", "Door opening force", "r10103a", "Opening force", "door_hardware_and_labels"),
             Placed(Item("e2", "complies"), Bc, "10", "MEANS OF EGRESS", "1010", "1010.1.3", "Door opening force", "r10103b", "Opening force, stated", "door_hardware_and_labels"),
-            Placed(Item("f1", "not_checked"), Bc, "10", "MEANS OF EGRESS", "1006", "Table 1006.2.1", "Spaces with one exit", "rt", "Common path", "occupant_load_and_exits"),
+            Placed(Item("f1", "not_checked"), Bc, "10", "MEANS OF EGRESS", "1006", "Table 1006.2.1", "SPACES WITH ONE EXIT", "rt", "Common path", "occupant_load_and_exits"),
             Placed(Item("z1", "complies"), Zoning, "I", "General Provisions", "325-3", "325-3B:home_occupation", "HOME OCCUPATION", "rz", "Home occupation", "zoning"),
             UxAnswers.Item("g1", "needs_review"),
         };
@@ -210,6 +210,7 @@ public sealed class ChapterViewTests
         Assert.Equal("Means of Egress", bc.Chapters[1].Sub);
         var ch10 = bc.Chapters[1];
         Assert.Equal(["1006.2.1", "Table 1006.2.1", "1010.1.1", "1010.1.2", "1010.1.3"], ch10.Clauses.Select(c => c.Number));
+        Assert.Equal("Spaces with One Exit", ch10.Clauses[1].Heading);          // the code's capitals in title case
         Assert.Equal([ClauseState.Complies, ClauseState.Review, ClauseState.Fails, ClauseState.NotApplicable, ClauseState.Complies],
                      ch10.Clauses.Select(c => c.State));
         Assert.Equal((1, 1, 2, 1), (ch10.Fails, ch10.Review, ch10.Complies, ch10.NotApplicable));
@@ -301,7 +302,7 @@ public sealed class ChapterViewTests
         var entries = Layout(m, ResultViewList.OpenAtFirst(m.Views!));
         Assert.IsType<CodeBookEntry>(entries[0]);
         var chapters = entries.OfType<ChapterEntry>().ToList();
-        Assert.Equal(["Chapter 3", "Chapter 10", "Article I", ResultViews.Unplaced], chapters.Select(c => c.Chapter.Name));
+        Assert.Equal(["Chapter 3", "Chapter 10", "Article I", ChapterView.NoChapter], chapters.Select(c => c.Chapter.Name));
         Assert.Equal([false, true, false, false], chapters.Select(c => c.Open));        // Chapter 10 holds the fail
         Assert.Equal(5, entries.OfType<ClauseEntry>().Count());
         Assert.Single(entries.OfType<ChapterEndEntry>(), e => e.Gaps is not null);

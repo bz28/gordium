@@ -101,6 +101,10 @@ public sealed record CodeBook(string Document, string? Note, IReadOnlyList<Chapt
 
 public static class ChapterView
 {
+    /// <summary>The box of the results with no chapter of a code (the project's facts, the code choice, the parts of a
+    /// code not in this release), under <see cref="ResultViews.Unplaced"/>.</summary>
+    public const string NoChapter = "Not in a chapter of a code";
+
     /// <summary>The words before the chapters Gordium has no rules for.</summary>
     public const string NotCheckedLead = "Not checked by Gordium yet: ";
 
@@ -184,7 +188,7 @@ public static class ChapterView
         {
             var chapters = g.GroupBy(p => p.In?.Chapter ?? "").OrderBy(c => c.Key, CodeOrder.Instance)
                             .Select(c => Box(g.Key, "chapter", c.Key.Length == 0 ? null : c.Key,
-                                             c.First().In?.ChapterTitle ?? ResultViews.Unplaced, c.ToList(), null)).ToList();
+                                             c.First().In?.ChapterTitle ?? NoChapter, c.ToList(), null)).ToList();
             books.Add(new CodeBook(g.Key.Length == 0 ? ResultViews.Unplaced : g.Key, null, chapters, null));
         }
         return books;
@@ -212,7 +216,8 @@ public static class ChapterView
         var first = rows[0];
         var number = first.In?.Piece is { Length: > 0 } piece ? Shown(piece) : first.In?.Section is { Length: > 0 } section ? Shown(section) : null;
         var heading = first.In?.Piece is { Length: > 0 } ? first.In!.PieceTitle : first.In?.SectionTitle;
-        heading = heading is { Length: > 0 } h ? h.Trim().TrimEnd('.') : Str(first.Item.Raw, "rule_name") ?? first.Row.Name;
+        // the code's heading, in title case where the code prints it in capitals (a table's: "SPACES WITH ONE EXIT")
+        heading = heading is { Length: > 0 } h ? TitleCase(h.Trim().TrimEnd('.')) : Str(first.Item.Raw, "rule_name") ?? first.Row.Name;
         var verdicts = rows.Select(r => r.Row.Verdict).ToList();
         var state = StateOf(verdicts);
         // the rows the worst first, each state in the answer's order
