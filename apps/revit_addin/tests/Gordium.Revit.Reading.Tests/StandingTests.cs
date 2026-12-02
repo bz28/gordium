@@ -225,4 +225,108 @@ public sealed class StandingTests
         Assert.Null(Room(read, "A")["obstructions"]);
         Assert.Contains("couldn't be cut out", FakeFloor.Note(read, "A", "obstructions"));
     }
+
+    /// <summary>A flat disc in plan, as the add-in sends it: two half arcs from <paramref name="start"/> (radians), each
+    /// with the points <c>RevitInterior.Along</c> gives a bulging arc (the corners of the polygon of its tangents, as few
+    /// as keep each chord within 1/16 in), and the face's own points on the arc (<c>OnFace</c>).</summary>
+    private static SurfaceRecord Disc(FakeFloor floor, double cx, double cy, double r, double z, double start, bool up)
+    {
+        var step = Math.Min(2 * Math.Acos(1 - 1.0 / 192 / r), 2 * Math.PI / 3);
+        var n = (int)Math.Clamp(Math.Ceiling(Math.PI / step), 2, 512);
+        Xyz At(double a, double radius) => floor.Fake.Place(cx + radius * Math.Cos(a), cy + radius * Math.Sin(a), z);
+        var loop = new List<LoopCurve>();
+        var points = new List<Xyz>();
+        foreach (var a0 in new[] { start, start + Math.PI })
+        {
+            loop.Add(new LoopCurve(At(a0, r), false, Enumerable.Range(1, n).Select(i => At(a0 + (i - 0.5) * Math.PI / n, r / Math.Cos(Math.PI / n / 2))).ToList()));
+            points.AddRange(Enumerable.Range(0, n).Select(i => At(a0 + i * Math.PI / n, r)));
+        }
+        return new SurfaceRecord(true, floor.Fake.Place(0, 0, up ? 1 : -1) - floor.Fake.Place(0, 0, 0), [loop], points);
+    }
+
+    /// <summary>The upright side of a round or oval prism through the plan points given (its triangles upright, so it is a
+    /// curve in plan with no footprint of its own: the curved-face PR).</summary>
+    private static SurfaceRecord Side(FakeFloor floor, List<(double X, double Y)> ring, double z0, double z1)
+    {
+        var tris = new List<Xyz[]>();
+        for (var i = 0; i < ring.Count; i++)
+        {
+            var (a, b) = (ring[i], ring[(i + 1) % ring.Count]);
+            tris.Add([floor.Fake.Place(a.X, a.Y, z0), floor.Fake.Place(b.X, b.Y, z0), floor.Fake.Place(b.X, b.Y, z1)]);
+            tris.Add([floor.Fake.Place(a.X, a.Y, z0), floor.Fake.Place(b.X, b.Y, z1), floor.Fake.Place(a.X, a.Y, z1)]);
+        }
+        var points = ring.SelectMany(q => new[] { floor.Fake.Place(q.X, q.Y, z0), floor.Fake.Place(q.X, q.Y, z1) }).ToList();
+        return new SurfaceRecord(false, floor.Fake.Place(1, 0, 0) - floor.Fake.Place(0, 0, 0), [], points, tris);
+    }
+
+    private static List<(double X, double Y)> Ring(double cx, double cy, double rx, double ry, int n, double start = 0) =>
+        Enumerable.Range(0, n).Select(i => (cx + rx * Math.Cos(start + 2 * Math.PI * i / n), cy + ry * Math.Sin(start + 2 * Math.PI * i / n))).ToList();
+
+    [Fact]
+    public void A_round_column_is_walked_round_and_a_round_or_oval_low_top_is_never_judged_smaller_than_it_is()
+    {
+        // merge train 8, F2: a round column 30 in across standing in the room without bounding it, floor to 10 ft. With
+        // arcs sent with points (#339) its top had an outline, its curved side no footprint (#414), and its band's caps,
+        // not straight-edged, were never what it stands on (#416), so it refused as "a loft or a mezzanine". Its caps now
+        // count; the top's corners stand at other turns than the cap's (start 0.3 against 0), leaving tips 1/16 in out
+        // all round, never a deck. Walked round
+        var floor = new FakeFloor();
+        var ring = Ring(14, 5, 1.25, 1.25, 64);
+        List<SurfaceRecord> whole = [Disc(floor, 14, 5, 1.25, 10, 0.3, true), Disc(floor, 14, 5, 1.25, 0, 0, false), Side(floor, ring, 0, 10)];
+        List<SurfaceRecord> band = [Disc(floor, 14, 5, 1.25, RouteReader.Headroom, 0, true), Disc(floor, 14, 5, 1.25, InteriorReader.Sixteenth, 0, false),
+                                    Side(floor, ring, InteriorReader.Sixteenth, RouteReader.Headroom)];
+        With(new NearbyElement("round-col", "OST_Columns", "Round column", Faces: whole) { Banded = band }, floor);
+        var read = InteriorReader.Read(floor.Model());
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        Assert.Contains(Room(read, "A")["obstructions"]!.AsArray(), o => o!["outline"]!.AsArray().Any(p => Math.Abs(p![0]!.GetValue<double>() - 14) < 1.3
+                                                                                                           && p[1]!.GetValue<double>() > 6.2));
+        // a 6 by 6 ft deck 7.5 ft up on four round posts drawn as one generic model: the posts' caps hold only their own
+        // circles, the deck over floor it doesn't stand on: still refused
+        floor = new FakeFloor();
+        List<SurfaceRecord> posts = [], postBand = [];
+        foreach (var (x, y) in new[] { (12.2, 1.2), (17.8, 1.2), (17.8, 6.8), (12.2, 6.8) })
+        {
+            var pr = Ring(x, y, 0.17, 0.17, 24);
+            posts.AddRange([Disc(floor, x, y, 0.17, 0, 0, false), Side(floor, pr, 0, 7.5)]);
+            postBand.AddRange([Disc(floor, x, y, 0.17, InteriorReader.Sixteenth, 0, false), Disc(floor, x, y, 0.17, RouteReader.Headroom, 0, true),
+                               Side(floor, pr, InteriorReader.Sixteenth, RouteReader.Headroom)]);
+        }
+        List<SurfaceRecord> mezz = [.. floor.Prism([(12, 1), (18, 1), (18, 7), (12, 7)], 7.5, 8), .. posts];
+        With(new NearbyElement("mezz", "OST_GenericModel", "Mezzanine", Faces: mezz) { Banded = postBand }, floor);
+        read = InteriorReader.Read(floor.Model());
+        Assert.Null(Room(read, "A")["obstructions"]);
+        Assert.Contains("a loft or a mezzanine", FakeFloor.Note(read, "A", "obstructions"));
+
+        // F3: a round platform exactly 24 in across, 18 in high, its arcs starting half a step round (no point at its
+        // widest): its points on the arc span 23.9 in, which slipped under the 24 in test; its outline round the arc
+        // doesn't. Refused, never walked round
+        floor = new FakeFloor();
+        var step = Math.PI / (int)Math.Ceiling(Math.PI / (2 * Math.Acos(1 - 1.0 / 192)));
+        List<SurfaceRecord> platform = [Disc(floor, 14, 5, 1, 1.5, step / 2, true), Disc(floor, 14, 5, 1, InteriorReader.Sixteenth, step / 2, false),
+                                        Side(floor, Ring(14, 5, 1, 1, 32, step / 2), InteriorReader.Sixteenth, 1.5)];
+        With(new NearbyElement("round-stage", "OST_GenericModel", "Round platform", Faces: platform) { Banded = platform }, floor);
+        read = InteriorReader.Read(floor.Model());
+        Assert.Null(Room(read, "A")["obstructions"]);
+        Assert.Contains("a platform or steps a person may stand on", FakeFloor.Note(read, "A", "obstructions"));
+
+        // F4: an oval booth drawn as one generic model, 4 by 3 ft, its curved wall 6 ft high (past 4 ft, so not judged as a
+        // low curved top) and its floor raised 18 in inside, that floor's edges two half ellipses (not arcs: their starts
+        // alone sent), its triangles a fan: its points held no area, so the raised floor went unjudged and the booth was
+        // walked round; its triangles' hull is the oval. Refused
+        floor = new FakeFloor();
+        var oval = Ring(14, 5, 2, 1.5, 48);
+        SurfaceRecord OvalFace(double z, bool up)
+        {
+            var c = floor.Fake.Place(14, 5, z);
+            var tris = oval.Select((q, i) => new[] { c, floor.Fake.Place(q.X, q.Y, z), floor.Fake.Place(oval[(i + 1) % oval.Count].X, oval[(i + 1) % oval.Count].Y, z) })
+                           .Select(t => up ? t : new[] { t[0], t[2], t[1] }).ToList();
+            List<LoopCurve> loop = [new(floor.Fake.Place(16, 5, z), false), new(floor.Fake.Place(12, 5, z), false)];
+            return new SurfaceRecord(true, floor.Fake.Place(0, 0, up ? 1 : -1) - floor.Fake.Place(0, 0, 0), [loop], loop.Select(l => l.Start).ToList(), tris);
+        }
+        List<SurfaceRecord> ovalStage = [OvalFace(1.5, true), OvalFace(InteriorReader.Sixteenth, false), Side(floor, oval, InteriorReader.Sixteenth, 6)];
+        With(new NearbyElement("oval-stage", "OST_GenericModel", "Oval platform", Faces: ovalStage) { Banded = ovalStage }, floor);
+        read = InteriorReader.Read(floor.Model());
+        Assert.Null(Room(read, "A")["obstructions"]);
+        Assert.Contains("a platform or steps a person may stand on", FakeFloor.Note(read, "A", "obstructions"));
+    }
 }
