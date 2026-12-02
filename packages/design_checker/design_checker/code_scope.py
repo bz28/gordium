@@ -257,7 +257,9 @@ MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stor
         "alteration_level": "Gordium: Alteration level", "change_of_occupancy": "Gordium: Change of occupancy",
         "shared_exits_or_corridors": "Gordium: Shared exits or corridors",
         # window replacement: whether the house is a bed and breakfast dwelling (Appendix BO's BO108)
-        "bed_and_breakfast": "Gordium: Bed and breakfast"}
+        "bed_and_breakfast": "Gordium: Bed and breakfast",
+        # Ithaca's lot fact (facts.conversion): a stated bed and breakfast dwelling beside "no conversion" asks it
+        "conversion": "Gordium: Conversion"}
 # "Met (as you stated)" quotes what the architect stated (docs/decisions/2026-11-30_met_as_stated.md): each fact a
 # met_when may read (its measure's `stated: true`), as the architect gave it, in the mark's own words. A building
 # measure worked out from a fact is said as that fact (sprinklered_903_3_1_1 true: Sprinkler system = NFPA 13)
@@ -1040,10 +1042,10 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
         unconverted = values.get("conversion") is False
         if new or unconverted:
             said = " and ".join(w for w, on in (("the building is stated new", new),
-                                                 ("the use is stated no conversion (Gordium: Conversion)", unconverted))
+                                                 (f"the use is stated no conversion ({MARK['conversion']})", unconverted))
                                 if on)
             fix = " or ".join([MARK["bed_and_breakfast"]] + ([MARK["existing_building_work"]] if new else [])
-                              + (["Gordium: Conversion"] if unconverted else []))
+                              + ([MARK["conversion"]] if unconverted else []))
             return _answer(None, "stated an R202 bed and breakfast dwelling, which results \"from a conversion of a "
                            f"one-family dwelling\", but {said}", ["R202 BED AND BREAKFAST DWELLING", "R101.2 item 4",
                                                                   "R101.2 item 6"], used, f"correct {fix}")

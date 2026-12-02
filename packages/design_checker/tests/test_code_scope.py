@@ -709,5 +709,7 @@ def test_the_ask_names_the_fact_that_conflicts_with_a_bed_and_breakfast_dwelling
     """Review round 2: stated no conversion, the ask names Gordium: Conversion, never Project work stated existing."""
     _, _, got = code({**BNB, "conversion": False}, {"bed_and_breakfast": True, "existing_building_work": True})
     assert "Gordium: Conversion" in got["ask"] and "Gordium: Project work" not in got["ask"]
+    assert got["ask_facts"] == ["bed_and_breakfast", "conversion"]           # review round 4: the panel offers both
     _, _, got = code(BNB, {"bed_and_breakfast": True, "existing_building_work": False})
     assert "Gordium: Project work" in got["ask"] and "Conversion" not in got["ask"]
+    assert got["ask_facts"] == ["bed_and_breakfast", "existing_building_work"]
