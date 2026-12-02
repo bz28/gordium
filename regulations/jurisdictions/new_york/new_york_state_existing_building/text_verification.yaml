@@ -25,7 +25,8 @@ second_reading:
     miss is flagged with the words of its own sentence. Part d1 (2026-12-01) the same way (step_d1_*: 11 pages, 83
     boxes with margin labels): 80 pieces, 206 numbers, every piece agrees; the comparisons reader marked a conversion
     in brackets with its number''s comparison, where this file reads none, and found three comparisons numbers.py
-    misses (1011.5.6''s "a minimum ... of", 1011.7.3''s "in excess of", 1011.8.2''s "not fewer than"): each flagged.'
+    misses (1011.5.6''s "a minimum ... of", 1011.7.3''s "in excess of", 1011.8.2''s "not fewer than"): each flagged; and
+    1011.5.4''s and 1011.5.5''s section numbers, which both readings take for inches, flagged as no length (review round 1).'
 pieces:
   '101.2':
     piece_sha256: 217c6fc04e4208faa21436aae71891db3292a696703bfd95b8eb04722e5e7ecc
@@ -3572,6 +3573,10 @@ pieces:
     - 804.13 inch
     second_reading_comparisons:
     - none
+    flags:
+    - '''804.13 inch'' is no length: Section 804.13 followed by ''in the area of the change of occupancy
+      classification'', which numbers.py reads as inches in both readings; a cross-reference, it sets no limit (none in
+      both). A flag, used by no rule (review round 1 of part d1, as part a''s ''quarters inch'').'
   1011.5.5:
     piece_sha256: 2a73b1aa72322e6782dd86fd58828b5d05060e0c147b6b6a7ea10aa2fccdf74e
     numbers:
@@ -3581,6 +3586,10 @@ pieces:
     - 804.12 inch
     second_reading_comparisons:
     - none
+    flags:
+    - '''804.12 inch'' is no length: Section 804.12 (Gordium reads 804.12 as 804.14, Guards: the plan''s misprint reading 1) followed by ''in the area of the change of occupancy
+      classification'', which numbers.py reads as inches in both readings; a cross-reference, it sets no limit (none in
+      both). A flag, used by no rule (review round 1 of part d1, as part a''s ''quarters inch'').'
   1011.5.6:
     piece_sha256: 0179604dd6393150495400887ac785d85631fa5208d61d6a74fedb10154670e9
     numbers:
