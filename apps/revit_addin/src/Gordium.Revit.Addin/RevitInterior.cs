@@ -19,19 +19,50 @@ internal static class RevitInterior
     /// <summary>1/16 in, in feet.</summary>
     private const double Sixteenth = 1.0 / 16 / 12;
 
-    /// <summary>The model with its marks (RevitMarks.Model) and its inside, ready for <see cref="InteriorReader.Read"/>.</summary>
-    internal static RevitModel Model(Document doc) => ReadSteps.Time("inside.marks_model", () => RevitMarks.Model(doc)) with
+    /// <summary>The model with its marks (RevitMarks.Model) and its inside, ready for <see cref="InteriorReader.Read"/>:
+    /// <see cref="Slices"/> run to its end in one go.</summary>
+    internal static RevitModel Model(Document doc)
     {
+        RevitModel? read = null;
+        foreach (var _ in Slices(doc, m => read = m))
+        {
+        }
+        return read!;
+    }
+
+    /// <summary>The inside read in pieces (docs/decisions/2026-12-01_read_without_freezing.md): it yields after each
+    /// piece of work (a room, a window or door, each step after them; a progress line, or null), and hands the model to
+    /// <paramref name="done"/> at its end. Run to its end in one go, it is the read as it always was.</summary>
+    internal static IEnumerable<string?> Slices(Document doc, Action<RevitModel> done)
+    {
+        var marks = ReadSteps.Time("inside.marks_model", () => RevitMarks.Model(doc));
         // the one place the turn is settled (the outside reader's)
-        InternalToShared = ReadSteps.Time("inside.internal_to_shared", () => RevitRead.InternalToShared(doc)),
-        UserWorksets = doc.IsWorkshared
+        var toShared = ReadSteps.Time("inside.internal_to_shared", () => RevitRead.InternalToShared(doc));
+        IReadOnlyList<WorksetRecord> worksets = doc.IsWorkshared
             ? new FilteredWorksetCollector(doc).OfKind(WorksetKind.UserWorkset)
                 .Select(w => new WorksetRecord(w.Id.IntegerValue.ToString(CultureInfo.InvariantCulture), w.Name, w.IsOpen)).ToList()
-            : [],
-        Interior = ReadSteps.Time("inside.read", () => Read(doc)),
-    };
+            : [];
+        yield return "the marks";
+        InteriorRecords? interior = null;
+        using (ReadSteps.Step("inside.read"))
+            foreach (var said in ReadSlices(doc, r => interior = r))
+                yield return said;
+        done(marks with { InternalToShared = toShared, UserWorksets = worksets, Interior = interior! });
+    }
 
+    /// <summary>The inside's records in one go (<see cref="ReadSlices"/> run to its end).</summary>
     internal static InteriorRecords Read(Document doc)
+    {
+        InteriorRecords? read = null;
+        foreach (var _ in ReadSlices(doc, r => read = r))
+        {
+        }
+        return read!;
+    }
+
+    /// <summary>The inside's records in pieces: each step in the order it was always read (the diagnostics in that
+    /// order), a piece per room and per window or door, a piece per step after them.</summary>
+    private static IEnumerable<string?> ReadSlices(Document doc, Action<InteriorRecords> done)
     {
         var phase = doc.Phases.Cast<Phase>().LastOrDefault();
         List<RoomRecord> rooms;
@@ -44,7 +75,8 @@ internal static class RevitInterior
         // each element's geometry worked out once for the rooms, openings, stairs and railings (the same element over
         // many rooms was read again for each): kept only until the door swings and the enclosed areas below, the
         // first steps that change the model (a plan view, a Room placed for the moment, each rolled back); nothing
-        // before them changes anything, so what is kept is what would be read again
+        // before them changes anything, so what is kept is what would be read again (between slices of a read in
+        // pieces nothing is kept for anyone else, and an edit begins the read again: SlicedRead)
         using (FacesKept.Open(Hits("inside.cache.faces")))
         using (BandPiecesKept.Open(Hits("inside.cache.band_pieces")))
         using (NearKept.Open(Hits("inside.cache.near")))
@@ -56,12 +88,29 @@ internal static class RevitInterior
             grounds = ReadSteps.Time("inside.grounds", () => GroundsOf(doc, diagnostics));
             ReadSteps.Count("inside.grounds", grounds?.Count ?? 0);
             var anyGround = grounds is not { Count: 0 };
-            rooms = ReadSteps.Time("inside.rooms", () => new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Rooms)
-                .WhereElementIsNotElementType().OfType<Room>().Select(r => RoomOf(doc, r)).ToList());
+            yield return "the ground";
+            using (ReadSteps.Step("inside.rooms"))
+            {
+                var all = new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Rooms).WhereElementIsNotElementType().OfType<Room>().ToList();
+                rooms = new List<RoomRecord>(all.Count);
+                for (var i = 0; i < all.Count; i++)
+                {
+                    rooms.Add(RoomOf(doc, all[i]));
+                    yield return $"rooms, {i + 1:N0} of {all.Count:N0}";
+                }
+            }
             ReadSteps.Count("inside.rooms", rooms.Count);
-            openings = ReadSteps.Time("inside.openings", () => new[] { BuiltInCategory.OST_Windows, BuiltInCategory.OST_Doors }
-                .SelectMany(c => new FilteredElementCollector(doc).OfCategory(c).WhereElementIsNotElementType().OfType<FamilyInstance>())
-                .Select(fi => OpeningOf(doc, fi, phase, anyGround)).ToList());
+            using (ReadSteps.Step("inside.openings"))
+            {
+                var all = new[] { BuiltInCategory.OST_Windows, BuiltInCategory.OST_Doors }
+                    .SelectMany(c => new FilteredElementCollector(doc).OfCategory(c).WhereElementIsNotElementType().OfType<FamilyInstance>()).ToList();
+                openings = new List<OpeningRecord>(all.Count);
+                for (var i = 0; i < all.Count; i++)
+                {
+                    openings.Add(OpeningOf(doc, all[i], phase, anyGround));
+                    yield return $"windows and doors, {i + 1:N0} of {all.Count:N0}";
+                }
+            }
             ReadSteps.Count("inside.openings", openings.Count);
             // the design options (for the trial's log): what is read is the main model and, of each set, the option being
             // edited or else its primary; Revit's enclosed areas (plan circuits) are the main model's own
@@ -70,43 +119,64 @@ internal static class RevitInterior
                 .Select(o => $"{doc.GetElement(o.get_Parameter(BuiltInParameter.OPTION_SET_ID)?.AsElementId() ?? ElementId.InvalidElementId)?.Name}: " +
                              $"{o.Name}{(o.IsPrimary ? " (primary)" : "")}{(o.Id == active ? " (being edited)" : "")}")));
             (stairs, candidates) = ReadSteps.Time("inside.stairs", () => StairsOf(doc, diagnostics));
+            yield return "stairs";
             railings = ReadSteps.Time("inside.railings", () => RailingsOf(doc, diagnostics));
+            yield return "railings";
         }   // the geometry kept is let go here, before anything changes the model
-        int coordination;
-        try
-        {
-            coordination = Autodesk.Revit.DB.ExternalData.CoordinationModelLinkUtils.GetAllCoordinationModelInstanceIds(doc).Count;
-        }
-        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)
-        {
-            diagnostics.Add($"coordination models couldn't be listed ({x.GetType().Name}: {x.Message}): counted as one");
-            coordination = 1;                                         // what can't be listed could hold a stair
-        }
+        var coordination = CoordinationModels(doc, diagnostics);
         // each door's swing as its plan symbol draws it: in plan views made for the read, rolled back (after the kept
         // geometry is let go: this changes the model for the moment)
         var swings = ReadSteps.Time("inside.door_swings", () => SwingsOf(doc, diagnostics));
         openings = openings.Select(o => swings.TryGetValue(o.UniqueId, out var sw) ? o with { Swing = sw } : o).ToList();
-        return new InteriorRecords
+        yield return "door swings";
+        var areas = phase is null ? null : ReadSteps.Time("inside.enclosed_areas", () => Areas(doc, phase, diagnostics));
+        yield return "enclosed areas";
+        var links = ReadSteps.Time("inside.links", () => Links(doc));
+        var ramps = ReadSteps.Time("inside.ramps", () => RampsOf(doc, diagnostics));
+        var levels = new FilteredElementCollector(doc).OfClass(typeof(Level)).Cast<Level>()
+            .Select(l => new LevelRecord(l.UniqueId, l.Name, l.ProjectElevation)).ToList();
+        var separation = ReadSteps.Time("inside.separation_lines", () => SeparationLinesOf(doc, diagnostics));
+        var ratings = ReadSteps.Time("inside.wall_ratings", () => WallRatingsOf(doc, diagnostics));
+        var shafts = ReadSteps.Time("inside.shaft_openings", () => ShaftOpeningsOf(doc, diagnostics));
+        var options = ReadSteps.Time("inside.design_options", () => DesignOptionsIn(doc, diagnostics));
+        yield return "ramps, levels, walls' ratings and shafts";
+        var gross = phase is null ? null : ReadSteps.Time("inside.gross_areas", () => GrossAreasOf(doc, phase, diagnostics));
+        yield return "the floors' gross areas";
+        done(new InteriorRecords
         {
             Rooms = rooms,
             Openings = openings,
-            EnclosedAreas = phase is null ? null : ReadSteps.Time("inside.enclosed_areas", () => Areas(doc, phase, diagnostics)),
-            Links = ReadSteps.Time("inside.links", () => Links(doc)),
+            EnclosedAreas = areas,
+            Links = links,
             Stairs = stairs,
             StairCandidates = candidates,
             Railings = railings,
-            Ramps = ReadSteps.Time("inside.ramps", () => RampsOf(doc, diagnostics)),
+            Ramps = ramps,
             CoordinationModels = coordination,
-            Levels = new FilteredElementCollector(doc).OfClass(typeof(Level)).Cast<Level>()
-                .Select(l => new LevelRecord(l.UniqueId, l.Name, l.ProjectElevation)).ToList(),
-            SeparationLines = ReadSteps.Time("inside.separation_lines", () => SeparationLinesOf(doc, diagnostics)),
-            WallRatings = ReadSteps.Time("inside.wall_ratings", () => WallRatingsOf(doc, diagnostics)),
-            ShaftOpenings = ReadSteps.Time("inside.shaft_openings", () => ShaftOpeningsOf(doc, diagnostics)),
-            HasDesignOptions = ReadSteps.Time("inside.design_options", () => DesignOptionsIn(doc, diagnostics)),
-            GrossAreas = phase is null ? null : ReadSteps.Time("inside.gross_areas", () => GrossAreasOf(doc, phase, diagnostics)),
+            Levels = levels,
+            SeparationLines = separation,
+            WallRatings = ratings,
+            ShaftOpenings = shafts,
+            HasDesignOptions = options,
+            GrossAreas = gross,
             Grounds = grounds,
             Diagnostics = diagnostics,
-        };
+        });
+    }
+
+    /// <summary>How many coordination models the project holds; one when they can't be listed (what can't be listed
+    /// could hold a stair).</summary>
+    private static int CoordinationModels(Document doc, List<string> diagnostics)
+    {
+        try
+        {
+            return Autodesk.Revit.DB.ExternalData.CoordinationModelLinkUtils.GetAllCoordinationModelInstanceIds(doc).Count;
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)
+        {
+            diagnostics.Add($"coordination models couldn't be listed ({x.GetType().Name}: {x.Message}): counted as one");
+            return 1;
+        }
     }
 
     /// <summary>A memo's hits and misses, added to the log's read_steps as <c>&lt;name&gt;.hits</c> and

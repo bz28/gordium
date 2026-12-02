@@ -184,12 +184,23 @@ public sealed class ReadStepsTests
         Assert.Contains("var asked = ReadSteps.Step(\"prepare.left_out_ask\");", lf);
         Assert.Equal(2, Count(lf, "asked.Dispose();\n                throw"));
         Assert.Contains("finally\n            {\n                asked.Dispose();", lf);
-        Assert.Contains("ReadSteps.Time(\"prepare\", () => ProjectCheck.PrepareAsync(outside, inside, new StartedLeftOut(worker), anyway: anyway,\n" +
-                        "                                                                                 timed: name => ReadSteps.Step(name)).GetAwaiter().GetResult())", lf);
+        Assert.Contains("return ReadSteps.Time(\"prepare\", () => ProjectCheck.PrepareAsync(outside, inside, new StartedLeftOut(worker), anyway: anyway,\n" +
+                        "                                                                         timed: name => ReadSteps.Step(name)).GetAwaiter().GetResult());", lf);
         Assert.Contains("using (ReadSteps.Step(\"log_request\"))", source);
-        // logged when nothing is sent, when it is, and on a failure (then rethrown)
-        Assert.Equal(3, Count(source, "log[\"read_steps\"] = steps.ToLog();"));
-        Assert.Contains("log[\"read_steps\"] = steps.ToLog();\n            throw;", source.Replace("\r\n", "\n"));
+        // logged whatever was read (Logged: sent or not), and on a failure (then rethrown)
+        Assert.Equal(2, Count(source, "log[\"read_steps\"] = steps.ToLog();"));
+        Assert.Contains("log[\"read_steps\"] = steps.ToLog();\n            throw;", lf);
+        // GOD-6: the read in slices keeps its own steps, paused between slices, and logs them as the read in one go
+        // does, a failure's too, with read_slices beside them
+        var sliced = Addin("CheckRead.cs").Replace("\r\n", "\n");
+        Assert.Contains("pause: _steps.Pause, resume: _steps.Resume", sliced);
+        Assert.Contains("using (ReadSteps.Begin(_steps))\n                end = _sliced.Step();", sliced);
+        Assert.Contains("using (ReadSteps.Step(\"outside\"))\n            foreach (var said in RevitRead.Slices(", sliced);
+        Assert.Contains("using (ReadSteps.Step(\"inside\"))\n            foreach (var said in RevitInterior.Slices(", sliced);
+        Assert.Contains("using (ReadSteps.Begin(steps))\n                    return (Prepared: CheckProjectCommand.Prepare(outside, inside, worker, anyway)", sliced);
+        Assert.Contains("CheckProjectCommand.Logged(_check.Log, outside, prepared, _steps, ", sliced);
+        Assert.Equal(2, Count(sliced, "_check.Log[\"read_steps\"] = _steps.ToLog();"));
+        Assert.Equal(2, Count(sliced, "_check.Log[\"read_slices\"] = Slices();"));
         // the request sent is the one prepared, as before: never with the steps
         // (sent off Revit's thread by CheckFlow.Send for the panel; on this thread for a check asked for by file)
         Assert.Contains("ProjectCheck.SendAsync(await Trial.WorkerAsync().ConfigureAwait(false), request,", source);
@@ -225,7 +236,7 @@ public sealed class ReadStepsTests
                      "ReadSteps.Time(\"outside.get_geometry.\" + at, () => e.get_Geometry(new Options { DetailLevel = level, IncludeNonVisibleObjects = false }))",
                      "ReadSteps.Time(\"outside.copy_geometry.\" + at, () => Items(other))",
                      "ReadSteps.CountGeometry(\"outside.\" + at, items);",
-                     "ReadSteps.Link(li.Name, depth + 1, System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalSeconds, read.Elements.Count);",
+                     "ReadSteps.Link(li.Name, depth + 1, ReadSteps.SecondsSince(started), linked!.Elements.Count);",
                      "using var rest = ReadSteps.Step(\"outside.element_rest\");",
                      "using var rest = ReadSteps.Step(\"outside.model_rest\");",
                      "ReadSteps.Time(\"outside.lot_lines\", () => LotLines(doc))",
@@ -236,7 +247,8 @@ public sealed class ReadStepsTests
                      // (GeometryNeededTests), Medium and Coarse again for a family instance
                      "var options = new Options { DetailLevel = ViewDetailLevel.Fine, IncludeNonVisibleObjects = false };",
                      "foreach (var level in new[] { ViewDetailLevel.Medium, ViewDetailLevel.Coarse })",
-                     "linked is null || depth >= LinkDepth ? null : Model(linked, version, tolerance, depth + 1)",
+                     "if (e is RevitLinkInstance li && depth < LinkDepth && li.GetLinkDocument() is { } inner)",
+                     "foreach (var said in Slices(inner, version, vertexTolerance, depth + 1, m => linked = m))",
                  })
             Assert.Contains(hook, source);
     }
@@ -249,10 +261,10 @@ public sealed class ReadStepsTests
                  {
                      "ReadSteps.Time(\"inside.marks_model\", () => RevitMarks.Model(doc))",
                      "ReadSteps.Time(\"inside.internal_to_shared\", () => RevitRead.InternalToShared(doc))",
-                     "ReadSteps.Time(\"inside.read\", () => Read(doc))",
-                     "ReadSteps.Time(\"inside.rooms\", ",
+                     "using (ReadSteps.Step(\"inside.read\"))",
+                     "using (ReadSteps.Step(\"inside.rooms\"))",
                      "ReadSteps.Count(\"inside.rooms\", rooms.Count);",
-                     "ReadSteps.Time(\"inside.openings\", ",
+                     "using (ReadSteps.Step(\"inside.openings\"))",
                      "ReadSteps.Count(\"inside.openings\", openings.Count);",
                      "ReadSteps.Time(\"inside.stairs\", () => StairsOf(doc, diagnostics))",
                      "ReadSteps.Time(\"inside.railings\", () => RailingsOf(doc, diagnostics))",
@@ -379,7 +391,7 @@ public sealed class ReadStepsTests
         var open = source.IndexOf("using (FacesKept.Open(Hits(\"inside.cache.faces\")))\n        using (BandPiecesKept.Open(Hits(\"inside.cache.band_pieces\")))\n" +
                                   "        using (NearKept.Open(Hits(\"inside.cache.near\")))\n        using (ModelKept.Open())\n        using (IndexKept.Open())\n        {",
                                   StringComparison.Ordinal);
-        var rooms = source.IndexOf("ReadSteps.Time(\"inside.rooms\", ", StringComparison.Ordinal);
+        var rooms = source.IndexOf("using (ReadSteps.Step(\"inside.rooms\"))", StringComparison.Ordinal);
         var railings = source.IndexOf("ReadSteps.Time(\"inside.railings\", ", StringComparison.Ordinal);
         var close = source.IndexOf("}   // the geometry kept is let go here, before anything changes the model", StringComparison.Ordinal);
         Assert.True(open >= 0 && open < rooms && rooms < railings && railings < close, "the scope must hold the rooms to the railings");

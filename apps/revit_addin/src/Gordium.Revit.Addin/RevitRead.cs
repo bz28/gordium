@@ -28,10 +28,24 @@ internal static class RevitRead
     /// <summary>How deep links inside links are read (a linked model's own links).</summary>
     private const int LinkDepth = 4;
 
-    internal static RevitModel Model(Document doc, string version, double vertexTolerance) =>
-        Model(doc, version, vertexTolerance, depth: 0);
+    /// <summary>The outside read in one go (<see cref="Slices"/> run to its end, the same code the check reads in slices).</summary>
+    internal static RevitModel Model(Document doc, string version, double vertexTolerance)
+    {
+        RevitModel? read = null;
+        foreach (var _ in Slices(doc, version, vertexTolerance, 0, m => read = m))
+        {
+        }
+        return read!;
+    }
 
-    private static RevitModel Model(Document doc, string version, double vertexTolerance, int depth)
+    /// <summary>How many elements are read between two progress lines.</summary>
+    private const int ProgressEvery = 200;
+
+    /// <summary>The outside read in pieces (docs/decisions/2026-12-01_read_without_freezing.md): it yields after each
+    /// element (a progress line every <see cref="ProgressEvery"/>, else null), a linked model read in its own pieces
+    /// before its link's element, and hands the model to <paramref name="done"/> at its end. Run to its end in one go,
+    /// it is the read as it always was (<see cref="Model(Document, string, double)"/>).</summary>
+    internal static IEnumerable<string?> Slices(Document doc, string version, double vertexTolerance, int depth, Action<RevitModel> done)
     {
         var options = new Options { DetailLevel = ViewDetailLevel.Fine, IncludeNonVisibleObjects = false };
         var elements = new List<RevitElement>();
@@ -39,10 +53,24 @@ internal static class RevitRead
         var all = ReadSteps.Time("outside.collect", () => new FilteredElementCollector(doc).WhereElementIsNotElementType().ToList());
         if (depth == 0)
             ReadSteps.Count("outside.elements", all.Count);
-        foreach (var e in all)
-            elements.Add(Element(doc, e, options, version, vertexTolerance, depth));
+        for (var i = 0; i < all.Count; i++)
+        {
+            var e = all[i];
+            // a linked model's own model, read first in its own pieces (as its link's element read it before)
+            RevitModel? linked = null;
+            if (e is RevitLinkInstance li && depth < LinkDepth && li.GetLinkDocument() is { } inner)
+            {
+                var started = ReadSteps.WorkClock();
+                foreach (var said in Slices(inner, version, vertexTolerance, depth + 1, m => linked = m))
+                    yield return said is null ? null : $"{li.Name}: {said}";
+                ReadSteps.Link(li.Name, depth + 1, ReadSteps.SecondsSince(started), linked!.Elements.Count);
+            }
+            elements.Add(Element(doc, e, options, linked));
+            yield return depth == 0 && ((i + 1) % ProgressEvery == 0 || i + 1 == all.Count)
+                ? $"the model's elements, {i + 1:N0} of {all.Count:N0}" : null;
+        }
         using var rest = ReadSteps.Step("outside.model_rest");
-        return new RevitModel
+        done(new RevitModel
         {
             Document = doc.Title,
             Version = version,
@@ -59,7 +87,7 @@ internal static class RevitRead
                 : [],
             Elements = elements,
             LotLines = ReadSteps.Time("outside.lot_lines", () => LotLines(doc)),
-        };
+        });
     }
 
     /// <summary>Revit's internal coordinates to the shared ones. <c>ActiveProjectLocation.GetTotalTransform()</c>,
@@ -88,12 +116,12 @@ internal static class RevitRead
             .ToList();
     }
 
-    private static RevitElement Element(Document doc, Element e, Options options, string version, double tolerance, int depth)
+    private static RevitElement Element(Document doc, Element e, Options options, RevitModel? linked)
     {
         var category = e.Category;
         // each category's share of the read (the log's read_steps only)
         using var byCategory = ReadSteps.Step("outside.by_category." + (category is null ? "none" : category.BuiltInCategory.ToString()));
-        var bare = Bare(doc, e, category, version, tolerance, depth);
+        var bare = Bare(doc, e, category, linked);
         // the geometry only of an element the site reader reads it for (SiteReader.ReadsGeometry, tested without
         // Revit: the description is the same with the others' geometry left out): never a linked model's whole
         // drawing (its own model is read instead), a model group's (its members are read), a view's or an annotation's
@@ -141,8 +169,9 @@ internal static class RevitRead
 
     /// <summary>The element's record without its geometry (<see cref="RevitElement.Geometry"/> and
     /// <see cref="RevitElement.CoarserGeometry"/> null, not failed): everything <see cref="SiteReader.ReadsGeometry"/>
-    /// decides by, and a linked model's own model.</summary>
-    private static RevitElement Bare(Document doc, Element e, Category? category, string version, double tolerance, int depth)
+    /// decides by, and a linked model's own model (<paramref name="linked"/>, read by <see cref="Slices"/>: null when
+    /// the link has no document loaded, or is deeper than <see cref="LinkDepth"/>).</summary>
+    private static RevitElement Bare(Document doc, Element e, Category? category, RevitModel? linked)
     {
         var box = e.get_BoundingBox(null);
         var (mark, floorMark) = Mark(e);
@@ -150,12 +179,7 @@ internal static class RevitRead
         if (e is RevitLinkInstance li)
         {
             var type = doc.GetElement(li.GetTypeId()) as RevitLinkType;
-            var linked = li.GetLinkDocument();
-            var started = System.Diagnostics.Stopwatch.GetTimestamp();
-            link = new RevitLink(type?.GetLinkedFileStatus().ToString() ?? "Unknown", T(li.GetTotalTransform()),
-                                 linked is null || depth >= LinkDepth ? null : Model(linked, version, tolerance, depth + 1));
-            if (link.Document is { } read)
-                ReadSteps.Link(li.Name, depth + 1, System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalSeconds, read.Elements.Count);
+            link = new RevitLink(type?.GetLinkedFileStatus().ToString() ?? "Unknown", T(li.GetTotalTransform()), linked);
         }
         using var rest = ReadSteps.Step("outside.element_rest");
         return new RevitElement

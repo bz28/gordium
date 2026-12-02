@@ -383,8 +383,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             var words = new C.StackPanel();
             var w = Typed(new C.TextBlock { Text = step.Words, TextWrapping = W.TextWrapping.Wrap }, Body);
             words.Children.Add(step.State == StepState.Waiting ? Ink(w, PanelTokens.TextMuted) : w);
-            if (step.State == StepState.Running && _stage == CheckStage.Checking && _checkerStep is { Length: > 0 } said)
-                words.Children.Add(Small(said, top: 1));          // the checker's own stage ("Measuring the building…")
+            // the running stage's own words: the read's slice ("rooms, 12 of 60", GOD-6), the checker's stage ("Measuring
+            // the building…")
+            if (step.State == StepState.Running && _checkerStep is { Length: > 0 } said)
+                words.Children.Add(Small(said, top: 1));
             line.Children.Add(words);
             p.Children.Add(line);
         }
@@ -931,7 +933,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _checkerStep = null;
         }
         if (stage == CheckStage.Checking && _stage == CheckStage.Reading)
+        {
             _readTook = since - _readSince;
+            _checkerStep = null;                                      // the read's last words never shown under the check
+        }
         if (stage == CheckStage.Checking)
             _checkSince = since;
         _stage = stage;

@@ -493,14 +493,32 @@ the jurisdiction is the City of Ithaca). Why each choice:
   thread: no one is working in Revit then).
 - **A check that doesn't freeze Revit** (`CheckRun.cs`; every decision in `Gordium.Revit.Reading/CheckFlow.cs`;
   design pass PR 8). Revit's API can be called only on Revit's own thread, so the read stays there and Revit waits
-  for it; everything after it doesn't. In order: the panel comes up saying *Reading the model... Revit waits until
-  the read ends.* and its button becomes **Cancel** (the read is queued for after the panel has drawn that line: the
+  for it; everything after it doesn't. In order: the panel comes up saying *Reading the model...* (since GOD-6:
+  *You can keep working: an edit now starts the read again.*, below) and its button becomes **Cancel** (the read is queued for after the panel has drawn that line: the
   read blocks Revit's thread, so nothing is drawn during it); the worker's Python is started on a pool thread at the
   same moment, so it starts while Revit reads (Revit's thread waits for it only if the read asks it which objects
   are left out: the step `worker_wait`); after the read the request is sent and waited for on a pool thread
   (`CheckFlow.Send`), the panel says *Checking (Gordium's checker, 12 s)... You can keep working: an edit now makes
   this answer stale.*, and Revit is free; the answer comes back to Revit's thread through the panel's ExternalEvent
-  and is shown. The stages are `CheckStage`: idle → reading → checking → done, cancelled or failed. The rules:
+  and is shown. The stages are `CheckStage`: idle → reading → checking → done, cancelled or failed.
+  **GOD-6 (`CheckRead.cs`, [decision](../../docs/decisions/2026-12-01_read_without_freezing.md)): the read no longer
+  holds Revit either.** The model is copied in slices of about 0.2 s (`RevitRead.Slices`, then
+  `RevitInterior.Slices`: one iterator each, which the read in one go also runs to its end), each slice queued
+  through the pane's ExternalEvent behind Revit's own work, with the slice's words under the panel's "Read the model"
+  step ("rooms, 12 of 60") and Cancel working between slices. An edit between slices, or a change Revit makes without
+  a transaction (the design option being edited, the phases, the worksets open, a linked model's status), begins the
+  read again; after two restarts it is read in one slice (`SlicedRead`, `SlicedReadTests`). A change Revit reports
+  during a slice is the read's own (its rolled-back plan views and Rooms) and is never counted. Between slices the
+  read's kept geometry is set aside (`ReadMemos`), so another command's read never gets it. When the copy ends the edit
+  count is kept (`CheckFlow.Copied`) and the request is made on a pool thread (`CheckProjectCommand.Prepare`: nothing
+  in it calls Revit, a curved lot line's points having been worked out during the read, `LotCurvePoints`); then, back
+  on Revit's thread, what always followed the read (`AfterRead`). A first check's wait for the checker's start (the
+  Setup gate asks it the place's districts) is off Revit's thread too ("Starting Gordium's checker..."). The log
+  gains `read_slices` (`slices`, `longest_s`: the longest Revit was held at once, `busy_s`, `restarts`,
+  `restarted_because`, `whole`) and `read_wall_s`; `read_s` is the read's work (the slices and the request's making),
+  never Revit's own time between slices, and every `read_steps` step is paused between slices too. A check asked for by
+  file reads in one go as before, unless it asks for `"pane": true` (the pane's own check, read in slices: the live
+  proof). The rules:
   - **An answer is shown fresh only for the model it read.** Every committed change to the project being checked
     that isn't the check's own (`ResultRows.ChangesTheCheck`, as for the panel's stale) is counted from Revit's
     DocumentChanged (`CheckFlow.Edited`); the count is kept when the read ends; an answer handled after a later edit

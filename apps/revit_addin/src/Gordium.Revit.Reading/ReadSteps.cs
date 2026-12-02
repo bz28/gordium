@@ -71,6 +71,17 @@ public sealed class ReadSteps
         return new Timer(s, name, now, s.PausedTicks(now));
     }
 
+    /// <summary>The read's work clock (Stopwatch ticks): now, less every pause between slices so far (<see cref="Pause"/>);
+    /// now itself with no read begun. For a time that spans slices but isn't a step (<see cref="Link"/>'s seconds).</summary>
+    public static long WorkClock()
+    {
+        var now = Stopwatch.GetTimestamp();
+        return current is { } s ? now - s.PausedTicks(now) : now;
+    }
+
+    /// <summary>The seconds of work since <paramref name="workClock"/> (a <see cref="WorkClock"/> reading).</summary>
+    public static double SecondsSince(long workClock) => (double)(WorkClock() - workClock) / Stopwatch.Frequency;
+
     /// <summary><paramref name="read"/>'s value, the time it took added to step <paramref name="name"/>.</summary>
     public static T Time<T>(string name, Func<T> read)
     {

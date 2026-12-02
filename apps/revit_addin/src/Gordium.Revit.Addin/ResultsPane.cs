@@ -8,7 +8,8 @@ namespace Gordium.Revit.Addin;
 /// Check project's results as a Revit dockable pane, titled "Gordium" (RibbonPlan.PaneTitle) (tabbed with Properties on first use), registered at
 /// startup. It holds the one <see cref="ResultsView"/>, the document last checked, and the panel's Revit actions,
 /// each run on Revit's thread through <see cref="PanelActions"/>: Check again, select a row's elements (and zoom, on Show), open
-/// Project Information. A check asked for by file (CheckProjectCommand.RunRequest) never uses the pane.
+/// Project Information. A check asked for by file (CheckProjectCommand.RunRequest) never uses the pane, unless it asks for
+/// the pane's own check (its "pane": GOD-6's live proof of the read in slices).
 /// </summary>
 internal sealed class ResultsPane : IDockablePaneProvider
 {
@@ -282,7 +283,9 @@ internal sealed class ResultsPane : IDockablePaneProvider
             var doc = e.GetDocument();
             if (!ResultRows.ChangesTheCheck(e.GetTransactionNames().ToList(), committed: e.Operation == Autodesk.Revit.DB.Events.UndoOperation.TransactionCommitted))
                 return;
-            if (CheckRun.Reads(doc))
+            // a change made while a slice of the read runs is the read's own (GOD-6: never the architect's, who can't
+            // edit then); counted, it would begin the read again for ever
+            if (CheckRun.Reads(doc) && !CheckRead.InSlice)
                 CheckRun.Flow.Edited();
             if (_checked is not null && _view is not null && doc.Equals(_checked))
             {

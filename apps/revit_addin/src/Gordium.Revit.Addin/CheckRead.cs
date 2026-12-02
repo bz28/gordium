@@ -1,0 +1,216 @@
+using System.Diagnostics;
+using Autodesk.Revit.DB;
+using Autodesk.Revit.UI;
+using Gordium.Revit.Reading;
+
+namespace Gordium.Revit.Addin;
+
+/// <summary>
+/// "Check my project"'s read without freezing Revit (GOD-6, docs/decisions/2026-12-01_read_without_freezing.md):
+/// <list type="number">
+/// <item>the model's copy (<see cref="RevitRead.Slices"/>, then <see cref="RevitInterior.Slices"/>) read in slices of
+/// about <see cref="Budget"/> through the pane's ExternalEvent queue, each queued behind Revit's own work (a redraw, a
+/// click on Cancel), with the slice's words under the pane's "Read the model" step; an edit between slices, or a
+/// change Revit makes without one, begins it again, and after two restarts it is read in one slice
+/// (<see cref="SlicedRead"/>, tested without Revit);</item>
+/// <item>the edit count kept when the copy ends (<see cref="CheckFlow.Copied"/>): an edit from then on makes the answer
+/// stale;</item>
+/// <item>the request made from the copy on a pool thread (<see cref="CheckProjectCommand.Prepare"/>: nothing in it calls
+/// Revit), Revit free meanwhile;</item>
+/// <item>then back on Revit's thread, what always followed the read (<see cref="CheckProjectCommand.AfterRead"/>).</item>
+/// </list>
+/// Cancel stops the copy at once (<see cref="Stop"/>); nothing of a cancelled, failed or thrown-away read is sent.
+/// </summary>
+internal sealed class CheckRead
+{
+    /// <summary>What the check had worked out before its read, for what follows it.</summary>
+    internal sealed record Before(int MarksAdded, string Clear, bool View, StreetAsk Ask, bool Anyway, bool Again);
+
+    /// <summary>The words under the read's step while the checker is being started (Revit free meanwhile).</summary>
+    internal const string StartingChecker = "Starting Gordium's checker...";
+
+    /// <summary>The words while the request is made from the copy, off Revit's thread.</summary>
+    internal const string Working = "Working out the rooms, the routes and the site from what was read";
+
+    /// <summary>How long a slice runs before Revit's own work goes next.</summary>
+    internal static readonly TimeSpan Budget = TimeSpan.FromSeconds(0.2);
+
+    /// <summary>The read being copied now, if any (one check at a time: CheckFlow).</summary>
+    private static CheckRead? _running;
+
+    /// <summary>Whether a slice of the read is running now: a change Revit reports then is the read's own (a plan view,
+    /// a Room placed for a moment, rolled back), never the architect's (ResultsPane.OnDocumentChanged).</summary>
+    internal static bool InSlice => _running?._sliced.InSlice == true;
+
+    private readonly Document _doc;
+    private readonly CheckRun _check;
+    private readonly Before _before;
+    private readonly ReadSteps _steps = new();
+    private readonly SlicedRead _sliced;
+    private readonly long _began = Stopwatch.GetTimestamp();
+    private readonly string _version;
+    private readonly double _tolerance;
+    private RevitModel? _outside, _inside;
+
+    private CheckRead(Document doc, CheckRun check, Before before)
+    {
+        _doc = doc;
+        _check = check;
+        _before = before;
+        _version = doc.Application.VersionNumber;
+        _tolerance = doc.Application.VertexTolerance;
+        _sliced = new SlicedRead(() => Copy().GetEnumerator(), () => CheckRun.Flow.Edits, () => Settled(doc), Budget,
+                                 pause: _steps.Pause, resume: _steps.Resume);
+    }
+
+    /// <summary>Begins the read of <paramref name="doc"/> for <paramref name="check"/> (Revit's thread): its first slice
+    /// queued behind Revit's own work.</summary>
+    internal static void Begin(Document doc, CheckRun check, Before before)
+    {
+        _running?.Stop();
+        var read = new CheckRead(doc, check, before);
+        _running = read;
+        read.Next();
+    }
+
+    /// <summary>Stops the read being copied (Cancel, on Revit's thread): let go at once, nothing sent.</summary>
+    internal static void StopRunning() => _running?.Stop();
+
+    private void Stop()
+    {
+        _sliced.Dispose();
+        if (ReferenceEquals(_running, this))
+            _running = null;
+    }
+
+    private void Next() => ResultsPane.AfterInput(() => ResultsPane.Post("Read the model", Slice, refused: () =>
+    {
+        Stop();
+        _check.Refused("the model's read");
+    }));
+
+    /// <summary>Both models copied, in pieces: the outside, then the inside, of the same document.</summary>
+    private IEnumerable<string?> Copy()
+    {
+        _outside = _inside = null;
+        RevitModel? outside = null, inside = null;
+        using (ReadSteps.Step("outside"))
+            foreach (var said in RevitRead.Slices(_doc, _version, _tolerance, 0, m => outside = m))
+                yield return said;
+        using (ReadSteps.Step("inside"))
+            foreach (var said in RevitInterior.Slices(_doc, m => inside = m))
+                yield return said;
+        (_outside, _inside) = (outside, inside);
+    }
+
+    /// <summary>What changes without a transaction (so with no DocumentChanged), compared at the read's start and end:
+    /// the design option being edited, the phases, which worksets are open, each linked model's status.</summary>
+    internal static string Settled(Document doc)
+    {
+        var parts = new List<string>
+        {
+            "option " + DesignOption.GetActiveDesignOptionId(doc).Value,
+            "phases " + string.Join(",", doc.Phases.Cast<Phase>().Select(p => p.Id.Value)),
+        };
+        if (doc.IsWorkshared)
+            parts.Add("worksets " + string.Join(",", new FilteredWorksetCollector(doc).OfKind(WorksetKind.UserWorkset)
+                .Select(w => $"{w.Id.IntegerValue}:{w.IsOpen}")));
+        foreach (var link in new FilteredElementCollector(doc).OfClass(typeof(RevitLinkInstance)).Cast<RevitLinkInstance>())
+        {
+            var status = (doc.GetElement(link.GetTypeId()) as RevitLinkType)?.GetLinkedFileStatus().ToString() ?? "Unknown";
+            parts.Add($"link {link.Id.Value}:{status}:{link.GetLinkDocument()?.PathName}");
+        }
+        return string.Join("|", parts);
+    }
+
+    /// <summary>One slice (Revit's thread, through the pane's queue).</summary>
+    private void Slice(UIApplication ui)
+    {
+        if (!CheckRun.Flow.IsCurrent(_check.Ticket) || !_doc.IsValidObject)
+        {
+            Stop();
+            _check.End("cancelled");                              // cancelled, or the project closed: nothing sent
+            return;
+        }
+        var started = Stopwatch.GetTimestamp();
+        SliceEnd end;
+        try
+        {
+            using (ReadSteps.Begin(_steps))
+                end = _sliced.Step();
+        }
+        catch (Exception e)
+        {
+            _check.Clock.Blocked("read", Stopwatch.GetElapsedTime(started).TotalSeconds);
+            Stop();
+            _check.Log["read_steps"] = _steps.ToLog();
+            _check.Log["read_slices"] = Slices();
+            CheckProjectCommand.ReadFailed(ui, _check, e, _before.Clear, _before.MarksAdded);
+            return;
+        }
+        _check.Clock.Blocked("read", Stopwatch.GetElapsedTime(started).TotalSeconds);
+        if (end == SliceEnd.More)
+        {
+            if (_sliced.Progress is { } said)
+                ResultsPane.Step("Reading " + said);
+            Next();
+            return;
+        }
+        if (end == SliceEnd.Restarted)
+        {
+            ResultsPane.Step($"Reading the model again: {_sliced.RestartedBecause}");
+            Next();
+            return;
+        }
+        // copied whole, as the model is now: an edit from here on makes the answer stale; the request made off
+        // Revit's thread, then what follows the read back on it
+        Stop();
+        CheckRun.Flow.Copied(_check.Ticket);
+        ResultsPane.Step(Working);
+        var (outside, inside, steps, worker, anyway) = (_outside!, _inside!, _steps, _check.Worker, _before.Anyway);
+        Task.Run(() =>
+            {
+                var took = Stopwatch.StartNew();
+                using (ReadSteps.Begin(steps))
+                    return (Prepared: CheckProjectCommand.Prepare(outside, inside, worker, anyway), Seconds: took.Elapsed.TotalSeconds);
+            })
+            // (back on the pane's thread, then behind Revit's queued input, then Revit's own queue)
+            .ContinueWith(made => ResultsPane.Ui(() => ResultsPane.AfterInput(() => ResultsPane.Post("Read the model",
+                              app => Made(app, outside, made), refused: () => _check.Refused("the model's read")))),
+                          CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+    }
+
+    /// <summary>The request made (or its failure), back on Revit's thread: logged as the read in one go logs it, then
+    /// what follows the read.</summary>
+    private void Made(UIApplication ui, RevitModel outside, Task<(ProjectPrepared Prepared, double Seconds)> made)
+    {
+        _check.Log["read_slices"] = Slices();
+        if (made.Status != TaskStatus.RanToCompletion)
+        {
+            _check.Log["read_steps"] = _steps.ToLog();
+            var e = made.Exception is { } failed ? CheckFailures.Unwrap(failed) : new OperationCanceledException("the read was cancelled");
+            CheckProjectCommand.ReadFailed(ui, _check, e, _before.Clear, _before.MarksAdded);
+            return;
+        }
+        // the read's seconds: the slices' and the request's work (never Revit's own between slices)
+        var (prepared, seconds) = made.Result;
+        using (ReadSteps.Begin(_steps))
+            CheckProjectCommand.Logged(_check.Log, outside, prepared, _steps, Seconds(_sliced.BusyTicks) + seconds);
+        _check.Log["read_wall_s"] = Stopwatch.GetElapsedTime(_began).TotalSeconds;
+        CheckProjectCommand.AfterRead(ui, _doc, _check, _before, prepared);
+    }
+
+    private static double Seconds(long ticks) => Math.Round((double)ticks / Stopwatch.Frequency, 3);
+
+    /// <summary>The log's read_slices: how many slices, the longest (how long Revit was held at once), their sum,
+    /// how many times the read began again and why, and whether it was read whole.</summary>
+    private Dictionary<string, object?> Slices() => new()
+    {
+        ["slices"] = _sliced.Slices,
+        ["longest_s"] = Seconds(_sliced.LongestSliceTicks),
+        ["busy_s"] = Seconds(_sliced.BusyTicks),
+        ["restarts"] = _sliced.Restarts,
+        ["restarted_because"] = _sliced.RestartedBecause,
+        ["whole"] = _sliced.Whole,
+    };
+}
