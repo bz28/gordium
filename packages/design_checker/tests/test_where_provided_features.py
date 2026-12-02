@@ -45,7 +45,6 @@ STAY = ("716_3_4_fire_window_glazing", "1009_2_1_elevators_required", "1009_7_ex
 REQUIRING = ("smokeproof_enclosures", "underground_building", "high_rise_building", "aircraft_related_occupancy")
 
 
-
 def _rules():
     out = []
     for f in sorted(RULES.glob("chapter_*.yaml")):
@@ -471,7 +470,8 @@ def test_a_feature_answer_that_cant_be_read_is_said_never_asked_and_never_decide
         code_scope.FEATURE_UNREAD]["special_rooms_or_uses"]
     assert code_scope.building_measures({"egress_balconies": "maybe", "egress_balcony_increase_taken": True})[
         "egress_balconies"] is True
-    assert code_scope.decide({"use": "one_family_detached"}, {"exit_passageways": "maybe"}) ==         code_scope.decide({"use": "one_family_detached"}, {})
+    assert code_scope.decide({"use": "one_family_detached"}, {"exit_passageways": "maybe"}) == (
+        code_scope.decide({"use": "one_family_detached"}, {}))
 
 
 @pytest.mark.parametrize("fact, rid", [("smoke_partitions", "general.bc_710_3_smoke_partition_rating"),
@@ -514,7 +514,6 @@ def test_doors_not_read_never_let_a_door_mark_no_stand():
         values[code_scope.FEATURE_CLASHES])
 
 
-
 def test_an_unreadable_answer_is_said_beside_a_lot_use_that_only_may_show_it():
     law = _law()
     rid = "general.bc_903_2_11_5_commercial_cooking"
@@ -523,7 +522,6 @@ def test_an_unreadable_answer_is_said_beside_a_lot_use_that_only_may_show_it():
     row = egress._flag_item(law, _flag(law, rid), rid, got, allowed, {}, {"special_rooms_or_uses"})
     assert "holds “maybe”, which Gordium can't read" in row["reason"]
     assert present.law_causes(row)[0]["kind"] == "mark"
-
 
 
 @pytest.mark.parametrize("mark", [{"no_rooms": True}, {"not_a_story": True}])

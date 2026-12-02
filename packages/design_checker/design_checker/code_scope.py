@@ -671,7 +671,12 @@ def features_shown(interior) -> dict:
         # no room read at all (the host says why, #393, or sends no rooms): what the room marks would show can't be
         # seen, so a No resting on them (a corridor's smoke partition walls, a room's function) isn't taken (train
         # 6's review)
-        why = ("; ".join(str(w) for w in unread_rooms) if isinstance(unread_rooms, list) else str(unread_rooms))             if unread_rooms else "the model sends no rooms"
+        if not unread_rooms:
+            why = "the model sends no rooms"
+        elif isinstance(unread_rooms, list):
+            why = "; ".join(str(w) for w in unread_rooms)
+        else:
+            why = str(unread_rooms)
     elif isinstance(interior.get("unknown_spaces"), list) and interior["unknown_spaces"]:
         n = len(interior["unknown_spaces"])                                                # may be any room
         why = f"{n} enclosed {'area has' if n == 1 else 'areas have'} no room drawn"

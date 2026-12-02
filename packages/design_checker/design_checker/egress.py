@@ -934,7 +934,8 @@ def _feature_clashes(rule: dict, values: dict, allowed: dict | None = None) -> l
         return []
     out = []
     for n in sorted(named):
-        if n in found and isinstance(found[n], str) and code_scope.UNREADABLE in found[n] and                 code_scope.ANSWER_UNREAD not in found[n]:
+        if n in found and isinstance(found[n], str) and code_scope.UNREADABLE in found[n] and (
+                code_scope.ANSWER_UNREAD not in found[n]):
             # a No beside what Gordium can't read (the model's rooms or doors, a mark): not taken, never called a
             # contradiction (it may be right): the model is the architect's to fix (train 6's review)
             out.append({"key": n, "field": None, "what": found[n], "unread": "model_no",
