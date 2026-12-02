@@ -184,7 +184,7 @@ def test_a_fail_under_every_stated_group_is_a_fail(rule_id, groups, measures):
         assert _corridor(rule_id, [g], **measures)["outcome"] == "fail", g
     row = _corridor(rule_id, groups, **measures)
     assert row["outcome"] == "fail" and row["groups_fail"] == groups
-    assert all(f"as Group {g}: " in row["reason"] for g in groups) and "1004.4" in row["reason"]
+    assert "1004.4" in row["reason"] and "does not comply" in row["reason"].lower()
     assert "which rooms are which group" not in row["reason"]
 
 
@@ -224,3 +224,55 @@ def test_a_13r_system_903_3_1_2_does_not_count_is_said_why():
                    "count above four stories above grade plane (Gordium: Sprinkler system; Gordium: Stories above grade "
                    "plane: 5)")
     assert not ENGINEERS.search(got) and "model" not in got
+
+
+# ---- review round 2: the moved row's card, the fact that can set it aside, a fail said once --------------------
+
+def test_a_moved_rows_card_is_the_groups_decision_never_a_judgment_word():
+    """Table 1006.3.4(2)'s rows on Europa (A-2, F-1, S-2) once read "Decide what the code's “approved” asks here": the
+    word from Table 1006.3.4(1)'s R-2 footnote in its quote. A moved row's card is the decision it is."""
+    item = {"id": "x", "status": present.REVIEW, "detail": {"quotes": [{"text": "where approved by the code official"}]}}
+    why = set_aside.reached_why(_values(occupancy_groups=["A-2", "B"]), ["A-2"])
+    assert "Gordium can't tell yet which rooms are which group" in why and "marked" not in why
+    got = ui_data.person_check({"kind": ui_data.DECIDE, "key": "k", "headline": "h", "why": why, "elements": []},
+                               item, None)
+    assert got["headline"] == set_aside.REACHED_HEADLINE and "approved" not in got["headline"]
+    # a flag's own person's check still reads its quote's word
+    flag = ui_data.person_check({"kind": ui_data.DECIDE, "key": "k", "headline": "h",
+                                 "why": ui_data.PERSON_CHECKS + "x", "elements": []}, item, None)
+    assert "approved" in flag["headline"]
+    from design_checker import goldens
+    _, answers = goldens.stored()
+    rows = [i for i in answers["permit_models/365_connecticut/after_setup"]["view"]["items"]
+            if str(i.get("rule")).startswith("general.bc_table_1006_3_4_2__")]
+    assert rows and all(a["headline"] == set_aside.REACHED_HEADLINE for i in rows for a in i["asks"]
+                        if a["why"].startswith(set_aside.REACHED_HEAD)), [i["asks"] for i in rows]
+
+
+STORY = {"story_exit_count": 1, "story_occupant_load": 8, "egress_travel_distance": 40,
+         "story_first_above_or_below_grade": False, "story_fourth_or_higher_above_grade": False}
+
+
+def test_a_moved_row_asks_the_fact_that_can_set_it_aside():
+    """Table 1006.3.4(1)'s R-2 dwelling units row, one story, groups A-2 and R-2: stating the R-2 units are sleeping
+    units sets it aside, so its card is asked (as for R-2 alone), never only the person's check."""
+    from design_checker import each_part
+    rule = RULES["general.bc_table_1006_3_4_1__r2_dwelling_units"]
+    def check(**facts):
+        values = _values(occupancy_groups=["A-2", "R-2"], **{**STATED, **facts})
+        return each_part.check_parts([rule], {"story": [{"id": "p1", "name": "P1", "measures": dict(STORY)}]},
+                                     values, BUILDING_KINDS)
+    got = check()
+    item, = got["items"]
+    assert item["status"] == present.REVIEW and "reaches Group R-2" in item["reason"]
+    asks = ui_data.asks_of({**item, "group": present.LAW_GROUP}, _ctx())
+    assert any(a.get("field") == "building.r2_sleeping_units" for a in asks), asks
+    assert check(r2_sleeping_units=True)["rows"][0]["outcome"] == "not_applicable"     # the answer moves it
+
+
+def test_a_fail_under_every_group_says_a_line_alike_once():
+    row = _corridor("general.bc_1020_5_dead_end_other_groups", ["A-2", "B", "R-2"], **DEAD_END)
+    assert row["outcome"] == "fail" and "as Group" not in row["reason"]
+    assert row["reason"].count("Dead ends, every group but I-4") == 1
+    row = _corridor("general.bc_table_1020_3_corridor_width", ["A-2", "B"], corridor_width=20, corridor_occupant_load=10)
+    assert row["reason"].count("corridor width 20 in, needs ≥ 36 in") == 1

@@ -81,10 +81,13 @@ def _13r_not_counted(name: str, values: dict, given: dict) -> str | None:
     why, marks = NOT_COUNTED_WHY[key]
     return NOT_COUNTED_13R.format(why=why, marks=marks.format(stories=stories))
 # a per-group rule in a building of two or more groups (the person's check, never "not applicable")
-REACHED_WHY = ("A person checks this (Gordium doesn't decide it): the building has two or more groups as you stated "
-               "them ({stated}), and this rule reaches {groups} among them. Each portion of the building follows its own "
-               "group's requirements (BCNYS Section 508, Mixed Use and Occupancy; for the means of egress, 1004.4, "
-               "Multiple occupancies), and which rooms are which group isn't marked yet")
+REACHED_HEAD = ("A person checks this (Gordium doesn't decide it): the building has two or more groups as you stated "
+                "them")
+REACHED_WHY = (REACHED_HEAD + " ({stated}), and this rule reaches {groups} among them. Each portion of the building "
+               "follows its own group's requirements (BCNYS Section 508, Mixed Use and Occupancy; for the means of "
+               "egress, 1004.4, Multiple occupancies), and Gordium can't tell yet which rooms are which group")
+# its card's headline (ui_data.person_check): the decision it is, never a judgment word from the rule's own quote
+REACHED_HEADLINE = "Decide which group each room is, then check this rule for that part (BCNYS 508)"
 # a per-group rule that fails under every stated group's own requirement (each_part._groups_reached): certain
 FAILS_EVERY_GROUP = ("Does not comply under any of the groups you stated ({groups}): {each}. Each portion of the building "
                      "follows its own group's requirements (BCNYS Section 508), and a means of egress serving two or more "
