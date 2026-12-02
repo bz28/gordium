@@ -704,7 +704,7 @@ seconds include its own links; its elements are its own). The names:
   family instances only) and `outside.copy_geometry.*` (the faces, their 7 × 7 samples and the edges copied),
   `outside.element_rest` (the rest of each element: box, marks, kind), `outside.model_rest` and `outside.lot_lines`.
   `outside.by_category.<OST_...>` is each category's whole share (a linked model's elements counted in their own
-  categories too, and inside the link's). Counts: `outside.elements` (the project's own), `outside.family_instances`,
+  categories too, and inside the link's). Counts: `outside.elements` (the project's own), `outside.family_instances` (those whose geometry is copied),
   `outside.geometry_not_needed` (elements whose geometry isn't copied, below), and per detail level
   `outside.fine|medium|coarse.solids|faces|edges|meshes`. An element's geometry is copied only when the site reader
   reads it (`SiteReader.ReadsGeometry`, GOD-6): never a linked model's own element (Revit's drawing of the whole

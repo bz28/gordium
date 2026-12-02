@@ -157,8 +157,8 @@ public static class SiteReader
     /// <see cref="RevitElement.CoarserGeometry"/>, <see cref="RevitElement.GeometryFailed"/>), from what the Revit layer
     /// copies before it (everything else on the record): the Revit layer copies an element's geometry only when this
     /// says so, since copying it is most of the outside read (GOD-6: reading a model froze Revit). Every reader of
-    /// the geometry goes through <see cref="Fold"/> and then <see cref="Looked"/> (<see cref="DescribeAsync"/>, a
-    /// linked model's contents, <see cref="SiteSlabs"/>), so it is read for an element looked at and for every
+    /// the geometry goes through <see cref="Fold"/> and then <see cref="Looked"/> (<see cref="DescribeAsync"/> and a
+    /// linked model's contents; <see cref="SiteSlabs"/> reads no geometry), so it is read for an element looked at and for every
     /// sub-component, whatever its own category (<see cref="Fold"/> carries a folded one's geometry into its host),
     /// and never for a linked model's own element (<see cref="ElementKind.LinkInstance"/>: what it holds is read from
     /// its own model, <see cref="RevitLink.Document"/>, never from the drawing Revit gives of it), a model group's (its
