@@ -378,3 +378,39 @@ def test_the_ask_names_the_marks_it_sets_aside_and_why():
     [ask] = [i for i in out if i["id"] == existing_work.CH10_ASK_ID]
     assert "Shop is marked with a group the building still has" in ask["reason"]
     assert "Office is marked with a group not among the building's groups before" in ask["reason"]
+
+
+@pytest.mark.parametrize("before", [["B"], ["B", "R-2"], None])
+def test_a_mark_or_a_name_that_isnt_text_never_crashes_the_check(before):
+    """Review round 2 of part d3: a mark that is a list or a dict crashed the whole-building path too (set_aside), and a
+    room named 101 the line naming it; now such a mark is unread (named, its parts guarded) and a name gives way to the
+    room's id."""
+    own = lambda i, n, st, r: {"id": i, "rule": None, "name": n, "status": st, "reason": r}   # noqa: E731
+    building = {**WORK, **({"previous_occupancy_groups": before} if before else {})}
+    for bad in (["B"], {"g": "B"}):
+        rooms = [{"id": "a", "name": "Office", "level": "L1", "previous_occupancy_group": "B"},
+                 {"id": "z", "name": "Odd", "level": "L2", "previous_occupancy_group": bad}]
+        out = existing_work.apply(LAW, [_item(LOOSE, present.COMPLIES)], [], {}, building, own, None, {"rooms": rooms})
+        assert "Odd can't be read" in " ".join(i["reason"] for i in out if not i.get("rule")), (before, bad)
+    for name in (101, True, ["x"]):
+        rooms = [{"id": "a", "name": name, "level": "L1", "previous_occupancy_group": "B"},
+                 {"id": "k", "name": name, "level": "L2", "previous_occupancy_group": "R-2"}]
+        existing_work.apply(LAW, [_item(LOOSE, present.COMPLIES)], [], {}, building, own, None, {"rooms": rooms})
+
+
+def test_a_contradicted_whole_change_says_so_even_where_rooms_lift():
+    """Review round 2 of part d3: groups [B] to [R-2] (a whole-building change) beside a room marked R-2 lifts only the
+    room marked B, and the line says the whole change is contradicted and to correct it, never "of part of the building"
+    as if stated so; an unreadable mark beside a whole change stops that reading too, and is named."""
+    own = lambda i, n, st, r: {"id": i, "rule": None, "name": n, "status": st, "reason": r}   # noqa: E731
+    building = {**WORK, "previous_occupancy_groups": ["B"]}
+    rooms = [{"id": "a", "name": "Office", "level": "L1", "previous_occupancy_group": "B"},
+             {"id": "k", "name": "Flat", "level": "L2", "previous_occupancy_group": "R-2"}]
+    gov = existing_work.apply(LAW, [_item(LOOSE, present.COMPLIES)], [], {}, building, own, None, {"rooms": rooms})[0]
+    assert "correct the groups or the marks" in gov["reason"] and "of part of the building" not in gov["reason"]
+    assert "only 1 room (Office)" in gov["reason"]
+    rooms[1]["previous_occupancy_group"] = "office"
+    lift = existing_work.chapter_10_lift(True, "work_area", building, None, {"rooms": rooms})
+    assert set(lift["rooms"]) == {"a"}
+    gov = existing_work.apply(LAW, [_item(LOOSE, present.COMPLIES)], [], {}, building, own, None, {"rooms": rooms})[0]
+    assert "Flat can't be read" in gov["reason"]

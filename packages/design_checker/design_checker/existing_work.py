@@ -330,7 +330,7 @@ def set_aside(interior, before, after) -> dict:
         if not isinstance(r, dict) or not isinstance(r.get("id"), str) or r.get(ROOM_PREVIOUS) in (None, ""):
             continue
         g = r[ROOM_PREVIOUS]
-        if g not in change.CATEGORIES:
+        if not isinstance(g, str) or g not in change.CATEGORIES:
             out["unread"].append(r["id"])
         elif g in after:
             out["kept"].append(r["id"])
@@ -382,7 +382,7 @@ def chapter_10_lift(existing, method, building, values, interior=None) -> dict |
         # whole-building reading may be wrong: not read, the rooms marked consistently lift on their own (review
         # round 1 of part d3: such a room's fails stood as a change to a higher hazard)
         aside = set_aside(interior, said["before"], said["after"])
-        if not (aside["kept"] or aside["not_before"]):
+        if not (aside["kept"] or aside["not_before"] or aside["unread"]):
             return {"way": way, "before": change.words(said["before"]), "after": change.words(said["after"])}
     return rooms_lift(said, interior)
 
@@ -422,6 +422,13 @@ CH10_PART = (". Stated a change of occupancy of part of the building: {rooms} ma
              "egress to the Building Code ({sections}), so on their spaces and corridors, the doors between them and "
              "the stories wholly of them, the passes of its Chapter 10 rows the Existing Building Code is never stricter "
              "on stand{fails}; every other row still needs review")
+CH10_PART_DISAGREE = (". Stated a change of occupancy of the whole building (its groups before and after share none), "
+                      "but rooms marked with the group they had (Gordium: Previous occupancy group) say otherwise: correct "
+                      "the groups or the marks. Until then only {rooms} marked with a group {they} had that the building "
+                      "no longer has lift, {way} (Table 1011.5: {before} to {after}): Chapter 10 holds their means of "
+                      "egress to the Building Code ({sections}), so on their spaces and corridors, the doors between them "
+                      "and the stories wholly of them, the passes of its Chapter 10 rows the Existing Building Code is "
+                      "never stricter on stand{fails}; every other row still needs review")
 CH10_ROOMS_ASK = (". To let the part that changes stand on its own, mark each room whose use changes with the group it had "
                   "before (Gordium: Previous occupancy group){unread}")
 ROOMS_FIELD = "rooms[].previous_occupancy_group"
@@ -433,7 +440,11 @@ CH10_ROOMS_ASK_WHY = ("Stated a change of occupancy, but the groups before and a
 
 
 def _room_names(rooms: dict, ids) -> str:
-    names = [(rooms.get(r) or {}).get("name") or r for r in ids]
+    """Each room by its name where it is text, else its id (review round 2 of part d3: a name of 101 crashed the line)."""
+    def one(r):
+        name = (rooms.get(r) or {}).get("name")
+        return name.strip() if isinstance(name, str) and name.strip() else str(r)
+    names = [one(r) for r in ids]
     return ", ".join(names[:6]) + (" and others" if len(names) > 6 else "")
 
 
@@ -450,7 +461,7 @@ def rooms_changed(interior, after) -> tuple[dict, list]:
         if not isinstance(r, dict) or not isinstance(r.get("id"), str) or r.get(ROOM_PREVIOUS) in (None, ""):
             continue
         before = r[ROOM_PREVIOUS]
-        if before not in change.CATEGORIES:
+        if not isinstance(before, str) or before not in change.CATEGORIES:
             unread.append(r["id"])
         elif before not in after:
             changed[r["id"]] = (before, change.direction([before], after))
@@ -534,7 +545,9 @@ def chapter_10_words(existing, method, building, values, lift, interior=None) ->
         rooms = {r["id"]: r for r in (interior.get("rooms") or [] if isinstance(interior, dict) else [])
                  if isinstance(r, dict) and isinstance(r.get("id"), str)}
         n = len(lift["rooms"])
-        part = CH10_PART.format(rooms=f"{n} room{'s' if n != 1 else ''} ({_room_names(rooms, sorted(lift['rooms']))})",
+        disagree = change.direction(said["before"], said["after"]) is not None and change.whole(said["before"],
+                                                                                              said["after"])
+        part = (CH10_PART_DISAGREE if disagree else CH10_PART).format(rooms=f"{n} room{'s' if n != 1 else ''} ({_room_names(rooms, sorted(lift['rooms']))})",
                                 they="they" if n != 1 else "it", way=WAY_WORDS[lift["way"]], before=lift["before"],
                                 after=lift["after"], sections=GOVERNS_SECTIONS[lift["way"]], fails=stand)
         return part + _set_aside_words(interior, said["before"], said["after"]), None, []
