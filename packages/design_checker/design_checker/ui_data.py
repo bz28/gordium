@@ -620,6 +620,11 @@ def person_check(ask: dict, item: dict, where: dict | None) -> dict:
     card, named by `topic`. Any other ask is returned as it is. Only kind, key, headline and topic change."""
     if ask.get("kind") != DECIDE or not str(ask.get("why") or "").startswith(PERSON_CHECKS):
         return ask
+    from design_checker import set_aside
+    if str(ask.get("why") or "").startswith(set_aside.REACHED_HEAD):
+        # a row moved to review by two or more groups: that decision, never a judgment word the rule's own quote has
+        # (Table 1006.3.4(1)'s "approved" on Table 1006.3.4(2)'s rows, review round 2)
+        return {**ask, "headline": set_aside.REACHED_HEADLINE}
     term = judgment_term(item)
     if term:
         return {**ask, "headline": DECIDE_TERM.format(term=term)}

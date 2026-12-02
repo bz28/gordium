@@ -86,11 +86,13 @@ def check_parts(rules: list[dict], given, values: dict, allowed: dict, has_none:
             panel[id(row)] = _panel(rule, row, open_[id(row)], given, values, allowed, more, why_not, worked)
             if row.get("groups_reached"):            # two or more groups: only what can take it out of review
                 before = row["reason"]
-                _only_whats_open(row, panel[id(row)], values)
+                _only_whats_open(row, panel[id(row)], values, rule)
                 if row["reason"] != before:
                     row["line"] = line(row, rule, values, allowed, why_not.get((row["part"], row["id"])), worked)
-                    open_[id(row)] = {"gordium": None, "measures": [], "gaps": [], "inputs": [],
-                                      "notes": [row["reason"]], "decide": True}
+                    kept = [m for m in row.get("groups_waits") or []
+                            if any(c.get("measure") == m for c in panel[id(row)].get("causes") or [])]
+                    open_[id(row)] = {"gordium": None, "measures": [_words(rule, m) for m in kept], "gaps": [],
+                                      "inputs": [], "notes": [row["reason"]], "decide": not kept}
             elif row.get("groups_fail"):             # its figures are each group's, said in its reason: none worked
                 panel[id(row)] = {k: v for k, v in panel[id(row)].items() if k in ("sources", "causes")}
         out += got
@@ -145,14 +147,47 @@ def _groups_reached(rule: dict, got: list[dict], given, values: dict, allowed: d
         # a pass: requirements can add up across groups, so a pass under each stays a person's check
         if lined_up and len(mine) == len(groups) and all(a["outcome"] == "fail" for _, a, _ in mine):
             g0, first, _ = mine[0]
-            each = [f"as Group {g}: {_line(a, rule, v, allowed).removeprefix(label(a) + ': ')}" for g, a, v in mine]
+            # each group's own line, as a building of that group alone says it; groups whose lines are the same said
+            # together, once ("as Groups A-2 and B: …"), and all alike said once with no group named
+            texts = {}
+            for g, a, v in mine:
+                texts.setdefault(_line(a, rule, v, allowed).removeprefix(label(a) + ": "), []).append(g)
+            each = next(iter(texts)) if len(texts) == 1 else "; ".join(
+                f"as {set_aside.groups_words(gs, 'and')}: {t}" for t, gs in texts.items())
             row.update(outcome="fail", values=first.get("values") or {}, unknown=first.get("unknown") or [],
-                       reason=set_aside.FAILS_EVERY_GROUP.format(groups=set_aside._joined(groups), each="; ".join(each)),
+                       reason=set_aside.FAILS_EVERY_GROUP.format(groups=set_aside._joined(groups), each=each),
                        groups_fail=list(groups))
             continue
         row["outcome"] = "needs_review"
         row["reason"] = set_aside.reached_why(values, groups_here)
         row["groups_reached"] = groups_here
+        waits = _applies_waits_on(rule, values, groups_here, allowed)
+        if waits:
+            row["groups_waits"] = waits
+
+
+def _applies_waits_on(rule: dict, values: dict, groups: list, allowed: dict) -> list[str]:
+    """The building facts not stated that a rule's applies_when waits on for one of the groups reaching it (Table
+    1006.3.4(1)'s R-2 dwelling units row, Group R-2 beside A-2: whether the R-2 units are sleeping units): stating
+    one may set the rule aside there, so its card stays on the moved row (_only_whats_open; review round 2)."""
+    from design_checker import set_aside
+    from rule_format.formula import EvaluationError, MissingMeasure
+    from rule_format.rulebook import _kinds
+    when = rule.get("applies_when")
+    own = set(parts.measure_kinds(rule.get("for_each")))
+    kinds = _kinds(allowed or {}, parts.measure_kinds(rule.get("for_each")))
+    out = []
+    for g in groups:
+        here = {**parts.building_values(values), set_aside.GROUP: g}
+        try:
+            formula.evaluate(when, here, kinds)
+            continue
+        except MissingMeasure:
+            pass
+        except (EvaluationError, formula.FormulaError, ArithmeticError):
+            continue
+        out += [n for n in sorted(formula.names(when)) if n not in own and here.get(n) is None and n not in out]
+    return out
 
 
 # the cards a row moved to review by two or more groups drops where no answer to them can take it out of review (a
@@ -161,9 +196,10 @@ ALSO_NEEDS = ". Once that is decided, it also needs: {what}"
 DROPPED_KINDS = ("mark", "fix_model", "measure_by_hand")
 
 
-def _only_whats_open(row: dict, panel: dict, values: dict) -> None:
-    """A row moved to review by two or more groups (_groups_reached) that some stated group isn't reached by: no
-    answer but the groups can take it out of review, so its cards for facts, the model or a figure by hand are
+def _only_whats_open(row: dict, panel: dict, values: dict, rule: dict) -> None:
+    """A row moved to review by two or more groups (_groups_reached) that some stated group isn't reached by: only the
+    groups, or a fact the rule's applies_when waits on for a group reaching it (`groups_waits`: stated, it may set the
+    rule aside there), can take it out of review. So its other cards for facts, the model or a figure by hand are
     dropped (panel_data.worked_out's rule: a card asks only what can change its row), their words kept in its reason,
     and its person's check card (the reason's) kept, its words the new reason. A row every stated group reaches keeps
     its cards: their answers may show it fails under each (a fail, _groups_reached)."""
@@ -171,8 +207,16 @@ def _only_whats_open(row: dict, panel: dict, values: dict) -> None:
     if not row.get("groups_reached") or set(row["groups_reached"]) == set(set_aside.stated_groups(values) or []):
         return
     causes = panel.get("causes") or []
-    dropped = [c for c in causes if c.get("kind") in DROPPED_KINDS]
+    waits = list(row.get("groups_waits") or [])
+    dropped = [c for c in causes if c.get("kind") in DROPPED_KINDS and c.get("measure") not in waits]
+    # each fact the rule's applies_when waits on for a reaching group: its card, as that group alone would ask it (the
+    # building's row, worked out on two or more groups, sets the rule aside whatever it is, so never asks it)
+    asked = [{"kind": "mark", "key": f"fact:{m}", "words": f"{_words(rule, m)}: not stated for the project",
+              "elements": [], "measure": m, "field": f"facts.{m}"}
+             for m in waits if not any(c.get("measure") == m for c in causes)]
+    causes = causes + asked
     if not dropped:
+        panel["causes"] = causes
         return
     old = row["reason"]
     row["reason"] = old + ALSO_NEEDS.format(what="; ".join(dict.fromkeys(str(c.get("words") or "") for c in dropped)))
