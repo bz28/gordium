@@ -67,6 +67,20 @@ TABLE_1006_2_1 = {
 EXCEPTION_2 = ["B", "E", "F-1", "F-2", "I-1", "M", "R-1", "R-2", "S-1", "S-2", "U"]   # 1020.5 exception 2 (p.344)
 
 
+# the where-provided features (docs/decisions/2026-12-01_where_provided_features.md) may narrow a flag too: a building
+# stated to have every one sees each flag as it did before them (their own walk: design_checker's
+# test_where_provided_features.py)
+from design_checker import code_scope as _code_scope  # noqa: E402
+FEATURES = frozenset(_code_scope.WHERE_PROVIDED) | {_code_scope.RAMPS}
+FEATURES_YES = {f: True for f in FEATURES}
+
+
+def _narrowing(r) -> set:
+    """The names a flag's applies_when reads besides the where-provided features (empty: it had none before them)."""
+    from rule_format import formula as _formula
+    return _formula.names(r["applies_when"]) - FEATURES if r.get("applies_when") else set()
+
+
 @pytest.fixture(scope="module")
 def ctx():
     return Context.for_jurisdiction(NY)
@@ -1513,7 +1527,7 @@ def test_1010_1_3_to_1010_1_7_are_always_a_persons_check(ctx, rules, rid):
     """Forces, floor levels, landings, thresholds and doors in a series aren't in the model: each is a flag shown for
     every building, whatever its group or doors, never a pass or a fail (typed from the page: the line each cites)."""
     r = rules[rid]
-    assert r["kind"] == "flag" and "applies_when" not in r and "for_each" not in r
+    assert r["kind"] == "flag" and not _narrowing(r) and "for_each" not in r
     assert _cites(r, *FLAGS_6C[rid])
     from rule_format.rulebook import outcome
     for g in ("B", "H-1", "R-2", "A-1", "mixed", None):
@@ -1579,12 +1593,12 @@ def test_1010_2_to_1010_2_6_are_always_a_persons_check(ctx, rules, rid):
     """Locks, latches, bolts and hardware aren't in the model: each is a flag shown for every building, whatever its
     group, never a pass or a fail (typed from the page: the line each cites)."""
     r = rules[rid]
-    assert r["kind"] == "flag" and "applies_when" not in r and "for_each" not in r
+    assert r["kind"] == "flag" and not _narrowing(r) and "for_each" not in r
     assert _cites(r, *FLAGS_6D[rid])
     from rule_format.rulebook import outcome
     for g in ("B", "H-1", "R-2", "A-1", "E", "I-3", "mixed", None):
         given = {} if g is None else {"occupancy_group": g}
-        assert outcome(r, given, ctx.allowed()) == "needs_review", (rid, g)
+        assert outcome(r, {**given, **FEATURES_YES}, ctx.allowed()) == "needs_review", (rid, g)
 
 
 def test_1010_2_7_is_asked_wherever_the_building_may_be_group_e_b_or_i4(ctx, rules):
@@ -1787,7 +1801,7 @@ SPRINKLERS_9 = {"none": {"sprinklered_903_3_1_1": False, "sprinklered_903_3_1_2"
 
 def test_each_section_group_9_flag_with_a_condition_hides_only_where_the_law_spares_the_building(ctx, rules):
     from rule_format.rulebook import outcome
-    conditioned = {rid for rid, r in rules.items() if r.get("kind") == "flag" and (r.get("applies_when") or r.get("met_when"))
+    conditioned = {rid for rid, r in rules.items() if r.get("kind") == "flag" and (_narrowing(r) or r.get("met_when"))
                    and rid.removeprefix("general.bc_").split("_")[0] in GROUP_9_SECTIONS}
     conditioned -= {"general.bc_1018_4_merchandise_pads"}       # round 1's (2026-11-23), walked with Table 1006.2.1
     conditioned -= set(HIDDEN_1030)                             # Section 1030's, walked with its own facts below
@@ -1795,7 +1809,7 @@ def test_each_section_group_9_flag_with_a_condition_hides_only_where_the_law_spa
     for rid, hidden in HIDDEN_WHERE.items():
         for g in GROUPS_9:
             for s, facts in SPRINKLERS_9.items():
-                values = facts | ({"occupancy_group": g} if g else {})
+                values = facts | ({"occupancy_group": g} if g else {}) | FEATURES_YES
                 want = "not_applicable" if hidden(g, s) else "needs_review"
                 assert outcome(rules[rid], values, ctx.allowed()) == want, (rid, g, s)
 
@@ -1808,14 +1822,14 @@ def test_each_section_group_9_flag_without_a_condition_shows_for_every_building(
     exception of 1021 to 1023 spares a whole building; the building facts' marks, PR C, gave 1023.12's three the stated
     smokeproof enclosures fact (23 left), and the needs-review audit's fix 1023.8 the model's level facts (22 left)."""
     from rule_format.rulebook import outcome
-    plain = sorted(rid for rid, r in rules.items() if r.get("kind") == "flag" and not r.get("applies_when")
+    plain = sorted(rid for rid, r in rules.items() if r.get("kind") == "flag" and not _narrowing(r)
                    and not r.get("met_when")
                    and rid.removeprefix("general.bc_").split("_")[0] in GROUP_9_SECTIONS)
     assert sum(rid.startswith(("general.bc_1021_", "general.bc_1022_", "general.bc_1023_")) for rid in plain) == 22
     for rid in plain:
         for g in GROUPS_9:
             for s, facts in SPRINKLERS_9.items():
-                values = facts | ({"occupancy_group": g} if g else {})
+                values = facts | ({"occupancy_group": g} if g else {}) | FEATURES_YES
                 assert outcome(rules[rid], values, ctx.allowed()) == "needs_review", (rid, g, s)
 
 
@@ -2051,7 +2065,7 @@ def test_no_notes_say_a_sections_flags_show_for_every_building_where_one_has_a_c
     bad = []
     for rid, r in rules.items():
         for sec in re.findall(r"the (\d{4}) flags show for every building", r.get("notes") or ""):
-            bad += [(rid, other) for other, o in rules.items() if o.get("kind") == "flag" and o.get("applies_when")
+            bad += [(rid, other) for other, o in rules.items() if o.get("kind") == "flag" and _narrowing(o)
                     and other.removeprefix("general.bc_").split("_")[0] == sec]
     assert not bad, bad
 

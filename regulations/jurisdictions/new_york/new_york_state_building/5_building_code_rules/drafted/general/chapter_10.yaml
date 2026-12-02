@@ -14093,6 +14093,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Elevator hoistway doors protected (BCNYS 1020.2.1)
+  applies_when: elevators
   sources:
   - file: gov.ny.building.2025.pdf
     page: 344
@@ -14107,7 +14108,20 @@ rules:
     expect: needs_review
     note: 'Elevator hoistway doors in rated enclosures: Section 716 (its fire door ratings, Table 716.1(2), and fire door
       tests: Chapter 7 part b''s flags) and 3006.2 (not brought in), a person''s check.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-25), section group 4b: the elevators and their doors aren''t drawn.'
+  - given:
+      elevators: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      elevators: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Elevators or lifts: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-25), section group 4b: the elevators and their doors aren''t drawn.
+    Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies
+    only where the building has an elevator, escalator, moving walk or platform lift (Gordium: Elevators or lifts), so it
+    shows only where the building may have one, and is set aside (not applicable, resting on the statement, never a pass)
+    where the architect answers No to Gordium: Elevators or lifts; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1020_3_corridor_capacity
@@ -16550,6 +16564,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Bolts on the inactive leaf of a pair of doors (BCNYS Table 1010.2.4)
+  applies_when: special_door_hardware
   sources:
   - file: gov.ny.building.2025.pdf
     page: 325
@@ -16585,8 +16600,21 @@ rules:
       flush bolts where both leaves are self-closing or automatic-closing with a coordinator that closes the inactive leaf
       before the active leaf. Which doors are pairs, their bolts and their fire rating aren''t in the model, so a person''s
       check.'
+  - given:
+      special_door_hardware: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      special_door_hardware: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Special door hardware: No): the building has none, so not applicable, resting
+      on that statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-25), section group 6d. A pair is the door key leaves: 2 (no Revit
-    mark yet), but its bolts aren''t in the model, so the table is a person''s check for every building.'
+    mark yet), but its bolts aren''t in the model, so the table is a person''s check for every building. Updated 2026-12-01,
+    the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building
+    has one of the special door hardware that mark lists (Gordium: Special door hardware), so it shows only where the building
+    may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect answers No
+    to Gordium: Special door hardware; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1010_2_5_closet_doors
@@ -17064,7 +17092,8 @@ rules:
 - id: general.bc_1010_2_8_2_electrical_rooms
   kind: flag
   topic: means_of_egress
-  title: 'Panic hardware on electrical rooms'' doors (BCNYS 1010.2.8.2)'
+  title: Panic hardware on electrical rooms' doors (BCNYS 1010.2.8.2)
+  applies_when: special_rooms_or_uses
   sources:
   - file: gov.ny.building.2025.pdf
     page: 326
@@ -17085,14 +17114,28 @@ rules:
       with overcurrent, switching or control devices and its door is less than 25 feet from the working space NFPA 70 requires,
       the door has no latch or lock other than panic or fire exit hardware and swings in the direction of egress travel: which
       rooms hold such equipment isn''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 6e. Shown for every building, since battery and
-    energy storage rooms and modular data centers aren't all among the special egress spaces.
+  - given:
+      special_rooms_or_uses: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      special_rooms_or_uses: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Special rooms or uses: No): the building has none, so not applicable, resting
+      on that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 6e. Shown for every building, since battery and
+    energy storage rooms and modular data centers aren''t all among the special egress spaces. Updated 2026-12-01, the where-provided
+    features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has one of the
+    special rooms or uses that mark lists (Gordium: Special rooms or uses), so it shows only where the building may have one,
+    and is set aside (not applicable, resting on the statement, never a pass) where the architect answers No to Gordium: Special
+    rooms or uses; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1010_2_8_3_panic_hardware_installation
   kind: flag
   topic: means_of_egress
   title: Panic and fire exit hardware installation (BCNYS 1010.2.8.3)
+  applies_when: special_door_hardware
   sources:
   - file: gov.ny.building.2025.pdf
     page: 326
@@ -17109,13 +17152,27 @@ rules:
     note: 'Where panic or fire exit hardware is installed: panic hardware is listed to UL 305, fire exit hardware to UL 10C
       and UL 305, the actuating portion of the releasing device extends at least one-half of the door leaf''s width, and it
       unlatches with at most 15 pounds of force: the hardware''s listing and size aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 6e.
+  - given:
+      special_door_hardware: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      special_door_hardware: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Special door hardware: No): the building has none, so not applicable, resting
+      on that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 6e. Updated 2026-12-01, the where-provided features
+    (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has one of the special
+    door hardware that mark lists (Gordium: Special door hardware), so it shows only where the building may have one, and
+    is set aside (not applicable, resting on the statement, never a pass) where the architect answers No to Gordium: Special
+    door hardware; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1010_2_8_4_balanced_doors
   kind: flag
   topic: means_of_egress
   title: Push-pad panic hardware on balanced doors (BCNYS 1010.2.8.4)
+  applies_when: special_door_hardware
   sources:
   - file: gov.ny.building.2025.pdf
     page: 326
@@ -17130,13 +17187,27 @@ rules:
     expect: needs_review
     note: 'Where balanced doors are used and panic hardware is required, it is the push-pad type, the pad no more than one-half
       the door''s width from the latch side: which doors are balanced isn''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 6e.
+  - given:
+      special_door_hardware: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      special_door_hardware: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Special door hardware: No): the building has none, so not applicable, resting
+      on that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 6e. Updated 2026-12-01, the where-provided features
+    (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has one of the special
+    door hardware that mark lists (Gordium: Special door hardware), so it shows only where the building may have one, and
+    is set aside (not applicable, resting on the statement, never a pass) where the architect answers No to Gordium: Special
+    door hardware; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1010_2_9_access_control
   kind: flag
   topic: means_of_egress
   title: Doors with egress monitoring or access control (BCNYS 1010.2.9)
+  applies_when: special_door_hardware
   sources:
   - file: gov.ny.building.2025.pdf
     page: 326
@@ -17159,13 +17230,27 @@ rules:
     note: 'Where electrical systems monitor or record egress, or a door has an access control system, its locking on the egress
       side complies with one of 1010.2.10 to 1010.2.15, or the door opens readily from the egress side without a key or special
       knowledge or effort: access control isn''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 6e.
+  - given:
+      special_door_hardware: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      special_door_hardware: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Special door hardware: No): the building has none, so not applicable, resting
+      on that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 6e. Updated 2026-12-01, the where-provided features
+    (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has one of the special
+    door hardware that mark lists (Gordium: Special door hardware), so it shows only where the building may have one, and
+    is set aside (not applicable, resting on the statement, never a pass) where the architect answers No to Gordium: Special
+    door hardware; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1010_2_10_door_hardware_release
   kind: flag
   topic: means_of_egress
   title: Electric locks released by the door's hardware, not in Group H (BCNYS 1010.2.10)
+  applies_when: special_door_hardware
   sources:
   - file: gov.ny.building.2025.pdf
     page: 327
@@ -17189,13 +17274,27 @@ rules:
       and unlocks the door at once; losing power unlocks it; where 1010.2.8 asks for panic or fire exit hardware, that hardware
       releases the lock too; and the locking device is listed to UL 294 or UL 1034: electric locks aren''t in the model, so
       a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 6e.
+  - given:
+      special_door_hardware: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      special_door_hardware: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Special door hardware: No): the building has none, so not applicable, resting
+      on that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 6e. Updated 2026-12-01, the where-provided features
+    (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has one of the special
+    door hardware that mark lists (Gordium: Special door hardware), so it shows only where the building may have one, and
+    is set aside (not applicable, resting on the statement, never a pass) where the architect answers No to Gordium: Special
+    door hardware; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1010_2_11_sensor_release
   kind: flag
   topic: means_of_egress
   title: Electric locks released by a sensor, not in Group H (BCNYS 1010.2.11)
+  applies_when: special_door_hardware
   sources:
   - file: gov.ny.building.2025.pdf
     page: 327
@@ -17229,13 +17328,27 @@ rules:
       at least 30 seconds; the fire alarm system, where provided, unlocks it until reset, and so do the sprinkler or fire
       detection system, where provided; emergency lighting is on the egress side; and the locking device is listed to UL 294
       or UL 1034: electric locks aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 6e.
+  - given:
+      special_door_hardware: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      special_door_hardware: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Special door hardware: No): the building has none, so not applicable, resting
+      on that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 6e. Updated 2026-12-01, the where-provided features
+    (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has one of the special
+    door hardware that mark lists (Gordium: Special door hardware), so it shows only where the building may have one, and
+    is set aside (not applicable, resting on the statement, never a pass) where the architect answers No to Gordium: Special
+    door hardware; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1010_2_12_delayed_egress
   kind: flag
   topic: means_of_egress
   title: Where delayed egress locks are permitted (BCNYS 1010.2.12)
+  applies_when: special_door_hardware
   sources:
   - file: gov.ny.building.2025.pdf
     page: 327
@@ -17256,14 +17369,27 @@ rules:
       smoke or heat detection system per 907, and only for Groups B, F, I, M, R, S and U, Group E classrooms of under 50,
       and courtrooms in Groups A-3 and B on doors other than the main exit or exit access door (there sprinklered throughout
       per 903.3.1.1): delayed egress locks aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 6e. Shown for every building, since the model doesn't
-    say whether any door has a delayed egress lock.
+  - given:
+      special_door_hardware: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      special_door_hardware: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Special door hardware: No): the building has none, so not applicable, resting
+      on that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 6e. Shown for every building, since the model
+    doesn''t say whether any door has a delayed egress lock. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has one of the special door hardware that mark lists (Gordium: Special door hardware),
+    so it shows only where the building may have one, and is set aside (not applicable, resting on the statement, never a
+    pass) where the architect answers No to Gordium: Special door hardware; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1010_2_12_1_delayed_egress_locking_system
   kind: flag
   topic: means_of_egress
   title: How a delayed egress lock works and is signed (BCNYS 1010.2.12.1)
+  applies_when: special_door_hardware
   sources:
   - file: gov.ny.building.2025.pdf
     page: 327
@@ -17312,7 +17438,20 @@ rules:
       (not required where approved in Group I care areas that need restraint or containment); emergency lighting is on the
       egress side; and the locking device is listed to UL 294 or UL 1034: delayed egress locks aren''t in the model, so a
       person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 6e.
+  - given:
+      special_door_hardware: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      special_door_hardware: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Special door hardware: No): the building has none, so not applicable, resting
+      on that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 6e. Updated 2026-12-01, the where-provided features
+    (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has one of the special
+    door hardware that mark lists (Gordium: Special door hardware), so it shows only where the building may have one, and
+    is set aside (not applicable, resting on the statement, never a pass) where the architect answers No to Gordium: Special
+    door hardware; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1010_2_13_controlled_egress
@@ -17377,6 +17516,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Electrically locked exit access doors from elevator lobbies (BCNYS 1010.2.14)
+  applies_when: elevators and special_door_hardware
   sources:
   - file: gov.ny.building.2025.pdf
     page: 328
@@ -17413,14 +17553,30 @@ rules:
       or another approved place unlocks it; a two-way communication system per 1009.8.1 and 1009.8.2 beside the door reaches
       a constantly attended station that can unlock it; emergency lighting is on both sides of the door; and the locking device
       is listed to UL 294 or UL 1034: electric locks aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 6e. Shown for every building; 1016.2 item 4's exception
-    names it for an elevator lobby's electrically locked exit access door.
+  - given:
+      elevators: true
+      special_door_hardware: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      elevators: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Elevators or lifts: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 6e. Shown for every building; 1016.2 item 4''s
+    exception names it for an elevator lobby''s electrically locked exit access door. Updated 2026-12-01, the where-provided
+    features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has an elevator,
+    escalator, moving walk or platform lift (Gordium: Elevators or lifts) or one of the special door hardware that mark lists
+    (Gordium: Special door hardware), so it shows only where the building may have one, and is set aside (not applicable,
+    resting on the statement, never a pass) where the architect answers No to Gordium: Elevators or lifts (or another fact
+    it reads); a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1010_2_15_correctional_facilities
   kind: flag
   topic: means_of_egress
   title: Locked egress doors in correctional and detention facilities (BCNYS 1010.2.15)
+  applies_when: special_rooms_or_uses
   sources:
   - file: gov.ny.building.2025.pdf
     page: 329
@@ -17439,8 +17595,21 @@ rules:
       movements are controlled for security may be locked where their egress control devices unlock by hand and by at least
       one of a sprinkler system per 903.3.1.1, an approved manual fire alarm box, or a signal from a constantly attended location:
       whether the building is within such a facility isn''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 6e. Shown for every building, since "buildings
-    within correctional and detention facilities" isn't one occupancy group.
+  - given:
+      special_rooms_or_uses: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      special_rooms_or_uses: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Special rooms or uses: No): the building has none, so not applicable, resting
+      on that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 6e. Shown for every building, since "buildings
+    within correctional and detention facilities" isn''t one occupancy group. Updated 2026-12-01, the where-provided features
+    (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has one of the special
+    rooms or uses that mark lists (Gordium: Special rooms or uses), so it shows only where the building may have one, and
+    is set aside (not applicable, resting on the statement, never a pass) where the architect answers No to Gordium: Special
+    rooms or uses; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1011_1_stairways_general
@@ -24278,6 +24447,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Elevators and escalators not a required means of egress (BCNYS 1003.7)
+  applies_when: elevators
   sources:
   - file: gov.ny.building.2025.pdf
     page: 311
@@ -24293,13 +24463,27 @@ rules:
     note: 'Elevators, escalators and moving walks are not used as a component of a required means of egress from any other
       part of the building, except elevators used as an accessible means of egress per 1009.4: which ways out the architect
       counts on beyond the doors and stairs the routes read isn''t in the model, so a person''s check.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. 1009.4 is brought in by section group 9c, its own flags (accessible means of egress).'
+  - given:
+      elevators: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      elevators: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Elevators or lifts: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. 1009.4 is brought in by section group 9c,
+    its own flags (accessible means of egress). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has an elevator, escalator, moving walk or platform lift (Gordium: Elevators or
+    lifts), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement,
+    never a pass) where the architect answers No to Gordium: Elevators or lifts; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1012_2_slope
   kind: flag
   topic: means_of_egress
   title: Ramp slope (BCNYS 1012.2)
+  applies_when: building_has_ramps
   sources:
   - file: gov.ny.building.2025.pdf
     page: 335
@@ -24309,8 +24493,8 @@ rules:
     quote: '1012.1 Scope. The provisions of this section shall apply to ramps used as a component of a means of egress. Exceptions:
       1. Ramped aisles within assembly rooms or spaces shall comply with the provisions in Section 1030. 2. Curb ramps shall
       comply with ICC A117.1. 3. Vehicle ramps in parking garages for pedestrian exit access shall not be required to comply
-      with Sections 1012.3 through 1012.10 where they are not an accessible route serving accessible parking spaces, other required
-      accessible elements or part of an accessible means of egress.'
+      with Sections 1012.3 through 1012.10 where they are not an accessible route serving accessible parking spaces, other
+      required accessible elements or part of an accessible means of egress.'
   - file: gov.ny.building.2025.pdf
     page: 335
     lines:
@@ -24323,21 +24507,35 @@ rules:
   - given: {}
     expect: needs_review
     note: 'A ramp used as part of a means of egress has a running slope no steeper than 1 in 12 (8.3 percent), any other pedestrian
-      ramp no steeper than 1 in 8 (12.5 percent); ramped aisles in assembly spaces comply with 1030 and curb ramps with ICC A117.1 instead (1012.1): ramps aren''t measured for the Building Code yet, so a person''s check.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Ramps are read by the house measuring only (the
-    ramp part, parts.yaml); the Building Code check measures no ramp yet, and whether a building has one isn''t a fact it is
-    given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag: review round
-    1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage vehicle ramps
-    used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible parking
-    spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the flags never
-    pass. ICC A117.1 (curb ramps) isn''t brought in; ramped aisles in assembly spaces are 1030.14.1''s to 1030.14.1.3''s flags
-    (section group 9i).'
+      ramp no steeper than 1 in 8 (12.5 percent); ramped aisles in assembly spaces comply with 1030 and curb ramps with ICC
+      A117.1 instead (1012.1): ramps aren''t measured for the Building Code yet, so a person''s check.'
+  - given:
+      building_has_ramps: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      building_has_ramps: false
+    expect: not_applicable
+    note: 'The architect ticks Gordium: This house has no ramps (the building has no ramp at all, inside or out): not applicable,
+      resting on that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Ramps are read by the house measuring only
+    (the ramp part, parts.yaml); the Building Code check measures no ramp yet, and whether a building has one isn''t a fact
+    it is given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag:
+    review round 1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage
+    vehicle ramps used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible
+    parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the
+    flags never pass. ICC A117.1 (curb ramps) isn''t brought in; ramped aisles in assembly spaces are 1030.14.1''s to 1030.14.1.3''s
+    flags (section group 9i). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has a ramp (Gordium: This house has no ramps), so it shows only where the building
+    may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect ticks Gordium:
+    This house has no ramps; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1012_3_cross_slope
   kind: flag
   topic: means_of_egress
   title: Ramp cross slope (BCNYS 1012.3)
+  applies_when: building_has_ramps
   sources:
   - file: gov.ny.building.2025.pdf
     page: 335
@@ -24351,18 +24549,32 @@ rules:
     expect: needs_review
     note: 'A ramp''s slope measured perpendicular to the direction of travel is no steeper than 1 in 48 (2 percent): ramps
       aren''t measured for the Building Code yet, so a person''s check.'
+  - given:
+      building_has_ramps: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      building_has_ramps: false
+    expect: not_applicable
+    note: 'The architect ticks Gordium: This house has no ramps (the building has no ramp at all, inside or out): not applicable,
+      resting on that statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Ramps are read by the house measuring only
     (the ramp part, parts.yaml); the Building Code check measures no ramp yet, and whether a building has one isn''t a fact
-    it is given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag: review round 1) sends ramped aisles in assembly
-    spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage vehicle ramps used for pedestrian exit access from
-    1012.3 to 1012.10 where they are not an accessible route serving accessible parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and
-    the flags never pass.'
+    it is given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag:
+    review round 1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage
+    vehicle ramps used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible
+    parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the
+    flags never pass. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has a ramp (Gordium: This house has no ramps), so it shows only where the building
+    may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect ticks Gordium:
+    This house has no ramps; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1012_4_vertical_rise
   kind: flag
   topic: means_of_egress
   title: Ramp run's rise (BCNYS 1012.4)
+  applies_when: building_has_ramps
   sources:
   - file: gov.ny.building.2025.pdf
     page: 335
@@ -24375,18 +24587,32 @@ rules:
     expect: needs_review
     note: 'The rise of any ramp run is 30 inches at most: ramps aren''t measured for the Building Code yet, so a person''s
       check.'
+  - given:
+      building_has_ramps: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      building_has_ramps: false
+    expect: not_applicable
+    note: 'The architect ticks Gordium: This house has no ramps (the building has no ramp at all, inside or out): not applicable,
+      resting on that statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Ramps are read by the house measuring only
     (the ramp part, parts.yaml); the Building Code check measures no ramp yet, and whether a building has one isn''t a fact
-    it is given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag: review round 1) sends ramped aisles in assembly
-    spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage vehicle ramps used for pedestrian exit access from
-    1012.3 to 1012.10 where they are not an accessible route serving accessible parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and
-    the flags never pass.'
+    it is given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag:
+    review round 1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage
+    vehicle ramps used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible
+    parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the
+    flags never pass. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has a ramp (Gordium: This house has no ramps), so it shows only where the building
+    may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect ticks Gordium:
+    This house has no ramps; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1012_5_1_width_and_capacity
   kind: flag
   topic: means_of_egress
   title: Ramp width and capacity (BCNYS 1012.5.1)
+  applies_when: building_has_ramps
   sources:
   - file: gov.ny.building.2025.pdf
     page: 335
@@ -24409,18 +24635,32 @@ rules:
     note: 'A means of egress ramp is at least as wide, and of at least the capacity, as 1020.3 requires of corridors, and
       at least 36 inches clear between handrails, if provided, or other permitted projections: ramps aren''t measured for
       the Building Code yet, so a person''s check.'
+  - given:
+      building_has_ramps: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      building_has_ramps: false
+    expect: not_applicable
+    note: 'The architect ticks Gordium: This house has no ramps (the building has no ramp at all, inside or out): not applicable,
+      resting on that statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Ramps are read by the house measuring only
     (the ramp part, parts.yaml); the Building Code check measures no ramp yet, and whether a building has one isn''t a fact
-    it is given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag: review round 1) sends ramped aisles in assembly
-    spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage vehicle ramps used for pedestrian exit access from
-    1012.3 to 1012.10 where they are not an accessible route serving accessible parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and
-    the flags never pass.'
+    it is given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag:
+    review round 1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage
+    vehicle ramps used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible
+    parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the
+    flags never pass. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has a ramp (Gordium: This house has no ramps), so it shows only where the building
+    may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect ticks Gordium:
+    This house has no ramps; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1012_5_2_headroom
   kind: flag
   topic: means_of_egress
   title: Ramp headroom (BCNYS 1012.5.2)
+  applies_when: building_has_ramps
   sources:
   - file: gov.ny.building.2025.pdf
     page: 335
@@ -24435,18 +24675,32 @@ rules:
     expect: needs_review
     note: 'At least 80 inches of headroom above the finished floor of the ramp run and any intermediate landings, over the
       full width of the ramp and landing: ramps aren''t measured for the Building Code yet, so a person''s check.'
+  - given:
+      building_has_ramps: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      building_has_ramps: false
+    expect: not_applicable
+    note: 'The architect ticks Gordium: This house has no ramps (the building has no ramp at all, inside or out): not applicable,
+      resting on that statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Ramps are read by the house measuring only
     (the ramp part, parts.yaml); the Building Code check measures no ramp yet, and whether a building has one isn''t a fact
-    it is given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag: review round 1) sends ramped aisles in assembly
-    spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage vehicle ramps used for pedestrian exit access from
-    1012.3 to 1012.10 where they are not an accessible route serving accessible parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and
-    the flags never pass.'
+    it is given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag:
+    review round 1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage
+    vehicle ramps used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible
+    parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the
+    flags never pass. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has a ramp (Gordium: This house has no ramps), so it shows only where the building
+    may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect ticks Gordium:
+    This house has no ramps; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1012_5_3_restrictions
   kind: flag
   topic: means_of_egress
   title: Ramp width kept clear (BCNYS 1012.5.3)
+  applies_when: building_has_ramps
   sources:
   - file: gov.ny.building.2025.pdf
     page: 335
@@ -24462,18 +24716,32 @@ rules:
     note: 'A means of egress ramp doesn''t narrow in the direction of egress travel, nothing projects into the required ramp
       and landing width, and a door opening onto a landing leaves at least 42 inches clear: ramps aren''t measured for the
       Building Code yet, so a person''s check.'
+  - given:
+      building_has_ramps: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      building_has_ramps: false
+    expect: not_applicable
+    note: 'The architect ticks Gordium: This house has no ramps (the building has no ramp at all, inside or out): not applicable,
+      resting on that statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Ramps are read by the house measuring only
     (the ramp part, parts.yaml); the Building Code check measures no ramp yet, and whether a building has one isn''t a fact
-    it is given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag: review round 1) sends ramped aisles in assembly
-    spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage vehicle ramps used for pedestrian exit access from
-    1012.3 to 1012.10 where they are not an accessible route serving accessible parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and
-    the flags never pass.'
+    it is given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag:
+    review round 1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage
+    vehicle ramps used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible
+    parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the
+    flags never pass. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has a ramp (Gordium: This house has no ramps), so it shows only where the building
+    may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect ticks Gordium:
+    This house has no ramps; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1012_6_landings
   kind: flag
   topic: means_of_egress
   title: Ramp landings where required (BCNYS 1012.6)
+  applies_when: building_has_ramps
   sources:
   - file: gov.ny.building.2025.pdf
     page: 335
@@ -24495,19 +24763,33 @@ rules:
     note: 'A ramp has landings at the bottom and top of each ramp, at points of turning, at entrances, at exits and at doors
       (ICC A117.1''s maneuvering clearances at an adjoining doorway may overlap the landing, 1012.6.5): ramps aren''t measured
       for the Building Code yet, so a person''s check.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Ramps are read by the house measuring only (the
-    ramp part, parts.yaml); the Building Code check measures no ramp yet, and whether a building has one isn''t a fact it is
-    given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag: review round
-    1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage vehicle ramps
-    used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible parking
-    spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the flags never
-    pass. ICC A117.1 (1012.6.5''s maneuvering clearances) isn''t brought in.'
+  - given:
+      building_has_ramps: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      building_has_ramps: false
+    expect: not_applicable
+    note: 'The architect ticks Gordium: This house has no ramps (the building has no ramp at all, inside or out): not applicable,
+      resting on that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Ramps are read by the house measuring only
+    (the ramp part, parts.yaml); the Building Code check measures no ramp yet, and whether a building has one isn''t a fact
+    it is given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag:
+    review round 1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage
+    vehicle ramps used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible
+    parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the
+    flags never pass. ICC A117.1 (1012.6.5''s maneuvering clearances) isn''t brought in. Updated 2026-12-01, the where-provided
+    features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has a ramp (Gordium:
+    This house has no ramps), so it shows only where the building may have one, and is set aside (not applicable, resting
+    on the statement, never a pass) where the architect ticks Gordium: This house has no ramps; a No the model contradicts
+    isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1012_6_1_landing_slope
   kind: flag
   topic: means_of_egress
   title: Ramp landing slope (BCNYS 1012.6.1)
+  applies_when: building_has_ramps
   sources:
   - file: gov.ny.building.2025.pdf
     page: 335
@@ -24521,18 +24803,32 @@ rules:
     expect: needs_review
     note: 'A ramp landing is no steeper than 1 in 48 (2 percent) in any direction, with no changes in level: ramps aren''t
       measured for the Building Code yet, so a person''s check.'
+  - given:
+      building_has_ramps: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      building_has_ramps: false
+    expect: not_applicable
+    note: 'The architect ticks Gordium: This house has no ramps (the building has no ramp at all, inside or out): not applicable,
+      resting on that statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Ramps are read by the house measuring only
     (the ramp part, parts.yaml); the Building Code check measures no ramp yet, and whether a building has one isn''t a fact
-    it is given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag: review round 1) sends ramped aisles in assembly
-    spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage vehicle ramps used for pedestrian exit access from
-    1012.3 to 1012.10 where they are not an accessible route serving accessible parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and
-    the flags never pass.'
+    it is given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag:
+    review round 1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage
+    vehicle ramps used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible
+    parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the
+    flags never pass. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has a ramp (Gordium: This house has no ramps), so it shows only where the building
+    may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect ticks Gordium:
+    This house has no ramps; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1012_6_2_landing_width
   kind: flag
   topic: means_of_egress
   title: Ramp landing width (BCNYS 1012.6.2)
+  applies_when: building_has_ramps
   sources:
   - file: gov.ny.building.2025.pdf
     page: 335
@@ -24545,18 +24841,32 @@ rules:
     expect: needs_review
     note: 'A ramp landing is at least as wide as the widest ramp run adjoining it: ramps aren''t measured for the Building
       Code yet, so a person''s check.'
+  - given:
+      building_has_ramps: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      building_has_ramps: false
+    expect: not_applicable
+    note: 'The architect ticks Gordium: This house has no ramps (the building has no ramp at all, inside or out): not applicable,
+      resting on that statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Ramps are read by the house measuring only
     (the ramp part, parts.yaml); the Building Code check measures no ramp yet, and whether a building has one isn''t a fact
-    it is given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag: review round 1) sends ramped aisles in assembly
-    spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage vehicle ramps used for pedestrian exit access from
-    1012.3 to 1012.10 where they are not an accessible route serving accessible parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and
-    the flags never pass.'
+    it is given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag:
+    review round 1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage
+    vehicle ramps used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible
+    parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the
+    flags never pass. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has a ramp (Gordium: This house has no ramps), so it shows only where the building
+    may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect ticks Gordium:
+    This house has no ramps; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1012_6_3_landing_length
   kind: flag
   topic: means_of_egress
   title: Ramp landing length (BCNYS 1012.6.3)
+  applies_when: building_has_ramps
   sources:
   - file: gov.ny.building.2025.pdf
     page: 335
@@ -24575,19 +24885,33 @@ rules:
       to be Accessible, Type A or Type B units (1108), and not more than 48 inches is required in the direction of travel
       where the ramp isn''t part of an accessible route: ramps aren''t measured for the Building Code yet, so a person''s
       check.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Ramps are read by the house measuring only (the
-    ramp part, parts.yaml); the Building Code check measures no ramp yet, and whether a building has one isn''t a fact it is
-    given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag: review round
-    1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage vehicle ramps
-    used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible parking
-    spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the flags never
-    pass. 1108 (which units must be Accessible, Type A or Type B) isn''t brought in.'
+  - given:
+      building_has_ramps: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      building_has_ramps: false
+    expect: not_applicable
+    note: 'The architect ticks Gordium: This house has no ramps (the building has no ramp at all, inside or out): not applicable,
+      resting on that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Ramps are read by the house measuring only
+    (the ramp part, parts.yaml); the Building Code check measures no ramp yet, and whether a building has one isn''t a fact
+    it is given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag:
+    review round 1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage
+    vehicle ramps used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible
+    parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the
+    flags never pass. 1108 (which units must be Accessible, Type A or Type B) isn''t brought in. Updated 2026-12-01, the where-provided
+    features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has a ramp (Gordium:
+    This house has no ramps), so it shows only where the building may have one, and is set aside (not applicable, resting
+    on the statement, never a pass) where the architect ticks Gordium: This house has no ramps; a No the model contradicts
+    isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1012_6_4_change_in_direction
   kind: flag
   topic: means_of_egress
   title: Ramp landings at a change in direction (BCNYS 1012.6.4)
+  applies_when: building_has_ramps
   sources:
   - file: gov.ny.building.2025.pdf
     page: 336
@@ -24604,19 +24928,33 @@ rules:
     note: 'Where the direction of travel changes at a landing between ramp runs, the landing is at least 60 by 60 inches (36
       by 36 inches within Group R-2 and R-3 dwelling or sleeping units not required to be Accessible, Type A or Type B units,
       1108): ramps aren''t measured for the Building Code yet, so a person''s check.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Ramps are read by the house measuring only (the
-    ramp part, parts.yaml); the Building Code check measures no ramp yet, and whether a building has one isn''t a fact it is
-    given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag: review round
-    1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage vehicle ramps
-    used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible parking
-    spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the flags never
-    pass. 1108 (which units must be Accessible, Type A or Type B) isn''t brought in.'
+  - given:
+      building_has_ramps: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      building_has_ramps: false
+    expect: not_applicable
+    note: 'The architect ticks Gordium: This house has no ramps (the building has no ramp at all, inside or out): not applicable,
+      resting on that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Ramps are read by the house measuring only
+    (the ramp part, parts.yaml); the Building Code check measures no ramp yet, and whether a building has one isn''t a fact
+    it is given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag:
+    review round 1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage
+    vehicle ramps used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible
+    parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the
+    flags never pass. 1108 (which units must be Accessible, Type A or Type B) isn''t brought in. Updated 2026-12-01, the where-provided
+    features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has a ramp (Gordium:
+    This house has no ramps), so it shows only where the building may have one, and is set aside (not applicable, resting
+    on the statement, never a pass) where the architect ticks Gordium: This house has no ramps; a No the model contradicts
+    isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1012_7_ramp_construction
   kind: flag
   topic: means_of_egress
   title: Ramp construction materials (BCNYS 1012.7)
+  applies_when: building_has_ramps
   sources:
   - file: gov.ny.building.2025.pdf
     page: 336
@@ -24630,18 +24968,32 @@ rules:
     expect: needs_review
     note: 'A ramp is built of materials the building''s type of construction permits (wood handrails allowed in every type):
       construction types and materials aren''t in the model, so a person''s check.'
+  - given:
+      building_has_ramps: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      building_has_ramps: false
+    expect: not_applicable
+    note: 'The architect ticks Gordium: This house has no ramps (the building has no ramp at all, inside or out): not applicable,
+      resting on that statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Ramps are read by the house measuring only
     (the ramp part, parts.yaml); the Building Code check measures no ramp yet, and whether a building has one isn''t a fact
-    it is given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag: review round 1) sends ramped aisles in assembly
-    spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage vehicle ramps used for pedestrian exit access from
-    1012.3 to 1012.10 where they are not an accessible route serving accessible parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and
-    the flags never pass.'
+    it is given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag:
+    review round 1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage
+    vehicle ramps used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible
+    parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the
+    flags never pass. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has a ramp (Gordium: This house has no ramps), so it shows only where the building
+    may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect ticks Gordium:
+    This house has no ramps; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1012_7_1_ramp_surface
   kind: flag
   topic: means_of_egress
   title: Ramp surface (BCNYS 1012.7.1)
+  applies_when: building_has_ramps
   sources:
   - file: gov.ny.building.2025.pdf
     page: 336
@@ -24654,18 +25006,32 @@ rules:
     expect: needs_review
     note: 'A ramp''s surface is of slip-resistant materials, securely attached: finishes aren''t in the model, so a person''s
       check.'
+  - given:
+      building_has_ramps: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      building_has_ramps: false
+    expect: not_applicable
+    note: 'The architect ticks Gordium: This house has no ramps (the building has no ramp at all, inside or out): not applicable,
+      resting on that statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Ramps are read by the house measuring only
     (the ramp part, parts.yaml); the Building Code check measures no ramp yet, and whether a building has one isn''t a fact
-    it is given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag: review round 1) sends ramped aisles in assembly
-    spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage vehicle ramps used for pedestrian exit access from
-    1012.3 to 1012.10 where they are not an accessible route serving accessible parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and
-    the flags never pass.'
+    it is given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag:
+    review round 1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage
+    vehicle ramps used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible
+    parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the
+    flags never pass. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has a ramp (Gordium: This house has no ramps), so it shows only where the building
+    may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect ticks Gordium:
+    This house has no ramps; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1012_7_2_outdoor_conditions
   kind: flag
   topic: means_of_egress
   title: Outdoor ramps shed water (BCNYS 1012.7.2)
+  applies_when: building_has_ramps
   sources:
   - file: gov.ny.building.2025.pdf
     page: 336
@@ -24679,18 +25045,32 @@ rules:
     expect: needs_review
     note: 'Outdoor ramps and their outdoor approaches are designed so water doesn''t accumulate on walking surfaces: ramps
       aren''t measured for the Building Code yet, so a person''s check.'
+  - given:
+      building_has_ramps: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      building_has_ramps: false
+    expect: not_applicable
+    note: 'The architect ticks Gordium: This house has no ramps (the building has no ramp at all, inside or out): not applicable,
+      resting on that statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Ramps are read by the house measuring only
     (the ramp part, parts.yaml); the Building Code check measures no ramp yet, and whether a building has one isn''t a fact
-    it is given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag: review round 1) sends ramped aisles in assembly
-    spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage vehicle ramps used for pedestrian exit access from
-    1012.3 to 1012.10 where they are not an accessible route serving accessible parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and
-    the flags never pass.'
+    it is given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag:
+    review round 1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage
+    vehicle ramps used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible
+    parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the
+    flags never pass. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has a ramp (Gordium: This house has no ramps), so it shows only where the building
+    may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect ticks Gordium:
+    This house has no ramps; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1012_8_handrails
   kind: flag
   topic: means_of_egress
   title: Ramp handrails (BCNYS 1012.8)
+  applies_when: building_has_ramps
   sources:
   - file: gov.ny.building.2025.pdf
     page: 336
@@ -24704,19 +25084,32 @@ rules:
     expect: needs_review
     note: 'A ramp rising more than 6 inches has handrails on both sides, complying with 1014: ramps aren''t measured for the
       Building Code yet, so a person''s check.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Ramps are read by the house measuring only (the
-    ramp part, parts.yaml); the Building Code check measures no ramp yet, and whether a building has one isn''t a fact it is
-    given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag: review round
-    1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage vehicle ramps
-    used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible parking
-    spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the flags never
-    pass. 1014 (handrails) is section group 7f''s flags.'
+  - given:
+      building_has_ramps: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      building_has_ramps: false
+    expect: not_applicable
+    note: 'The architect ticks Gordium: This house has no ramps (the building has no ramp at all, inside or out): not applicable,
+      resting on that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Ramps are read by the house measuring only
+    (the ramp part, parts.yaml); the Building Code check measures no ramp yet, and whether a building has one isn''t a fact
+    it is given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag:
+    review round 1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage
+    vehicle ramps used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible
+    parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the
+    flags never pass. 1014 (handrails) is section group 7f''s flags. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has a ramp (Gordium: This house has no ramps), so it shows only where the building
+    may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect ticks Gordium:
+    This house has no ramps; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1012_9_guards
   kind: flag
   topic: means_of_egress
   title: Ramp guards (BCNYS 1012.9)
+  applies_when: building_has_ramps
   sources:
   - file: gov.ny.building.2025.pdf
     page: 336
@@ -24730,16 +25123,29 @@ rules:
     expect: needs_review
     note: 'Guards are provided on a ramp where 1015 requires them and built to 1015: ramps aren''t measured for the Building
       Code yet (1015''s guards are section group 7f''s rules and flags), so a person''s check.'
+  - given:
+      building_has_ramps: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      building_has_ramps: false
+    expect: not_applicable
+    note: 'The architect ticks Gordium: This house has no ramps (the building has no ramp at all, inside or out): not applicable,
+      resting on that statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Review round 1 of section group 9a: 1012.9
     was a reference at first, so nothing showed a ramp''s guards while 1015 wasn''t brought in. Ramps are read by the house
     measuring only; whether a building has one isn''t a fact the Building Code check is given, so the flag shows for every
-    building.'
+    building. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its
+    law applies only where the building has a ramp (Gordium: This house has no ramps), so it shows only where the building
+    may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect ticks Gordium:
+    This house has no ramps; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1012_10_edge_protection
   kind: flag
   topic: means_of_egress
   title: Ramp edge protection (BCNYS 1012.10)
+  applies_when: building_has_ramps
   sources:
   - file: gov.ny.building.2025.pdf
     page: 336
@@ -24771,19 +25177,32 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Each side of a ramp run and of a ramp landing has edge protection: a curb at least 4 inches high, or a rail, wall or barrier (a barrier stopping a 4-inch sphere anywhere within 4 inches of the floor or ground) (1012.10.1), or the floor
-      or ground extending at least 12 inches beyond the inside face of a handrail complying with 1014 (1012.10.2); not required
-      on a ramp that needs no handrails and has flared sides per ICC A117.1''s curb ramp provisions, on a landing''s sides
-      serving an adjoining ramp run or stairway, or on a landing''s sides with a dropoff of at most 1/2 inch within 10 inches
-      of the required landing area: ramps aren''t measured for the Building Code yet, so a person''s check.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Ramps are read by the house measuring only (the
-    ramp part, parts.yaml); the Building Code check measures no ramp yet, and whether a building has one isn''t a fact it is
-    given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag: review round
-    1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage vehicle ramps
-    used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible parking
-    spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the flags never
-    pass. ICC A117.1 (exception 1''s curb-ramp flared sides) isn''t brought in, and 1014 (1012.10.2''s handrail) is section
-    group 7f''s flags.'
+    note: 'Each side of a ramp run and of a ramp landing has edge protection: a curb at least 4 inches high, or a rail, wall
+      or barrier (a barrier stopping a 4-inch sphere anywhere within 4 inches of the floor or ground) (1012.10.1), or the
+      floor or ground extending at least 12 inches beyond the inside face of a handrail complying with 1014 (1012.10.2); not
+      required on a ramp that needs no handrails and has flared sides per ICC A117.1''s curb ramp provisions, on a landing''s
+      sides serving an adjoining ramp run or stairway, or on a landing''s sides with a dropoff of at most 1/2 inch within
+      10 inches of the required landing area: ramps aren''t measured for the Building Code yet, so a person''s check.'
+  - given:
+      building_has_ramps: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      building_has_ramps: false
+    expect: not_applicable
+    note: 'The architect ticks Gordium: This house has no ramps (the building has no ramp at all, inside or out): not applicable,
+      resting on that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. Ramps are read by the house measuring only
+    (the ramp part, parts.yaml); the Building Code check measures no ramp yet, and whether a building has one isn''t a fact
+    it is given, so every ramp flag shows for every building. 1012.1 (scope, labeled reference, quoted by the slope flag:
+    review round 1) sends ramped aisles in assembly spaces to 1030 and curb ramps to ICC A117.1, and spares parking-garage
+    vehicle ramps used for pedestrian exit access from 1012.3 to 1012.10 where they are not an accessible route serving accessible
+    parking spaces, other required accessible elements or part of an accessible means of egress: each only loosens, and the
+    flags never pass. ICC A117.1 (exception 1''s curb-ramp flared sides) isn''t brought in, and 1014 (1012.10.2''s handrail)
+    is section group 7f''s flags. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has a ramp (Gordium: This house has no ramps), so it shows only where the building
+    may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect ticks Gordium:
+    This house has no ramps; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1008_2_illumination_required
@@ -25216,6 +25635,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Photoluminescent exit signs charged (BCNYS 1013.5.1)
+  applies_when: alternative_systems
   sources:
   - file: gov.ny.building.2025.pdf
     page: 337
@@ -25229,7 +25649,20 @@ rules:
     expect: needs_review
     note: 'A photoluminescent exit sign has a light source to charge it as its maker instructs: exit signs aren''t in the
       model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9b.
+  - given:
+      alternative_systems: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      alternative_systems: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Alternative systems or exit signs: No): the building has none, so not applicable,
+      resting on that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9b. Updated 2026-12-01, the where-provided features
+    (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has one of the alternative
+    systems or exit signs that mark lists (Gordium: Alternative systems or exit signs), so it shows only where the building
+    may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect answers No
+    to Gordium: Alternative systems or exit signs; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1013_6_1_exit_sign_graphics
@@ -25275,6 +25708,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Externally lit exit signs' brightness (BCNYS 1013.6.2)
+  applies_when: alternative_systems
   sources:
   - file: gov.ny.building.2025.pdf
     page: 337
@@ -25288,7 +25722,20 @@ rules:
     expect: needs_review
     note: 'An exit sign lit from an external source has at least 5 footcandles on its face: exit signs aren''t in the model,
       so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9b.
+  - given:
+      alternative_systems: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      alternative_systems: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Alternative systems or exit signs: No): the building has none, so not applicable,
+      resting on that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9b. Updated 2026-12-01, the where-provided features
+    (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has one of the alternative
+    systems or exit signs that mark lists (Gordium: Alternative systems or exit signs), so it shows only where the building
+    may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect answers No
+    to Gordium: Alternative systems or exit signs; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1013_6_3_exit_sign_power_source
@@ -25715,6 +26162,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Guards at screened porches and decks (BCNYS 1015.5)
+  applies_when: special_rooms_or_uses
   sources:
   - file: gov.ny.building.2025.pdf
     page: 340
@@ -25728,14 +26176,27 @@ rules:
     expect: needs_review
     note: 'Porches and decks enclosed with insect screening have guards where the walking surface is more than 30 inches above
       the floor or grade below: a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
-    Shown for every building.
+  - given:
+      special_rooms_or_uses: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      special_rooms_or_uses: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Special rooms or uses: No): the building has none, so not applicable, resting
+      on that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
+    Shown for every building. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has one of the special rooms or uses that mark lists (Gordium: Special rooms or
+    uses), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement, never
+    a pass) where the architect answers No to Gordium: Special rooms or uses; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1015_6_equipment_guards
   kind: flag
   topic: means_of_egress
   title: Guards at equipment near a roof edge (BCNYS 1015.6)
+  applies_when: special_rooms_or_uses
   sources:
   - file: gov.ny.building.2025.pdf
     page: 340
@@ -25754,14 +26215,27 @@ rules:
     note: 'Guards where components that need service are within 10 feet of a roof edge or open side more than 30 inches above
       the floor, roof or grade below, 30 inches past each end, stopping a 21 inch sphere, unless ANSI/ASSE Z 359.1 fall arrest
       anchorages are installed: equipment isn''t in the model, a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
-    Shown for every building.
+  - given:
+      special_rooms_or_uses: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      special_rooms_or_uses: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Special rooms or uses: No): the building has none, so not applicable, resting
+      on that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
+    Shown for every building. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has one of the special rooms or uses that mark lists (Gordium: Special rooms or
+    uses), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement, never
+    a pass) where the architect answers No to Gordium: Special rooms or uses; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1015_7_roof_hatch_guards
   kind: flag
   topic: means_of_egress
   title: Guards at a roof hatch near a roof edge (BCNYS 1015.7)
+  applies_when: special_rooms_or_uses
   sources:
   - file: gov.ny.building.2025.pdf
     page: 340
@@ -25780,8 +26254,20 @@ rules:
     note: 'Guards where a roof hatch opening is within 10 feet of a roof edge or open side more than 30 inches above the floor,
       roof or grade below, 30 inches past each end of the hatch, stopping a 21 inch sphere, unless ANSI/ASSE Z 359.1 fall
       arrest anchorages are installed: roof hatches aren''t in the model, a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
-    Shown for every building.
+  - given:
+      special_rooms_or_uses: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      special_rooms_or_uses: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Special rooms or uses: No): the building has none, so not applicable, resting
+      on that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
+    Shown for every building. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has one of the special rooms or uses that mark lists (Gordium: Special rooms or
+    uses), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement, never
+    a pass) where the architect answers No to Gordium: Special rooms or uses; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1015_3_guard_height
@@ -27033,6 +27519,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Accessible egress elevators' standby power (BCNYS 1009.4.1)
+  applies_when: elevators
   sources:
   - file: gov.ny.building.2025.pdf
     page: 320
@@ -27054,10 +27541,23 @@ rules:
     note: 'An elevator counts toward an accessible means of egress only as 1009.4.1 and 1009.4.2 allow (1009.4); it meets
       the emergency operation and signaling requirements of ASME A17.1/CSA B44 Section 2.27, with standby power per Chapter
       27 and 3003: elevators aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units must
-    be accessible) and ICC A117.1 aren't brought in; how Gordium will read A117.1 isn't settled yet. Accessible means
-    of egress, areas of refuge, elevators and two-way communication aren't in the model, so each requirement of 1009 is a person's
-    check, never a pass or a fail. ASME A17.1, Chapter 27 and 3003 aren't brought in.
+  - given:
+      elevators: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      elevators: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Elevators or lifts: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
+    must be accessible) and ICC A117.1 aren''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
+    of egress, areas of refuge, elevators and two-way communication aren''t in the model, so each requirement of 1009 is a
+    person''s check, never a pass or a fail. ASME A17.1, Chapter 27 and 3003 aren''t brought in. Updated 2026-12-01, the where-provided
+    features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has an elevator,
+    escalator, moving walk or platform lift (Gordium: Elevators or lifts), so it shows only where the building may have one,
+    and is set aside (not applicable, resting on the statement, never a pass) where the architect answers No to Gordium: Elevators
+    or lifts; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1009_4_2_elevator_area_of_refuge
@@ -27119,6 +27619,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Platform lifts in an accessible means of egress (BCNYS 1009.5)
+  applies_when: elevators
   sources:
   - file: gov.ny.building.2025.pdf
     page: 320
@@ -27134,10 +27635,23 @@ rules:
     note: 'A platform lift serves as part of an accessible means of egress only where 1110.11 allows it in a required accessible
       route (not under its item 10), with standby power per Chapter 27: platform lifts aren''t in the model, so a person''s
       check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units must
-    be accessible) and ICC A117.1 aren't brought in; how Gordium will read A117.1 isn't settled yet. Accessible means
-    of egress, areas of refuge, elevators and two-way communication aren't in the model, so each requirement of 1009 is a person's
-    check, never a pass or a fail. 1110.11 and Chapter 27 aren't brought in.
+  - given:
+      elevators: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      elevators: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Elevators or lifts: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
+    must be accessible) and ICC A117.1 aren''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
+    of egress, areas of refuge, elevators and two-way communication aren''t in the model, so each requirement of 1009 is a
+    person''s check, never a pass or a fail. 1110.11 and Chapter 27 aren''t brought in. Updated 2026-12-01, the where-provided
+    features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has an elevator,
+    escalator, moving walk or platform lift (Gordium: Elevators or lifts), so it shows only where the building may have one,
+    and is set aside (not applicable, resting on the statement, never a pass) where the architect answers No to Gordium: Elevators
+    or lifts; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1009_6_areas_of_refuge
@@ -27201,6 +27715,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Travel distance to an area of refuge (BCNYS 1009.6.1)
+  applies_when: areas_of_refuge
   sources:
   - file: gov.ny.building.2025.pdf
     page: 320
@@ -27215,10 +27730,22 @@ rules:
     note: 'The travel distance from any accessible space to an area of refuge is no more than the exit access travel distance
       the occupancy is allowed (1017.1): areas of refuge aren''t marked in the model, so the routes don''t measure travel
       to one, a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
-    must be accessible) and ICC A117.1 aren't brought in; how Gordium will read A117.1 isn't settled yet. Accessible
-    means of egress, areas of refuge, elevators and two-way communication aren't in the model, so each requirement of 1009
-    is a person's check, never a pass or a fail.
+  - given:
+      areas_of_refuge: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      areas_of_refuge: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Areas of refuge: No): the building has none, so not applicable, resting on that
+      statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
+    must be accessible) and ICC A117.1 aren''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
+    of egress, areas of refuge, elevators and two-way communication aren''t in the model, so each requirement of 1009 is a
+    person''s check, never a pass or a fail. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has an area of refuge or an exterior area for assisted rescue (Gordium: Areas
+    of refuge), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement,
+    never a pass) where the architect answers No to Gordium: Areas of refuge; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1009_6_2_area_of_refuge_stairway_or_elevator_access
@@ -27285,6 +27812,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Wheelchair spaces in areas of refuge (BCNYS 1009.6.3)
+  applies_when: areas_of_refuge
   sources:
   - file: gov.ny.building.2025.pdf
     page: 321
@@ -27302,16 +27830,29 @@ rules:
     note: 'Each area of refuge holds one 30 by 52 inch wheelchair space for each 200 occupants or part of 200 it and the areas
       it serves hold, the spaces not reducing the means of egress minimum width or required capacity, and none blocked by
       more than one adjoining space: areas of refuge aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
-    must be accessible) and ICC A117.1 aren't brought in; how Gordium will read A117.1 isn't settled yet. Accessible
-    means of egress, areas of refuge, elevators and two-way communication aren't in the model, so each requirement of 1009
-    is a person's check, never a pass or a fail.
+  - given:
+      areas_of_refuge: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      areas_of_refuge: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Areas of refuge: No): the building has none, so not applicable, resting on that
+      statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
+    must be accessible) and ICC A117.1 aren''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
+    of egress, areas of refuge, elevators and two-way communication aren''t in the model, so each requirement of 1009 is a
+    person''s check, never a pass or a fail. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has an area of refuge or an exterior area for assisted rescue (Gordium: Areas
+    of refuge), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement,
+    never a pass) where the architect answers No to Gordium: Areas of refuge; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1009_6_4_area_of_refuge_separation
   kind: flag
   topic: means_of_egress
   title: Areas of refuge separated by a smoke barrier or horizontal exit (BCNYS 1009.6.4)
+  applies_when: areas_of_refuge
   sources:
   - file: gov.ny.building.2025.pdf
     page: 321
@@ -27328,17 +27869,31 @@ rules:
     note: 'Each area of refuge is separated from the rest of the story by a smoke barrier (709) or a horizontal exit (1026)
       and designed to keep smoke out; not required within an interior exit stairway enclosure (1023), or in outdoor facilities
       whose exit access is essentially open to the outside: areas of refuge aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
-    must be accessible) and ICC A117.1 aren't brought in; how Gordium will read A117.1 isn't settled yet. Accessible means
-    of egress, areas of refuge, elevators and two-way communication aren't in the model, so each requirement of 1009 is a
-    person's check, never a pass or a fail. 709 (smoke barriers) isn't brought in whole (only 709.1 and 709.3 to 709.8, Chapter
-    7 part c's flags); 1026 is flags of its own; 1023 is section group 9e's flags.
+  - given:
+      areas_of_refuge: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      areas_of_refuge: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Areas of refuge: No): the building has none, so not applicable, resting on that
+      statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
+    must be accessible) and ICC A117.1 aren''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
+    of egress, areas of refuge, elevators and two-way communication aren''t in the model, so each requirement of 1009 is a
+    person''s check, never a pass or a fail. 709 (smoke barriers) isn''t brought in whole (only 709.1 and 709.3 to 709.8,
+    Chapter 7 part c''s flags); 1026 is flags of its own; 1023 is section group 9e''s flags. Updated 2026-12-01, the where-provided
+    features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has an area of
+    refuge or an exterior area for assisted rescue (Gordium: Areas of refuge), so it shows only where the building may have
+    one, and is set aside (not applicable, resting on the statement, never a pass) where the architect answers No to Gordium:
+    Areas of refuge; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1009_6_5_area_of_refuge_two_way_communication
   kind: flag
   topic: means_of_egress
   title: Two-way communication in areas of refuge (BCNYS 1009.6.5)
+  applies_when: areas_of_refuge
   sources:
   - file: gov.ny.building.2025.pdf
     page: 321
@@ -27352,10 +27907,22 @@ rules:
     expect: needs_review
     note: 'Areas of refuge have a two-way communication system complying with 1009.8.1 and 1009.8.2: areas of refuge aren''t
       in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
-    must be accessible) and ICC A117.1 aren't brought in; how Gordium will read A117.1 isn't settled yet. Accessible
-    means of egress, areas of refuge, elevators and two-way communication aren't in the model, so each requirement of 1009
-    is a person's check, never a pass or a fail.
+  - given:
+      areas_of_refuge: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      areas_of_refuge: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Areas of refuge: No): the building has none, so not applicable, resting on that
+      statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
+    must be accessible) and ICC A117.1 aren''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
+    of egress, areas of refuge, elevators and two-way communication aren''t in the model, so each requirement of 1009 is a
+    person''s check, never a pass or a fail. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has an area of refuge or an exterior area for assisted rescue (Gordium: Areas
+    of refuge), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement,
+    never a pass) where the architect answers No to Gordium: Areas of refuge; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1009_7_exterior_areas_for_assisted_rescue
@@ -27388,6 +27955,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Wheelchair spaces in exterior areas for assisted rescue (BCNYS 1009.7.1)
+  applies_when: areas_of_refuge
   sources:
   - file: gov.ny.building.2025.pdf
     page: 321
@@ -27401,10 +27969,22 @@ rules:
     expect: needs_review
     note: 'Each exterior area for assisted rescue holds wheelchair spaces as 1009.6.3 sizes them: such areas aren''t in the
       model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
-    must be accessible) and ICC A117.1 aren't brought in; how Gordium will read A117.1 isn't settled yet. Accessible
-    means of egress, areas of refuge, elevators and two-way communication aren't in the model, so each requirement of 1009
-    is a person's check, never a pass or a fail.
+  - given:
+      areas_of_refuge: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      areas_of_refuge: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Areas of refuge: No): the building has none, so not applicable, resting on that
+      statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
+    must be accessible) and ICC A117.1 aren''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
+    of egress, areas of refuge, elevators and two-way communication aren''t in the model, so each requirement of 1009 is a
+    person''s check, never a pass or a fail. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has an area of refuge or an exterior area for assisted rescue (Gordium: Areas
+    of refuge), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement,
+    never a pass) where the architect answers No to Gordium: Areas of refuge; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1009_7_2_assisted_rescue_separation
@@ -27466,6 +28046,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Exterior areas for assisted rescue open to the air (BCNYS 1009.7.3)
+  applies_when: areas_of_refuge
   sources:
   - file: gov.ny.building.2025.pdf
     page: 321
@@ -27481,10 +28062,22 @@ rules:
     note: 'An exterior area for assisted rescue is open to the outside air, its sides other than the separation walls at least
       50 percent open, the openings spread to keep smoke and toxic gases from gathering: such areas aren''t in the model,
       so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
-    must be accessible) and ICC A117.1 aren't brought in; how Gordium will read A117.1 isn't settled yet. Accessible
-    means of egress, areas of refuge, elevators and two-way communication aren't in the model, so each requirement of 1009
-    is a person's check, never a pass or a fail.
+  - given:
+      areas_of_refuge: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      areas_of_refuge: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Areas of refuge: No): the building has none, so not applicable, resting on that
+      statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
+    must be accessible) and ICC A117.1 aren''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
+    of egress, areas of refuge, elevators and two-way communication aren''t in the model, so each requirement of 1009 is a
+    person''s check, never a pass or a fail. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has an area of refuge or an exterior area for assisted rescue (Gordium: Areas
+    of refuge), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement,
+    never a pass) where the architect answers No to Gordium: Areas of refuge; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1009_7_4_assisted_rescue_stairways
@@ -27540,7 +28133,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Two-way communication at elevator landings (BCNYS 1009.8)
-  applies_when: not occupancy_group in ["I-2", "I-3"]
+  applies_when: elevators and (not occupancy_group in ["I-2", "I-3"])
   sources:
   - file: gov.ny.building.2025.pdf
     page: 321
@@ -27581,8 +28174,20 @@ rules:
       occupancy_group: I-3
     expect: not_applicable
     note: 'Group I-3: exception 6.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Not shown in a building stated Group I-2 or
-    I-3 alone (exception 6).
+  - given:
+      elevators: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      elevators: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Elevators or lifts: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Not shown in a building stated Group I-2 or
+    I-3 alone (exception 6). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has an elevator, escalator, moving walk or platform lift (Gordium: Elevators or
+    lifts), so it shows only where the building may have one, and is set aside (not applicable, resting on the statement,
+    never a pass) where the architect answers No to Gordium: Elevators or lifts; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1009_8_1_two_way_communication_system
@@ -27637,6 +28242,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Area of refuge and assisted rescue door signs (BCNYS 1009.9)
+  applies_when: areas_of_refuge
   sources:
   - file: gov.ny.building.2025.pdf
     page: 322
@@ -27657,10 +28263,23 @@ rules:
       area for assisted rescue "EXTERIOR AREA FOR ASSISTED RESCUE", in ICC A117.1''s visual characters with the International
       Symbol of Accessibility, lit where 1013.3 requires exit sign illumination, with visual, raised character and braille
       signs per ICC A117.1 at each such door (1013.4): signs aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units must
-    be accessible) and ICC A117.1 aren't brought in; how Gordium will read A117.1 isn't settled yet. Accessible means of egress,
-    areas of refuge, elevators and two-way communication aren't in the model, so each requirement of 1009 is a person's check,
-    never a pass or a fail. 19 NYCRR Part 300 (the International Symbol of Accessibility) isn't brought in.
+  - given:
+      areas_of_refuge: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      areas_of_refuge: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Areas of refuge: No): the building has none, so not applicable, resting on that
+      statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9c. Chapter 11 (which spaces, routes and units
+    must be accessible) and ICC A117.1 aren''t brought in; how Gordium will read A117.1 isn''t settled yet. Accessible means
+    of egress, areas of refuge, elevators and two-way communication aren''t in the model, so each requirement of 1009 is a
+    person''s check, never a pass or a fail. 19 NYCRR Part 300 (the International Symbol of Accessibility) isn''t brought
+    in. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies
+    only where the building has an area of refuge or an exterior area for assisted rescue (Gordium: Areas of refuge), so it
+    shows only where the building may have one, and is set aside (not applicable, resting on the statement, never a pass)
+    where the architect answers No to Gordium: Areas of refuge; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1009_10_directional_signage
@@ -27952,6 +28571,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Egress balconies held to the corridor requirements (BCNYS 1021.1)
+  applies_when: egress_balconies
   sources:
   - file: gov.ny.building.2025.pdf
     page: 345
@@ -27965,15 +28585,28 @@ rules:
     expect: needs_review
     note: 'A balcony used for egress meets the same requirements as a corridor for minimum width, required capacity, headroom,
       dead ends and projections: the routes measure interior corridors, not balconies, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9e. Whether the building has an egress balcony
-    isn't a fact Gordium is given (the model doesn't say yet), so this shows for every building. The corridor rules (1020) don't
-    read a balcony.
+  - given:
+      egress_balconies: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      egress_balconies: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Egress balconies: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9e. Whether the building has an egress balcony
+    isn''t a fact Gordium is given (the model doesn''t say yet), so this shows for every building. The corridor rules (1020)
+    don''t read a balcony. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has an egress balcony (Gordium: Egress balconies), so it shows only where the
+    building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect answers
+    No to Gordium: Egress balconies; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1021_2_egress_balcony_separation
   kind: flag
   topic: means_of_egress
   title: Exterior egress balconies separated from the interior (BCNYS 1021.2)
+  applies_when: egress_balconies
   sources:
   - file: gov.ny.building.2025.pdf
     page: 345
@@ -27990,13 +28623,27 @@ rules:
     note: 'An exterior egress balcony is separated from the interior of the building by walls and opening protectives as required
       for corridors, except where it is served by at least two stairways and no dead-end travel passes an unprotected opening
       to reach a stairway: the walls'' ratings and the balcony aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9e.
+  - given:
+      egress_balconies: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      egress_balconies: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Egress balconies: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9e. Updated 2026-12-01, the where-provided features
+    (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has an egress balcony
+    (Gordium: Egress balconies), so it shows only where the building may have one, and is set aside (not applicable, resting
+    on the statement, never a pass) where the architect answers No to Gordium: Egress balconies; a No the model contradicts
+    isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1021_3_egress_balcony_openness
   kind: flag
   topic: means_of_egress
   title: Egress balconies at least half open on the long side (BCNYS 1021.3)
+  applies_when: egress_balconies
   sources:
   - file: gov.ny.building.2025.pdf
     page: 345
@@ -28010,13 +28657,27 @@ rules:
     expect: needs_review
     note: 'The long side of an egress balcony is at least 50 percent open, the open area above the guards distributed so as
       to keep smoke or toxic gases from building up: balconies aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9e.
+  - given:
+      egress_balconies: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      egress_balconies: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Egress balconies: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9e. Updated 2026-12-01, the where-provided features
+    (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has an egress balcony
+    (Gordium: Egress balconies), so it shows only where the building may have one, and is set aside (not applicable, resting
+    on the statement, never a pass) where the architect answers No to Gordium: Egress balconies; a No the model contradicts
+    isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1021_4_egress_balcony_location
   kind: flag
   topic: means_of_egress
   title: Exterior egress balconies 10 ft from lot lines and buildings (BCNYS 1021.4)
+  applies_when: egress_balconies
   sources:
   - file: gov.ny.building.2025.pdf
     page: 345
@@ -28035,8 +28696,20 @@ rules:
       exterior edge, to adjacent lot lines, to other portions of the building (treated as separate buildings) and to other
       buildings on the same lot unless their exterior walls and openings are protected per 705: balconies and their distances
       aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 705 isn't brought in whole, only its egress
-    parts (Chapter 7 part e1's flags).
+  - given:
+      egress_balconies: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      egress_balconies: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Egress balconies: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 705 isn''t brought in whole, only its egress
+    parts (Chapter 7 part e1''s flags). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has an egress balcony (Gordium: Egress balconies), so it shows only where the
+    building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect answers
+    No to Gordium: Egress balconies; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1022_1_exits_general
@@ -28498,6 +29171,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Exit passageway extensions separated from the stairway (BCNYS 1023.3.1)
+  applies_when: exit_passageways
   sources:
   - file: gov.ny.building.2025.pdf
     page: 346
@@ -28522,8 +29196,21 @@ rules:
       per 711 rated at least as the stairway separates them, with a fire door assembly per 716 the only opening and no penetrations;
       but penetrations per 1023.5 are allowed, and no separation is needed where the extension has no openings or where the
       stairway and extension are pressurized per 909.20.4: the enclosures aren''t in the model, so a person''s check.'
+  - given:
+      exit_passageways: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      exit_passageways: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Exit passageways: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 707, 711 and 716 aren''t brought in whole
-    (only parts: Chapter 7''s flags); 909.20.4 is brought in as Chapter 9 part e''s flags.'
+    (only parts: Chapter 7''s flags); 909.20.4 is brought in as Chapter 9 part e''s flags. Updated 2026-12-01, the where-provided
+    features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has an exit passageway
+    (Gordium: Exit passageways), so it shows only where the building may have one, and is set aside (not applicable, resting
+    on the statement, never a pass) where the architect answers No to Gordium: Exit passageways; a No the model contradicts
+    isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1023_4_openings
@@ -28796,6 +29483,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: '"Elevator Lobby" signs at exit stairway doors (BCNYS 1023.10)'
+  applies_when: elevators
   sources:
   - file: gov.ny.building.2025.pdf
     page: 347
@@ -28812,7 +29500,20 @@ rules:
     note: 'At an interior exit stairway landing where two or more doors lead to the floor, a door opening directly into an
       enclosed elevator lobby is identified "Elevator Lobby" on or beside it, per 1023.9.1 items 4, 5 and 6: doors'' signs
       and elevator lobbies aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9e.
+  - given:
+      elevators: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      elevators: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Elevators or lifts: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9e. Updated 2026-12-01, the where-provided features
+    (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has an elevator, escalator,
+    moving walk or platform lift (Gordium: Elevators or lifts), so it shows only where the building may have one, and is set
+    aside (not applicable, resting on the statement, never a pass) where the architect answers No to Gordium: Elevators or
+    lifts; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1023_11_tactile_floor_level_signs
@@ -29044,6 +29745,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Exit passageways used only for egress (BCNYS 1024.1)
+  applies_when: exit_passageways
   sources:
   - file: gov.ny.building.2025.pdf
     page: 348
@@ -29058,15 +29760,28 @@ rules:
     expect: needs_review
     note: 'An exit passageway serving as an exit component is used for nothing but a means of egress and a circulation path:
       what a room is used for isn''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9f. Whether the building has an exit passageway
-    isn't a fact Gordium is given (a door marked an exit passageway doesn't say so for floors the model doesn't hold), so
-    the 1024 flags show for every building.
+  - given:
+      exit_passageways: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      exit_passageways: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Exit passageways: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9f. Whether the building has an exit passageway
+    isn''t a fact Gordium is given (a door marked an exit passageway doesn''t say so for floors the model doesn''t hold),
+    so the 1024 flags show for every building. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has an exit passageway (Gordium: Exit passageways), so it shows only where the
+    building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect answers
+    No to Gordium: Exit passageways; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1024_2_exit_passageway_width
   kind: flag
   topic: means_of_egress
   title: Exit passageways at least 44 in wide, 36 in under 50 occupants (BCNYS 1024.2)
+  applies_when: exit_passageways
   sources:
   - file: gov.ny.building.2025.pdf
     page: 348
@@ -29083,14 +29798,28 @@ rules:
     note: 'An exit passageway has the capacity 1005.1 requires and is at least 44 inches wide, or 36 inches where it serves
       fewer than 50 occupants, its minimum width or required capacity unobstructed but for encroachments complying with 1005.7:
       the routes measure corridors'' width, not an exit passageway''s, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9f. The corridor width rules (Table 1020.3, 1020.3)
-    read rooms marked corridor; an exit passageway is a room an exit door enters, measured by no rule yet.
+  - given:
+      exit_passageways: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      exit_passageways: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Exit passageways: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9f. The corridor width rules (Table 1020.3, 1020.3)
+    read rooms marked corridor; an exit passageway is a room an exit door enters, measured by no rule yet. Updated 2026-12-01,
+    the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building
+    has an exit passageway (Gordium: Exit passageways), so it shows only where the building may have one, and is set aside
+    (not applicable, resting on the statement, never a pass) where the architect answers No to Gordium: Exit passageways;
+    a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1024_3_exit_passageway_construction
   kind: flag
   topic: means_of_egress
   title: Exit passageways rated at least 1 hour (BCNYS 1024.3)
+  applies_when: exit_passageways
   sources:
   - file: gov.ny.building.2025.pdf
     page: 348
@@ -29107,14 +29836,27 @@ rules:
     note: 'An exit passageway''s walls, floors and ceilings are rated at least 1 hour and at least as any interior exit stairway
       or ramp it connects to, built as fire barriers per 707 or horizontal assemblies per 711: ratings aren''t in the model,
       so a person''s check.'
+  - given:
+      exit_passageways: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      exit_passageways: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Exit passageways: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9f. 707 and 711 aren''t brought in whole (only
-    parts: Chapter 7''s flags).'
+    parts: Chapter 7''s flags). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has an exit passageway (Gordium: Exit passageways), so it shows only where the
+    building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect answers
+    No to Gordium: Exit passageways; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1024_4_exit_passageway_termination
   kind: flag
   topic: means_of_egress
   title: Exit passageways end at an exit discharge, or at an exit above it (BCNYS 1024.4)
+  applies_when: exit_passageways
   sources:
   - file: gov.ny.building.2025.pdf
     page: 348
@@ -29128,13 +29870,27 @@ rules:
     expect: needs_review
     note: 'An exit passageway on the level of exit discharge ends at an exit discharge, and one on another level ends at an
       exit: where a passageway ends isn''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9f.
+  - given:
+      exit_passageways: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      exit_passageways: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Exit passageways: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9f. Updated 2026-12-01, the where-provided features
+    (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has an exit passageway
+    (Gordium: Exit passageways), so it shows only where the building may have one, and is set aside (not applicable, resting
+    on the statement, never a pass) where the architect answers No to Gordium: Exit passageways; a No the model contradicts
+    isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1024_5_exit_passageway_openings
   kind: flag
   topic: means_of_egress
   title: Openings into exit passageways limited (BCNYS 1024.5)
+  applies_when: exit_passageways
   sources:
   - file: gov.ny.building.2025.pdf
     page: 348
@@ -29153,14 +29909,28 @@ rules:
       exterior openings, are only those needed to enter it from normally occupied spaces and to leave it; one extending an
       interior exit stairway or ramp meets 1023.3.1; and no elevator opens into it: the openings aren''t in the model, so
       a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9f. 716 isn't brought in whole (only 716.1 to 716.2.4,
-    Chapter 7 part b's flags); 402.8.7 is a flag of Chapter 4 part a.
+  - given:
+      exit_passageways: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      exit_passageways: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Exit passageways: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9f. 716 isn''t brought in whole (only 716.1 to
+    716.2.4, Chapter 7 part b''s flags); 402.8.7 is a flag of Chapter 4 part a. Updated 2026-12-01, the where-provided features
+    (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has an exit passageway
+    (Gordium: Exit passageways), so it shows only where the building may have one, and is set aside (not applicable, resting
+    on the statement, never a pass) where the architect answers No to Gordium: Exit passageways; a No the model contradicts
+    isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1024_6_exit_passageway_penetrations
   kind: flag
   topic: means_of_egress
   title: Penetrations of exit passageways limited (BCNYS 1024.6)
+  applies_when: exit_passageways
   sources:
   - file: gov.ny.building.2025.pdf
     page: 348
@@ -29183,14 +29953,27 @@ rules:
       most 16 square inches), and structural elements supporting a floor or roof at its top, each protected per 714; no penetration
       or opening joins two adjacent exit passageways; membrane penetrations on the outside are allowed per 714.4.2: penetrations
       aren''t in the model, so a person''s check.'
+  - given:
+      exit_passageways: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      exit_passageways: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Exit passageways: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9f. 714 isn''t brought in whole (only 714.1 to
-    714.5: Chapter 7 part d''s flags).'
+    714.5: Chapter 7 part d''s flags). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has an exit passageway (Gordium: Exit passageways), so it shows only where the
+    building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect answers
+    No to Gordium: Exit passageways; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1024_7_exit_passageway_ventilation
   kind: flag
   topic: means_of_egress
   title: Exit passageway ventilation kept separate (BCNYS 1024.7)
+  applies_when: exit_passageways
   sources:
   - file: gov.ny.building.2025.pdf
     page: 348
@@ -29215,14 +29998,27 @@ rules:
       within the building separated as shafts; openings into the rated construction are only those needed for maintenance
       and operation, protected per 716 for shaft enclosures; and the system is independent of the building''s other ventilation:
       ventilation isn''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9f. 716 isn't brought in whole (only 716.1 to 716.2.4,
-    Chapter 7 part b's flags).
+  - given:
+      exit_passageways: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      exit_passageways: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Exit passageways: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9f. 716 isn''t brought in whole (only 716.1 to
+    716.2.4, Chapter 7 part b''s flags). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has an exit passageway (Gordium: Exit passageways), so it shows only where the
+    building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect answers
+    No to Gordium: Exit passageways; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1024_8_exit_passageway_exterior_walls
   kind: flag
   topic: means_of_egress
   title: Exterior walls of exit passageways and the walls near them (BCNYS 1024.8)
+  applies_when: exit_passageways
   sources:
   - file: gov.ny.building.2025.pdf
     page: 348
@@ -29249,14 +30045,27 @@ rules:
       and other parts of the building expose them at an angle under 180 degrees, building exterior walls within 10 feet horizontally
       are rated at least 1 hour with openings protected at least 3/4 hour, from the ground to 10 feet above the passageway''s
       floor or to the roof line, whichever is lower: ratings and angles aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9f. 705 isn't brought in whole, only its egress
-    parts (Chapter 7 part e1's flags).
+  - given:
+      exit_passageways: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      exit_passageways: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Exit passageways: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9f. 705 isn''t brought in whole, only its egress
+    parts (Chapter 7 part e1''s flags). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has an exit passageway (Gordium: Exit passageways), so it shows only where the
+    building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect answers
+    No to Gordium: Exit passageways; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1024_9_exit_passageway_standpipes
   kind: flag
   topic: means_of_egress
   title: Standpipes in exit passageways where 905.3 and 905.4 require them (BCNYS 1024.9)
+  applies_when: exit_passageways
   sources:
   - file: gov.ny.building.2025.pdf
     page: 349
@@ -29270,8 +30079,20 @@ rules:
     expect: needs_review
     note: 'Standpipes and standpipe hose connections are provided where 905.3 and 905.4 require them: standpipes aren''t in
       the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9f. 905.3 and 905.4 are brought in as Chapter 9
-    part e's flags.
+  - given:
+      exit_passageways: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      exit_passageways: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Exit passageways: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9f. 905.3 and 905.4 are brought in as Chapter
+    9 part e''s flags. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has an exit passageway (Gordium: Exit passageways), so it shows only where the
+    building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect answers
+    No to Gordium: Exit passageways; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1025_1_luminous_markings_where_required
@@ -29895,6 +30716,7 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Horizontal exits at most half the exits, never the only one (BCNYS 1026.1)
+  applies_when: horizontal_exits
   sources:
   - file: gov.ny.building.2025.pdf
     page: 350
@@ -29916,14 +30738,28 @@ rules:
       and all of them in Group I-3 with at least 6 square feet of accessible space per occupant on each side for everyone
       in the adjoining compartments: which exits are horizontal exits, and their share, aren''t worked out, so a person''s
       check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9g. A door marked a horizontal exit counts as an
-    exit for the routes; the share of the story's exits and capacity it makes isn't measured.
+  - given:
+      horizontal_exits: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      horizontal_exits: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Horizontal exits: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9g. A door marked a horizontal exit counts as
+    an exit for the routes; the share of the story''s exits and capacity it makes isn''t measured. Updated 2026-12-01, the
+    where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building
+    has a horizontal exit (Gordium: Horizontal exits), so it shows only where the building may have one, and is set aside
+    (not applicable, resting on the statement, never a pass) where the architect answers No to Gordium: Horizontal exits;
+    a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1026_2_horizontal_exit_separation
   kind: flag
   topic: means_of_egress
   title: Horizontal exits separated by 2-hour construction (BCNYS 1026.2)
+  applies_when: horizontal_exits
   sources:
   - file: gov.ny.building.2025.pdf
     page: 350
@@ -29950,14 +30786,28 @@ rules:
       and a fire barrier continuous from exterior wall to exterior wall; but no rating is needed to an above-grade pedestrian
       walkway per 3104 where the buildings are more than 20 feet apart: horizontal exits aren''t in the model, so a person''s
       check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9g. 706, 717 and 3104 aren't brought in; 707, 711
-    and 716 aren't brought in whole (only the parts Chapter 7's flags bring in).
+  - given:
+      horizontal_exits: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      horizontal_exits: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Horizontal exits: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9g. 706, 717 and 3104 aren''t brought in; 707,
+    711 and 716 aren''t brought in whole (only the parts Chapter 7''s flags bring in). Updated 2026-12-01, the where-provided
+    features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has a horizontal
+    exit (Gordium: Horizontal exits), so it shows only where the building may have one, and is set aside (not applicable,
+    resting on the statement, never a pass) where the architect answers No to Gordium: Horizontal exits; a No the model contradicts
+    isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1026_3_horizontal_exit_opening_protectives
   kind: flag
   topic: means_of_egress
   title: Horizontal exit fire doors self-closing (BCNYS 1026.3)
+  applies_when: horizontal_exits
   sources:
   - file: gov.ny.building.2025.pdf
     page: 350
@@ -29973,13 +30823,27 @@ rules:
     note: 'Fire doors in a horizontal exit are self-closing or close automatically on a smoke detector per 716.2.6.6, and
       doors in a cross-corridor close automatically on a smoke detector so installed: door closers aren''t in the model, so
       a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9g. 716.2.6.6 is Chapter 7 part e2's flag.
+  - given:
+      horizontal_exits: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      horizontal_exits: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Horizontal exits: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9g. 716.2.6.6 is Chapter 7 part e2''s flag. Updated
+    2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where
+    the building has a horizontal exit (Gordium: Horizontal exits), so it shows only where the building may have one, and
+    is set aside (not applicable, resting on the statement, never a pass) where the architect answers No to Gordium: Horizontal
+    exits; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1026_4_refuge_area
   kind: flag
   topic: means_of_egress
   title: A horizontal exit's refuge area holds both compartments (BCNYS 1026.4)
+  applies_when: horizontal_exits
   sources:
   - file: gov.ny.building.2025.pdf
     page: 350
@@ -29997,13 +30861,27 @@ rules:
     note: 'A horizontal exit''s refuge area is occupied by the same tenant or is a public area, large enough for its own occupant
       load plus the load expected from the adjoining compartment (the lesser of what the horizontal exit doors into it can
       carry and that compartment''s whole load): horizontal exits aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9g.
+  - given:
+      horizontal_exits: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      horizontal_exits: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Horizontal exits: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9g. Updated 2026-12-01, the where-provided features
+    (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has a horizontal exit
+    (Gordium: Horizontal exits), so it shows only where the building may have one, and is set aside (not applicable, resting
+    on the statement, never a pass) where the architect answers No to Gordium: Horizontal exits; a No the model contradicts
+    isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1026_4_1_refuge_area_capacity
   kind: flag
   topic: means_of_egress
   title: Refuge area at 3 sq ft per occupant (BCNYS 1026.4.1)
+  applies_when: horizontal_exits
   sources:
   - file: gov.ny.building.2025.pdf
     page: 350
@@ -30020,14 +30898,27 @@ rules:
     note: 'A refuge area''s capacity is worked out at 3 square feet of net floor area per occupant it must hold; where the
       horizontal exit also forms a smoke compartment, Groups I-1, I-2 and I-3 and ambulatory care facilities meet 407.5.3,
       408.6.2, 420.6.1 and 422.3.2 as they apply: refuge areas aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9g. 407.5.3 (Chapter 4 part d), 408.6.2, 420.6.1 and
-    422.3.2 (part e) are Chapter 4's flags.
+  - given:
+      horizontal_exits: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      horizontal_exits: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Horizontal exits: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9g. 407.5.3 (Chapter 4 part d), 408.6.2, 420.6.1
+    and 422.3.2 (part e) are Chapter 4''s flags. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has a horizontal exit (Gordium: Horizontal exits), so it shows only where the
+    building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect answers
+    No to Gordium: Horizontal exits; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1026_4_2_refuge_area_exits
   kind: flag
   topic: means_of_egress
   title: A refuge area's own exits, one leading out or to an exit stair (BCNYS 1026.4.2)
+  applies_when: horizontal_exits
   sources:
   - file: gov.ny.building.2025.pdf
     page: 350
@@ -30053,13 +30944,27 @@ rules:
       through horizontal exits), at least one leading directly outside or to an interior exit stairway or ramp; but the adjoining
       compartment needs no stairway or door directly outside where the refuge area has them and no one must go back through
       the compartment they left: horizontal exits aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9g.
+  - given:
+      horizontal_exits: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      horizontal_exits: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Horizontal exits: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9g. Updated 2026-12-01, the where-provided features
+    (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has a horizontal exit
+    (Gordium: Horizontal exits), so it shows only where the building may have one, and is set aside (not applicable, resting
+    on the statement, never a pass) where the architect answers No to Gordium: Horizontal exits; a No the model contradicts
+    isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1026_5_horizontal_exit_standpipes
   kind: flag
   topic: means_of_egress
   title: Standpipes at horizontal exits where 905.3 and 905.4 require (BCNYS 1026.5)
+  applies_when: horizontal_exits
   sources:
   - file: gov.ny.building.2025.pdf
     page: 351
@@ -30073,14 +30978,27 @@ rules:
     expect: needs_review
     note: 'Standpipes and standpipe hose connections are provided where 905.3 and 905.4 require them: standpipes aren''t in
       the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9g. 905.3 and 905.4 are brought in as Chapter 9
-    part e's flags.
+  - given:
+      horizontal_exits: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      horizontal_exits: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Horizontal exits: No): the building has none, so not applicable, resting on
+      that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9g. 905.3 and 905.4 are brought in as Chapter
+    9 part e''s flags. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has a horizontal exit (Gordium: Horizontal exits), so it shows only where the
+    building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect answers
+    No to Gordium: Horizontal exits; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1027_2_exterior_exit_stairways_use
   kind: flag
   topic: means_of_egress
   title: Where exterior exit stairways may serve as exits (BCNYS 1027.2)
+  applies_when: exterior_exit_stairways
   sources:
   - file: gov.ny.building.2025.pdf
     page: 351
@@ -30105,15 +31023,29 @@ rules:
       not an element of a required means of egress in Group I-2, and outside Group I-2 no exterior exit stairway or ramp is
       one in a building more than six stories above grade plane or a high-rise building: which stairways are exterior exit
       stairways, and whether the building is a high-rise, aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9g. 1027.1 (its scope, labeled reference) is quoted
-    here. Whether the building has an exterior exit stairway or ramp isn't a fact Gordium is given (a door marked to an exterior
-    stair or ramp doesn't say so for floors the model doesn't hold), so the 1027 flags show for every building.
+  - given:
+      exterior_exit_stairways: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      exterior_exit_stairways: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Exterior exit stairways: No): the building has none, so not applicable, resting
+      on that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9g. 1027.1 (its scope, labeled reference) is quoted
+    here. Whether the building has an exterior exit stairway or ramp isn''t a fact Gordium is given (a door marked to an exterior
+    stair or ramp doesn''t say so for floors the model doesn''t hold), so the 1027 flags show for every building. Updated
+    2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where
+    the building has an exterior exit stairway or ramp (Gordium: Exterior exit stairways), so it shows only where the building
+    may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect answers No
+    to Gordium: Exterior exit stairways; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1027_3_open_side
   kind: flag
   topic: means_of_egress
   title: Exterior exit stairways open on at least one side (BCNYS 1027.3)
+  applies_when: exterior_exit_stairways
   sources:
   - file: gov.ny.building.2025.pdf
     page: 351
@@ -30132,13 +31064,27 @@ rules:
       but for required structural columns, beams, handrails and guards, the open side having at least 35 square feet of open
       area at each floor level and intermediate landing, at least 42 inches above that floor or landing: exterior stairways
       aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9g.
+  - given:
+      exterior_exit_stairways: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      exterior_exit_stairways: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Exterior exit stairways: No): the building has none, so not applicable, resting
+      on that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9g. Updated 2026-12-01, the where-provided features
+    (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has an exterior exit stairway
+    or ramp (Gordium: Exterior exit stairways), so it shows only where the building may have one, and is set aside (not applicable,
+    resting on the statement, never a pass) where the architect answers No to Gordium: Exterior exit stairways; a No the model
+    contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1027_4_side_yards
   kind: flag
   topic: means_of_egress
   title: Exterior exit stairways open onto yards, courts or public ways (BCNYS 1027.4)
+  applies_when: exterior_exit_stairways
   sources:
   - file: gov.ny.building.2025.pdf
     page: 351
@@ -30153,13 +31099,27 @@ rules:
     note: 'The open areas beside an exterior exit stairway or ramp are yards, courts or public ways; its other sides may be
       enclosed by the building''s exterior walls: exterior stairways and what they open onto aren''t in the model, so a person''s
       check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9g.
+  - given:
+      exterior_exit_stairways: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      exterior_exit_stairways: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Exterior exit stairways: No): the building has none, so not applicable, resting
+      on that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9g. Updated 2026-12-01, the where-provided features
+    (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where the building has an exterior exit stairway
+    or ramp (Gordium: Exterior exit stairways), so it shows only where the building may have one, and is set aside (not applicable,
+    resting on the statement, never a pass) where the architect answers No to Gordium: Exterior exit stairways; a No the model
+    contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1027_5_location
   kind: flag
   topic: means_of_egress
   title: Exterior exit stairways 10 ft from lot lines and other buildings (BCNYS 1027.5)
+  applies_when: exterior_exit_stairways
   sources:
   - file: gov.ny.building.2025.pdf
     page: 351
@@ -30180,14 +31140,27 @@ rules:
       buildings) and to other buildings on the same lot unless their exterior walls and openings are protected per 705; but
       at least 5 feet for one serving individual dwelling units of Group R-3: exterior stairways and their distances aren''t
       in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9g. 705 isn't brought in whole, only its egress
-    parts (Chapter 7 part e1's flags).
+  - given:
+      exterior_exit_stairways: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      exterior_exit_stairways: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Exterior exit stairways: No): the building has none, so not applicable, resting
+      on that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9g. 705 isn''t brought in whole, only its egress
+    parts (Chapter 7 part e1''s flags). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has an exterior exit stairway or ramp (Gordium: Exterior exit stairways), so it
+    shows only where the building may have one, and is set aside (not applicable, resting on the statement, never a pass)
+    where the architect answers No to Gordium: Exterior exit stairways; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1027_6_protection
   kind: flag
   topic: means_of_egress
   title: Exterior exit stairways separated from the interior (BCNYS 1027.6)
+  applies_when: exterior_exit_stairways
   sources:
   - file: gov.ny.building.2025.pdf
     page: 351
@@ -30226,13 +31199,26 @@ rules:
       grade plane; nor where it is served by an exterior ramp or balcony connecting two remote exterior exit stairways or
       other approved exits, its perimeter at least 50 percent open (openings at least half the enclosing wall''s height, their
       tops at least 7 feet above the balcony); nor from an open-ended corridor where the building is sprinklered throughout
-      per 903.3.1.1 or 903.3.1.2 (a 13R system counts only where 903.3.1.2''s limits are known to hold: Group R alone, four or fewer stories and its heights stated within; in Group I-1, 903.2.6 exception 1''s Condition 1 is a person''s check), the corridors meet 1020 and connect at each end to an exterior exit stairway or ramp
-      meeting 1027, the walls and openings beside it meet 1023.7, and each change of direction over 45 degrees has a clear
-      opening of at least 35 square feet or an exterior stairway or ramp; nor in Group R-3 of at most four stories where it
-      serves individual dwelling units and discharges directly to grade: exterior stairways, their separation and walls aren''t
-      in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9g. 1020's heading isn't brought in, but its parts
-    1020.1 to 1020.7 are (the corridor rules).
+      per 903.3.1.1 or 903.3.1.2 (a 13R system counts only where 903.3.1.2''s limits are known to hold: Group R alone, four
+      or fewer stories and its heights stated within; in Group I-1, 903.2.6 exception 1''s Condition 1 is a person''s check),
+      the corridors meet 1020 and connect at each end to an exterior exit stairway or ramp meeting 1027, the walls and openings
+      beside it meet 1023.7, and each change of direction over 45 degrees has a clear opening of at least 35 square feet or
+      an exterior stairway or ramp; nor in Group R-3 of at most four stories where it serves individual dwelling units and
+      discharges directly to grade: exterior stairways, their separation and walls aren''t in the model, so a person''s check.'
+  - given:
+      exterior_exit_stairways: true
+    expect: needs_review
+    note: 'The building has it, as stated: as before, a person''s check.'
+  - given:
+      exterior_exit_stairways: false
+    expect: not_applicable
+    note: 'The architect answers No (Gordium: Exterior exit stairways: No): the building has none, so not applicable, resting
+      on that statement alone (never a pass).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9g. 1020''s heading isn''t brought in, but its
+    parts 1020.1 to 1020.7 are (the corridor rules). Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+    its law applies only where the building has an exterior exit stairway or ramp (Gordium: Exterior exit stairways), so it
+    shows only where the building may have one, and is set aside (not applicable, resting on the statement, never a pass)
+    where the architect answers No to Gordium: Exterior exit stairways; a No the model contradicts isn''t taken.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1028_2_exit_discharge
