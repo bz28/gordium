@@ -8,6 +8,7 @@ review)."""
 
 WORK = "in_work_area"
 NOT_MARKED = "whether {name} is in the work area isn't marked (Gordium: Work area)"
+ROOM_ON_NO_STORY = "{names}, on no story read, may be in the work area and on this story"
 # a door or a story holds no mark of its own: the rooms not marked are named, the mark being each room's (review round
 # 2 of part c3: the door's reason pointed the architect at the door, which can't hold it)
 ROOMS_NOT_MARKED = ("whether {name} is in the work area depends on its rooms, and {rooms} {be} marked (Gordium: "
@@ -157,12 +158,19 @@ def annotate(parts: dict, description: dict) -> None:
                  if unmarked else f"the rooms either side of {d.get('name') or d['id']} aren't known")
         else:
             _put(d, "moe_door_in_work_area", value, "")
+    # a room on no story (off the plan, its level not one of the stories) that may be in the work area: any story may
+    # hold it, so none is "no work area" (review round 3 of the unplaced Rooms PR)
+    floating = [str(r.get("name") or rid) for rid, r in rooms.items()          # (a level or a name of any kind:
+                if not (isinstance(r.get("level"), str) and r["level"] in stories)   # never a crash)
+                and marked.get(rid) is not False]
     for sp in stories.values():
         here = [rid for rid, r in rooms.items() if r.get("level") == sp["id"]]
         said = [marked.get(rid) for rid in here]
         value = True if True in said else False if here and all(v is False for v in said) else None
         unmarked = [rid for rid in here if rid not in marked]
-        if value is None:
+        if value is False and floating:
+            _put(sp, "story_has_work_area", None, ROOM_ON_NO_STORY.format(names=", ".join(sorted(floating))))
+        elif value is None:
             _put(sp, "story_has_work_area", value,
                  _not_marked(sp, "story_has_work_area", [rooms[r].get("name") or r for r in unmarked], unmarked)
                  if unmarked else f"no room is drawn on {sp.get('name') or sp['id']}")

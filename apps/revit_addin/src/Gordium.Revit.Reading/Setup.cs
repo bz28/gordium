@@ -128,7 +128,9 @@ public sealed record ChecklistLine(string Key, MarkDefinition Mark, string Title
 /// <param name="Noun">The building in words ("house", "building").</param>
 /// <param name="Fields">The project facts, in the form's order.</param>
 /// <param name="Lines">The checklist, needed ones first.</param>
-/// <param name="FixFirst">What stops facts being read at all (Rooms not placed), each a line.</param>
+/// <param name="FixFirst">The Rooms on the plan not read there (not enclosed, redundant) and the unplaced Rooms marked or
+/// named a sleeping room, each a line: their own rules
+/// and their story's escape routes need review until fixed.</param>
 /// <param name="Needed">What is still needed before the check runs by itself: each field's mark name or line's key.</param>
 public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, IReadOnlyList<ChecklistLine> Lines,
                                  IReadOnlyList<string> FixFirst, IReadOnlyList<string> Needed)
@@ -195,14 +197,15 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
                 ? f with { Problem = SetupSteps.StreetOffLot } : f).ToList();
         var routes = !SetupWords.IsDwelling(use) && use is not null || SetupChecklist.AnyRouteMark(model);
         var lines = SetupChecklist.Build(model, sides ?? [], noun, routes, governs, draft?.Chosen(Marks.OccupancyGroups), use);
-        var fixFirst = MarkReading.RoomBlockers(model).Select(e =>
+        var fixFirst = MarkReading.RoomBlockers(model).Concat(MarkReading.UnplacedMaybeSleeping(model)).Select(e =>
             $"Room {ElementNames.Of("Rooms", e.Name, e.Number, null, 0)} " + (e.Placement switch
             {
-                RoomPlacement.Unplaced => "isn't placed. Place it in a closed area, or delete it.",
+                RoomPlacement.Unplaced => "isn't placed, but is marked or named a sleeping room. Place it in its area, mark it Sleeping room No, or delete it.",
                 RoomPlacement.NotEnclosed => "isn't enclosed. Close its walls, or delete it.",
                 RoomPlacement.Redundant => "is in the same area as another room. Delete one.",
                 _ => "can't be read where it is placed.",
-            }) + " Until then, no room is checked for egress.").ToList();
+            }) + (e.Placement is RoomPlacement.Unplaced ? " Until then, its sleeping-room rules need review."
+                  : " Until then, its own rules and its story's escape routes need review.")).ToList();
         var needed = SetupGate.Needed(model, fields, lines);
         var screen = new SetupScreen(noun, fields, lines, fixFirst, needed)
         {

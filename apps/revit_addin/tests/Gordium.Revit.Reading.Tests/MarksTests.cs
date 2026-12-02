@@ -464,29 +464,41 @@ public sealed class MarksTests
         Assert.Equal(["now", "kept"], MarkingList.Build(model).Rows.Select(r => r.Id));
     }
 
-    // review round 1, finding 2: a Room not on the plan blocks every room, listed first, never a row to mark
+    // review round 1, finding 2: a Room on the plan that can't be read there is listed first, never a row to mark; since
+    // the live eval (2026-12-01, Europa's 19) it no longer stops every room: each is read with no floor, and an
+    // unplaced Room (no place on the plan, a schedule's) is left out, counted once
     [Fact]
-    public void An_unplaced_not_enclosed_or_redundant_room_is_a_blocker_not_a_row()
+    public void A_room_not_enclosed_or_redundant_is_listed_and_read_with_no_floor_and_an_unplaced_one_is_left_out()
     {
         var model = Model(Room("placed", "Living", false),
                           Room("unplaced", "Bedroom 3", null) with { Placement = RoomPlacement.Unplaced },
                           Room("open", "Den", false) with { Placement = RoomPlacement.NotEnclosed },
                           Room("twice", "Study", false) with { Placement = RoomPlacement.Redundant },
                           Room("unknown", "Hall", false) with { Placement = null });
-        Assert.Null(MarkReading.Rooms(model));            // round 2: rooms not read while any blocker exists
-        Assert.Equal(["placed"], MarkReading.Rooms(model with { Marked = [model.Marked[0]] })!.Select(r => r.Id));
-        Assert.Equal(4, MarkReading.RoomBlockers(model).Count);
+        Assert.Equal(["placed", "open", "twice", "unknown", "unplaced"], MarkReading.Rooms(model)!.Select(r => r.Id));
+        Assert.Equal(3, MarkReading.RoomBlockers(model).Count);
+        Assert.Equal(["unplaced"], MarkReading.UnplacedRooms(model).Select(e => e.UniqueId));
         var list = MarkingList.Build(model);
         Assert.Equal(["placed"], list.Rows.Select(r => r.Id));
         Assert.Equal(
         [
-            "Room \"Bedroom 3\": not placed: place it in a closed area or delete it",
             "Room \"Den\": not enclosed: close its walls or room separation lines, or delete it",
             "Room \"Hall\": its placement couldn't be read",
             "Room \"Study\": redundant (another room is in the same area): delete one",
+            "Room \"Bedroom 3\": not placed, but marked or named a sleeping room, so its sleeping-room rules need review: " +
+            "place it in its area, mark it Sleeping room No if no one sleeps there, or delete it",
         ], list.RoomBlockers);
-        Assert.StartsWith("4 Rooms are unplaced", list.Summary[0]);
-        Assert.StartsWith("Room \"Bedroom 3\": not placed", MarkingList.Text(list));
+        Assert.StartsWith("3 Rooms are on the plan but not read there (listed above, each with its fix): each is read with no " +
+                          "floor, so their own rules and their stories' escape routes need review until each is fixed", list.Summary[0]);
+        Assert.Contains(list.Summary, l => l.StartsWith("1 Room is not placed (in a schedule only, nowhere on the plan): not read; " +
+                                                        "one marked or named a sleeping room is checked as a possible bedroom", StringComparison.Ordinal));
+        // "Bedroom 3" is unplaced and named a sleeping room (its mark not set): still sent, with no floor
+        Assert.Contains("unplaced", MarkReading.Rooms(model)!.Select(r => r.Id));
+        // the Setup form lists it to fix too, as the marking list does (review round 3), each with its own effect
+        var fix = SetupScreen.Build(model, [], null, null).FixFirst;
+        Assert.Contains(fix, l => l.Contains("Bedroom 3", StringComparison.Ordinal) && l.EndsWith("Until then, its sleeping-room rules need review.", StringComparison.Ordinal));
+        Assert.Contains(fix, l => l.Contains("Den", StringComparison.Ordinal) && l.EndsWith("its own rules and its story's escape routes need review.", StringComparison.Ordinal));
+        Assert.Equal(4, fix.Count);
         Assert.Equal(MarkingListResult.NotAllMarked, list.Headline);
     }
 
@@ -496,13 +508,14 @@ public sealed class MarksTests
     public void Only_a_blocker_room_one_line_singular_and_the_name_once()
     {
         var list = MarkingList.Build(Model(Room("r", "Room", null, "100") with { Placement = RoomPlacement.NotEnclosed }));
-        Assert.StartsWith("1 Room is unplaced, not enclosed or redundant", list.Summary[0]);
+        Assert.StartsWith("1 Room is on the plan but not read there (listed above, each with its fix): it is read with no floor", list.Summary[0]);
         Assert.DoesNotContain(list.Summary, l => l.StartsWith(MarkingListResult.NoRooms, StringComparison.Ordinal));
         Assert.Equal(["Room \"Room 100\": not enclosed: close its walls or room separation lines, or delete it"], list.RoomBlockers);
         Assert.DoesNotContain("Room Room", MarkingList.Text(list));
-        Assert.Equal("A room with no name or number: not placed: place it in a closed area or delete it",
-                     MarkingList.Build(Model(Room("x", null, null) with { Placement = RoomPlacement.Unplaced })).RoomBlockers.Single());
-        Assert.Null(MarkReading.Rooms(Model(Room("r", "Room", null, "100") with { Placement = RoomPlacement.NotEnclosed })));
+        Assert.Equal("A room with no name or number: its placement couldn't be read",
+                     MarkingList.Build(Model(Room("x", null, null) with { Placement = null })).RoomBlockers.Single());
+        Assert.Equal(["r"], MarkReading.Rooms(Model(Room("r", "Room", null, "100") with { Placement = RoomPlacement.NotEnclosed }))!
+            .Select(r => r.Id));
     }
 
     // review round 1, finding 3: "every room, window and door is marked" only when there are rooms and all are marked

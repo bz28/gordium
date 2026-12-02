@@ -95,7 +95,19 @@ exactly:
   a drawn bedroom that fails still fails, and "every sleeping room has an escape opening" (R319.1, `when_none:
   fail`) can't pass while an area may be a bedroom with none: the space's own row needs review, and the rule's one
   answer with it. A "no basements", "no habitable attics" or "no sleeping lofts" tick isn't sent beside one (the
-  checker refuses the claim too). Rejected: keeping the house-wide block (no real model is ever read); dropping
+  checker refuses the claim too).
+  **Changed again after the real permit models (the live eval, 2026-12-01).** Europa held 19 Rooms not on the plan,
+  and Rhode Island 6: each stopped every room being read, so every rule over the building's spaces read not applicable
+  (fixed in the checker by PR #393: rooms not read are never "no spaces"). Decided: a Room not enclosed or redundant
+  (or whose placement isn't given) is sent with no floor (its own rules, and its story's escape routes, need review;
+  a door or window beside it on its level is never read as opening to the outside); an unplaced Room (no Location, a
+  schedule's) is left out, nowhere on the plan, unless it is marked or named a sleeping room, when it is sent with no
+  floor and `on_plan: false`, with its level where Revit gives one (its sleeping-room rules need review: an open loft has no enclosed area to stand for it); every
+  Room still holds back a "no basements, attics or lofts" tick. Closed worksets, unloaded links and enclosed areas that
+  can't be read still leave `rooms` out. Each Room sent so carries `on_plan: false`: the checker reads it as a sleeping
+  room that may not be one (every row about it needs review, never a pass or a fail), and its story's routes as not
+  measured. Rejected: keeping the house-wide block (no real permit model was read).
+  Rejected (before): keeping the house-wide block (no real model is ever read); dropping
   small areas (an area under 70 sq ft that is a bedroom is a failing one, R304.1: dropping it would hide a fail);
   sending the area as `sleeping: true` (says what isn't known, and fails a closet). Two ways the architect clears
   them besides placing a Room (marked No if no one sleeps there): **an area that lies in a placed Room of the design

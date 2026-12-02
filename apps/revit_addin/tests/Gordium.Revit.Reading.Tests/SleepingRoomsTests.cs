@@ -96,8 +96,8 @@ public sealed class SleepingRoomsTests
         Assert.All(rows.Values, r => Assert.False(string.IsNullOrWhiteSpace(r.Why)));
     }
 
-    /// <summary>Only the rooms of the design checked: a room not placed is no row (the form says to fix it first), nor
-    /// one demolished.</summary>
+    /// <summary>Only the rooms of the design checked: a room not placed is no row (nowhere on the plan, it isn't read),
+    /// nor one demolished.</summary>
     [Fact]
     public void Only_placed_rooms_of_the_design_are_rows()
     {

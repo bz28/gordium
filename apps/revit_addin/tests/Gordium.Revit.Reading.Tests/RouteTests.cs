@@ -497,6 +497,23 @@ public sealed class RouteTests
     }
 
     [Fact]
+    public void A_door_beside_a_room_not_read_on_its_level_never_opens_to_outside()
+    {
+        // review round 1 of the unplaced Rooms PR: a Room not enclosed is sent with no floor, and Revit gives no room on
+        // a door's side toward it; that side read as outside (716.1(2)'s door rules then not applicable). Room C not
+        // enclosed: dA's far side may be it
+        var floor = new FakeFloor();
+        var i = floor.OpeningIndex("dA");
+        floor.Openings[i] = floor.Openings[i] with { ToRoom = null };
+        var c = floor.Marked.FindIndex(e => e.UniqueId == FakeFloor.Uid("C"));
+        floor.Marked[c] = floor.Marked[c] with { Placement = RoomPlacement.NotEnclosed };
+        var read = InteriorReader.Read(floor.Model());
+        Assert.NotNull(read.Interior["rooms"]);                       // the other rooms are read
+        Assert.Null(Door(read, "dA")["sides"]);
+        Assert.Contains("a Room on its level isn't read there", FakeFloor.Note(read, "dA", "doors.sides"));
+    }
+
+    [Fact]
     public void A_door_onto_an_enclosed_area_with_no_room_names_it_never_outside()
     {
         // the Children's Odyssey (2026-11-21): 19 doors read "to outside", many of them into classroom toilets and
