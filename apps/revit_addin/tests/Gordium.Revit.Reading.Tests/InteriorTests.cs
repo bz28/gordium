@@ -294,7 +294,7 @@ public sealed class InteriorTests
         Assert.Null(Elevation(house));
 
         house.Rooms[i] = house.Rooms[i] with { Under = [] };
-        Assert.Contains("no slab top was found", Elevation(house));
+        Assert.Contains("no floor slab is drawn under it", Elevation(house));   // #418's words
 
         house = FakeHouse.Draw("1_ranch_compliant");      // the slab drawn an inch high
         house.Rooms[i] = house.Rooms[i] with

@@ -627,7 +627,7 @@ public sealed class RouteTests
         floor.Rooms[i] = floor.Rooms[i] with { Under = [new NearbyElement("slab", "OST_Floors", "Floor", Faces: [Holed(0, 1), Holed(-1, -1)])] };
         read = InteriorReader.Read(floor.Model());
         Assert.Equal(6.0, Area(Room(read, "A")), 6);
-        Assert.Contains("no one slab top covers the whole room", FakeFloor.Note(read, "A", "floor_elevation"));
+        Assert.Contains("no slab top was found under part of its floor", FakeFloor.Note(read, "A", "floor_elevation"));   // #418's words
         var xs = Room(read, "A")["floor_unconfirmed"]!.AsArray().SelectMany(o => o!.AsArray()).Select(p => p![0]!.GetValue<double>()).ToList();
         Assert.True(xs.Min() >= 5 - 1e-9 && xs.Max() <= 8 + 1e-9);
 
