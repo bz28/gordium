@@ -642,7 +642,10 @@ def features_shown(interior) -> dict:
     if doors is not None and not isinstance(doors, list):      # doors that can't be read may be any of them
         doors = [{"name": "(the doors can't be read)", "exit_kind": [], "hardware": []}]
     elif "doors" not in interior:      # no door read at all (a host leaves them out): their marks can't be seen
-        doors = [{"name": "(none is read: the model sends no doors)", "exit_kind": [], "hardware": []}]
+        for fact, what in EXIT_KIND_SHOWS.values():
+            add(fact, False, f"the model sends no doors (they {UNREADABLE}), so one may be an exit into {what}")
+        add("special_door_hardware", False, f"the model sends no doors (they {UNREADABLE}), so one may have panic "
+                                            "hardware")
     for d in doors or []:
         if not isinstance(d, dict):
             d = {"name": "(a door that can't be read)", "exit_kind": [], "hardware": []}
@@ -670,17 +673,23 @@ def features_shown(interior) -> dict:
         # 6's review)
         why = ("; ".join(str(w) for w in unread_rooms) if isinstance(unread_rooms, list) else str(unread_rooms))             if unread_rooms else "the model sends no rooms"
     elif isinstance(interior.get("unknown_spaces"), list) and interior["unknown_spaces"]:
-        why = f"{len(interior['unknown_spaces'])} enclosed area(s) with no room drawn"     # may be any room
+        n = len(interior["unknown_spaces"])                                                # may be any room
+        why = f"{n} enclosed {'area has' if n == 1 else 'areas have'} no room drawn"
     elif isinstance(rooms, list):
-        levels = interior.get("levels")
-        drawn = {r.get("level") for r in rooms if isinstance(r, dict)}
-        empty = [str(lv.get("name") or lv.get("id")) for lv in levels if isinstance(lv, dict) and lv.get("id") not in drawn]             if isinstance(levels, list) else []
-        if empty:                                             # a story with no room drawn: its rooms not read
+        # a story listed with no indoor room read (an outdoor deck alone is none; a level the architect states holds
+        # no room, or is no story, isn't one): the measuring's own reading of it, never one of our own
+        from model_measurement.interior import _unread_stories
+        try:
+            empty = [str(s.get("name")) for s in _unread_stories(interior)]
+        except Exception:                                       # never a crash: the story's rooms may be any
+            empty = ["a story Gordium can't place"]
+        if empty:
             why = f"no room is drawn on {', '.join(empty)}"
     if why:
-        add("smoke_partitions", False, f"the model's rooms {UNREADABLE} ({why}), so their walls may be smoke partitions")
-        add("special_rooms_or_uses", False, f"the model's rooms {UNREADABLE} ({why}), so one may be one of the "
-                                            f"rooms {MARK['special_rooms_or_uses']} lists")
+        add("smoke_partitions", False, f"the model's rooms aren't all read and {UNREADABLE} ({why}), so their walls "
+                                       "may be smoke partitions")
+        add("special_rooms_or_uses", False, f"the model's rooms aren't all read and {UNREADABLE} ({why}), so one may "
+                                            f"be one of the rooms {MARK['special_rooms_or_uses']} lists")
     for r in rooms or []:
         if not isinstance(r, dict):
             add("smoke_partitions", False, "a room can't be read, so its walls may be smoke partitions")
