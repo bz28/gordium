@@ -130,6 +130,8 @@ def _group_note(name: str, value, groups: list, when: str) -> str | None:
         listed = _listed_groups(when)
         if listed and not set(groups) & set(listed):
             return ("none of them " if many else "not ") + groups_words(listed)
+        if not listed and value != code_scope.MIXED:          # a rule for a building of two or more groups alone
+            return "one group, not two or more"
         return None
     if name in GROUP_FACTS:
         if value is False:
