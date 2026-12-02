@@ -438,6 +438,31 @@ for meanwhile.) When
 Revit (`SetupTests.cs`, `SetupStepsTests.cs`); the Revit side is `SetupFlow.cs` (reads, writes, through the panel's one ExternalEvent) and
 `SetupView.cs` (the WPF form, in the panel's theme tokens; the dropdown's style is in `PanelStyles.xaml`).
 
+**Three tabs, the address first** (GOD-6, Ben 2026-11-30; **Set up** now sits left of **Check project** on the ribbon):
+
+- **Project:** the address is the first input (`Gordium: Address` on Project Information; Revit's own Project Address
+  is shown while it is blank). **Look up** runs `python -m design_checker.lookup_box` as its own short-lived process
+  (`AddressLookupRun`, never the worker; the Rhino start box's lookup: site_lookup, no AI) and the form says what the
+  maps found (`AddressFinding`): the district, the tax parcel, the lot's area, the corner lot, overlays. Each is a
+  suggestion: **Use R-1b and not a corner lot** chooses them, and Save writes them; the lookup alone sets nothing (the
+  zoning district stays the architect's). The address is no numbered step: the check never waits for it.
+- **Sleeping rooms:** every room drawn with a tick (`SleepingRooms`), pre-ticked from its name (Bedroom, BR, MBR, Bdrm,
+  Bed, Sleeping, Nursery, Bunk, Dorm, any case; never a part of a bedroom such as "Bedroom 1 closet") or a bed drawn in
+  it (a furniture family or type named bed, bunk, crib...), each with why ("Ticked because its name says Bedroom").
+  Choosing **New building or existing** opens it when rooms are drawn. Save writes, in the same one undo, Yes on each
+  ticked room the tab showed, and No only where the architect unticked a room or ticked the tab's own statement that
+  the rooms not ticked aren't sleeping rooms (never a No of Gordium's: it could hide a bedroom); any other room stays
+  blank, and egress waits on it, as the tab says. A room the tab never showed is never written.
+- **Codes:** the codes in force at the place's addresses (the state's books and the city's zoning; other local laws aren't
+  listed yet, and the tab says so) (`options` asked with `"codes": true`:
+  `design_checker/codes_in_force.py`, from the registry and `new_york_state/codes_in_force.yaml`, the law's own list,
+  19 NYCRR 1219), the ones Gordium checks in part with what it checks, and every other book named as not checked yet. After
+  **Save and check** the pane shows this tab under the check's progress until the results come.
+
+The **Save and check** button is slim (GOD-6) and its footer lighter. **How we know:** `SleepingRoomsTests.cs`,
+`AddressLookupTests.cs` (the real lookup over site_lookup's recorded answers), `PlaceOptionsCodesTests.cs`,
+`packages/design_checker/tests/test_codes_in_force.py`, and the pane renders' `02d`-`07` steps (each with its checks).
+
 - **Project facts** (`SetupFacts`): every mark `Marks.All` binds to Project Information is a field (data: a mark
   added to Marks.cs appears with no change here), under a heading found from what it feeds. Zone and Use are dropdowns
   of the worker's `options` (`WorkerClient.OptionsAsync`: the districts with a rulebook, the use words with their
@@ -807,6 +832,20 @@ once a PR is labelled merge-ready and every night on main (`.github/workflows/wi
 `revit_worker_client_windows`). The test packages are pinned to exact versions, with lock files (`packages.lock.json`);
 CI restores in locked mode.
 
+**Seeing the pane without building it.** The add-in can't be built on the trial laptop (Windows blocks fresh DLLs
+there), so CI draws the pane for every pull request that changes `apps/revit_addin`, `packages/design_checker` or the
+four-unit or twelve-unit test building (`.github/workflows/pane_renders.yml`, job `pane renders (windows-latest)`, a
+few minutes; or by hand: Actions, Pane renders, Run workflow; a change to the rules alone doesn't run it, as that is
+nearly every PR). It makes both buildings' answers (`make_apartment_answer.py four_unit`, then `twelve_unit` while
+the tool compiles: the checker's answers to their Revit requests, never committed; a missing one fails the job),
+then runs `tools/pane_renders`, which draws the add-in's own view files off-screen, step by step, light and dark, and
+checks what each screen shows (a stale result is never green, the welcome never covers results...): a failed check
+fails the job. The pictures (PNG), the tool's log and its numbers are the run's download, `pane-renders`, kept 14
+days and linked from the job summary. With no Revit installed the tool compiles against Revit 2027's API files from
+NuGet (`Nice3point.Revit.Api.RevitAPI` and `RevitAPIUI` 2027.4.0, compile-only reference files: nothing of Revit's
+is copied or run). How we know: `tools/tests/test_make_apartment_answer.py` (the job's triggers, both answers made
+before the drawing, the pictures kept even when a check fails).
+
 ## The add-in in Revit (Windows only)
 
 `src/Gordium.Revit.Addin` is the part that runs inside Revit. It needs Revit's own `RevitAPI.dll` and
@@ -819,8 +858,8 @@ polish change 48, Ben 2026-11-23):
 
 | Panel | Button | What it does |
 |---|---|---|
-| Check | **Check project** | the check above |
 | Check | **Set up** (was Mark facts) | the Setup form in the Gordium pane (the numbered steps and More facts) |
+| Check | **Check project** | the check above |
 | Results | **Results** (was Panel) | shows the Gordium pane, or hides it when it is showing; usable with no project open |
 | Results | **Summary** | the printable summary of the last check: the whole check with every check set on; of the sets the pane shows otherwise, stamped "Partial check: <phase>" with the sets off listed, every fail kept, and never "complies" ([check sets](../../docs/decisions/2026-11-29_check_sets.md)) |
 | Results | **Export to Excel** | the last check's workbook, as the checker wrote it when it checked: the City's zoning worksheet filled in, one tab per building code chapter checked, then the full check ([excel_export](../../packages/excel_export/README.md)); saved where you choose and opened; refused when the results no longer stand |

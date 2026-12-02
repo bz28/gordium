@@ -1298,7 +1298,18 @@ def _rule_problems(rule: dict, district: str, ctx: Context) -> list[str]:
     p += _unused_number_problems(rule, sources or [], ctx)
 
     expects = {ex.get("expect") for ex in examples or [] if isinstance(ex.get("expect"), str)}
-    if rule.get("kind") == "rule" and not {"pass", "fail"} <= expects:
+    if rule.get("kind") == "rule" and parts.never_fails(rule) and parts.is_part_rule(rule):
+        # a rule whose every way of not complying is a person's check (each exception only loosens its limit, and
+        # the model can't settle any: BCNYS 1003.2) has no fail to show: its examples pass and need review instead,
+        # a part whose measures fail its check among them (parts.examples_problems). Only a rule for each part: a
+        # whole-building rule has no such proof here, so it still needs a fail (review round 2: an always-true check
+        # with a review_when "not (<its check>)" was kept on a pass and a needs review from a missing measure)
+        if not {"pass", "needs_review"} <= expects:
+            p.append("a 'rule' that never fails (a review_when 'not (<its check>)') needs worked examples that pass "
+                     "and that need review, so its check is really exercised")
+        if "fail" in expects and rule.get("when_none") != "fail":     # (a "none" row fails by its when_none alone)
+            p.append("a 'rule' that never fails (a review_when 'not (<its check>)') can't have an example that fails")
+    elif rule.get("kind") == "rule" and not {"pass", "fail"} <= expects:
         p.append("a 'rule' needs worked examples that pass and that fail, so its check is really exercised")
     if "met_when" in rule and not {MET, "needs_review"} <= expects:
         p.append("a flag with a met_when needs worked examples met as stated and needing review, so its met_when is "
@@ -1920,10 +1931,11 @@ _repo_file_names: set[str] | None = None
 # an open model (review round 2) are no more the repo's than a Python cache. Except a name Python can import: a
 # compiled module (.pyd, .pyc) beside a validator's .py is imported in its place, so it must change the listing
 # (review round 3); Python's own caches are in __pycache__, left out whole.
-# The Revit pane's apartment answer is made before the C# tests (apps/revit_addin/tools/evals/make_apartment_answer.py,
-# gitignored) in a folder Maine's compile walks: made after a publish, it would otherwise make that certificate stale.
+# The Revit pane's apartment answers are made before the C# tests and the pane renders (apps/revit_addin/tools/evals/
+# make_apartment_answer.py, gitignored) in a folder Maine's compile walks: made after a publish, either would otherwise
+# make that certificate stale.
 GENERATED_NAMES = ("__pycache__", "bin", "obj", "TestResults", "7_published_rulebooks", "venv", "dist", "build",
-                   "four_unit_apartment_check_answer.json")
+                   "four_unit_apartment_check_answer.json", "twelve_unit_apartment_check_answer.json")
 PUBLISHED_SUFFIX = ".published.json"
 GENERATED_SUFFIXES = (".egg-info", PUBLISHED_SUFFIX, ".rhl", ".3dmbak")
 

@@ -233,7 +233,7 @@
     {
      "book_page": 11,
      "counts": {
-      "not_for_checking": 109
+      "not_for_checking": 117
      },
      "coverage": "not_for_checking",
      "number": "R202",
@@ -390,6 +390,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "R202:core",
+       "rules": [],
+       "title": "CORE"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "R202:court",
        "rules": [],
        "title": "COURT"
@@ -417,6 +423,12 @@
        "id": "R202:draft_hood",
        "rules": [],
        "title": "DRAFT HOOD"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:draft_stop",
+       "rules": [],
+       "title": "DRAFT STOP"
       },
       {
        "coverage": "not_for_checking",
@@ -474,6 +486,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "R202:facing",
+       "rules": [],
+       "title": "FACING"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "R202:fire_code_of_new_york_state",
        "rules": [],
        "title": "FIRE CODE OF NEW YORK STATE"
@@ -501,6 +519,12 @@
        "id": "R202:flue_gases",
        "rules": [],
        "title": "FLUE GASES"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:foam_plastic_insulation",
+       "rules": [],
+       "title": "FOAM PLASTIC INSULATION"
       },
       {
        "coverage": "not_for_checking",
@@ -549,6 +573,12 @@
        "id": "R202:guestroom",
        "rules": [],
        "title": "GUESTROOM"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:gypsum_board",
+       "rules": [],
+       "title": "GYPSUM BOARD"
       },
       {
        "coverage": "not_for_checking",
@@ -816,6 +846,12 @@
       },
       {
        "coverage": "not_for_checking",
+       "id": "R202:structural_insulated_panel_sip",
+       "rules": [],
+       "title": "STRUCTURAL INSULATED PANEL (SIP)"
+      },
+      {
+       "coverage": "not_for_checking",
        "id": "R202:structure",
        "rules": [],
        "title": "STRUCTURE"
@@ -831,6 +867,18 @@
        "id": "R202:townhouse_unit",
        "rules": [],
        "title": "TOWNHOUSE UNIT"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:trim",
+       "rules": [],
+       "title": "TRIM"
+      },
+      {
+       "coverage": "not_for_checking",
+       "id": "R202:type_x",
+       "rules": [],
+       "title": "TYPE X"
       },
       {
        "coverage": "not_for_checking",
@@ -903,8 +951,8 @@
    "book_page": 35,
    "counts": {
     "flag": 2,
-    "not_brought_in": 21,
-    "not_checked_yet": 3,
+    "not_brought_in": 20,
+    "not_checked_yet": 4,
     "rules": 6
    },
    "coverage": "rules",
@@ -922,10 +970,91 @@
     },
     {
      "book_page": 54,
-     "counts": {},
-     "coverage": "not_brought_in",
+     "counts": {
+      "not_checked_yet": 13
+     },
+     "coverage": "not_checked_yet",
      "number": "R302",
-     "pieces": [],
+     "pieces": [
+      {
+       "coverage": "not_checked_yet",
+       "id": "R302.3",
+       "rules": [],
+       "title": "Two-family dwellings"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R302.3.1",
+       "rules": [],
+       "title": "Dwelling unit separation"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R302.3.2",
+       "rules": [],
+       "title": "Fire-resistance rating"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R302.3.3",
+       "rules": [],
+       "title": "Continuity"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R302.3.3.1",
+       "rules": [],
+       "title": "Horizontal assemblies"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R302.3.3.2",
+       "rules": [],
+       "title": "Vertical assemblies"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R302.3.4",
+       "rules": [],
+       "title": "Supporting construction"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R302.3.5",
+       "rules": [],
+       "title": "Vertically stacked dwelling units"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R302.3.6",
+       "rules": [],
+       "title": "Shared accessory rooms"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R302.3.6.1",
+       "rules": [],
+       "title": "Opening protection"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R302.3.6.2",
+       "rules": [],
+       "title": "Duct penetration"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R302.3.6.3",
+       "rules": [],
+       "title": "Other penetrations"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "R302.3.7",
+       "rules": [],
+       "title": "Opening Protectives"
+      }
+     ],
      "title": "Fire-Resistant Construction",
      "whole": false
     },
@@ -1906,9 +2035,9 @@
     {
      "book_page": 81,
      "counts": {
-      "not_checked_yet": 3,
+      "not_checked_yet": 2,
       "not_for_checking": 3,
-      "rules": 3
+      "rules": 4
      },
      "coverage": "rules",
      "number": "R321",
@@ -1948,9 +2077,11 @@
        "title": "Exterior plastic composite guards"
       },
       {
-       "coverage": "not_checked_yet",
+       "coverage": "rules",
        "id": "R321.2.1",
-       "rules": [],
+       "rules": [
+        "general.r321_2_1_window_fall_protection"
+       ],
        "title": "Window opening height"
       },
       {
@@ -6451,10 +6582,11 @@
    "counts": {
     "flag": 1,
     "not_brought_in": 3,
-    "not_checked_yet": 7,
-    "not_for_checking": 1
+    "not_checked_yet": 6,
+    "not_for_checking": 1,
+    "rules": 1
    },
-   "coverage": "flag",
+   "coverage": "rules",
    "kind": "appendix",
    "number": "BO",
    "sections": [
@@ -6486,7 +6618,8 @@
     {
      "book_page": 943,
      "counts": {
-      "not_checked_yet": 6
+      "not_checked_yet": 5,
+      "not_for_checking": 1
      },
      "coverage": "not_checked_yet",
      "number": "BO102",
@@ -6522,7 +6655,7 @@
        "title": "Replacement windows"
       },
       {
-       "coverage": "not_checked_yet",
+       "coverage": "not_for_checking",
        "id": "BO102.6.3",
        "rules": [],
        "title": "Window fall protection"
@@ -6814,9 +6947,10 @@
     {
      "book_page": 949,
      "counts": {
-      "not_checked_yet": 4
+      "not_checked_yet": 5,
+      "rules": 1
      },
-     "coverage": "not_checked_yet",
+     "coverage": "rules",
      "number": "BO107",
      "pieces": [
       {
@@ -6842,6 +6976,20 @@
        "id": "BO107.2.2",
        "rules": [],
        "title": "Existing stairs"
+      },
+      {
+       "coverage": "rules",
+       "id": "BO107.2.3",
+       "rules": [
+        "general.bo107_2_3_occupancy_room_ceiling_height"
+       ],
+       "title": "Ceiling heights"
+      },
+      {
+       "coverage": "not_checked_yet",
+       "id": "BO107.2.6",
+       "rules": [],
+       "title": "Automatic fire sprinkler system"
       }
      ],
      "title": "Change of Occupancy",

@@ -42,6 +42,7 @@ internal static class Interaction
         var view = new ResultsView(_ => { }, _ => { }, () => { }, () => { }, _ => { }, () => { }, PanelTheme.Light);
         var window = Host(view, 900);
         view.Show(new PanelContent("Four-unit apartment", DateTime.Now, rows, [], 0, labels, "", "", Questions: fields));
+        view.UseView(ResultsViewKind.WhatToFix);                     // the questions card is What to fix's
         // the questions card open (its boxes and lists), and the groups a person works through opened below it
         foreach (var g in rows.Views!.Fix.Where(g => g.Kind is FixKind.OpenQuestion or FixKind.Decide or FixKind.Measure))
             view.ToggleOpen(ResultViewList.GroupKey(g));
@@ -118,7 +119,8 @@ internal static class Interaction
         }
         // a box with the keyboard, its cursor at the end: Enter draws the form again; the box keeps the keyboard and its
         // cursor stays at the end, so the next key typed goes after the value (review round 1: it went to the start)
-        if (Program.FindAll<TextBox>((SetupView)scroll.Content).FirstOrDefault(t => t.IsVisible) is { } box)
+        // (a fact's box: the address box's Enter looks the address up, drawing nothing until the lookup answers)
+        if (Program.FindAll<TextBox>((SetupView)scroll.Content).FirstOrDefault(t => t.IsVisible && !Equals(t.Tag, SetupView.AddressTag)) is { } box)
         {
             scroll.ScrollToVerticalOffset(scroll.VerticalOffset + box.TranslatePoint(new Point(0, 0), scroll).Y - 120);
             Program.Settle(view);
