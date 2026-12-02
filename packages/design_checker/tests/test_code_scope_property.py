@@ -87,6 +87,9 @@ BUILDING = {
     # existing building (R202's is a conversion)
     "bed_and_breakfast": (None, True, False, "yes"),
     "existing_building_work": (None, True, False, "yes"),
+    # and the groups before a change of occupancy: R202's is a conversion of a one-family dwelling, Group R-3 (merge
+    # train 6's review)
+    "previous_occupancy_groups": (None, ["R-3"], ["B"], "restaurant"),
 }
 DOMAIN = {**VALUES, **BUILDING}
 GROUPS = set(code_scope.GROUPS)
@@ -109,7 +112,8 @@ BASE = {"use": "one_family_detached", "dwelling_units": 1, "attached_units_in_bu
         "aircraft_related_occupancy": None, "service_corridors": None, "manual_fire_alarm_system": None,
         "standpipe_system": None, "nfpa_13r_heights_within": None, "smokeproof_enclosures": None,
         "discharge_level_separated_below": None, "discharge_vestibule_fire_partition": None,
-        "facts_not_sent": None, "conversion": None, "bed_and_breakfast": None, "existing_building_work": None}
+        "facts_not_sent": None, "conversion": None, "bed_and_breakfast": None, "existing_building_work": None,
+        "previous_occupancy_groups": None}
 
 
 def count(v, least=0):
@@ -185,6 +189,9 @@ def law(f):
             out.append("a bed and breakfast not stated an R202 bed and breakfast dwelling")
         if f["existing_building_work"] is False or f["conversion"] is False:
             out.append("R202's bed and breakfast dwelling is a conversion, stated new")
+        before = f["previous_occupancy_groups"]
+        if before is not None and not (isinstance(before, list) and "R-3" in before):
+            out.append("the groups before the change hold no one-family dwelling (Group R-3)")
         if attached_adu:
             out.append("a converted one-family dwelling with a second unit attached")
     townhouse = use == "one_family_attached" and building_units >= 3 and not attached_adu

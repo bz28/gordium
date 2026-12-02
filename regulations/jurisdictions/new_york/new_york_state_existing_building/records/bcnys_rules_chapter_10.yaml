@@ -20,6 +20,28 @@
 # printed line break joined with one space (p.75 lines 43 to 55, p.76 lines 3 to 23, p.78 lines 3 to 13). Drafts:
 # approval is deferred. When unsure, review.
 rules:
+- id: general.bc_1003_2_ceiling_height
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The ceiling height of the rooms on the way out (1003.2, merge train 5''s #382, walked in merge train 6): none of 1011.5.1''s eight
+    exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches a ceiling, so the Building
+    Code''s 7 ft 6 in is the law for the existing elements too. The other walk finds the Existing Building Code never
+    stricter on it (801.4''s 7 ft is looser), so a pass meets both and stands.'
+- id: general.bc_1003_2_ceiling_height_corridors
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The ceiling height of the corridors (1003.2, merge train 5''s #382, walked in merge train 6): none of 1011.5.1''s eight
+    exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches a ceiling, so the Building
+    Code''s 7 ft 6 in is the law for the existing elements too. The other walk finds the Existing Building Code never
+    stricter on it (801.4''s 7 ft is looser), so a pass meets both and stands.'
 - id: general.bc_1006_2_1_two_exits
   higher: stands
   ebcnys:
