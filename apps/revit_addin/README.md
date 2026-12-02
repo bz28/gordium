@@ -884,8 +884,9 @@ Windows user (`sign_addin.ps1`, which the install calls, says how):
 4. `az login` before installing.
 
 With that file present every install signs with Artifact Signing, and any failure (not signed in, no role, a wrong
-name) stops the install with what to check; it never falls back quietly to the trial certificate. Without it, the
-install signs with the trial certificate as above. The install's last line says which: `signed: artifact`, `trial` or
+name) stops the install with what to check, and leaves the build Revit loads as it was (the new build is signed
+beside it, in `current.new`, and put in its place only once signed); it never falls back quietly to the trial
+certificate. Without it, the install signs with the trial certificate as above. The install's last line says which: `signed: artifact`, `trial` or
 `none`. Run on its own, `sign_addin.ps1 -Folder <an installed build>` signs that build the same way.
 
 **How we know it works:** the trial ran it in Revit 2027.4 on 2026-11-19 (runbook section 5, Q2): it loaded on

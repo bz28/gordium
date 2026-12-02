@@ -37,18 +37,28 @@ try {
 dotnet build $project -c Release -f $tfm -v q -t:Rebuild "-p:GordiumTrial=$trialBuild"
 if ($LASTEXITCODE -ne 0) { throw "build failed" }
 $target = Join-Path $env:LOCALAPPDATA "Gordium\addin\$Revit\current"
-if (Test-Path $target) { Remove-Item (Join-Path $target "*") -Recurse -Force }
-New-Item -ItemType Directory -Force $target | Out-Null
-Copy-Item (Join-Path $project "bin\Release\$tfm\*") $target -Recurse
-[IO.File]::WriteAllText((Join-Path $target "gordium_clone.txt"), $clone, (New-Object Text.UTF8Encoding $false))
+# the build is put together and signed beside the installed one (current.new), and only then put in its place: a
+# signing that fails (not signed in to Azure) leaves the build Revit loads as it was, never an unsigned one in its place
+$staging = "$target.new"
+if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
+New-Item -ItemType Directory -Force $staging | Out-Null
+Copy-Item (Join-Path $project "bin\Release\$tfm\*") $staging -Recurse
+[IO.File]::WriteAllText((Join-Path $staging "gordium_clone.txt"), $clone, (New-Object Text.UTF8Encoding $false))
 if ($Python) {
     if (-not (Test-Path $Python)) { throw "no Python at $Python" }
-    [IO.File]::WriteAllText((Join-Path $target "gordium_python.txt"), (Resolve-Path $Python).Path, (New-Object Text.UTF8Encoding $false))
+    [IO.File]::WriteAllText((Join-Path $staging "gordium_python.txt"), (Resolve-Path $Python).Path, (New-Object Text.UTF8Encoding $false))
 }
 # signed so Revit doesn't ask "Always Load" after every build (sign_addin.ps1): with Artifact Signing when this user has
 # set it up (a certificate trusted on any machine), else with this machine's trial certificate (trust_trial_addin.ps1);
 # with neither, installed unsigned, and Revit asks
-$signedWith = & (Join-Path $PSScriptRoot "sign_addin.ps1") -Folder $target
+try {
+    $signedWith = & (Join-Path $PSScriptRoot "sign_addin.ps1") -Folder $staging
+} catch {
+    Remove-Item $staging -Recurse -Force
+    throw "Not installed: $($_.Exception.Message) (the build Revit loads is unchanged)"
+}
+if (Test-Path $target) { Remove-Item $target -Recurse -Force }
+Rename-Item $staging (Split-Path $target -Leaf)
 $manifestDir = Join-Path $env:APPDATA "Autodesk\Revit\Addins\$Revit"
 New-Item -ItemType Directory -Force $manifestDir | Out-Null
 $manifest = @"

@@ -7,8 +7,8 @@
 #    (the account's region endpoint, its name, and the Public Trust certificate profile's name, from the Azure portal).
 #    It needs Microsoft's Artifact Signing client tools and the Windows SDK's signtool (winget install
 #    Microsoft.Azure.ArtifactSigningClientTools), and a signed-in Azure account with the Artifact Signing Certificate
-#    Profile Signer role (az login). Any failure stops the install: a build is never left half signed or quietly
-#    signed some other way than the one set up.
+#    Profile Signer role (az login). Any failure stops the install, which signs beside the installed build, so that
+#    one stays as it was: a build is never installed half signed, or quietly signed some other way than the one set up.
 # 2. Otherwise this machine's own trial certificate (trust_trial_addin.ps1, run once), trusted on this machine only.
 # With neither, nothing is signed and Revit asks whether to load the add-in. Prints which way was used, and returns it
 # ("artifact", "trial" or "none": the only output; messages go to the screen).
