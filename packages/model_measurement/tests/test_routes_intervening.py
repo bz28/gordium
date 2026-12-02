@@ -41,7 +41,8 @@ def room_on_corridor():
 REPO = Path(__file__).resolve().parents[3]
 INTERVENING_KEYS = {"passed_unread", "passed_no_exit_access", "passed_served_through", "passed_door_elsewhere",
                     "passed_passage_elsewhere", "passed_lobby", "passed_exit_unclear", "passed_unit_inside",
-                    "passed_exit_behind", "passed_function_on_the_way"}
+                    "passed_exit_behind", "passed_function_on_the_way",
+                    "passed_function_unknown"}
 
 
 def space(desc, rid):
@@ -233,7 +234,8 @@ def test_each_reason_has_a_case():
     s.rooms = {"q": None}
     assert passed(s, "q", {"x": 0.0}, {})[1][OTHER] == STOPS["passed_unread"].format(name="q")
     seen.add("passed_unread")
-    seen |= {"passed_exit_unclear", "passed_unit_inside", "passed_exit_behind", "passed_function_on_the_way"}
+    seen |= {"passed_exit_unclear", "passed_unit_inside", "passed_exit_behind", "passed_function_on_the_way",
+                    "passed_function_unknown"}
     assert seen == INTERVENING_KEYS
 
 
@@ -303,3 +305,55 @@ def test_a_crossed_room_stating_a_kitchens_or_bedrooms_function_leaves_its_count
         desc = _through(use=use, function=function)
         got, why = counts(desc, "r")
         assert measure not in got and why[measure] == STOPS["passed_function_on_the_way"].format(name="r", rooms="m")
+
+
+@pytest.mark.parametrize("function, canonical, measure", [
+    ("Residential", "residential", SLEEPING), (" Commercial_Kitchen ", "commercial_kitchen", KITCHEN),
+    ("DORMITORY", "dormitory", SLEEPING), ("Storage_Stock_Shipping\t", "storage_stock_shipping", KITCHEN)])
+def test_a_crossed_rooms_function_in_any_case_or_spacing_counts_as_its_listed_word(function, canonical, measure):
+    """Review (fix/room-fields-normalised): the function was read as typed, so "Residential" or " Commercial_Kitchen "
+    on a crossed room matched neither list and items 5 and 6 counted 0 crossings: a pass. Now read as the floor reads
+    it (floor.function_of: trimmed, lower case), the same as the listed word, from a sleeping room too."""
+    for sleeping in (False, True):
+        for use in ("corridor", "other"):
+            want, odd = (_through(use=use, function=f) for f in (canonical, function))
+            for d in (want, odd):
+                d["rooms"][0]["sleeping"] = sleeping
+            assert counts(odd, "r") == counts(want, "r"), (function, use, sleeping)
+            got, why = counts(odd, "r")
+            assert measure not in got and why[measure] == STOPS["passed_function_on_the_way"].format(name="r",
+                                                                                                    rooms="m")
+
+
+@pytest.mark.parametrize("function", ["Kitchenette", "commercial kitchen", "bedroom", " Kitchen ", 5, ["residential"]])
+def test_a_crossed_room_stating_a_function_none_of_the_lists_leaves_items_5_and_6_unmeasured(function):
+    """A crossed room stating a function that is none of Table 1004.5's words as written (a word typed outside the
+    list, blank text, not text at all) may be a kitchen or a bedroom: items 5 and 6 need review, never 0."""
+    for use in ("corridor", "other"):
+        desc = _through(use=use, function=function)
+        desc["rooms"][0]["sleeping"] = True
+        got, why = counts(desc, "r")
+        shown = function.strip().lower() if isinstance(function, str) else function
+        for measure in (KITCHEN, SLEEPING):
+            assert measure not in got and why[measure] == STOPS["passed_function_unknown"].format(
+                name="r", rooms=f"m ({shown!r})"), (function, use, why)
+        assert got[OTHER] == (use != "corridor") and got[LOCKED] == 0, (function, got)   # the rest as before
+
+
+@pytest.mark.parametrize("function", ["Business", " business ", "BUSINESS"])
+def test_a_spaces_own_function_in_any_case_or_spacing_is_read_as_its_listed_word(function):
+    """The space's own function too (whether it may be a dwelling unit drawn as one room): " Business " is business,
+    so the space is measured as with business; an unknown one still measures nothing (test above)."""
+    want, odd = _through(), _through()
+    odd["rooms"][0]["function"] = function
+    assert counts(odd, "r") == counts(want, "r") == ({**ZERO, OTHER: 1}, {})
+
+
+def test_a_crossed_rooms_blank_function_is_no_mark():
+    """Blank text is no mark (the add-in leaves one out): the crossed room reads as one stating none, its use saying."""
+    for use in ("corridor", "other"):
+        want = _through(use=use)
+        want["rooms"][1].pop("function", None)
+        for blank in ("", "  "):
+            odd = _through(use=use, function=blank)
+            assert counts(odd, "r") == counts(want, "r"), (use, blank)

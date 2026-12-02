@@ -308,3 +308,17 @@ def test_each_reading_stop_happens_and_is_said(key, monkeypatch):
     assert reasons, f"{key} didn't happen"
     said = floor.stops + [r for s in floor.stories.values() for r in s.stops + [s.outline_stop or ""]]
     assert any(r in x for r in reasons for x in said), (key, said)
+
+
+def test_a_rooms_function_is_read_trimmed_in_lower_case_and_never_none_unless_none_is_given():
+    """fix/room-fields-normalised: floor.function_of, the one reading every reader of a room's function uses (the
+    floor's Room.function, the 1016.2 crossings, the dwelling units, the occupant loads, the code choice): text trimmed
+    and in lower case; None only where none is given; a value that isn't text kept as it is (before, the floor's own
+    Room.function made it None, the same as none given), so it reads as no word of the list, never as none."""
+    from model_measurement.routes.floor import function_of
+    assert function_of({"function": " Commercial_Kitchen "}) == "commercial_kitchen"
+    assert function_of({"function": "Residential"}) == "residential"
+    assert function_of({"function": "commercial kitchen"}) == "commercial kitchen"      # no word of the list: kept
+    assert function_of({"function": "  "}) == ""
+    assert function_of({"function": 5}) == 5 and function_of({"function": ["residential"]}) == ["residential"]
+    assert function_of({}) is None and function_of({"function": None}) is None and function_of(None) is None

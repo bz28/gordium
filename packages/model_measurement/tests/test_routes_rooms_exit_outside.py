@@ -595,3 +595,19 @@ def test_no_stairs_beside_more_than_one_story_never_settles_the_space():
     assert "\"No stairs\" isn't taken where the model shows the building may have another story" in got["not_measured"][OUTSIDE_FACT]
     story = next(s for s in measure(stated, stated_stories=(2, "the check gives {n}"))["parts"]["story"])
     assert OUTSIDE_FACT not in story["measures"] and OUTSIDE_FACT in story["not_measured"], story
+
+
+@pytest.mark.parametrize("function", ["Residential", " residential ", "RESIDENTIAL"])
+def test_a_residential_function_in_any_case_or_spacing_reads_as_residential(function):
+    """fix/room-fields-normalised: whether two or more residential spaces share the corridor read the function as typed,
+    so "Residential" was no residential room (never a pass: the space stopped as one whose hall may be its own). Now
+    read as the floor reads it (floor.function_of: trimmed, lower case): the same answer as residential, in the same
+    words, the shared corridor's no among them."""
+    seen = set()
+    for kinds in itertools.product(("marked", "none"), repeat=3):
+        for corridor in ([0, 1], [0, 1, 2]):
+            odd, want = (_story(row(kinds, ("wall", "wall"), corridor=corridor, function=f, within=False))
+                         for f in (function, "residential"))
+            assert odd == want, (kinds, corridor, odd, want)
+            seen.add(want["measures"].get(OUTSIDE_FACT))
+    assert False in seen, seen                           # never vacuous: the shared corridor's no is among them

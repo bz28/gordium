@@ -186,7 +186,7 @@ def test_an_opening_with_no_door_to_the_corridor_is_a_way_out():
     assert isinstance(got, Stop) and got.key == "units_entrances", got
 
 
-@pytest.mark.parametrize("function", ["Residential", "residential ", "R-2", 7, ["residential"], "dormitory",
+@pytest.mark.parametrize("function", ["Residentiel", "residential unit", "R-2", 7, ["residential"], "dormitory",
                                       "institutional_sleeping"])
 def test_a_function_not_on_the_list_never_rules_a_unit_out(function):
     """Two of six one-room units with a function that isn't a listed other use: before, "no dwelling unit", the
@@ -698,3 +698,27 @@ def test_an_entry_lobby_stating_residential_into_no_unit_stops_with_words_that_d
     assert "check the units' marks" not in got.reason and "mark its unit if it is one" in got.reason
     _room(desc, "L").pop("function")                     # stating none: a hall, the three units counted
     assert count(desc) == 3
+
+
+@pytest.mark.parametrize("function, canonical", [("Residential", "residential"), ("residential ", "residential"),
+                                                 (" BUSINESS ", "business"), ("Commercial_Kitchen", "commercial_kitchen")])
+def test_a_function_in_any_case_or_spacing_counts_as_its_listed_word(function, canonical):
+    """fix/room-fields-normalised: a function is read as the floor reads it (floor.function_of: trimmed, lower case;
+    the add-in's own match, RoomFunctions.Of, is the same), so "Residential" counts as residential and " BUSINESS " as
+    business, by the grouping and by the unit marks alike: the same count, or the same stop, as the listed word.
+    (Before, "Residential" was a function not on the list: never a pass, but never read as the word it is.)"""
+    def said(got):
+        return got.key if isinstance(got, Stop) else got
+
+    for shape in ([1, 1, 1], [1, 2, 1]):
+        for at in range(3):                              # the word as typed on one suite, the listed word on the rest
+            odd, want = (layout([(f if i == at else "residential", n, 1) for i, n in enumerate(shape)], (False, False))
+                         for f in (function, canonical))
+            assert said(count(odd)) == said(count(want)), (function, shape, at, count(odd), count(want))
+    desc = layout([("residential", 1, 1), ("residential", 2, 1), ("residential", 1, 1)], (False, False))
+    story = read(desc).stories["L1"]
+    for marks in (("1", "2", "2", "3"), ("1", "2", "2", None)):
+        odd = _count(story, desc, _items(desc, marks, (function, "residential", "residential")))
+        want = _count(story, desc, _items(desc, marks, (canonical, "residential", "residential")))
+        assert said(odd) == said(want), (function, marks, odd, want)
+    assert said(count(layout([("Residential", 1, 1)] * 3, (False, False)))) == 3   # read as residential: 3 units
