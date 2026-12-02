@@ -74,7 +74,7 @@ internal static class Audit
 
             // the pictures, light theme, the pane's docked width
             const string title = "Four-unit apartment";
-            step(new Pane(PanelTheme.Light, []), $"{name}_a_what_to_fix", 900, pn => pn.Show(title, when, rows, labels, fields));
+            step(new Pane(PanelTheme.Light, []), $"{name}_a_what_to_fix", 900, pn => pn.Show(title, when, rows, labels, fields, view: ResultsViewKind.WhatToFix));
             step(new Pane(PanelTheme.Light, []), $"{name}_b_by_code", 900, pn =>
             {
                 pn.Show(title, when, rows, labels, fields);
@@ -84,7 +84,7 @@ internal static class Audit
             {
                 step(new Pane(PanelTheme.Light, []), $"{name}_c_questions", 1400, pn =>
                 {
-                    pn.Show(title, when, rows, labels, fields);       // the questions card opens at first
+                    pn.Show(title, when, rows, labels, fields, view: ResultsViewKind.WhatToFix);   // the questions card opens at first
                     pn.Toggle(ResultViewList.MoreQuestionsKey);
                 });
                 // "Is there an ADU?" answered in the card: Yes brings in its follow-ups, No leaves them out
@@ -92,7 +92,7 @@ internal static class Audit
                     foreach (var (tag, value) in new[] { ("adu_yes", "Yes"), ("adu_no", "No") })
                         step(new Pane(PanelTheme.Light, []), $"{name}_c_questions_{tag}", 1400, pn =>
                         {
-                            pn.Show(title, when, rows, labels, fields);
+                            pn.Show(title, when, rows, labels, fields, view: ResultsViewKind.WhatToFix);
                             pn.Toggle(ResultViewList.MoreQuestionsKey);
                             pn.Answer(Marks.AccessoryDwellingUnit, value);
                         });
@@ -102,14 +102,14 @@ internal static class Audit
             var first = ResultViewList.OpenAtFirst(views).Where(k => k.StartsWith("fix:", StringComparison.Ordinal)).ToList();
             step(new Pane(PanelTheme.Light, []), $"{name}_a2_groups_folded", 1400, pn =>
             {
-                pn.Show(title, when, rows, labels, fields);
+                pn.Show(title, when, rows, labels, fields, view: ResultsViewKind.WhatToFix);
                 foreach (var k in first)
                     pn.Toggle(k);
             });
             foreach (var open in views.Fix.Where(g => g.Kind.ToString() is "Decide" or "Confirm" or "Measure"))
                 step(new Pane(PanelTheme.Light, []), $"{name}_c_{open.Kind.ToString().ToLowerInvariant()}_open", 1400, pn =>
                 {
-                    pn.Show(title, when, rows, labels, fields);
+                    pn.Show(title, when, rows, labels, fields, view: ResultsViewKind.WhatToFix);
                     foreach (var k in first)
                         pn.Toggle(k);
                     pn.Toggle(ResultViewList.GroupKey(open));

@@ -206,8 +206,8 @@ public static class ComplianceSummary
         var more = sets.Off - sets.OffFails.Count;
         return "Gordium checked every rule, but this summary lists only the check sets turned on in the pane, and every " +
                "fail wherever it is. " + (more == 1 ? "1 result" : $"{more} results") + " in the sets turned off " +
-               (more == 1 ? "isn't" : "aren't") + " listed. It doesn't say the design complies: turn on All sets in the " +
-               "pane and save the summary again for the whole check. Turned off:";
+               (more == 1 ? "isn't" : "aren't") + " listed. It doesn't say the design complies: choose All codes in the " +
+               "pane's code menu and save the summary again for the whole check. Turned off:";
     }
 
     /// <summary>The state as printed: the check's own, but never "Complies" on a partial check (the sets off aren't

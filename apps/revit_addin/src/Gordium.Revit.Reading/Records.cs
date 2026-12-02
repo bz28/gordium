@@ -72,10 +72,23 @@ public sealed record RevitModel
     /// ticks ("these are all the stairs").</summary>
     public IReadOnlyDictionary<Guid, MarkValue> ProjectMarks { get; init; } = new Dictionary<Guid, MarkValue>();
 
+    /// <summary>Revit's own Project Address on Project Information (<c>ProjectInformation.Address</c>), as typed; null
+    /// when blank or Revit's placeholder. The Setup form shows it in its address box when Gordium: Address is blank,
+    /// written only when the architect looks it up or saves it.</summary>
+    public string? ProjectAddress { get; init; }
+
+    /// <summary>The beds drawn: each furniture instance whose family or type name says it is a bed
+    /// (<see cref="SleepingRooms.IsBed"/>), with the room it stands in in the last phase (<c>FamilyInstance.Room</c>):
+    /// what the Sleeping rooms tab pre-ticks a room by besides its name. Empty when none, or not read.</summary>
+    public IReadOnlyList<BedInRoom> Beds { get; init; } = [];
+
     /// <summary>The house's inside beyond the marks (rooms' geometry, windows' placement, enclosed areas, links), for the
     /// interior reader (<see cref="InteriorReader"/>); null when the Revit layer didn't read it (the marking list alone).</summary>
     public InteriorRecords? Interior { get; init; }
 }
+
+/// <summary>A bed drawn in a room: the room's <c>UniqueId</c>, and the family and type names that say it is a bed.</summary>
+public sealed record BedInRoom(string RoomId, string? Family, string? Type);
 
 /// <summary>One parameter's value on an element, as Revit gives it: <c>Parameter.HasValue</c>, and by its
 /// <c>StorageType</c> <c>AsInteger()</c> (a Yes/No is an integer, 1 or 0), <c>AsString()</c> or <c>AsDouble()</c>
@@ -113,6 +126,10 @@ public sealed record MarkedElement
 
     /// <summary><c>Element.DesignOption</c>'s id, or null for the main model.</summary>
     public string? DesignOption { get; init; }
+
+    /// <summary>A room's level's name (<c>Room.Level.Name</c>); null for a window or door, or a room with none. The
+    /// Setup form's Sleeping rooms tab lists the rooms by it.</summary>
+    public string? LevelName { get; init; }
 
     /// <summary>A room's placement (null for a window or door): <c>Room.Location</c> null is unplaced; a placed room
     /// with <c>Area</c> 0 is not enclosed when <c>GetBoundarySegments</c> gives no loop, else redundant (to check in

@@ -116,7 +116,7 @@ internal static class PanelLook
     internal static W.FrameworkElement Glyph(PanelStatus s, double size = 16)
     {
         var look = StatusLook.GlyphOf(s);
-        var colour = StatusLook.Colour(s);
+        var colour = StatusLook.Ink(s);                          // the glyph's own ink (the Gordium ochre, sage, slate)
         var outline = new S.Path { StrokeThickness = 1.4, StrokeLineJoin = M.PenLineJoin.Round };
         outline.SetResourceReference(S.Path.DataProperty, GlyphKey(s, outline: true));
         outline.SetResourceReference(S.Shape.StrokeProperty, colour);
@@ -145,7 +145,7 @@ internal static class PanelLook
         theme == Autodesk.Revit.UI.UITheme.Dark ? PanelTheme.Dark : PanelTheme.Light;
 
     /// <summary>A small line icon (UI polish change 46), <paramref name="size"/> pixels square, in the muted text
-    /// colour (never a status colour; the review triangle is the status glyph itself).</summary>
+    /// colour (never a status colour; the review diamond is the status glyph itself).</summary>
     internal static W.FrameworkElement Icon(PaneIcon icon, double size = 16)
     {
         if (icon == PaneIcon.Review)

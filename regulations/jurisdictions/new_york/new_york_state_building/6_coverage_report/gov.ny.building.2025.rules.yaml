@@ -2515,10 +2515,12 @@ pieces:
     rules:
     - general.bc_911_1_fire_command_center
   '1003.2':
-    label: flag
+    label: rule
     heading: General means of egress › Ceiling height
     rules:
     - general.bc_1003_2_ceiling_height
+    - general.bc_1003_2_ceiling_height_corridors
+    - general.bc_1003_2_ceiling_height_exterior
   1003.3.1:
     label: flag
     heading: Protruding objects › Headroom

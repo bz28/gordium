@@ -31,10 +31,10 @@ HEADROOM = dict(RISER, id="R-1b.synthetic_headroom", title="SYNTHETIC stair head
 NOT_YET = {STOPS["not_measured_yet"], STOPS["in_more_not_rules"]}
 
 
-def test_there_are_eight_houses():
-    assert NAMES == ["1_ranch_compliant", "2_two_story_small_window", "3_tall_riser", "4_loft",
-                     "5_basement_window_well", "6_door_stated_clear", "7_existing_basement_bedroom",
-                     "8_existing_rear_addition"]
+def test_there_are_ten_houses():
+    assert NAMES == ["10_existing_two_family_conversion", "1_ranch_compliant", "2_two_story_small_window",
+                     "3_tall_riser", "4_loft", "5_basement_window_well", "6_door_stated_clear",
+                     "7_existing_basement_bedroom", "8_existing_rear_addition", "9_existing_window_replacement"]
 
 
 @pytest.mark.parametrize("name", NAMES)

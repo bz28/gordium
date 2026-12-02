@@ -8067,9 +8067,9 @@
   {
    "book_page": 289,
    "counts": {
-    "flag": 19,
+    "flag": 18,
     "not_brought_in": 2,
-    "rules": 10
+    "rules": 11
    },
    "coverage": "rules",
    "kind": "chapter",
@@ -8096,17 +8096,20 @@
     {
      "book_page": 289,
      "counts": {
-      "flag": 9,
-      "not_for_checking": 3
+      "flag": 8,
+      "not_for_checking": 3,
+      "rules": 1
      },
-     "coverage": "flag",
+     "coverage": "rules",
      "number": "1003",
      "pieces": [
       {
-       "coverage": "flag",
+       "coverage": "rules",
        "id": "1003.2",
        "rules": [
-        "general.bc_1003_2_ceiling_height"
+        "general.bc_1003_2_ceiling_height",
+        "general.bc_1003_2_ceiling_height_corridors",
+        "general.bc_1003_2_ceiling_height_exterior"
        ],
        "title": "Ceiling height"
       },
