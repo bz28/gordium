@@ -83,8 +83,9 @@ public sealed class CheckProjectCommand : IExternalCommand
             return;
         }
         // GOD-6: the checker being started is never waited for on Revit's thread (the Setup gate below asks it the
-        // place's districts): this begins again once it has started, or couldn't (then the gate says so, as before)
-        if (!check.Anyway && !check.Worker.IsCompleted)
+        // place's districts, unless they are known): this begins again once it has started, or couldn't (then the gate
+        // says so, as before); with them known the read goes on at once, the start overlapping it (review round 1)
+        if (!check.Anyway && !SetupRun.HasOptions && !check.Worker.IsCompleted)
         {
             ResultsPane.Step(CheckRead.StartingChecker);
             // (back on the pane's thread, then behind Revit's queued input, then Revit's own queue)
