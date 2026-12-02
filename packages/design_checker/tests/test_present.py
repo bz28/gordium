@@ -2170,3 +2170,21 @@ def test_the_delta_words_never_read_as_a_pass_on_a_row_that_is_not_one():
     assert present.TAX_OFF not in present.tax_delta(present.COMPLIES, 2.0, (2.0, 2.0), "ft", several=True)[0]
     src = Path(present.__file__).read_text(encoding="utf-8")
     assert "_is_maximum(node), several or not approx)" in src           # settle: a survey never says the tax map
+
+
+
+def test_a_failing_coverage_never_reads_at_the_limit():
+    """Skeptic, 2026-12-02: coverage is compared in sq ft and shown in %; a lot of 4,673.992 sf with 2,336.996003 sf
+    built fails (the checker's equality is a billionth of the area), but the % margin read "at limit"."""
+    node = ast.parse("building_area <= 0.5 * lot_area", mode="eval").body
+    values = {"building_area": 2336.996003, "lot_area": 4673.992}
+    proposed, required = 2336.996003 / 4673.992 * 100, 50.0
+    numbers = (proposed, required, None, "%", "≤")
+    shown = present._display(*numbers)
+    assert shown[2] == "at limit"                              # the % comparison alone counts them equal
+    text, margin = present._never_at_limit_failing(present.FAILS, shown[2], shown[3], node, numbers, values)
+    assert text == "−0.01%" and margin < 0
+    # a passing row, or one failing another way, keeps its words
+    assert present._never_at_limit_failing(present.COMPLIES, "at limit", 0.0, node, numbers, values) == ("at limit", 0.0)
+    ok = {"building_area": 2336.996, "lot_area": 4673.992}
+    assert present._never_at_limit_failing(present.FAILS, "at limit", 0.0, node, numbers, ok) == ("at limit", 0.0)

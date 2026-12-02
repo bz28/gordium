@@ -1371,6 +1371,8 @@ def _items_for(row, rule, measured, values, facts, extras, cite, documents, j, u
             node = _law_limit_way(check, values, node) or node     # the limit the law sets here (owner-occupied: 2)
         numbers = _numbers(node, values, measured, label) if node is not None else (None, None, None, "", "")
         proposed, required, margin_t, margin = (*_display(*numbers),) if node is not None else ("—", "—", "", None)
+        if node is not None:
+            margin_t, margin = _never_at_limit_failing(st, margin_t, margin, node, numbers, values)
         if name == "Use":
             proposed = use_names.get(values.get("use"), values.get("use") or "—")
             required = {COMPLIES: "permitted", FAILS: "not permitted"}.get(st, "—")
@@ -1771,6 +1773,16 @@ def _quote(source: dict, j: Path, documents: dict, district: str, cite) -> dict 
 def _cell_words(source: dict) -> str:
     c = source.get("cell") or {}
     return " · ".join(str(c[k]) for k in ("section", "row", "column") if c.get(k))
+
+
+def _never_at_limit_failing(st: str, margin_t, margin, node, numbers: tuple, values: dict):
+    """(margin text, margin) for a row: coverage is compared in sq ft but shown in %, whose own equality is far looser,
+    so a shortfall the checker counts read "at limit" on a failing row (skeptic, 2026-12-02). A comparison that fails
+    at "at least" or "at most" is never at its limit: it shows the least step short or over (−0.01%)."""
+    if st == FAILS and margin_t == "at limit" and numbers[3] == "%" and numbers[4] in ("≤", "≥")             and _evaluate(ast.unparse(node), values) is False:
+        margin = -LEAST["%"]
+        return margin_text(margin, "%"), margin
+    return margin_t, margin
 
 
 def _detail_line(proposed, required, margin_t, sign, margin) -> str:
