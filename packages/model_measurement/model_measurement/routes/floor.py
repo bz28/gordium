@@ -720,9 +720,11 @@ def _unconfirmed(parts, outline, cut, holes=()):
     if cut:
         got = got.difference(unary_union(cut))
     got = got.buffer(-SAME / 2, join_style=2).buffer(SAME / 2, join_style=2)
-    polys = [Polygon(p.exterior) for p in getattr(got, "geoms", [got]) if p.geom_type == "Polygon" and p.area > 0]
+    # the edge strip judged before any hole is filled (review round 3 of #418: a strip along every wall, or all round a
+    # column, is a ring whose hole, filled, is the whole room)
     edge = unary_union([outline.boundary, *(h.boundary for h in holes)]).buffer(EDGE_STRIP)
-    polys = [p for p in polys if not p.difference(edge).area <= SAME * SAME]
+    polys = [Polygon(p.exterior) for p in getattr(got, "geoms", [got]) if p.geom_type == "Polygon" and p.area > 0
+             and not p.difference(edge).area <= SAME * SAME]
     return unary_union(polys) if polys else None
 
 

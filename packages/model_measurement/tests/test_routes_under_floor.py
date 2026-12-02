@@ -65,6 +65,16 @@ def test_a_slab_short_of_the_walls_finish_is_floor_a_gap_in_the_middle_is_not():
     column = [(9, 6), (11, 6), (11, 8), (9, 8)]
     ring = [(11, 6), (11 + 0.5 * IN, 6), (11 + 0.5 * IN, 8), (11, 8)]
     assert read(_office(holes=[column], unconfirmed=[ring])).stories["L1"].rooms["a"].unconfirmed is None
+    # review round 3: the slab short of every wall (a ring of strips) and all round the column: still walked
+    t = 0.57 * IN
+    walls = [[(0, 0), (20, 0), (20, t), (0, t)], [(20 - t, 0), (20, 0), (20, 15), (20 - t, 15)],
+             [(0, 15 - t), (20, 15 - t), (20, 15), (0, 15)], [(0, 0), (t, 0), (t, 15), (0, 15)]]
+    assert read(_office(unconfirmed=walls)).stories["L1"].rooms["a"].unconfirmed is None
+    assert "egress_travel_distance" in _story(_office(unconfirmed=walls))["measures"]
+    h = 0.5 * IN
+    around = [[(9 - h, 6 - h), (11 + h, 6 - h), (11 + h, 6), (9 - h, 6)], [(11, 6 - h), (11 + h, 6 - h), (11 + h, 8 + h), (11, 8 + h)],
+              [(9 - h, 8), (11 + h, 8), (11 + h, 8 + h), (9 - h, 8 + h)], [(9 - h, 6 - h), (9, 6 - h), (9, 8 + h), (9 - h, 8 + h)]]
+    assert read(_office(holes=[column], unconfirmed=around)).stories["L1"].rooms["a"].unconfirmed is None
 
 
 def test_a_room_whose_floor_isnt_walked_says_why_in_the_readers_words():
