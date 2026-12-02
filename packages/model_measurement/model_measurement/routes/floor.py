@@ -139,7 +139,7 @@ class Floor:
     stories: dict
 
 
-def read(description) -> Floor:
+def read(description, apart=None) -> Floor:
     """Every story's floor from an interior description (`gordium.interior/1` with the route additions). A room's
     floor with no slab under it (`floor_unconfirmed`, less its holes and obstructions: floor no route walks already)
     is a stop of its story: it may be an opening, or floor not read, or any part of it either, so no route figure of
@@ -190,18 +190,42 @@ def read(description) -> Floor:
 
     spaces = _list(description, "unknown_spaces", "", stops, required=False)
     unknown_ids = set()
+    here = {}                                            # story -> its enclosed spaces, said together where two or more
+    from model_measurement.interior import enclosed
+    if apart is None:                                    # an id shared: said on its own, never together
+        apart = enclosed.alone(description)
     for n, item in enumerate(spaces or [], 1):
         story = story_of(item, "enclosed space")
         if isinstance(item.get("id"), str):
             unknown_ids.add(item["id"])
         if story is None:
             continue
-        _local(story, item.get("id"), Stop("unknown_space", name=name_of(item)).reason)
+        sid = item.get("id")
+        if not isinstance(sid, str) or sid in apart:     # its id shared (or no id): its own stop (no id: the story's)
+            _local(story, sid, Stop("unknown_space", name=name_of(item)).reason)
+        else:
+            here.setdefault(story.level, []).append(item)
+            own = Stop("unknown_space", name=name_of(item)).reason
+            story.left_out[sid] = own                    # each one left out of the routes on its own
+            if len(here[story.level]) == 1:
+                story.stops.append(own)
+                story.local_stops.append(own)
+            elif len(here[story.level]) == 2:            # one stop for the story's areas, never one each
+                first = Stop("unknown_space", name=name_of(here[story.level][0])).reason
+                story.stops.remove(first)
+                story.local_stops.remove(first)
+                story.stops.append(None)                 # its place, filled once every area is counted
         if item.get("outline") is not None:
             try:
                 reader.outline(item["outline"], "the enclosed space's outline")
             except InteriorStop as s:
                 _local(story, item.get("id"), Stop("unknown_space_not_read", n=n, reason=s.reason).reason)
+    for level, items in here.items():
+        if len(items) >= enclosed.TOGETHER:
+            story = stories[level]
+            together = Stop("unknown_spaces_story", n=len(items), name=story.name, sizes=enclosed.sizes(items)).reason
+            story.stops[story.stops.index(None)] = together
+            story.local_stops.append(together)           # the areas' own, each left out alone
 
     doors = _list(description, "doors", "no door is read", stops, required=True)
     if doors is None:

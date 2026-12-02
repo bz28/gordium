@@ -20,6 +20,19 @@ CHAPTER_7 = re.compile(r"(Table )?7\d\d(\.\d+)*(\(\d\))?$")       # 707.6, Table
 # The only facts a Chapter 7 flag may be narrowed by, each one the architect states (never a fact the model could get
 # wrong): a corridor's stated rating (Table 716.1(2)'s corridor row), the sprinkler system and group (716.2.2.3's
 # and 705.9.5's exceptions), an ambulatory care facility (709.5.1)
+# the where-provided features (docs/decisions/2026-12-01_where_provided_features.md) may narrow a flag too: a building
+# stated to have every one sees each flag as it did before them (their own walk: design_checker's
+# test_where_provided_features.py)
+from design_checker import code_scope as _code_scope  # noqa: E402
+FEATURES = frozenset(_code_scope.WHERE_PROVIDED) | {_code_scope.RAMPS}
+FEATURES_YES = {f: True for f in FEATURES}
+
+
+def _narrowing(r) -> set:
+    """The names a flag's applies_when reads besides the where-provided features (empty: it had none before them)."""
+    from rule_format import formula as _formula
+    return _formula.names(r["applies_when"]) - FEATURES if r.get("applies_when") else set()
+
 NARROWED_BY = {"corridor_fire_rating_hours", "sprinklered_903_3_1_1", "sprinklered_903_3_1_2", "occupancy_group",
                "ambulatory_care_facility"}
 
@@ -164,13 +177,13 @@ def test_every_chapter_7_flag_is_a_persons_check_for_every_building(labels, book
             if v["label"] == "rule" and r["kind"] == "rule":
                 continue                      # Table 716.1(2)'s door ratings, rules since the building facts' marks PR D
             assert r["kind"] == "flag" and "check" not in r, r["id"]
-            if "applies_when" not in r:
+            if not _narrowing(r):
                 for given in ({}, {"occupancy_group": "R-2", "sprinklered_903_3_1_1": False},
                               {"occupancy_group": "mixed", "sprinklered_903_3_1_1": True}):
-                    assert outcome(r, given, allowed) == "needs_review", (r["id"], given)
+                    assert outcome(r, {**given, **FEATURES_YES}, allowed) == "needs_review", (r["id"], given)
                 continue
             narrowed.append(r["id"])
-            assert formula.names(r["applies_when"]) <= NARROWED_BY, r["id"]
+            assert _narrowing(r) <= NARROWED_BY, r["id"]
             if "for_each" in r:
                 [row] = parts.rows(r, {r["for_each"]: [{"id": "p1", "name": "Not stated", "measures": {}}]}, {}, allowed)
                 assert row["outcome"] == "needs_review", r["id"]

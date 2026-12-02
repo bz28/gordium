@@ -10,7 +10,7 @@ import ast
 import math
 
 from design_checker import present
-from rule_format import formula, parts
+from rule_format import figures, formula, parts
 from rule_format.rulebook import _kinds
 
 # the four results a sheet prints, word for word, never shortened (plan: "Never a false pass")
@@ -26,6 +26,7 @@ WAITING = "WAITING"
 # (met as stated before complies: the architect's word alone is never kinder than what Gordium checked)
 CAUTION = [present.FAILS, present.REVIEW, present.NOT_CHECKED, present.MET, present.COMPLIES, present.NOT_APPLICABLE]
 SIGN = {ast.GtE: "min", ast.Gt: "more than", ast.LtE: "max", ast.Lt: "less than"}
+FIGURE_SIGN = {ast.GtE: "≥", ast.Gt: ">", ast.LtE: "≤", ast.Lt: "<"}
 MIRROR = {ast.GtE: ast.LtE, ast.Gt: ast.Lt, ast.LtE: ast.GtE, ast.Lt: ast.Gt}
 NOT_MEASURED = "not measured"
 
@@ -108,8 +109,10 @@ def value(v, unit: str, direction: str = "nearest") -> str:
         if unit == "sf":
             return area(float(v), direction)
         if unit == "count":
-            return str(int(v)) if float(v).is_integer() else f"{v:g}"
-        return f"{v:g}"
+            return str(int(v)) if float(v).is_integer() else figures.exact(float(v), grouping=False)
+        # any other unit (ft of travel, a ratio): to within the checker's equality, so a figure and its limit in the
+        # next column never read alike when one fails the other (75.00004 against 75; never "75" and "75 max")
+        return figures.exact(v if isinstance(v, int) else float(v), grouping=False)
     try:
         return str(v)
     except ValueError:                                  # an integer too long for Python to write out
@@ -256,14 +259,30 @@ def required_and_proposed(rule: dict, values: dict, allowed: dict | None = None)
             limit = formula.evaluate(ast.unparse(right), values, kinds)
         except Exception:
             limit = None
+        v = values.get(m)
+        pair = None                              # (proposed, limit) for a fail outside in and sq ft (their own rounding)
+        if type(limit) in (int, float) and type(v) in (int, float) and type(v) is not bool and unit not in ("in", "sf"):
+            try:                                 # the checker's own verdict (compared exactly, never the float limit)
+                holds = formula.evaluate(ast.unparse(ast.Compare(ast.Name(m), [op()], [right])), values, kinds)
+            except Exception:
+                holds = None
+            if holds is False:
+                # a fail never reads on its passing side: apart the right way round, or both as the limit (a strict
+                # limit failed by equality: never "49.999999" beside "less than 50"); rule_format.figures.failing
+                pair = tuple(t.replace(",", "") for t in figures.failing(float(v), float(limit), FIGURE_SIGN[op]))
+            elif holds is True and figures.equal(v, limit):
+                # complies, equal to the checker: both as the limit (skeptic round 5: 50.0000008 read "50.000001"
+                # beside "50 max", a pass read as a fail)
+                said = value(limit, unit, toward(op, False))
+                pair = (said, said)
         if type(limit) in (int, float):
-            shown = value(limit, unit, toward(op, False))
+            shown = pair[1] if pair else value(limit, unit, toward(op, False))
             need.append(f"{label}{shown} {SIGN[op]}" if op in (ast.GtE, ast.LtE) else f"{label}{SIGN[op]} {shown}")
         else:
             text = in_words(ast.unparse(right))
             need.append(f"{label}{SIGN[op]} {text}" + (f" {'sq ft' if unit == 'sf' else unit}" if unit in ("in", "sf")
                                                       else ""))
-        have.append(f"{label}{value(values.get(m), unit, toward(op, True))}")
+        have.append(f"{label}{pair[0] if pair else value(v, unit, toward(op, True))}")
     # the measures set aside, as the part has them (the value that may decide a fail is never hidden)
     # rounded the way that never favours compliance: a reach (at most) up, the depth (more than 44 in) down
     reach = values.get("area_well_ladder_encroachment")

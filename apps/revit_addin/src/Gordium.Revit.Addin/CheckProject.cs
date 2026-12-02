@@ -23,8 +23,9 @@ namespace Gordium.Revit.Addin;
 /// Its first run adds the marks (as Mark for egress does); a street edge not set is asked for by a pick; any other
 /// fact missing and nothing is sent: the panel lists what to fill in. The request and the answer go to the log.
 /// <para>A check that doesn't freeze Revit (design pass PR 8; <see cref="CheckFlow"/> decides each step, tested
-/// without Revit): the panel says "Reading the model..." first, then the read runs on Revit's thread (Revit's API is
-/// called only there, so Revit waits for it); the request is sent and waited for on a pool thread (Revit is free:
+/// without Revit): the panel says "Reading the model..." first, then the model is read on Revit's thread (Revit's API is
+/// called only there) in short slices with Revit's own work between them (<see cref="CheckRead"/>: Revit stays free);
+/// the request is made from the copy and sent and waited for on a pool thread (Revit is free:
 /// "Checking..." with Cancel); the answer comes back to Revit's thread through the panel's ExternalEvent and is
 /// shown fresh only if no edit was committed since the read, else stale. Where Revit's thread went is the log's
 /// <c>ui_thread</c>.</para>

@@ -673,3 +673,39 @@ def test_each_law_prints_its_own_rulebooks_sha256_and_the_goldens_print_the_reco
     assert all(len(v) == 64 and set(v) <= set("0123456789abcdef") for v in recorded["rulebook_sha256"].values())
     other = dict(recorded, rulebook_sha256={k: "0" * 64 for k in recorded["rulebook_sha256"]})
     assert {law["rulebook_sha256"] for law in goldens.gathered("1_ranch_compliant", other)["laws"]} == {"0" * 64}
+
+
+def test_a_figure_in_a_unit_with_no_rounding_rule_is_written_to_within_the_checkers_equality():
+    """Skeptic, 2026-12-02: a travel distance of 75.00004 ft (a fail against at most 75) printed "75" beside "75 max";
+    `:g` also wrote 1234567 as "1.23457e+06"."""
+    from permit_sheets import words
+    assert words.value(75.00004, "ft") == "75.00004"
+    assert words.value(1234567.0, "ft") == "1234567"
+    assert words.value(2.5, "count") == "2.5"
+
+
+def test_a_figure_equal_to_a_strict_limit_reads_as_the_limit():
+    """Skeptic round 3: 2.9999991 risers against "less than 3" fails (the checker counts them equal) but printed
+    "2.999999", which reads as meeting it; equal to the checker, the sheet prints the limit's own figure."""
+    from permit_sheets import words
+    need, have = words.required_and_proposed({"check": "stair_riser_count < 3", "for_each": "stair"}, {"stair_riser_count": 2.9999991})
+    assert have == "3", (need, have)
+
+
+
+def test_a_failing_figure_outside_inches_and_sq_ft_never_reads_on_its_passing_side():
+    """Skeptic round 4: the sheet compared a float limit; a fail is now written from the checker's own verdict."""
+    from permit_sheets import words
+    need, have = words.required_and_proposed({"check": "stair_riser_count <= 2", "for_each": "stair"}, {"stair_riser_count": 2.0000011})
+    assert (need, have) == ("2 max", "2.000001"), (need, have)
+    need, have = words.required_and_proposed({"check": "stair_riser_count > 3", "for_each": "stair"}, {"stair_riser_count": 3.0000004})
+    assert (need, have) == ("more than 3", "3"), (need, have)
+
+
+
+def test_a_figure_equal_to_its_limit_that_complies_reads_as_the_limit():
+    """Skeptic round 5: 3.0000008 risers against at most 3 complies (the checker counts them equal) but printed
+    "3.000001" beside "3 max", a pass read as a fail."""
+    from permit_sheets import words
+    assert words.required_and_proposed({"check": "stair_riser_count <= 3", "for_each": "stair"},
+                                       {"stair_riser_count": 3.0000008}) == ("3 max", "3")

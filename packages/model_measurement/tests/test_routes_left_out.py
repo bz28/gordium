@@ -169,3 +169,17 @@ def test_exits_only_in_parts_left_out_are_never_none_marked():
     desc["doors"].append({"id": "dx", "name": "a door not read", "level": "L1", "sides": ["a", "c"]})
     floor = read(desc).stories["L1"]
     assert STOPS["no_exit"] in floor.stops and without_left_out(floor) is None
+
+
+def test_enclosed_areas_said_together_are_each_left_out_and_the_rest_traced():
+    # the merge with main's areas said together (one stop for a story's two or more enclosed areas with no Room): that
+    # one stop is the areas' own, so the rooms read are still traced, each area left out on its own
+    desc = _layout()
+    desc["unknown_spaces"] = [{"id": "u1", "name": "An enclosed area with no Room (2 sq ft)", "level": "L1"},
+                              {"id": "u2", "name": "An enclosed area with no Room (6 sq ft)", "level": "L1"}]
+    floor = read(desc).stories["L1"]
+    assert {"u1", "u2"} <= set(floor.left_out) and all(s in floor.local_stops for s in floor.stops)
+    story, _ = _parts(desc)
+    traced = story["more"][LEFT_OUT]
+    assert {"u1", "u2"} == set(traced["left_out"]) and set(traced["rooms"]) == {"a", "y", "c"}
+    assert "egress_travel_distance" not in story["measures"]

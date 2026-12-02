@@ -62,7 +62,7 @@ public sealed class ComplianceSummaryTests
         var model = UxAnswers.Model(UxAnswers.Answer("needs_review", UxAnswers.Item("n1", "not_checked"), UxAnswers.Item("c1", "complies")));
         var html = ComplianceSummary.Html(model, "House", At, Made);
         var sentence = ComplianceSummary.PrintedHeadline(model.Views!);
-        Assert.StartsWith("Nothing fails and nothing needs review, but 1 result is not checked yet", sentence, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing fails and nothing needs review, but 1 result is not checked by Gordium yet", sentence, StringComparison.Ordinal);
         Assert.Contains("<p id=\"state\"><b>Needs review</b></p>\n<p id=\"headline\">" + WebUtility.HtmlEncode(sentence) + "</p>", html, StringComparison.Ordinal);
         Assert.DoesNotContain("Needs review: Nothing fails", html, StringComparison.Ordinal);
     }
@@ -130,7 +130,7 @@ public sealed class ComplianceSummaryTests
         var greyed = Regex.Matches(html, "<p class=\"muted greyed\" data-greyed=\"(?<s>[A-Za-z]+)\">(?<t>.*?)</p>").ToList();
         Assert.NotEmpty(greyed);
         Assert.All(greyed, g => Assert.Contains(g.Groups["s"].Value, new[] { "NotCheckedYet", "NothingToCheck" }));
-        Assert.Contains(greyed, g => g.Groups["t"].Value.Contains("Not checked yet by Gordium", StringComparison.Ordinal));
+        Assert.Contains(greyed, g => g.Groups["t"].Value.Contains("Not checked by Gordium yet", StringComparison.Ordinal));
     }
 
     /// <summary>The pin on the words: every row's name, status word and every quote of the law (with where it is) as the

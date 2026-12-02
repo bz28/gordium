@@ -199,6 +199,25 @@ public sealed record CheckSetsShown(CheckSetCatalog Catalog, CheckSetChoice Choi
     /// <summary>The sets the fails turned off are in.</summary>
     public IReadOnlyList<string> OffFailSets { get; init; } = [];
 
+    /// <summary>How many rules fail in sets turned off (a rule failing in 3 places is one, as the headline counts).</summary>
+    public int OffFailRules { get; init; }
+
+    /// <summary>The headline's sentence for the fails from sets turned off, shown all the same: "Also shown, from sets
+    /// turned off: 2 rules that fail (Stairs, ramps and doors). A fail always shows."; null when none (or every set is
+    /// on). Named by their sets, the code menu's own names, so a fail is never said to be the chosen sets'.</summary>
+    public string? AlsoShownWords
+    {
+        get
+        {
+            if (IsAll || OffFails.Count == 0)
+                return null;
+            var rules = Math.Max(OffFailRules, 1);
+            var names = string.Join("; ", OffFailSets.Select(k => Catalog.Set(k)?.Name ?? k).Distinct(StringComparer.Ordinal));
+            return $"Also shown, from sets turned off: {(rules == 1 ? "1 rule that fails" : $"{rules} rules that fail")}" +
+                   (names.Length > 0 ? $" ({names})" : "") + ". A fail always shows.";
+        }
+    }
+
     /// <summary>The ids of every result in a set turned off, the fails among them included.</summary>
     public IReadOnlySet<string> OffIds { get; init; } = new HashSet<string>(StringComparer.Ordinal);
 
@@ -317,7 +336,10 @@ public static class ResultViews
         // are the group's; only the questions shown are "the question(s) below"
         var onQuestions = answers.SelectMany(g => g.Rows).Where(r => saidIds.Contains(r.Id))
                                  .Where(r => r.Verdict == Verdict.NeedsReview).Select(r => r.Id).Distinct(StringComparer.Ordinal).Count();
-        var headlineRows = said.Select(r => (r.Row.Verdict, Str(r.Item.Raw, "rule") ?? r.Row.Id)).ToList();
+        // the headline says the results of the sets turned on; a fail from a set turned off is shown all the same, and
+        // said in a sentence of its own after, by its set (never counted as a fail of the sets chosen: Ben's
+        // coordinator, 2026-12-02, "never attribute a fail to the wrong code")
+        var headlineRows = shown.Select(r => (r.Row.Verdict, Str(r.Item.Raw, "rule") ?? r.Row.Id)).ToList();
         // the results in review that need something the architect can do: each counted once, whatever else it asks
         // (counted as the list groups them, so the list reads in the headline's two parts); an answer with no asks
         // at all (an older checker) isn't told apart: every result in review is said to need something, as before
@@ -342,6 +364,7 @@ public static class ResultViews
                                       settled && at >= 0 && at + 1 < catalog.Presets.Count ? catalog.Presets[at + 1] : null)
             {
                 OffFailSets = [.. offFails.Select(r => CheckSetCatalog.SetOf(r.Item.Raw)!).Distinct(StringComparer.Ordinal)],
+                OffFailRules = offFails.Select(r => Str(r.Item.Raw, "rule") ?? r.Row.Id).Distinct(StringComparer.Ordinal).Count(),
                 OffIds = off.Select(r => r.Row.Id).ToHashSet(StringComparer.Ordinal),
             };
         }
@@ -380,8 +403,10 @@ public static class ResultViews
         return more > 0 ? $"{words} · {more} in sets turned off" : words;
     }
 
-    /// <summary>The headline with the phase it is said of first ("Schematic design: …") and what is off after (safety
-    /// rule 2: always counted), unchanged when every set is on.</summary>
+    /// <summary>The headline with the phase it is said of first ("Schematic design: …"), what is off after (safety
+    /// rule 2: always counted), and the fails from sets turned off, which are shown all the same, in a sentence of their
+    /// own by their sets ("Also shown, from sets turned off: 2 rules that fail (Stairs, ramps and doors). A fail always
+    /// shows."): the headline before it says only the sets chosen. Unchanged when every set is on.</summary>
     public static string WithSets(string headline, CheckSetsShown? sets, bool questions = false)
     {
         if (sets is null || sets.IsAll)
@@ -390,9 +415,11 @@ public static class ResultViews
         if (headline.StartsWith(AllComply, StringComparison.Ordinal))
             headline = ShownSettled;
         else if (headline == NoResults)
-            headline = questions ? OnlyQuestions : NoneShown;
+            headline = sets.OffFails.Count > 0 ? NoneOn : questions ? OnlyQuestions : NoneShown;   // a fail is listed: never "nothing is"
         var said = $"{sets.Choice.Title(sets.Catalog)}: {headline}";
-        return sets.OffWords is { } offWords ? $"{said} {offWords}" : said;
+        if (sets.OffWords is { } offWords)
+            said = $"{said} {offWords}";
+        return sets.AlsoShownWords is { } also ? $"{said} {also}" : said;
     }
 
     /// <summary>Whether a group's work is something the architect does in Revit or for the model: a question, a mark, a
@@ -539,7 +566,7 @@ public static class ResultViews
                 : $"Nothing fails yet. {Results(review)} need{(review == 1 ? "s" : "")} review; {asked} of them wait{(asked == 1 ? "s" : "")} on {below}.";
         }
         if (notChecked > 0)
-            return $"Nothing fails and nothing needs review, but {Results(notChecked)} {(notChecked == 1 ? "is" : "are")} not checked yet by Gordium: check {(notChecked == 1 ? "it" : "them")} by hand.";
+            return $"Nothing fails and nothing needs review, but {Results(notChecked)} {(notChecked == 1 ? "is" : "are")} not checked by Gordium yet: check {(notChecked == 1 ? "it" : "them")} by hand.";
         return all.Count == 0
             ? NoResults
             : AllComply + " Gordium doesn't check every part of the code: see By code for what it covers.";
@@ -553,6 +580,9 @@ public static class ResultViews
     /// <summary>The headline's words, with check sets turned off, when nothing is listed: the sets are off, not the
     /// results missing.</summary>
     public const string NoneShown = "Nothing is listed: no check set holding a result is turned on. Choose a phase or turn on a set.";
+
+    /// <summary>The same, when fails from sets turned off are listed (a fail always shows: said after it).</summary>
+    public const string NoneOn = "No check set holding a result is turned on: choose a phase or turn on a set.";
 
     /// <summary>The same, when the questions about the project are still listed (they are always asked).</summary>
     public const string OnlyQuestions = "Only the questions about the project are listed: no check set holding a result is turned on. Choose a phase or turn on a set.";
@@ -618,7 +648,7 @@ public static class ResultViews
                     Add(FixKind.Fails, "row:" + row.Id, row.Name, row.Reason, null, row.Elements, row);
                     continue;
                 case Verdict.NotChecked:
-                    Add(FixKind.NotChecked, "not_checked", "Not checked yet by Gordium", null, null, [], row);
+                    Add(FixKind.NotChecked, "not_checked", NotCheckedWords, null, null, [], row);
                     continue;
                 case Verdict.Complies or Verdict.MetAsStated or Verdict.NotApplicable:
                     Add(FixKind.Done, "done", "Complies or doesn't apply", null, null, [], row);
@@ -702,7 +732,7 @@ public static class ResultViews
             FixKind.Decide => ($"{n} {S(n, "decision", "decisions")} the code leaves to you", "The code leaves these to judgment, yours or the building official's. Gordium shows the words; you decide."),
             FixKind.OpenQuestion => ($"{n} open {S(n, "question", "questions")} about the law", "The law reads more than one way here, so these can't pass yet."),
             FixKind.Confirm => ($"Check the design against {n} code {S(n, "section", "sections")}", "What Gordium doesn't decide (labels, ratings, how things are installed…): read the code's words and check the design meets them."),
-            FixKind.NotChecked => ("Not checked yet by Gordium", $"{Results(rows)} Gordium has no rules for yet. Check these by hand."),
+            FixKind.NotChecked => (NotCheckedWords, $"{Results(rows)} Gordium has no rules for yet. Check these by hand."),
             // met as stated among them: named, and what it means said once (never read as Gordium's "complies")
             _ when cards.Any(c => c.Rows.Any(r => r.Verdict == Verdict.MetAsStated)) =>
                 ($"Complies, met (as you stated) or doesn't apply · {rows}", PaneWords.MetAsStatedMeans),
@@ -916,7 +946,7 @@ public static class ResultViews
     private static CodeNode Empty(CodeLevel level, string? number, string title, bool nothing)
     {
         return new CodeNode(level, number, title, null, nothing ? CodeState.NothingToCheck : CodeState.NotCheckedYet,
-                            nothing ? "Nothing to check here" : "Not checked yet by Gordium", true, [], []);
+                            nothing ? "Nothing to check here" : NotCheckedWords, true, [], []);
     }
 
     /// <summary>The pieces of a section that has rows which Gordium has no rules for yet, and the rest of a section
@@ -933,7 +963,9 @@ public static class ResultViews
         return parts;
     }
 
-    private const string NotCheckedWords = "Not checked yet by Gordium";
+    /// <summary>The one phrase for what Gordium has no rules for yet, everywhere in the pane (2026-12-02: two wordings
+    /// were in use), as the chapters' line says it (<see cref="ChapterView.NotCheckedLead"/>).</summary>
+    internal const string NotCheckedWords = "Not checked by Gordium yet";
 
     /// <summary>The part of a section only partly brought in that isn't: "The rest of 1006" (its line says not checked yet).</summary>
     internal static string RestOf(string section) => $"The rest of {section}";

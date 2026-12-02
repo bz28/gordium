@@ -50,6 +50,9 @@ def test_the_goldens_cover_every_case_and_every_case_has_a_stored_answer():
     for prefix, names in (("scenarios", scenarios), ("deep_run", sites)):
         for name in names:
             assert {f"{prefix}/{name}/check_as_drawn", f"{prefix}/{name}/start"} <= set(manifest)
+    # Europa's two recorded Revit requests: its zoning once split by computer (PR #404), and the goldens run on Linux
+    # and Windows, so a split fails CI
+    assert {"permit_models/365_connecticut/as_received", "permit_models/365_connecticut/after_setup"} <= set(manifest)
     thens = [n for n in manifest if n.endswith("/check_then")]
     assert len(scenarios) == 18 and len(sites) == 3 and len(thens) == 3      # three B (13 to 15) since 2026-11-22, three CBD (16 to 18) since 2026-11-23
     assert not [n for n, a in answers.items() if isinstance(a, dict) and set(a) == {"error"}], \

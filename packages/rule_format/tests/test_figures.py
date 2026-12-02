@@ -1,0 +1,109 @@
+"""A measured figure beside its limit never reads as meeting it when it doesn't (rule_format.figures; 2026-12-02:
+"riser height 7 in, needs ≤ 7 in" for a 7.004 in riser read as a pass)."""
+
+import random
+
+import pytest
+
+from rule_format import figures
+
+
+@pytest.mark.parametrize("value, limit, said", [
+    (7.004, 7, ("7.004", "7")),
+    (7.752, 7.75, ("7.752", "7.75")),
+    (0.332, 1 / 3, ("0.332", "0.333")),
+    (29.5, 32, ("29.5", "32")),                      # apart at 2 decimals: as before
+    (25, 25, ("25", "25")),                          # equal reads equal ("needs < 25": the sign says why)
+    (35.000002, 35, ("35.000002", "35")),
+    (1234.5, 1234.501, ("1,234.5", "1,234.501")),
+])
+def test_a_figure_and_its_limit_read_apart_whenever_they_differ(value, limit, said):
+    assert figures.apart(value, limit) == said
+
+
+def test_reading_apart_keeps_their_order():
+    """Rounding both to the same decimals never puts the figure on the other side of the limit."""
+    rng = random.Random(7)
+    for _ in range(20000):
+        limit = rng.choice([7, 7.75, 1 / 3, 0.5, 32, 44, 20, 5.7, 24, 0.25]) * rng.choice([1, 1, 10, 0.1])
+        value = limit + rng.choice([-1, 1]) * rng.choice([1e-5, 1e-4, 1e-3, 4e-3, 6e-3, 0.01, 0.3])
+        v, l = figures.apart(value, limit)
+        assert v != l, (value, limit)
+        assert (float(v.replace(",", "")) < float(l.replace(",", ""))) == (value < limit), (value, limit, v, l)
+
+
+def test_a_gap_never_reads_as_nothing():
+    assert figures.nonzero(0.004) == "0.004"
+    assert figures.nonzero(2.5) == "2.5"
+    assert figures.nonzero(0) == "0"
+    assert figures.number(0.004) == "0"               # the plain number, alone, as people write it
+
+
+def test_numbers_the_checker_counts_as_equal_read_equal():
+    """Skeptic, 2026-12-02: a strict limit failed by float noise read "24.9999995 ft, needs < 25 ft", which reads as
+    meeting it; the checker counts the two as equal (formula.AT_LIMIT), so they read equal."""
+    assert figures.apart(24.9999995, 25) == ("25", "25")
+    assert figures.apart(20.0000005, 20) == ("20", "20")
+    assert figures.apart(99999.99995, 100000) == ("100,000", "100,000")
+    assert figures.apart(25.00001, 25) == ("25.00001", "25")          # beyond the tolerance: apart
+
+
+def test_a_figure_written_alone_is_said_to_within_what_the_checker_tells_apart():
+    """Skeptics, 2026-12-02: a limit worked out from the lot (15.0045 ft) read "≥ 15" in the report's Table limit, and
+    a permit sheet's travel distance of 75.00004 ft read "75" beside "75 max"."""
+    assert figures.exact(15.0045) == "15.0045"
+    assert figures.exact(75.00004) == "75.00004"
+    assert figures.exact(22.5) == "22.5"
+    assert figures.exact(1234567.0, grouping=False) == "1234567"
+    assert figures.exact(1 / 3) == "0.333333"
+    assert figures.exact(7) == "7"
+
+
+def test_equal_reads_numbers_as_the_checker_does():
+    """Skeptic round 2: read from their binary values, 6.999999 and 7 were told apart though the checker (reading the
+    decimal written) counts them equal, so "riser height 6.999999 in, needs < 7 in" read as meeting a failed limit."""
+    assert figures.equal(6.999999, 7) and figures.apart(6.999999, 7) == ("7", "7")
+    assert figures.equal(7.000001, 7) and figures.apart(7.000001, 7) == ("7", "7")
+
+
+def test_two_figures_written_alone_that_read_alike_are_equal_to_the_checker():
+    """Skeptic round 2: each written to within the whole tolerance, 14.9999998 and a limit of 15.0000009 both read
+    "15" though the checker tells them apart; written to within half of it, two that read alike are equal."""
+    rng = random.Random(3)
+    for _ in range(20000):
+        a = rng.uniform(0, 100)
+        b = a + rng.choice([-1, 1]) * rng.uniform(0, 3e-6)
+        if figures.exact(a) == figures.exact(b):
+            assert figures.equal(a, b), (a, b)
+
+
+@pytest.mark.parametrize("value, limit, sign, said", [
+    (0.3333323333333333, 1 / 3, "≥", ("0.333332", "0.333333")),     # a fail at ≥: apart, under it
+    (7.004, 7, "≤", ("7.004", "7")),
+    (6.9999995, 7, "<", ("7", "7")),                                  # a strict fail by equality: equal
+    (17636684.160493825, 123456789 / 7, ">", ("17,636,684.14", "17,636,684.14")),   # on the passing side: the limit
+    (4756.265079837461, 0.35 * 13589.328813124932, "≥", None),
+])
+def test_a_failing_pair_never_reads_on_its_passing_side(value, limit, sign, said):
+    """Skeptic round 3: the float limit isn't the exact one the checker compares against, so near the tolerance a
+    fail could read "0.33, needs ≥ 0.33" or "17,636,684.16 > 17,636,684.14". figures.failing never reads on the
+    passing side: apart the right way round, or equal."""
+    v, l = figures.failing(value, limit, sign)
+    if said is not None:
+        assert (v, l) == said
+    a, b = float(v.replace(",", "")), float(l.replace(",", ""))
+    assert not (a > b if sign in ("≥", ">") else a < b), (v, l)
+    if sign in ("≥", "≤"):
+        assert v != l
+
+
+def test_failing_pairs_at_random_never_read_on_the_passing_side():
+    rng = random.Random(11)
+    for _ in range(50000):
+        limit = rng.choice([1 / 3, 1 / 7, 0.35 * rng.uniform(1000, 20000), 7.75, 1e7 / 3, 25])
+        sign = rng.choice(["≥", ">", "≤", "<"])
+        step = rng.choice([1e-7, 5e-7, 1e-6, 1.1e-6, 1e-5, 4e-3]) * rng.choice([1, -1])
+        value = limit + step
+        v, l = figures.failing(value, limit, sign)
+        a, b = float(v.replace(",", "")), float(l.replace(",", ""))
+        assert not (a > b if sign in ("≥", ">") else a < b), (value, limit, sign, v, l)

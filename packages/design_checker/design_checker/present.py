@@ -949,6 +949,10 @@ def _margin_of(node, trial: dict, measured: dict):
     proposed, required, margin, unit, sign = _numbers(node, trial, measured, "")
     if unit == "%" and isinstance(proposed, (int, float)) and isinstance(required, (int, float)):
         margin = formula.margin(proposed, required, sign not in ("≤", "<"))
+    if margin == 0.0 and unit in LEAST and sign in ("≤", "≥") and _evaluate(ast.unparse(node), trial) is False:
+        # the checker's own verdict says it fails (compared exactly; the margin is worked out from a float limit, or
+        # in %, which can count them equal): never "at limit" (skeptic rounds 3, 4)
+        margin = -LEAST[unit]
     return margin, unit
 
 
@@ -1371,6 +1375,8 @@ def _items_for(row, rule, measured, values, facts, extras, cite, documents, j, u
             node = _law_limit_way(check, values, node) or node     # the limit the law sets here (owner-occupied: 2)
         numbers = _numbers(node, values, measured, label) if node is not None else (None, None, None, "", "")
         proposed, required, margin_t, margin = (*_display(*numbers),) if node is not None else ("—", "—", "", None)
+        if node is not None:
+            margin_t, margin = _never_at_limit_failing(st, margin_t, margin, node, numbers, values)
         if name == "Use":
             proposed = use_names.get(values.get("use"), values.get("use") or "—")
             required = {COMPLIES: "permitted", FAILS: "not permitted"}.get(st, "—")
@@ -1771,6 +1777,18 @@ def _quote(source: dict, j: Path, documents: dict, district: str, cite) -> dict 
 def _cell_words(source: dict) -> str:
     c = source.get("cell") or {}
     return " · ".join(str(c[k]) for k in ("section", "row", "column") if c.get(k))
+
+
+def _never_at_limit_failing(st: str, margin_t, margin, node, numbers: tuple, values: dict):
+    """(margin text, margin) for a row: its margin is worked out from a float limit (or in %, for coverage), which can
+    count two numbers equal that the checker, comparing exactly, tells apart, so a shortfall read "at limit" on a
+    failing row (skeptics, 2026-12-02). A comparison that fails at "at least" or "at most" is never at its limit: it
+    shows the least step short or over (−0.01%, −0'-0 1/8")."""
+    if st == FAILS and margin_t == "at limit" and numbers[3] in LEAST and numbers[4] in ("≤", "≥") and (
+            _evaluate(ast.unparse(node), values) is False):
+        margin = -LEAST[numbers[3]]
+        return margin_text(margin, numbers[3]), margin
+    return margin_t, margin
 
 
 def _detail_line(proposed, required, margin_t, sign, margin) -> str:
@@ -2470,6 +2488,17 @@ def law_causes(item: dict) -> list[dict]:
         # Gordium doesn't check it (an escape opening it skipped, rules it can't use, nothing that applied, a rule
         # not written for each part, the sections it has no rules for): check it by hand
         return [{"kind": panel_data.BY_HAND, "key": f"by_hand:{reason}", "words": reason, "elements": elements}]
+    clashes = item.get("clashes")
+    if isinstance(clashes, list) and clashes and all(isinstance(c, dict) and isinstance(c.get("words"), str)
+                                                     for c in clashes):
+        # a where-provided feature stated No that the model contradicts (egress._feature_clashes): its answer, or the
+        # model, is the architect's to correct, one card for every row it holds (the person's check comes after)
+        return [{"kind": {"model": panel_data.FIX_MODEL, "decide": panel_data.DECIDE,
+                          "may_no": panel_data.DECIDE, "answer": panel_data.MARK,
+                          "model_no": panel_data.FIX_MODEL}.get(c.get("unread"), panel_data.MARK),
+                 "key": f"{'unread' if c.get('unread') else 'clash'}:{c.get('key')}", "words": c["words"],
+                 "elements": elements, **({"field": c["field"]} if isinstance(c.get("field"), str) else {})}
+                for c in clashes]
     waiting = item.get("waiting_facts")
     if isinstance(waiting, list) and waiting and all(isinstance(m, str) for m in waiting):
         # a building flag whose applies_when waits on blank Setup facts (egress._waiting_facts): each fact is the

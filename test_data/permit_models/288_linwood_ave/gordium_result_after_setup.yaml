@@ -4,17 +4,17 @@ which_code:
     of a one-family dwelling, not more than ten transient lodgers and five bedrooms for them)
 summary:
   state: review
-  text: 'Zoning: 23 need review · 1 not checked in this release · Egress: 1009 to review · 2 comply · 8 parts not read yet
+  text: 'Zoning: 23 need review · 1 not checked in this release · Egress: 968 to review · 2 comply · 8 parts not read yet
     · 109 sections not checked yet'
 egress_rows:
   general.bc_1003_2_ceiling_height:
-    needs_review: 70
+    needs_review: 29
   general.bc_1003_2_ceiling_height_corridors:
-    needs_review: 70
+    needs_review: 29
   general.bc_1006_2_1_1_three_or_more_exits:
-    needs_review: 70
+    needs_review: 29
   general.bc_1006_2_1_two_exits:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_1006_2_2_6_r3_r4_nfpa_13d:
     not_applicable: 4
   general.bc_1006_3_3_story_exits:
@@ -22,9 +22,9 @@ egress_rows:
   general.bc_1007_1_1_remoteness:
     needs_review: 4
   general.bc_1007_1_1_space_remoteness:
-    needs_review: 70
+    needs_review: 29
   general.bc_1007_1_2_space_three_or_more:
-    needs_review: 70
+    needs_review: 29
   general.bc_1010_1_1_door_height:
     needs_review: 36
   general.bc_1010_1_1_door_width:
@@ -64,23 +64,23 @@ egress_rows:
   general.bc_1015_8_window_openings:
     needs_review: 86
   general.bc_1016_2_intervening_spaces:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_1016_2_intervening_spaces_other_groups:
-    needs_review: 70
+    needs_review: 29
   general.bc_1017_2_travel_distance:
     not_applicable: 4
   general.bc_1020_2_fire_partitions:
-    needs_review: 70
+    needs_review: 29
   general.bc_1020_3_corridor_capacity:
-    needs_review: 70
+    needs_review: 29
   general.bc_1020_5_dead_end:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_1020_5_dead_end_other_groups:
-    needs_review: 70
+    needs_review: 29
   general.bc_1020_7_continuity:
-    needs_review: 70
+    needs_review: 29
   general.bc_1023_2_exit_enclosure_walls_rating:
-    needs_review: 70
+    needs_review: 29
   general.bc_1031_2_escape_opening_where_required:
     needs_review: 1
   general.bc_1031_3_1_escape_opening_min_area:
@@ -112,57 +112,57 @@ egress_rows:
   general.bc_508_2_3_accessory_area:
     needs_review: 4
   general.bc_903_2_1_1_group_a1_sprinklers:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_903_2_1_2_group_a2_sprinklers:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_903_2_1_3_group_a3_sprinklers:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_903_2_1_4_group_a4_sprinklers:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_903_2_3_group_e_sprinklers:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_903_2_4_group_f1_sprinklers:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_903_2_5_1_group_h_sprinklers:
     not_applicable: 4
   general.bc_903_2_6_group_i_sprinklers:
     not_applicable: 4
   general.bc_903_2_7_group_m_sprinklers:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_903_2_8_group_r_sprinklers:
     needs_review: 4
   general.bc_903_2_9_group_s1_sprinklers:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_905_3_1_class_iii_by_height:
     not_applicable: 4
   general.bc_907_2_1_1_group_a_voice_alarm:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_907_2_3_group_e_voice_alarm:
     not_applicable: 4
   general.bc_table_1006_2_1_a_e_m:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_table_1006_2_1_b:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_table_1006_2_1_f:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_table_1006_2_1_h1_h2_h3:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_table_1006_2_1_h4_h5:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_table_1006_2_1_i1_i2:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_table_1006_2_1_i3:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_table_1006_2_1_r1:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_table_1006_2_1_r2:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_table_1006_2_1_r3_r4:
-    needs_review: 70
+    needs_review: 29
   general.bc_table_1006_2_1_s:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_table_1006_2_1_u:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_table_1006_3_4_1__r2_dwelling_units:
     not_applicable: 4
   general.bc_table_1006_3_4_2__a_b_e_f_m_u:
@@ -192,25 +192,25 @@ egress_rows:
   general.bc_table_1017_2_i2_i3:
     not_applicable: 4
   general.bc_table_1020_2_a_b_e_f_m_s_u:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_table_1020_2_h1_h2_h3:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_table_1020_2_h4_h5:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_table_1020_2_i1_i3:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_table_1020_2_i2:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_table_1020_2_i4:
-    not_applicable: 70
+    not_applicable: 29
   general.bc_table_1020_2_r:
-    needs_review: 70
+    needs_review: 29
   general.bc_table_1020_3_corridor_width:
-    needs_review: 70
+    needs_review: 29
   general.bc_table_716_1_2__corridor_doors_rating:
     needs_review: 36
   general.bc_table_716_1_2__corridors:
-    needs_review: 70
+    needs_review: 29
   general.bc_table_716_1_2__exit_enclosure_doors_rating:
     needs_review: 36
   general.bf103_2_escape_opening_into_patio_cover_unenclosed:
@@ -225,11 +225,11 @@ egress_rows:
   general.ebc_804_5_1_1_single_exit_buildings:
     needs_review: 4
   general.ebc_804_6_1_1_two_egress_doorways:
-    needs_review: 70
+    needs_review: 29
   general.ebc_804_6_2_door_swing:
     needs_review: 36
   general.ebc_804_8_dead_end_corridors:
-    needs_review: 70
+    needs_review: 29
   general.r313_1_2_work_area_room_ceiling_height:
     needs_review: 1
   general.r315_2_sleeping_loft_ceiling_height_limit:

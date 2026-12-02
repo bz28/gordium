@@ -64,6 +64,8 @@ STOPS = {
     "unknown_space": "the enclosed space {name} has no room drawn in it: it may hold the most remote point or a "
                      "route (open question 4)",
     "unknown_space_not_read": "the enclosed space #{n} isn't read: {reason}",
+    "unknown_spaces_story": "{n} enclosed areas on {name} have no Room drawn in them{sizes}: any may hold the most remote "
+                            "point or a route (open question 4)",
     "door_not_read": "the door {name} isn't read: {reason}",
     "door_sides": "the door gives {got}, not 2 sides (two rooms, or a room and outside)",
     "door_side_items": "the door's sides are {items}: each must be a room id or 'outside'",
@@ -190,6 +192,9 @@ STOPS = {
                        "measured",
     "area_not_read": "the room {name}'s floor area isn't measured: {reason}",
     "maybe_kind": "the enclosed space {name} has no room drawn in it: it may be a {kind}",
+    "maybe_kind_story": "{n} enclosed areas on {name} have no Room drawn in them{sizes}: any may be a {kind} (place a "
+                        "Room in each, or tick the level Gordium: No rooms on this level if it holds no rooms; each is "
+                        "listed with its place in Mark for egress)",
     # rooms the model has, or may have, that aren't read (routes.unread_parts): every rule over the building's spaces
     # or corridors needs review with these words, never "not applicable" for want of a space (no_rooms_needs_review)
     "story_no_rooms": "no indoor room is drawn on {name}",
