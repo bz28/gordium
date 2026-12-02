@@ -387,6 +387,36 @@ public sealed class StandingTests
         List<SurfaceRecord> loftBand = [.. posts.SelectMany(q => floor.Prism(q, InteriorReader.Sixteenth, RouteReader.Headroom))];
         With(new NearbyElement("oval-loft", "OST_GenericModel", "Oval loft", Faces: loft) { Banded = loftBand }, floor);
         Refused(floor, "a loft or a mezzanine");
+        // round 3: a round deck 30 in across, drawn with 800 straight edges (a faceted import), 7.5 ft up on one central
+        // post, in the L-shaped room: cut into hair-thin triangles, every one under 1/8 in thick; only tips hugging the
+        // post's edge are set aside, never these: refused
+        floor = L();
+        var deck = Ring(5, 3, 1.25, 1.25, 800);
+        List<SurfaceRecord> faceted800 = [floor.Face(new(0, 0, 1), deck.Select(q => (q.X, q.Y, 8.0))), floor.Face(new(0, 0, -1), deck.Select(q => (q.X, q.Y, 7.5))),
+                                          .. floor.Prism([(4.9, 2.9), (5.1, 2.9), (5.1, 3.1), (4.9, 3.1)], 0, 7.5)];
+        List<SurfaceRecord> postOnly = [.. floor.Prism([(4.9, 2.9), (5.1, 2.9), (5.1, 3.1), (4.9, 3.1)], InteriorReader.Sixteenth, RouteReader.Headroom)];
+        With(new NearbyElement("round-deck", "OST_GenericModel", "Round deck", Faces: faceted800) { Banded = postOnly }, floor);
+        Refused(floor, "a loft or a mezzanine");
+        // round 3 (skeptic R1): a loft 7 ft up over two tall cabinets with a 24.0 in walkway between them, a post standing
+        // 0.12 in proud of one cabinet's face: the strip along that face is open floor under the deck, never a round
+        // column's tip (only a footprint with arcs leaves those), so the walkway is 24 in: refused
+        floor = new FakeFloor();
+        List<(double X, double Y)> Box(double x0, double y0, double x1, double y1) => [(x0, y0), (x1, y0), (x1, y1), (x0, y1)];
+        List<(double X, double Y)>[] stands = [Box(11, 1, 13, 9), Box(15, 1, 19, 9), Box(13 - 1.0 / 3 + 0.01, 1, 13.01, 1 + 1.0 / 3)];
+        List<SurfaceRecord> storage = [.. floor.Prism(Box(11, 1, 19, 9), 7, 7.5), .. stands.SelectMany(q => floor.Prism(q, 0, 7))];
+        List<SurfaceRecord> storageBand = [.. stands.SelectMany(q => floor.Prism(q, InteriorReader.Sixteenth, RouteReader.Headroom))];
+        With(new NearbyElement("storage-loft", "OST_GenericModel", "Storage loft", Faces: storage) { Banded = storageBand }, floor);
+        Refused(floor, "a loft or a mezzanine");
+        // round 3 (its cold reviewer): a catwalk 24 in by 6 ft, 7.5 ft up, on four 3.5 in posts whose outer faces stand
+        // 1/16 in in from its long edges: the strip along each edge from post to post is deck, never a tip: refused
+        floor = new FakeFloor();
+        const double leg = 3.5 / 12, inset = 1.0 / 192;
+        List<(double X, double Y)>[] legs = [Box(12 + inset, 2 + inset, 12 + inset + leg, 2 + inset + leg), Box(14 - inset - leg, 2 + inset, 14 - inset, 2 + inset + leg),
+                                             Box(14 - inset - leg, 8 - inset - leg, 14 - inset, 8 - inset), Box(12 + inset, 8 - inset - leg, 12 + inset + leg, 8 - inset)];
+        List<SurfaceRecord> catwalk = [.. floor.Prism(Box(12, 2, 14, 8), 7.5, 8), .. legs.SelectMany(q => floor.Prism(q, 0, 7.5))];
+        List<SurfaceRecord> catwalkBand = [.. legs.SelectMany(q => floor.Prism(q, InteriorReader.Sixteenth, RouteReader.Headroom))];
+        With(new NearbyElement("catwalk", "OST_GenericModel", "Catwalk", Faces: catwalk) { Banded = catwalkBand }, floor);
+        Refused(floor, "a loft or a mezzanine");
 
         // a curved ramp drawn as a generic model, 4 by 4 ft, its top rising from 6 in to 5 ft: its top crosses 4 ft, so it
         // was judged neither as a low top nor as a deck, and walked round (round 2, both skeptics): refused
