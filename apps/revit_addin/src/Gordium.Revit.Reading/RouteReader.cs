@@ -940,14 +940,17 @@ public static class RouteReader
         return list;
     }
 
-    /// <summary>A hull-read face's part in the hidden-floor check: with its triangles, its hull checked and its
+    /// <summary>A hull-read face's part in the hidden-floor check: with its triangles, the hull of their corners checked
+    /// (the very corners of what it stands over, so they meet on its convex parts: the outline sent is round its points
+    /// too, and an arc's points, an inch apart, stand outside Revit's coarser triangles: review round 2) and its
     /// triangles' plan the floor it stands over; without them (a record read before the curved-face PR), its hull
     /// taken as what it stands over, as before.</summary>
     private static void Covers(RevitModel model, SurfaceRecord f, List<List<P2>> outlines, List<List<P2>> hulls, List<List<P2>> cover)
     {
         if (f.Triangles is { Count: > 0 } tris)
         {
-            hulls.AddRange(outlines);
+            if (Hull(InteriorReader.Shared(model, tris.SelectMany(t => t)).Select(q => new P2(q.X, q.Y))) is { } corners)
+                hulls.Add(corners);
             cover.AddRange(Flat(model, tris));
         }
         else

@@ -1862,7 +1862,9 @@ internal static class RevitInterior
                 return new SurfaceRecord(true, P(pf.FaceNormal), loops, points, TrianglesOf(flat));
             }
             ReadSteps.Count("inside.faces_triangulated");
-            if (ReadSteps.Time("inside.triangulate", () => f.Triangulate()) is not { Vertices: { Count: > 0 } vertices } mesh)
+            // no triangles (only vertices): dropped, its element then refusing, never a face whose floor goes unchecked
+            // (review round 2 of the curved-face PR)
+            if (ReadSteps.Time("inside.triangulate", () => f.Triangulate()) is not { NumTriangles: > 0, Vertices: { Count: > 0 } vertices } mesh)
                 return null;
             return new SurfaceRecord(false, new Xyz(0, 0, 0), loops, vertices.Select(P).ToList(), TrianglesOf(mesh));
         }
