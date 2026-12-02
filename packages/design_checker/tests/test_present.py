@@ -1507,7 +1507,10 @@ def test_the_report_opens_on_the_check_sheet_and_every_tab_says_what_the_panel_s
     report = tmp_path / "r.xlsx"
     check(MODEL, {**surveyed, "lot_surveyed": False, "address": "106 Ithaca Rd, Ithaca, NY"}, report)
     wb = openpyxl.load_workbook(report)
-    assert wb.sheetnames[0] == "Check" and wb.active.title == "Check"
+    # Export to Excel (GOD-5): the City's zoning worksheet, filled in from the check, comes first and is opened on;
+    # the Check sheet follows it and the building codes' tabs, before Inputs
+    assert wb.sheetnames[0] == "Zoning worksheet" and wb.active.title == "Zoning worksheet"
+    assert wb.sheetnames.index("Check") < wb.sheetnames.index("Inputs")
     out = wb["Output"]
     head = [c.value for c in out[2]]
     rows = [r for r in out.iter_rows(min_row=3, values_only=True) if r[0] and r[head.index("Error")]]

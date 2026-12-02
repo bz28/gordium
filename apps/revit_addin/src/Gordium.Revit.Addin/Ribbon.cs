@@ -12,7 +12,7 @@ namespace Gordium.Revit.Addin;
 
 /// <summary>
 /// The Gordium tab, built from <see cref="RibbonPlan"/> (docs/revit/ui_design_pass.md section 2.2; UI polish change
-/// 48): Check (Check project, Set up), Results (Results, Summary), Help (About, and the Trial pull-down only in a trial
+/// 48): Check (Check project, Set up), Results (Results, Summary, Export to Excel), Help (About, and the Trial pull-down only in a trial
 /// build or with <c>GORDIUM_TRIAL=1</c>). Each button's 16 and 32 px icons are drawn by <see cref="RibbonIcons"/> in Revit's theme;
 /// Revit doesn't switch an add-in's images by theme, so they are swapped on ThemeChanged (as Autodesk's own sample
 /// does: The Building Coder, "Dark Icons", 2023). The request files the trial runs by (App's Idling handler) never
@@ -35,6 +35,7 @@ internal static class Ribbon
         [RibbonPlan.MarkFacts] = typeof(MarkForEgressCommand),        // opens the Setup form in the pane
         [RibbonPlan.Panel] = typeof(TogglePanelCommand),
         [RibbonPlan.Summary] = typeof(SaveSummaryCommand),
+        [RibbonPlan.ExportExcel] = typeof(ExportExcelCommand),
         [RibbonPlan.About] = typeof(AboutCommand),
         [RibbonPlan.CheckBoxHouse] = typeof(CheckBoxHouseCommand),
         [RibbonPlan.RecordScenes] = typeof(RecordScenesCommand),

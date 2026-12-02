@@ -26,6 +26,7 @@ from pathlib import Path
 import shapely
 import yaml
 
+import excel_export
 from design_checker import code_scope, egress, present, reading_set, site_json, ui_data
 from design_checker import rhino_logic as logic
 from design_checker.rhino_logic import COLUMN_DELTA
@@ -679,10 +680,13 @@ def _failing_distances(rule: dict, measured: dict, values: dict) -> list[dict]:
 
 
 def _report(t: dict, view: dict, report_path: Path, site_file: "Path | list[Path] | None" = None,
-            interior_sha256: str | None = None, interior_waiting: bool = True) -> None:
+            interior_sha256: str | None = None, interior_waiting: bool = True, facts: dict | None = None,
+            rule_ids=(), which_code: dict | None = None) -> None:
     """The architects'-format workbook (PR 10), saying what the panel says (spec I1, I2): each rule's Error and
     Comparison are its items' most cautious status (a rule the panel shows as needing review is never PASS here),
-    and a Check tab lists every item, the summary, the draft-rulebook label and the lot and grade sources."""
+    and a Check tab lists every item, the summary, the draft-rulebook label and the lot and grade sources. In front
+    of them, the tabs an architect submits (Export to Excel, excel_export): the City's zoning worksheet filled in from
+    the check, then the building codes' summary and one tab per chapter checked; it opens on the worksheet."""
     from rule_export.workbook import title, write_block
     word = {present.FAILS: ("FAIL", "Outside table limit"), present.REVIEW: ("NEEDS REVIEW", "Needs review"),
             present.COMPLIES: ("PASS", "Within table limit"), present.NOT_CHECKED: ("NOT CHECKED", "Needs input")}
@@ -749,10 +753,13 @@ def _report(t: dict, view: dict, report_path: Path, site_file: "Path | list[Path
                         (i["detail"].get("links") or [""])[0]])
     write_block(ws, len(lines) + 3, [("Group", 22), ("Mark", 6), ("Item", 34), ("Proposed", 12), ("Required", 12),
                                      (COLUMN_DELTA, 10), ("Why it needs review", 60), ("Citation", 50), ("Link", 40)], out)
-    wb.move_sheet("Check", offset=-wb.sheetnames.index("Check"))     # the architect's sheet first, open on it
+    # the Check sheet first of the check's own tabs (the export's tabs go in front of it; it opens on the worksheet)
+    wb.move_sheet("Check", offset=-wb.sheetnames.index("Check"))
     wb.active = 0
     for ws_ in wb.worksheets:
         ws_.sheet_view.tabSelected = ws_.title == "Check"
+    excel_export.add_to(wb, view, facts or {}, rule_ids,
+                        [r[col["Rule id"]] for r in t.get("not_applicable") or []], which_code)
     # written beside it, then moved into place: a write that fails half way never leaves a broken report there
     report_path = Path(report_path)
     part = report_path.with_name("." + report_path.name + ".part")
@@ -1085,9 +1092,13 @@ def check_site(site: dict, facts: dict, name: str = "model", report_path: Path |
     if report_path is not None:      # a report that can't be written never takes the check's result with it
         try:
             say(STEPS["report"])
-            _report(t, v, report_path, site_file, law["interior_sha256"], law["waiting"])
+            _report(t, v, report_path, site_file, law["interior_sha256"], law["waiting"], facts=facts,
+                    rule_ids={r: rule.get("title") or r for r, rule in by_id.items()},
+                    which_code=egress.which_code(law))
         except OSError as e:
             report_error = e.words if isinstance(e, _SiteInTheWay) else f"{e.strerror or e} ({report_path})"
+        except excel_export.ExportError as e:     # nothing written: never a report without its export
+            report_error = f"{e} ({report_path})"
     # one guard for the whole check (review round 21): geometry the measuring couldn't work out draws nothing
     # from it (no envelope, no overlays), and a geometry failure here does the same, never a crash
     geo = next((r["geometry_error"] for r in measured.values() if r.get("geometry_error")), None)

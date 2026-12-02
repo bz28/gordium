@@ -1,0 +1,27 @@
+# Forms the City of Ithaca asks applicants to fill in, kept as received. Files are never edited.
+# sha256 is the file's fingerprint: if a single byte changes, it changes (check: shasum -a 256 <file>).
+# A form is not law: no rule quotes it. Gordium's exports copy its layout (header, column numbers and titles,
+# row labels) word for word, and the tests read the layout from the file itself.
+
+forms:
+
+  - file: "Noah_Demarest_Zoning_Worksheet .v  2017.pdf"     # the name as received, two spaces and all
+    title: City of Ithaca Board of Zoning Appeals Worksheet (2017 version)
+    publisher: City of Ithaca
+    received_from: Ben (downloaded to his computer; shared 2026-12-01 for Linear GOD-5, "Export to Excel")
+    received_on: 2026-12-01
+    sha256: 308890bf4d9ae912a3b5b7e9befb8c1206726e7d67e11169b344f94ec01fdf2e
+    pages: 1
+    contents: >
+      A header (Appeal Number BZA-, Address, Use District, Date, Applicant, Owner, Application Type); a table of the
+      District Regulations Chart's columns 2 to 16 (Use, Accessory Use, Off-Street Parking, Off-Street Loading, Lot
+      Area, Lot Width, Number of Stories, Height in Feet, % of Lot Coverage, Front Yard, Side Yard, Other Side Yard,
+      Rear yard, Minimum Building Height), each with a Proposed Condition and/or Use row, a District Regulation for
+      Proposed row and a Note Non-Conforming Condition(s) row, twice; and MU-1's form-based requirements (Structure
+      Type, Doors & Entries, Floor Height, Parking Location Setback, Porches, Primary Structure Spacing, Street
+      Façade, Roof). This copy is filled in for an MU-1 lot's district regulations.
+    used_by: packages/excel_export (the Zoning worksheet tab of Gordium's Excel export)
+    notes: >
+      Both blocks of rows read "Proposed Condition and/or Use" and "District Regulation for Proposed"; only the
+      second block's last row reads "for Proposal". The export takes the first block as the existing condition
+      and the second as the proposal (a reading to confirm with the architects: the PR for GOD-5 asks).

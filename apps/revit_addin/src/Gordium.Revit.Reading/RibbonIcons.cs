@@ -28,6 +28,7 @@ public static class RibbonIcons
     public const string Panel = "panel";
     public const string About = "about";
     public const string Summary = "summary";
+    public const string Excel = "excel";
     public const string TrialTool = "trial_tool";
 
     /// <summary>The two sizes Revit's ribbon shows: Image (16) and LargeImage (32).</summary>
@@ -85,6 +86,15 @@ public static class RibbonIcons
             Mark(P(5.5, 6.5), P(10.5, 6.5)),
             Mark(P(5.5, 9.5), P(10.5, 9.5)),
             Mark(P(5.5, 12.5), P(8.5, 12.5)),
+        ]),
+        // a sheet's grid, its cells' figures in the accent: the Excel workbook (Export to Excel)
+        new IconShape(Excel,
+        [
+            Outline(P(2.5, 2.5), P(13.5, 2.5), P(13.5, 13.5), P(2.5, 13.5)),
+            Line(P(2.5, 5.5), P(13.5, 5.5)),
+            Line(P(6.5, 2.5), P(6.5, 13.5)),
+            Mark(P(8.5, 8.5), P(11.5, 8.5)),
+            Mark(P(8.5, 11), P(11.5, 11)),
         ]),
         // an i in a circle
         new IconShape(About,

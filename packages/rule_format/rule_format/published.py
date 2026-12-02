@@ -117,9 +117,11 @@ def compiled(folder: Path, book: Path) -> dict:
 
 def place_files(folder: Path) -> list[Path]:
     """Every file of a place's folder a check can read: its settings, rules, definitions, labels, extracted text,
-    what isn't checked yet; of its source documents only sources.yaml (their fingerprints), not the PDFs."""
+    what isn't checked yet; of its source documents only sources.yaml (their fingerprints), not the PDFs; of the forms
+    applicants fill in (forms/, which no check reads: the Excel export copies their layout) only forms.yaml."""
     return [f for f in Path(folder).rglob("*") if f.is_file() and not f.name.startswith(".")
-            and (f.parent.name != "1_source_documents" or f.name == "sources.yaml")]
+            and (f.parent.name != "1_source_documents" or f.name == "sources.yaml")
+            and (f.parent.name != "forms" or f.name == "forms.yaml")]
 
 
 def shared_files(repo: Path = REPO) -> list[Path]:
