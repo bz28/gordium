@@ -8,11 +8,11 @@
 
 - **Gordium now reads Europa's rooms on its own:** 24 Rooms, with no fixing by hand. (Yesterday it read none.)
 - **Six rounds of answers cut the list to review from 7,614 rows to 1,587.** The answers were: the architect's own notes in Setup, the facts he knows about his building, each room's use, which levels are only datums, and each door type's clear opening.
-- **The three exits now read.** Doors 3, 26 and 1 count as exits, and the first decided answers appear: 20 doors meet the 80 in clear height and the kitchen door meets the 32 in clear width (each held for the Existing Building Code).
+- **The first decided answers.** With each door type's clear opening confirmed, 19 doors meet the 80 in clear height and the kitchen door meets the 32 in clear width. The cold-room door (21, 76 in) doesn't meet 80 in. Each is held for the Existing Building Code. The three doors marked as exits still aren't read as exits: one has no clear opening, and the other two open from rooms that aren't read.
 - **It still can't compare its numbers with the architect's.** Gordium doesn't yet work out a room's floor area for the Building Code, so it can't give an occupant load (the architect's 82 and 40). And no exit route is traced yet (his 2 exits and 114 ft): on the first floor, 11 rooms' floor contents and 8 rooms' floor outlines aren't read, so the doors beside them aren't either. Those are Gordium's reading, not answers the architect can give.
 - **The documents print, but aren't ready to submit.** The Excel workbook is a clear code-analysis form, but every line the architect answered with a number reads "needs review". The permit sheets run to 139 pages, and they are made for houses: the life-safety plan says no exit door was read, though three were marked.
 
-**Bottom line:** the flow works from Setup to the printed sheets on a real 2011 model. The next steps that would let Gordium stand beside the architect's numbers are measuring room areas for the Building Code, and reading the doors' clear openings and what stands in each room, so the routes can be traced.
+**Bottom line:** the flow works from Setup to the printed sheets on a real 2011 model. The next steps that would let Gordium stand beside the architect's numbers are measuring room areas for the Building Code, and reading what stands in each room and each room's outline, so the routes can be traced to the exits.
 
 ## Words used here
 
@@ -157,10 +157,10 @@ Train 7's #406 (one card for each enclosed area with no Room) counts Europa's it
 | Stairway (37) | nothing | the stair to the upper floors |
 
 **What changed:**
-- **The three exits read.** Doors 3, 26 and 1 count as exits, and "no door on the story is marked as an exit" is gone.
-- **The first decided answers.** 20 doors meet the 80 in clear height (1010.1.1), and the kitchen door (26, 42 in clear) meets the 32 in clear width. Each says "The Building Code's limit is met", held for the Existing Building Code.
+- **The exits are marked, but still not read as exits.** The story still says "no door on the story is marked as an exit": a door counts only once the routes read it. Door 1 has no clear opening (its type name gives no size), and doors 3 and 26 open from the Vestibule and the Commercial Kitchen, which aren't read.
+- **The first decided answers.** 19 doors meet the 80 in clear height (1010.1.1), and the kitchen door (26, 42 in clear) meets the 32 in clear width: each says "The Building Code's limit is met", held for the Existing Building Code. The cold-room door (21, 34 in x 76 in) doesn't meet 80 in: "The Building Code's limit isn't met", held too, since the existing building may keep what it has (101.4.2) or the Existing Building Code may set its own limit.
 - **The rows to review fall from 1,757 to 1,587.** The "no use given" rows fall from 126 to 7.
-- **The routes still aren't traced.** On the first floor, 10 rooms' floor contents ("what stands on its floor isn't given") and 8 rooms' floor outlines aren't read, and 14 doors have a side in one of those rooms. These are Gordium's reading, not marks.
+- **The routes still aren't traced.** On the first floor, 11 rooms' floor contents ("what stands on its floor isn't given") and 8 rooms' floor outlines aren't read, and 14 doors have a side in one of those rooms. These are Gordium's reading, not marks.
 
 **Kitchen Crawl Space is left as it is.** It was marked "not a story" in round 5 but stays one, because three doors (8, 9 and 10) sit on it. A level that holds doors is one people use, so Gordium won't drop it on the architect's say-so alone. That is cautious; the architect would move the doors to the first floor's level in Revit.
 
@@ -172,7 +172,7 @@ Train 7's #406 (one card for each enclosed area with no Room) counts Europa's it
 | 390 | Enclosed areas with no Room (27) |
 | 251 | A value not measured (room areas, route lengths, ratings) |
 | 54 | A kind of part not read (the 3 sketched stairs, guards) |
-| 22 | A Building Code answer held for the Existing Building Code (the 21 doors above, and the line saying so) |
+| 22 | A Building Code answer held for the Existing Building Code: 20 door heights (19 met, the cold room's not), the kitchen door's width, and the line saying so |
 | 17 | A door whose rooms aren't read |
 | 15 | Zoning (the stand-in) |
 | 14 | Other reasons |
