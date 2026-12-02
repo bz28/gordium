@@ -1,6 +1,8 @@
 """Made-up lots with known answers: each measurement, and each case the law leaves unclear (never a guess)."""
 
+import json
 import math
+from pathlib import Path
 
 import pytest
 from shapely.geometry import LineString, MultiLineString, Polygon
@@ -1908,6 +1910,50 @@ def test_a_closed_solid_a_hair_off_plumb_is_closed_and_one_missing_a_wall_is_ope
     missing = box(10, 25, 35, 65, 0, 30, id="house")
     missing["faces"] = [f for f in missing["faces"] if not all(p[0] == 35 for p in f["points"])]
     assert _unenclosed(missing) is not None
+
+
+EUROPA = Path(__file__).resolve().parents[3] / "test_data/permit_models/365_connecticut/revit_request_after_setup.json"
+
+
+def test_the_closed_solid_test_never_rests_on_the_floating_point_union(monkeypatch):
+    """EVAL.md bug 6 (Europa, a real permit model read in Revit): seen from above, its "42x84" solid's walls are a hair
+    off plumb (Revit's own ~1e-12 ft), slivers. From the same numbers and the same GEOS 3.13.1, the floating-point
+    union of them raised "TopologyException: found non-noded intersection" on Windows and worked on Linux, so the
+    whole zoning check needed review on one computer and answered on the other. The test now works on a 1/256 in grid
+    (measure.GRID), the same on every computer. Here the floating-point union fails, as it did on Windows: the test
+    still answers, and still tells closed from open."""
+    import shapely
+
+    from model_measurement.places.ithaca_city.measure import _unenclosed
+    real = shapely.union_all
+
+    def union_all(geoms, grid_size=None, **kw):     # as on the computer it failed on (ops.unary_union calls this)
+        if grid_size is None:
+            raise shapely.errors.GEOSException("TopologyException: found non-noded intersection (a stand-in)")
+        return real(geoms, grid_size=grid_size, **kw)
+
+    monkeypatch.setattr(shapely, "union_all", union_all)
+    request = json.loads(EUROPA.read_text(encoding="utf-8"))
+    solid = next(b for b in request["site"]["buildings"] if b["id"].endswith("-001084f4"))
+    assert solid["name"] == "42x84" and len(solid["faces"]) == 50
+    assert _unenclosed(solid) is None
+    # Revit's noise on a made-up box: each wall's points a different 1e-12 ft off plumb
+    noisy = box(10, 25, 35, 65, 0, 30, id="house")
+    for i, f in enumerate(noisy["faces"]):
+        for j, p in enumerate(f["points"]):
+            p[0] += (i * 7 + j) % 5 * 1e-12
+            p[1] -= (i * 3 + j) % 4 * 1e-12
+    assert _unenclosed(noisy) is None
+    # the grid never closes what is open: a wall missing, or a 3 ft square hole in the roof (0.9% of the plan)
+    missing = box(10, 25, 35, 65, 0, 30, id="house")
+    missing["faces"] = [f for f in missing["faces"] if not all(p[0] == 35 for p in f["points"])]
+    assert _unenclosed(missing) is not None
+    holed = box(10, 25, 35, 65, 0, 30, id="house")
+    roof = next(f for f in holed["faces"] if all(p[2] == 30 for p in f["points"]))
+    roof["holes"] = [[[20, 40, 30], [23, 40, 30], [23, 43, 30], [20, 43, 30]]]
+    assert _unenclosed(holed) is not None
+    whole = box(10, 25, 35, 65, 0, 30, id="house")
+    assert _unenclosed(whole) is None
 
 
 def test_the_stories_bound_names_each_solid_and_says_whether_a_count_can_settle_it():
