@@ -208,8 +208,8 @@ def test_a_moved_rows_cards_ask_only_what_can_change_it(mixed):
     for row in rows:
         kinds = [a["kind"] for a in row["asks"]]
         assert ui_data.MARK not in kinds and ui_data.FIX_MODEL not in kinds and ui_data.MEASURE not in kinds, row["asks"]
-        assert any(a["kind"] == ui_data.CONFIRM and a["why"] in row["reason"] and "reaches Group A-2" in a["why"]
-                   for a in row["asks"]), row["asks"]
+        assert any(a["headline"] == set_aside.REACHED_HEADLINE and a["why"] in row["reason"]
+                   and "reaches Group A-2" in a["why"] for a in row["asks"]), row["asks"]
     said = [r for r in rows if "Once that is decided, it also needs: " in r["reason"]]
     assert said and any("sprinkler system" in r["reason"] for r in said)
 
