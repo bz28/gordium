@@ -46,6 +46,7 @@ import math
 
 from design_checker.code_scope import ASSEMBLY_FUNCTIONS, ASSEMBLY_LIKE_FUNCTIONS
 from model_measurement.routes.stops import STOPS
+from rule_format import parts as part_rules
 from rule_format.rulebook import load
 
 SUPPORT_USES = ("corridor", "closet", "toilet")   # no load of their own unless a function says (202 NET FLOOR AREA)
@@ -89,6 +90,9 @@ NO_LOAD = ("a {use} with no function stated holds no occupant load of its own (2
 # Function mark, which Revit's tooltip says to leave blank on a closet or toilet (round 14)
 STORY_NONE = ("no room on the story holds an occupant load of its own (its spaces are exits, closets or toilets): "
               + STORY_STATED)
+# a story with no room drawn at all (a level the architect states holds none, or one holding only a deck: review round 3
+# of the no-rooms fix): none of its spaces is an exit, closet or toilet, so it says what it is
+STORY_EMPTY = "no indoor room is drawn on the story, so no occupant load of its own is worked out from its rooms: " + STORY_STATED
 GROSS_NOT_MEASURED = "the story's gross floor area isn't measured, so the gross-function rooms' share of it can't be"
 AREAS_OVER = ("the story's rooms add up to more than its gross floor area (inside its exterior walls), so the "
               "gross-function rooms' share of it can't be: a room's outline may overlap another's or the walls")
@@ -337,7 +341,7 @@ def assembly_seating(parts: dict, description: dict, factors: dict, building: di
     unknown = description.get("unknown_spaces") if isinstance(description, dict) else None
     spaces = [p for p in parts.get("space") or [] if isinstance(p, dict)]
     corridors = [c for c in parts.get("corridor") or [] if isinstance(c, dict)]
-    placed = {p.get("id") for p in spaces + corridors}
+    placed = {p.get("id") for p in spaces + corridors if not p.get(part_rules.UNREAD)}   # (an unread part is no room)
     unseen = not every or bool(unknown) or any(r not in placed for r in rooms)
     # an exit or a corridor stating a function: its use isn't known, and it shows no assembly room
     aside = ({p.get("id") for p in spaces if p["measures"].get("space_is_exit") is True}
@@ -385,17 +389,21 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
     spaces = parts.get("space") or []
     corridors = {c["id"]: c for c in parts.get("corridor") or [] if isinstance(c, dict) and "id" in c}
     doors = [d for d in parts.get("means_of_egress_door") or [] if isinstance(d, dict)]
+    # the model's rooms not read at all (routes.unread_parts: a part on no story): every story's load is unknown
+    unread_model = list(dict.fromkeys(p[part_rules.UNREAD] for p in spaces if isinstance(p, dict)
+                                      and p.get(part_rules.UNREAD) and p.get("within") is None))
     for story in parts.get("story") or []:
-        if not every:                                    # a room left out: no load is known, never a smaller one
-            for p in [p for p in spaces if p.get("within") == story["id"]]:
-                p["not_measured"]["space_occupant_load"] = UNREAD_ROOMS
-            story["not_measured"]["story_occupant_load"] = UNREAD_ROOMS
+        if not every or unread_model:                    # a room left out: no load is known, never a smaller one
+            why = "; ".join(unread_model) or UNREAD_ROOMS     # (no room read at all: its words, never "no room on
+            for p in [p for p in spaces if p.get("within") == story["id"]]:   # the story holds a load", the eval)
+                p["not_measured"]["space_occupant_load"] = why
+            story["not_measured"]["story_occupant_load"] = why
             _corridor_loads(story, [c for c in corridors.values() if c.get("within") == story["id"]], building)
-            _door_loads([d for d in doors if d.get("within") == story["id"]], {}, {}, UNREAD_ROOMS, building)
+            _door_loads([d for d in doors if d.get("within") == story["id"]], {}, {}, why, building)
             continue
         mine = [p for p in spaces if p.get("within") == story["id"]]
         gross = story["measures"].get("story_gross_floor_area")
-        loads, open_, lacking = [], [], []
+        loads, open_, lacking, unread = [], [], [], []
         plan = []
         own = {}                  # room id -> (its own load's lower reading, its upper or None): the doors' sums
         raw = {}                  # room id -> (its area, its factor, whether the factor is gross)
@@ -403,6 +411,10 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                for cid, c in corridors.items() if c.get("within") == story["id"]
                and (rooms.get(cid) or {}).get("function") is not None]
         for p in mine:
+            if p.get(part_rules.UNREAD):          # rooms not read on the story (routes.unread_parts): its load isn't
+                p["not_measured"]["space_occupant_load"] = p[part_rules.UNREAD]   # known, in their words, never 0
+                unread.append(p[part_rules.UNREAD])
+                continue
             room = rooms.get(p["id"]) or {}
             fn = room.get("function")
             area = p["measures"].get("space_floor_area")
@@ -473,14 +485,14 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                 continue
             loads.append((low, high))
             _give(p, "space_occupant_load", low, high, no_share)
-        if open_ or odd:
+        if open_ or odd or unread:
             if lacking:                               # the story's ask for a function names these rooms, not the level
                 story.setdefault("more", {}).setdefault("story_occupant_load", {})[FUNCTION_ROOMS] = lacking
-            if lacking and not odd and all(w == NOT_GIVEN for _, w in open_):
+            if lacking and not odd and not unread and all(w == NOT_GIVEN for _, w in open_):
                 # only functions wait: setting them works the story's load out (a corridor's ask is them alone)
                 story["more"]["story_occupant_load"][FUNCTIONS_ONLY] = True
-            story["not_measured"]["story_occupant_load"] = "; ".join(
-                ([STORY_OPEN.format(names=", ".join(n for n, _ in open_))
+            story["not_measured"]["story_occupant_load"] = "; ".join(unread + (
+                [STORY_OPEN.format(names=", ".join(n for n, _ in open_))
                   + (STORY_FUNCTION if any(w == NOT_GIVEN for _, w in open_) else
                      ": " + STORY_STATED if any(w.endswith(LOAD_STATED) for _, w in open_) else "")]
                  if open_ else []) + odd)
@@ -491,7 +503,8 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
                 high = max(high, gross / cap)
             _give(story, "story_occupant_load", low, high, no_share)
         else:
-            story["not_measured"]["story_occupant_load"] = STORY_NONE
+            here = mine or [c for c in corridors.values() if c.get("within") == story["id"]]
+            story["not_measured"]["story_occupant_load"] = STORY_NONE if here else STORY_EMPTY
         _bounds(story, mine, rooms, factors, building,
                 [cid for cid, c in corridors.items() if c.get("within") == story["id"]])
         _corridor_loads(story, [c for c in corridors.values() if c.get("within") == story["id"]], building)

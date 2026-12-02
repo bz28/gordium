@@ -163,8 +163,13 @@ def test_no_levels_no_parts_read():
     d = description([room("c", rect(0, 0, 10, 8))], [door("a", (-0.25, 4), (0, 1), ("c", "outside"), exit_id="A")])
     del d["levels"]
     got = measure(d)
-    assert got["parts"] == {"story": None, "space": None, "corridor": None, "means_of_egress_door": None} \
-        and got["problems"]
+    assert {k: v for k, v in got["parts"].items() if k in ("story", "means_of_egress_door")} == \
+        {"story": None, "means_of_egress_door": None} and got["problems"]
+    # no story read, so no room is: a space and a corridor unread for the model, in the floor's words, never "none"
+    # (the no-rooms fix, test_routes_no_rooms.py)
+    assert [p["id"] for p in got["parts"]["space"]] == ["rooms not read"]
+    assert [p["id"] for p in got["parts"]["corridor"]] == ["rooms not read (as a corridor)"]
+    assert got["parts"]["space"][0]["unread"].startswith("no room is read from this model (the model gives no levels")
 
 
 def test_an_unknown_space_may_be_a_space_or_a_corridor_and_its_story_needs_review():

@@ -224,6 +224,12 @@ def read(description) -> Floor:
         if names:
             story.stops.append(Stop("floor_unconfirmed", rooms=", ".join(names)).reason)
 
+    # a story with no room drawn on it (a level something else stands on: a door, a stair): its routes, and every figure
+    # counted from its rooms (its dwelling units, its rooms' ways outside), aren't known, never 0 or none
+    for level_id, story in stories.items():
+        if not story.rooms and not any(isinstance(s, dict) and s.get("level") == level_id for s in spaces or []):
+            story.stops.append(Stop("story_no_rooms", name=story.name).reason)
+
     if stops:
         return _finish(stops, stories)
     for story in stories.values():
