@@ -77,6 +77,10 @@ public static class RouteReader
         "OST_FoodServiceEquipment", "OST_MedicalEquipment", "OST_Signage",
     };
 
+    /// <summary>The least plan size (ft) of a casework, furniture, equipment or fixture symbol drawn in 2D alone that is
+    /// read as standing in the way: 12 in either way (smaller: a floor drain, a cleanout, flush with the floor).</summary>
+    public const double Symbol = 1.0;
+
     /// <summary>What else stands on a room's floor (<see cref="StandingKinds"/>): a fixed fixture.</summary>
     public static readonly (string Kind, bool Fixed) StandingThing = ("fixture", true);
 
@@ -455,6 +459,9 @@ public static class RouteReader
             room["holes"] = new JsonArray(plan.Holes.Select(Outline).ToArray());
             // where no slab top was found under its floor: never walked as floor (any of it left where a route may walk stops its story's routes)
             room["floor_unconfirmed"] = new JsonArray((plan.Unconfirmed ?? [plan.Outer]).Select(Outline).ToArray());
+            // why, in the slab check's own words, so the room's card says what is under it (a step, a ramp, no slab)
+            if (plan.Unconfirmed is { Count: > 0 } && plan.SlabWhy is { } slabWhy)
+                room["floor_unconfirmed_why"] = slabWhy;
             if (Obstructions(model, plan, out var why) is { } obstructions)
                 room["obstructions"] = obstructions;
             else
@@ -786,15 +793,31 @@ public static class RouteReader
             {
                 if (!known)
                     continue;                                // nothing drawn (a base point, a line)
-                // casework, furniture, equipment or a fixture drawn in 2D alone, its box over the room's floor (or no
-                // box to tell): where it stands isn't read (review round 1: it was skipped as nothing drawn); one whose
-                // box is beside the room changes nothing in it (round 2)
-                if (e.Box is { } flat && Box3.Turned(flat.Min, flat.Max, flat.Transform is { } fown ? model.InternalToShared.After(fown) : model.InternalToShared) is var fb
-                    && AreaIn([new(fb.Min.X, fb.Min.Y), new(fb.Max.X, fb.Min.Y), new(fb.Max.X, fb.Max.Y), new(fb.Min.X, fb.Max.Y)]) is { } over2d
-                    && over2d <= roomArea * 1e-9)
+                // casework, furniture, equipment or a fixture drawn in 2D alone (a plan symbol: no 3D geometry). With no
+                // box to tell where it is: not read (review round 1: it was skipped as nothing drawn). Its box beside the
+                // room, or above the headroom: nothing in it (round 2). A symbol 12 in or more either way (a toilet, a
+                // counter drawn in plan only) stands in the way by its box in plan (the coordinator, 2026-12-02); a smaller
+                // one (a floor drain, a cleanout: flush with the floor) is walked over
+                if (e.Box is not { } flat)
+                {
+                    why = $"{InteriorReader.Named(e)} is drawn with no 3D faces and no extents, so where it stands isn't read";
+                    return null;
+                }
+                var fb = Box3.Turned(flat.Min, flat.Max, flat.Transform is { } fown ? model.InternalToShared.After(fown) : model.InternalToShared);
+                List<P2> symbol = [new(fb.Min.X, fb.Min.Y), new(fb.Max.X, fb.Min.Y), new(fb.Max.X, fb.Max.Y), new(fb.Min.X, fb.Max.Y)];
+                if (fb.Max.X - fb.Min.X <= 0 || fb.Max.Y - fb.Min.Y <= 0 || AreaIn(symbol) is not { } over2d)
+                {
+                    why = $"{InteriorReader.Named(e)} is drawn with no 3D faces, and its plan extents can't be read, so where it stands isn't read";
+                    return null;
+                }
+                if (over2d <= roomArea * 1e-9 || fb.Min.Z >= floor + Headroom)
                     continue;
-                why = $"{InteriorReader.Named(e)} is drawn with no 3D faces, so where it stands isn't read";
-                return null;
+                if (e.BuiltInCategory == "OST_PlumbingFixtures" && fb.Max.X - fb.Min.X < Symbol && fb.Max.Y - fb.Min.Y < Symbol)
+                    continue;                                // a floor drain, a cleanout: flush, walked over (any other
+                                                             // small symbol stands in the way: it narrows a corridor too)
+                others.Add(symbol);
+                list.Add(new JsonObject { ["outline"] = Outline(symbol), ["kind"] = kind.Kind, ["fixed"] = kind.Fixed });
+                continue;
             }
             // what of it lies in the room's band, from just above its floor to the headroom: the Revit layer's
             // intersection of each of its solids with that slab (review round 3: picking faces by height kept only a

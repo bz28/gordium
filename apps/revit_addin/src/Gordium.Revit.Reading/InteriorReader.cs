@@ -660,6 +660,10 @@ public static class InteriorReader
         /// sent as obstructions where each reaches the floor and has no low top a person may stand on.</summary>
         public HashSet<string>? StandingThings { get; init; }
 
+        /// <summary>Why some of its floor isn't walked (`floor_unconfirmed_why`): the slab check's own words (no slab, a
+        /// step, a ramp, part on no slab); null where it gives none.</summary>
+        public string? SlabWhy { get; init; }
+
         /// <summary>The floor's elevation is confirmed by the slab under it (so are its <see cref="Voids"/>).</summary>
         public bool FloorConfirmed { get; init; }
     }
@@ -818,10 +822,11 @@ public static class InteriorReader
                                                   || RouteReader.StandingKinds.Contains(e.BuiltInCategory);
                 if (sleeping is true || !standing.All(Allowed))
                 {
-                    var walkedOn = standing.Where(e => !Allowed(e) && WalkedOn.Contains(e.BuiltInCategory)).Select(Named).Distinct().ToList();
+                    var walkedOn = standing.Where(e => !Allowed(e) && WalkedOn.Contains(e.BuiltInCategory))
+                        .GroupBy(e => e.UniqueId).Select(g => RaisedWords(model, rec, g.First(), plan)).Distinct().ToList();
                     Out("floor", walkedOn.Count > 0 && sleeping is not true
-                        ? "something people may stand on stands inside its outline above its floor (" + string.Join(", ", walkedOn) +
-                          "): a raised floor, a landing or a step, whose floor isn't walked as this room's"
+                        ? "something people may stand on stands inside it above its floor: " + string.Join("; ", walkedOn) +
+                          " (its floor isn't walked as this room's)"
                         : "something stands inside its outline without bounding it (" + string.Join(", ", standing.Select(Named).Distinct()) +
                           "): it may be two rooms, or smaller than its outline");
                     plan = null;
@@ -866,8 +871,12 @@ public static class InteriorReader
         var at = rec.Boundary![0][0].Start;
         var claimed = t.Apply(new Xyz(at.X, at.Y, level + offset)).Z;
         plans[id] = plans[id] with { Floor = claimed };
-        var slab = SlabProblem(model, rec, plan, claimed, out var uncovered, out var voids);
-        plans[id] = plans[id] with { Unconfirmed = uncovered };
+        var slab = SlabProblem(model, rec, plan, claimed, out var uncovered, out var voids, out var slope, out var unwalked);
+        // a floor sloped 1:20 or less, sent so the route code never reads a route over it shorter than it is (it measures
+        // in plan; the slope lengthens it by up to 0.125%)
+        if (slope > 0)
+            room["floor_slope"] = slope;
+        plans[id] = plans[id] with { Unconfirmed = uncovered, SlabWhy = unwalked };
         if (slab is not null)
             Out("floor_elevation", slab);
         else
@@ -897,6 +906,38 @@ public static class InteriorReader
             room["ceilings"] = pieces;
         else
             Out("ceilings", why!);
+    }
+
+    /// <summary>What the architect reads about a slab (or anything people stand on) standing inside a room above its floor:
+    /// how high it stands (its highest top over the room, from the floor its level and offset give), and what to fix: one
+    /// covering the whole room is likely the room's own floor ("set the Room's Base Offset"), one covering part of it a
+    /// step or a platform. Its name alone where its height can't be read.</summary>
+    internal static string RaisedWords(RevitModel model, RoomRecord rec, NearbyElement e, List<P2> plan)
+    {
+        if (e.BuiltInCategory is "OST_Stairs" or "OST_StairsRuns" or "OST_StairsLandings" or "OST_StairsSupports" or "OST_Ramps")
+            return $"{Named(e)}, a stair or ramp Gordium doesn't read as one (a sketch stair, or one not in the design checked)";
+        var over = rec.Over?.FirstOrDefault(x => x.UniqueId == e.UniqueId && x.Faces is { Count: > 0 });
+        if (over is null || rec.LevelElevation is not { } level || rec.BaseOffset is not { } offset || rec.Boundary is not { Count: > 0 } b || b[0].Count == 0)
+            return $"{Named(e)} (how high isn't read): is it a step or a platform?";
+        var at = b[0][0].Start;
+        var floor = model.InternalToShared.Apply(new Xyz(at.X, at.Y, level + offset)).Z;
+        var origin = plan[0];
+        var room = PlanGeometry.Local(plan, origin);
+        var roomArea = PlanGeometry.Area(room);
+        double high = double.NegativeInfinity, covered = 0;
+        foreach (var f in over.Faces!.Where(f => f.Planar && Turned(model, f.Normal).Z > 1e-9))
+        {
+            var pts = Shared(model, f.Points);
+            if (pts.Count == 0 || PlanGeometry.Over(room, PlanLoops(model, f, origin)) is not { } on || on.Sum(PlanGeometry.Area) <= roomArea * 1e-9)
+                continue;
+            high = Math.Max(high, pts.Max(p => p.Z) - floor);
+            covered = Math.Max(covered, on.Sum(PlanGeometry.Area));
+        }
+        if (double.IsNegativeInfinity(high))
+            return $"{Named(e)} (how high isn't read): is it a step or a platform?";
+        return covered >= roomArea * (1 - 1e-6)
+            ? $"{Named(e)} covers the whole room {ClearStamp.Inches(high)} above the floor its level and offset give: if it is this room's floor, set the Room's Base Offset to it"
+            : $"a slab stands {ClearStamp.Inches(high)} above this room's floor ({Named(e)}): is it a step or a platform?";
     }
 
     /// <summary>A window or door in one of the walls bounding the room: part of that boundary, so neither something
@@ -953,16 +994,33 @@ public static class InteriorReader
     /// as an obstruction too, is walked by no route already), or a floor not read; the whole outline when the tops
     /// there can't be read.</summary>
     private static string? SlabProblem(RevitModel model, RoomRecord rec, List<P2> plan, double claimed,
-                                       out List<List<P2>> uncovered, out List<List<P2>>? voids)
+                                       out List<List<P2>> uncovered, out List<List<P2>>? voids, out double slope, out string? unwalked)
     {
+        var why = SlabCheck(model, rec, plan, claimed, out uncovered, out voids, out slope, out var refused);
+        // why some of the floor isn't walked, in its own words (review round 2 of #418: a room with part of its floor on
+        // no slab was told of its gentle slope, or of its slab's height): the refusal's where the whole floor is refused,
+        // else that part of it is on no slab
+        var left = uncovered.Sum(PlanGeometry.Area);
+        unwalked = refused ? why
+            : left > PlanGeometry.Area(plan) * 1e-9
+                ? string.Format(CultureInfo.InvariantCulture, "no slab top was found under part of its floor ({0:0.##} sq ft: an opening, or a floor not drawn)", left)
+                : null;
+        return why;
+    }
+
+    private static string? SlabCheck(RevitModel model, RoomRecord rec, List<P2> plan, double claimed,
+                                     out List<List<P2>> uncovered, out List<List<P2>>? voids, out double slope, out bool refused)
+    {
+        refused = true;
         uncovered = [plan];
         voids = null;
+        slope = 0;
         if (rec.Under is not { } under)
             return "the slab under it couldn't be looked for";
         var origin = plan[0];
         var room = PlanGeometry.Local(plan, origin);
         var roomArea = PlanGeometry.Area(room);
-        var tops = new List<(double Z, List<List<P2>> Loops, string By)>();
+        var found = new List<Top>();
         foreach (var e in under.Where(e => InDesign(model, e)))
         {
             if (e.GeometryFailed || e.Faces is null)
@@ -978,45 +1036,162 @@ public static class InteriorReader
                         return $"a curved face of {Named(e)} is under it";
                     continue;
                 }
-                if (Turned(model, f.Normal).Z <= 1e-9)
+                var n = Turned(model, f.Normal);
+                if (n.Z <= 1e-9)
                     continue;                                   // a side or an underside
                 var loops = PlanLoops(model, f, origin);
-                var overlap = PlanGeometry.Over(room, loops) is { } on ? on.Sum(PlanGeometry.Area) : (double?)null;   // every region
-                if (overlap is null)
+                if (PlanGeometry.Over(room, loops) is not { } on)   // every region
                     return $"a top face of {Named(e)} under it isn't a simple outline";
-                if (overlap <= roomArea * 1e-9)
+                if (on.Sum(PlanGeometry.Area) <= roomArea * 1e-9)
                     continue;
-                if (pts.Max(p => p.Z) - pts.Min(p => p.Z) > Sixteenth)
-                    return $"the top of {Named(e)} under it slopes";
                 if (f.Loops.Any(l => l.Any(c => !c.IsLine)))
                     return $"the top of {Named(e)} under it has a curved edge, which isn't read exactly";
-                tops.Add((pts.Average(p => p.Z), loops, Named(e)));
+                var s = pts.Max(p => p.Z) - pts.Min(p => p.Z) > Sixteenth ? Math.Sqrt(n.X * n.X + n.Y * n.Y) / n.Z : 0;
+                // a sloped top: a walking surface where its slope is 1:20 or less (steeper is a ramp, BCNYS 1012.1, never
+                // read as floor here); its floor's one elevation is never confirmed
+                if (s > WalkingSlope + 1e-9)
+                    return $"the top of {Named(e)} under it slopes {SlopeWords(s)}, steeper than 1:20: a ramp (BCNYS 1012.1), " +
+                           "which isn't read as floor yet";
+                found.Add(new Top(pts.Min(p => p.Z), pts.Max(p => p.Z), pts.Average(p => p.Z), s, loops, on, n,
+                                  pts.Select(p => (new P2(p.X - origin.X, p.Y - origin.Y), p.Z)).ToList(), Named(e)));
             }
         }
-        uncovered = Uncovered(room, tops.Select(x => x.Loops).ToList(), origin) ?? [plan];
-        if (tops.Count == 0)
-            return "no slab top was found under it within a foot of its floor";
-        if (tops.Max(x => x.Z) - tops.Min(x => x.Z) > Sixteenth)
-            return "the slab tops under it are at different heights (" +
-                   string.Join(", ", tops.Select(x => ClearStamp.Inches(x.Z - claimed) + " from its floor, " + x.By).Distinct()) + ")";
-        var z = tops[0].Z;
+        // what every top found covers together (several slabs under one room are one floor where they meet: Europa's
+        // dining room), a gentle slope's too: the rest is floor on no slab, sent so (never walked)
+        if (Uncovered(room, found.Select(x => x.Loops).ToList(), origin) is not { } pieces)
+            return "the slab tops under it can't be cut to its outline exactly";
+        uncovered = pieces;
+        refused = false;
+        var left = uncovered.Sum(PlanGeometry.Area);
+        if (found.Count == 0)
+        {
+            refused = true;
+            return "no floor slab is drawn under it (no slab top within a foot of its floor)";
+        }
+        // only what of each top can be seen from above is floor: a footing under the slab, a structural slab under a
+        // finish floor, wholly under a higher top where they overlap, is hidden there (review round 1 of this PR: such a
+        // footing read as a step)
+        var exposed = found.Where(t => Seen(t, found, roomArea)).ToList();
+        var level = exposed.Where(t => t.Slope == 0).ToList();
+        var sloped = exposed.Where(t => t.Slope > 0).ToList();
+        if (sloped.Count > 0 && level.Count > 0)
+        {
+            // a sloped top beside a level one: where they meet may be a step (BCNYS 1003.5), which no route crosses
+            // unremarked: the whole floor left out of the routes (its room needs review)
+            (uncovered, refused) = ([plan], true);
+            return $"the slab tops under it are a sloped one ({sloped[0].By}) and a level one ({level[0].By}): where they meet may be a " +
+                   "step (BCNYS 1003.5), so its floor isn't walked";
+        }
+        if (sloped.Count > 0)
+        {
+            // several sloped tops (a slab sloped to drains in planes, or two slabs): a step where they meet at different
+            // heights (review round 1: a recessed wash-down area beside the kitchen's slab), never walked unremarked
+            if (Stepped(sloped) is { } step)
+            {
+                (uncovered, refused) = ([plan], true);
+                return string.Format(CultureInfo.InvariantCulture, "its sloped slab tops meet at different heights, a step of {0} inside the room " +
+                                     "(BCNYS 1003.5: {1}), so its floor isn't walked", ClearStamp.Inches(step), string.Join(", ", sloped.Select(x => x.By).Distinct()));
+            }
+            slope = sloped.Max(x => x.Slope);
+            return $"the top of {sloped.MaxBy(x => x.Slope)!.By} under it slopes {SlopeWords(slope)} (a walking surface, 1:20 or less), " +
+                   "so its floor's one elevation isn't confirmed";
+        }
+        if (level.Max(x => x.Z) - level.Min(x => x.Z) > Sixteenth)
+        {
+            // a step inside the room (BCNYS 1003.5: an elevation change in the means of egress): never crossed by a route
+            // unremarked, so the whole floor is left out of the routes (its room needs review) until steps are read
+            (uncovered, refused) = ([plan], true);
+            return string.Format(CultureInfo.InvariantCulture, "the slab tops under it are at different heights, a step of {0} inside the room (BCNYS 1003.5: ",
+                                 ClearStamp.Inches(level.Max(x => x.Z) - level.Min(x => x.Z))) +
+                   string.Join(", ", level.Select(x => ClearStamp.Inches(x.Z - claimed) + " from its floor, " + x.By).Distinct()) +
+                   "), so its floor isn't walked";
+        }
+        var z = level[0].Z;
         if (Math.Abs(z - claimed) > Sixteenth)
-            return $"the slab top under it ({tops[0].By}) is {ClearStamp.Inches(z - claimed)} from the floor its level and offset give";
-        var covered = tops.Any(x =>
-            PlanGeometry.OverlapArea(room, x.Loops[0]) is { } a && a >= roomArea * (1 - 1e-9)
-            && x.Loops.Skip(1).All(h => PlanGeometry.OverlapArea(room, h) is { } ha && ha <= roomArea * 1e-9));
-        if (covered)
-            return null;
-        const string NotCovered = "no one slab top covers the whole room (a hole, or several slabs), so its floor isn't confirmed";
+            return $"the slab top under it ({level[0].By}) is {ClearStamp.Inches(z - claimed)} from the floor its level and offset give";
+        if (left <= roomArea * 1e-9)
+            return null;                                     // one slab or several, level with its floor, over all of it
+        var NotCovered = string.Format(CultureInfo.InvariantCulture,
+            "no slab top was found under part of its floor ({0:0.##} sq ft: an opening, or a floor not drawn), so its floor isn't confirmed", left);
         // a stairwell: the slab top covers the room but for openings drawn in it that a stair passes through (the
         // twelve-unit building's upper stair rooms). The floor is confirmed where the slab is; each opening's part of the
         // room is a void, sent as an obstruction (nobody walks there). Anything else uncovered (the slab's edge short of
         // the room, an opening no stair passes through) leaves the floor unconfirmed, as before
-        if (Stairwells(model, room, roomArea, claimed, origin, tops.Select(x => x.Loops).ToList()) is not { } wells)
+        if (Stairwells(model, room, roomArea, claimed, origin, found.Select(x => x.Loops).ToList()) is not { } wells)
             return NotCovered;
         voids = wells.Select(w => w.Select(p => p + origin).ToList()).ToList();
         return null;
     }
+
+    /// <summary>A slab top found under a room (local plan, from the room's first corner): its lowest, highest and mean
+    /// height, its slope (0: level), its loops, its part in the room, its normal and its corners with their heights.</summary>
+    private sealed record Top(double Lo, double Hi, double Z, double Slope, List<List<P2>> Loops, List<List<P2>> In, Xyz Normal,
+                              List<(P2 At, double Z)> Corners, string By)
+    {
+        /// <summary>Its plane's height over a plan point.</summary>
+        public double At(P2 q) => Corners[0].Z - (Normal.X * (q.X - Corners[0].At.X) + Normal.Y * (q.Y - Corners[0].At.Y)) / Normal.Z;
+    }
+
+    /// <summary>Whether any of a top's part in the room is seen from above: not under a top wholly higher than it (its
+    /// lowest more than 1/16 in over this one's highest).</summary>
+    private static bool Seen(Top t, List<Top> all, double roomArea)
+    {
+        var left = t.In;
+        foreach (var u in all.Where(u => !ReferenceEquals(u, t) && u.Lo > t.Hi + Sixteenth))
+            foreach (var piece in u.In)
+                left = PlanGeometry.Subtract(left, piece) ?? left;   // can't be cut: kept (seen), the cautious side
+        return left.Sum(PlanGeometry.Area) > roomArea * 1e-9;
+    }
+
+    /// <summary>Where two sloped tops meet at different heights, the step (ft); null where every corner of each lying on
+    /// or in another (within 1/16 in in plan) is at that other's height within 1/16 in: one surface.</summary>
+    private static double? Stepped(List<Top> tops)
+    {
+        double? step = null;
+        foreach (var a in tops)
+            foreach (var b in tops.Where(b => !ReferenceEquals(a, b)))
+                foreach (var (at, z) in a.Corners)
+                    if (OnOrIn(at, b.Loops) && Math.Abs(z - b.At(at)) > Sixteenth)
+                        step = Math.Max(step ?? 0, Math.Abs(z - b.At(at)));
+        return step;
+    }
+
+    /// <summary>A plan point in a face's outline (its first, largest loop) or within 1/16 in of its edge, and not well
+    /// inside one of its holes.</summary>
+    private static bool OnOrIn(P2 p, List<List<P2>> loops)
+    {
+        static bool Inside(P2 p, List<P2> ring)
+        {
+            var inside = false;
+            for (int i = 0, j = ring.Count - 1; i < ring.Count; j = i++)
+                if ((ring[i].Y > p.Y) != (ring[j].Y > p.Y) && p.X < ring[j].X + (p.Y - ring[j].Y) * (ring[i].X - ring[j].X) / (ring[i].Y - ring[j].Y))
+                    inside = !inside;
+            return inside;
+        }
+        static double Distance(P2 p, List<P2> ring)
+        {
+            var least = double.PositiveInfinity;
+            for (int i = 0, j = ring.Count - 1; i < ring.Count; j = i++)
+            {
+                var (a, b) = (ring[j], ring[i]);
+                double dx = b.X - a.X, dy = b.Y - a.Y, len2 = dx * dx + dy * dy;
+                var t = len2 > 0 ? Math.Clamp(((p.X - a.X) * dx + (p.Y - a.Y) * dy) / len2, 0, 1) : 0;
+                least = Math.Min(least, Math.Sqrt(Math.Pow(a.X + t * dx - p.X, 2) + Math.Pow(a.Y + t * dy - p.Y, 2)));
+            }
+            return least;
+        }
+        if (loops.Count == 0 || !(Inside(p, loops[0]) || Distance(p, loops[0]) <= Sixteenth))
+            return false;
+        return !loops.Skip(1).Any(h => Inside(p, h) && Distance(p, h) > Sixteenth);
+    }
+
+    /// <summary>The steepest slope a floor is read at (rise over run): 1:20. Steeper is a ramp (BCNYS 1012.1: "a slope
+    /// steeper than one unit vertical in 20 units horizontal"), which isn't read as floor yet.</summary>
+    public const double WalkingSlope = 1.0 / 20;
+
+    /// <summary>A slope in words: "1:48".</summary>
+    internal static string SlopeWords(double s) =>
+        s <= 0 ? "0" : string.Format(CultureInfo.InvariantCulture, "1:{0:0.#}", 1 / s);
 
     /// <summary>The parts of the room (local plan, from <paramref name="origin"/>) no slab top covers, when each lies in
     /// an opening of a slab top (one of its inner loops) that a Revit stair of the design checked passes through: the

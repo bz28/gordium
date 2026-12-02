@@ -411,7 +411,8 @@ LATER_KEYS = {"corridor_not_legs", "corridor_end_only", "door_off_legs", "dead_e
               "floor_unconfirmed",                                                   # test_routes_floor_unconfirmed.py
               "ceiling_rooms_unread",                                                # test_routes_ceiling_height.py
               "room_left_out", "way_through_left_out", "no_exit_read",               # test_routes_left_out.py
-              "area_not_read", "area_off_plan", "area_no_outline"}                   # test_routes_floor_area.py (#415)
+              "area_not_read", "area_off_plan", "area_no_outline",                   # test_routes_floor_area.py (#415)
+              "floor_not_walked", "floor_slope_ramp"}                                # test_routes_under_floor.py
 
 
 def test_every_reason_has_a_case():
