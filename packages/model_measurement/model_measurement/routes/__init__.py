@@ -60,11 +60,11 @@ from model_measurement.interior.read import Reader, name_of, tidy
 from model_measurement.interior.rooms import floor_elevation, least_ceiling
 from model_measurement.interior.stops import Stop as InteriorStop
 from model_measurement.routes import areas, dead_ends, dwelling_units, intervening, spaces, story_place, straight
-from model_measurement.routes.common_path import _TravelOnly, at_point, corridors_of, story_figure
+from model_measurement.routes.common_path import UNREACHED, _TravelOnly, at_point, corridors_of, story_figure
 from model_measurement import fire_rating
 from model_measurement.routes import discharge_level, outdoor, stair_rooms, work_area
 from model_measurement.routes.doors import door_parts, enclosure_sides
-from model_measurement.routes.floor import CLEARANCE, OUTSIDE, READING, SAME, USES, read, region
+from model_measurement.routes.floor import CLEARANCE, OUTSIDE, READING, SAME, USES, read, region, without_left_out
 from model_measurement.routes.paths import FOOT, StoryRoutes, _Leg
 from model_measurement.routes.remote import farthest
 from model_measurement.routes.serves import door_serves
@@ -151,6 +151,8 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
                                 floor.stops)
     items = {r["id"]: r for r in _listed(description, "rooms") if isinstance(r, dict) and isinstance(r.get("id"), str)}
     unknown = [u for u in _listed(description, "unknown_spaces") if isinstance(u, dict)]
+    named = {x["id"]: name_of(x) for key in ("rooms", "unknown_spaces", "doors") for x in _listed(description, key)
+             if isinstance(x, dict) and isinstance(x.get("id"), str)}      # what a part left out is called
     from model_measurement.interior import enclosed
     apart = enclosed.alone(whole)                      # the areas never said together (review rounds 2 to 4)
     parts = {k: [] for k in KINDS}
@@ -172,7 +174,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         uses = {rid: (items.get(rid) or {}).get("use") for rid in story.rooms}
         here = [u for u in unknown if u.get("level") == level]
         access = _story_parts(story, uses, items, here, parts, clearance, description.get("building"), stairs,
-                              _links_listed(description), discharging, Reader(description["units"]), apart)
+                              _links_listed(description), discharging, Reader(description["units"]), apart, named)
         toward.update(_egress_sides(story, access, getattr(discharging, "derived_doors", frozenset()), via,
                                     _untraced(story, discharging)))
         anywhere = any(not st.get("points") for st in stairs)
@@ -385,7 +387,7 @@ def _readings(part, name, readings, words) -> None:
 
 
 def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed=(), discharging=None, reader=None,
-                 apart=frozenset()):
+                 apart=frozenset(), named=None):
     """The story's parts; returns its rooms' exit access ({room id: {door id: ...}} or a Stop), None where its routes
     aren't measured."""
     sp = _part(story.level, story.name)
@@ -397,6 +399,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
         why = Stop("story_not_measured", reasons="; ".join(story.stops)).reason
         for m in ROUTE_MEASURES:
             sp["not_measured"][m] = why
+        _without_left_out(sp, story, r, named or {})
     access, figures = {}, {}
     if not story.stops:
         routes = StoryRoutes(story, r)
@@ -557,7 +560,105 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
                     part["not_measured"][m] = why                                     # story: with their readings
             if part.get("readings") == {}:
                 del part["readings"]
+    k = _slope_factor(story)
+    if k > 1:                                            # a floor sloped up to 1:20: never a figure shorter than it is
+        _lengthen([sp] + (parts.get("space") or [])[first_space:] + (parts.get("corridor") or [])[first_corridor:], k)
     return access if routes is not None else None
+
+
+SLOPED = ("egress_travel_distance", "egress_travel_from_room_door", "egress_travel_in_sleeping_room",
+          "common_path_of_travel", *OCCUPIED.values(), "space_common_path", "corridor_dead_end_length")
+SLOPE_WORDS = ("lengthened by {pct} for a floor on the story sloped {slope} (the routes are measured in plan; a sloped "
+               "floor's path is longer, so never a figure shorter than it is)")
+
+
+def _slope_factor(story) -> float:
+    """How much longer a path may be than its plan on the story's floors: √(1 + s²) for the steepest floor slope read
+    (at most 1:20, so at most 1.00125); 1 where every floor is level."""
+    s = max((r.slope for r in story.rooms.values() if r is not None), default=0.0)
+    return math.sqrt(1 + s * s)
+
+
+def _lengthen(parts, k) -> None:
+    """Every length figure of these parts (SLOPED, and their readings) times k, said beside each."""
+    words = SLOPE_WORDS.format(pct=f"{(k - 1) * 100:.3f}%", slope=f"1:{1 / math.sqrt(k * k - 1):.1f}")
+    for p in parts:
+        for m in SLOPED:
+            if isinstance(p["measures"].get(m), (int, float)):
+                p["measures"][m] *= k
+                p["more"].setdefault("lengthened_for_slope", {})[m] = words
+            shown = p["more"].get(m)                     # the figures shown beside it too (review round 1 of #418)
+            if isinstance(shown, dict):
+                for f in ("figure", "greatest_sample"):
+                    if isinstance(shown.get(f), (int, float)):
+                        shown[f] *= k
+                        p["more"].setdefault("lengthened_for_slope", {})[m] = words
+            for r in (p.get("readings") or {}).get(m) or []:
+                if isinstance(r.get("value"), (int, float)):
+                    r["value"] *= k
+                    p["more"].setdefault("lengthened_for_slope", {})[m] = words
+
+
+LEFT_OUT = "routes_without_left_out"      # the story's `more`: its rooms read, traced without the parts left out
+LEFT_OUT_LABEL = ("the rooms read, traced among themselves without the rooms, spaces and doors left out (each never "
+                  "walked through): no verdict, and no bound either way (a way through a part left out may be shorter; "
+                  "a door left out takes its jambs' 12-in clearance with it, so a route may also run closer than the "
+                  "building allows); the story's figures, over rooms left out, aren't known")
+LEFT_OUT_UNREACHED = (*UNREACHED, "no_exit_access")   # a room with no route among the rooms read: never "no route"
+
+
+def _without_left_out(sp, story, r, named) -> None:
+    """Where the story's only stops are parts of it left out (floor.without_left_out: a room not read, a room whose
+    floor has no slab under it somewhere, an enclosed space with no room, a door not read), its rooms read traced
+    among themselves, never through those parts: what is found goes in the story's `more` (each room's travel and the
+    exit it reaches, the greatest over the rooms traced beside each part left out), labelled no verdict. Every figure
+    of the story and of its rooms stays not measured: a room left out may hold the most remote point, a way through
+    one may be shorter, and a door left out takes its jambs' rings with it (review round 1: a route then ran closer to
+    the jamb than the building allows, 52.7 ft where the room's own is 53.8), so none is a bound on the room's own."""
+    part = without_left_out(story)
+    if part is None:
+        return
+    out = {"label": LEFT_OUT_LABEL,
+           "left_out": {pid: {"name": named.get(pid, pid), "why": why} for pid, why in sorted(story.left_out.items())}}
+    sp["more"][LEFT_OUT] = out
+    if part.stops:
+        out["not_traced"] = Stop("story_not_measured", reasons="; ".join(part.stops)).reason
+        return
+    try:
+        routes = StoryRoutes(part, r)
+    except Stop as s:
+        out["not_traced"] = s.reason
+        return
+    gone = ", ".join(sorted({named.get(pid, pid) for pid in story.left_out}))
+
+    def why_not(rid, got):                       # a room cut off among the rooms read: never "no route" (round 1:
+        if isinstance(got, Stop) and got.key in LEFT_OUT_UNREACHED:   # its way out may be through what was left out)
+            return Stop("way_through_left_out", name=part.rooms[rid].name, reason=got.reason, names=gone)
+        return got
+
+    def exit_name(e):
+        return part.doors[e].name if e in part.doors else part.rooms[e].name if e in part.rooms else e
+    out["exits"] = sorted(exit_name(e) for e in routes.exits)
+    travel, rooms = {}, {}
+    for rid in sorted(part.rooms):
+        travel[rid] = t = why_not(rid, _attempt(lambda rid=rid: farthest(_TravelOnly(routes, {rid}))))
+        rooms[rid] = {"name": part.rooms[rid].name, "travel": t.reason if isinstance(t, Stop) else _feet(t.figure)}
+        if not isinstance(t, Stop) and not isinstance(got := _attempt(lambda t=t: routes.route(t.at)), Stop):
+            rooms[rid]["exit_reached"] = exit_name(got.exit_id)
+    out["rooms"] = rooms
+    # beside each room and space left out (never a door: no one starts in one), the greatest over the rooms traced
+    names = {**{rid: part.rooms[rid].name for rid in part.rooms},
+             **{pid: named.get(pid, pid) for pid in story.left_out if pid not in story.doors.keys() | story.left_out_doors}}
+    left = {pid: Stop("room_left_out", name=names[pid], reason=why) for pid, why in story.left_out.items()
+            if pid in names and pid not in part.rooms}
+    sp["more"]["egress_travel_distance"] = _over_rooms_measured(story, {**travel, **left}, names)
+    sp["more"]["egress_travel_distance"]["label"] += "; " + LEFT_OUT_LABEL
+    k = _slope_factor(story)                             # a sloped floor: never a figure shorter than it is (the
+    if k > 1:                                            # greatest beside the rooms left out: _lengthen, once)
+        for r in rooms.values():
+            if isinstance(r["travel"], float):
+                r["travel"] *= k
+        out["lengthened_for_slope"] = SLOPE_WORDS.format(pct=f"{(k - 1) * 100:.3f}%", slope=f"1:{1 / math.sqrt(k * k - 1):.1f}")
 
 
 def _say_rests(part, m, said) -> None:
@@ -985,7 +1086,7 @@ def _attempt(work):
         return s
 
 
-def _over_rooms_measured(story, by_room: dict) -> dict:
+def _over_rooms_measured(story, by_room: dict, names: dict | None = None) -> dict:
     """Where the story's figure is a stop because some rooms aren't measured (no route, or another stop such as a
     tie not worked out: each room's own reason is given, never called "no route" unless it is): the greatest over
     the rooms that are,
@@ -993,17 +1094,18 @@ def _over_rooms_measured(story, by_room: dict) -> dict:
     set beside a hand-checked sheet. Each room's own figure is decision 3's bound over its points."""
     good = {rid: f for rid, f in by_room.items() if not isinstance(f, Stop)}
     stopped = {rid: f.reason for rid, f in by_room.items() if isinstance(f, Stop)}
-    names = ", ".join(story.rooms[rid].name for rid in sorted(stopped)) or "none"
-    out = {"label": f"greatest over the rooms measured; not a verdict, since {names} isn't measured (each room's "
+    name = (lambda rid: names[rid]) if names is not None else (lambda rid: story.rooms[rid].name)
+    listed = ", ".join(name(rid) for rid in sorted(stopped)) or "none"
+    out = {"label": f"greatest over the rooms measured; not a verdict, since {listed} isn't measured (each room's "
                     f"reason in rooms_not_measured)",
-           "rooms_not_measured": {story.rooms[rid].name: why for rid, why in sorted(stopped.items())},
+           "rooms_not_measured": {name(rid): why for rid, why in sorted(stopped.items())},
            # the same rooms by id (two rooms may share a name), each with its stop's key ("no_route", …): what the
            # panel selects and groups by (design_checker.panel_data), never a figure
-           "room_ids_not_measured": {rid: {"name": story.rooms[rid].name, "why": by_room[rid].reason,
+           "room_ids_not_measured": {rid: {"name": name(rid), "why": by_room[rid].reason,
                                            "stop": by_room[rid].key} for rid in sorted(stopped)}}
     if good:
         rid, best = max(good.items(), key=lambda x: x[1].figure)
-        out.update(figure=_feet(best.figure), room=story.rooms[rid].name, room_id=rid, at=_xy(best.at),
+        out.update(figure=_feet(best.figure), room=name(rid), room_id=rid, at=_xy(best.at),
                    greatest_sample=_feet(best.greatest), rooms=len(good))
     return out
 
@@ -2406,21 +2508,64 @@ def _withhold_ceilings(parts: dict, floor, description) -> None:
                 p["not_measured"][m] = why
 
 
+ROUTES_NOT_MEASURED = "routes_not_measured"   # a space's `more`: why its story's routes (whose egress passes through
+                                              # it, 1004.2) aren't known; design_checker.occupant_load reads it
+
+
+def _floor_area(p: dict, name: str, item, reader) -> None:
+    """`space_floor_area` in sq ft (BCNYS 1004.5, Table 1004.5: the area a room's occupant load is worked out from),
+    measured whether or not the story's routes are: the room's outline at its finished wall faces, its outer loop only
+    (a column or chase inside it, `holes`, isn't taken off, nor anything standing inside it: the area is never less
+    than the floor its occupants have). Read from `floor`, the routes' own outline, where the host gives it (the same
+    polygon the routes walk, so the occupant load and every area counted from the story's rooms agree), else from
+    `area_outline`, the same outline the host gives for the area alone where it leaves `floor` out (something stands
+    inside the room without bounding it, a linked model reaches over it, a sleeping room with a column in it:
+    docs/interior/interior_description_format.md). A room off the plan (not enclosed, redundant, unplaced), one with
+    neither outline (a curved boundary, never its chord) or one whose outline can't be read: not measured, with why,
+    never 0.
+
+    Only the occupant load reads this measure (design_checker.occupant_load) and the rules over it (903.2.1's fire
+    area, where more area is never kinder); a minimum floor area (a habitable room, a sleeping room, an efficiency
+    unit) is read from `floor` alone by the house measuring (interior/rooms.py), never from this or `area_outline`
+    (an outline that may hold a column or a wall standing in it overstates the area a minimum asks)."""
+    if not isinstance(item, dict):
+        p["not_measured"]["space_floor_area"] = Stop("area_no_outline", name=name).reason
+        return
+    if item.get("on_plan") is False:
+        p["not_measured"]["space_floor_area"] = Stop("area_off_plan", name=name).reason
+        return
+    key = "floor" if item.get("floor") is not None else "area_outline" if item.get("area_outline") is not None else None
+    if key is None:
+        p["not_measured"]["space_floor_area"] = Stop("area_no_outline", name=name).reason
+        return
+    if reader is None:                          # called without the description's units: nothing measured
+        p["not_measured"]["space_floor_area"] = Stop("not_measured_yet").reason
+        return
+    try:
+        outline = reader.outline(item[key], "the room's floor outline" if key == "floor" else "the room's area outline")
+    except InteriorStop as s:
+        p["not_measured"]["space_floor_area"] = Stop("area_not_read", name=name, reason=s.reason).reason
+        return
+    p["measures"]["space_floor_area"] = outline.area / SF
+
+
 def _space_part(rid, name, story, routes, room, access, figures, why_not, uses=None, items=None, reader=None) -> dict:
     p = _part(rid, name, story.level)
     _least_ceiling(p, "space_least_ceiling_height", (items or {}).get(rid), reader)
     p["not_measured"]["space_occupant_load"] = Stop("stated_not_given", what=STATED["space_occupant_load"]).reason
+    _floor_area(p, name, (items or {}).get(rid), reader)          # whatever its routes (section group 3)
     if room is None:
         why = Stop("room_not_measured", name=name, reason="its story's routes need review").reason
         for m in ("space_exit_count", "space_common_path", *intervening.MEASURES):
             p["not_measured"][m] = why
+        p["more"][ROUTES_NOT_MEASURED] = Stop("story_not_measured", reasons="; ".join(story.stops)).reason
         return p
     if routes is None:
         why = Stop("story_not_measured", reasons="; ".join(story.stops)).reason
         for m in ("space_exit_count", "space_common_path", *intervening.MEASURES):
             p["not_measured"][m] = why
+        p["more"][ROUTES_NOT_MEASURED] = why
         return p
-    p["measures"]["space_floor_area"] = room.outline.area / SF        # inside its walls (section group 3)
     try:
         p["measures"]["space_is_exit"] = _is_exit(story, rid)
     except Stop as s:
