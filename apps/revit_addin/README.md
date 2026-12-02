@@ -914,6 +914,25 @@ to confirm). Every install then signs `Gordium*.dll` with it, and Revit loads a 
 asking. Without the certificate the build is installed unsigned and Revit asks. To undo it, remove that certificate
 from `certmgr.msc` (Personal, Trusted Publishers and Trusted Root Certification Authorities).
 
+That certificate is trusted on this machine only. For a build other machines trust (an architect's), the install
+signs with Microsoft Artifact Signing instead, a certificate issued in Ben's verified name, once it is set up for this
+Windows user (`sign_addin.ps1`, which the install calls, says how):
+
+1. Microsoft's signing tools: `winget install --source winget --id Microsoft.Azure.ArtifactSigningClientTools` (the
+   signing client and the Windows SDK's `signtool`) and `--id Microsoft.AzureCLI`.
+2. In the Azure portal: the identity validation completed, a Public Trust certificate profile made with it, and the
+   Artifact Signing Certificate Profile Signer role on that profile for the account that signs.
+3. `%LOCALAPPDATA%\Gordium\artifact_signing.json`, the signing client's own settings file:
+   `{"Endpoint": "https://eus.codesigning.azure.net", "CodeSigningAccountName": "...", "CertificateProfileName": "..."}`
+   (the account's region endpoint, its name and the profile's name, from the portal).
+4. `az login` before installing.
+
+With that file present every install signs with Artifact Signing, and any failure (not signed in, no role, a wrong
+name) stops the install with what to check, and leaves the build Revit loads as it was (the new build is signed
+beside it, in `current.new`, and put in its place only once signed); it never falls back quietly to the trial
+certificate. Without it, the install signs with the trial certificate as above. The install's last line says which:
+`signed: artifact`, `trial` or `none`. Run on its own, `sign_addin.ps1 -Folder <an installed build>` signs that build the same way.
+
 **How we know it works:** the trial ran it in Revit 2027.4 on 2026-11-19 (runbook section 5, Q2): it loaded on
 .NET 10.0.15, the box house's 32 rows matched the hand-worked verdicts four times out of four, and closing Revit
 stopped the worker. There are no automated tests of this project (Revit can't run in CI); its logic is kept thin, and
