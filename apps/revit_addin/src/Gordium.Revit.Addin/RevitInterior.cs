@@ -1791,8 +1791,7 @@ internal static class RevitInterior
         if (c is not Arc a || a.Radius <= 0)
             return null;
         var sweep = c.Length / a.Radius;
-        var step = Math.Min(2 * Math.Acos(Math.Max(-1, 1 - (1.0 / 192) / a.Radius)), 2 * Math.PI / 3);
-        var n = (int)Math.Clamp(Math.Ceiling(sweep / step), 2, 512);
+        var n = Steps(a);
         var mid = c.Evaluate(0.5, true);
         var inward = (a.Center - mid).Normalize() * Math.Min(a.Radius / 2, 1.0 / 192);
         // on the face's whole surface, its holes and edges aside (round 4: Face.Project gives null, or the nearest edge
@@ -1814,6 +1813,26 @@ internal static class RevitInterior
         return Enumerable.Range(1, n - 1).Select(i => P(c.Evaluate(i / (double)n, true))).ToList();
     }
 
+    /// <summary>How many steps along an arc keep each chord within 1/16 in of it (at most a third of a turn each, 2 to
+    /// 512 of them).</summary>
+    private static int Steps(Arc a)
+    {
+        var step = Math.Min(2 * Math.Acos(Math.Max(-1, 1 - (1.0 / 192) / a.Radius)), 2 * Math.PI / 3);
+        return (int)Math.Clamp(Math.Ceiling(a.Length / a.Radius / step), 2, 512);
+    }
+
+    /// <summary>A flat face's points: each curve's start and, along an arc, points on the arc itself (never
+    /// <see cref="Along"/>'s polygon round an arc bulging out, whose corners stand up to 1/16 in outside it: a window's
+    /// or door's drawn extent, read from these, would grow past its arched head, loosening the check that its clear
+    /// opening fits inside it; the arc-points PR's review).</summary>
+    private static IEnumerable<Xyz> OnFace(Curve c)
+    {
+        if (c is not Arc { Radius: > 0 } a)
+            return new[] { P(c.GetEndPoint(0)) };
+        var n = Steps(a);
+        return Enumerable.Range(1, n - 1).Select(i => P(c.Evaluate(i / (double)n, true))).Prepend(P(c.GetEndPoint(0))).ToList();
+    }
+
     /// <summary>A face as the reader's record, or null when Revit can't give its edges or its triangles.</summary>
     private static SurfaceRecord? Surface(Face f)
     {
@@ -1825,8 +1844,7 @@ internal static class RevitInterior
                 .Select(l => (IReadOnlyList<LoopCurve>)l.Select(c => new LoopCurve(P(c.GetEndPoint(0)), c is Line, Along(c, f))).ToList()).ToList();
             ReadSteps.Count("inside.faces");
             if (f is PlanarFace pf)
-                return new SurfaceRecord(true, P(pf.FaceNormal), loops,
-                    loops.SelectMany(l => l.SelectMany(c => c.Along is { } along ? along.Prepend(c.Start) : new[] { c.Start })).ToList());
+                return new SurfaceRecord(true, P(pf.FaceNormal), loops, edges.SelectMany(l => l.SelectMany(OnFace)).ToList());
             ReadSteps.Count("inside.faces_triangulated");
             if (ReadSteps.Time("inside.triangulate", () => f.Triangulate()) is not { Vertices: { Count: > 0 } vertices })
                 return null;

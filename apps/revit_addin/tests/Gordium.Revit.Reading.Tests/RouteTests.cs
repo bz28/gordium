@@ -773,7 +773,8 @@ public sealed class RouteTests
     public void A_curved_edge_sent_with_points_along_it_is_read_exactly()
     {
         // the arc-points PR: a curve's points along it (an inch apart) make a round face's outline exact, so its holes are
-        // judged as a straight face's are, and its concave floor isn't filled by a hull
+        // judged as a straight face's are, and its own outline isn't its hull (a real desk's curved side faces are still
+        // read by their hulls, which cover a C's inside: a known gap, seen live on the twelve-unit's half ring)
         var floor = new FakeFloor();
         List<LoopCurve> Arc(double cx, double cy, double r, double z, double a0, double a1, bool reverse = false)
         {
@@ -811,7 +812,7 @@ public sealed class RouteTests
         floor.AddOver("A", new NearbyElement("table", "OST_Furniture", "Table", Faces: [table]) { Banded = [table] });
         Assert.Equal(2, Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray().Count);
 
-        // half a ring (outer 2.5 ft, inner 1.5 ft): its own outline, never the half disc a hull would fill
+        // half a ring's flat top (outer 2.5 ft, inner 1.5 ft): its own outline, never the half disc a hull would fill
         floor = new FakeFloor();
         List<LoopCurve> half = [.. Arc(12, 5, 2.5, 3, 0, Math.PI), new(floor.Fake.Place(9.5, 5, 3), true), .. Arc(12, 5, 1.5, 3, Math.PI, 0), new(floor.Fake.Place(13.5, 5, 3), true)];
         var halfTop = Top(3, half);
