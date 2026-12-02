@@ -156,14 +156,14 @@ internal static class SetupRun
         }, refused: () => _reading = false);
     }
 
-    /// <summary>The place's districts and uses before Check project's gate decides (Revit's thread: the worker being
-    /// started is waited for, at most <see cref="OptionsWait"/>), so the gate checks a stated zone or use against them
-    /// whether or not the form was opened before. A worker that can't answer is logged; the check then goes on and its
-    /// own answer says what is wrong (an unknown zone is refused by the checker, an unknown use needs review).</summary>
     /// <summary>Whether the place's districts and uses are known (<see cref="Options"/> then returns at once, never
     /// waiting for the checker's start).</summary>
     internal static bool HasOptions => _options is not null;
 
+    /// <summary>The place's districts and uses before Check project's gate decides (Revit's thread: the worker being
+    /// started is waited for, at most <see cref="OptionsWait"/>), so the gate checks a stated zone or use against them
+    /// whether or not the form was opened before. A worker that can't answer is logged; the check then goes on and its
+    /// own answer says what is wrong (an unknown zone is refused by the checker, an unknown use needs review).</summary>
     internal static void Options(Task<WorkerClient> worker, Dictionary<string, object?> log)
     {
         if (_options is not null)

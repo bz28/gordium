@@ -535,8 +535,8 @@ the jurisdiction is the City of Ithaca). Why each choice:
     stopped worker's error, is ignored if it still comes. The panel goes back to what it showed before: the earlier
     results **marked stale** ("These results are from 14:32, before the check you cancelled"), never shown as the new
     ones; or the empty, the "fill these in first" or the error state; its words say which was restored (never "the
-    results below" with none below). Clicked during the read, it is handled when the read ends (Revit's thread is
-    busy until then) but before anything is sent: the read's end keeps the edit count at once, and the send is
+    results below" with none below). Clicked during the read, it stops the read at once, between two of its slices
+    (GOD-6; the read in one go, by file, has no Cancel), and nothing is sent; clicked after the read but before the send: the read's end keeps the edit count at once, and the send is
     queued behind the input Revit queued during the read (WPF runs Background work only once no input is pending),
     so the click comes first; nothing is sent, the worker keeps running (never killed and restarted), and the log
     line says `cancelled_before_send`.
@@ -736,7 +736,11 @@ seconds include its own links; its elements are its own). The names:
   drawn in one view only, an annotation, or a category never looked at (rooms, levels, grids, lines...), unless it
   is a sub-component, which is read as part of its host. How we know it reads the same: `GeometryNeededTests`
   (every conformance scene, and a scene with each such element holding geometry, in linked models too, gives the
-  same description and asks the worker the same, character for character).
+  same description and asks the worker the same, character for character). The left-out question sends an object's
+  plan points only where the worker reads them (`WorkerLeftOut.PointsWhereRead`: a lot sent, and the object's box
+  within `ON_LOT_REACH` and a foot of the lot's; none with no lot): on the permit models the question took 8 to 15 s,
+  nearly all of it sending points never read. How we know the answers are the same: `LeftOutPointsTests` (every
+  conformance scene through the real worker, points trimmed and not; the two reaches pinned equal).
 - **The inside read** (`RevitInterior`): `inside.marks_model`, `inside.internal_to_shared`, `inside.read`, and in it
   `inside.rooms`, `inside.openings`, `inside.stairs`, `inside.railings`, `inside.enclosed_areas`, `inside.links`,
   `inside.ramps`, `inside.separation_lines`, `inside.gross_areas`. Per room: `inside.room.boundary`

@@ -54,6 +54,58 @@ public sealed class LotCurvePointsTests
         Assert.Equal(new Xyz(0.5, 0, 0), kept);
     }
 
+    /// <summary>The worker's left-out answer made up without a worker: nothing left out, nothing touching.</summary>
+    private sealed class NoneLeftOut : ILeftOutAsker
+    {
+        public Task<IReadOnlyList<LeftOutDecision>> AskAsync(System.Text.Json.Nodes.JsonObject? lot, System.Text.Json.Nodes.JsonArray objects,
+                                                             System.Text.Json.Nodes.JsonArray buildings, System.Text.Json.Nodes.JsonObject definitions,
+                                                             CancellationToken cancel) =>
+            Task.FromResult<IReadOnlyList<LeftOutDecision>>(objects.Select(o => new LeftOutDecision(o!["id"]!.GetValue<string>(), false, false)).ToList());
+    }
+
+    /// <summary>Review round 2: scene 17's curved rear lot line read on another thread from points worked out on this
+    /// one (as the pane's check reads it: the request made on a pool thread) gives the description the read asking the
+    /// curve itself gives here, to the character; and nothing is asked of the curve there.</summary>
+    [Fact]
+    public async Task A_curved_lot_read_off_the_reads_thread_from_points_worked_out_on_it_is_the_lot_read_on_it()
+    {
+        var scene = SceneDrawing.Named("17_curved_rear_lot_line");
+        var model = scene.Model(scene.Steps[0]);
+        Assert.Contains(model.LotLines.SelectMany(l => l.Curves), c => !c.IsLine);
+        var askedOff = 0;
+        var mainThread = Environment.CurrentManagedThreadId;
+        LotCurve Ready(LotCurve c) => c.IsLine || c.PointAt is not { } live ? c : c with
+        {
+            PointAt = LotCurvePoints.Ready(c.Length, t =>
+            {
+                if (Environment.CurrentManagedThreadId != mainThread)
+                    askedOff++;
+                return live(t);
+            }),
+        };
+        var ready = model with { LotLines = model.LotLines.Select(l => l with { Curves = l.Curves.Select(Ready).ToList() }).ToList() };
+        var here = (await SiteReader.DescribeAsync(model, scene.Facts, new NoneLeftOut())).Site.ToJsonString();
+        string? off = null;
+        Exception? failed = null;
+        var other = new Thread(() =>
+        {
+            try
+            {
+                off = SiteReader.DescribeAsync(ready, scene.Facts, new NoneLeftOut()).GetAwaiter().GetResult().Site.ToJsonString();
+            }
+            catch (Exception e)
+            {
+                failed = e;
+            }
+        });
+        other.Start();
+        other.Join();
+        Assert.Null(failed);
+        Assert.Equal(here, off);
+        Assert.Equal(0, askedOff);
+        Assert.Contains("\"lot\":{", here, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_curve_with_no_length_to_cut_keeps_only_its_halfway_point()
     {

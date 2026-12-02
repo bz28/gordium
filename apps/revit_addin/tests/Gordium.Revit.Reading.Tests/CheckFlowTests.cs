@@ -456,12 +456,16 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         // the add-in: every pick behind the guard, the view read only in the active project
         var check = Addin("CheckProject.cs");
         var readAndSend = Between(check, "    internal static void ReadAndSend(", "\n    }\n");
-        Assert.Contains("bool Active() => ui.ActiveUIDocument?.Document.Equals(doc) == true;", readAndSend, StringComparison.Ordinal);
+        // (GOD-6: the second ask, after the read, is AfterRead's: the read now ends off Revit's thread)
+        var afterRead = Between(check, "    internal static void AfterRead(", "\n    }\n");
+        foreach (var part in new[] { readAndSend, afterRead })
+            Assert.Contains("bool Active() => ui.ActiveUIDocument?.Document.Equals(doc) == true;", part, StringComparison.Ordinal);
         Assert.Contains("var view = Active() && ShowsPropertyLine(ui.ActiveUIDocument!);", readAndSend, StringComparison.Ordinal);
         // each pick behind the guard (UI polish PR 5: both written one way, so a pick that wrote is known: CheckRun.Wrote)
-        Assert.Equal(2, readAndSend.Split("if (ask == StreetAsk.Pick && Active() && check.Clock.Architect(\"street_pick\", () => PickStreet(").Length - 1);
-        Assert.Equal(2, readAndSend.Split("PickStreet(").Length - 1);
-        Assert.Equal(2, readAndSend.Split(", Active());").Length - 1);            // both asks told whether it is active
+        var both = readAndSend + afterRead;
+        Assert.Equal(2, both.Split("if (ask == StreetAsk.Pick && Active() && check.Clock.Architect(\"street_pick\", () => PickStreet(").Length - 1);
+        Assert.Equal(2, both.Split("PickStreet(").Length - 1);
+        Assert.Equal(2, both.Split(", Active());").Length - 1);            // both asks told whether it is active
     }
 
     /// <summary>Review round 1 (P3): every worker start and stop goes through Trial's lock; no other file sets the
@@ -649,8 +653,9 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         // and the command no longer waits for the worker on Revit's thread
         var check = Addin("CheckProject.cs");
         var readAndSend = Between(check, "    internal static void ReadAndSend(", "\n    }\n");
-        Assert.DoesNotContain("SendAsync", readAndSend, StringComparison.Ordinal);
-        Assert.Contains("if (check.ReadEnded())\n                ResultsPane.AfterInput(() => check.Send(request));", readAndSend, StringComparison.Ordinal);
+        var afterRead = Between(check, "    internal static void AfterRead(", "\n    }\n");      // GOD-6: what follows the read
+        Assert.DoesNotContain("SendAsync", readAndSend + afterRead, StringComparison.Ordinal);
+        Assert.Contains("if (check.ReadEnded())\n                ResultsPane.AfterInput(() => check.Send(request));", afterRead, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -671,8 +676,11 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         Assert.Contains("if (!CheckRun.Flow.IsCurrent(check.Ticket) || !doc.IsValidObject)", read, StringComparison.Ordinal);
         Assert.True(read.IndexOf("check.Clock.Architect(\"street_pick\", () => PickStreet(", StringComparison.Ordinal)
                     < read.IndexOf("if (!CheckRun.Flow.IsCurrent(check.Ticket))\n", StringComparison.Ordinal));
-        Assert.Contains("if (!CheckRun.Flow.Fail(check.Ticket))", read, StringComparison.Ordinal);
+        // (GOD-6: a failure is ReadFailed's, before, during or after the read; nothing sent is AfterRead's too)
+        Assert.Contains("ReadFailed(ui, check, e, clear, marksAdded);", read, StringComparison.Ordinal);
+        Assert.Contains("if (!CheckRun.Flow.Fail(check.Ticket))", Between(check, "    internal static void ReadFailed(", "\n    }\n"), StringComparison.Ordinal);
         Assert.Contains("var shown = CheckRun.Flow.NothingSent(check.Ticket);", read, StringComparison.Ordinal);
+        Assert.Contains("var shown = CheckRun.Flow.NothingSent(check.Ticket);", Between(check, "    internal static void AfterRead(", "\n    }\n"), StringComparison.Ordinal);
     }
 
     [Fact]
