@@ -204,11 +204,18 @@ def main(argv: list[str] | None = None) -> int:
     x.add_argument("which", choices=PASSES)
     x.add_argument("--offset", type=int, default=0)
     sub.add_parser("render")
+    rp = sub.add_parser("replay")
+    rp.add_argument("slug", choices=sorted(MODELS))
+    rp.add_argument("which", choices=PASSES)
     i = sub.add_parser("inside")
     i.add_argument("slug", choices=sorted(MODELS))
     i.add_argument("log", type=Path)
     i.add_argument("--offset", type=int, default=0)
     a = p.parse_args(argv)
+    if a.cmd == "replay":
+        for line in rerecord(a.slug, a.which):
+            print(line)
+        return 0
     if a.cmd == "inside":
         _dump(FOLDER / a.slug / "revit_read_inside.yaml", inside_record(first_line(a.log, a.slug, "read_interior", a.offset)))
         print(f"wrote {FOLDER / a.slug / 'revit_read_inside.yaml'}")
@@ -232,6 +239,34 @@ def main(argv: list[str] | None = None) -> int:
     print("replayed: the same as Revit's answer")
     print(f"wrote {FOLDER / a.slug}")
     return 0
+
+
+def changes(old: dict, new: dict) -> tuple[list, list]:
+    """What a newer checker changed in a recorded digest: (rules it added, each with its outcomes; rules whose recorded
+    outcomes changed). The summary's words and counts follow from them, so they aren't listed."""
+    added, changed = [], []
+    for part in ("egress_rows", "egress_results"):
+        for rule in sorted(set(old[part]) | set(new[part])):
+            if rule not in old[part]:
+                added.append(f"{part}: {rule} added: {new[part][rule]}")
+            elif old[part][rule] != new[part].get(rule):
+                changed.append(f"{part}: {rule}: {old[part][rule]} -> {new[part].get(rule)}")
+    if old["which_code"] != new["which_code"]:
+        changed.append(f"which_code: {old['which_code']} -> {new['which_code']}")
+    return added, changed
+
+
+def rerecord(slug: str, which: str, replay=None) -> list:
+    """The committed request replayed on today's checker, its digest written again, but only where the checker added
+    rules: a recorded rule whose outcomes or the code decision changed is refused, to be looked at and explained."""
+    path = FOLDER / slug / f"gordium_result_{which}.yaml"
+    request = json.loads((FOLDER / slug / f"revit_request_{which}.json").read_text(encoding="utf-8"))
+    new = digest((replay or answer)(request))
+    added, changed = changes(yaml.safe_load(path.read_text(encoding="utf-8")), new)
+    if changed:
+        raise SystemExit("a recorded rule changed (look, explain, then record again):\n" + "\n".join(changed))
+    _dump(path, new)
+    return added or ["no change"]
 
 
 def record(entry: dict, which: str, out: Path, replay=None) -> dict:

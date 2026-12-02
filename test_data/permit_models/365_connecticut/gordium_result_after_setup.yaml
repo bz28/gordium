@@ -5,6 +5,10 @@ summary:
   state: review
   text: 'Zoning: 17 need review · 1 complies · 1 not checked in this release · Egress: 950 to review · 1 part not read yet'
 egress_rows:
+  general.bc_1003_2_ceiling_height:
+    needs_review: 1
+  general.bc_1003_2_ceiling_height_corridors:
+    not_applicable: 1
   general.bc_1006_2_1_1_three_or_more_exits:
     needs_review: 1
   general.bc_1006_2_1_two_exits:
@@ -217,6 +221,8 @@ egress_rows:
     not_applicable: 1
 egress_results:
   general.bc_1003_2_ceiling_height: needs_review
+  general.bc_1003_2_ceiling_height_corridors: not_applicable
+  general.bc_1003_2_ceiling_height_exterior: needs_review
   general.bc_1003_3_1_headroom: needs_review
   general.bc_1003_3_2_post_mounted_objects: needs_review
   general.bc_1003_3_3_horizontal_projections: needs_review

@@ -165,6 +165,24 @@ def test_a_replay_that_differs_writes_nothing(tmp_path):
                                                          "revit_request_after_setup.json"]
 
 
+def test_replay_takes_added_rules_and_refuses_a_changed_one():
+    """`replay` records a newer checker's answer to the committed request only where the checker added rules (merge
+    train 5 added five, 2026-12-02); a recorded rule whose outcome or the code decision changed is refused, to be looked
+    at and explained first."""
+    old = {"which_code": {"code": "building_code", "why": "w"},
+           "egress_rows": {"a": {"needs_review": 2}}, "egress_results": {"a": "needs_review"}}
+    added = json.loads(json.dumps(old))
+    added["egress_rows"]["b"] = {"pass": 1}
+    added["egress_results"]["b"] = "pass"
+    assert tool.changes(old, added) == (["egress_rows: b added: {'pass': 1}", "egress_results: b added: pass"], [])
+    kinder = json.loads(json.dumps(old))
+    kinder["egress_rows"]["a"] = {"pass": 2}
+    assert tool.changes(old, kinder)[1] == ["egress_rows: a: {'needs_review': 2} -> {'pass': 2}"]
+    other = json.loads(json.dumps(old))
+    other["which_code"]["code"] = None
+    assert tool.changes(old, other)[1][0].startswith("which_code:")
+
+
 def test_eval_md_s_reader_findings_are_in_the_read_inside_records():
     """What EVAL.md says the reader missed is the read-inside records' (revit_read_inside.yaml), never the log alone
     (review round 1: traceability)."""
@@ -197,7 +215,7 @@ NO_ROOMS = ("365_connecticut", "422_auburn_ave", "385_rhode_island")
 
 def test_bug_1_is_as_graded(replay):
     """EVAL.md's bug 1 as recorded: in each model whose rooms aren't read, after Setup, 26 rules come back "not
-    applicable: no spaces" and 15 "no corridors", none of them in the pane. When the fix lands this fails: grade the
+    applicable: no spaces" and 16 "no corridors", none of them in the pane. When the fix lands this fails: grade the
     statements it touches again (grades.yaml's rule for bug 1) and record again."""
     slug, which, _, result = replay
     hidden = collections.Counter(r["reason"] for r in result["egress"]["rows"]
@@ -205,8 +223,8 @@ def test_bug_1_is_as_graded(replay):
     if slug not in NO_ROOMS:
         assert not hidden["no spaces"] and not hidden["no corridors"]
         return
-    assert dict(hidden) == ({"no spaces": 26, "no corridors": 15} if which == "after_setup"
-                            else {"no spaces": 1, "no corridors": 14})
+    assert dict(hidden) == ({"no spaces": 26, "no corridors": 16} if which == "after_setup"
+                            else {"no spaces": 1, "no corridors": 15})
     shown = {i.get("rule") for i in result["view"]["items"]}
     assert not {r["rule"] for r in result["egress"]["rows"] if r["outcome"] == "not_applicable"
                 and r.get("reason") in ("no spaces", "no corridors")} & shown

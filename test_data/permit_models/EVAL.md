@@ -8,7 +8,7 @@
 
 - **Gordium reads these models fast:** 10 to 31 seconds a model, plus 4 to 21 seconds to check it. (Snowdon Towers, the Revit sample, took 408 seconds.)
 - **It can't yet settle any of the architect's notes.** In three of the four models it reads no rooms, so it can't count exits, measure travel distances or work out occupant loads.
-- **It never says "complies" where the architect's notes disagree.** But with no rooms read, it hides 41 rules as "not applicable". One of them is a real requirement: Europa's second-floor dining room needs sprinklers under today's Building Code.
+- **It never says "complies" where the architect's notes disagree.** But with no rooms read, it hides 42 rules as "not applicable". One of them is a real requirement: Europa's second-floor dining room needs sprinklers under today's Building Code.
 - **The architect's main basis is a chapter Gordium doesn't check yet:** the Existing Building Code's chapter on a change of occupancy (a building given a new use).
 - **Best model for a demo: Europa,** the restaurant at 365 Connecticut, once its 19 broken Rooms are fixed on a copy.
 
@@ -28,6 +28,8 @@
 | **Change of occupancy** | Giving an existing building a new use, such as a garage turned into a brewery. |
 
 ## The scorecard
+
+The figures are today's checker's (main at e2a810df5, 2026-12-02). Merge train 5 (#386) added five rules (1003.2's ceiling heights, BO107.2.3, R321.2.1) and changed no recorded result.
 
 **The grades in one line.** **So Gordium settles none of the 63 statements it could be graded on** (the other 1 was given to it whole as Setup answers). 58 are "can't tell", 4 are Gordium bugs and 1 is a code change since 2010.
 
@@ -52,8 +54,8 @@
 | Agree | 0 of 17 | 0 of 22 | 0 of 11 | 0 of 13 |
 | Gordium bugs among the grades | 2 | 1 | 1 | 0 |
 | A rule saying "complies" against the notes | 0 | 0 | 0 | 0 |
-| Rules hidden as "not applicable" for want of rooms (bug 1, a false-pass risk) | 41 (about half for groups not stated) | 41 (about half) | 41 (about half) | 0 |
-| Pane rows after Setup | 1,183 to review, 19 not applicable, 8 not checked, 1 complies (zoning) | 1,258 to review, 19 not applicable, 8 not checked, 2 comply and 1 fail (zoning) | 1,034 to review, 19 not applicable, 8 not checked, 1 complies (zoning) | 2,345 to review, 194 not applicable, 8 not checked |
+| Rules hidden as "not applicable" for want of rooms (bug 1, a false-pass risk) | 42 (about half for groups not stated) | 42 (about half) | 42 (about half) | 0 |
+| Pane rows after Setup | 1,184 to review, 19 not applicable, 8 not checked, 1 complies (zoning) | 1,259 to review, 19 not applicable, 8 not checked, 2 comply and 1 fail (zoning) | 1,035 to review, 19 not applicable, 8 not checked, 1 complies (zoning) | 2,639 to review, 194 not applicable, 8 not checked, 2 comply (an existing house's ceiling height, BO107.2.3) |
 
 **Why so much is left for review** (Europa after Setup; the others are alike):
 
@@ -65,10 +67,10 @@
 | 70 | A door whose rooms aren't read |
 | 17 | Zoning (out of this eval) |
 | 8 | "No room is read" |
-| 8 | 7 other reasons, and 1 line for the existing-building work |
-| **1,183** | **in all** |
+| 9 | 8 other reasons, and 1 line for the existing-building work |
+| **1,184** | **in all** |
 
-In Linwood, most of another 889 rows come from its 45 enclosed areas with no Room, 35 of them on the two attic levels (the owner's apartment, drawn without Rooms). Each is read as a space whose use isn't known and repeats about 15 rules.
+In Linwood, most of another 1,051 rows come from its 45 enclosed areas with no Room, 35 of them on the two attic levels (the owner's apartment, drawn without Rooms). Each is read as a space whose use isn't known and repeats about 15 rules.
 
 **What Gordium still asks after Setup** (Europa): 23 building facts no note states, most of them yes or no. Examples: an atrium, a high-rise, a standpipe system, a manual fire alarm system, the alteration level, fixed seating, occupied outdoor areas, shared exits.
 
@@ -78,7 +80,7 @@ False-pass risks come first.
 
 | # | What happens | Where seen | Risk |
 |---|---|---|---|
-| 1 | With no room read, 41 rules come back "not applicable" and leave the results list. | Europa, Auburn, Rhode Island | False pass |
+| 1 | With no room read, 42 rules come back "not applicable" and leave the results list. | Europa, Auburn, Rhode Island | False pass |
 | 2 | One unplaced, unenclosed or redundant Room stops every Room being read. | Europa (19), Rhode Island (6) | Nothing read |
 | 3 | A bed and breakfast can't be settled. | Linwood | Everything stays at review |
 | 4 | A door's reason blames "another phase or design option" when the real cause is bug 2. | Europa (23 doors), Rhode Island (9) | Misleading words |
@@ -86,9 +88,9 @@ False-pass risks come first.
 | 6 | Zoning can't work out the geometry of Europa's lot (a "TopologyException"). | Europa | A crash path (zoning is out of this eval) |
 
 **Bug 1 in detail.**
-- The 41 rules are 26 that run over spaces ("no spaces") and 15 over corridors ("no corridors").
+- The 42 rules are 26 that run over spaces ("no spaces") and 16 over corridors ("no corridors").
 - About half are for groups the building doesn't have. For those, "not applicable" is right.
-- The rest apply and were never checked. In Europa they include 903.2.1.2 (Group A-2 sprinklers), 903.2.4 (Group F-1), 1006.2.1 (two exits from a space), Table 1006.2.1's A, F and S rows, 1016.2 (intervening spaces), 1023.2's enclosure walls rating, 1020's corridor rating, width, dead ends and continuity, Table 716.1(2)'s corridor doors, and the Existing Building Code's 804.6.1.1 and 804.8.
+- The rest apply and were never checked. In Europa they include 903.2.1.2 (Group A-2 sprinklers), 903.2.4 (Group F-1), 1006.2.1 (two exits from a space), Table 1006.2.1's A, F and S rows, 1016.2 (intervening spaces), 1023.2's enclosure walls rating, 1020's corridor rating, width, dead ends and continuity, 1003.2's corridor ceiling height, Table 716.1(2)'s corridor doors, and the Existing Building Code's 804.6.1.1 and 804.8.
 - On these real models it hid a real requirement. 903.2.1.2 item 3 asks for a sprinkler system where a Group A-2 fire area "is located on a floor other than a level of exit discharge serving such occupancies", and Europa's banquet room is A-2 on the second floor. The architect's "not required" rests on the Existing Building Code (704.2.2). Gordium never shows the Building Code's requirement.
 - The hidden rules also include 1023.2's enclosure rating, which the architect answered ("1 hr vertical exit enclosure per BCNYS 1020.1").
 - One general line is all the architect sees: "Interior drawing: the model doesn't give its rooms: no room is read".
