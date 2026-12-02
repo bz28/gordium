@@ -146,7 +146,10 @@ public sealed class InteriorTests
         house.Marked[i] = house.Marked[i] with { Placement = RoomPlacement.Unplaced };
         var read = InteriorReader.Read(house.Model());
         Assert.DoesNotContain(id, read.Interior["rooms"]!.AsArray().Select(r => r!["id"]!.GetValue<string>()));
-        house.Marked[i] = house.Marked[i] with { Name = "Bedroom 9" };
+        // its Sleeping room mark not set (the ranch's living room says No: a Room marked No is never a bedroom)
+        var unset = new Dictionary<Guid, MarkValue>(house.Marked[i].Instance);
+        unset.Remove(Marks.SleepingRoom.Guid);
+        house.Marked[i] = house.Marked[i] with { Name = "Bedroom 9", Instance = unset };
         read = InteriorReader.Read(house.Model());
         var sent = read.Interior["rooms"]!.AsArray().Single(r => r!["id"]!.GetValue<string>() == id)!;
         Assert.Null(sent["floor"]);
