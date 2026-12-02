@@ -560,7 +560,37 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
                     part["not_measured"][m] = why                                     # story: with their readings
             if part.get("readings") == {}:
                 del part["readings"]
+    k = _slope_factor(story)
+    if k > 1:                                            # a floor sloped up to 1:20: never a figure shorter than it is
+        _lengthen([sp] + (parts.get("space") or [])[first_space:] + (parts.get("corridor") or [])[first_corridor:], k)
     return access if routes is not None else None
+
+
+SLOPED = ("egress_travel_distance", "egress_travel_from_room_door", "egress_travel_in_sleeping_room",
+          "common_path_of_travel", *OCCUPIED.values(), "space_common_path", "corridor_dead_end_length")
+SLOPE_WORDS = ("lengthened by {pct} for a floor on the story sloped {slope} (the routes are measured in plan; a sloped "
+               "floor's path is longer, so never a figure shorter than it is)")
+
+
+def _slope_factor(story) -> float:
+    """How much longer a path may be than its plan on the story's floors: √(1 + s²) for the steepest floor slope read
+    (at most 1:20, so at most 1.00125); 1 where every floor is level."""
+    s = max((r.slope for r in story.rooms.values() if r is not None), default=0.0)
+    return math.sqrt(1 + s * s)
+
+
+def _lengthen(parts, k) -> None:
+    """Every length figure of these parts (SLOPED, and their readings) times k, said beside each."""
+    words = SLOPE_WORDS.format(pct=f"{(k - 1) * 100:.3f}%", slope=f"1:{1 / math.sqrt(k * k - 1):.1f}")
+    for p in parts:
+        for m in SLOPED:
+            if isinstance(p["measures"].get(m), (int, float)):
+                p["measures"][m] *= k
+                p["more"].setdefault("lengthened_for_slope", {})[m] = words
+            for r in (p.get("readings") or {}).get(m) or []:
+                if isinstance(r.get("value"), (int, float)):
+                    r["value"] *= k
+                    p["more"].setdefault("lengthened_for_slope", {})[m] = words
 
 
 LEFT_OUT = "routes_without_left_out"      # the story's `more`: its rooms read, traced without the parts left out
@@ -617,6 +647,14 @@ def _without_left_out(sp, story, r, named) -> None:
             if pid in names and pid not in part.rooms}
     sp["more"]["egress_travel_distance"] = _over_rooms_measured(story, {**travel, **left}, names)
     sp["more"]["egress_travel_distance"]["label"] += "; " + LEFT_OUT_LABEL
+    k = _slope_factor(part)                              # a sloped floor: never a figure shorter than it is
+    if k > 1:
+        for r in rooms.values():
+            if isinstance(r["travel"], float):
+                r["travel"] *= k
+        if isinstance(sp["more"]["egress_travel_distance"].get("figure"), float):
+            sp["more"]["egress_travel_distance"]["figure"] *= k
+        out["lengthened_for_slope"] = SLOPE_WORDS.format(pct=f"{(k - 1) * 100:.3f}%", slope=f"1:{1 / math.sqrt(k * k - 1):.1f}")
 
 
 def _say_rests(part, m, said) -> None:

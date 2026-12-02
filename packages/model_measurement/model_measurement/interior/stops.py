@@ -182,6 +182,8 @@ STOPS = {
     "door_drawn_unread": "the door's clear {what} is drawn but can't be measured from the drawing ({reason}): the "
                          "maker's stated one alone could be more than the door as drawn, so neither counts",
     "not_positive": "{what} is {value} in: not more than zero",
+    "floor_slope_ramp": "its floor's slope is given as {value}, not 0 to 1/20 (steeper is a ramp, BCNYS 1012.1, which "
+                        "isn't read as floor)",
     "negative_area": "{what} is {value} sq ft: an area can't be less than zero",
     # what the architect states of an escape opening and its area well (`stated_well`, openings.py: in Revit the
     # window's or door's own marks); each reason names the marks, so a host's card opens them (design_checker.panel_data)
