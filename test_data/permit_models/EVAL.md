@@ -29,12 +29,16 @@
 
 ## The scorecard
 
-The figures are today's checker's (merge train 6, #407, 2026-12-02). Merge train 5 (#386) added five rules (1003.2's ceiling heights, BO107.2.3, R321.2.1) and changed no recorded result. Merge train 6 changed these, each by the PR that made it, and nothing moved toward a pass:
+The figures are today's checker's (merge train 7, 2026-12-02). Merge train 5 (#386) added five rules (1003.2's ceiling heights, BO107.2.3, R321.2.1) and changed no recorded result. Merge train 6 changed these, each by the PR that made it, and nothing moved toward a pass:
 - **#393:** bug 1 fixed. In Europa, Auburn and Rhode Island the 42 rules after Setup (16 as received) that came back "not applicable" for want of rooms now need review, saying "no room is read from this model", and show in the pane. The 4 grades bug 1 made Gordium bugs are graded again: each is now "can't tell".
 - **#394:** the Existing Building Code's Chapter 10 is brought in: its 44 sections are each a person's check where a change of occupancy may apply, and 605.2's one line ("Changes of occupancy comply with Chapter 10, which Gordium doesn't check yet") is gone, now a reference.
 - **#404:** Europa's lot gets one zoning answer on Windows and Linux (bug 6), so its zoning is "1 does not comply, 15 need review, 2 comply" on both, and the recorded summary pins zoning again.
 - **#399, #401:** the facts these notes needed exist now (Gordium: Previous occupancy groups, Gordium: Bed and breakfast), but these recordings were made before them, so they stay unstated here.
 - **#400:** bug 2's fix is in the Revit reader. These recordings are what the add-in sent before it, so they still read no rooms in Europa and Rhode Island until the models are read again in Revit.
+
+Merge train 7 changed these, and again nothing moved toward a pass:
+- **#406:** a story's enclosed areas with no Room are one possible room, with one card ("place a Room in each, or tick the level Gordium: No rooms on this level"). Only Linwood reads rooms beside such areas, so only Linwood moved: 41 of its rows went from each rule over spaces (70 to 29; 44 rules as received, 46 after Setup), and its pane after Setup went from 2,683 rows to review to 1,986. Every rule's answer is the same.
+- **#390:** the where-provided features (fire-rated glazing, elevators, exit passageways and 14 more) are asked. Each model is asked 15 of the 17. Smoke partitions and special rooms or uses aren't asked: a No on them rests on the rooms, and no model's rooms are all read (none in Europa, Auburn and Rhode Island; Linwood's enclosed areas with no Room), so a No couldn't be taken. Nothing is answered in these recordings, so no result moved.
 
 **The grades in one line.** **So Gordium settles none of the 63 statements it could be graded on** (the other 1 was given to it whole as Setup answers). 62 are "can't tell", 0 are Gordium bugs and 1 is a code change since 2010. (4 were Gordium bugs, bug 1's, before merge train 6.)
 
@@ -60,7 +64,7 @@ The figures are today's checker's (merge train 6, #407, 2026-12-02). Merge train
 | Gordium bugs among the grades | 0 | 0 | 0 | 0 |
 | A rule saying "complies" against the notes | 0 | 0 | 0 | 0 |
 | Rules hidden as "not applicable" for want of rooms (bug 1, fixed by #393) | 0 (42 before, now needing review) | 0 (42 before) | 0 (42 before) | 0 |
-| Pane rows after Setup | 1,267 to review, 19 not applicable, 8 not checked, 2 comply and 1 fail (zoning) | 1,344 to review, 19 not applicable, 8 not checked, 2 comply and 1 fail (zoning) | 1,120 to review, 19 not applicable, 8 not checked, 1 complies (zoning) | 2,683 to review, 194 not applicable, 8 not checked, 2 comply (an existing house's ceiling height, BO107.2.3) |
+| Pane rows after Setup | 1,267 to review, 19 not applicable, 8 not checked, 2 comply and 1 fail (zoning) | 1,344 to review, 19 not applicable, 8 not checked, 2 comply and 1 fail (zoning) | 1,120 to review, 19 not applicable, 8 not checked, 1 complies (zoning) | 1,986 to review, 194 not applicable, 8 not checked, 2 comply (an existing house's ceiling height, BO107.2.3) |
 
 **Why so much is left for review** (Europa after Setup; the others are alike):
 
@@ -75,9 +79,9 @@ The figures are today's checker's (merge train 6, #407, 2026-12-02). Merge train
 | 5 | 4 other reasons, and 1 line for the existing-building work |
 | **1,267** | **in all** |
 
-In Linwood, most of another 1,051 rows come from its 45 enclosed areas with no Room, 35 of them on the two attic levels (the owner's apartment, drawn without Rooms). Each is read as a space whose use isn't known and repeats about 15 rules.
+In Linwood, many rows come from its 45 enclosed areas with no Room, 35 of them on the two attic levels (the owner's apartment, drawn without Rooms). Since #406 (merge train 7) each story's areas are read together as one space whose use isn't known, so they repeat each rule once a story, not once an area: 113 rows after Setup, all with the one card.
 
-**What Gordium still asks after Setup** (Europa): 24 building facts no note states (since merge train 6, #399, the groups before the change of occupancy among them), most of them yes or no. Examples: an atrium, a high-rise, a standpipe system, a manual fire alarm system, the alteration level, fixed seating, occupied outdoor areas, shared exits.
+**What Gordium still asks after Setup** (Europa): 39 building facts no note states (the groups before the change of occupancy since merge train 6, #399, and 15 where-provided features since merge train 7, #390), most of them yes or no. Examples: an atrium, a high-rise, a standpipe system, a manual fire alarm system, the alteration level, fixed seating, occupied outdoor areas, shared exits.
 
 ## The bugs
 
@@ -296,8 +300,8 @@ It will run the whole Revit flow, each step with its screenshot, what it shows, 
 
 The steps so far, from the two checks above:
 
-1. **As received:** "Which code governs: can't tell yet, state the building's use". Each story's exits wait on rooms, and 23 building facts are asked.
-2. **After Setup** (the groups, sprinklers None, existing building work): the Building Code governs. Every Building Code answer is held for the Existing Building Code, and 24 building facts are asked (the groups before the change of occupancy added).
+1. **As received:** "Which code governs: can't tell yet, state the building's use". Each story's exits wait on rooms, and 38 building facts are asked (15 of them the where-provided features, #390).
+2. **After Setup** (the groups, sprinklers None, existing building work): the Building Code governs. Every Building Code answer is held for the Existing Building Code, and 39 building facts are asked (the groups before the change of occupancy added).
 3. **Next, in Revit:** fix or delete the 19 Rooms that stop the read (Revit's Room schedule shows which are unplaced, not enclosed or redundant), unless the reader fix (#400) already reads the placed ones. Say "these are all the stairs" (the 3 sketched stairs still won't be read). Then check again and compare the occupant loads, the 2 exits and the 114 ft travel distance with the architect's.
 
 ## Reproducing it
