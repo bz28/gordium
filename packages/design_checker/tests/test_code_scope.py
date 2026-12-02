@@ -670,17 +670,17 @@ def test_a_bed_and_breakfast_asks_whether_it_is_r202s_and_never_check_by_hand():
 
 def test_a_bed_and_breakfast_dwelling_is_read_as_r101_2s_other_dwellings_are():
     """Stated R202's: the Residential Code (R101.2 item 4) three stories or fewer above grade plane with a separate
-    means of egress, the Building Code over three, a person's check where the stories aren't known; never "no rooms let
-    for profit" said of it; more than five rooms let is no R202 bed and breakfast dwelling."""
+    means of egress, the Building Code over three, a person's check where the stories aren't known. Rooms let for profit
+    (to roomers, its mark says) make it a lodging house too (R101.2 item 6, a sprinkler condition): a person's check, as
+    for any use (review round 2: they were read as its lodgers' bedrooms)."""
     yes = {"bed_and_breakfast": True}
     c, cites, got = code(BNB, yes)
     assert c == code_scope.RESIDENTIAL and cites[0] == "RCNYS R101.2 item 4"
-    assert "rooms_let_for_profit" not in got["facts"]["assumed"] and "no rooms let" not in " ".join(got["assumes"])
     assert code(BNB, {**yes, "stories_above_grade_plane": 4})[0] == code_scope.BUILDING
     assert code(dict(BNB, stories=None), yes)[0] is None
-    assert code(dict(BNB, rooms_let_for_profit=5), yes)[0] == code_scope.RESIDENTIAL
-    c, _, got = code(dict(BNB, rooms_let_for_profit=6), yes)
-    assert c is None and "not more than five bedrooms" in got["why"]
+    assert code(dict(BNB, rooms_let_for_profit=2), yes)[0] is None             # roomers: a lodging house too (item 6)
+    c, cites, _ = code(dict(BNB, rooms_let_for_profit=6), yes)
+    assert c is None and "RCNYS R101.2 item 6" in cites
     assert code(BNB, {**yes, "separate_means_of_egress": False})[0] is None
     assert code(BNB, {**yes, "occupancy_groups": ["R-1"]})[0] == code_scope.BUILDING    # the Building Code's group
 
@@ -703,3 +703,11 @@ def test_a_bed_and_breakfast_r202_doesnt_plainly_cover_needs_review(building, va
     given two ways or not Yes or No not read."""
     c, cites, got = code({**BNB, **values}, {"separate_means_of_egress": True, **building})
     assert c is None, got["why"]
+
+
+def test_the_ask_names_the_fact_that_conflicts_with_a_bed_and_breakfast_dwelling():
+    """Review round 2: stated no conversion, the ask names Gordium: Conversion, never Project work stated existing."""
+    _, _, got = code({**BNB, "conversion": False}, {"bed_and_breakfast": True, "existing_building_work": True})
+    assert "Gordium: Conversion" in got["ask"] and "Gordium: Project work" not in got["ask"]
+    _, _, got = code(BNB, {"bed_and_breakfast": True, "existing_building_work": False})
+    assert "Gordium: Project work" in got["ask"] and "Conversion" not in got["ask"]

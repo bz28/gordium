@@ -128,8 +128,9 @@ FACTS = {
     # window replacement (docs/decisions/2026-12-01_window_replacement.md): the house is, or the work makes it, an R202
     # bed and breakfast dwelling (Appendix BO's Section BO108). A classification (what the house is), never a provided
     # fact: it decides whether BO108.4 reaches the house's escape openings and never meets a requirement, so no pass
-    # resting on it is "met as stated" (docs/decisions/2026-11-30_met_as_stated.md); read by the house guard only
-    # (design_checker/existing_work.py), never by which code governs
+    # resting on it is "met as stated" (docs/decisions/2026-11-30_met_as_stated.md); read by the house guard
+    # (design_checker/existing_work.py), and by which code governs for the bed_and_breakfast_inn use alone (decide:
+    # Yes, R101.2 item 4's dwelling; No, the Building Code; blank, asked), never for any other use
     "bed_and_breakfast": "yes_no",
     # the lot facts a host had but couldn't send (the Revit add-in's Check now anyway: a count under its least), so
     # the decision reads each as stated and unread, never as not stated (review round 5)
@@ -142,7 +143,8 @@ STANDPIPES = ("none", "class_i", "class_ii", "class_iii")
 METHODS = ("prescriptive", "work_area", "performance")   # the Existing Building Code's 301.3.1 to 301.3.3
 # facts that say what the work is (a new building or work on an existing one, design_checker/existing_work.py), never
 # which book governs: decide leaves them out, so one that can't be read is said by the guard's own line, never "can't
-# tell which code covers this building" on every project, a house's too (review round 1 of part b)
+# tell which code covers this building" on every project, a house's too (review round 1 of part b); bed_and_breakfast
+# is read for the bed_and_breakfast_inn use alone (stated_yes_no), never left among the facts every project decides on
 NOT_FOR_DECIDING = ("existing_building_work", "existing_building_method", "alteration_level", "change_of_occupancy",
                     "shared_exits_or_corridors", "bed_and_breakfast")
 LEVELS = ("level_1", "level_2", "level_3")              # the Existing Building Code's 602 to 604
@@ -1034,12 +1036,17 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
         # R202's is "resulting from a conversion of a one-family dwelling": stated beside a new building, or beside a
         # use stated no conversion, it may be a lodging house built new (R101.2 item 6, its own conditions): neither
         # read (review round 1 of the bed and breakfast PR)
-        new = stated_yes_no(building, values, "existing_building_work") is False or values.get("conversion") is False
-        if new:
+        new = stated_yes_no(building, values, "existing_building_work") is False
+        unconverted = values.get("conversion") is False
+        if new or unconverted:
+            said = " and ".join(w for w, on in (("the building is stated new", new),
+                                                 ("the use is stated no conversion (Gordium: Conversion)", unconverted))
+                                if on)
+            fix = " or ".join([MARK["bed_and_breakfast"]] + ([MARK["existing_building_work"]] if new else [])
+                              + (["Gordium: Conversion"] if unconverted else []))
             return _answer(None, "stated an R202 bed and breakfast dwelling, which results \"from a conversion of a "
-                           "one-family dwelling\", but the building is stated new (or no conversion)",
-                           ["R202 BED AND BREAKFAST DWELLING", "R101.2 item 4", "R101.2 item 6"], used,
-                           f"correct {MARK['bed_and_breakfast']}, {MARK['existing_building_work']} or the use")
+                           f"one-family dwelling\", but {said}", ["R202 BED AND BREAKFAST DWELLING", "R101.2 item 4",
+                                                                  "R101.2 item 6"], used, f"correct {fix}")
     if by_use(use) == BUILDING:
         return _answer(BUILDING, f"its use ({use_words(use, names)}) is none of the dwellings R101.2 lists (101.2: every "
                        "other building)", ["R101.2", "101.2"], used)
@@ -1063,15 +1070,7 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
                        "tenant is a live/work unit, under the Residential Code only in a townhouse (R101.2 item 5)",
                        ["R101.2 item 5", "202 LIVE/WORK UNIT"], used, by_hand)
     rooms = values.get("rooms_let_for_profit")
-    if use == BED_AND_BREAKFAST and type(rooms) in (int, float) and rooms > 0:
-        # its lodgers' bedrooms are what an R202 bed and breakfast dwelling lets: at most five (R202)
-        used["rooms_let_for_profit"] = rooms
-        if rooms > 5:
-            return _answer(None, f"stated an R202 bed and breakfast dwelling, but {value_words(rooms)} rooms let for "
-                           "profit: it contains \"not more than five bedrooms for such lodgers\" (R202)",
-                           ["R101.2 item 4", "R202 BED AND BREAKFAST DWELLING"], used,
-                           f"correct {MARK['bed_and_breakfast']} or {MARK['rooms_let_for_profit']}")
-    elif type(rooms) in (int, float) and rooms > 0:
+    if type(rooms) in (int, float) and rooms > 0:
         used["rooms_let_for_profit"] = rooms
         return _answer(None, f"{value_words(rooms)} rooms let for profit: a lodging house is under the Residential Code only "
                        "owner-occupied with five or fewer guestrooms and a P2904 sprinkler system (R101.2 item 6)",
@@ -1203,9 +1202,7 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
     # Gordium's reading of what wasn't stated (decision 2a), each said as a reading to confirm: none of the uses
     # beyond the dwelling, no ADU, the use's own dwelling units, and beside a stated ADU only that one
     unstated = lambda k: values.get(k) is None and facts.get(k) is None
-    # (a bed and breakfast dwelling lets its lodgers' bedrooms: "no rooms let for profit" is never its reading)
-    assumed = [k for k in ("care_facility", "home_occupation", "rooms_let_for_profit") if unstated(k)
-               and not (k == "rooms_let_for_profit" and use == BED_AND_BREAKFAST)]
+    assumed = [k for k in ("care_facility", "home_occupation", "rooms_let_for_profit") if unstated(k)]
     assumed += ["accessory_dwelling_unit"] if adu is None else []
     assumed += ["dwelling_units"] if unstated("dwelling_units") else []
     assumed += ["adus_on_parcel"] if adu is True and many is None else []
