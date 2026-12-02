@@ -71,6 +71,36 @@ public sealed class StairRoomTests
     }
 
     [Fact]
+    public void A_curved_rails_hull_is_checked_against_the_stair_and_its_railings_together()
+    {
+        // the curved-face PR's review round 2: a railing's curved face (a rail sloping round half a circle 3 ft across)
+        // is read by its hull; floor its hull covers that neither the stair nor its railings stand on refuses, and floor
+        // the stair stands on (its run, another element) doesn't
+        SurfaceRecord Rail(FakeFloor f, double cx, double cy)
+        {
+            List<(double X, double Y)> Arc(double r) => Enumerable.Range(0, 25).Select(i => (cx + r * Math.Cos(-Math.PI / 2 + Math.PI * i / 24), cy + r * Math.Sin(-Math.PI / 2 + Math.PI * i / 24))).ToList();
+            var (upper, lower) = (Arc(1.5), Arc(1.45));
+            var tris = Enumerable.Range(0, 24).SelectMany(i => new[]
+            {
+                new[] { f.Fake.Place(upper[i].X, upper[i].Y, 3), f.Fake.Place(lower[i].X, lower[i].Y, 2.95), f.Fake.Place(lower[i + 1].X, lower[i + 1].Y, 2.95) },
+                new[] { f.Fake.Place(upper[i].X, upper[i].Y, 3), f.Fake.Place(lower[i + 1].X, lower[i + 1].Y, 2.95), f.Fake.Place(upper[i + 1].X, upper[i + 1].Y, 3) },
+            }).ToList();
+            return new SurfaceRecord(false, new Xyz(0, 0, 0), [], tris.SelectMany(t => t).ToList(), tris);
+        }
+        void Curved(FakeFloor f, double cx, double cy)
+        {
+            var rail = Rail(f, cx, cy);
+            f.AddOver("S", new NearbyElement("rail-1", "OST_StairsRailing", "Handrail", Faces: [rail]) { Banded = [rail] });
+        }
+        // beside the stair (x 8 to 9.5, off its run at x 3 to 7): floor covered: refused
+        var (model, _) = WithStair(f => Curved(f, 8, 21));
+        Assert.Contains("covers floor it doesn't stand on", FakeFloor.Note(InteriorReader.Read(model), "S", "obstructions"));
+        // over the run (x 5 to 6.5): the floor its hull covers is the run's: read
+        (model, _) = WithStair(f => Curved(f, 5, 21));
+        Assert.Null(FakeFloor.Note(InteriorReader.Read(model), "S", "obstructions"));
+    }
+
+    [Fact]
     public void A_stair_piece_lying_within_another_isnt_sent_and_the_same_floor_is_taken_out()
     {
         // a baluster standing on the run (its footprint wholly inside the run's): not sent on its own; the run's
@@ -98,12 +128,14 @@ public sealed class StairRoomTests
     [Fact]
     public void Only_a_revit_stair_and_its_own_railings_are_read_so()
     {
-        // the same shape as a generic model (a stair drawn as something else): its floor is left out, as before
+        // the same shape as a generic model (a stair drawn as something else), its run a stair part Gordium doesn't read as
+        // a stair's: the generic model is walked round as a thing standing on the floor (RouteReader.StandingKinds), but
+        // its run refuses the room's obstructions, so the room is never walked (it needs review)
         var (model, _) = WithStair(railing: false, category: "OST_GenericModel");
         model = model with { Interior = model.Interior! with { Stairs = [] } };
         var read = InteriorReader.Read(model);
-        Assert.Null(Room(read, "S")["floor"]);
-        Assert.Contains("something stands inside its outline", FakeFloor.Note(read, "S", "floor"));
+        Assert.Null(Room(read, "S")["obstructions"]);
+        Assert.Contains("StairsRuns", FakeFloor.Note(read, "S", "obstructions"));
 
         // a railing on no stair (a free-standing guard) standing in the room: left out
         (model, _) = WithStair();
@@ -115,7 +147,10 @@ public sealed class StairRoomTests
                 Stairs = [model.Interior.Stairs![0] with { Railings = [] }],
             },
         };
-        Assert.Null(Room(InteriorReader.Read(model), "S")["floor"]);
+        // walked round as a barrier (RouteReader.StandingKinds): the room's floor read, the railing's footprint in the way
+        var guarded = Room(InteriorReader.Read(model), "S");
+        Assert.NotNull(guarded["floor"]);
+        Assert.Contains(Outlines(guarded), o => Math.Abs(PlanGeometry.Area(o) - 0.2 * 6) < 1e-9);
 
         // the stairs couldn't be read at all: nothing says what stands there is a stair
         (model, _) = WithStair();
@@ -248,7 +283,7 @@ public sealed class StairRoomTests
         }, runFrom: -10, runTo: -0.5);
         read = InteriorReader.Read(model);
         Assert.Null(Room(read, "S")["floor_elevation"]);
-        Assert.Contains("no one slab top covers", FakeFloor.Note(read, "S", "floor_elevation"));
+        Assert.Contains("no slab top was found under part of its floor", FakeFloor.Note(read, "S", "floor_elevation"));   // #418's words
         Assert.Null(Room(read, "S")["obstructions"]);
         Assert.Contains("a stair stands in it and its floor isn't confirmed", FakeFloor.Note(read, "S", "obstructions"));
 

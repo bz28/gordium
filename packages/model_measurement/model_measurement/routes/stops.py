@@ -60,6 +60,9 @@ STOPS = {
     # floor on no slab where a route may walk (floor.read: every room's `floor_unconfirmed`)
     "floor_unconfirmed": "no slab top was found under part of the floor of {rooms} (an opening in the floor, or a "
                          "floor not read), where a route may walk: no route is worked out over it",
+    "floor_not_walked": "the floor of {name} isn't walked: {reason}",
+    "floor_slope_ramp": "the room {name} isn't read: its floor's slope is given as {value}, not 0 to 1/20 (steeper is a "
+                        "ramp, BCNYS 1012.1, which isn't read as floor)",
     "rooms_overlap": "the rooms {a} and {b} overlap ({area} sq in): which floor is which is unclear",
     "unknown_space": "the enclosed space {name} has no room drawn in it: it may hold the most remote point or a "
                      "route (open question 4)",
@@ -86,6 +89,13 @@ STOPS = {
     "zone_in_pieces": "the rooms {rooms}, joined by passages, don't make one floor (they come apart in {count} "
                       "pieces): check the passages' lines against the rooms' outlines",
     "no_exit": "no door on the story is marked as an exit: exits are marked, never guessed",
+    # the story's rooms read, traced without the rooms, spaces and doors left out (floor.without_left_out)
+    "no_exit_read": "no door marked as an exit is read in the rooms that are (each door marked an exit opens from a room "
+                    "or space left out, or isn't read itself)",
+    "room_left_out": "{name} isn't traced: {reason}",
+    "way_through_left_out": "no route out of {name} is found among the rooms read ({reason}); its way out may run "
+                            "through a room, space or door that isn't read ({names}), so it needs review, never \"no "
+                            "route\"",
     "outline_not_read": "the story's outline isn't read: {reason}",
     # paths (one route, or the story's routes)
     "story_not_measured": "the story's routes aren't measured: {reasons}",
@@ -176,6 +186,14 @@ STOPS = {
     "readings": "given as two readings for open question {question} of the route note ({words}): a rule reading it "
                 "complies only if it complies under both, fails only if it fails under both, else needs review",
     "room_not_measured": "the room {name} isn't read: {reason}",
+    # a room's floor area (_floor_area: the occupant load's area, BCNYS 1004.5), measured whether or not its story's
+    # routes are; the host's outline at the finished wall faces, never a guess
+    "area_off_plan": "the room {name} isn't on the plan where it can be read (not enclosed, redundant or not placed), "
+                     "so its floor area isn't measured",
+    "area_no_outline": "the room {name} gives no outline its floor area can be measured from (in Revit: a boundary with a "
+                       "curved segment, one that isn't a single simple outline, or none), so its floor area isn't "
+                       "measured",
+    "area_not_read": "the room {name}'s floor area isn't measured: {reason}",
     "maybe_kind": "the enclosed space {name} has no room drawn in it: it may be a {kind}",
     "maybe_kind_story": "{n} enclosed areas on {name} have no Room drawn in them{sizes}: any may be a {kind} (place a "
                         "Room in each, or tick the level Gordium: No rooms on this level if it holds no rooms; each is "

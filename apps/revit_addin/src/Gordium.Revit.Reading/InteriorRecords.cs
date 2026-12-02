@@ -479,7 +479,13 @@ public sealed record RailingPart(string UniqueId, RailingPartKind Kind, IReadOnl
 /// <param name="Loops"><c>GetEdgesAsCurveLoops()</c>: each loop's curves in order.</param>
 /// <param name="Points">Points on it, for where it stands: a planar face's loop points; any other face's
 /// <c>Triangulate()</c> vertices.</param>
-public sealed record SurfaceRecord(bool Planar, Xyz Normal, IReadOnlyList<IReadOnlyList<LoopCurve>> Loops, IReadOnlyList<Xyz> Points);
+/// <param name="Triangles">For a face the route reader reads by its points' hull (a curved face; a flat one with a curve
+/// not sent with points along it), its <c>Triangulate()</c> triangles, each three corners (internal): what of the floor
+/// the face itself stands over, so a hull covering floor the element doesn't stand on is found, and a curved face
+/// standing upright (a desk's curved side: no area in plan) is told; null for any other face, or a record read before
+/// (the curved-face PR).</param>
+public sealed record SurfaceRecord(bool Planar, Xyz Normal, IReadOnlyList<IReadOnlyList<LoopCurve>> Loops, IReadOnlyList<Xyz> Points,
+                                   IReadOnlyList<Xyz[]>? Triangles = null);
 
 /// <summary>A window's or door's placement: what the escape opening's room, sill and clear opening are read from and
 /// checked against.</summary>
