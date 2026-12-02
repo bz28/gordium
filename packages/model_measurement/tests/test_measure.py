@@ -1,6 +1,8 @@
 """Made-up lots with known answers: each measurement, and each case the law leaves unclear (never a guess)."""
 
+import json
 import math
+from pathlib import Path
 
 import pytest
 from shapely.geometry import LineString, MultiLineString, Polygon
@@ -1908,6 +1910,95 @@ def test_a_closed_solid_a_hair_off_plumb_is_closed_and_one_missing_a_wall_is_ope
     missing = box(10, 25, 35, 65, 0, 30, id="house")
     missing["faces"] = [f for f in missing["faces"] if not all(p[0] == 35 for p in f["points"])]
     assert _unenclosed(missing) is not None
+
+
+EUROPA = Path(__file__).resolve().parents[3] / "test_data/permit_models/365_connecticut/revit_request_after_setup.json"
+
+
+def _twisted():
+    """A box whose west wall is twisted 0.012 in out of its plane (a Rhino face's corners sit within the join
+    tolerance of it, often 0.001 to 0.01 ft): seen edge-on from above, the wall is a bow-tie."""
+    twisted = box(10, 25, 35, 65, 0, 30, id="house")
+    for f in twisted["faces"]:
+        for p in f["points"]:
+            if p[0] == 10 and p[2] == 30:
+                p[0] = 10.001 if p[1] == 25 else 9.999
+    return twisted
+
+
+# a 1.75 x 3.5 in stud 8 ft tall, rotated in plan, its top about 8e-5 ft off plumb, with Revit's ~1e-12 ft noise
+STUD = [[[947.9079836647682, 56.83205313169522, 4.719399781370466e-13], [948.0483263672122, 56.79180482898443, 2.1188833135692487e-13], [947.9678297617926, 56.511119424099114, -6.832342594903889e-13], [947.8274870593493, 56.55136772680847, 4.4602416247493167e-13]],
+        [[947.8275639594614, 56.55134567294508, 8.000000000000089], [947.9679066619032, 56.51109737023399, 7.999999999999072], [948.0484032673219, 56.79178277512025, 7.999999999999637], [947.9080605648796, 56.832031077830834, 8.000000000000052]],
+        [[947.8274870593493, 56.55136772680847, 4.4602416247493167e-13], [947.9678297617926, 56.511119424099114, -6.832342594903889e-13], [947.9679066619032, 56.51109737023399, 7.999999999999072], [947.8275639594614, 56.55134567294508, 8.000000000000089]],
+        [[947.9678297617926, 56.511119424099114, -6.832342594903889e-13], [948.0483263672122, 56.79180482898443, 2.1188833135692487e-13], [948.0484032673219, 56.79178277512025, 7.999999999999637], [947.9679066619032, 56.51109737023399, 7.999999999999072]],
+        [[948.0483263672122, 56.79180482898443, 2.1188833135692487e-13], [947.9079836647682, 56.83205313169522, 4.719399781370466e-13], [947.9080605648796, 56.832031077830834, 8.000000000000052], [948.0484032673219, 56.79178277512025, 7.999999999999637]],
+        [[947.9079836647682, 56.83205313169522, 4.719399781370466e-13], [947.8274870593493, 56.55136772680847, 4.4602416247493167e-13], [947.8275639594614, 56.55134567294508, 8.000000000000089], [947.9080605648796, 56.832031077830834, 8.000000000000052]]]
+
+
+def test_a_small_closed_member_stays_closed_on_the_grid():
+    """Review round 3: on a 1/256 in grid, snapping moved a small member's outline by about as much as the
+    closed-solid test's 0.1%, so this closed stud read "isn't a closed solid" (main read it closed) and every row
+    waiting on it needed review. The grid is a millionth of a foot: closed, and still open with a face gone."""
+    from model_measurement.places.ithaca_city.measure import GRID, _unenclosed
+    assert GRID <= 1e-6
+    stud = {"id": "stud", "faces": [{"points": [list(p) for p in f]} for f in STUD], "problems": []}
+    assert _unenclosed(stud) is None
+    stud["faces"].pop(2)
+    assert _unenclosed(stud) is not None
+
+
+def test_a_wall_twisted_out_of_its_plane_is_closed_and_measured():
+    """Review round 1 (the grid's own failure): snapped unrepaired, the twisted wall's bow-tie raised "side location
+    conflict" on every computer and every row needed review, where main measured the house. Each face is repaired
+    (buffer(0), as before) and then snapped: closed, and measured, with no geometry error."""
+    from model_measurement.places.ithaca_city.measure import _unenclosed
+    assert _unenclosed(_twisted()) is None
+    m = measure(site(RECT, _twisted()), FACTS)
+    assert not [k for k, r in m.items() if r.get("geometry_error")]
+    assert m["lot_area"]["value"] == pytest.approx(5000.0)
+    assert m["front_yard"]["value"] == pytest.approx(25.0)
+
+
+def test_the_closed_solid_test_never_rests_on_the_floating_point_union(monkeypatch):
+    """The permit-model eval's bug 6 (PR #391; Europa, a real permit model read in Revit): seen from above, its
+    "42x84" solid's walls are a hair off plumb (Revit's own ~1e-12 ft), slivers. From the same numbers and the same
+    GEOS 3.13.1, the floating-point union of them raised "TopologyException: found non-noded intersection" on Windows
+    and worked on Linux, so the whole zoning check needed review on one computer and answered on the other. The test
+    now works on a grid of a millionth of a foot (measure.GRID), the same on every computer. Here the floating-point
+    union fails, as it did on Windows: the test still answers, and still tells closed from open."""
+    import shapely
+
+    from model_measurement.places.ithaca_city.measure import _unenclosed
+    real = shapely.union_all
+
+    def union_all(geoms, grid_size=None, **kw):     # as on the computer it failed on (ops.unary_union calls this)
+        if grid_size is None:
+            raise shapely.errors.GEOSException("TopologyException: found non-noded intersection (a stand-in)")
+        return real(geoms, grid_size=grid_size, **kw)
+
+    monkeypatch.setattr(shapely, "union_all", union_all)
+    request = json.loads(EUROPA.read_text(encoding="utf-8"))
+    solid = next(b for b in request["site"]["buildings"] if b["id"].endswith("-001084f4"))
+    assert solid["name"] == "42x84" and len(solid["faces"]) == 50
+    assert _unenclosed(solid) is None
+    # Revit's noise on a made-up box: each wall's points a different 1e-12 ft off plumb
+    noisy = box(10, 25, 35, 65, 0, 30, id="house")
+    for i, f in enumerate(noisy["faces"]):
+        for j, p in enumerate(f["points"]):
+            p[0] += (i * 7 + j) % 5 * 1e-12
+            p[1] -= (i * 3 + j) % 4 * 1e-12
+    assert _unenclosed(noisy) is None
+    assert _unenclosed(_twisted()) is None
+    # the grid never closes what is open: a wall missing, or a 3 ft square hole in the roof (0.9% of the plan)
+    missing = box(10, 25, 35, 65, 0, 30, id="house")
+    missing["faces"] = [f for f in missing["faces"] if not all(p[0] == 35 for p in f["points"])]
+    assert _unenclosed(missing) is not None
+    holed = box(10, 25, 35, 65, 0, 30, id="house")
+    roof = next(f for f in holed["faces"] if all(p[2] == 30 for p in f["points"]))
+    roof["holes"] = [[[20, 40, 30], [23, 40, 30], [23, 43, 30], [20, 43, 30]]]
+    assert _unenclosed(holed) is not None
+    whole = box(10, 25, 35, 65, 0, 30, id="house")
+    assert _unenclosed(whole) is None
 
 
 def test_the_stories_bound_names_each_solid_and_says_whether_a_count_can_settle_it():
