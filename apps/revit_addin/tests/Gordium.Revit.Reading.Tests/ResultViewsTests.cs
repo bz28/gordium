@@ -293,11 +293,10 @@ public sealed class ResultViewsTests
         Assert.True(named >= decide.Cards.Count(c => c.Headline == "Decide what the code's “approved” asks here"), $"{named} named");
         Assert.True(decide.Cards.Select(c => c.Title).Distinct().Count() > decide.Cards.Select(c => c.Headline).Distinct().Count());
         // the rule part of a real row's name, and none for rows about two rules (a section's card holds several)
-        // (a section's card holding two rules or more: 1020's held 1020.2.1 too until the where-provided features made its
-        // elevator row a question, so any such card is taken)
+        // (1023's card: 1020's held 1020.2.1 too until the where-provided features made its elevator row a question)
         var confirm = m.Fix.Single(g => g.Kind == FixKind.Confirm).Cards;
-        var several = confirm.First(c => c.Rows.Select(r => r.Name.Split(" · ").Last()).Distinct().Count() > 1);
-        Assert.Null(ResultViews.RuleOf(several.Rows));
+        var stairs = confirm.Single(c => c.Title == "Chapter 10 · 1023 Interior Exit Stairways and Ramps");
+        Assert.Null(ResultViews.RuleOf(stairs.Rows));
         var corridors = confirm.First(c => c.Rows.Any(r => r.Name.EndsWith("Corridor width kept clear (BCNYS 1020.4)", StringComparison.Ordinal)));
         var corridorWidth = corridors with { Rows = [corridors.Rows.First(r => r.Name.EndsWith("Corridor width kept clear (BCNYS 1020.4)", StringComparison.Ordinal))] };
         Assert.Equal("Corridor width kept clear (BCNYS 1020.4)", ResultViews.RuleOf(corridorWidth.Rows));

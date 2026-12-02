@@ -460,6 +460,30 @@ def test_a_feature_answer_that_cant_be_read_is_said_never_asked_and_never_decide
     rid = "general.bc_1024_1_exit_passageways_general"
     row = _item(law, rid, {"occupancy_groups": ["R-2"], "exit_passageways": "maybe"})
     assert row["status"] == present.REVIEW and "waiting_facts" not in row
-    assert "Gordium: Exit passageways holds “maybe”" in row["reason"]
-    assert present.law_causes(row)[0]["kind"] == "fix_model"
+    assert "Gordium: Exit passageways holds “maybe”, which Gordium can't read: answer it Yes or No" in row["reason"]
+    assert "No answer settles this" not in row["reason"]       # answering it does (review of the CI fixes)
+    cause = present.law_causes(row)[0]
+    assert cause["kind"] == "mark" and cause["field"] == "building.exit_passageways"
+    assert ui_data._from_cause(cause, None)["headline"] == ui_data.FIELD_HEADLINES["building.exit_passageways"]
+    # the architect's own answer before a room that only may be the feature; a sure showing over it
+    kitchen = {"rooms": [{"id": "K1", "function": "commercial_kitchen"}]}
+    assert "holds “maybe”" in code_scope.building_measures({"special_rooms_or_uses": "maybe"}, kitchen)[
+        code_scope.FEATURE_UNREAD]["special_rooms_or_uses"]
+    assert code_scope.building_measures({"egress_balconies": "maybe", "egress_balcony_increase_taken": True})[
+        "egress_balconies"] is True
     assert code_scope.decide({"use": "one_family_detached"}, {"exit_passageways": "maybe"}) ==         code_scope.decide({"use": "one_family_detached"}, {})
+
+
+@pytest.mark.parametrize("fact, rid", [("smoke_partitions", "general.bc_710_3_smoke_partition_rating"),
+                                       ("special_rooms_or_uses", "general.bc_903_2_11_5_commercial_cooking")])
+def test_rooms_not_read_never_let_a_no_resting_on_room_marks_stand(fact, rid):
+    # train 6's review: with no room read (rooms_not_read, #393), what the rooms' marks would show can't be seen, so a
+    # No on smoke partitions or special rooms isn't taken (710's rows, a commercial kitchen's) and the rows say why
+    law = _law()
+    interior = {"rooms_not_read": ["No Rooms are drawn in the model"]}
+    values = code_scope.building_measures({"occupancy_groups": ["R-2"], fact: False}, interior)
+    assert fact not in values and "No Rooms are drawn in the model" in values[code_scope.FEATURE_CLASHES][fact]
+    row = _item(law, rid, {"occupancy_groups": ["R-2"], fact: False}, interior)
+    assert row["status"] == present.REVIEW and "No Rooms are drawn in the model" in row["reason"]
+    # a No resting on no room mark is still taken beside it (an exit passageway is a door's mark)
+    assert code_scope.building_measures({"exit_passageways": False}, interior)["exit_passageways"] is False

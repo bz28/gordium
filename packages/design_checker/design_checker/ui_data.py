@@ -295,6 +295,10 @@ def _from_cause(c: dict, rule_kind: str | None) -> dict:
         mark = code_scope.RAMPS_TICK if fact == code_scope.RAMPS else code_scope.MARK.get(fact, "the feature")
         if kind == FIX_MODEL:
             return {**base, "kind": FIX_MODEL, "headline": f"Fix the model so Gordium can read it ({mark})"}
+        if kind == MARK:                 # the architect's own answer can't be read: answer it again
+            field = c.get("field") if isinstance(c.get("field"), str) else None
+            return {**base, "kind": MARK, **({"field": field} if field else {}),
+                    "headline": FIELD_HEADLINES.get(field) or f"Answer {mark} Yes or No"}
         return {**base, "kind": DECIDE, "headline": f"A person checks whether it is one of {mark}'s"}
     if kind == "mark":
         if key.startswith("fact:") and isinstance(measure, str):

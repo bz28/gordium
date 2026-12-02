@@ -117,6 +117,8 @@ def test_the_walk_varies_every_building_fact_the_drafted_rules_read(rules):
     features = set(code_scope.WHERE_PROVIDED) | {code_scope.RAMPS}
     assert not any(features & formula.names(r.get("applies_when") or "true") and _reads(r) & set(AFFECTED)
                    for r in rules)
+    assert not any(features & formula.names(t) for r in rules           # and only in an applies_when, never a check
+                   for t in [r.get("check")] + [w["when"] for w in r.get("review_when") or []] if t)
     walked = set(FACTS) | set(DERIVED) | features
     assert read - walked == set(), "facts the drafted rules read that the walk doesn't vary"
 

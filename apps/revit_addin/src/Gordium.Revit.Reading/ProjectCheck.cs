@@ -56,7 +56,8 @@ public static class ProjectCheck
         if (missing.Count > 0 && !(anyway && read.Facts["zone"] is not null))
             return new ProjectPrepared(null, missing, null, [], null);
         // sent anyway: a building fact Gordium can't read goes as typed, so the code decision says it can't read it
-        // (needs review), never takes it as not stated; it is listed with the facts left out
+        // (needs review), never takes it as not stated (a where-provided feature's own rows say it instead:
+        // code_scope.NOT_FOR_DECIDING); it is listed with the facts left out
         IReadOnlyList<MarkDefinition> notStated = missing.Count > 0 ? [.. SetupFacts.NotSent(inside, read), .. building.NotRead] : [];
 
         // everything read from the records before the first await, on the caller's thread (Revit's: a lot line's
@@ -188,7 +189,8 @@ public static class BuildingFacts
             else if (v is { HasValue: true })
             {
                 // set, but neither Yes nor No: asked again, never read as not stated; sent anyway as held, so the
-                // check says it can't read it (code_scope._given: a yes/no fact that isn't one needs review)
+                // check says it can't read it (code_scope._given: a yes/no fact that isn't one needs review; a
+                // where-provided feature's on the rows it reads, code_scope.ANSWER_UNREAD)
                 b[key] = v.Integer is { } n ? JsonValue.Create(n) : JsonValue.Create(v.Text ?? "not Yes or No");
                 notRead.Add(mark);
                 missing.Add($"{mark.Name} holds a value that isn't Yes or No: tick Yes or No, or leave it blank{Where}.");

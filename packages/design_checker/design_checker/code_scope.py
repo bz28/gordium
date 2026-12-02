@@ -578,6 +578,9 @@ UNREADABLE = "can't be read"
 # the words every showing that only may be the feature carries (a room's function, a lot's use): a No beside it isn't
 # taken, and a person checks whether it is (never "a contradiction to correct": the No may be right, review round 3)
 MAY_BE = ", which may be one of "
+# the words of a feature's own answer that can't be read (a mark holding "maybe"): the architect answers it again,
+# Yes or No, and that settles its rows (never "fix the model", review of the CI fixes)
+ANSWER_UNREAD = "which Gordium can't read: answer it Yes or No"
 # what building_measures (and egress._law_values) records of a feature the description may show, though it can't be
 # read, where the fact isn't stated: no answer to it would settle its rows, so it is never asked; its rows say why
 FEATURE_UNREAD = "feature_unread"
@@ -657,6 +660,14 @@ def features_shown(interior) -> dict:
     rooms = interior.get("rooms")
     if rooms is not None and not isinstance(rooms, list):       # rooms that can't be read may be any of them
         rooms = ["(the rooms can't be read)"]
+    unread_rooms = interior.get("rooms_not_read")
+    if unread_rooms:
+        # no room read at all (the host says why, #393): what the room marks would show can't be seen, so a No
+        # resting on them (a corridor's smoke partition walls, a room's function) isn't taken (train 6's review)
+        why = "; ".join(str(w) for w in unread_rooms) if isinstance(unread_rooms, list) else str(unread_rooms)
+        add("smoke_partitions", False, f"the model's rooms {UNREADABLE} ({why}), so its walls may be smoke partitions")
+        add("special_rooms_or_uses", False, f"the model's rooms {UNREADABLE} ({why}), so one may be one of "
+                                            f"{MARK['special_rooms_or_uses']}'s rooms")
     for r in rooms or []:
         if not isinstance(r, dict):
             add("smoke_partitions", False, "a room can't be read, so its walls may be smoke partitions")
@@ -771,10 +782,6 @@ def building_measures(building: dict | None, interior=None) -> dict:
     # the where-provided features: a No the model contradicts isn't read (its rows need review, naming what the model
     # shows); one not stated that the model surely shows is a Yes (its rules stay a person's check, never asked)
     shown = dict(features_shown(interior))
-    for fact in WHERE_PROVIDED:             # an answer that can't be read may be either: said, never asked again
-        held = building.get(fact) if isinstance(building, dict) else None
-        if held is not None and type(held) is not bool:
-            shown.setdefault(fact, (False, f"{MARK[fact]} holds {value_words(held)}, which {UNREADABLE}"))
     for group, what in GROUPS_SHOW.items():
         if group in (facts.get("occupancy_groups") or []):
             shown["special_rooms_or_uses"] = (True, f"{MARK['occupancy_groups']} states Group {group}, {what}")
@@ -783,6 +790,12 @@ def building_measures(building: dict | None, interior=None) -> dict:
         # architect's own statement shows one (review round 1)
         shown.setdefault("egress_balconies", (True, f"{MARK['egress_balcony_increase_taken']} is Yes, and 1017.2.1's "
                                                     "travel increase needs an exterior egress balcony"))
+    for fact in WHERE_PROVIDED:             # an answer that can't be read: said, and asked again as Yes or No
+        held = building.get(fact) if isinstance(building, dict) else None
+        if held is not None and type(held) is not bool and (fact not in shown or (
+                not shown[fact][0] and MAY_BE in shown[fact][1])):
+            # (a sure showing wins; over one that only may be the feature, the architect's own answer comes first)
+            shown[fact] = (False, f"{MARK[fact]} holds {value_words(held)}, {ANSWER_UNREAD}")
     clashes, unread = {}, {}
     for fact, (sure, words) in shown.items():
         if fact == RAMPS:

@@ -864,6 +864,8 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
     clashes = _feature_clashes(rule, values, allowed) if status == present.REVIEW else []
     if [c for c in clashes if not c.get("unread")]:
         why += FLAG_FEATURE_CLASH.format(what="; ".join(c["what"] for c in clashes if not c.get("unread")))
+    if [c for c in clashes if c.get("unread") == "answer"]:
+        why += " " + " ".join(c["words"].rstrip(".") + "." for c in clashes if c.get("unread") == "answer")
     if [c for c in clashes if c.get("unread") in ("model", "decide")]:
         why += FLAG_FEATURE_UNREAD.format(what="; ".join(c["what"] for c in clashes if c.get("unread") in ("model", "decide")))
     if [c for c in clashes if c.get("unread") == "may_no"]:
@@ -933,6 +935,10 @@ def _feature_clashes(rule: dict, values: dict, allowed: dict | None = None) -> l
             why = RAMPS_CLASH_WHY if n == code_scope.RAMPS else FEATURE_CLASH_WHY      # the tick is ticked, not No
             out.append({"key": n, "field": code_scope.field_of(n), "what": found[n],
                         "words": why.format(what=found[n][:1].upper() + found[n][1:], mark=_feature_mark(n))})
+        elif n in unread and isinstance(unread[n], str) and values.get(n) is None and code_scope.ANSWER_UNREAD in unread[n]:
+            # the architect's own answer can't be read: answered again Yes or No, it settles the row
+            out.append({"key": n, "field": code_scope.field_of(n), "what": unread[n], "unread": "answer",
+                        "words": unread[n][:1].upper() + unread[n][1:]})
         elif n in unread and isinstance(unread[n], str) and values.get(n) is None:
             # the model may show it, but what it sends can't be read: the model is the architect's to fix (no answer
             # settles the row meanwhile, so none is asked: _waiting_facts, setup_facts)
