@@ -472,6 +472,9 @@ public static class RouteReader
         // a level the architect ticks "not a story" (a datum, a roof) is sent so, never tried as a story; blank or No is
         // left out (tried both ways)
         var notStories = MarkReading.LevelsMarkedNotAStory(model).Select(e => e.UniqueId).ToHashSet(StringComparer.Ordinal);
+        // a level ticked "no rooms on this level" is sent so (`no_rooms`): the checker then looks for no room nobody drew
+        // there (a garage or roof level with a door on it), the architect's statement; blank or No is left out
+        var noRooms = MarkReading.LevelsMarkedNoRooms(model).Select(e => e.UniqueId).ToHashSet(StringComparer.Ordinal);
         if (levels is not null && used.Count > 0)
             interior["all_levels"] = new JsonArray(levels.Values.Select(l =>
             {
@@ -481,6 +484,8 @@ public static class RouteReader
                 };
                 if (notStories.Contains(l.UniqueId))
                     level["not_a_story"] = true;
+                if (noRooms.Contains(l.UniqueId))
+                    level["no_rooms"] = true;
                 return (JsonNode)level;
             }).ToArray());
         if (levels is not null && used.Count > 0)

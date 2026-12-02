@@ -161,6 +161,34 @@ public sealed class RouteTests
             "import json; from model_measurement.routes import story_place as s; print(json.dumps(s.NOT_A_STORY))"))!.GetValue<string>());
     }
 
+    /// <summary>A level ticked Gordium: No rooms on this level is sent with <c>no_rooms</c> true, so the checker looks for
+    /// no room nobody drew there (the no-rooms fix, review round 2: a garage or roof level with a door on it kept every
+    /// space rule needing review against the architect's word); No or blank is left out, and the route code reads it.</summary>
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(0, false)]
+    [InlineData(null, false)]
+    public void A_level_marked_no_rooms_is_sent_so_and_only_yes(int? tick, bool sent)
+    {
+        var floor = new FakeFloor();
+        floor.Levels!.Add(new LevelRecord("level-roof", "Roof", floor.Fake.Place(0, 0, 30).Z));
+        floor.Marked.Add(new MarkedElement
+        {
+            UniqueId = "level-roof", BuiltInCategory = Marks.Levels, Name = "Roof",
+            Instance = tick is { } v ? new Dictionary<Guid, MarkValue> { [Marks.NoRoomsOnLevel.Guid] = new(true, v) } : [],
+        });
+        var all = InteriorReader.Read(floor.Model()).Interior["all_levels"]!.AsArray();
+        var roof = all.Single(l => l!["id"]!.GetValue<string>() == "level-roof")!;
+        Assert.Equal(sent, roof["no_rooms"] is not null);
+        if (sent)
+            Assert.True(roof["no_rooms"]!.GetValue<bool>());
+        Assert.Null(all.Single(l => l!["id"]!.GetValue<string>() == FakeFloor.Level)!["no_rooms"]);
+        Assert.Contains("all_levels[].no_rooms", Marks.NoRoomsOnLevel.Feeds);
+        Assert.Equal("[\"level-roof\"]", Env.RunCode(
+            "import json; from model_measurement.routes import stated_roomless; " +
+            "print(json.dumps(sorted(stated_roomless({'all_levels': [{'id': 'level-roof', 'no_rooms': True}, {'id': 'x'}]}))))").Trim());
+    }
+
     /// <summary>Review round 1 (PR 2): a level ticked Not a story with Rooms on it disagrees with the mark, so no story is
     /// placed; the reader lists it first among the level conflicts (as for No rooms on this level), and the tooltip names
     /// an enclosed area with no Room too.</summary>

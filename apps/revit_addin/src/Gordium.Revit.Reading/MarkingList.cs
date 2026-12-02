@@ -239,7 +239,8 @@ public static class MarkingList
         var unknownAreas = InteriorReader.UnknownAreas(model);
         var summary = Summary(rows, placement, others.Count, unknownAreas.Count,
                               roomsSent: read?.Interior["rooms"] is not null,
-                              placeless: unknownAreas.Count(a => a.PointInside is null));
+                              placeless: unknownAreas.Count(a => a.PointInside is null),
+                              otherPhases: InteriorReader.RoomsInOtherPhases(model));
         // the floors outside the house (SiteSlabs): what each is decides lot coverage and the yards
         if (slabs.Count > 0)
         {
@@ -584,7 +585,7 @@ public static class MarkingList
     }
 
     private static List<string> Summary(List<MarkingRow> rows, int placement, int others, int unknown, bool roomsSent,
-                                        int placeless = 0)
+                                        int placeless = 0, string? otherPhases = null)
     {
         var lines = new List<string>();
         var blockers = placement + others;
@@ -617,7 +618,10 @@ public static class MarkingList
                 : $"{m.Name}: {unset} of {cells.Count} {plural} not marked, so {consequence} until each says Yes or No.");
         }
         if (blockers == 0 && !rows.Any(r => r.Kind == MarkedKind.Room))
-            lines.Add(MarkingListResult.NoRooms + ": egress waits until the house's Rooms are placed.");
+            // Rooms only in an earlier phase: said so, never "none drawn" (the live eval, Europa; review round 2)
+            lines.Add(otherPhases is { } phases
+                ? phases + ": egress needs review until the Rooms are in the phase checked."
+                : MarkingListResult.NoRooms + ": egress waits until the house's Rooms are placed.");
         Flag([MarkedKind.Room], Marks.SleepingRoom, "rooms", "no room is read for egress");
         Flag([MarkedKind.Window, MarkedKind.Door], Marks.EscapeOpening, "windows and doors", "no escape opening is read");
         Flag([MarkedKind.Door], Marks.ExitDoor, "doors", "no door is read");

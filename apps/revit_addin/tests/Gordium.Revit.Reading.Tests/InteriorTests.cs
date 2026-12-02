@@ -198,6 +198,10 @@ public sealed class InteriorTests
         Assert.Equal($"No room is in the phase Gordium checks, \"New Construction\" (the last): the model's {rooms} Rooms are " +
                      "in \"Existing\"", why);
         Assert.Equal(why, Assert.Single(read.Interior["rooms_not_read"]!.AsArray())!.GetValue<string>());
+        // the marking list says it too, never "No rooms are drawn" (review round 2)
+        var lines = MarkingList.Build(house.Model() with { PhaseNames = ["Existing", "New Construction"] }).Summary;
+        Assert.Contains(why + ": egress needs review until the Rooms are in the phase checked.", lines);
+        Assert.DoesNotContain(lines, l => l.StartsWith(MarkingListResult.NoRooms, StringComparison.Ordinal));
 
         // the phases' names not read: each said by its id; a room in the last phase: read as before
         Assert.Contains("\"phase-2\" (the last)", Assert.Single(InteriorReader.Read(house.Model()).RoomsNotRead));
