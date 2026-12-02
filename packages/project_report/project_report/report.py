@@ -198,8 +198,10 @@ def limit_and_proposed(check: str, values: dict, kinds: dict, use_names: dict) -
         if type(v) in (int, float) and type(p) in (int, float):
             # the limit read apart from the proposed value beside it (rule_format.figures): a value just short of a
             # limit worked out from the lot (≥ 15.0045 ft) never reads as meeting it (≥ 15)
-            if figures.equal(p, v):          # equal to the checker: both as the limit (a strict one fails by it)
-                return f"{SYMBOL[type(op)]} {_number(v)}", v, _unit(m)
+            if p != v and figures.equal(p, v):
+                # equal to the checker (a strict limit fails by it): the limit to within its equality, so the amount
+                # line finds the real comparison and says "at the limit" (skeptic round 4: "41.617 ft, needs < 41.62")
+                return f"{SYMBOL[type(op)]} {figures.exact(v)}", p, _unit(m)
             return f"{SYMBOL[type(op)]} {figures.apart(p, v)[1]}", p, _unit(m)
     limit = " or ".join("; ".join(show(m, op, e, named or m != main) for m, op, e in alt) for alt in alternatives)
     shown_subjects = [m for m in subjects if m == main or named]

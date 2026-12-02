@@ -420,3 +420,18 @@ def test_a_strict_limit_equal_to_the_value_reads_equal_beside_it():
         "rear_yard > 41.6164995 or rear_yard >= 41.6165 or rear_yard < 41.6165 or rear_yard <= 41.616503",
         {"rear_yard": 41.6165}, MEASURE_KINDS, {})
     assert "< 41.6165" in limit and proposed == "41.6165", (limit, proposed)
+
+
+
+def test_a_strict_limit_worked_out_from_the_lot_and_failed_by_equality_reads_at_the_limit():
+    """Skeptic round 4: rear_yard 41.6165003 against < 0.25 x 166.466 (41.6165, failed by equality) read "41.617 ft,
+    needs < 41.62 ft (0.003 ft over)"; the amount line now finds the real comparison and reads it as it is."""
+    from design_checker import check
+    from rule_format.rulebook import MEASURE_KINDS
+    values = {"rear_yard": 41.6165003, "lot_depth": 166.466}
+    limit, proposed, units = report.limit_and_proposed("rear_yard < 0.25 * lot_depth", values, MEASURE_KINDS, {})
+    assert (limit, proposed) == ("< 41.6165", 41.6165003)
+    row = {"Table limit": limit, "Proposed": proposed, "Units": "ft", "Requirement": "Rear yard"}
+    rule = {"id": "x", "check": "rear_yard < 0.25 * lot_depth"}
+    said = check._amount(row, rule, {k: {"value": v} for k, v in values.items()})
+    assert said == "Rear yard 41.6165003 ft, needs < 41.6165 ft (0.0000003 ft over)", said     # over, as it is

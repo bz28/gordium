@@ -111,8 +111,8 @@ def _amount(row: dict, rule: dict | None = None, measured: dict | None = None) -
         got, said = figures.failing(proposed, need, sign) if fails else figures.apart(proposed, need)
         gap = abs(proposed - need)
         side = "over" if m.group(1) in "≤<" else "short"
-        # equal to the checker: at the limit (the real limit when it can be worked out, else the table's)
-        far = "at the limit" if figures.equal(proposed, need) else f"{figures.nonzero(gap)} {units} {side}"
+        # read equal (equal to the checker, or written as the limit on its passing side): at the limit; else how far
+        far = "at the limit" if got == said else f"{figures.nonzero(gap)} {units} {side}"
         return f"{short(row['Requirement'])} {got} {units}, needs {m.group(1)} {said} {units} ({far})"
     plain = _first_failing(rule, measured) if rule and measured and rule.get("check") else None
     return plain or f"{short(row['Requirement'])}: {proposed} (needs {limit})"
