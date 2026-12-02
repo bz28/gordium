@@ -101,6 +101,30 @@ public sealed class UnderFloorTests
     }
 
     [Fact]
+    public void Part_of_a_floor_on_no_slab_is_said_so_whatever_else_the_slab_check_found()
+    {
+        // review round 2: a slab with a 3 by 3 ft hole under office A (no stair through it), its top sloped 1:48, or level
+        // 2 in under the floor: the card says part of the floor is on no slab, never only the slope or the height
+        var f = new FakeFloor();
+        SurfaceRecord Holed(Func<double, double> z, Xyz up)
+        {
+            List<(double X, double Y)> outer = [(-1, -1), (41, -1), (41, 27), (-1, 27)], hole = [(5, 2), (8, 2), (8, 5), (5, 5)];
+            LoopCurve L((double X, double Y) q) => new(f.Fake.Place(q.X, q.Y, z(q.X)), true);
+            return new SurfaceRecord(true, f.Fake.Place(up.X, up.Y, up.Z) - f.Fake.Place(0, 0, 0),
+                [outer.Select(L).ToList(), Enumerable.Reverse(hole).Select(L).ToList()],
+                [.. outer.Select(q => f.Fake.Place(q.X, q.Y, z(q.X))), .. hole.Select(q => f.Fake.Place(q.X, q.Y, z(q.X)))]);
+        }
+        foreach (var (z, up) in new (Func<double, double>, Xyz)[] { (x => x / 48, new Xyz(-1.0 / 48, 0, 1)), (_ => -2.0 / 12, new Xyz(0, 0, 1)) })
+        {
+            var read = InteriorReader.Read(Under(new NearbyElement("holed", "OST_Floors", "Slab", Faces: [Holed(z, up)])).Model());
+            Assert.Equal(9.0, Unconfirmed(Room(read, "A")), 6);
+            var why = Room(read, "A")["floor_unconfirmed_why"]!.GetValue<string>();
+            Assert.Contains("no slab top was found under part of its floor (9 sq ft", why);
+            Assert.DoesNotContain("elevation", why);
+        }
+    }
+
+    [Fact]
     public void A_room_with_no_slab_under_it_says_so()
     {
         var read = InteriorReader.Read(Under().Model());

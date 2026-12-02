@@ -871,12 +871,12 @@ public static class InteriorReader
         var at = rec.Boundary![0][0].Start;
         var claimed = t.Apply(new Xyz(at.X, at.Y, level + offset)).Z;
         plans[id] = plans[id] with { Floor = claimed };
-        var slab = SlabProblem(model, rec, plan, claimed, out var uncovered, out var voids, out var slope);
+        var slab = SlabProblem(model, rec, plan, claimed, out var uncovered, out var voids, out var slope, out var unwalked);
         // a floor sloped 1:20 or less, sent so the route code never reads a route over it shorter than it is (it measures
         // in plan; the slope lengthens it by up to 0.125%)
         if (slope > 0)
             room["floor_slope"] = slope;
-        plans[id] = plans[id] with { Unconfirmed = uncovered, SlabWhy = slab };
+        plans[id] = plans[id] with { Unconfirmed = uncovered, SlabWhy = unwalked };
         if (slab is not null)
             Out("floor_elevation", slab);
         else
@@ -994,8 +994,24 @@ public static class InteriorReader
     /// as an obstruction too, is walked by no route already), or a floor not read; the whole outline when the tops
     /// there can't be read.</summary>
     private static string? SlabProblem(RevitModel model, RoomRecord rec, List<P2> plan, double claimed,
-                                       out List<List<P2>> uncovered, out List<List<P2>>? voids, out double slope)
+                                       out List<List<P2>> uncovered, out List<List<P2>>? voids, out double slope, out string? unwalked)
     {
+        var why = SlabCheck(model, rec, plan, claimed, out uncovered, out voids, out slope, out var refused);
+        // why some of the floor isn't walked, in its own words (review round 2 of #418: a room with part of its floor on
+        // no slab was told of its gentle slope, or of its slab's height): the refusal's where the whole floor is refused,
+        // else that part of it is on no slab
+        var left = uncovered.Sum(PlanGeometry.Area);
+        unwalked = refused ? why
+            : left > PlanGeometry.Area(plan) * 1e-9
+                ? string.Format(CultureInfo.InvariantCulture, "no slab top was found under part of its floor ({0:0.##} sq ft: an opening, or a floor not drawn)", left)
+                : null;
+        return why;
+    }
+
+    private static string? SlabCheck(RevitModel model, RoomRecord rec, List<P2> plan, double claimed,
+                                     out List<List<P2>> uncovered, out List<List<P2>>? voids, out double slope, out bool refused)
+    {
+        refused = true;
         uncovered = [plan];
         voids = null;
         slope = 0;
@@ -1042,10 +1058,16 @@ public static class InteriorReader
         }
         // what every top found covers together (several slabs under one room are one floor where they meet: Europa's
         // dining room), a gentle slope's too: the rest is floor on no slab, sent so (never walked)
-        uncovered = Uncovered(room, found.Select(x => x.Loops).ToList(), origin) ?? [plan];
+        if (Uncovered(room, found.Select(x => x.Loops).ToList(), origin) is not { } pieces)
+            return "the slab tops under it can't be cut to its outline exactly";
+        uncovered = pieces;
+        refused = false;
         var left = uncovered.Sum(PlanGeometry.Area);
         if (found.Count == 0)
+        {
+            refused = true;
             return "no floor slab is drawn under it (no slab top within a foot of its floor)";
+        }
         // only what of each top can be seen from above is floor: a footing under the slab, a structural slab under a
         // finish floor, wholly under a higher top where they overlap, is hidden there (review round 1 of this PR: such a
         // footing read as a step)
@@ -1056,7 +1078,7 @@ public static class InteriorReader
         {
             // a sloped top beside a level one: where they meet may be a step (BCNYS 1003.5), which no route crosses
             // unremarked: the whole floor left out of the routes (its room needs review)
-            uncovered = [plan];
+            (uncovered, refused) = ([plan], true);
             return $"the slab tops under it are a sloped one ({sloped[0].By}) and a level one ({level[0].By}): where they meet may be a " +
                    "step (BCNYS 1003.5), so its floor isn't walked";
         }
@@ -1066,7 +1088,7 @@ public static class InteriorReader
             // heights (review round 1: a recessed wash-down area beside the kitchen's slab), never walked unremarked
             if (Stepped(sloped) is { } step)
             {
-                uncovered = [plan];
+                (uncovered, refused) = ([plan], true);
                 return string.Format(CultureInfo.InvariantCulture, "its sloped slab tops meet at different heights, a step of {0} inside the room " +
                                      "(BCNYS 1003.5: {1}), so its floor isn't walked", ClearStamp.Inches(step), string.Join(", ", sloped.Select(x => x.By).Distinct()));
             }
@@ -1078,7 +1100,7 @@ public static class InteriorReader
         {
             // a step inside the room (BCNYS 1003.5: an elevation change in the means of egress): never crossed by a route
             // unremarked, so the whole floor is left out of the routes (its room needs review) until steps are read
-            uncovered = [plan];
+            (uncovered, refused) = ([plan], true);
             return string.Format(CultureInfo.InvariantCulture, "the slab tops under it are at different heights, a step of {0} inside the room (BCNYS 1003.5: ",
                                  ClearStamp.Inches(level.Max(x => x.Z) - level.Min(x => x.Z))) +
                    string.Join(", ", level.Select(x => ClearStamp.Inches(x.Z - claimed) + " from its floor, " + x.By).Distinct()) +
