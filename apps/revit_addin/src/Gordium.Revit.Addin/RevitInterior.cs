@@ -506,7 +506,7 @@ internal static class RevitInterior
     /// <summary>An element's plan drawing in a view (<see cref="PlanSymbolsOf"/>), nested families' included: each curve
     /// lying level (its points within 1e-6 ft of one height) as its points (a line's ends; any other curve tessellated),
     /// with its subcategory's name and whether its line pattern is solid; each level face of a solid in the view (a
-    /// filled or masking region) as its outer loop's points.</summary>
+    /// filled or masking region) as all its loops (its outline and its holes).</summary>
     private static PlanSymbol SymbolOf(Document doc, Element e, Options options)
     {
         var lines = new List<PlanLine>();

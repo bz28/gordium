@@ -713,31 +713,33 @@ def _room(item, reader, level) -> Room:
 
 def _words(text) -> str:
     """A name or a style as plain words: split at capitals ("ClearFloorSpace"), underscores, digits and marks, lower case."""
-    text = re.sub(r"([a-z])([A-Z])", r"\1 \2", text if isinstance(text, str) else "")
+    text = text if isinstance(text, str) else ""
+    text = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1 \2", text)   # "ADAClearance": "ADA Clearance"
+    text = re.sub(r"([a-z])([A-Z])", r"\1 \2", text)
     return " ".join(re.sub(r"[^A-Za-z]+", " ", text).lower().split())
 
 
 NOT_THERE = re.compile(r"\b(hidden|overhead|beyond|above)\b")   # a line showing what isn't at the cut: kept
                                                  # aside; reaching past the solid outline, its height isn't known
-MARKS = re.compile(r"\b(swings?|clearances?|clear (floor|space|area)s?|turning|wheelchair|accessib[a-z]*|rugs?|mats?|"
-                   r"carpets?)\b")       # a line style marking where something goes or floor (a door's swing, a
-                                                 # clear floor space): never what stands there
-COVERING = re.compile(r"\b(rugs?|carpets?|runners?|doormats?|(floor|door|bath|entrance|entry|welcome|fatigue|kitchen) mats?)\b")   # floor covering (a "mat" alone may be a finish: "Mat Black")
-NOT_COVERING = re.compile(r"\b(racks?|storage|shel(f|ves)|cabinets?|stands?|holders?)\b")
+MARKS = re.compile(r"\b(swings?|clearances?|clear (floor|space|area)s?|turning (space|circle|radius)|(accessible|wheelchair) (clearance|route|space|turning)s?)\b")   # a line style marking where something
+                                                 # goes or floor (a door's swing, a clear floor space), exact
+                                                 # phrases only (its skeptics: "Accessible Counter" is a counter)
 STAND_ON = 24.0          # in: a face of a plan drawing this wide (its inscribed circle) may be floor a person stands on
 
 
 def _symbol(ob, n, reader, room) -> list:
     """The outline of a fixture drawn in plan alone (the plan-symbol PR), from its drawing, never its name or its box.
 
-    - Furniture whose family or type name says it is floor covering (a rug, a mat, a carpet, a runner; never a rack or
-      storage for one) is floor: walked over. No other name changes anything (its skeptics: "Panel - 36in Clearance",
-      "Island w/ Turning Space", a "Mat Black" counter are real fixtures).
+    - Never its name: no name makes a fixture vanish (its skeptics: "Panel - 36in Clearance", "Wardrobe 2 Door - Mat
+      White", "Dining Table w/ Runner" are real fixtures). A rug drawn as one plain outline is read as solid, as a plain
+      2D table is: a reading, never a vanished fixture.
     - Its solid, visible lines close its outline: noded where they cross or meet, every face they close. A line in a
-      style marking where something goes or floor (a swing, a clearance, a turning space) is left out. A dashed line,
-      or one in a hidden, overhead, beyond or above style, is kept aside: inside the outline it adds nothing, but
-      reaching past it (upper cabinets over a U's mouth, a shelf 5 ft up), what it shows stands at a height that isn't
-      known, which the routes never walk under (a 3D one in the band blocks): refused.
+      style marking where something goes or floor (a swing, a clearance, a turning space: exact phrases) never closes
+      the outline, and outside it is left out; inside a piece it counts as a line inside it (a stall's swing).
+      A dashed line, or one in a hidden, overhead, beyond or above style, is kept aside: inside a piece it counts as a
+      line inside it (a dashed X to a shower's drain), and reaching past the outline (upper cabinets over a U's mouth, a
+      shelf 5 ft up), what it shows stands at a height that isn't known, which the routes never walk under (a 3D one in
+      the band blocks): refused.
     - A fill is never taken as evidence of material (a masking region can't be told from a hatch marking floor).
 
     Refused (the room isn't read, it needs review), never guessed: a line pattern not read; nothing closed, or a line
@@ -751,9 +753,6 @@ def _symbol(ob, n, reader, room) -> list:
         raise InteriorStop("not_a_list", key=f"obstruction #{n}'s plan lines")
     if not isinstance(raw_fills, list) or not all(isinstance(f, list) and f for f in raw_fills):
         raise InteriorStop("not_a_list", key=f"obstruction #{n}'s fills")
-    named = _words(ob.get("family")) + " " + _words(ob.get("name"))
-    if ob.get("kind") == "furniture" and COVERING.search(named) and not NOT_COVERING.search(named):
-        return []                                        # a rug, a mat, a carpet: floor, walked over
     fills = []
     for f in raw_fills:                                  # each its outline (the largest loop) less its holes
         loops = sorted((reader.outline(loop, f"obstruction #{n}'s fill") for loop in f), key=lambda q: -q.area)
@@ -761,16 +760,17 @@ def _symbol(ob, n, reader, room) -> list:
         for hole in loops[1:]:
             fill = fill.difference(hole)
         fills.append(fill)
-    drawn, aside = [], []
+    drawn, aside, marks = [], [], []
     for k, line in enumerate(lines, 1):
         if not isinstance(line, dict):
             raise InteriorStop("not_a_mapping", what=f"obstruction #{n}'s plan line", n=k)
         solid, style = line.get("solid"), _words(line.get("style"))
         if type(solid) is not bool:
             raise Stop("symbol_pattern_unread", name=who, room=room)
-        if MARKS.search(style):
-            continue                                     # a swing, a clearance: where something goes, not what stands
         points = LineString(reader.points(line.get("points"), 2, f"obstruction #{n}'s plan line", 2))
+        if MARKS.search(style):
+            marks.append(points)                         # a swing, a clearance: where something goes, never what
+            continue                                     # stands; inside a piece, evidence it is floor
         (drawn if solid and not NOT_THERE.search(style) else aside).append(points)
     if not drawn:
         raise Stop("symbol_not_closed", name=who, room=room)
@@ -787,9 +787,11 @@ def _symbol(ob, n, reader, room) -> list:
     # piece of it pass alone): with any line inside it (off its outer envelope), or any fill inside it (the edge of
     # something drawn within), it must be under 24 in across, or it may hold floor a person stands on: refused
     pieces = [p for p in getattr(region, "geoms", [region]) if p.geom_type == "Polygon" and p.area > 0]
+    drawing = unary_union([net, *aside, *marks])         # a dashed or hidden line, a swing or a turning circle
+                                                         # inside counts too (round 3's skeptics: a stall's floor)
     for p in pieces:
         envelope = p.exterior.buffer(SAME)
-        inside = net.intersection(p.buffer(SAME)).difference(envelope).length > SAME \
+        inside = drawing.intersection(p.buffer(SAME)).difference(envelope).length > SAME \
             or any(f.intersects(p) and f.intersection(p).area > SAME * SAME for f in fills)
         if inside and 2 * shapely.maximum_inscribed_circle(Polygon(p.exterior), SAME).length >= STAND_ON - 1e-9:
             raise Stop("symbol_face_may_be_floor", name=who, room=room)

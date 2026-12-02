@@ -168,7 +168,7 @@ public sealed record SwingDrawing(IReadOnlyList<SwingArc> Arcs, string? NotRead 
 /// says why it couldn't be read.</summary>
 public sealed record PlanSymbol(IReadOnlyList<PlanLine> Lines, IReadOnlyList<IReadOnlyList<IReadOnlyList<Xyz>>> Fills, string? NotRead = null)
 {
-    /// <summary>Its family's name (a rug's types are named by size: its family says it is a rug); null where not read.</summary>
+    /// <summary>Its family's name, for the card (never a reason to walk over it); null where not read.</summary>
     public string? Family { get; init; }
 }
 

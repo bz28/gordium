@@ -77,8 +77,15 @@ def test_a_dashed_or_overhead_line_past_the_outline_stands_at_a_height_not_known
     base = _ring([(10, 0), (20, 0), (20, 2), (10, 2)])
     upper = _ring([(10, 0), (20, 0), (20, 3), (10, 3)], style="Casework Overhead")
     assert _story(_kitchen(base + upper)).rooms["k"] is None
-    # a hidden line inside the outline (a recessed toe kick) adds nothing: read
-    assert _room(_kitchen(base + [_line((10, 0.3), (20, 0.3), style="Hidden Lines")])) is not None
+    # a hidden line inside a piece 24 in or more across counts as a line inside it (a dashed X to a shower's drain, its
+    # round 3 skeptic): refused; under 24 in across (a 1 ft deep shelf with a hidden line), read
+    assert _room(_kitchen(base + [_line((10, 0.3), (20, 0.3), style="Hidden Lines")])) is None
+    shower = _ring([(25, 0), (30, 0), (30, 2.5), (25, 2.5)])
+    for kw in ({"solid": False}, {"style": "Hidden Lines"}):
+        x = [_line((25, 0), (30, 2.5), **kw), _line((25, 2.5), (30, 0), **kw)]
+        assert _room(_kitchen(shower + x)) is None
+    shelf = _ring([(10, 0), (20, 0), (20, 1), (10, 1)])
+    assert _room(_kitchen(shelf + [_line((10, 0.3), (20, 0.3), style="Hidden Lines")])) is not None
 
 
 def test_a_solid_line_closing_the_us_mouth_may_hide_floor_so_the_room_isnt_read():
@@ -164,14 +171,15 @@ def test_what_marks_floor_or_a_swing_is_never_material_and_a_fill_is_no_evidence
     swing = [_line(arc[i], arc[i + 1], style="Plan Swing") for i in range(12)] + [_line((28.5, 8), (27, 8), style="Plan Swing")]
     k = _room(_kitchen(body + swing))
     assert k is not None and not any(o.contains(Point(28.0 * FT, 8.6 * FT)) for o in k.obstructions)
-    # a rug drawn in plan alone, its family "Area_Rug", its type named by size: floor, walked over
+    # no name makes a piece vanish (round 3's skeptic: a wardrobe "2 Door - Mat White", a table "w/ Runner", a dresser's
+    # "Runners", a set "on Area Rug" are real furniture): a rug drawn as one plain outline is read as solid, as a plain
+    # 2D table is
     rug = _ring([(12, 2), (20, 2), (20, 10), (12, 10)])
-    k = _room(_kitchen(rug, name="Furniture \"8' x 8'\"", kind="furniture", family="Area_Rug"))
-    assert k is not None and k.obstructions == []
-    # but a mattress, a mat storage rack, a chair in a mat finish are no floor covering
-    for name in ('Furniture "Mattress"', 'Furniture "Yoga Mat Storage Rack"', 'Furniture "Chair - Mat Black"'):
-        k = _room(_kitchen(rug, name=name, kind="furniture"))
-        assert k is not None and len(k.obstructions) == 1
+    for family, name in (("Area_Rug", "Furniture \"8' x 8'\""), ("Wardrobe 2 Door", 'Furniture "2 Door - Mat White"'),
+                         ("Dining Table", 'Furniture "Dining Table w/ Runner 96in"'),
+                         ("Dresser", 'Furniture "6 Drawer - Full Extension Runners"'), (None, 'Furniture "Mattress"')):
+        k = _room(_kitchen(rug, name=name, kind="furniture", family=family))
+        assert k is not None and len(k.obstructions) == 1, name
 
 
 def test_no_name_makes_a_fixture_vanish_and_every_spelling_of_a_clearance_style_is_left_out():
@@ -186,7 +194,8 @@ def test_no_name_makes_a_fixture_vanish_and_every_spelling_of_a_clearance_style_
         assert k is not None and len(k.obstructions) == 1, name
     # a clear floor space drawn apart from its vanity, in any spelling of a clearance style: left out, walked
     vanity = _ring([(28.5, 4), (30, 4), (30, 8), (28.5, 8)])
-    for style in ("Clearances", "ADA Clearances", "Clearance_Zone", "ClearFloorSpace", "Clear Space", "Accessibility"):
+    for style in ("Clearances", "ADA Clearances", "Clearance_Zone", "ClearFloorSpace", "Clear Space", "ADAClearance",
+                  "HCClearance", "ADAClearFloorSpace", "Wheelchair Turning Space"):
         k = _room(_kitchen(vanity + _ring([(26, 0), (30, 0), (30, 2.5), (26, 2.5)], style=style)))
         assert k is not None and len(k.obstructions) == 1 and not k.obstructions[0].contains(Point(28 * FT, 1 * FT)), style
 
@@ -213,3 +222,24 @@ def test_each_piece_of_a_drawing_is_judged_whole():
     bowl = [(10.9 + 0.6 * math.cos(t), 11.4 + 0.9 * math.sin(t)) for t in (2 * math.pi * i / 24 for i in range(24))]
     assert _room(_kitchen(tank + _ring(bowl))) is not None
     assert _room(_kitchen(_ring(U))) is not None
+
+
+def test_a_fixtures_own_lines_in_an_accessible_style_stand_in_the_way():
+    # round 3's skeptic: a counter's lowered accessible section in its own subcategory ("Accessible Counter",
+    # "Wheelchair Accessible Top") is the counter: never left out as a mark, so the room is refused (a line inside a
+    # piece 24 in across) or the section stands, never walked through
+    main = _ring([(22, 0), (24, 0), (24, 12), (22, 12)])
+    for style in ("Accessible Counter", "Wheelchair Accessible Top", "Casework - Accessible"):
+        acc = [_line((22, 12), (22, 19), style=style), _line((22, 19), (24, 19), style=style), _line((24, 19), (24, 12), style=style)]
+        k = _room(_kitchen(main + acc))
+        assert k is None or any(o.contains(Point(23 * FT, 15 * FT)) for o in k.obstructions), style
+
+
+def test_a_swing_or_a_turning_circle_inside_an_outline_says_it_holds_floor():
+    # round 3's skeptic: a stall drawn as one closed square, its door closed, a swing and a 60 in turning circle drawn
+    # inside it in mark styles: the floor of the stall, never a solid block
+    stall = _ring([(22, 0), (27, 0), (27, 5), (22, 5)])
+    swing = [_line((22, 2), (23.5, 3.5), style="Plan Swing"), _line((23.5, 3.5), (24.5, 4.2), style="Plan Swing")]
+    circle = _ring([(23, 1), (26, 1), (26, 4), (23, 4)], style="Clearances")
+    for inside in (swing, circle):
+        assert _story(_kitchen(stall + inside)).left_out["k"] ==             Stop("symbol_face_may_be_floor", name='Casework "Kitchen"', room="k").reason
