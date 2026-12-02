@@ -1875,6 +1875,8 @@ STOP_CASES = {
     "flag_not_yes_no": _set(("doors", 0, "exit"), "yes"),
     "unknown_spaces_entry": _set(("unknown_spaces",), [{"name": "no id"}]),
     "unknown_space": _set(("unknown_spaces",), [{"id": "a1", "name": "Area on L1"}]),
+    "unknown_spaces_story": _set(("unknown_spaces",), [{"id": "a1", "name": "Area 1", "level": "L1", "area_sq_ft": 2},
+                                                       {"id": "a2", "name": "Area 2", "level": "L1", "area_sq_ft": 120}]),
     "room_off_plan": _with(base, lambda d: d["rooms"].append({"id": "off", "name": "Bedroom 9", "on_plan": False})),
     "room_off_plan_sleeping": _with(base, lambda d: d["rooms"].append({"id": "off", "name": "Bedroom 9", "on_plan": False,
                                                                         "sleeping": True})),

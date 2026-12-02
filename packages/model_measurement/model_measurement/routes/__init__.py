@@ -449,8 +449,18 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             cp = _part(f"{rid} (as a corridor)", name, story.level)
             cp["maybe"] = Stop("area_no_use", name=name).reason
             parts["corridor"].append(cp)
-    for u in unknown:
-        _maybe_parts(u, story.level, parts)
+    from model_measurement.interior import enclosed
+    if len(unknown) >= enclosed.TOGETHER:                # one part for the story's areas (the enclosed-areas PR)
+        for kind, suffix in (("space", ""), ("corridor", AS_CORRIDOR)):
+            p = _part(enclosed.part_id(story.level) + suffix, f"{len(unknown)} enclosed areas with no Room on {story.name}",
+                      story.level)
+            p["maybe"] = Stop("maybe_kind_story", n=len(unknown), name=story.name, sizes=enclosed.sizes(unknown),
+                              kind=kind).reason
+            p["more"]["enclosed_areas"] = [u.get("id") for u in unknown]
+            parts[kind].append(p)
+    else:
+        for u in unknown:
+            _maybe_parts(u, story.level, parts)
     if routes is not None and _distinct_exits(story.level, routes.exits, discharging) < len(routes.exits):
         why = Stop("exits_merge_below").reason           # round 4 (a skeptic): the common path's pairs of exits read
         for part in [sp] + (parts.get("space") or [])[first_space:]:   # merged stairs as two (14.7 ft where, one
@@ -750,6 +760,7 @@ def _maybe_parts(u, level, parts) -> None:
     for kind, suffix in (("space", ""), ("corridor", " (as a corridor)")):
         p = _part(f"{u.get('id')}{suffix}", name, level)
         p["maybe"] = Stop("maybe_kind", name=name, kind=kind).reason
+        p["more"]["enclosed_areas"] = [u.get("id")]      # (one card for every such area: design_checker.panel_data)
         parts[kind].append(p)
 
 

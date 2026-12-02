@@ -497,6 +497,10 @@ public static class InteriorReader
         foreach (var (a, id, outline) in UnknownSpaceList(model, areas))
         {
             var space = new JsonObject { ["id"] = id, ["name"] = AreaWords(model, a) };
+            // its size (Revit's own area of the circuit, square feet): the checker says the sizes of a story's areas
+            // together, one line for the story, never a row each (Europa's 111: the enclosed-areas PR)
+            if (double.IsFinite(a.Area) && a.Area >= 0)
+                space["area_sq_ft"] = Math.Round(a.Area, 1);
             // its story (escape routes): an unknown space on a story keeps that story's routes needing review
             if (a.LevelId is { } level && (model.Interior?.Levels ?? []).Any(l => l.UniqueId == level))
                 space["level"] = level;

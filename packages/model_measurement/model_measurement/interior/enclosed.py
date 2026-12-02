@@ -1,0 +1,51 @@
+"""A story's enclosed areas with no Room, said together (the enclosed-areas PR, 2026-12-02: Europa's 111 such areas made
+1,332 needs-review rows, one per area and rule). Where a story has two or more, the measuring gives one part for all of
+them (a sleeping room, a space and a corridor that may be one), its rows needing review as each area's did, never a pass
+and never a fail: the rows go from areas x rules to stories x rules. Words only here: what each says.
+
+    sizes(spaces)          -> " (2 to 1,323 sq ft)", from each area's `area_sq_ft` (the host's own figure), or ""
+    by_level(spaces)       -> {level id: [spaces]} for the spaces with a level (text or a whole number)
+    level_name(desc, id)   -> the level's name as the description gives it, else its id
+"""
+
+import math
+
+TOGETHER = 2          # a story with this many enclosed areas or more gets one part for them all
+
+
+def _figure(v):
+    return v if type(v) in (int, float) and math.isfinite(v) and v >= 0 else None
+
+
+def sizes(spaces) -> str:
+    got = [f for f in (_figure(s.get("area_sq_ft")) for s in spaces if isinstance(s, dict)) if f is not None]
+    if not got:
+        return ""
+    lo, hi = min(got), max(got)
+    say = lambda v: f"{v:,.0f}" if v >= 10 else f"{v:g}"
+    return f" ({say(lo)} sq ft)" if lo == hi else f" ({say(lo)} to {say(hi)} sq ft)"
+
+
+def _level(value):
+    return value if isinstance(value, str) and value.strip() or type(value) is int else None
+
+
+def by_level(spaces) -> dict:
+    out = {}
+    for s in spaces or []:
+        if isinstance(s, dict) and _level(s.get("level")) is not None:
+            out.setdefault(s["level"], []).append(s)
+    return out
+
+
+def level_name(description, level) -> str:
+    for key in ("levels", "all_levels"):
+        for lv in description.get(key) or [] if isinstance(description, dict) else []:
+            if isinstance(lv, dict) and lv.get("id") == level and isinstance(lv.get("name"), str) and lv["name"].strip():
+                return lv["name"]
+    return str(level)
+
+
+def part_id(level) -> str:
+    """The one part's id for a story's enclosed areas (unique across every kind: a level's id with its reading)."""
+    return f"{level} (enclosed areas)"

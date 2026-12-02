@@ -524,6 +524,7 @@ public sealed class RouteTests
                                          beyondE.Select(p => floor.Fake.Place(p.X, p.Y, 0)).ToList()));
         var read = InteriorReader.Read(floor.Model());
         var space = Assert.Single(read.Interior["unknown_spaces"]!.AsArray())!;
+        Assert.Equal(55.0, space["area_sq_ft"]!.GetValue<double>());      // its size, for the story's one line (sq ft)
         var id = space["id"]!.GetValue<string>();
         Assert.Equal(4, space["outline"]!.AsArray().Count);
         Assert.Equal([U("L"), id], Door(read, "dE")["sides"]!.AsArray().Select(x => x!.GetValue<string>()));
