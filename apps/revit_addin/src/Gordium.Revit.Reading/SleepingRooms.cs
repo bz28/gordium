@@ -146,6 +146,24 @@ public static class SleepingRooms
                                && Read(r.Name).Says is null).ToList();
     }
 
+    /// <summary>The rooms the tab shows unticked that the statement never covers because their name says sleeping
+    /// ("Bedroom 1 closet": a part of a bedroom, so not pre-ticked): each needs its own untick.</summary>
+    public static IReadOnlyList<SleepingRoomRow> LeftOutByName(IReadOnlyList<SleepingRoomRow> rows, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        return rows.Where(r => !r.Ticked && !r.ByYou && r.Marked is null && draft?.StatedNot(r.Id, r.Name) != true
+                               && Read(r.Name).Says is not null).ToList();
+    }
+
+    /// <summary>The line under the statement naming the rooms it leaves out by their names, so its count matches what
+    /// the tab shows unticked (2026-12-02: "The 3 rooms not ticked" above 4 rooms not ticked); null when none.</summary>
+    public static string? LeftOutWords(IReadOnlyList<SleepingRoomRow> rows, SetupDraft? draft) =>
+        LeftOutByName(rows, draft) is { Count: > 0 } left
+            ? (left.Count == 1 ? $"Not in that count, as its name says {Read(left[0].Name).Says}: {left[0].Name}. To mark it"
+                               : $"Not in that count, as their names say sleeping: {PaneWords.And(left.Select(r => r.Name).ToList())}. To mark one") +
+              " not a sleeping room, tick it and untick it."
+            : null;
+
     /// <summary>The rooms the architect's statement covers, as the tab shows them (unticked, not marked).</summary>
     public static IReadOnlyList<SleepingRoomRow> Covered(IReadOnlyList<SleepingRoomRow> rows, SetupDraft? draft)
     {

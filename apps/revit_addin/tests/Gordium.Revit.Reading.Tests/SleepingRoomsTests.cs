@@ -292,4 +292,29 @@ public sealed class SleepingRoomsTests
         Assert.Equal(screen.Rooms.Where(r => r.Ticked).Select(r => r.Id), suggested);
         Assert.Equal(["bed1", "nursery"], suggested);
     }
+
+    /// <summary>The statement counts only the rooms it covers; a room left unticked because its name says sleeping
+    /// ("Bedroom 1 closet") is never covered, so the tab names it on its own line under the statement, and the count
+    /// and what the tab shows unticked agree (2026-12-02: "The 3 rooms not ticked" above 4 rooms not ticked).</summary>
+    [Fact]
+    public void The_rooms_the_statement_leaves_out_by_name_are_named_under_it()
+    {
+        var model = Model(null, Room("bed1", "Bedroom 1"), Room("living", "Living"), Room("kitchen", "Kitchen"), Room("closet", "Bedroom 1 closet"));
+        var draft = new SetupDraft();
+        draft.SeeRooms(SleepingRooms.Rows(model, draft));
+        var rows = SleepingRooms.Rows(model, draft);
+        Assert.Equal(3, rows.Count(r => !r.Ticked));
+        Assert.Equal(["living", "kitchen"], SleepingRooms.Uncovered(rows, draft).Select(r => r.Id));
+        Assert.Equal(["closet"], SleepingRooms.LeftOutByName(rows, draft).Select(r => r.Id));
+        Assert.Equal("Not in that count, as its name says Bedroom: Bedroom 1 closet. To mark it not a sleeping room, tick it and untick it.",
+                     SleepingRooms.LeftOutWords(rows, draft));
+        // the count and the named rooms are every room shown unticked
+        Assert.Equal(rows.Count(r => !r.Ticked),
+                     SleepingRooms.Uncovered(rows, draft).Count + SleepingRooms.LeftOutByName(rows, draft).Count);
+        // unticked by the architect, or ticked: no longer left out
+        draft.TickRoom("closet", true);
+        Assert.Null(SleepingRooms.LeftOutWords(SleepingRooms.Rows(model, draft), draft));
+        var setup = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
+        Assert.Contains("if (SleepingRooms.LeftOutWords(_screen.Rooms, _draft) is { } leftOut)", setup, StringComparison.Ordinal);
+    }
 }
