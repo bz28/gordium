@@ -77,9 +77,19 @@ public static class RouteReader
         "OST_FoodServiceEquipment", "OST_MedicalEquipment", "OST_Signage",
     };
 
-    /// <summary>The least plan size (ft) of a casework, furniture, equipment or fixture symbol drawn in 2D alone that is
-    /// read as standing in the way: 12 in either way (smaller: a floor drain, a cleanout, flush with the floor).</summary>
+    /// <summary>The least plan size (ft) of a plumbing symbol drawn in 2D alone that is read as standing on the floor: 12 in
+    /// either way. Smaller (a floor drain, a cleanout, flush with the floor) is walked over; every other plan-only symbol
+    /// over a room's floor leaves its obstructions not read (its extents may hide floor: merge train 8).</summary>
     public const double Symbol = 1.0;
+
+    /// <summary>Categories of <see cref="StandingKinds"/> whose plan-only symbols (no 3D faces, so never in Revit's solid
+    /// test) are read as the obstruction kinds' are, never skipped as nothing drawn: floor-standing equipment (a range, a
+    /// medical cart). Plan-only generic models, columns, railings, electrical fixtures and signs (mostly clearance marks
+    /// and wall-mounted symbols) are still skipped: a listed to-do (merge train 8, F5).</summary>
+    public static readonly IReadOnlySet<string> PlanStanding = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "OST_FoodServiceEquipment", "OST_MedicalEquipment",
+    };
 
     /// <summary>What else stands on a room's floor (<see cref="StandingKinds"/>): a fixed fixture.</summary>
     public static readonly (string Kind, bool Fixed) StandingThing = ("fixture", true);
@@ -791,13 +801,20 @@ public static class RouteReader
             // passed over as nothing drawn)
             if (e is { GeometryFailed: false, Faces.Count: 0, BandFailed: false, OpenShells: 0 })
             {
-                if (!known)
-                    continue;                                // nothing drawn (a base point, a line)
+                // nothing drawn (a base point, a line); but floor-standing equipment of the newer categories drawn in plan
+                // alone is never in Revit's solid test (it has no solid), so it is read as a plan symbol below, never
+                // skipped (merge train 8, F5: a plan-only range was walked through)
+                if (!known && !PlanStanding.Contains(e.BuiltInCategory))
+                    continue;
                 // casework, furniture, equipment or a fixture drawn in 2D alone (a plan symbol: no 3D geometry). With no
                 // box to tell where it is: not read (review round 1: it was skipped as nothing drawn). Its box beside the
-                // room, or above the headroom: nothing in it (round 2). A symbol 12 in or more either way (a toilet, a
-                // counter drawn in plan only) stands in the way by its box in plan (the coordinator, 2026-12-02); a smaller
-                // one (a floor drain, a cleanout: flush with the floor) is walked over
+                // room, or above the headroom: nothing in it (round 2). A small plumbing symbol (under 12 in both ways: a
+                // floor drain, a cleanout, flush with the floor) is walked over. Any other refuses, as on main: its box is
+                // all that is read of it, and a box hides floor the symbol doesn't stand on (one turned off the plan's
+                // axes, a project turned to true north, an L- or U-shaped counter), floor the route code never samples,
+                // its most remote point possibly there (merge train 8, F1: a U-shaped kitchen symbol read 5.3 ft short,
+                // a 2 by 8 ft counter at 45 degrees 2.3 ft short; the coordinator, 2026-12-02: the true outline from the
+                // symbol's plan lines is a follow-up)
                 if (e.Box is not { } flat)
                 {
                     why = $"{InteriorReader.Named(e)} is drawn with no 3D faces and no extents, so where it stands isn't read";
@@ -813,11 +830,10 @@ public static class RouteReader
                 if (over2d <= roomArea * 1e-9 || fb.Min.Z >= floor + Headroom)
                     continue;
                 if (e.BuiltInCategory == "OST_PlumbingFixtures" && fb.Max.X - fb.Min.X < Symbol && fb.Max.Y - fb.Min.Y < Symbol)
-                    continue;                                // a floor drain, a cleanout: flush, walked over (any other
-                                                             // small symbol stands in the way: it narrows a corridor too)
-                others.Add(symbol);
-                list.Add(new JsonObject { ["outline"] = Outline(symbol), ["kind"] = kind.Kind, ["fixed"] = kind.Fixed });
-                continue;
+                    continue;                                // a floor drain, a cleanout: flush, walked over
+                why = $"{InteriorReader.Named(e)} is drawn in plan alone (no 3D faces): only its extents are read, which may cover floor " +
+                      "it doesn't stand on (a symbol turned, or L- or U-shaped), so where it stands isn't read";
+                return null;
             }
             // what of it lies in the room's band, from just above its floor to the headroom: the Revit layer's
             // intersection of each of its solids with that slab (review round 3: picking faces by height kept only a

@@ -30,14 +30,16 @@ After [rooms left out of routes](2026-12-02_rooms_left_out_of_routes.md), Europa
 | No slab within a foot of the floor | "No floor slab is drawn under it": the room is left out |
 | Floor on no slab wholly within 1 in of the room's own boundary (its walls, a column it goes round) | A slab edge short of the finish face: walked. A gap anywhere else, however thin past 1/16 in, is never walked |
 | A slab standing above the floor inside the room | Refused, with its height: "a slab stands 6 in above this room's floor: is it a step or a platform?". One covering the whole room: "set the Room's Base Offset" |
-| Casework, furniture, equipment or a fixture drawn in plan only | Its plan extents stand in the way (a toilet, a counter, an extinguisher cabinet: a small one narrows a corridor too). Only a plumbing fixture under 12 in both ways (a floor drain, a cleanout) is flush with the floor: walked over. With no extents: refused |
+| Casework, furniture, equipment or a fixture drawn in plan only (and food service or medical equipment) | Refused, as before this PR: only its extents are read, and they may cover floor it doesn't stand on (merge train 8, below). Only a plumbing fixture under 12 in both ways (a floor drain, a cleanout) is flush with the floor: walked over. With no extents: refused |
 
 ## Why this can't pass a design it shouldn't
 
 - **A step is never crossed unremarked.** A room with one is left out, so no route crosses it; 1003.5 stays a person's check.
 - **A sloped floor is never read short.** Every travel, common path and dead end length on its story is multiplied by √(1 + s²) for the steepest floor slope read.
 - **Floor on no slab is walked only along the room's own boundary,** within 1 in (finish layers, a wall base): a most remote point there is at most 1 in from floor that is read. A gap in the middle of the floor stays unwalked.
-- **A plan symbol that could stand in the way does,** whatever its size, but for a plumbing fixture under 12 in both ways (a floor drain, a cleanout). The residual case is a small plumbing fixture that isn't flush, drawn in plan only: a route may pass over it by inches.
+- **A plan symbol over a room's floor refuses its room,** but for a plumbing fixture under 12 in both ways (a floor drain, a cleanout), walked over. The residual case is a small plumbing fixture that isn't flush, drawn in plan only: a route may pass over it by inches.
+  - This PR first let a plan symbol stand in the way by its extents. Merge train 8's review found that hides floor: the extents are a box square to the shared axes, so a symbol turned off them, a project turned to true north, or an L- or U-shaped counter covers floor the route code never samples, its most remote point possibly there. In the route code, a U-shaped kitchen symbol read 5.3 ft short, and a 2 by 8 ft counter at 45 degrees 2.3 ft short. The coordinator's call (2026-12-02): refuse, as main did. Reading the symbol's plan lines into its true outline is a follow-up.
+  - Plan-only food service and medical equipment, never in Revit's solid test (it has no solid), were skipped as nothing drawn: they refuse the same way now. Plan-only generic models, columns, railings, electrical fixtures and signs are still skipped (mostly clearance marks and wall-mounted symbols): a to-do.
 - **Each room's card says why its floor isn't walked** in the slab check's own words (`floor_unconfirmed_why`: no slab drawn, a step, a ramp, part on no slab), never guessed from how much of it is on no slab.
 
 ## Not done here

@@ -1305,9 +1305,9 @@ public sealed class RouteTests
         floor.AddOver("A", new NearbyElement("desk-2d", "OST_Furniture", "Desk (2D)", Faces: [],
                                              Box: new RevitBox(floor.Fake.Place(5, 6, 0), floor.Fake.Place(7, 8, 3))));
         var read = InteriorReader.Read(floor.Model());
-        // a plan symbol 12 in or more either way stands in the way by its extents (UnderFloorTests), never skipped
-        Assert.Contains(Room(read, "A")["obstructions"]!.AsArray(), o => Math.Abs(PlanGeometry.Area(o!["outline"]!.AsArray()
-            .Select(p => new P2(p![0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList()) - 4) < 1e-9);
+        // a plan symbol over the floor refuses its room, never skipped (its extents may hide floor: UnderFloorTests)
+        Assert.Null(Room(read, "A")["obstructions"]);
+        Assert.Contains("is drawn in plan alone", FakeFloor.Note(read, "A", "obstructions"));
         // a line or a base point of any other category is still nothing drawn
         floor = new FakeFloor();
         floor.AddOver("A", new NearbyElement("line", "OST_Lines", "Line", Faces: []));
