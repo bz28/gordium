@@ -121,7 +121,7 @@ def meeting(value, limit, sign: str, steps, rounder=None) -> tuple | None:
     return None
 
 
-def meeting_decimals(value, limit, sign: str) -> tuple[str, str]:
+def meeting_decimals(value, limit, sign: str, equal: bool | None = None) -> tuple[str, str]:
     """For a comparison the checker says HOLDS that no grid of its unit reads as met: decimals, each rounded the
     cautious way still (never kinder: skeptics, the nearest rounding of `apart` could be), the fewest that read it as
     met; within a billionth (the checker's float limit and its exact one can part there), both as the limit."""
@@ -131,7 +131,9 @@ def meeting_decimals(value, limit, sign: str) -> tuple[str, str]:
         # met, and apart unless the checker counts them equal: two texts alike read as equal, and the workbook writes
         # a value equal to its limit as the limit (skeptic round 3: 25.371302 against 25.37, both "25.37", then
         # written 25'-4 1/2" beside ≥ 25'-4 1/2", the value rounded kinder)
-        if meets(v, l, sign) and (v != l or _equal(float(value), float(limit))):
+        # `equal`: the checker's own verdict where the caller has it (the float limit can be a hair off the exact
+        # one: skeptic round 7, a pass 1.0000000025e-6 under 0.25 × 138.66666626666665 written as one number)
+        if meets(v, l, sign) and (v != l or (_equal(float(value), float(limit)) if equal is None else equal)):
             return number(v, places), number(l, places)
     said = number(float(limit), MOST)
     return said, said
