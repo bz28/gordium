@@ -10,7 +10,7 @@ import ast
 import math
 
 from design_checker import present
-from rule_format import formula, parts
+from rule_format import figures, formula, parts
 from rule_format.rulebook import _kinds
 
 # the four results a sheet prints, word for word, never shortened (plan: "Never a false pass")
@@ -108,8 +108,10 @@ def value(v, unit: str, direction: str = "nearest") -> str:
         if unit == "sf":
             return area(float(v), direction)
         if unit == "count":
-            return str(int(v)) if float(v).is_integer() else f"{v:g}"
-        return f"{v:g}"
+            return str(int(v)) if float(v).is_integer() else figures.exact(float(v), grouping=False)
+        # any other unit (ft of travel, a ratio): to within the checker's equality, so a figure and its limit in the
+        # next column never read alike when one fails the other (75.00004 against 75; never "75" and "75 max")
+        return figures.exact(v if isinstance(v, int) else float(v), grouping=False)
     try:
         return str(v)
     except ValueError:                                  # an integer too long for Python to write out

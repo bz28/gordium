@@ -385,3 +385,16 @@ def test_the_workbook_is_in_an_architects_words(t):
     from project_report import plain
     assert plain.proposed(24.9999, "ft", "≥ 25") == "24'-11 7/8\""      # never rounded up to 25'-0"
     assert plain.proposed(35.0001, "ft", "≤ 35") == "35'-0 1/8\""       # never rounded down to 35'-0"
+
+
+def test_a_limit_worked_out_from_the_lot_is_written_apart_from_the_proposed_value():
+    """Skeptic, 2026-12-02: B-1a's rear yard on a 100.03 ft deep lot needs ≥ 15.0045 ft; the Table limit read "≥ 15",
+    so a 15.004 ft yard read "15.004 ft, needs ≥ 15 ft", as meeting it. The limit is written apart from the value."""
+    from design_checker import check
+    from rule_format.rulebook import MEASURE_KINDS
+    limit, proposed, units = report.limit_and_proposed("rear_yard >= max(min(0.15 * lot_depth, 20), 10)",
+                                                       {"rear_yard": 15.004, "lot_depth": 100.03}, MEASURE_KINDS, {})
+    assert (limit, proposed) == ("≥ 15.0045", 15.004)      # to within the checker's equality, never "≥ 15"
+    row = {"Table limit": limit, "Proposed": proposed, "Units": "ft", "Requirement": "Rear yard"}
+    said = check._amount(row)
+    assert "15.004 ft, needs ≥ 15.0045 ft" in said and "(0.001 ft short)" in said, said      # never "0 ft short"

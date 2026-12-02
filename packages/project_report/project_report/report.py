@@ -27,7 +27,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Border, Font, PatternFill, Side
 from rule_export.workbook import FONT, INK, citer, page_link, title, write_block
 from . import plain
-from rule_format import formula
+from rule_format import figures, formula
 from rule_format.formula import EvaluationError, MissingMeasure
 from rule_format.published import frozen
 from rule_format.rulebook import MEASURE_KINDS, MEASURES_FILE, REPO, joined_rulebook, load, outcome, rulebook_for
@@ -116,7 +116,7 @@ def _number(x) -> str:
     """A number as people write it (6,674; 22.5); anything else as it is, so a wrong kind of value (true, '25')
     never looks like a usable number."""
     if type(x) is float and math.isfinite(x):
-        return f"{x:,.2f}".rstrip("0").rstrip(".")
+        return figures.exact(x)        # to within the checker's equality: a limit of 15.0045 is never "15"
     return f"{x:,}" if type(x) is int else repr(x)
 
 
@@ -176,6 +176,8 @@ def limit_and_proposed(check: str, values: dict, kinds: dict, use_names: dict) -
         m, op, expr = alternatives[0][0]                   # one comparison: limit and proposed as plain numbers
         v, p = _value(expr, values, kinds), values.get(m)
         if type(v) in (int, float) and type(p) in (int, float):
+            # the limit written to within the checker's equality (_number), so a value just short of a limit worked
+            # out from the lot (≥ 15.0045 ft) never reads as meeting it (≥ 15), and the gap is said from it
             return f"{SYMBOL[type(op)]} {_number(v)}", p, _unit(m)
     limit = " or ".join("; ".join(show(m, op, e, named or m != main) for m, op, e in alt) for alt in alternatives)
     def proposed(m):

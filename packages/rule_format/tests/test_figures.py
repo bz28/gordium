@@ -37,3 +37,23 @@ def test_a_gap_never_reads_as_nothing():
     assert figures.nonzero(2.5) == "2.5"
     assert figures.nonzero(0) == "0"
     assert figures.number(0.004) == "0"               # the plain number, alone, as people write it
+
+
+def test_numbers_the_checker_counts_as_equal_read_equal():
+    """Skeptic, 2026-12-02: a strict limit failed by float noise read "24.9999995 ft, needs < 25 ft", which reads as
+    meeting it; the checker counts the two as equal (formula.AT_LIMIT), so they read equal."""
+    assert figures.apart(24.9999995, 25) == ("25", "25")
+    assert figures.apart(20.0000005, 20) == ("20", "20")
+    assert figures.apart(99999.99995, 100000) == ("100,000", "100,000")
+    assert figures.apart(25.00001, 25) == ("25.00001", "25")          # beyond the tolerance: apart
+
+
+def test_a_figure_written_alone_is_said_to_within_what_the_checker_tells_apart():
+    """Skeptics, 2026-12-02: a limit worked out from the lot (15.0045 ft) read "≥ 15" in the report's Table limit, and
+    a permit sheet's travel distance of 75.00004 ft read "75" beside "75 max"."""
+    assert figures.exact(15.0045) == "15.0045"
+    assert figures.exact(75.00004) == "75.00004"
+    assert figures.exact(22.5) == "22.5"
+    assert figures.exact(1234567.0, grouping=False) == "1234567"
+    assert figures.exact(1 / 3) == "0.333333"
+    assert figures.exact(7) == "7"

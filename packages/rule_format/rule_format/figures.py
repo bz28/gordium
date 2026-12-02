@@ -11,30 +11,51 @@ Plain code, words only: nothing here decides a result.
 """
 
 import math
+from fractions import Fraction
 
 PLACES = 2          # decimals as people write them
 MOST = 9            # enough for any figure the checker tells apart from its limit (it treats 1e-6 apart as equal)
 
 
-def number(x, places: int = PLACES) -> str:
+def number(x, places: int = PLACES, grouping: bool = True) -> str:
     """A number as people write it, to `places` decimals with no trailing zeros (6,674; 22.5; 0.33); an integer
-    whole; anything else as it is."""
+    whole; anything else as it is. `grouping`: thousands separators (a sheet that never had them keeps none)."""
+    sep = "," if grouping else ""
     if type(x) is bool:
         return str(x)
     if isinstance(x, float) and math.isfinite(x):
-        text = f"{x:,.{places}f}".rstrip("0").rstrip(".")
+        text = f"{x:{sep}.{places}f}".rstrip("0").rstrip(".")
         return "0" if text in ("-0", "") else text
     if isinstance(x, int):
-        return f"{x:,}"
+        return f"{x:{sep}}"
     return str(x)
+
+
+def exact(x, grouping: bool = True) -> str:
+    """A figure or limit written alone, where what it is set against is written apart (a table's Required and
+    Proposed columns): to 2 decimals, or as many more as it takes to say it to within what the checker counts as
+    equal (15.0045, never 15; 75.00004, never 75), so two figures written this way never read alike when the
+    checker tells them apart."""
+    text = number(x, grouping=grouping)
+    if not _numeric(x) or isinstance(x, int):
+        return text
+    for places in range(PLACES + 1, MOST + 1):
+        if _equal(float(text.replace(",", "")), x):
+            break
+        text = number(float(x), places, grouping)
+    return text
 
 
 def apart(value, limit) -> tuple[str, str]:
     """(value, limit) as written beside each other: to 2 decimals, or to as many more as it takes for them to read
-    apart whenever they differ (0.332 against 1/3: "0.332" and "0.333"); equal numbers read equal."""
+    apart whenever they differ (0.332 against 1/3: "0.332" and "0.333"). Numbers the checker counts as equal (within
+    its AT_LIMIT, rule_format.formula) read equal, both as the limit: a strict limit failed by float noise reads "25
+    ft, needs < 25 ft", never "24.9999995 ft, needs < 25 ft", which reads as meeting it (skeptic, 2026-12-02)."""
     v, l = number(value), number(limit)
-    if not _numeric(value) or not _numeric(limit) or value == limit:
+    if not _numeric(value) or not _numeric(limit):
         return v, l
+    if value == limit or _equal(value, limit):
+        return l, l
     for places in range(PLACES + 1, MOST + 1):
         if v != l:
             break
@@ -53,6 +74,13 @@ def nonzero(x) -> str:
             break
         text = number(float(x), places)
     return text
+
+
+def _equal(a, b) -> bool:
+    """Whether the checker counts a and b as equal: within formula.AT_LIMIT of each other."""
+    from rule_format.formula import _at_limit
+    fa, fb = Fraction(a), Fraction(b)
+    return abs(fa - fb) <= _at_limit(fa, fb)
 
 
 def _numeric(x) -> bool:

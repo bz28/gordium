@@ -673,3 +673,12 @@ def test_each_law_prints_its_own_rulebooks_sha256_and_the_goldens_print_the_reco
     assert all(len(v) == 64 and set(v) <= set("0123456789abcdef") for v in recorded["rulebook_sha256"].values())
     other = dict(recorded, rulebook_sha256={k: "0" * 64 for k in recorded["rulebook_sha256"]})
     assert {law["rulebook_sha256"] for law in goldens.gathered("1_ranch_compliant", other)["laws"]} == {"0" * 64}
+
+
+def test_a_figure_in_a_unit_with_no_rounding_rule_is_written_to_within_the_checkers_equality():
+    """Skeptic, 2026-12-02: a travel distance of 75.00004 ft (a fail against at most 75) printed "75" beside "75 max";
+    `:g` also wrote 1234567 as "1.23457e+06"."""
+    from permit_sheets import words
+    assert words.value(75.00004, "ft") == "75.00004"
+    assert words.value(1234567.0, "ft") == "1234567"
+    assert words.value(2.5, "count") == "2.5"

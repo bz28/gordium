@@ -112,6 +112,12 @@ def _n(x) -> str:
     return figures.number(x)
 
 
+def _pair(value, need, sign: str) -> tuple[str, str, str]:
+    """(value, sign, limit) as a label writes them, apart (rule_format.figures)."""
+    got, limit = figures.apart(value, need)
+    return got, sign, limit
+
+
 def _why(row: dict, rules: dict, measured: dict, allowed: dict | None = None, facts: dict | None = None) -> dict:
     """The row, plus "Why": for a NEEDS REVIEW row whose measurements are missing, why each is missing (the
     measuring's own reason: "a building isn't on the lot (is it part of this design?)", "enter bedrooms / parking spaces"), else the
@@ -676,8 +682,7 @@ def _failing_distances(rule: dict, measured: dict, values: dict) -> list[dict]:
         if holds is False and name not in [d["measure"] for d in found]:
             sign = {ast.GtE: "≥", ast.Gt: ">", ast.LtE: "≤", ast.Lt: "<"}.get(type(node.ops[0]), "")
             found.append({"rule": rule["id"], "measure": name, "points": m["points"],
-                          "label": "{} {} ft, needs {} {}".format(plain_name(name), figures.apart(m["value"], need)[0], sign,
-                                                                  figures.apart(m["value"], need)[1])})
+                          "label": "{} {} ft, needs {} {}".format(plain_name(name), *_pair(m["value"], need, sign))})
     return found
 
 
