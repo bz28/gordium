@@ -21,14 +21,97 @@ public interface ILeftOutAsker
 }
 
 /// <summary><see cref="ILeftOutAsker"/> over a running worker (<see cref="WorkerClient.LeftOutAsync"/>). Revit's
-/// internal unit is the foot, so <c>feet_per_unit</c> is always 1.</summary>
-public sealed class WorkerLeftOut(WorkerClient worker) : ILeftOutAsker
+/// internal unit is the foot, so <c>feet_per_unit</c> is always 1. An object's plan points are sent only where the
+/// worker reads them (<see cref="PointsWhereRead"/>; GOD-6: on the permit models nearly all of the question's 8 to 15
+/// s was sending points never read); <paramref name="allPoints"/> sends every one (the tests that show the answers are
+/// the same).</summary>
+public sealed class WorkerLeftOut(WorkerClient worker, bool allPoints = false) : ILeftOutAsker
 {
+    /// <summary>How far into the lot an object must reach to be on it (ft): host_core.left_out.ON_LOT_REACH.</summary>
+    public const double OnLotReach = 0.1;
+
+    /// <summary>The foot added to <see cref="OnLotReach"/> before an object's points are left unsent: far more than any
+    /// rounding of a box or a lot, so an object whose points the worker reads always has them.</summary>
+    public const double PointsMargin = 1.0;
+
     public async Task<IReadOnlyList<LeftOutDecision>> AskAsync(JsonObject? lot, JsonArray objects, JsonArray buildings,
                                                                JsonObject definitions, CancellationToken cancel)
     {
-        var answer = await worker.LeftOutAsync(lot, objects, buildings, definitions, 1.0, cancel).ConfigureAwait(false);
+        var sent = allPoints ? objects : PointsWhereRead(lot, objects);
+        var answer = await worker.LeftOutAsync(lot, sent, buildings, definitions, 1.0, cancel).ConfigureAwait(false);
         return Read(objects, answer.Get("left_out"), answer.Get("touching"));   // a refused part throws: never "none"
+    }
+
+    /// <summary>The objects as the worker reads them: each object's plan points kept only when it reads them
+    /// (host_core.left_out.left_out_decisions: a lot is sent, and the object's plan box comes within ON_LOT_REACH of
+    /// the lot's box, grown to hold its ring: box_near_lot), here with <see cref="PointsMargin"/> to spare; every
+    /// other field as sent. No lot: no points (nothing is outlined). An object with no box of 6 numbers keeps its
+    /// points (the worker decides what it has). The answers are the same either way (LeftOutPointsTests).</summary>
+    public static JsonArray PointsWhereRead(JsonObject? lot, JsonArray objects)
+    {
+        ArgumentNullException.ThrowIfNull(objects);
+        var near = LotBox(lot);
+        var sent = new JsonArray();
+        foreach (var node in objects)
+        {
+            if (node is not JsonObject o || !o.ContainsKey("points") || (near is { } lotBox && !Far(o["box"], lotBox)))
+            {
+                sent.Add(node?.DeepClone());
+                continue;
+            }
+            var kept = new JsonObject();
+            foreach (var (key, value) in o)
+                if (key != "points")
+                    kept[key] = value?.DeepClone();
+            sent.Add(kept);
+        }
+        return sent;
+    }
+
+    /// <summary>The lot's plan box (its sent box grown to hold its ring, as the worker grows it), grown by the reach
+    /// and the margin; null for no lot, or one whose box or ring can't be read here (then every object keeps its
+    /// points: the worker decides).</summary>
+    private static (double X0, double Y0, double X1, double Y1)? LotBox(JsonObject? lot)
+    {
+        if (lot is null)
+            return null;
+        try
+        {
+            if (lot["box"] is not JsonArray { Count: 4 } b || lot["ring"] is not JsonArray { Count: > 0 } ring)
+                return (double.NegativeInfinity, double.NegativeInfinity, double.PositiveInfinity, double.PositiveInfinity);
+            double x0 = b[0]!.GetValue<double>(), y0 = b[1]!.GetValue<double>(), x1 = b[2]!.GetValue<double>(), y1 = b[3]!.GetValue<double>();
+            foreach (var p in ring)
+            {
+                double x = p![0]!.GetValue<double>(), y = p[1]!.GetValue<double>();
+                (x0, y0, x1, y1) = (Math.Min(x0, x), Math.Min(y0, y), Math.Max(x1, x), Math.Max(y1, y));
+            }
+            var grow = OnLotReach + PointsMargin;
+            return double.IsFinite(x0 + y0 + x1 + y1) ? (x0 - grow, y0 - grow, x1 + grow, y1 + grow)
+                : (double.NegativeInfinity, double.NegativeInfinity, double.PositiveInfinity, double.PositiveInfinity);
+        }
+        catch (Exception e) when (e is InvalidOperationException or FormatException or NullReferenceException)
+        {
+            return (double.NegativeInfinity, double.NegativeInfinity, double.PositiveInfinity, double.PositiveInfinity);
+        }
+    }
+
+    /// <summary>Whether an object's sent box lies wholly clear of the grown lot box (its points are then never read);
+    /// a box that isn't 6 finite numbers is never far.</summary>
+    private static bool Far(JsonNode? box, (double X0, double Y0, double X1, double Y1) lot)
+    {
+        try
+        {
+            if (box is not JsonArray { Count: 6 } b)
+                return false;
+            double x0 = b[0]!.GetValue<double>(), y0 = b[1]!.GetValue<double>(), x1 = b[3]!.GetValue<double>(), y1 = b[4]!.GetValue<double>();
+            if (!double.IsFinite(x0 + y0 + x1 + y1))
+                return false;
+            return x0 > lot.X1 || x1 < lot.X0 || y0 > lot.Y1 || y1 < lot.Y0;
+        }
+        catch (Exception e) when (e is InvalidOperationException or FormatException or NullReferenceException)
+        {
+            return false;
+        }
     }
 
     /// <summary>The two answers read strictly: one entry per object sent, each with that object's id in the same
