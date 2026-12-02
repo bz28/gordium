@@ -150,9 +150,9 @@ def test_a_fail_s_figure_rounds_toward_the_fail_side_and_its_shortfall_reads_at_
         value = limit - gap if sign in ("≥", ">") else limit + gap
         v, l = figures.failing(value, limit, sign)
         a, b = float(v.replace(",", "")), float(l.replace(",", ""))
-        assert (a <= value + 1e-12 and b >= limit - 1e-12) if sign in ("≥", ">") else \
-            (a >= value - 1e-12 and b <= limit + 1e-12), (value, limit, sign, v, l)
-        assert abs(a - b) >= gap - 1e-9, (value, limit, sign, v, l)
+        assert (a <= value + 1e-6 and b >= limit - 1e-6) if sign in ("≥", ">") else \
+            (a >= value - 1e-6 and b <= limit + 1e-6), (value, limit, sign, v, l)
+        assert abs(a - b) >= gap - 2e-6, (value, limit, sign, v, l)
 
 
 def test_a_fail_s_shortfall_is_never_overstated_past_a_step_of_its_own_size():
@@ -167,12 +167,13 @@ def test_a_fail_s_shortfall_is_never_overstated_past_a_step_of_its_own_size():
         v, l = figures.failing(value, limit, sign)
         written = abs(float(v.replace(",", "")) - float(l.replace(",", "")))
         places = max(len(t.split(".")[1]) if "." in t else 0 for t in (v, l))
-        assert gap - 1e-9 <= written <= gap + 2 * 10 ** -max(places, 2) + 1e-9, (value, limit, sign, v, l)
+        assert gap - 2e-6 <= written <= gap + 2 * 10 ** -max(places, 2) + 2e-6, (value, limit, sign, v, l)
 
 
 def test_a_limit_the_law_writes_is_never_printed_as_anything_but_itself():
     """The coordinator, 2026-12-02: "needs ≥ 15.000001 ft" would misquote a code that says 15 ft. A limit the law
-    writes (to at most 3 decimals: 15, 7.75, 3/8 in = 0.375) is printed as itself; only the figure moves."""
+    writes (to at most 4 decimals: 15, 7.75, 3/8 in = 0.375, 5/16 in = 0.3125) is printed as itself; only the figure
+    moves."""
     rng = random.Random(3)
     for _ in range(20000):
         limit = rng.choice([15, 7, 32, 80, 7.75, 8.25, 0.375, 0.3125, 1.5, 44, 5.7, 20, 35])
@@ -182,7 +183,7 @@ def test_a_limit_the_law_writes_is_never_printed_as_anything_but_itself():
         v, l = figures.failing(value, limit, sign)
         assert l == figures.number(limit, 4), (value, limit, sign, v, l)
         a = float(v.replace(",", ""))
-        assert (a <= value + 1e-12) if sign in ("≥", ">") else (a >= value - 1e-12), (value, limit, sign, v, l)
+        assert (a <= value + 1e-6) if sign in ("≥", ">") else (a >= value - 1e-6), (value, limit, sign, v, l)
     assert figures.failing(14.999998, 15, "≥") == ("14.999998", "15")
     assert figures.failing(1.5, 0.375, "≤") == ("1.5", "0.375")
 
@@ -192,3 +193,12 @@ def test_a_whole_number_keeps_its_own_zeros():
     short)" and 1,500 sq ft read "1,5"."""
     assert figures.number(10.0, 0) == "10" and figures.number(1500.0, 0) == "1,500" and figures.number(100.0, 0) == "100"
     assert figures.number(10.50, 2) == "10.5"
+
+
+def test_a_figure_drawn_on_a_grid_line_is_never_a_step_low():
+    """Cold review round 2: a yard drawn at exactly 24.75 ft and stored as 24.749999688 read "24.74"; float noise
+    within the checker's equality of a grid line is that line, then rounded the cautious way."""
+    assert figures.failing(24.749999688, 30, "≥") == ("24.75", "30")
+    assert figures.failing(14.9999999, 20, "≥") == ("15", "20")
+    assert figures.failing(35.0000001, 30, "≤") == ("35", "30")
+    assert figures.failing(10, 0.15 * 100.0000007, "≥") == ("10", "15")
