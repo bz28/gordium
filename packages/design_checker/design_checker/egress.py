@@ -714,6 +714,16 @@ def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()
 
 FLAG_WHY = "A person checks this (Gordium doesn't decide it): {note}"
 FLAG_NOT_APPLICABLE = "Not applicable: {when} is not so, as stated ({names})"
+# a flag set aside on a where-provided feature the architect states the building has none of
+# (code_scope.WHERE_PROVIDED): what was stated, in the mark's words, and that it rests on the statement alone
+FLAG_FEATURE_NONE = ("Not applicable, as you stated: the building has {none}. This rests on your statement, not on "
+                     "the model: if the building has one, this applies")
+FEATURE_SAID = "{none} ({mark}: No)"
+RAMPS_SAID = "{none} ({tick}, ticked)"
+# a flag in review because the model contradicts a where-provided feature stated No (code_scope.FEATURE_CLASHES)
+FLAG_FEATURE_CLASH = (" The model contradicts a No: {what}. Gordium doesn't take the No, so this stays a person's "
+                      "check: correct the answer or the model.")
+FEATURE_CLASH_WHY = "{what}: correct {mark} (it says No) or the model"
 # a flag whose requirement a fact the architect states meets (its met_when: docs/decisions/2026-11-30_met_as_stated.md):
 # never "complies" (Gordium didn't verify it), never "not applicable" (it applies, and is met as the architect says)
 FLAG_MET = present.MET_WHY
@@ -760,6 +770,8 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
         how = _measured_words(formula_names(when), measured_building)
         if how:
             why = FLAG_MEASURED.format(how=how)
+        elif none := _features_none(rule, values, allowed):
+            why = FLAG_FEATURE_NONE.format(none=none)
     elif answer == MET:
         stated = code_scope.stated_words(formula_names(rule["met_when"]), values)
         status, why = (present.MET, FLAG_MET.format(stated="; ".join(stated))) if stated else \
@@ -773,12 +785,57 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
         unsettled.pop(None, None)
         if unsettled:
             why += FLAG_UNMEASURED.format(why="; ".join(unsettled))
+    clashes = _feature_clashes(rule, values) if status == present.REVIEW else []
+    if clashes:
+        why += FLAG_FEATURE_CLASH.format(what="; ".join(c["what"] for c in clashes))
     item = _own_item(law, f"{law['short'].lower()}.{key}", law["short"], status, why)
     waiting = _waiting_facts(rule, values, allowed, stated) if status == present.REVIEW else []
     met = {"met_as_stated": {"stated": code_scope.stated_words(formula_names(rule["met_when"]), values)}} \
         if status == present.MET else {}
     return {**_decorated({**item, "rule": key}, law, rule), "reason": why,
-            **({"waiting_facts": waiting} if waiting else {}), **met}
+            **({"waiting_facts": waiting} if waiting else {}), **met,
+            **({"clashes": [{"key": c["key"], "field": c["field"], "words": c["words"]} for c in clashes]}
+               if clashes else {})}
+
+
+def _feature_mark(fact: str) -> str:
+    """The mark a where-provided fact is answered with (the "no ramps" tick for the ramps)."""
+    return code_scope.RAMPS_TICK if fact == code_scope.RAMPS else code_scope.MARK[fact]
+
+
+def _features_none(rule: dict, values: dict, allowed: dict) -> str | None:
+    """What the architect states the building has none of, where a flag is set aside on it: the where-provided facts
+    its applies_when reads that are stated No (code_scope.WHERE_PROVIDED, and the "no ramps" tick), each in its mark's
+    words, only where the row would not be set aside without them (another reason, a group stated, sets it aside in
+    its own words). None otherwise."""
+    from rule_format.rulebook import _outcome
+    when = rule.get("applies_when")
+    if not isinstance(when, str):
+        return None
+    feats = [n for n in sorted(formula_names(when)) if (n in code_scope.WHERE_PROVIDED or n == code_scope.RAMPS)
+             and values.get(n) is False]
+    if not feats or _outcome(rule, {k: v for k, v in values.items() if k not in feats}, allowed) == "not_applicable":
+        return None
+    said = [RAMPS_SAID.format(none=code_scope.RAMPS_NONE, tick=code_scope.RAMPS_TICK) if n == code_scope.RAMPS else
+            FEATURE_SAID.format(none=code_scope.WHERE_PROVIDED[n], mark=code_scope.MARK[n]) for n in feats]
+    return said[0] if len(said) == 1 else ", ".join(said[:-1]) + " and " + said[-1]
+
+
+def _feature_clashes(rule: dict, values: dict) -> list[dict]:
+    """The where-provided facts a flag's applies_when reads whose stated No the model contradicts
+    (code_scope.FEATURE_CLASHES), each {key, field, what, words}: what the model shows, and the words of the card asking
+    to correct the answer or the model. [] where none."""
+    found = values.get(code_scope.FEATURE_CLASHES)
+    when = rule.get("applies_when")
+    if not isinstance(found, dict) or not isinstance(when, str):
+        return []
+    out = []
+    for n in sorted(formula_names(when)):
+        if n in found and isinstance(found[n], str):
+            mark = _feature_mark(n)
+            out.append({"key": n, "field": code_scope.field_of(n), "what": found[n],
+                        "words": FEATURE_CLASH_WHY.format(what=found[n][:1].upper() + found[n][1:], mark=mark)})
+    return out
 
 
 def _waiting_facts(rule: dict, values: dict, allowed: dict, stated=frozenset()) -> list[str]:
@@ -806,11 +863,13 @@ def _waiting_facts(rule: dict, values: dict, allowed: dict, stated=frozenset()) 
     except (EvaluationError, FormulaError, ArithmeticError):
         return []
     blank = [n for n in sorted(formula_names(when)) if values.get(n) is None]
+    clashed = values.get(code_scope.FEATURE_CLASHES) if isinstance(values.get(code_scope.FEATURE_CLASHES), dict) else {}
     def asked(n):              # a Setup question answers it, and the fact it is worked out from isn't stated
         field = code_scope.field_of(n, values)
         fact = code_scope.DERIVED[n][0] if n in code_scope.DERIVED else None
+        # (a No the model contradicts, the "no ramps" tick's too, is answered: its row says the clash instead)
         return field is not None and field == code_scope.field_of(n) and fact not in stated and \
-            fact not in code_scope.BLANK_IS_AN_ANSWER
+            fact not in code_scope.BLANK_IS_AN_ANSWER and n not in clashed
     if not blank or not all(asked(n) for n in blank):
         return []
     return blank

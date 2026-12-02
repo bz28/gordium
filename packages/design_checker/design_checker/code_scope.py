@@ -113,6 +113,28 @@ FACTS = {
     # the building's standpipe system by its NFPA 14 class (905.3.1: Class III, Class I where its exceptions allow;
     # 905.4's Class I hose connections; 905.3.7 and 905.4.2 bind any system provided)
     "standpipe_system": "standpipe",
+    # the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): each is something the
+    # building may not have at all, whose Building Code rules apply only where it has it. True: it has one (its rules
+    # stay a person's check); false: it has none, and only the rules whose law applies solely where it exists are set
+    # aside (not applicable, resting on the statement: never a pass); blank: not stated. Where the model shows one
+    # (FEATURE_SHOWN), a stated false is a clash: not read, its rows need review naming it (building_measures)
+    "fire_rated_glazing": "yes_no",           # a fire window, or glass in a fire door, its sidelights or transom (716)
+    "special_fire_protectives": "yes_no",     # fire shutters, curtains, rolling or sliding fire doors, oversized ones
+    "smoke_barriers": "yes_no",               # 709
+    "smoke_partitions": "yes_no",             # 710
+    "elevators": "yes_no",                    # an elevator, escalator, moving walk or platform lift
+    "areas_of_refuge": "yes_no",              # an area of refuge or an exterior area for assisted rescue (1009.6, 1009.7)
+    "shafts_or_floor_openings": "yes_no",     # a shaft or another opening through a floor, but the exit stair enclosures
+    "exit_passageways": "yes_no",             # 1024
+    "horizontal_exits": "yes_no",             # 1026
+    "egress_balconies": "yes_no",             # 1021
+    "exterior_exit_stairways": "yes_no",      # exterior exit stairways or ramps (1027)
+    "smoke_control_system": "yes_no",         # a smoke control system, a pressurized stair, vestibule or hoistway (909)
+    "special_rooms_or_uses": "yes_no",        # one checklist: SPECIAL_ROOMS_OR_USES
+    "special_interior_finishes": "yes_no",    # one checklist: SPECIAL_FINISHES
+    "special_door_hardware": "yes_no",        # one checklist: SPECIAL_DOOR_HARDWARE
+    "alternative_systems": "yes_no",          # one checklist: ALTERNATIVE_SYSTEMS
+    "accessory_occupancies": "yes_no",        # 508.2
     # work on an existing building (an alteration, a change of use, an addition), which the 2025 Existing Building Code
     # of New York State governs (19 NYCRR Part 1227), and the compliance method the applicant selects (its 301.3):
     # design_checker/existing_work.py says what the Building Code's answers mean then
@@ -240,6 +262,20 @@ MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stor
         # the building facts' marks, PR C: 909.20 and 1023.12's smokeproof enclosures
         "smokeproof_enclosures": "Gordium: Smokeproof enclosures",
         "standpipe_system": "Gordium: Standpipe system",
+        # the where-provided features (WHERE_PROVIDED)
+        "fire_rated_glazing": "Gordium: Fire-rated glazing",
+        "special_fire_protectives": "Gordium: Fire shutters or special fire doors",
+        "smoke_barriers": "Gordium: Smoke barriers", "smoke_partitions": "Gordium: Smoke partitions",
+        "elevators": "Gordium: Elevators or lifts", "areas_of_refuge": "Gordium: Areas of refuge",
+        "shafts_or_floor_openings": "Gordium: Shafts or floor openings", "exit_passageways": "Gordium: Exit passageways",
+        "horizontal_exits": "Gordium: Horizontal exits", "egress_balconies": "Gordium: Egress balconies",
+        "exterior_exit_stairways": "Gordium: Exterior exit stairways",
+        "smoke_control_system": "Gordium: Smoke control or pressurization",
+        "special_rooms_or_uses": "Gordium: Special rooms or uses",
+        "special_interior_finishes": "Gordium: Special interior finishes",
+        "special_door_hardware": "Gordium: Special door hardware",
+        "alternative_systems": "Gordium: Alternative systems or exit signs",
+        "accessory_occupancies": "Gordium: Accessory occupancies",
         # 903.3.1.2 items 2 and 3: an NFPA 13R system's heights (building_measures)
         "nfpa_13r_heights_within": "Gordium: 13R heights within limits",
         "discharge_level_separated_below": "Gordium: Discharge level separated from below",
@@ -467,6 +503,126 @@ def _given(building) -> tuple[dict, list[str]]:
     return out, bad
 
 
+# The where-provided features (docs/decisions/2026-12-01_where_provided_features.md): each a fact the architect states
+# (a Yes/No mark), and what the building has none of where the answer is No, in the words a rule set aside says it. A
+# No sets aside only the Building Code rules whose law applies solely where the feature exists (each rule's
+# applies_when reads its fact); never a pass, and the rule's line says it rests on the statement (egress._flag_item)
+WHERE_PROVIDED = {
+    "fire_rated_glazing": "no fire window and no glass in a fire door, its sidelights or its transom",
+    "special_fire_protectives": "no fire shutter, no fire protective curtain, no rolling or sliding fire door and no "
+                                "oversized fire door",
+    "smoke_barriers": "no smoke barrier",
+    "smoke_partitions": "no smoke partition",
+    "elevators": "no elevator, escalator, moving walk or platform lift",
+    "areas_of_refuge": "no area of refuge and no exterior area for assisted rescue",
+    "shafts_or_floor_openings": "no shaft and no other opening through a floor or roof (its interior exit stairways' "
+                                "and ramps' enclosures aside)",
+    "exit_passageways": "no exit passageway",
+    "horizontal_exits": "no horizontal exit",
+    "egress_balconies": "no egress balcony",
+    "exterior_exit_stairways": "no exterior exit stairway or ramp",
+    "smoke_control_system": "no smoke control system and no pressurized stairway, ramp, vestibule or elevator hoistway",
+    "special_rooms_or_uses": "none of the special rooms or uses its mark lists",
+    "special_interior_finishes": "none of the special interior finishes its mark lists",
+    "special_door_hardware": "none of the special door hardware its mark lists",
+    "alternative_systems": "none of the alternative systems or exit signs its mark lists",
+    "accessory_occupancies": "no accessory occupancy",
+}
+# the "no ramps" tick (Revit's Gordium: This house has no ramps, has_none: ramp), reused for the Building Code's ramp
+# rules (1012): its measure, the field that answers it, and the tick's own name
+RAMPS = "building_has_ramps"
+RAMPS_FIELD = "has_none: ramp"
+RAMPS_TICK = "Gordium: This house has no ramps"
+RAMPS_NONE = "no ramp"
+# building_measures' {fact: what the model shows} for each where-provided fact stated No that the model contradicts:
+# the No isn't read, and the rows it would set aside need review naming it (egress._flag_item)
+FEATURE_CLASHES = "feature_clashes"
+# the doors' exit kinds (docs/interior/interior_description_format.md, doors[].exit_kind) that show a feature
+EXIT_KIND_SHOWS = {"exit_passageway": ("exit_passageways", "an exit passageway"),
+                   "horizontal_exit": ("horizontal_exits", "a horizontal exit"),
+                   "exterior_stair_or_ramp": ("exterior_exit_stairways", "an exterior exit stairway or ramp")}
+# a door's hardware (doors[].hardware) that shows special door hardware: panic or fire exit hardware, an electric lock
+HARDWARE_SHOWS = {"panic": "panic or fire exit hardware", "panic_electric": "panic hardware with an electric lock"}
+# what the model draws of a feature no mark states (`features_drawn`: in Revit, its Vertical Circulation elements and
+# its Shaft Openings that aren't an exit stair's), by the description's key
+FEATURES_DRAWN = "features_drawn"
+DRAWN_SHOWS = {"elevator": ("elevators", "an elevator, escalator or lift"),
+               "shaft": ("shafts_or_floor_openings", "a shaft opening")}
+
+
+def _named(part: dict) -> str:
+    return str(part.get("name") or part.get("id") or "unnamed")
+
+
+def features_shown(interior) -> dict:
+    """{fact: (sure, words)}: each where-provided feature the description shows the building has, and how. `sure`:
+    the model shows it (a door marked an exit passageway's, a horizontal exit's or an exterior exit stair's; a door's
+    hardware marked panic hardware; a corridor's walls marked smoke partitions; an elevator or a shaft opening drawn;
+    a ramp drawn); else what would show it can't be read, so it may. Only what the description states: a model that
+    shows none never says the building has none (it may hold only some floors)."""
+    out = {}
+    if not isinstance(interior, dict):
+        return out
+
+    def add(fact, sure, words):
+        if fact not in out or (sure and not out[fact][0]):
+            out[fact] = (sure, words)
+    doors = interior.get("doors")
+    for d in doors if isinstance(doors, list) else []:
+        if not isinstance(d, dict):
+            continue
+        if isinstance(d.get("exit_kind"), str) and d["exit_kind"] in EXIT_KIND_SHOWS:
+            fact, what = EXIT_KIND_SHOWS[d["exit_kind"]]
+            add(fact, True, f"door {_named(d)} is marked an exit into {what}")
+        if isinstance(d.get("hardware"), str) and d["hardware"] in HARDWARE_SHOWS:
+            add("special_door_hardware", True, f"door {_named(d)}'s hardware is marked {HARDWARE_SHOWS[d['hardware']]}")
+    rooms = interior.get("rooms")
+    for r in rooms if isinstance(rooms, list) else []:
+        if isinstance(r, dict) and r.get("walls_smoke_partitions") is True:
+            add("smoke_partitions", True, f"room {_named(r)}'s walls are marked smoke partitions")
+    if FEATURES_DRAWN in interior:
+        drawn = interior[FEATURES_DRAWN]
+        for key, (fact, what) in DRAWN_SHOWS.items():
+            got = drawn.get(key) if isinstance(drawn, dict) else drawn       # not a mapping: can't be read
+            if isinstance(drawn, dict) and (got is None or got == []):
+                continue
+            if isinstance(drawn, dict) and isinstance(got, list) and all(isinstance(x, str) for x in got):
+                shown = ", ".join(got[:3]) + (f" and {len(got) - 3} more" if len(got) > 3 else "")
+                add(fact, True, f"the model draws {what} ({shown})")
+            else:
+                add(fact, False, f"what the model sends of the {key}s it draws can't be read, so it may draw {what}")
+    ramps = interior.get("ramps")
+    if isinstance(ramps, list) and ramps:
+        add(RAMPS, True, f"the model draws {len(ramps)} ramp{'' if len(ramps) == 1 else 's'}")
+    elif ramps is not None and not isinstance(ramps, list):
+        add(RAMPS, False, "the model's ramps can't be read, so it may draw one")
+    return out
+
+
+def _ramps(interior, shown: dict) -> tuple:
+    """(the ramp measure or None, the clash's words or None): false where the "no ramps" tick is taken (a has_none
+    ramp claim, not a reading), true where the model draws a ramp and nothing is ticked; ticked beside a ramp the model
+    draws (or ramps it sends that can't be read), the clash (has_none refuses the claim then too)."""
+    if not isinstance(interior, dict):
+        return None, None
+    entries = interior.get("has_none")
+    ticked = isinstance(entries, list) and any(isinstance(e, dict) and e.get("kind") == "ramp" for e in entries)
+    sure, words = shown.get(RAMPS, (None, None))
+    if ticked and words:
+        return None, f"{words}, but {RAMPS_TICK} is ticked"
+    if sure:
+        return True, None
+    if not ticked:
+        return None, None
+    from model_measurement.interior.has_none import read
+    try:
+        claims, _ = read(interior)
+    except (TypeError, AttributeError, KeyError, ValueError):
+        return None, None
+    claim = claims.get("ramp")
+    return (False if claim is not None and claim.get("reading") is False else None), None
+
+
 def building_measures(building: dict | None, interior=None) -> dict:
     """The BCNYS rulebook's building measures (its drafted/records/proposed_measures.yaml) the `building` block
     states: occupancy_group_i4, other_occupancy_present, occupancy_group (the one group, or "mixed") and whether a
@@ -520,6 +676,25 @@ def building_measures(building: dict | None, interior=None) -> dict:
         out["assembly_spaces"] = True
     elif seen == ASSEMBLY_MAYBE and out.get("assembly_spaces") is False:
         del out["assembly_spaces"]
+    # the where-provided features: a No the model contradicts isn't read (its rows need review, naming what the model
+    # shows); one not stated that the model surely shows is a Yes (its rules stay a person's check, never asked)
+    shown = features_shown(interior)
+    clashes = {}
+    for fact, (sure, words) in shown.items():
+        if fact == RAMPS:
+            continue
+        if out.get(fact) is False:
+            del out[fact]
+            clashes[fact] = words
+        elif fact not in out and sure:
+            out[fact] = True
+    ramps, clash = _ramps(interior, shown)
+    if ramps is not None:
+        out[RAMPS] = ramps
+    if clash:
+        clashes[RAMPS] = clash
+    if clashes:
+        out[FEATURE_CLASHES] = clashes
     connected = stories_connected_most(facts, interior)
     if connected is not None:
         out["stories_connected_most"] = connected
@@ -795,6 +970,13 @@ DERIVED = {
     "standpipe_class_i_connections": ("standpipe_system", lambda system: system in ("class_i", "class_iii")),
     "standpipe_class_iii": ("standpipe_system", lambda system: system == "class_iii"),
     "standpipe_class_i": ("standpipe_system", lambda system: system == "class_i"),
+    # the where-provided features, each its own measure (WHERE_PROVIDED; building_measures drops a stated no the
+    # model contradicts)
+    **{fact: (fact, lambda v: v) for fact in (
+        "fire_rated_glazing", "special_fire_protectives", "smoke_barriers", "smoke_partitions", "elevators",
+        "areas_of_refuge", "shafts_or_floor_openings", "exit_passageways", "horizontal_exits", "egress_balconies",
+        "exterior_exit_stairways", "smoke_control_system", "special_rooms_or_uses", "special_interior_finishes",
+        "special_door_hardware", "alternative_systems", "accessory_occupancies")},
     # the Existing Building Code's chapters (part c2): which apply to the work stated (its rulebook's applies_when;
     # each unknown where its fact isn't stated, so a flag shows: never hidden for want of a fact)
     "work_area_method": ("existing_building_method", lambda method: method == "work_area"),
@@ -844,6 +1026,8 @@ def field_of(measure: str, values: dict | None = None) -> str | None:
             return "building.stories_above_grade_plane"
         ask = values.get("stories_connected_ask") or "has_none: basement"
         return None if ask == REFUSED else ask
+    if measure == RAMPS:                             # the "no ramps" tick answers the Building Code's ramp rules
+        return RAMPS_FIELD
     return f"building.{DERIVED[measure][0]}" if measure in DERIVED else None
 
 
