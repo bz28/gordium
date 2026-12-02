@@ -8,8 +8,8 @@ copy_checked: 'The Public.Resource.Org copy on the Internet Archive (sha256 in 1
   bought from ICC.'
 second_reading:
   by: claude_code/claude-opus-5-5 (a helper agent that never saw the extracted text, for part a's pieces and again
-    for part c1's, and a helper for the comparison words each time, 2026-11-29)
-  'on': 2026-11-29
+    for part c1's and part d1's, and a helper for the comparison words each time, 2026-11-29 and 2026-12-01)
+  'on': 2026-12-01
   how: 'Each page with a brought-in piece was rendered from the PDF at 170 dpi with a red box around every brought-in
     piece, labeled by its id (9 pages, 75 boxes, as step_a; the box of 101.2.1''s second part held only p.17''s
     running head, and the cut was made again with it known as page furniture); a helper that never saw the extracted
@@ -22,7 +22,11 @@ second_reading:
     margin labels, so no label covers a line; every piece agrees but Tables 804.5.1.1(1) and (2), whose cells the text
     reads line by line and the reader row by row (the same digits; flags say so), after the text''s two runs-in of
     note c''s raised letter ("903.3c") were put right in sources.yaml''s misread; each comparison the recorded words
-    miss is flagged with the words of its own sentence.'
+    miss is flagged with the words of its own sentence. Part d1 (2026-12-01) the same way (step_d1_*: 11 pages, 83
+    boxes with margin labels): 80 pieces, 206 numbers, every piece agrees; the comparisons reader marked a conversion
+    in brackets with its number''s comparison, where this file reads none, and found three comparisons numbers.py
+    misses (1011.5.6''s "a minimum ... of", 1011.7.3''s "in excess of", 1011.8.2''s "not fewer than"): each flagged; and
+    1011.5.4''s and 1011.5.5''s section numbers, which both readings take for inches, flagged as no length (review round 1).'
 pieces:
   '101.2':
     piece_sha256: 217c6fc04e4208faa21436aae71891db3292a696703bfd95b8eb04722e5e7ecc
@@ -2760,3 +2764,1145 @@ pieces:
     second_reading_comparisons:
     - '>'
     - none
+  202:change_of_use:
+    piece_sha256: 5af0e126810c3c0c1bb911ce82e9643434de5f92d5baff9eafcc0ce3f3a69e15
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:risk_category:
+    piece_sha256: 8987908943e28c44adc434fc1163952d6ff8ff89a88b6da3f87c03cc587e2ec2
+    numbers:
+    - '1604.5'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1604.5'
+    second_reading_comparisons:
+    - none
+  '903.1':
+    piece_sha256: 9ac6fe12fd64517134dd810c299c78a28a453901d1486623f6d8fbfe609c43be
+    numbers:
+    - '903.1'
+    second_reading: agrees
+    second_reading_numbers:
+    - '903.1'
+    second_reading_comparisons:
+    - none
+  '905':
+    piece_sha256: d844cc5d00cf297114f278325df9779eef3ea16f6546614234b150ece36bd533
+    numbers:
+    - '905'
+    second_reading: agrees
+    second_reading_numbers:
+    - '905'
+    second_reading_comparisons:
+    - none
+  '905.1':
+    piece_sha256: 048427a5801ec03180879518122423f592c7c96a4054c9132c7bec5673c417ed
+    numbers:
+    - '905.1'
+    - '804'
+    - '905.2'
+    - and 905.3
+    second_reading: agrees
+    second_reading_numbers:
+    - '905.1'
+    - '804'
+    - '905.2'
+    - and 905.3
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+  '905.2':
+    piece_sha256: 5cf4f8ca6f2fedc8378663bb5555dae39cb0458672424fd4041b78a92ac5aca1
+    numbers:
+    - '905.2'
+    second_reading: agrees
+    second_reading_numbers:
+    - '905.2'
+    second_reading_comparisons:
+    - none
+  '905.3':
+    piece_sha256: bec192bfb00f8d8ed8ed9b67eeb3843e82f29093b90a4fce62f28d0f33d2ac7f
+    numbers:
+    - '905.3'
+    second_reading: agrees
+    second_reading_numbers:
+    - '905.3'
+    second_reading_comparisons:
+    - none
+  '905.4':
+    piece_sha256: 66f21882ac97fe51959162180b56e0b620641158d2b5d20cdd5d4e3420758def
+    numbers:
+    - '905.4'
+    - two
+    - two
+    - '1009.8'
+    second_reading: agrees
+    second_reading_numbers:
+    - '905.4'
+    - two
+    - two
+    - '1009.8'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+  '1001':
+    piece_sha256: b6c3c47d72500856c0286ba395ee996393391acfb255a6250013399947b7acc8
+    numbers:
+    - '1001'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1001'
+    second_reading_comparisons:
+    - none
+  '1001.1':
+    piece_sha256: f8b91317bdf85c4719bdc3681fd9a046fc658e4cf515ce5656f562da1f5aee37
+    numbers:
+    - '1001.1'
+    - '202'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1001.1'
+    - '202'
+    second_reading_comparisons:
+    - none
+    - none
+  '1001.2':
+    piece_sha256: d406e5ef7e2f3ef0773a3d8354f6a1969a24ab9fed77be78871a73b8c7ed0b40
+    numbers:
+    - '1001.2'
+    - '9'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1001.2'
+    - '9'
+    second_reading_comparisons:
+    - none
+    - none
+  1001.2.1:
+    piece_sha256: f39fb25ad8f99f0aa0cf61afe0f596e9f27fd320213f6e92086f6dfaf44e8a44
+    numbers:
+    - '6'
+    - '1002'
+    - '1010'
+    - '1204'
+    second_reading: agrees
+    second_reading_numbers:
+    - '6'
+    - '1002'
+    - '1010'
+    - '1204'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+  1001.2.2:
+    piece_sha256: a30ed8b2d3225ec76e8da6307857ffc13ebbe986096691449eebe4ee8293e574
+    numbers:
+    - '1002'
+    - '1011'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1002'
+    - '1011'
+    second_reading_comparisons:
+    - none
+    - none
+  1001.2.2.1:
+    piece_sha256: 2f94a6a799fc858f417176d36018436702baa3a4d682551e360d000dda1ba7e7
+    numbers:
+    - '1011'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1011'
+    second_reading_comparisons:
+    - none
+  '1001.3':
+    piece_sha256: ee7c3a60c9964e42a9b673a9ef37bc3707b4fcdac68ffe09cc14b1cdcf7eba9b
+    numbers:
+    - '1001.3'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1001.3'
+    second_reading_comparisons:
+    - none
+  '1002':
+    piece_sha256: 375c1f9b79ec1bfa726f0077a2ce55be9a9bed0c20a957b7729bfd1214b64918
+    numbers:
+    - '1002'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1002'
+    second_reading_comparisons:
+    - none
+  '1002.1':
+    piece_sha256: a920b32f2ba093ceb53b8e2a56522531f5ec639a8fc6de64a214eef87fd1e95b
+    numbers:
+    - '1002.1'
+    - one
+    - 4 inch
+    - '4'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1002.1'
+    - one
+    - 4 inch
+    - '4'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+  '1002.2':
+    piece_sha256: bc90d95747a62be99dd6b9ab0067f548025f42620cc1a3f5612f4d9a06a4b1e1
+    numbers:
+    - '1002.2'
+    - one
+    - '509.1'
+    - '509'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1002.2'
+    - one
+    - '509.1'
+    - '509'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+  '1002.3':
+    piece_sha256: d815b0fb8d78d1fc6cf6da8846ec1d63291f8a35d5f239df0df399a13107f146
+    numbers:
+    - '1002.3'
+    - '2'
+    - '1'
+    - '2'
+    - '1'
+    - '3'
+    - '420.6'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1002.3'
+    - '2'
+    - '1'
+    - '2'
+    - '1'
+    - '3'
+    - '420.6'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+  '1002.4':
+    piece_sha256: 37d42514b59b8ac3f6240eb505ac9eb4e7df966e9c032b6cbfa37a543fd8fe7a
+    numbers:
+    - '1002.4'
+    - 250 square foot or less
+    - 23.2 m or less
+    second_reading: agrees
+    second_reading_numbers:
+    - '1002.4'
+    - 250 square foot or less
+    - 23.2 m or less
+    second_reading_comparisons:
+    - none
+    - <=
+    - <=
+  '1003':
+    piece_sha256: c317534177b65f234217ea99502e7a2b7431e8c82b045cfb8b55c0cfeaaeacfd
+    numbers:
+    - '1003'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1003'
+    second_reading_comparisons:
+    - none
+  '1003.1':
+    piece_sha256: cd6e7a3ac629c04b8f198496bb4ee41beba5120b2bd7c6ed5bb061d2e5983ef2
+    numbers:
+    - '1003.1'
+    - '1011'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1003.1'
+    - '1011'
+    second_reading_comparisons:
+    - none
+    - none
+  '1004':
+    piece_sha256: ebea583be68d6e7c2456fe4383184c688984b7b2de75deeb52ce47610f64df6c
+    numbers:
+    - '1004'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1004'
+    second_reading_comparisons:
+    - none
+  '1004.1':
+    piece_sha256: 6fadb79da7a6034649304fc2944a1564a352d7cb728d88942c70bc6e0289fc14
+    numbers:
+    - '1004.1'
+    - '1011'
+    - '9'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1004.1'
+    - '1011'
+    - '9'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+  '1005':
+    piece_sha256: 7f4a2ee0086dbd74625b5864fa12699f7f2ecf312c4a2b6b964bbbe49dce19d5
+    numbers:
+    - '1005'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1005'
+    second_reading_comparisons:
+    - none
+  '1005.1':
+    piece_sha256: e18476b34c2aeaa979bf0a8a2ab9014aa3e4ebc366e6a11f5296364ecacc1071
+    numbers:
+    - '1005.1'
+    - '1011'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1005.1'
+    - '1011'
+    second_reading_comparisons:
+    - none
+    - none
+  '1006':
+    piece_sha256: 1345e4a850a5b48b912a66c91e58dbe8de4710eda0b35be613daa574877e598f
+    numbers:
+    - '1006'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1006'
+    second_reading_comparisons:
+    - none
+  '1006.1':
+    piece_sha256: 9552561a91b12e7b9d19c76af1c55e8dd79c4c34ba17e58b657189fdb3252e0c
+    numbers:
+    - '1006.1'
+    - '1607'
+    - '1607'
+    - not more than 5 percent
+    second_reading: agrees
+    second_reading_numbers:
+    - '1006.1'
+    - '1607'
+    - '1607'
+    - not more than 5 percent
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - <=
+  '1006.2':
+    piece_sha256: ff564410e743198b6a17e4f3ba3b879312c1aaf37caa6ab7df6e8b8a5b18f5af
+    numbers:
+    - '1006.2'
+    - '1608'
+    - and 1609
+    - less than 10 percent
+    second_reading: agrees
+    second_reading_numbers:
+    - '1006.2'
+    - '1608'
+    - and 1609
+    - less than 10 percent
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - <
+  '1006.3':
+    piece_sha256: d310c0d0e2dad6ddb21e32d56c2f5c369d4be8784405fd2e36432b36cb8414e7
+    numbers:
+    - '1006.3'
+    - '1613'
+    - '41'
+    - less than 0.33
+    - less than 10 percent
+    second_reading: agrees
+    second_reading_numbers:
+    - '1006.3'
+    - '1613'
+    - '41'
+    - less than 0.33
+    - less than 10 percent
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - <
+    - <
+  '1006.4':
+    piece_sha256: 107704706e782a445c3589855ddf934278a8432b28a6a0da95d4f1924c6a709a
+    numbers:
+    - '1006.4'
+    - '1608'
+    - and 1609
+    - less than 10 foot
+    - 3048 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - '1006.4'
+    - '1608'
+    - and 1609
+    - less than 10 foot
+    - 3048 mm
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - <
+    - <
+    flags:
+    - '''3048 mm'' (<) is a conversion in brackets of the number before it, which the comparisons reader marks with that number''s
+      comparison and the recorded words leave none: a conversion sets no limit of its own (none, as throughout this file),
+      so no difference in the law (''less than 10 feet (3048 mm)''). A flag, used by no rule.'
+  '1007':
+    piece_sha256: 046425149c776691ff95f18af6bb9d239ad41f70b0b20d8d2f76555034791b9b
+    numbers:
+    - '1007'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1007'
+    second_reading_comparisons:
+    - none
+  '1007.1':
+    piece_sha256: b3e2a955a1946f6114786be35b6354785444623905950c18a8be6c149aa31749
+    numbers:
+    - '1007.1'
+    - one
+    - '70'
+    - '70'
+    - '2'
+    - '99'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1007.1'
+    - one
+    - '70'
+    - '70'
+    - '2'
+    - '99'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+  '1007.2':
+    piece_sha256: 3919dd7bd71f1ecb7ce41b0eb27e2b92ce3c7d29a61d2e1b9e8368e6d122bc6a
+    numbers:
+    - '1007.2'
+    - '70'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1007.2'
+    - '70'
+    second_reading_comparisons:
+    - none
+    - none
+  '1007.3':
+    piece_sha256: d0cd6064d8f59b771b999388fe922247674a2c42fcbe7188c01579f353a910cd
+    numbers:
+    - '1007.3'
+    - '70'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1007.3'
+    - '70'
+    second_reading_comparisons:
+    - none
+    - none
+  '1007.4':
+    piece_sha256: 1fa5d1b6d11887f4a9d1cbca02fa88f2cce9b119eda1cbc5c928e19166510e1b
+    numbers:
+    - '1007.4'
+    - '70'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1007.4'
+    - '70'
+    second_reading_comparisons:
+    - none
+    - none
+  '1008':
+    piece_sha256: bb7fabef3295acf9cb3d233303acae3d6a9cf3e1ed738380a84a0f65bd75432d
+    numbers:
+    - '1008'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1008'
+    second_reading_comparisons:
+    - none
+  '1008.1':
+    piece_sha256: 5b72fc3f7c3ff8aaf4b80e47b0d7fab03c5376a02595b7e518f1a9af8ec54523
+    numbers:
+    - '1008.1'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1008.1'
+    second_reading_comparisons:
+    - none
+  '1009':
+    piece_sha256: d5136d46cf0ef67a1bc217de2ee307f076cfe3dd1c711713e8fd6e6e6cd600fc
+    numbers:
+    - '1009'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1009'
+    second_reading_comparisons:
+    - none
+  '1009.1':
+    piece_sha256: 952a0900a30342052bcf5e42d16a57dca8e6077d96e6b97abda8b8cf9e25e055
+    numbers:
+    - '1009.1'
+    - by more than 20 percent
+    second_reading: agrees
+    second_reading_numbers:
+    - '1009.1'
+    - by more than 20 percent
+    second_reading_comparisons:
+    - none
+    - '>'
+  '1009.2':
+    piece_sha256: c96d3b71441dd0a6f60bd4186d152d18bd4eabe5189cf07ac1498475f90e7ed2
+    numbers:
+    - '1009.2'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1009.2'
+    second_reading_comparisons:
+    - none
+  '1009.3':
+    piece_sha256: 1718d86046e39ad00a53a5e748f9586f61f80604139e0a2969a49ac009541b8f
+    numbers:
+    - '1009.3'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1009.3'
+    second_reading_comparisons:
+    - none
+  '1009.4':
+    piece_sha256: 3f403fe9fa517a299840d2cf8de0f2899134c732b87e3d558b7fb6900267ba64
+    numbers:
+    - '1009.4'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1009.4'
+    second_reading_comparisons:
+    - none
+  '1009.5':
+    piece_sha256: 2caac35157780594af32a3c9ccb88c1c612aeb861b107c35f853bfc28d983b2a
+    numbers:
+    - '1009.5'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1009.5'
+    second_reading_comparisons:
+    - none
+  '1010':
+    piece_sha256: 65fc93e36406eaa2a0f44b9268366af6bcf939dae02c456ee8aba0e9148ddd3d
+    numbers:
+    - '1010'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1010'
+    second_reading_comparisons:
+    - none
+  '1010.1':
+    piece_sha256: 3f05fcb0df8a471c2cc7c7c18800c654735447206502087cfd20ebacc797729e
+    numbers:
+    - '1010.1'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1010.1'
+    second_reading_comparisons:
+    - none
+  '1010.2':
+    piece_sha256: cffa8140730a5f2aba3972704ec14e2dd27a1cc7dd24323df387c5dbe83a04cf
+    numbers:
+    - '1010.2'
+    - '1011.6'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1010.2'
+    - '1011.6'
+    second_reading_comparisons:
+    - none
+    - none
+  '1011':
+    piece_sha256: beb235df4da4c65a0f30e7abd0c133c8b4d8be1c5ff27a84ce2d7ae18e49b946
+    numbers:
+    - '1011'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1011'
+    second_reading_comparisons:
+    - none
+  '1011.1':
+    piece_sha256: dc7d5fca15b186de94b0f7d0bf83d920b7c24729ce7b6a2e41abf072bd14e27a
+    numbers:
+    - '1011.1'
+    - one
+    - '9'
+    - '1002'
+    - '1010'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1011.1'
+    - one
+    - '9'
+    - '1002'
+    - '1010'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+  '1011.2':
+    piece_sha256: c5e3261e404e7411480b3bfe47d1042c02e65caa26a8f01237b9ee9e5294ad22
+    numbers:
+    - '1011.2'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1011.2'
+    second_reading_comparisons:
+    - none
+  1011.2.1:
+    piece_sha256: b3a4002c87cf11d34063266031010dd25a92f8978f56304a98c87a2a57339eed
+    numbers:
+    - '9'
+    - '9'
+    - one
+    - two
+    second_reading: agrees
+    second_reading_numbers:
+    - '9'
+    - '9'
+    - one
+    - two
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+  1011.2.1.1:
+    piece_sha256: f8c116967fbc0c3db1e6e91c0e8434d1a6375b691b8bb76d3f38e3b5347cb1ea
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1011.2.1.1.1:
+    piece_sha256: 555d37d7951e30408d4e17a1b5c21afab4a59bad94e9c854a3f419baa79c3b87
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1011.2.2:
+    piece_sha256: 6b5dbf3040d223e86a4cabec264a365bd6e0b3dd76c6d066bb7f2bc0aa90ab95
+    numbers:
+    - '9'
+    - '9'
+    - '907'
+    second_reading: agrees
+    second_reading_numbers:
+    - '9'
+    - '9'
+    - '907'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+  '1011.3':
+    piece_sha256: f4489eacf20e7b0879e76d8241562161cc5093c92542a221cf83b4acf1e62527
+    numbers:
+    - '1011.3'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1011.3'
+    second_reading_comparisons:
+    - none
+  '1011.4':
+    piece_sha256: 388260bdf2b7de5a7bce4872f164e2a1f909261deb31bfaddc0c612d63e358e1
+    numbers:
+    - '1011.4'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1011.4'
+    second_reading_comparisons:
+    - none
+  '1011.5':
+    piece_sha256: e2f0f5e73115b23b71e9e24c460e305b6431751356e7b5e0e5d8f4c62db5d672
+    numbers:
+    - '1011.5'
+    - '1011.5'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1011.5'
+    - '1011.5'
+    second_reading_comparisons:
+    - none
+    - none
+  Table 1011.5:
+    piece_sha256: d6fc13ba70903e654bf9a73e3bcb2ae3ca4a2315cd9c7b4934034c2b56c739e9
+    numbers:
+    - '1011.5'
+    - '1'
+    - '2'
+    - '3'
+    - '2'
+    - '4'
+    - '1'
+    - '5'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1011.5'
+    - '1'
+    - '2'
+    - '3'
+    - '2'
+    - '4'
+    - '1'
+    - '5'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+  1011.5.1:
+    piece_sha256: ec339a89b03b404f2b7a9750db968bb991d7454eceaf472598f1665f5e5a4521
+    numbers:
+    - '1011.5'
+    - '10'
+    - '903.1'
+    - '9'
+    - 1/2 inch
+    - 12.7 mm
+    - '804.8'
+    - greater than 48 inch
+    - 1219 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - '1011.5'
+    - '10'
+    - '903.1'
+    - '9'
+    - 1/2 inch
+    - 12.7 mm
+    - '804.8'
+    - greater than 48 inch
+    - 1219 mm
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - '>'
+    - '>'
+    flags:
+    - '''1219 mm'' (>) is a conversion in brackets of the number before it, which the comparisons reader marks with that number''s
+      comparison and the recorded words leave none: a conversion sets no limit of its own (none, as throughout this file),
+      so no difference in the law (''greater than 48 inches (1219 mm)'', exception 8). A rule piece part d2 measures through
+      the Building Code''s own rules, never through this number.'
+  1011.5.2:
+    piece_sha256: 48c4525cc561e5e9092227c64064849d541901aff79605c0ab3e88eda31f33f9
+    numbers:
+    - '1011.5'
+    - '905'
+    - '10'
+    - greater than 48 inch
+    - 1219 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - '1011.5'
+    - '905'
+    - '10'
+    - greater than 48 inch
+    - 1219 mm
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - '>'
+    - '>'
+    flags:
+    - '''1219 mm'' (>) is a conversion in brackets of the number before it, which the comparisons reader marks with that number''s
+      comparison and the recorded words leave none: a conversion sets no limit of its own (none, as throughout this file),
+      so no difference in the law (''greater than 48 inches (1219 mm)'', exception 2). A rule piece part d2 measures through
+      the Building Code''s own rules, never through this number.'
+  1011.5.3:
+    piece_sha256: d0ac06abefaa53d29344541e28006e1a61fe37634303c756407b6c4044ebb7d7
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1011.5.4:
+    piece_sha256: e5c12c0629f7bc34f62223f87845424a81108a7f5a1361b17c061be94eda97ba
+    numbers:
+    - 804.13 inch
+    second_reading: agrees
+    second_reading_numbers:
+    - 804.13 inch
+    second_reading_comparisons:
+    - none
+    flags:
+    - '''804.13 inch'' is no length: Section 804.13 followed by ''in the area of the change of occupancy
+      classification'', which numbers.py reads as inches in both readings; a cross-reference, it sets no limit (none in
+      both). A flag, used by no rule (review round 1 of part d1, as part a''s ''quarters inch'').'
+  1011.5.5:
+    piece_sha256: 2a73b1aa72322e6782dd86fd58828b5d05060e0c147b6b6a7ea10aa2fccdf74e
+    numbers:
+    - 804.12 inch
+    second_reading: agrees
+    second_reading_numbers:
+    - 804.12 inch
+    second_reading_comparisons:
+    - none
+    flags:
+    - '''804.12 inch'' is no length: Section 804.12 (Gordium reads 804.12 as 804.14, Guards: the plan''s misprint reading 1) followed by ''in the area of the change of occupancy
+      classification'', which numbers.py reads as inches in both readings; a cross-reference, it sets no limit (none in
+      both). A flag, used by no rule (review round 1 of part d1, as part a''s ''quarters inch'').'
+  1011.5.6:
+    piece_sha256: 0179604dd6393150495400887ac785d85631fa5208d61d6a74fedb10154670e9
+    numbers:
+    - '1031'
+    - 4 square foot
+    - 0.38 m
+    - 22 inch
+    - 559 mm
+    - 20 inch
+    - 508 mm
+    - '1'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1031'
+    - 4 square foot
+    - 0.38 m
+    - 22 inch
+    - 559 mm
+    - 20 inch
+    - 508 mm
+    - '1'
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - none
+    flags:
+    - '''4 square foot'', ''22 inch'' and ''20 inch'' (>=): ''a minimum net clear opening of 4 square feet (0.38 m2) with
+      a minimum net clear opening height of 22 inches (559 mm) and a minimum net clear opening width of 20 inches (508 mm)'';
+      numbers.py reads comparison words only directly before a number, so the recorded words miss ''a minimum ... of''. The
+      second reading is right: each is a minimum.'
+    - '''0.38 m'', ''559 mm'' and ''508 mm'' (>=) are the conversions in brackets of those three; is a conversion in brackets
+      of the number before it, which the comparisons reader marks with that number''s comparison and the recorded words leave
+      none: a conversion sets no limit of its own (none, as throughout this file), so no difference in the law.'
+  '1011.6':
+    piece_sha256: 67d544431f4a110467a946862336b3fec5773ca53a82f635389a7509eac19d18
+    numbers:
+    - '1011.6'
+    - '1011.6'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1011.6'
+    - '1011.6'
+    second_reading_comparisons:
+    - none
+    - none
+  Table 1011.6:
+    piece_sha256: 263c3a7f715a87228a17fd08fa5545d1c515b7d6c799dcc2720e01fdf5015357
+    numbers:
+    - '1011.6'
+    - '1'
+    - '2'
+    - '2'
+    - '3'
+    - '4'
+    - '1'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1011.6'
+    - '1'
+    - '2'
+    - '2'
+    - '3'
+    - '4'
+    - '1'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+  1011.6.1:
+    piece_sha256: 7e785223bde95d3a0898885573673c6d62a8bd2e5735fbac11ba47e2ed67b146
+    numbers:
+    - '1011.6'
+    - '5'
+    - 1-1/2
+    - '5'
+    - '5'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1011.6'
+    - '5'
+    - 1-1/2
+    - '5'
+    - '5'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+  1011.6.1.1:
+    piece_sha256: 64039371084857515f8e0fea95a2e03569e299556936da9be35e9d1dc1fe7e33
+    numbers:
+    - '707'
+    - and 711
+    - '5'
+    - '506'
+    - '706.4'
+    - '1'
+    - '504'
+    second_reading: agrees
+    second_reading_numbers:
+    - '707'
+    - and 711
+    - '5'
+    - '506'
+    - '706.4'
+    - '1'
+    - '504'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+  1011.6.2:
+    piece_sha256: a1368baf3709ce755e7527c4bc53eb91a0890704701d006e76fee5893705f837
+    numbers:
+    - '1011.6'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1011.6'
+    second_reading_comparisons:
+    - none
+  1011.6.3:
+    piece_sha256: aacb3f9498f660dfe26d8abd213a19871f2004a40573a5e03e658bdabc4bd0f3
+    numbers:
+    - '1011.6'
+    - '1'
+    - 1/2 inch
+    - 12.7 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - '1011.6'
+    - '1'
+    - 1/2 inch
+    - 12.7 mm
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+  '1011.7':
+    piece_sha256: 0da65ae0afbe0adc60b1bf84791c229497056504a4c52e6160e61ea36eaf19b1
+    numbers:
+    - '1011.7'
+    - '1011.7'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1011.7'
+    - '1011.7'
+    second_reading_comparisons:
+    - none
+    - none
+  Table 1011.7:
+    piece_sha256: 63e6193a67257fb18579b511d166cbe9897862ff783fab60cbd527d732cefd5c
+    numbers:
+    - '1011.7'
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1011.7'
+    - '1'
+    - '2'
+    - '3'
+    - '4'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+  1011.7.1:
+    piece_sha256: 4a1393952b9af37f0b1e41d524f112b7c9c4ba32d3aafe311112fdebd73fb81a
+    numbers:
+    - '1011.7'
+    - '2'
+    - not exceed three
+    - one
+    - less than 300
+    second_reading: agrees
+    second_reading_numbers:
+    - '1011.7'
+    - '2'
+    - not exceed three
+    - one
+    - less than 300
+    second_reading_comparisons:
+    - none
+    - none
+    - <=
+    - none
+    - <
+  1011.7.2:
+    piece_sha256: f489fb4ca7a9d18ce97d44ec622a3ae3224e4286aaad559cb889502d054516ba
+    numbers:
+    - '1011.7'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1011.7'
+    second_reading_comparisons:
+    - none
+  1011.7.3:
+    piece_sha256: 47cf2dbe5c9fbceb221def74b2f6ebfd1002004b3c29812df6d935f86a31f1fb
+    numbers:
+    - not exceed 50 percent
+    - 50 percent
+    - not exceed three
+    - not less than 3 foot
+    - 914 mm
+    - '1011.7'
+    second_reading: agrees
+    second_reading_numbers:
+    - not exceed 50 percent
+    - 50 percent
+    - not exceed three
+    - not less than 3 foot
+    - 914 mm
+    - '1011.7'
+    second_reading_comparisons:
+    - <=
+    - '>'
+    - <=
+    - '>='
+    - '>='
+    - none
+    flags:
+    - '''50 percent'' (>): exception 1''s ''openings in excess of 50 percent''; numbers.py has no ''in excess of''. The second
+      reading is right. A flag, used by no rule.'
+    - '''914 mm'' (>=) is a conversion in brackets of the number before it, which the comparisons reader marks with that number''s
+      comparison and the recorded words leave none: a conversion sets no limit of its own (none, as throughout this file),
+      so no difference in the law (''not less than 3 feet (914 mm)'', exception 2).'
+  '1011.8':
+    piece_sha256: e2f085f2d1e8f599b22ea70f38b58834e8ced6db4a7d025f1713e78d89f97428
+    numbers:
+    - '1011.8'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1011.8'
+    second_reading_comparisons:
+    - none
+  1011.8.1:
+    piece_sha256: ed1aa0841ea2bf4c0051734553b718aa79807aa23b8202bcf791a6d501a4e45a
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1011.8.2:
+    piece_sha256: c4197679efd2036401967d2884fd13810a47d28371b025f2409e674eba45dd60
+    numbers:
+    - '1011.5'
+    - one
+    - '1'
+    - one
+    second_reading: agrees
+    second_reading_numbers:
+    - '1011.5'
+    - one
+    - '1'
+    - one
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - '>='
+    flags:
+    - '''one'' (>=), the second: exception 2''s ''not fewer than one sprinkler above the openings''; numbers.py has no ''not
+      fewer than''. The second reading is right. The first ''one'', ''serving only one adjacent floor'' (exception 1), is
+      a count (none in both). A rule piece part d2 measures through the Building Code''s own rules, never through these numbers.'
+  1011.8.3:
+    piece_sha256: 751c76c19a36d56fac1e43e5a1b4821a1d2528ffdc0af23d51adc26572772f2a
+    numbers:
+    - '1011.5'
+    - '1'
+    - less than six
+    second_reading: agrees
+    second_reading_numbers:
+    - '1011.5'
+    - '1'
+    - less than six
+    second_reading_comparisons:
+    - none
+    - none
+    - <
+  1011.8.4:
+    piece_sha256: da059b3feb1f93a5fa3d404112a44ca0ae57d4c04c955526b079f2535946f021
+    numbers:
+    - not less than 1
+    - not exceed 135
+    - '57'
+    second_reading: agrees
+    second_reading_numbers:
+    - not less than 1
+    - not exceed 135
+    - '57'
+    second_reading_comparisons:
+    - '>='
+    - <=
+    - <=
+    flags:
+    - '''57'' (<=) is a conversion in brackets of the number before it, which the comparisons reader marks with that number''s
+      comparison and the recorded words leave none: a conversion sets no limit of its own (none, as throughout this file),
+      so no difference in the law (''does not exceed 135°F (57°C)''). A flag, used by no rule.'

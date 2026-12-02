@@ -8,7 +8,8 @@ namespace Gordium.Revit.Addin;
 /// Check project's results as a Revit dockable pane, titled "Gordium" (RibbonPlan.PaneTitle) (tabbed with Properties on first use), registered at
 /// startup. It holds the one <see cref="ResultsView"/>, the document last checked, and the panel's Revit actions,
 /// each run on Revit's thread through <see cref="PanelActions"/>: Check again, select a row's elements (and zoom, on Show), open
-/// Project Information. A check asked for by file (CheckProjectCommand.RunRequest) never uses the pane.
+/// Project Information. A check asked for by file (CheckProjectCommand.RunRequest) never uses the pane, unless it asks for
+/// the pane's own check (its "pane": GOD-6's live proof of the read in slices).
 /// </summary>
 internal sealed class ResultsPane : IDockablePaneProvider
 {
@@ -277,12 +278,17 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// whose results are shown, greys them and says the model changed since the check (ResultRows.Stale).</summary>
     internal static void OnDocumentChanged(object? sender, Autodesk.Revit.DB.Events.DocumentChangedEventArgs e)
     {
+        // every change kept for the next read (PR 3), the check's own too: only what changed is read again; it never
+        // throws (a change it can't follow lets every kept read go), so it can't keep what follows from running
+        ReadCache.Changed(e);
         try
         {
             var doc = e.GetDocument();
             if (!ResultRows.ChangesTheCheck(e.GetTransactionNames().ToList(), committed: e.Operation == Autodesk.Revit.DB.Events.UndoOperation.TransactionCommitted))
                 return;
-            if (CheckRun.Reads(doc))
+            // a change made while a slice of the read runs is the read's own (GOD-6: never the architect's, who can't
+            // edit then); counted, it would begin the read again for ever
+            if (CheckRun.Reads(doc) && !CheckRead.InSlice)
                 CheckRun.Flow.Edited();
             if (_checked is not null && _view is not null && doc.Equals(_checked))
             {
@@ -301,6 +307,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
     {
         try
         {
+            ReadCache.Forget(e.Document);                     // the project's last read let go with it (PR 3)
             if (CheckRun.Reads(e.Document))
                 CheckRun.Cancel(CheckWords.Closed);           // the answer would be for a project no longer open
             if (_checked is null || !e.Document.Equals(_checked))

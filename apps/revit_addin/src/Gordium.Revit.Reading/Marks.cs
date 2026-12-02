@@ -715,6 +715,23 @@ public static class Marks
         MarkBinding.Instance, [ProjectInformation], "building.shared_exits_or_corridors",
         "For work on an existing building: Yes when the work area includes exits or corridors shared by more than one tenant (EBCNYS 804.1: Section 804's means of egress requirements then apply to a Level 2 alteration). No when it doesn't. Blank: Section 804's checks show.");
 
+    /// <summary>The building's occupancy groups before a change of occupancy (BCNYS Chapter 3), comma separated
+    /// (<c>building.previous_occupancy_groups</c>, EBCNYS Table 1011.5).</summary>
+    public static readonly MarkDefinition PreviousOccupancyGroups = new(
+        "Gordium: Previous occupancy groups", new("246abfb5-c745-40ea-b896-2ccd76776d11"), MarkValueKind.Text,
+        MarkBinding.Instance, [ProjectInformation], "building.previous_occupancy_groups",
+        "For a change of occupancy: every occupancy group the building had before the work, the parts not changing included, as the 2025 Building Code of New York State classifies them (Chapter 3), separated by commas: " +
+        OccupancyGroupWords.Listed + ". With Gordium: Occupancy groups (after the work), EBCNYS Table 1011.5's hazard categories say whether the change goes to a higher hazard (1011.5.1: the means of egress meet the Building Code) or an equal or lower one (1011.5.2: existing elements meet 905, new ones the Building Code). Blank: the Building Code's means of egress rows need review.");
+
+    /// <summary>The occupancy group a room had before a change of occupancy (<c>rooms[].previous_occupancy_group</c>,
+    /// EBCNYS Table 1011.5): set on the rooms whose use changes, so the part of a building that changes lifts on its
+    /// own.</summary>
+    public static readonly MarkDefinition PreviousOccupancyGroup = new(
+        "Gordium: Previous occupancy group", new("869a0589-d8c6-4d9a-af65-6869e645f31c"), MarkValueKind.Text, MarkBinding.Instance,
+        [Rooms], "rooms[].previous_occupancy_group",
+        "For a change of occupancy of part of a building: on each room whose use changes, the occupancy group it had before the work, one of: " +
+        OccupancyGroupWords.Listed + ". With Gordium: Occupancy groups (after the work), EBCNYS Table 1011.5 says which way that part changes, and the Building Code's means of egress rows of those rooms, the doors between them and stories wholly of them stand where Chapter 10 makes the Building Code the law. Leave it blank on rooms whose use doesn't change.");
+
     /// <summary>Whether a room is in the work area (<c>rooms[].in_work_area</c>, EBCNYS 202 WORK AREA: the reconfigured
     /// spaces as the construction documents show them; for a house, RCNYS BO103.1 WORK AREA: any alteration work).</summary>
     public static readonly MarkDefinition WorkArea = new(
@@ -744,7 +761,7 @@ public static class Marks
     public static readonly MarkDefinition BedAndBreakfast = new(
         "Gordium: Bed and breakfast", new("d521d2c8-16cb-4aa8-91d1-1b5bb65019d4"), MarkValueKind.YesNo,
         MarkBinding.Instance, [ProjectInformation], "building.bed_and_breakfast",
-        "For work on an existing house: Yes when the house is, or the work makes it, a bed and breakfast dwelling (RCNYS R202: \"An owner-occupied residence resulting from a conversion of a one-family dwelling, used for providing overnight accommodations and a morning meal to not more than ten transient lodgers, and containing not more than five bedrooms for such lodgers.\"). Appendix BO then asks more of its guest bedrooms' escape openings (BO108.4): Gordium holds each escape window's sill row (R319.2.3) and each sleeping room's and loft's escape-opening row (R319.1) for a person's check. No when it isn't: those passes stand, resting on this statement. Blank: for a house stated existing building work, those rows need review and ask this. Yes beside Gordium: Project work = New building says two things at once (a bed and breakfast dwelling is a converted one-family house): neither is read.");
+        "For work on an existing house: Yes when the house is, or the work makes it, a bed and breakfast dwelling (RCNYS R202: \"An owner-occupied residence resulting from a conversion of a one-family dwelling, used for providing overnight accommodations and a morning meal to not more than ten transient lodgers, and containing not more than five bedrooms for such lodgers.\"). Appendix BO then asks more of its guest bedrooms' escape openings (BO108.4): Gordium holds each escape window's sill row (R319.2.3) and each sleeping room's and loft's escape-opening row (R319.1) for a person's check. No when it isn't: those passes stand, resting on this statement. Blank: for a house stated existing building work, those rows need review and ask this. Yes beside Gordium: Project work = New building says two things at once (a bed and breakfast dwelling is a converted one-family house): neither is read. For a bed and breakfast use (Gordium: Use) it also settles which code governs: Yes, the Residential Code as R101.2 item 4 (three stories or fewer above grade plane, with a separate means of egress); No, the Building Code; blank, which code governs needs review.");
 
     /// <summary>Whether the project is a new building or work on an existing building (<c>building.existing_building_work</c>,
     /// the 2025 Existing Building Code of New York State, 19 NYCRR Part 1227): one of <see cref="ProjectWorkWords"/>.</summary>
@@ -1090,8 +1107,8 @@ public static class Marks
         EscapeOpenings1031, Atrium, OccupiedOutdoorAreas, OccupantLoadIncreased, OtherLevelsReachCorridors,
         AmbulatoryCareFacility, CorridorsWithinDwellingUnits, EmergencyVoiceAlarm, Mezzanines, LoadsNotByArea, HighRiseBuilding, UndergroundBuilding,
         StagesOrPlatforms, AircraftRelatedOccupancy, ServiceCorridors, AssemblySpaces, ManualFireAlarmSystem, SmokeproofEnclosures, StandpipeSystem,
-        NfpaThirteenRHeights, DischargeLevelSeparatedBelow, DischargeVestibuleFirePartition, ProjectWork, ExistingBuildingMethod, AlterationLevel, ChangeOfOccupancy, SharedExitsOrCorridors,
-        WorkArea, Addition, ReplacementWindow, BedAndBreakfast,
+        NfpaThirteenRHeights, DischargeLevelSeparatedBelow, DischargeVestibuleFirePartition, ProjectWork, ExistingBuildingMethod, AlterationLevel, ChangeOfOccupancy, SharedExitsOrCorridors, PreviousOccupancyGroups,
+        WorkArea, Addition, ReplacementWindow, BedAndBreakfast, PreviousOccupancyGroup,
         DwellingUnits, UnitsInAttachedBuilding, HomeOccupation, RoomsLetForProfit, AccessoryDwellingUnit,
         AduDetached, AdusOnParcel,
         StreamNearLot, StreamDistance, UnrelatedPersons, OwnerOccupied, FunctionalFamilyUnit, GarageCars, PrivateGarages,

@@ -27,7 +27,9 @@ import pytest
 from design_checker import code_scope
 
 USES = {"one_family_detached": (1, 1), "two_family": (2, 2), "one_family_semi_detached": (2, 1),
-        "one_family_attached": (None, 1), "multiple_family": (None, None)}
+        "one_family_attached": (None, 1), "multiple_family": (None, None),
+        # R101.2 item 4's bed and breakfast dwelling, as Gordium: Bed and breakfast states it (the eval's bug 3)
+        "bed_and_breakfast_inn": (1, 1)}
 # what the house says, in the lot's facts (values) and the building block (building): every value class each takes
 VALUES = {
     "use": tuple(USES),
@@ -43,6 +45,7 @@ VALUES = {
     code_scope.STORIES_HOW: (None, "typed", "read"),
     code_scope.STORIES_AT_MOST: (None, 2, 4),
     code_scope.SET_ASIDE: (None, {}, {"dwelling_units": "they disagree"}, {"zone": "they disagree"}),
+    "conversion": (None, True, False, "no"),                          # Ithaca's facts.conversion: no, new construction
 }
 BUILDING = {
     "care_facility": (None, True, False, "yes"),
@@ -80,6 +83,13 @@ BUILDING = {
     "discharge_level_separated_below": (None, True, False, "no"),     # 1028.2 exceptions 1 and 2 (the routes')
     "discharge_vestibule_fire_partition": (None, True, False, "no"),
     "facts_not_sent": (None, [], ["dwelling_units"], ["sprinkler_system"], "use"),
+    # read for the bed and breakfast inn use alone: whether it is R202's dwelling, and whether the work is on an
+    # existing building (R202's is a conversion)
+    "bed_and_breakfast": (None, True, False, "yes"),
+    "existing_building_work": (None, True, False, "yes"),
+    # and the groups before a change of occupancy: R202's is a conversion of a one-family dwelling, Group R-3 (merge
+    # train 6's review)
+    "previous_occupancy_groups": (None, ["R-3"], ["B"], ["B", "R-3"], "restaurant"),
 }
 DOMAIN = {**VALUES, **BUILDING}
 GROUPS = set(code_scope.GROUPS)
@@ -102,7 +112,8 @@ BASE = {"use": "one_family_detached", "dwelling_units": 1, "attached_units_in_bu
         "aircraft_related_occupancy": None, "service_corridors": None, "manual_fire_alarm_system": None,
         "standpipe_system": None, "nfpa_13r_heights_within": None, "smokeproof_enclosures": None,
         "discharge_level_separated_below": None, "discharge_vestibule_fire_partition": None,
-        "facts_not_sent": None}
+        "facts_not_sent": None, "conversion": None, "bed_and_breakfast": None, "existing_building_work": None,
+        "previous_occupancy_groups": None}
 
 
 def count(v, least=0):
@@ -171,6 +182,18 @@ def law(f):
     if f["dwelling_units"] is not None and f["dwelling_units"] != lot_units:
         out.append("the lot's dwelling units disagree with the use")
     units = building_units + attached_adu
+    # R202 BED AND BREAKFAST DWELLING: "An owner-occupied residence resulting from a conversion of a one-family
+    # dwelling": the Residential Code's only as stated so, converted, one unit (R101.2 item 4)
+    if use == "bed_and_breakfast_inn":
+        if f["bed_and_breakfast"] is not True:
+            out.append("a bed and breakfast not stated an R202 bed and breakfast dwelling")
+        if f["existing_building_work"] is False or f["conversion"] is False:
+            out.append("R202's bed and breakfast dwelling is a conversion, stated new")
+        before = f["previous_occupancy_groups"]
+        if before is not None and not (isinstance(before, list) and before and all(g == "R-3" for g in before)):
+            out.append("the groups before the change hold no one-family dwelling (Group R-3)")
+        if attached_adu:
+            out.append("a converted one-family dwelling with a second unit attached")
     townhouse = use == "one_family_attached" and building_units >= 3 and not attached_adu
     if townhouse and f["townhouse_units"] is not True:
         out.append("three or more attached units not stated to be townhouse units (R202 TOWNHOUSE)")
@@ -256,7 +279,8 @@ BASES = [BASE,
          {**BASE, "use": "one_family_attached", "attached_units_in_building": 4, "townhouse_units": True,
           "accessory_dwelling_unit": False, "adu_detached": None, "adus_on_parcel": None},
          {**BASE, "use": "one_family_attached", "attached_units_in_building": 2, "accessory_dwelling_unit": False,
-          "adu_detached": None, "adus_on_parcel": None}]
+          "adu_detached": None, "adus_on_parcel": None},
+         {**BASE, "use": "bed_and_breakfast_inn", "bed_and_breakfast": True}]
 
 
 def walk():

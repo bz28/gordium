@@ -1258,10 +1258,9 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   '605.2':
-    label: flag
+    label: reference
     topic: existing_buildings
-    reason: 'Changes of occupancy comply with Chapter 10, not brought in yet: a person''s check once a check runs this law
-      (part d).'
+    reason: 'A pointer: changes of occupancy comply with Chapter 10, brought in (part d1) and labeled part by part.'
     sources:
     - file: gov.ny.existing.2025.pdf
       page: 50
@@ -1270,7 +1269,7 @@ labels:
       - 34
       quote: 605.2 Application. Changes of occupancy shall comply with the provisions of Chapter 10.
     piece_sha256: 1b5679f8955b10afb0a76cd8e8e0698bfeb010bac4339bd5210e34fd350e7a17
-    notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    notes: Drafted by hand in a Claude Code session (2026-11-29; relabeled a reference by part d1, 2026-12-01, once Chapter 10 was brought in); no recorded labeling run. Part a of docs/decisions/2026-11-29_ny_existing_building_code.md.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   '606':
@@ -2675,5 +2674,1406 @@ labels:
         occupiable roof areas shall be permitted to be greater'
     piece_sha256: 355c033e15b2b85fc335ecb8f878ec447628dfd4bc0eae653a0c224cb8945a4d
     notes: Drafted by hand in a Claude Code session (2026-11-29); no recorded labeling run. Part c1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '903.1':
+    label: flag
+    topic: existing_buildings
+    reason: 'Existing stairways that are part of the means of egress enclosed per 802.2.1 from the highest work area floor
+      down to and including the level of exit discharge and all floors below (Level 3; and 1011.5.1 exception 1 in a change
+      of occupancy to a higher hazard): enclosure ratings and openings aren''t in the model, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 69
+      lines:
+      - 4
+      - 5
+      quote: 903.1 Existing shafts and vertical openings. Existing stairways that are part of the means of egress shall be
+        enclosed in accordance with Section 802.2.1 from the highest work area floor to, and including, the level of exit
+        discharge and all floors below.
+    piece_sha256: 9ac6fe12fd64517134dd810c299c78a28a453901d1486623f6d8fbfe609c43be
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '905':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 70
+      lines:
+      - 13
+      - 13
+      quote: SECTION 905—MEANS OF EGRESS
+    piece_sha256: d844cc5d00cf297114f278325df9779eef3ea16f6546614234b150ece36bd533
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '905.1':
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: a Level 3 alteration''s means of egress (and, by 1011.5.2, an equal or lower hazard change of occupancy''s
+      existing egress elements) meet Section 804, brought in and labeled part by part, except as 905.2 and 905.3 say.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 70
+      lines:
+      - 14
+      - 15
+      quote: 905.1 General. The means of egress shall comply with the requirements of Section 804 except as specifically required
+        in Sections 905.2 and 905.3.
+    piece_sha256: 048427a5801ec03180879518122423f592c7c96a4054c9132c7bec5673c417ed
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '905.2':
+    label: flag
+    topic: existing_buildings
+    reason: 'Artificial lighting in the exit enclosure from the highest work area floor to the floor of exit discharge, per
+      the Building Code: lighting isn''t in the model, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 70
+      lines:
+      - 16
+      - 17
+      quote: 905.2 Means-of-egress lighting. Means of egress from the highest work area floor to the floor of exit discharge
+        shall be provided with artificial lighting within the exit enclosure in accordance with the requirements of the Building
+        Code of New York State.
+    piece_sha256: 5cf4f8ca6f2fedc8378663bb5555dae39cb0458672424fd4041b78a92ac5aca1
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '905.3':
+    label: flag
+    topic: existing_buildings
+    reason: 'Exit signs from the highest work area floor to the floor of exit discharge, per the Building Code: signs aren''t
+      in the model, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 70
+      lines:
+      - 18
+      - 19
+      quote: 905.3 Exit signs. Means of egress from the highest work area floor to the floor of exit discharge shall be provided
+        with exit signs in accordance with the requirements of the Building Code of New York State.
+    piece_sha256: bec192bfb00f8d8ed8ed9b67eeb3843e82f29093b90a4fce62f28d0f33d2ac7f
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '905.4':
+    label: flag
+    topic: existing_buildings
+    reason: 'A two-way communication system where the Building Code''s 1009.8 requires one, in a building with elevator service:
+      not in the model, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 70
+      lines:
+      - 20
+      - 21
+      quote: 905.4 Two-way communications systems. In buildings with elevator service, a two-way communication system shall
+        be provided where required by Section 1009.8 of the Building Code of New York State.
+    piece_sha256: 66f21882ac97fe51959162180b56e0b620641158d2b5d20cdd5d4e3420758def
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1001':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 72
+      lines:
+      - 15
+      - 15
+      quote: SECTION 1001—GENERAL
+    piece_sha256: b6c3c47d72500856c0286ba395ee996393391acfb255a6250013399947b7acc8
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1001.1':
+    label: reference
+    topic: existing_buildings
+    reason: 'Scope: this chapter applies where a change of occupancy occurs (202); no requirement of a design. Whether the
+      work is one is a stated fact (Gordium: Change of occupancy).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 72
+      lines:
+      - 16
+      - 16
+      quote: 1001.1 Scope. The provisions of this chapter shall apply where a change of occupancy occurs, as defined in Section
+        202.
+    piece_sha256: f8b91317bdf85c4719bdc3681fd9a046fc658e4cf515ce5656f562da1f5aee37
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1001.2':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'Procedure: the code official''s approval of a change of occupancy and the certificate of occupancy issued once
+      its requirements are met; nothing a design must be.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 72
+      lines:
+      - 17
+      - 20
+      quote: 1001.2 Certificate of occupancy. A change of occupancy or a change of occupancy within a space where there is
+        a different fire protection system threshold requirement in Chapter 9 of the current Building Code of New York State
+        than exists in the current build- ing or space shall not be made to any structure without the approval of the code
+        official. A certificate of occupancy shall be issued where it has been determined that the requirements for the change
+        of occupancy have been met.
+    piece_sha256: d406e5ef7e2f3ef0773a3d8354f6a1969a24ab9fed77be78871a73b8c7ed0b40
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  1001.2.1:
+    label: flag
+    topic: existing_buildings
+    reason: 'Work done with a change in use conforms to the requirements for the work as Chapter 6 classifies it (Chapters
+      7 to 9, brought in only in part) and to 1002 to 1010: law not all brought in, a person''s check (1204''s historic-building
+      relaxation is part f''s).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 72
+      lines:
+      - 21
+      - 22
+      quote: 1001.2.1 Change of use. Any work undertaken in connection with a change in use shall conform to the applicable
+        requirements for the work as classified in Chapter 6 and to the requirements of Sections 1002 through 1010.
+    piece_sha256: f39fb25ad8f99f0aa0cf61afe0f596e9f27fd320213f6e92086f6dfaf44e8a44
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  1001.2.2:
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: a change of occupancy classification brings Sections 1002 to 1011, brought in and labeled part by
+      part.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 72
+      lines:
+      - 24
+      - 25
+      quote: 1001.2.2 Change of occupancy classification. Where a building undergoes a change of occupancy classification,
+        the provisions of Sections 1002 through 1011 shall apply.
+    piece_sha256: a30ed8b2d3225ec76e8da6307857ffc13ebbe986096691449eebe4ee8293e574
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  1001.2.2.1:
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: a partial change of occupancy classification brings Section 1011, brought in and labeled part by part.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 72
+      lines:
+      - 26
+      - 27
+      quote: 1001.2.2.1 Partial change of occupancy. Where a portion of an existing building undergoes a change of occupancy
+        classifica- tion, Section 1011 shall apply.
+    piece_sha256: 2f94a6a799fc858f417176d36018436702baa3a4d682551e360d000dda1ba7e7
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1001.3':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'Procedure: a certificate of occupancy issued for a change to a different occupancy classification; nothing a
+      design must be.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 72
+      lines:
+      - 28
+      - 29
+      quote: 1001.3 Certificate of occupancy required. A certificate of occupancy shall be issued where a change of occupancy
+        occurs that results in a different occupancy classification as determined by the Building Code of New York State.
+    piece_sha256: ee7c3a60c9964e42a9b673a9ef37bc3707b4fcdac68ffe09cc14b1cdcf7eba9b
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1002':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 72
+      lines:
+      - 30
+      - 30
+      quote: SECTION 1002—SPECIAL USE AND OCCUPANCY
+    piece_sha256: 375c1f9b79ec1bfa726f0077a2ce55be9a9bed0c20a957b7729bfd1214b64918
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1002.1':
+    label: flag
+    topic: existing_buildings
+    reason: 'A change to a special use or occupancy of the Building Code''s Chapter 4 meets all of that chapter''s requirements
+      for it: law of another book, most of it not among Gordium''s rules, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 72
+      lines:
+      - 31
+      - 34
+      quote: 1002.1 Compliance with the building code. Where an existing building or part of an existing building undergoes
+        a change of occu- pancy to one of the special use or occupancy categories as described in Chapter 4 in the Building
+        Code of New York State, the building shall comply with all of the requirements of Chapter 4 of the Building Code of
+        New York State applicable to the special use or occupancy.
+    piece_sha256: a920b32f2ba093ceb53b8e2a56522531f5ec639a8fc6de64a214eef87fd1e95b
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1002.2':
+    label: flag
+    topic: existing_buildings
+    reason: 'A change to an incidental use of the Building Code''s Table 509.1 meets its Section 509 (separations, protection):
+      not in the model, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 72
+      lines:
+      - 35
+      - 37
+      quote: 1002.2 Incidental uses. Where a portion of a building undergoes a change of occupancy to one of the incidental
+        uses listed in Table 509.1 of the Building Code of New York State, the incidental use shall comply with Section 509
+        of the Building Code of New York State applicable to the incidental use.
+    piece_sha256: bc90d95747a62be99dd6b9ab0067f548025f42620cc1a3f5612f4d9a06a4b1e1
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1002.3':
+    label: flag
+    topic: existing_buildings
+    reason: 'A change of occupancy to Group I-2 or I-1 brings the work area to the Building Code, with exceptions for changes
+      within health care: law of another book, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 72
+      lines:
+      - 38
+      - 39
+      quote: 1002.3 Change of occupancy in health care. Where a change of occupancy occurs to a Group I-2 or I-1 facility,
+        the work area with the change of occupancy shall comply with the Building Code of New York State.
+    piece_sha256: d815b0fb8d78d1fc6cf6da8846ec1d63291f8a35d5f239df0df399a13107f146
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1002.4':
+    label: flag
+    topic: existing_buildings
+    reason: 'In a sprinklered Group I-2, a room of 250 square feet or less changed to storage is separated by construction
+      resisting smoke (509.4.2): separations aren''t in the model, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 72
+      lines:
+      - 48
+      - 51
+      quote: 1002.4 Storage. In Group I-2 occupancies, equipped throughout with an automatic sprinkler in accordance with
+        Section 903.3.1.1 of the Building Code of New York State, where a room 250 square feet (23.2 m[fn2]) or less undergoes
+        a change in occupancy to a storage room, the room shall be separated from the remainder of the building by construction
+        capable of resisting the passage of smoke in accordance with Section 509.4.2 of the Building Code of New York State.
+    piece_sha256: 37d42514b59b8ac3f6240eb505ac9eb4e7df966e9c032b6cbfa37a543fd8fe7a
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1003':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 72
+      lines:
+      - 52
+      - 52
+      quote: SECTION 1003—BUILDING ELEMENTS AND MATERIALS
+    piece_sha256: c317534177b65f234217ea99502e7a2b7431e8c82b045cfb8b55c0cfeaaeacfd
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1003.1':
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: building elements and materials in a change of occupancy classification meet Section 1011, brought
+      in and labeled part by part.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 72
+      lines:
+      - 53
+      - 54
+      quote: 1003.1 General. Building elements and materials in portions of buildings undergoing a change of occupancy classification
+        shall comply with Section 1011.
+    piece_sha256: cd6e7a3ac629c04b8f198496bb4ee41beba5120b2bd7c6ed5bb061d2e5983ef2
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1004':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 73
+      lines:
+      - 3
+      - 3
+      quote: SECTION 1004—FIRE PROTECTION
+    piece_sha256: ebea583be68d6e7c2456fe4383184c688984b7b2de75deeb52ce47610f64df6c
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1004.1':
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: Section 1011''s fire protection requirements apply to a change of occupancy, and to one where Chapter
+      9 of the current Building Code sets a different fire protection threshold; labeled part by part there.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 73
+      lines:
+      - 4
+      - 8
+      quote: '1004.1 General. Fire protection requirements in Section 1011 shall apply where either of the following occur:
+        1. A building or portion thereof undergoes a change of occupancy. 2. A building or portion thereof undergoes a change
+        of occupancy and there is a different fire protection system threshold requirement in Chapter 9 of the current Building
+        Code of New York State than exists in the current building or portion thereof.'
+    piece_sha256: 6fadb79da7a6034649304fc2944a1564a352d7cb728d88942c70bc6e0289fc14
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1005':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 73
+      lines:
+      - 9
+      - 9
+      quote: SECTION 1005—MEANS OF EGRESS
+    piece_sha256: 7f4a2ee0086dbd74625b5864fa12699f7f2ecf312c4a2b6b964bbbe49dce19d5
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1005.1':
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer and its scope: the means of egress in the portions of a building undergoing a change of occupancy classification
+      meet Section 1011 (1011.5 to 1011.5.6, 1011.8.2), labeled part by part there.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 73
+      lines:
+      - 10
+      - 11
+      quote: 1005.1 General. Means of egress in portions of buildings undergoing a change of occupancy classification shall
+        comply with Section 1011.
+    piece_sha256: e18476b34c2aeaa979bf0a8a2ab9014aa3e4ebc366e6a11f5296364ecacc1071
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1006':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 73
+      lines:
+      - 12
+      - 12
+      quote: SECTION 1006—STRUCTURAL
+    piece_sha256: 1345e4a850a5b48b912a66c91e58dbe8de4710eda0b35be613daa574877e598f
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1006.1':
+    label: flag
+    topic: existing_buildings
+    reason: 'Structural elements carrying live loads from a changed area meet the Building Code''s Section 1607: structure
+      isn''t among Gordium''s checks, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 73
+      lines:
+      - 13
+      - 16
+      quote: '[BS] 1006.1 Live loads. Structural elements carrying tributary live loads from an area with a change of occupancy
+        shall satisfy the requirements of Section 1607 of the Building Code of New York State. Design live loads for areas
+        of new occupancy shall be based on Section 1607 of the Building Code of New York State. Design live loads for other
+        areas shall be permitted to use previously approved design live loads.'
+    piece_sha256: 9552561a91b12e7b9d19c76af1c55e8dd79c4c34ba17e58b657189fdb3252e0c
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1006.2':
+    label: flag
+    topic: existing_buildings
+    reason: 'Snow and wind loads for a higher risk category (the Building Code''s 1608, 1609): structure isn''t among Gordium''s
+      checks, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 73
+      lines:
+      - 19
+      - 20
+      quote: '[BS] 1006.2 Snow and wind loads. Where a change of occupancy results in a structure being assigned to a higher
+        risk category, the structure shall satisfy the requirements of Sections 1608 and 1609 of the Building Code of New
+        York State for the new risk category.'
+    piece_sha256: ff564410e743198b6a17e4f3ba3b879312c1aaf37caa6ab7df6e8b8a5b18f5af
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1006.3':
+    label: flag
+    topic: existing_buildings
+    reason: 'Seismic loads for a higher risk category, or a change from Group S or U (304.3.1, the Building Code''s 1613,
+      ASCE 41): structure isn''t among Gordium''s checks, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 73
+      lines:
+      - 23
+      - 28
+      quote: '[BS] 1006.3 Seismic loads. Where a change of occupancy results in a building being assigned to a higher risk
+        category, or where the change is from a Group S or Group U occupancy to any occupancy other than Group S or Group
+        U, the lateral force-resisting system of the building shall comply with Section 304.3.1 for the new risk category.
+        Where a change of occupancy results in a building being assigned to Risk Category IV and Seismic Design Category D
+        or F, nonstructural components serving any portion of the building changed to Risk Category IV shall comply with the
+        requirements of Section 1613 of the Building Code of New York State or shall comply with ASCE 41 using an objective
+        of operational nonstructural performance with the BSE-1N earthquake hazard level.'
+    piece_sha256: d310c0d0e2dad6ddb21e32d56c2f5c369d4be8784405fd2e36432b36cb8414e7
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1006.4':
+    label: flag
+    topic: existing_buildings
+    reason: 'A structure giving operational access to a Risk Category IV structure meets 1608, 1609 and 304.3.1, with falling-debris
+      protection within 10 feet: not among Gordium''s checks, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 73
+      lines:
+      - 40
+      - 43
+      quote: '[BS] 1006.4 Access to Risk Category IV. Any structure that provides operational access to an adjacent structure
+        assigned to Risk Category IV as the result of a change of occupancy shall itself comply with Sections 1608 and 1609
+        of the Building Code of New York State and Section 304.3.1 of this code. Where operational access to Risk Category
+        IV is less than 10 feet (3048 mm) from either an inte- rior lot line or from another structure, access protection
+        from potential falling debris shall be provided.'
+    piece_sha256: 107704706e782a445c3589855ddf934278a8432b28a6a0da95d4f1924c6a709a
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1007':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 73
+      lines:
+      - 44
+      - 44
+      quote: SECTION 1007—ELECTRICAL
+    piece_sha256: 046425149c776691ff95f18af6bb9d239ad41f70b0b20d8d2f76555034791b9b
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1007.1':
+    label: flag
+    topic: existing_buildings
+    reason: 'Electrical wiring and equipment for the special occupancies listed meet NFPA 70 (and NFPA 99 for health care):
+      electrical work isn''t among Gordium''s checks, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 73
+      lines:
+      - 45
+      - 48
+      quote: '1007.1 Special occupancies. Where the occupancy of an existing building or part of an existing building is changed
+        to one of the following special occupancies as described in NFPA 70, the electrical wiring and equipment of the building
+        or portion thereof that contains the proposed occupancy shall comply with the applicable requirements of NFPA 70.
+        Health care facilities, including Group I- 2, ambulatory health care facilities and outpatient clinics, shall also
+        comply with the applicable requirements of NFPA 99:'
+    piece_sha256: b3e2a955a1946f6114786be35b6354785444623905950c18a8be6c149aa31749
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1007.2':
+    label: flag
+    topic: existing_buildings
+    reason: 'Unsafe electrical conditions corrected: not in the model, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 74
+      lines:
+      - 6
+      - 7
+      quote: 1007.2 Unsafe conditions. Where the occupancy of an existing building or part of an existing building is changed,
+        all unsafe condi- tions shall be corrected without requiring that all parts of the electrical system comply with NFPA
+        70.
+    piece_sha256: 3919dd7bd71f1ecb7ce41b0eb27e2b92ce3c7d29a61d2e1b9e8368e6d122bc6a
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1007.3':
+    label: flag
+    topic: existing_buildings
+    reason: 'Electrical service upgraded to NFPA 70 for the new occupancy: not in the model, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 74
+      lines:
+      - 8
+      - 9
+      quote: 1007.3 Service upgrade. Where the occupancy of an existing building or part of an existing building is changed,
+        electrical service shall be upgraded to meet the requirements of NFPA 70 for the new occupancy.
+    piece_sha256: d0cd6064d8f59b771b999388fe922247674a2c42fcbe7188c01579f353a910cd
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1007.4':
+    label: flag
+    topic: existing_buildings
+    reason: 'The number of electrical outlets per NFPA 70 for the new occupancy: not in the model, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 74
+      lines:
+      - 10
+      - 11
+      quote: 1007.4 Number of electrical outlets. Where the occupancy of an existing building or part of an existing building
+        is changed, the number of electrical outlets shall comply with NFPA 70 for the new occupancy.
+    piece_sha256: 1fa5d1b6d11887f4a9d1cbca02fa88f2cce9b119eda1cbc5c928e19166510e1b
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1008':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 74
+      lines:
+      - 12
+      - 12
+      quote: SECTION 1008—MECHANICAL
+    piece_sha256: bb7fabef3295acf9cb3d233303acae3d6a9cf3e1ed738380a84a0f65bd75432d
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1008.1':
+    label: flag
+    topic: existing_buildings
+    reason: 'Kitchen exhaust and mechanical ventilation per the Mechanical Code of New York State for the new occupancy: not
+      in the model, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 74
+      lines:
+      - 13
+      - 16
+      quote: 1008.1 Mechanical requirements. Where the occupancy of an existing building or part of an existing building is
+        changed such that the new occupancy is subject to different kitchen exhaust requirements or to increased mechanical
+        ventilation requirements in accordance with the Mechanical Code of New York State, the new occupancy shall comply
+        with the respective Mechanical Code of New York State provisions.
+    piece_sha256: 5b72fc3f7c3ff8aaf4b80e47b0d7fab03c5376a02595b7e518f1a9af8ec54523
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1009':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 74
+      lines:
+      - 17
+      - 17
+      quote: SECTION 1009—PLUMBING
+    piece_sha256: d5136d46cf0ef67a1bc217de2ee307f076cfe3dd1c711713e8fd6e6e6cd600fc
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1009.1':
+    label: flag
+    topic: existing_buildings
+    reason: 'Plumbing fixtures and water supply per the Plumbing Code of New York State for the new occupancy (fixtures for
+      a story whose occupant load grows by more than 20 percent): not among Gordium''s checks, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 74
+      lines:
+      - 18
+      - 21
+      quote: 1009.1 Increased demand. Where the occupancy of an existing building or part of an existing building is changed
+        such that the new occupancy is subject to increased or different plumbing fixture requirements or to increased water
+        supply requirements in accor- dance with the Plumbing Code of New York State, the new occupancy shall comply with
+        the intent of the respective Plumbing Code of New York State provisions.
+    piece_sha256: 952a0900a30342052bcf5e42d16a57dca8e6077d96e6b97abda8b8cf9e25e055
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1009.2':
+    label: flag
+    topic: existing_buildings
+    reason: 'Sanitary waste lines above food preparation or storage protected, and no new drainage lines above it: not in
+      the model, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 74
+      lines:
+      - 24
+      - 27
+      quote: 1009.2 Food-handling occupancies. If the new occupancy is a food-handling establishment, all existing sanitary
+        waste lines above the food or drink preparation or storage areas shall be panned or otherwise protected to prevent
+        leaking pipes or condensation on pipes from contaminating food or drink. New drainage lines shall not be installed
+        above such areas and shall be protected in accor- dance with the Plumbing Code of New York State.
+    piece_sha256: c96d3b71441dd0a6f60bd4186d152d18bd4eabe5189cf07ac1498475f90e7ed2
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1009.3':
+    label: flag
+    topic: existing_buildings
+    reason: 'Interceptors for grease or oil-laden wastes: not in the model, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 74
+      lines:
+      - 28
+      - 29
+      quote: 1009.3 Interceptor required. If the new occupancy will produce grease or oil-laden wastes, interceptors shall
+        be provided as required in the Plumbing Code of New York State.
+    piece_sha256: 1718d86046e39ad00a53a5e748f9586f61f80604139e0a2969a49ac009541b8f
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1009.4':
+    label: flag
+    topic: existing_buildings
+    reason: 'Chemical wastes neutralized or piped in compatible material, and discharged to a public sewer only with approval:
+      not in the model, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 74
+      lines:
+      - 30
+      - 30
+      quote: '1009.4 Chemical wastes. If the new occupancy will produce chemical wastes, the following shall apply:'
+    piece_sha256: 3f403fe9fa517a299840d2cf8de0f2899134c732b87e3d558b7fb6900267ba64
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1009.5':
+    label: flag
+    topic: existing_buildings
+    reason: 'A change to Group I-2 brings the plumbing and medical gas systems to the Plumbing Code: not in the model, a person''s
+      check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 74
+      lines:
+      - 34
+      - 35
+      quote: 1009.5 Group I-2. If the occupancy group is changed to Group I-2, the plumbing system and medical gas system
+        shall comply with the applicable requirements of the Plumbing Code of New York State.
+    piece_sha256: 2caac35157780594af32a3c9ccb88c1c612aeb861b107c35f853bfc28d983b2a
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1010':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 74
+      lines:
+      - 36
+      - 36
+      quote: SECTION 1010—OTHER REQUIREMENTS
+    piece_sha256: 65fc93e36406eaa2a0f44b9268366af6bcf939dae02c456ee8aba0e9148ddd3d
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1010.1':
+    label: flag
+    topic: existing_buildings
+    reason: 'Light and ventilation per the Building Code for the new occupancy (its Chapter 12): not among Gordium''s checks,
+      a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 74
+      lines:
+      - 37
+      - 38
+      quote: 1010.1 Light and ventilation. Light and ventilation shall comply with the requirements of the Building Code of
+        New York State for the new occupancy.
+    piece_sha256: 3f05fcb0df8a471c2cc7c7c18800c654735447206502087cfd20ebacc797729e
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1010.2':
+    label: flag
+    topic: existing_buildings
+    reason: 'Fire apparatus access roads per the Fire Code of New York State for a change to a higher hazard category of Table
+      1011.6: law of another book, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 74
+      lines:
+      - 39
+      - 41
+      quote: '[NY] 1010.2 Fire apparatus access. Where a change of occupancy classification is made to a higher-hazard category
+        (lower number) as shown in Table 1011.6, fire apparatus access roads shall be provided and maintained in accordance
+        with the requirements of the Fire Code of New York State for the new occupancy.'
+    piece_sha256: cffa8140730a5f2aba3972704ec14e2dd27a1cc7dd24323df387c5dbe83a04cf
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1011':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'A heading only: its title, with no requirement of its own (the parts under it are labeled one by one).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 74
+      lines:
+      - 42
+      - 42
+      quote: SECTION 1011—CHANGE OF OCCUPANCY CLASSIFICATION
+    piece_sha256: beb235df4da4c65a0f30e7abd0c133c8b4d8be1c5ff27a84ce2d7ae18e49b946
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1011.1':
+    label: reference
+    topic: existing_buildings
+    reason: 'Scope: Section 1011 applies to a building or portion undergoing a change of occupancy classification (within
+      a group or to another), or a change of occupancy where Chapter 9 sets a different fire protection threshold; such buildings
+      also meet 1002 to 1010, labeled part by part.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 74
+      lines:
+      - 43
+      - 47
+      quote: 1011.1 General. The provisions of this section shall apply to buildings or portions thereof undergoing a change
+        of occupancy classifi- cation. This includes a change of occupancy classification within a group as well as a change
+        of occupancy classification from one group to a different group. The provisions of this section shall also apply where
+        there is a change of occupancy within a building or portion thereof and there is a different fire protection system
+        threshold requirement in Chapter 9 of the current Building Code of New York State than exists in the current building
+        or space. Such buildings shall also comply with Sections 1002 through 1010 of this code.
+    piece_sha256: dc7d5fca15b186de94b0f7d0bf83d920b7c24729ce7b6a2e41abf072bd14e27a
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1011.2':
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: fire protection systems per 1011.2.1 and 1011.2.2, each labeled on its own.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 74
+      lines:
+      - 48
+      - 48
+      quote: 1011.2 Fire protection systems. Fire protection systems shall be provided in accordance with Sections 1011.2.1
+        and 1011.2.2.
+    piece_sha256: c5e3261e404e7411480b3bfe47d1042c02e65caa26a8f01237b9ee9e5294ad22
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  1011.2.1:
+    label: flag
+    topic: existing_buildings
+    reason: 'An automatic sprinkler system where Chapter 9 of the current Building Code requires one for the new occupancy,
+      within the area of the change and the areas not separated from it: the area of the change and its separations aren''t
+      in the model, a person''s check (the Building Code''s own sprinkler rules measure what they can).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 74
+      lines:
+      - 49
+      - 52
+      quote: 1011.2.1 Automatic sprinkler system. The installation of an automatic sprinkler system shall be required where
+        there is a change of occupancy classification and Chapter 9 of the current Building Code of New York State requires
+        an automatic sprinkler system based on the new occupancy or where there is a change of occupancy within the space
+        where there is a different fire protection system threshold requirement in Chapter 9 of the current Building Code
+        of New York State than exists in the current
+    piece_sha256: b3a4002c87cf11d34063266031010dd25a92f8978f56304a98c87a2a57339eed
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  1011.2.1.1:
+    label: flag
+    topic: existing_buildings
+    reason: 'The code official may permit removing an existing sprinkler system that new construction doesn''t require, where
+      its exposed parts are removed and it served no special feature: conditions on the design, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 75
+      lines:
+      - 9
+      - 10
+      quote: '1011.2.1.1 Nonrequired automatic sprinkler systems. The code official is authorized to permit the removal of
+        an existing automatic sprinkler system where all of the following conditions exist:'
+    piece_sha256: f8c116967fbc0c3db1e6e91c0e8434d1a6375b691b8bb76d3f38e3b5347cb1ea
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  1011.2.1.1.1:
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'Procedure: plans and reports submitted for the code official''s approval of a removal; nothing a design must
+      be.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 75
+      lines:
+      - 17
+      - 19
+      quote: 1011.2.1.1.1 Approval. Plans, investigation and evaluation reports, and other data shall be submitted documenting
+        compli- ance with Section 1011.2.1.1 for review and approval in support of a determination authorizing the removal
+        of the automatic sprinkler system by the code official.
+    piece_sha256: 555d37d7951e30408d4e17a1b5c21afab4a59bad94e9c854a3f419baa79c3b87
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  1011.2.2:
+    label: flag
+    topic: existing_buildings
+    reason: 'A fire alarm and detection system throughout the area of the change where Chapter 9 requires one for the new
+      occupancy, existing notification appliances activated throughout: the area of the change and the system aren''t in the
+      model, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 75
+      lines:
+      - 20
+      - 24
+      quote: 1011.2.2 Fire alarm and detection system. Where a change in occupancy classification occurs or where there is
+        a change of occupancy within a space where there is a different fire protection system threshold requirement in Chapter
+        9 of the current Build- ing Code of New York State than exists in the current building or space that requires a fire
+        alarm and detection system to be provided based on the new occupancy in accordance with Chapter 9 of the Building
+        Code of New York State, such system shall be provided throughout the area where the change of occupancy occurs. Existing
+        alarm notification appliances shall be automati-
+    piece_sha256: 6b5dbf3040d223e86a4cabec264a365bd6e0b3dd76c6d066bb7f2bc0aa90ab95
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1011.3':
+    label: flag
+    topic: existing_buildings
+    reason: 'Interior finish of walls and ceilings in the area of the change per the Building Code for the new occupancy (its
+      Chapter 8, whose rules are a person''s check): not in the model, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 75
+      lines:
+      - 28
+      - 29
+      quote: 1011.3 Interior finish. In areas of the building undergoing the change of occupancy classification, the interior
+        finish of walls and ceil- ings shall comply with the requirements of the Building Code of New York State for the new
+        occupancy classification.
+    piece_sha256: f4489eacf20e7b0879e76d8241562161cc5093c92542a221cf83b4acf1e62527
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1011.4':
+    label: not_for_checking
+    topic: existing_buildings
+    reason: 'Reserved: New York prints no text here.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 75
+      lines:
+      - 30
+      - 30
+      quote: '[NY] 1011.4 Reserved.'
+    piece_sha256: 388260bdf2b7de5a7bce4872f164e2a1f909261deb31bfaddc0c612d63e358e1
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1011.5':
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer to Table 1011.5: the hazard categories that sort a change of occupancy classification as to a higher,
+      or to an equal or lower, hazard for the means of egress (1011.5.1, 1011.5.2, 1011.8.2, 1011.8.3).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 75
+      lines:
+      - 31
+      - 32
+      quote: 1011.5 Means of egress, general. Hazard categories in regard to life safety and means of egress shall be in accordance
+        with Table 1011.5.
+    piece_sha256: e2f0f5e73115b23b71e9e24c460e305b6431751356e7b5e0e5d8f4c62db5d672
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  Table 1011.5:
+    label: reference
+    topic: existing_buildings
+    reason: 'The means of egress hazard categories, 1 (highest, Group H) to 5 (lowest, F-2, S-2, U), by occupancy classification:
+      a classification the rules of 1011.5.1, 1011.5.2, 1011.8.2 and 1011.8.3 read, no requirement of its own.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 75
+      lines:
+      - 33
+      - 39
+      quote: TABLE 1011.5—MEANS OF EGRESS HAZARD CATEGORIES RELATIVE HAZARD OCCUPANCY CLASSIFICATIONS 1 (Highest Hazard) H
+        2 I-2; I-3; I-4 3 A; E; I-1; M; R-1; R-2; R-4, Condition 2 4 B; F-1; R-3; R-4, Condition 1; S-1 5 (Lowest Hazard)
+        F-2; S-2; U
+    piece_sha256: d6fc13ba70903e654bf9a73e3bcb2ae3ca4a2315cd9c7b4934034c2b56c739e9
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  1011.5.1:
+    label: rule
+    topic: existing_buildings
+    reason: 'A change to a higher hazard category (Table 1011.5) makes the means of egress meet the Building Code''s Chapter
+      10, with eight exceptions for existing stairways, corridors, dead ends, escape windows and roof guards: the Building
+      Code''s measured egress rules then apply as written, from the stated groups before and after.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 75
+      lines:
+      - 40
+      - 42
+      quote: 1011.5.1 Means of egress for change to a higher-hazard category. Where a change of occupancy classification is
+        made to a higher-hazard category (lower number) as shown in Table 1011.5, the means of egress shall comply with the
+        requirements of Chapter 10 of the Building Code of New York State.
+    piece_sha256: ec339a89b03b404f2b7a9750db968bb991d7454eceaf472598f1665f5e5a4521
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  1011.5.2:
+    label: rule
+    topic: existing_buildings
+    reason: 'A change to an equal or lower hazard category (Table 1011.5): existing means of egress elements meet Section
+      905 (so 804) for the new occupancy, newly built or configured ones the Building Code''s Chapter 10: measured where the
+      Building Code''s rules and 804''s apply, from the stated groups before and after.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 76
+      lines:
+      - 7
+      - 10
+      quote: 1011.5.2 Means of egress for change of use to an equal or lower-hazard category. Where a change of occupancy
+        classification is made to an equal or lesser-hazard category (higher number) as shown in Table 1011.5, existing elements
+        of the means of egress shall comply with the requirements of Section 905 for the new occupancy classification. Newly
+        constructed or configured means of egress shall comply with the requirements of Chapter 10 of the Building Code of
+        New York State.
+    piece_sha256: 48c4525cc561e5e9092227c64064849d541901aff79605c0ab3e88eda31f33f9
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  1011.5.3:
+    label: flag
+    topic: existing_buildings
+    reason: 'Egress capacity meets the occupant load the Building Code sets for the new occupancy: the Building Code''s capacity
+      rules measure what they can (1020.3''s corridors); egress capacity as a whole is a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 76
+      lines:
+      - 18
+      - 19
+      quote: 1011.5.3 Egress capacity. Egress capacity shall meet or exceed the occupant load as specified in the Building
+        Code of New York State for the new occupancy.
+    piece_sha256: d0ac06abefaa53d29344541e28006e1a61fe37634303c756407b6c4044ebb7d7
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  1011.5.4:
+    label: flag
+    topic: existing_buildings
+    reason: 'Existing stairways in the area of the change meet 804.13''s handrail requirements (themselves a person''s check):
+      a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 76
+      lines:
+      - 20
+      - 21
+      quote: 1011.5.4 Handrails. Existing stairways shall comply with the handrail requirements of Section 804.13 in the area
+        of the change of occupancy classification.
+    piece_sha256: e5c12c0629f7bc34f62223f87845424a81108a7f5a1361b17c061be94eda97ba
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  1011.5.5:
+    label: flag
+    topic: existing_buildings
+    reason: 'Existing guards in the area of the change meet "Section 804.12", which Gordium reads as 804.14 (Guards; 804.12
+      is Escalators: the plan''s misprint reading 1): a person''s check, as 804.14''s parts are.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 76
+      lines:
+      - 22
+      - 23
+      quote: 1011.5.5 Guards. Existing guards shall comply with the requirements in Section 804.12 in the area of the change
+        of occupancy classification.
+    piece_sha256: 2a73b1aa72322e6782dd86fd58828b5d05060e0c147b6b6a7ea10aa2fccdf74e
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  1011.5.6:
+    label: flag
+    topic: existing_buildings
+    reason: 'Where a change of occupancy needs an emergency escape and rescue opening, an existing operable window serving
+      as one has at least 4 square feet net clear, 22 inches high and 20 inches wide, or is a replacement window meeting
+      item 1 and the largest standard size that fits: escape windows'' net clear sizes aren''t measured for this yet, a
+      person''s check (1011.5.1 exception 7 accepts such a window in a change to a higher hazard).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 76
+      lines:
+      - 24
+      - 26
+      quote: '1011.5.6 Existing emergency escape and rescue openings. Where a change of occupancy would require an emergency
+        escape and rescue opening in accordance with Section 1031 of the Building Code of New York State, operable windows
+        serving as the emergency escape and rescue opening shall comply with the following:'
+    piece_sha256: 0179604dd6393150495400887ac785d85631fa5208d61d6a74fedb10154670e9
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1011.6':
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer to Table 1011.6: the hazard categories for heights and areas (1011.6.1 to 1011.6.3, 1010.2).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 76
+      lines:
+      - 34
+      - 34
+      quote: 1011.6 Heights and areas. Hazard categories in regard to height and area shall be in accordance with Table 1011.6.
+    piece_sha256: 67d544431f4a110467a946862336b3fec5773ca53a82f635389a7509eac19d18
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  Table 1011.6:
+    label: reference
+    topic: existing_buildings
+    reason: 'The heights and areas hazard categories, 1 (highest, Group H) to 4 (lowest), by occupancy classification: a classification
+      1011.6.1 to 1011.6.3 and 1010.2 read, no requirement of its own.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 76
+      lines:
+      - 35
+      - 40
+      quote: TABLE 1011.6—HEIGHTS AND AREAS HAZARD CATEGORIES RELATIVE HAZARD OCCUPANCY CLASSIFICATIONS 1 (Highest Hazard)
+        H 2 A-1; A-2; A-3; A-4; I; R-1; R-2; R-4, Condition 2 3 E; F-1; S-1; M 4 (Lowest Hazard) B; F-2; S-2; A-5; R-3; R-4,
+        Condition 1; U
+    piece_sha256: 263c3a7f715a87228a17fd08fa5545d1c515b7d6c799dcc2720e01fdf5015357
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  1011.6.1:
+    label: flag
+    topic: existing_buildings
+    reason: 'A change to a higher hazard category (Table 1011.6) brings heights and areas to the Building Code''s Chapter
+      5 for the new occupancy, with exceptions for permitted high-rises and Type IB: construction type and allowable areas
+      aren''t among Gordium''s checks, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 76
+      lines:
+      - 41
+      - 43
+      quote: 1011.6.1 Height and area for change to a higher-hazard category. Where a change of occupancy classification is
+        made to a higher-hazard category as shown in Table 1011.6, heights and areas of buildings and structures shall comply
+        with the require- ments of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    piece_sha256: 7e785223bde95d3a0898885573673c6d62a8bd2e5735fbac11ba47e2ed67b146
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  1011.6.1.1:
+    label: flag
+    topic: existing_buildings
+    reason: 'Fire barriers and horizontal assemblies instead of fire walls to meet the new occupancy''s area limits, outside
+      Groups H, F-1 and S-1, on three conditions (sprinklers, areas, ratings): not in the model, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 77
+      lines:
+      - 3
+      - 6
+      quote: '1011.6.1.1 Fire wall alternative. In other than Groups H, F-1 and S-1, fire barriers and horizontal assemblies
+        constructed in accordance with Sections 707 and 711, respectively, of the Building Code of New York State shall be
+        permitted to be used in lieu of fire walls to subdivide the building into separate buildings for the purpose of complying
+        with the area limitations required for the new occupancy where all of the following conditions are met:'
+    piece_sha256: 64039371084857515f8e0fea95a2e03569e299556936da9be35e9d1dc1fe7e33
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  1011.6.2:
+    label: reference
+    topic: existing_buildings
+    reason: 'A relaxation: for a change to an equal or lower hazard category (Table 1011.6) the existing height and area are
+      deemed acceptable; it sets nothing a design must meet.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 77
+      lines:
+      - 19
+      - 21
+      quote: 1011.6.2 Height and area for change to an equal or lesser-hazard category. Where a change of occupancy classification
+        is made to an equal or lesser-hazard category as shown in Table 1011.6, the height and area of the existing buildingshall
+        be deemed acceptable.
+    piece_sha256: a1368baf3709ce755e7527c4bc53eb91a0890704701d006e76fee5893705f837
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  1011.6.3:
+    label: flag
+    topic: existing_buildings
+    reason: 'For a change to a higher hazard category (Table 1011.6), fire barriers in separated mixed use buildings meet
+      the Building Code''s ratings (existing lath and plaster or 1/2-inch gypsum where 1 hour is required): ratings aren''t
+      in the model, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 77
+      lines:
+      - 22
+      - 24
+      quote: 1011.6.3 Fire barriers. Where a change of occupancy classification is made to a higher-hazard category as shown
+        in Table 1011.6, fire barriers in separated mixed use buildings shall comply with the fire-resistance requirements
+        of the Building Code of New York State.
+    piece_sha256: aacb3f9498f660dfe26d8abd213a19871f2004a40573a5e03e658bdabc4bd0f3
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1011.7':
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer to Table 1011.7: the hazard categories for the exposure of exterior walls (1011.7.1 to 1011.7.3).'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 77
+      lines:
+      - 27
+      - 28
+      quote: 1011.7 Exterior wall fire-resistance ratings. Hazard categories in regard to fire-resistance ratings of exterior
+        walls shall be in accor- dance with Table 1011.7.
+    piece_sha256: 0da65ae0afbe0adc60b1bf84791c229497056504a4c52e6160e61ea36eaf19b1
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  Table 1011.7:
+    label: reference
+    topic: existing_buildings
+    reason: 'The exposure of exterior walls hazard categories, 1 (highest, Group H) to 4 (lowest), by occupancy classification:
+      a classification 1011.7.1 to 1011.7.3 read, no requirement of its own.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 77
+      lines:
+      - 29
+      - 34
+      quote: TABLE 1011.7—EXPOSURE OF EXTERIOR WALLS HAZARD CATEGORIES RELATIVE HAZARD OCCUPANCY CLASSIFICATION 1 (Highest
+        Hazard) H 2 F-1; M; S-1 3 A; B; E; I; R 4 (Lowest Hazard) F-2; S-2; U
+    piece_sha256: 63e6193a67257fb18579b511d166cbe9897862ff783fab60cbd527d732cefd5c
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  1011.7.1:
+    label: flag
+    topic: existing_buildings
+    reason: 'For a change to a higher hazard category (Table 1011.7), exterior walls'' fire-resistance, opening areas and
+      protectives per the Building Code (2 hours allowed in some buildings of three stories or fewer): ratings and fire separation
+      distances aren''t in the model, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 77
+      lines:
+      - 35
+      - 37
+      quote: 1011.7.1 Exterior wall rating for change of occupancy classification to a higher-hazard category. Where a change
+        of occu- pancy classification is made to a higher hazard category as shown in Table 1011.7, exterior walls shall have
+        fire-resistance, exterior opening areas and opening protectives as required by the Building Code of New York State.
+    piece_sha256: 4a1393952b9af37f0b1e41d524f112b7c9c4ba32d3aafe311112fdebd73fb81a
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  1011.7.2:
+    label: reference
+    topic: existing_buildings
+    reason: 'A relaxation: for a change to an equal or lower hazard category (Table 1011.7) existing exterior walls and openings
+      are accepted; it sets nothing a design must meet.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 77
+      lines:
+      - 40
+      - 42
+      quote: 1011.7.2 Exterior wall rating for change of occupancy classification to an equal or lesser-hazard category. Where
+        a change of occupancy classification is made to an equal or lesser-hazard category as shown in Table 1011.7, existing
+        exterior walls, includ- ing openings, shall be accepted.
+    piece_sha256: f489fb4ca7a9d18ce97d44ec622a3ae3224e4286aaad559cb889502d054516ba
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  1011.7.3:
+    label: flag
+    topic: existing_buildings
+    reason: 'Openings in exterior walls protected per the Building Code, and those required to be protected by distance to
+      the lot line at most 50 percent of each story''s wall area, with four exceptions: ratings and fire separation distances
+      aren''t in the model, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 77
+      lines:
+      - 43
+      - 45
+      quote: 1011.7.3 Opening protectives. Openings in exterior walls shall be protected as required by the Building Code
+        of New York State. Where openings in the exterior walls are required to be protected because of their distance from
+        the lot line, the sum of the area of such openings shall not exceed 50 percent of the total area of the wall in each
+        story.
+    piece_sha256: 47cf2dbe5c9fbceb221def74b2f6ebfd1002004b3c29812df6d935f86a31f1fb
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '1011.8':
+    label: reference
+    topic: existing_buildings
+    reason: 'A pointer: the enclosure of vertical shafts per 1011.8.1 to 1011.8.4, each labeled on its own.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 77
+      lines:
+      - 53
+      - 53
+      quote: 1011.8 Enclosure of vertical shafts. Enclosure of vertical shafts shall be in accordance with Sections 1011.8.1
+        through 1011.8.4.
+    piece_sha256: e2f085f2d1e8f599b22ea70f38b58834e8ced6db4a7d025f1713e78d89f97428
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  1011.8.1:
+    label: flag
+    topic: existing_buildings
+    reason: 'Vertical shafts meet the Building Code''s atrium requirements or this section''s: shafts and atriums aren''t
+      in the model, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 77
+      lines:
+      - 54
+      - 55
+      quote: 1011.8.1 Minimum requirements. Vertical shafts shall be designed to meet the Building Code of New York State
+        requirements for atriums or the requirements of this section.
+    piece_sha256: ed1aa0841ea2bf4c0051734553b718aa79807aa23b8202bcf791a6d501a4e45a
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  1011.8.2:
+    label: rule
+    topic: existing_buildings
+    reason: 'A change to a higher hazard category (Table 1011.5) encloses interior stairways as the Building Code requires,
+      with three exceptions for existing stairways: the Building Code''s measured stairway enclosure rules then apply, from
+      the stated groups before and after.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 78
+      lines:
+      - 3
+      - 4
+      quote: 1011.8.2 Stairways. Where a change of occupancy classification is made to a higher-hazard category as shown in
+        Table 1011.5, interior stairways shall be enclosed as required by the Building Code of New York State.
+    piece_sha256: c4197679efd2036401967d2884fd13810a47d28371b025f2409e674eba45dd60
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  1011.8.3:
+    label: flag
+    topic: existing_buildings
+    reason: 'For a change to a higher hazard category (Table 1011.5), other interior vertical shafts (hoistways, service and
+      utility shafts) enclosed per the Building Code, with two exceptions: shafts aren''t in the model, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 78
+      lines:
+      - 14
+      - 16
+      quote: 1011.8.3 Other vertical shafts. Interior vertical shafts other than stairways, including but not limited to elevator
+        hoistways and service and utility shafts, shall be enclosed as required by the Building Code of New York State where
+        there is a change of use to a higher-hazard category as specified in Table 1011.5.
+    piece_sha256: 751c76c19a36d56fac1e43e5a1b4821a1d2528ffdc0af23d51adc26572772f2a
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  1011.8.4:
+    label: flag
+    topic: existing_buildings
+    reason: 'Openings into existing vertical shaft enclosures protected by 1-hour fire assemblies, self-closing or automatic-closing
+      by smoke detection: not in the model, a person''s check.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 78
+      lines:
+      - 22
+      - 23
+      quote: 1011.8.4 Openings. Openings into existing vertical shaft enclosures shall be protected by fire assemblies having
+        a fire protection rating of not less than 1 hour and shall be maintained self-closing or shall be automatic-closing
+        by actuation of a smoke detector.
+    piece_sha256: da059b3feb1f93a5fa3d404112a44ca0ae57d4c04c955526b079f2535946f021
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:change_of_use:
+    label: reference
+    topic: existing_buildings
+    reason: 'Defines CHANGE OF USE, a term 1002.3, 1006.3 and 1011.8.3 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 26
+      lines:
+      - 47
+      - 48
+      quote: '[A] CHANGE OF USE. A change in the use of a building or a portion of a building, within the same group classification,
+        for which there is a change in application of the code requirements.'
+    piece_sha256: 5af0e126810c3c0c1bb911ce82e9643434de5f92d5baff9eafcc0ce3f3a69e15
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:risk_category:
+    label: reference
+    topic: existing_buildings
+    reason: 'Defines RISK CATEGORY, a term 1006.2, 1006.3 and 1006.4 print in italics: a definition, no requirement.'
+    sources:
+    - file: gov.ny.existing.2025.pdf
+      page: 28
+      lines:
+      - 57
+      - 59
+      quote: '[BS] RISK CATEGORY. A categorization of buildings and other structures for determination of flood, wind, snow,
+        ice and earth- quake loads based on the risk associated with unacceptable performance, as provided in Section 1604.5
+        of the Building Code of New York State.'
+    piece_sha256: 8987908943e28c44adc434fc1163952d6ff8ff89a88b6da3f87c03cc587e2ec2
+    notes: Drafted by hand in a Claude Code session (2026-12-01); no recorded labeling run. Part d1 of docs/decisions/2026-11-29_ny_existing_building_code.md.
     drafted_by: claude_code/claude-opus-5-5
     status: draft

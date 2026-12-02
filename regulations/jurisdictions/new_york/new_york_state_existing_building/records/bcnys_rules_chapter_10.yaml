@@ -1,0 +1,832 @@
+# The Building Code of New York State's measured means of egress rules (its Chapter 10, kind rule), each walked against
+# the 2025 Existing Building Code of New York State's Chapter 10 (change of occupancy), for design_checker/
+# existing_work.py's lift (docs/decisions/2026-11-29_ny_existing_building_code.md, part d2).
+#
+# Chapter 10 sends the means of egress of a change of occupancy classification to the Building Code: all of it for a
+# change to a higher hazard category (1011.5.1: "the means of egress shall comply with the requirements of Chapter 10
+# of the Building Code of New York State"), and the newly built or configured parts for an equal or lower one
+# (1011.5.2, whose existing elements meet Section 905, so 804). So, for work stated a change of occupancy under the work
+# area method with the groups before and after stated, every part changed (change_of_occupancy.whole):
+# - a PASS of a rule listed here stands where the other walk (bcnys_rules_the_ebcnys_can_tighten.yaml) finds the
+#   Existing Building Code never stricter on its subject (not_stricter): it meets the Building Code, which 1011.5.1
+#   asks, and 905 and 804, which ask no more on that subject (that walk read 804 through 1011.5.2 and 905). A pass of
+#   a rule that walk finds stricter keeps needing review (804, 803.1.1 or 1203.2 may still reach it).
+# - a FAIL stands only in a change to a higher hazard category (1011.5.1), and only where `higher: stands`: no
+#   exception of 1011.5.1 (and no 1011.5.4, 1011.5.5 or 1011.8.2 exception) can accept the existing element. Where
+#   `higher: review`, the sections in `ebcnys` may accept it, so it needs review. In an equal or lower change (or a
+#   mixed one) every fail needs review: an existing element meets 905 (804), not the Building Code.
+# Walked by hand in a Claude Code session (claude-opus-5-5, 2026-12-01) from Chapter 10's words (part d1 brought it in:
+# 3_section_labels, text_verification.yaml) and the Building Code's rules. Every quote is the book's own words, a
+# printed line break joined with one space (p.75 lines 43 to 55, p.76 lines 3 to 23, p.78 lines 3 to 13). Drafts:
+# approval is deferred. When unsure, review.
+rules:
+- id: general.bc_1003_2_ceiling_height
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 2
+  quote: 2. Existing stairways including handrails and guards complying with the requirements of Chapter 9 shall be permitted
+    for continued use subject to approval of the code official.
+  why: 'Every room''s ceiling height, a stair''s room among them (1003.2 with its exceptions, merge train 5''s #382, walked in
+    merge train 6). An existing stairway kept with the code official''s approval (exception 2) may keep the ceiling over
+    it, so a fail could be accepted: a person checks (the rule needs review under 90 in anyway, never a fail). The other
+    walk finds the Existing Building Code never stricter on it (801.4''s 7 ft for new spaces is looser), so a pass meets
+    both and stands.'
+- id: general.bc_1003_2_ceiling_height_corridors
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'Each corridor''s ceiling height (1003.2 with its exceptions, merge train 5''s #382, walked in merge train 6): none of
+    1011.5.1''s exceptions (enclosed stairways, existing stairways and their handrails and guards, a stair whose pitch
+    can''t be reduced, corridor walls, corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2)
+    reaches a corridor''s ceiling, so 1003.2 is the law for the existing corridors too (the rule needs review under 90
+    in, never a fail). The other walk finds the Existing Building Code never stricter on it (801.4''s 7 ft for new
+    corridors is looser), so a pass meets both and stands.'
+- id: general.bc_1006_2_1_two_exits
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1006_2_1_a_e_m
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1006_2_1_b
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1006_2_1_f
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1006_2_1_h1_h2_h3
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1006_2_1_h4_h5
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1006_2_1_i1_i2
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1006_2_1_i3
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1006_2_1_r1
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1006_2_1_r2
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1006_2_1_r3_r4
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1006_2_1_s
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1006_2_1_u
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_1006_2_2_6_r3_r4_nfpa_13d
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_1006_2_1_1_three_or_more_exits
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_1006_3_3_story_exits
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1006_3_4_2__a_b_e_f_m_u
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1006_3_4_2__h_i_r
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1006_3_4_2__s
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1006_3_4_1__r2_dwelling_units
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_1007_1_1_remoteness
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_1007_1_1_space_remoteness
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_1007_1_2_space_three_or_more
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_1016_2_intervening_spaces
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_1016_2_intervening_spaces_other_groups
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_1017_2_travel_distance
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1017_2_a_e_f1_m_r_s1
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1017_2_i1
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1017_2_b
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1017_2_f2_s2_u
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1017_2_h1
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1017_2_h2
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1017_2_h3
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1017_2_h4
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1017_2_h5
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1017_2_i2_i3
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_1020_3_corridor_capacity
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_table_1020_3_corridor_width
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_1010_1_1_door_width
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_1010_1_1_door_height
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_1010_1_2_1_direction_of_swing
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_1010_2_8_panic_hardware
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'The number of exits, their arrangement, travel distance, intervening rooms, capacity and door sizes: none of 1011.5.1''s
+    eight exceptions (existing stairways and their handrails and guards, a stair whose pitch can''t be reduced, corridor walls,
+    corridor openings, dead ends, escape windows, roof guards in Groups I-1 and I-2) reaches them, so the Building Code''s
+    limit is the law for the existing elements too. A historic building''s relaxations need the code official''s judgment
+    (Chapter 12, not brought in): the fail stands, and its words say so.'
+- id: general.bc_1015_8_window_openings
+  higher: stands
+  ebcnys:
+  - 1011.5.1
+  quote: Where a change of occupancy classification is made to a higher-hazard category (lower number) as shown in Table 1011.5,
+    the means of egress shall comply with the requirements of Chapter 10 of the Building Code of New York State.
+  why: 'Window fall prevention (a sill under 36 inches): no exception of 1011.5.1 reaches it (1011.5.5''s existing guards
+    are guards, not window openings; exception 8 is an occupiable roof''s guards in Groups I-1 and I-2), so the Building Code''s
+    limit is the law. A historic building''s relaxations need the code official''s judgment (Chapter 12).'
+- id: general.bc_1020_5_dead_end
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 6
+  - '804.8'
+  quote: 6. Existing dead-end corridors shall comply with the requirements in Section 804.8.
+  why: 'An existing dead end meets 804.8 instead (50 feet with a fire alarm system, 70 with sprinklers, outside Groups A,
+    I-2 and H): a Building Code fail may be accepted, a person checks whether the dead end is existing.'
+- id: general.bc_1020_5_dead_end_other_groups
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 6
+  - '804.8'
+  quote: 6. Existing dead-end corridors shall comply with the requirements in Section 804.8.
+  why: 'An existing dead end meets 804.8 instead (50 feet with a fire alarm system, 70 with sprinklers, outside Groups A,
+    I-2 and H): a Building Code fail may be accepted, a person checks whether the dead end is existing.'
+- id: general.bc_table_1020_2_a_b_e_f_m_s_u
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 4
+  - 1011.5.1 exception 5
+  quote: 4. Existing corridor walls constructed on both sides of wood lath and plaster in good condition or 1/2-inch-thick
+    (12.7 mm) gypsum wallboard shall be permitted.
+  why: 'Existing corridor walls of lath and plaster or 1/2-inch gypsum wallboard are permitted (exception 4), and existing
+    corridor openings meet 804.7.1 to 804.7.3 (exception 5): a Building Code rating fail may be accepted, a person checks.'
+- id: general.bc_table_1020_2_h1_h2_h3
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 4
+  - 1011.5.1 exception 5
+  quote: 4. Existing corridor walls constructed on both sides of wood lath and plaster in good condition or 1/2-inch-thick
+    (12.7 mm) gypsum wallboard shall be permitted.
+  why: 'Existing corridor walls of lath and plaster or 1/2-inch gypsum wallboard are permitted (exception 4), and existing
+    corridor openings meet 804.7.1 to 804.7.3 (exception 5): a Building Code rating fail may be accepted, a person checks.'
+- id: general.bc_table_1020_2_h4_h5
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 4
+  - 1011.5.1 exception 5
+  quote: 4. Existing corridor walls constructed on both sides of wood lath and plaster in good condition or 1/2-inch-thick
+    (12.7 mm) gypsum wallboard shall be permitted.
+  why: 'Existing corridor walls of lath and plaster or 1/2-inch gypsum wallboard are permitted (exception 4), and existing
+    corridor openings meet 804.7.1 to 804.7.3 (exception 5): a Building Code rating fail may be accepted, a person checks.'
+- id: general.bc_table_1020_2_r
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 4
+  - 1011.5.1 exception 5
+  quote: 4. Existing corridor walls constructed on both sides of wood lath and plaster in good condition or 1/2-inch-thick
+    (12.7 mm) gypsum wallboard shall be permitted.
+  why: 'Existing corridor walls of lath and plaster or 1/2-inch gypsum wallboard are permitted (exception 4), and existing
+    corridor openings meet 804.7.1 to 804.7.3 (exception 5): a Building Code rating fail may be accepted, a person checks.'
+- id: general.bc_table_1020_2_i2
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 4
+  - 1011.5.1 exception 5
+  quote: 4. Existing corridor walls constructed on both sides of wood lath and plaster in good condition or 1/2-inch-thick
+    (12.7 mm) gypsum wallboard shall be permitted.
+  why: 'Existing corridor walls of lath and plaster or 1/2-inch gypsum wallboard are permitted (exception 4), and existing
+    corridor openings meet 804.7.1 to 804.7.3 (exception 5): a Building Code rating fail may be accepted, a person checks.'
+- id: general.bc_table_1020_2_i1_i3
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 4
+  - 1011.5.1 exception 5
+  quote: 4. Existing corridor walls constructed on both sides of wood lath and plaster in good condition or 1/2-inch-thick
+    (12.7 mm) gypsum wallboard shall be permitted.
+  why: 'Existing corridor walls of lath and plaster or 1/2-inch gypsum wallboard are permitted (exception 4), and existing
+    corridor openings meet 804.7.1 to 804.7.3 (exception 5): a Building Code rating fail may be accepted, a person checks.'
+- id: general.bc_table_1020_2_i4
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 4
+  - 1011.5.1 exception 5
+  quote: 4. Existing corridor walls constructed on both sides of wood lath and plaster in good condition or 1/2-inch-thick
+    (12.7 mm) gypsum wallboard shall be permitted.
+  why: 'Existing corridor walls of lath and plaster or 1/2-inch gypsum wallboard are permitted (exception 4), and existing
+    corridor openings meet 804.7.1 to 804.7.3 (exception 5): a Building Code rating fail may be accepted, a person checks.'
+- id: general.bc_1011_2_stair_width
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 2
+  - 1011.5.1 exception 3
+  - 1011.5.4
+  quote: 2. Existing stairways including handrails and guards complying with the requirements of Chapter 9 shall be permitted
+    for continued use subject to approval of the code official.
+  why: 'An existing stairway complying with Chapter 9 may stay, with the code official''s approval (exception 2); one replacing
+    an existing stairway where the pitch can''t be reduced needn''t meet the riser and tread limits (exception 3); existing
+    stairways'' handrails meet 804.13 (1011.5.4): a Building Code fail may be accepted, a person checks.'
+- id: general.bc_1011_3_stair_headroom
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 2
+  - 1011.5.1 exception 3
+  - 1011.5.4
+  quote: 2. Existing stairways including handrails and guards complying with the requirements of Chapter 9 shall be permitted
+    for continued use subject to approval of the code official.
+  why: 'An existing stairway complying with Chapter 9 may stay, with the code official''s approval (exception 2); one replacing
+    an existing stairway where the pitch can''t be reduced needn''t meet the riser and tread limits (exception 3); existing
+    stairways'' handrails meet 804.13 (1011.5.4): a Building Code fail may be accepted, a person checks.'
+- id: general.bc_1011_5_2_riser_height
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 2
+  - 1011.5.1 exception 3
+  - 1011.5.4
+  quote: 2. Existing stairways including handrails and guards complying with the requirements of Chapter 9 shall be permitted
+    for continued use subject to approval of the code official.
+  why: 'An existing stairway complying with Chapter 9 may stay, with the code official''s approval (exception 2); one replacing
+    an existing stairway where the pitch can''t be reduced needn''t meet the riser and tread limits (exception 3); existing
+    stairways'' handrails meet 804.13 (1011.5.4): a Building Code fail may be accepted, a person checks.'
+- id: general.bc_1011_5_2_tread_depth
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 2
+  - 1011.5.1 exception 3
+  - 1011.5.4
+  quote: 2. Existing stairways including handrails and guards complying with the requirements of Chapter 9 shall be permitted
+    for continued use subject to approval of the code official.
+  why: 'An existing stairway complying with Chapter 9 may stay, with the code official''s approval (exception 2); one replacing
+    an existing stairway where the pitch can''t be reduced needn''t meet the riser and tread limits (exception 3); existing
+    stairways'' handrails meet 804.13 (1011.5.4): a Building Code fail may be accepted, a person checks.'
+- id: general.bc_1011_5_4_riser_uniformity
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 2
+  - 1011.5.1 exception 3
+  - 1011.5.4
+  quote: 2. Existing stairways including handrails and guards complying with the requirements of Chapter 9 shall be permitted
+    for continued use subject to approval of the code official.
+  why: 'An existing stairway complying with Chapter 9 may stay, with the code official''s approval (exception 2); one replacing
+    an existing stairway where the pitch can''t be reduced needn''t meet the riser and tread limits (exception 3); existing
+    stairways'' handrails meet 804.13 (1011.5.4): a Building Code fail may be accepted, a person checks.'
+- id: general.bc_1011_5_4_tread_uniformity
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 2
+  - 1011.5.1 exception 3
+  - 1011.5.4
+  quote: 2. Existing stairways including handrails and guards complying with the requirements of Chapter 9 shall be permitted
+    for continued use subject to approval of the code official.
+  why: 'An existing stairway complying with Chapter 9 may stay, with the code official''s approval (exception 2); one replacing
+    an existing stairway where the pitch can''t be reduced needn''t meet the riser and tread limits (exception 3); existing
+    stairways'' handrails meet 804.13 (1011.5.4): a Building Code fail may be accepted, a person checks.'
+- id: general.bc_1011_11_stair_handrails
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 2
+  - 1011.5.1 exception 3
+  - 1011.5.4
+  quote: 2. Existing stairways including handrails and guards complying with the requirements of Chapter 9 shall be permitted
+    for continued use subject to approval of the code official.
+  why: 'An existing stairway complying with Chapter 9 may stay, with the code official''s approval (exception 2); one replacing
+    an existing stairway where the pitch can''t be reduced needn''t meet the riser and tread limits (exception 3); existing
+    stairways'' handrails meet 804.13 (1011.5.4): a Building Code fail may be accepted, a person checks.'
+- id: general.bc_1015_3_guard_height
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 2
+  - 1011.5.1 exception 8
+  - 1011.5.5
+  quote: 2. Existing stairways including handrails and guards complying with the requirements of Chapter 9 shall be permitted
+    for continued use subject to approval of the code official.
+  why: 'An existing stairway''s guards complying with Chapter 9 may stay with approval (exception 2), existing guards in the
+    area of the change meet 804.14 (1011.5.5, its "804.12" read as 804.14), and an occupiable roof''s guards in Groups I-1
+    and I-2 may be higher (exception 8): a Building Code fail may be accepted, a person checks.'
+- id: general.bc_1015_4_guard_openings
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 2
+  - 1011.5.1 exception 8
+  - 1011.5.5
+  quote: 2. Existing stairways including handrails and guards complying with the requirements of Chapter 9 shall be permitted
+    for continued use subject to approval of the code official.
+  why: 'An existing stairway''s guards complying with Chapter 9 may stay with approval (exception 2), existing guards in the
+    area of the change meet 804.14 (1011.5.5, its "804.12" read as 804.14), and an occupiable roof''s guards in Groups I-1
+    and I-2 may be higher (exception 8): a Building Code fail may be accepted, a person checks.'
+- id: general.bc_1015_4_guard_stair_triangle
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 2
+  - 1011.5.1 exception 8
+  - 1011.5.5
+  quote: 2. Existing stairways including handrails and guards complying with the requirements of Chapter 9 shall be permitted
+    for continued use subject to approval of the code official.
+  why: 'An existing stairway''s guards complying with Chapter 9 may stay with approval (exception 2), existing guards in the
+    area of the change meet 804.14 (1011.5.5, its "804.12" read as 804.14), and an occupiable roof''s guards in Groups I-1
+    and I-2 may be higher (exception 8): a Building Code fail may be accepted, a person checks.'
+- id: general.bc_1023_2_exit_enclosure_walls_rating
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 1
+  - '903.1'
+  - 1011.8.2
+  quote: 1. Stairways shall be enclosed in compliance with the applicable provisions of Section 903.1.
+  why: 'Stairways are enclosed per 903.1 (so 802.2.1) instead (exception 1), and 1011.8.2''s exceptions accept openings serving
+    one adjacent floor, unenclosed existing stairways with each story separated, and protected existing penetrations: a Building
+    Code fail may be accepted, a person checks.'
+- id: general.bc_1031_2_escape_opening_where_required
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 7
+  - 1011.5.6
+  quote: 7. An operable window complying with Section 1011.5.6 shall be accepted as an emergency escape and rescue opening.
+  why: 'An existing operable window of at least 4 square feet, 22 inches high and 20 inches wide (1011.5.6) is accepted as
+    the escape opening (exception 7), smaller than the Building Code''s 1031.3: a Building Code fail may be accepted, a person
+    checks.'
+- id: general.bc_1031_3_1_escape_opening_min_area
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 7
+  - 1011.5.6
+  quote: 7. An operable window complying with Section 1011.5.6 shall be accepted as an emergency escape and rescue opening.
+  why: 'An existing operable window of at least 4 square feet, 22 inches high and 20 inches wide (1011.5.6) is accepted as
+    the escape opening (exception 7), smaller than the Building Code''s 1031.3: a Building Code fail may be accepted, a person
+    checks.'
+- id: general.bc_1031_3_2_escape_opening_min_height
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 7
+  - 1011.5.6
+  quote: 7. An operable window complying with Section 1011.5.6 shall be accepted as an emergency escape and rescue opening.
+  why: 'An existing operable window of at least 4 square feet, 22 inches high and 20 inches wide (1011.5.6) is accepted as
+    the escape opening (exception 7), smaller than the Building Code''s 1031.3: a Building Code fail may be accepted, a person
+    checks.'
+- id: general.bc_1031_3_2_escape_opening_min_width
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 7
+  - 1011.5.6
+  quote: 7. An operable window complying with Section 1011.5.6 shall be accepted as an emergency escape and rescue opening.
+  why: 'An existing operable window of at least 4 square feet, 22 inches high and 20 inches wide (1011.5.6) is accepted as
+    the escape opening (exception 7), smaller than the Building Code''s 1031.3: a Building Code fail may be accepted, a person
+    checks.'
+- id: general.bc_1031_3_3_escape_opening_max_sill_height
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 7
+  - 1011.5.6
+  quote: 7. An operable window complying with Section 1011.5.6 shall be accepted as an emergency escape and rescue opening.
+  why: 'An existing operable window of at least 4 square feet, 22 inches high and 20 inches wide (1011.5.6) is accepted as
+    the escape opening (exception 7), smaller than the Building Code''s 1031.3: a Building Code fail may be accepted, a person
+    checks.'
+- id: general.bc_1031_4_escape_door_swinging_or_sliding
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 7
+  - 1011.5.6
+  quote: 7. An operable window complying with Section 1011.5.6 shall be accepted as an emergency escape and rescue opening.
+  why: 'An existing operable window of at least 4 square feet, 22 inches high and 20 inches wide (1011.5.6) is accepted as
+    the escape opening (exception 7), smaller than the Building Code''s 1031.3: a Building Code fail may be accepted, a person
+    checks.'
+- id: general.bc_1031_5_area_well_required
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 7
+  - 1011.5.6
+  quote: 7. An operable window complying with Section 1011.5.6 shall be accepted as an emergency escape and rescue opening.
+  why: 'An existing operable window of at least 4 square feet, 22 inches high and 20 inches wide (1011.5.6) is accepted as
+    the escape opening (exception 7), smaller than the Building Code''s 1031.3: a Building Code fail may be accepted, a person
+    checks.'
+- id: general.bc_1031_5_1_area_well_min_projection
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 7
+  - 1011.5.6
+  quote: 7. An operable window complying with Section 1011.5.6 shall be accepted as an emergency escape and rescue opening.
+  why: 'An existing operable window of at least 4 square feet, 22 inches high and 20 inches wide (1011.5.6) is accepted as
+    the escape opening (exception 7), smaller than the Building Code''s 1031.3: a Building Code fail may be accepted, a person
+    checks.'
+- id: general.bc_1031_5_1_area_well_min_width
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 7
+  - 1011.5.6
+  quote: 7. An operable window complying with Section 1011.5.6 shall be accepted as an emergency escape and rescue opening.
+  why: 'An existing operable window of at least 4 square feet, 22 inches high and 20 inches wide (1011.5.6) is accepted as
+    the escape opening (exception 7), smaller than the Building Code''s 1031.3: a Building Code fail may be accepted, a person
+    checks.'
+- id: general.bc_1031_5_1_area_well_allows_full_opening
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 7
+  - 1011.5.6
+  quote: 7. An operable window complying with Section 1011.5.6 shall be accepted as an emergency escape and rescue opening.
+  why: 'An existing operable window of at least 4 square feet, 22 inches high and 20 inches wide (1011.5.6) is accepted as
+    the escape opening (exception 7), smaller than the Building Code''s 1031.3: a Building Code fail may be accepted, a person
+    checks.'
+- id: general.bc_1031_5_2_area_well_ladder_over_44
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 7
+  - 1011.5.6
+  quote: 7. An operable window complying with Section 1011.5.6 shall be accepted as an emergency escape and rescue opening.
+  why: 'An existing operable window of at least 4 square feet, 22 inches high and 20 inches wide (1011.5.6) is accepted as
+    the escape opening (exception 7), smaller than the Building Code''s 1031.3: a Building Code fail may be accepted, a person
+    checks.'
+- id: general.bc_1031_5_2_1_area_well_ladder
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 7
+  - 1011.5.6
+  quote: 7. An operable window complying with Section 1011.5.6 shall be accepted as an emergency escape and rescue opening.
+  why: 'An existing operable window of at least 4 square feet, 22 inches high and 20 inches wide (1011.5.6) is accepted as
+    the escape opening (exception 7), smaller than the Building Code''s 1031.3: a Building Code fail may be accepted, a person
+    checks.'
+- id: general.bc_1031_5_2_2_area_well_steps
+  higher: review
+  ebcnys:
+  - 1011.5.1 exception 7
+  - 1011.5.6
+  quote: 7. An operable window complying with Section 1011.5.6 shall be accepted as an emergency escape and rescue opening.
+  why: 'An existing operable window of at least 4 square feet, 22 inches high and 20 inches wide (1011.5.6) is accepted as
+    the escape opening (exception 7), smaller than the Building Code''s 1031.3: a Building Code fail may be accepted, a person
+    checks.'

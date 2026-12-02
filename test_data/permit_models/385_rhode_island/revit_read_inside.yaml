@@ -1,0 +1,80 @@
+document: 385_rhode_island_2027
+read_s: 3.6196113
+rooms_not_read:
+- 6 Rooms are unplaced, not enclosed or redundant
+stairs_not_read:
+- 'Gordium: These are all the stairs is not set on Project Information: until it says Yes, a stair not drawn as one would
+  go unchecked'
+- '5 GenericModel elements are each a loadable family (4 types: Smoke_Detector_2458 x2, Bobrick_Toilet_Paper_Dispenser_B-2888_748
+  x1, Bosch_Cooktops_NGMP055UC x1, Canopy_Range_Hood_2309 x1; each listed by id in the log): a stair or its railing drawn
+  this way isn''t read, so Gordium can''t tell every stair is read'
+guards_not_read:
+- 'Gordium: These are all the guards and handrails is not set on Project Information: until it says Yes, a guard not drawn
+  as a railing would go unchecked'
+- '5 GenericModel elements are each a loadable family (4 types: Smoke_Detector_2458 x2, Bobrick_Toilet_Paper_Dispenser_B-2888_748
+  x1, Bosch_Cooktops_NGMP055UC x1, Canopy_Range_Hood_2309 x1; each listed by id in the log): a stair or its railing drawn
+  this way isn''t read, so Gordium can''t tell every stair is read'
+- 'Railing "Handrail - Rectangular" on stair "Residential - Closed 2 Sides": the stairs aren''t read, so whether it is a handrail
+  beside a wall or a guard along the stair isn''t known'
+- 'Railing "Handrail - Rectangular" on stair "Residential - Closed 2 Sides": the stairs aren''t read, so whether it is a handrail
+  beside a wall or a guard along the stair isn''t known'
+- 'Railing "Handrail - Pipe Stair" on stair "Commercial - Exterior Metal Stair": the stairs aren''t read, so whether it is
+  a handrail beside a wall or a guard along the stair isn''t known'
+- 'Railing "Handrail - Pipe Landing" on stair "Commercial - Exterior Metal Stair": the stairs aren''t read, so whether it
+  is a handrail beside a wall or a guard along the stair isn''t known'
+- 'Railing "Handrail - Pipe Stair" on stair "Residential - Open 2 Sides": the stairs aren''t read, so whether it is a handrail
+  beside a wall or a guard along the stair isn''t known'
+- 'Railing "Handrail - Pipe Landing" on stair "Residential - Open 2 Sides": the stairs aren''t read, so whether it is a handrail
+  beside a wall or a guard along the stair isn''t known'
+doors_not_read: []
+openings_not_read: []
+level_conflicts: []
+unknown_spaces: 0
+routes:
+- 'levels: 2 (First Floor, Second Floor)'
+- 'rooms: 0; with a level 0, a floor 0, holes 0 (0 in all), obstructions 0 (0 footprints); use 0, can be locked 0, pass through
+  0, marked not occupied 0'
+- 'doors: 9; with a level 9, a place in its wall 0 (its wall read 8), sides 0 (0 to outside), exits 0 (0 exits by id)'
+- 'passages: not sent'
+- 'unknown spaces: 0'
+- 'story outlines: not sent (the notes say why)'
+stair_candidates:
+- 'bd95aedb-132f-4722-8e5b-4ccb35033500-000b1476 GenericModel "Smoke_Detector_2458": a loadable family'
+- 'bd95aedb-132f-4722-8e5b-4ccb35033500-000b1b0a GenericModel "Smoke_Detector_2458": a loadable family'
+- '4e802626-49e7-4697-8149-99a2bde4247d-000ba006 GenericModel "Canopy_Range_Hood_2309": a loadable family'
+- '3375331a-636b-4901-9cd9-a737a6877f9c-000c318e GenericModel "Bobrick_Toilet_Paper_Dispenser_B-2888_748": a loadable family'
+- '0a0b26c0-9de2-428f-acf7-01052f9c9efb-000dab3d GenericModel "Bosch_Cooktops_NGMP055UC": a loadable family'
+revit_layer_stairs:
+- 'stair 555618 "Residential - Closed 2 Sides": base 0, top 10.71875, riser 7.145833 in, tread 8.5 in, risers 18, the stair
+  element''s own geometry 232 faces'
+- 'stair 574473 "Residential - Closed 2 Sides": base 10.71875, top 15.385417, riser 8 in, tread 8.5 in, risers 7, the stair
+  element''s own geometry 100 faces'
+- 'stair 577302 "Residential - Closed 2 Sides": base 15.385417, top 20.541667, riser 7.734375 in, tread 8.5 in, risers 8,
+  the stair element''s own geometry 112 faces'
+- 'stair 582542 "Residential - Open Riser": base -2.125, top 0, riser 8.5 in, tread 10 in, risers 3, the stair element''s
+  own geometry 30 faces'
+- 'stair 645836 "Commercial - Exterior Metal Stair": base -2.125, top 0, riser 6.375 in, tread 11 in, risers 4, the stair
+  element''s own geometry 78 faces'
+- 'stair 848226 "Monolithic Stair": base -1.166667, top 0, riser 7 in, tread 12 in, risers 2, the stair element''s own geometry
+  7 faces'
+- 'stair 914740 "Residential - Open 2 Sides": base -2.125, top 0, riser 6.375 in, tread 11 in, risers 4, the stair element''s
+  own geometry 100 faces'
+- 'stairs: 7 component stairs (7 runs), 5 other elements that could be one (0 of them generic models nested inside a window
+  or door, not a stair); nested and not inside their window or door: '
+- 'railings: 9'
+revit_layer_enclosed_areas:
+- 'enclosed areas on First Floor: 5 (0 with no Room: )'
+- 'enclosed areas on Second Floor: 6 (1 with no Room: 15 sq ft at (-5.02, 6.52) internal)'
+- 'enclosed areas on Ridge: 0 (0 with no Room: )'
+- 'enclosed areas on Basement: 4 (2 with no Room: 79.8 sq ft at (-9.05, -11.27) internal, 12.9 sq ft at (-0.17, -2.85) internal)'
+- 'enclosed areas on Foundation: 2 (2 with no Room: 248.5 sq ft at (-9.19, -20.92) internal, 630.7 sq ft at (-9.05, 2.5) internal)'
+- 'enclosed areas on Crawlspace: 4 (4 with no Room: 54.9 sq ft at (-3.47, -18.03) internal, 277.6 sq ft at (-9.05, -17.98)
+  internal, 433.1 sq ft at (-9.05, 5.23) internal, 48.3 sq ft at (-1.46, 10.7) internal)'
+- 'enclosed areas on Attic Floor: 1 (1 with no Room: 527.6 sq ft at (-9.05, -4.33) internal)'
+- 'enclosed areas on Attic Landing: 6 (6 with no Room: 40.3 sq ft at (-3.41, -24.52) internal, 97.3 sq ft at (-3.41, -7.45)
+  internal, 168.9 sq ft at (-9.07, -20.9) internal, 54.5 sq ft at (-3.31, 2.97) internal, 436.4 sq ft at (-9.05, 2.5) internal,
+  15 sq ft at (-5.02, 6.52) internal)'
+- 'enclosed areas on Grade: 4 (4 with no Room: 54.9 sq ft at (-3.47, -18.03) internal, 277.6 sq ft at (-9.05, -17.98) internal,
+  443.4 sq ft at (-9.05, 5.44) internal, 50.7 sq ft at (-1.46, 10.79) internal)'
+- 'enclosed areas on Grade at Back: 4 (4 with no Room: 54.9 sq ft at (-3.47, -18.03) internal, 277.6 sq ft at (-9.05, -17.98)
+  internal, 433.1 sq ft at (-9.05, 5.23) internal, 48.3 sq ft at (-1.46, 10.7) internal)'

@@ -383,8 +383,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             var words = new C.StackPanel();
             var w = Typed(new C.TextBlock { Text = step.Words, TextWrapping = W.TextWrapping.Wrap }, Body);
             words.Children.Add(step.State == StepState.Waiting ? Ink(w, PanelTokens.TextMuted) : w);
-            if (step.State == StepState.Running && _stage == CheckStage.Checking && _checkerStep is { Length: > 0 } said)
-                words.Children.Add(Small(said, top: 1));          // the checker's own stage ("Measuring the building…")
+            // the running stage's own words: the read's slice ("rooms, 12 of 60", GOD-6), the checker's stage ("Measuring
+            // the building…")
+            if (step.State == StepState.Running && _checkerStep is { Length: > 0 } said)
+                words.Children.Add(Small(said, top: 1));
             line.Children.Add(words);
             p.Children.Add(line);
         }
@@ -931,7 +933,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _checkerStep = null;
         }
         if (stage == CheckStage.Checking && _stage == CheckStage.Reading)
+        {
             _readTook = since - _readSince;
+            _checkerStep = null;                                      // the read's last words never shown under the check
+        }
         if (stage == CheckStage.Checking)
             _checkSince = since;
         _stage = stage;
@@ -950,18 +955,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         }
         else if (ShowsSetup)
         {
-            // the form hidden behind the progress (change 12: one thing on screen while waiting); it comes back as it
-            // was when the check ends (cancelled, or a fact still missing). The Codes tab stays under the progress: after
-            // Save it lists the codes in force at the address while they are checked (GOD-6)
             var card = Progressing();
             card.Margin = new W.Thickness(12, 8, 12, 12);
             _setupFoot.Child = card;
-            C.DockPanel.SetDock(_setupFoot, C.Dock.Top);
-            if (_setupScroll is not null && _setup?.ShowsCodes != true)
-                _setupScroll.Visibility = W.Visibility.Collapsed;
-            if (_setup is not null)
-                _setup.IsEnabled = false;                    // read only while checked: its tabs and fields wait
-            Say("");
+            ProgressOverSetup();
         }
         _ticks?.Stop();
         if (stage != CheckStage.Checking)
@@ -978,6 +975,26 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             DrawSteps();
         };
         _ticks.Start();
+    }
+
+    /// <summary>The Setup form while a check runs, its progress card in the form's foot: the card at the top, where the
+    /// results' progress is (change 12: one thing on screen while waiting), the form under it read only (its tabs and
+    /// fields wait), hidden but for the Codes tab (after Save it lists the codes in force at the address while they are
+    /// checked: GOD-6), and Cancel in the header. Called again whenever the form is shown anew during the check (Save's
+    /// own write reads the facts again, and so does an edit in Revit: the form then came back with the card at its foot
+    /// and no Cancel, 2026-12-02); the form comes back as it was when the check ends (cancelled, or a fact still
+    /// missing).</summary>
+    private void ProgressOverSetup()
+    {
+        C.DockPanel.SetDock(_setupFoot, C.Dock.Top);
+        if (_setupScroll is not null && _setup?.ShowsCodes != true)
+            _setupScroll.Visibility = W.Visibility.Collapsed;
+        if (_setup is not null)
+            _setup.IsEnabled = false;
+        _again.Content = CheckWords.Button(_stage);
+        _again.Visibility = W.Visibility.Visible;
+        _again.IsEnabled = _checkAgainState.Enabled;
+        Say("");                                            // the card says the progress: not the line under the header too
     }
 
     /// <summary>The check ended (shown, failed, cancelled) or never began: the button Check again, usable, and the
@@ -1095,6 +1112,19 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _setupPage = page;
         _bodyHost.Child = page;
         RedrawSetup(screen, draft, handlers, notice, open, force: true);
+        if (_checkAgainState.IsRunning)
+        {
+            // shown anew while a check runs (Save's own write reads the facts again): its progress stays on top, with
+            // Cancel, as Progress put it (a card made here when the check began over another screen)
+            var card = _progressCard;
+            if (card is null || card.Parent is not null && !ReferenceEquals(card.Parent, _setupFoot))
+            {
+                card = Progressing();
+                card.Margin = new W.Thickness(12, 8, 12, 12);
+            }
+            _setupFoot.Child = card;
+            ProgressOverSetup();
+        }
         Relayout();
     }
 

@@ -63,6 +63,50 @@ work_area_method:
   - general.ebc_804_9_2_supplemental_requirements_means_egress
   - general.ebc_table_804_5_1_1_1__single_exit_b_s2_m
   - general.ebc_table_804_5_1_1_2__single_exit_r2_r3
+  - general.ebc_903_1_existing_shafts_vertical_openings
+  - general.ebc_905_2_means_egress_lighting
+  - general.ebc_905_3_exit_signs
+  - general.ebc_905_4_two_way_communications_systems
+  - general.ebc_1001_2_1_change_use
+  - general.ebc_1002_1_compliance_building_code
+  - general.ebc_1002_2_incidental_uses
+  - general.ebc_1002_3_change_occupancy_health_care
+  - general.ebc_1002_4_storage
+  - general.ebc_1006_1_live_loads
+  - general.ebc_1006_2_snow_wind_loads
+  - general.ebc_1006_3_seismic_loads
+  - general.ebc_1006_4_access_risk_category_iv
+  - general.ebc_1007_1_special_occupancies
+  - general.ebc_1007_2_unsafe_conditions
+  - general.ebc_1007_3_service_upgrade
+  - general.ebc_1007_4_number_electrical_outlets
+  - general.ebc_1008_1_mechanical_requirements
+  - general.ebc_1009_1_increased_demand
+  - general.ebc_1009_2_food_handling_occupancies
+  - general.ebc_1009_3_interceptor_required
+  - general.ebc_1009_4_chemical_wastes
+  - general.ebc_1009_5_group_i_2
+  - general.ebc_1010_1_light_ventilation
+  - general.ebc_1010_2_fire_apparatus_access
+  - general.ebc_1011_2_1_automatic_sprinkler_system
+  - general.ebc_1011_2_1_1_nonrequired_automatic_sprinkler_systems
+  - general.ebc_1011_2_2_fire_alarm_detection_system
+  - general.ebc_1011_3_interior_finish
+  - general.ebc_1011_5_1_means_egress_higher_hazard
+  - general.ebc_1011_5_2_means_egress_equal_lower_hazard
+  - general.ebc_1011_5_3_egress_capacity
+  - general.ebc_1011_5_4_handrails
+  - general.ebc_1011_5_5_guards
+  - general.ebc_1011_5_6_existing_emergency_escape_rescue
+  - general.ebc_1011_6_1_height_area_higher_hazard
+  - general.ebc_1011_6_1_1_fire_wall_alternative
+  - general.ebc_1011_6_3_fire_barriers
+  - general.ebc_1011_7_1_exterior_walls_higher_hazard
+  - general.ebc_1011_7_3_opening_protectives
+  - general.ebc_1011_8_1_minimum_requirements
+  - general.ebc_1011_8_2_stairways
+  - general.ebc_1011_8_3_other_vertical_shafts
+  - general.ebc_1011_8_4_openings
 alteration_level_2_or_3:
   meaning: 'The work is classified a Level 2 or Level 3 alteration (2025 EBCNYS 603, 604), as the architect states it (Gordium:
     Alteration level), and the work area drawn doesn''t contradict it (design_checker/existing_work.py level_contradiction)'
@@ -167,6 +211,50 @@ change_of_occupancy:
   - general.ebc_804_9_2_supplemental_requirements_means_egress
   - general.ebc_table_804_5_1_1_1__single_exit_b_s2_m
   - general.ebc_table_804_5_1_1_2__single_exit_r2_r3
+  - general.ebc_903_1_existing_shafts_vertical_openings
+  - general.ebc_905_2_means_egress_lighting
+  - general.ebc_905_3_exit_signs
+  - general.ebc_905_4_two_way_communications_systems
+  - general.ebc_1001_2_1_change_use
+  - general.ebc_1002_1_compliance_building_code
+  - general.ebc_1002_2_incidental_uses
+  - general.ebc_1002_3_change_occupancy_health_care
+  - general.ebc_1002_4_storage
+  - general.ebc_1006_1_live_loads
+  - general.ebc_1006_2_snow_wind_loads
+  - general.ebc_1006_3_seismic_loads
+  - general.ebc_1006_4_access_risk_category_iv
+  - general.ebc_1007_1_special_occupancies
+  - general.ebc_1007_2_unsafe_conditions
+  - general.ebc_1007_3_service_upgrade
+  - general.ebc_1007_4_number_electrical_outlets
+  - general.ebc_1008_1_mechanical_requirements
+  - general.ebc_1009_1_increased_demand
+  - general.ebc_1009_2_food_handling_occupancies
+  - general.ebc_1009_3_interceptor_required
+  - general.ebc_1009_4_chemical_wastes
+  - general.ebc_1009_5_group_i_2
+  - general.ebc_1010_1_light_ventilation
+  - general.ebc_1010_2_fire_apparatus_access
+  - general.ebc_1011_2_1_automatic_sprinkler_system
+  - general.ebc_1011_2_1_1_nonrequired_automatic_sprinkler_systems
+  - general.ebc_1011_2_2_fire_alarm_detection_system
+  - general.ebc_1011_3_interior_finish
+  - general.ebc_1011_5_1_means_egress_higher_hazard
+  - general.ebc_1011_5_2_means_egress_equal_lower_hazard
+  - general.ebc_1011_5_3_egress_capacity
+  - general.ebc_1011_5_4_handrails
+  - general.ebc_1011_5_5_guards
+  - general.ebc_1011_5_6_existing_emergency_escape_rescue
+  - general.ebc_1011_6_1_height_area_higher_hazard
+  - general.ebc_1011_6_1_1_fire_wall_alternative
+  - general.ebc_1011_6_3_fire_barriers
+  - general.ebc_1011_7_1_exterior_walls_higher_hazard
+  - general.ebc_1011_7_3_opening_protectives
+  - general.ebc_1011_8_1_minimum_requirements
+  - general.ebc_1011_8_2_stairways
+  - general.ebc_1011_8_3_other_vertical_shafts
+  - general.ebc_1011_8_4_openings
 alteration_level_3:
   meaning: 'The work is classified a Level 3 alteration (2025 EBCNYS 604: the work area exceeds 50 percent of the building
     area), as the architect states it (Gordium: Alteration level)'
@@ -208,6 +296,10 @@ alteration_level_3:
   - general.ebc_804_9_2_supplemental_requirements_means_egress
   - general.ebc_table_804_5_1_1_1__single_exit_b_s2_m
   - general.ebc_table_804_5_1_1_2__single_exit_r2_r3
+  - general.ebc_903_1_existing_shafts_vertical_openings
+  - general.ebc_905_2_means_egress_lighting
+  - general.ebc_905_3_exit_signs
+  - general.ebc_905_4_two_way_communications_systems
 shared_exits_or_corridors:
   meaning: 'The work area includes exits or corridors shared by more than one tenant (2025 EBCNYS 804.1), as the architect
     states it (Gordium: Shared exits or corridors)'
@@ -304,3 +396,25 @@ special_egress_spaces:
   unit: yes_no
   needed_by:
   - general.ebc_804_8_dead_end_corridors
+egress_hazard_higher_possible:
+  meaning: 'Some part of a change of occupancy may go to a higher means of egress hazard category (2025 EBCNYS Table 1011.5:
+    a lower number), worked out from the groups the architect states before the change (Gordium: Previous occupancy groups)
+    and after it (Gordium: Occupancy groups): yes where some group after is in a higher category than some group before
+    (design_checker/change_of_occupancy.py), no where none is; unknown where either isn''t stated'
+  unit: yes_no
+  needed_by:
+  - general.ebc_903_1_existing_shafts_vertical_openings
+  - general.ebc_1011_5_1_means_egress_higher_hazard
+  - general.ebc_1011_8_2_stairways
+  - general.ebc_1011_8_3_other_vertical_shafts
+egress_hazard_equal_or_lower_possible:
+  meaning: 'Some part of a change of occupancy may go to an equal or lower means of egress hazard category (2025 EBCNYS
+    Table 1011.5), worked out from the groups stated before and after the change, as egress_hazard_higher_possible is: yes
+    where some group after is in the same or a lower category than some group before, no where every one is higher;
+    unknown where either isn''t stated'
+  unit: yes_no
+  needed_by:
+  - general.ebc_905_2_means_egress_lighting
+  - general.ebc_905_3_exit_signs
+  - general.ebc_905_4_two_way_communications_systems
+  - general.ebc_1011_5_2_means_egress_equal_lower_hazard

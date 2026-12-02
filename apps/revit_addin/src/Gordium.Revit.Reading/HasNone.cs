@@ -131,6 +131,12 @@ public static class HasNone
                 // a space: every room must be read, so the checker can hold the claim against them (a room within
                 // another's height refuses "no sleeping lofts"; a floor below the ground, "no basements")
                 blockers.AddRange(InteriorReader.RoomsNotRead(model));      // its closed worksets and links too
+                // a Room on the plan whose floor isn't read (not enclosed, redundant) may be the basement, attic or loft
+                blockers.AddRange(MarkReading.RoomBlockers(model).Select(e =>
+                    $"Room \"{e.Name ?? e.UniqueId}\": " + InteriorReader.NotOnPlanWhy(e.Placement)));
+                // and an unplaced Room (nowhere on the plan) may be one too: the claim waits, as before (round 1)
+                blockers.AddRange(MarkReading.UnplacedRooms(model).Select(e =>
+                    $"Room \"{e.Name ?? e.UniqueId}\" isn't placed (in a schedule only): it may be the space claimed none of"));
                 // an enclosed area with no Room may be the basement, attic or loft (the checker refuses the claim too)
                 blockers.AddRange(InteriorReader.AreaBlockers(model));
                 blockers.AddRange(Hidden(model, worksetsAndLinks: false));
