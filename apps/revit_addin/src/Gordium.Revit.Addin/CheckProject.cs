@@ -315,9 +315,9 @@ public sealed class CheckProjectCommand : IExternalCommand
 
     /// <summary>Reads, sends and logs one check of the document, all on this thread (the check asked for by file:
     /// no panel, nothing to keep free); everything in the log, whatever happens.</summary>
-    internal static Ran Run(Document doc, RevitApplication app, Dictionary<string, object?> log)
+    internal static Ran Run(Document doc, RevitApplication app, Dictionary<string, object?> log, bool anyway = false)
     {
-        var prepared = ReadModel(doc, app, log, Trial.WorkerAsync());
+        var prepared = ReadModel(doc, app, log, Trial.WorkerAsync(), anyway);
         if (prepared.Request is not { } request)
         {
             Trial.Log("check_project", log);
@@ -641,10 +641,13 @@ public sealed class CheckProjectCommand : IExternalCommand
     /// <summary>A check asked for by file while Revit is idle, no clicks (check_project_request.json:
     /// <c>{"model": "&lt;path&gt;.rvt", "marks": {"Gordium: Zone": "R-1b", "Gordium: Lot surveyed": true, ...}}</c>,
     /// "marks" optional): the model opened, the marks given set (Gordium's marks added first), checked as the button
-    /// checks it but with no street pick, logged (the result's words too) and closed unsaved. With <c>"pane": true</c>
-    /// (GOD-6's live proof of the read in slices): the model opened as the active project, the marks set, and the pane's
-    /// own check begun (<see cref="CheckRun.Start"/>, <c>"anyway"</c> its Check now anyway), read in slices as the
-    /// architect's click reads it; logged as that check is, and left open (the trial closes Revit after its line).</summary>
+    /// checks it but with no street pick, logged (the result's words too) and closed unsaved. <c>"anyway": true</c>
+    /// (optional) is the Setup form's Check now anyway: sent with what is set, each fact left out logged in
+    /// <c>not_stated</c> (a model with no lot drawn, such as a permit set's; never without the zone). With
+    /// <c>"pane": true</c> (GOD-6's live proof of the read in slices): the model opened as the active project, the marks
+    /// set, and the pane's own check begun (<see cref="CheckRun.Start"/>, <c>"anyway"</c> its Check now anyway), read in
+    /// slices as the architect's click reads it; logged as that check is, and left open (the trial closes Revit after its
+    /// line).</summary>
     internal static string RequestPath => Path.Combine(Path.GetDirectoryName(Trial.LogPath())!, "check_project_request.json");
 
     internal static void RunRequest(UIApplication ui, string requestFile)
@@ -665,7 +668,9 @@ public sealed class CheckProjectCommand : IExternalCommand
             log["document"] = doc.Title;
             if (request["marks"] is JsonObject marks)
                 SetRequestMarks(doc, app, marks);
-            var run = Run(doc, app, log);
+            var anyway = request["anyway"]?.GetValue<bool>() == true;
+            log["anyway"] = anyway;
+            var run = Run(doc, app, log, anyway);
             if (run.FullText is { } text)
                 File.WriteAllText(Path.Combine(Path.GetDirectoryName(Trial.LogPath())!, "check_project_result.txt"), text + "\n",
                                   new UTF8Encoding(false));

@@ -1,0 +1,1040 @@
+read_s: 12.3693576
+check_s: 8.2211036
+anyway: true
+missing: []
+not_stated:
+- 'Gordium: Use'
+- 'Gordium: Lot surveyed'
+- 'Gordium: Street edge'
+notes:
+- '6fc4c067-3a90-4938-96d9-64a4d16ad745-0002d234 room: it opens from no room'
+- '6fc4c067-3a90-4938-96d9-64a4d16ad745-0002d234 escape: Gordium: Escape opening is not set'
+- '6fc4c067-3a90-4938-96d9-64a4d16ad745-0002d234 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- '6fc4c067-3a90-4938-96d9-64a4d16ad745-0002d234 stated_clear: its type''s clear opening isn''t confirmed (no Gordium: Clear
+  confirmed)'
+- '6fc4c067-3a90-4938-96d9-64a4d16ad745-0002d25c room: it opens from no room'
+- '6fc4c067-3a90-4938-96d9-64a4d16ad745-0002d25c escape: Gordium: Escape opening is not set'
+- '6fc4c067-3a90-4938-96d9-64a4d16ad745-0002d25c operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- '6fc4c067-3a90-4938-96d9-64a4d16ad745-0002d25c stated_clear: its type''s clear opening isn''t confirmed (no Gordium: Clear
+  confirmed)'
+- '38c3c7b4-4741-4b5c-867e-d6441e28caa2-0002d90c room: it opens from no room'
+- '38c3c7b4-4741-4b5c-867e-d6441e28caa2-0002d90c escape: Gordium: Escape opening is not set'
+- '38c3c7b4-4741-4b5c-867e-d6441e28caa2-0002d90c operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- '38c3c7b4-4741-4b5c-867e-d6441e28caa2-0002d90c stated_clear: its type''s clear opening isn''t confirmed (no Gordium: Clear
+  confirmed)'
+- '38c3c7b4-4741-4b5c-867e-d6441e28caa2-0002da2c room: it opens from no room'
+- '38c3c7b4-4741-4b5c-867e-d6441e28caa2-0002da2c escape: Gordium: Escape opening is not set'
+- '38c3c7b4-4741-4b5c-867e-d6441e28caa2-0002da2c operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- '38c3c7b4-4741-4b5c-867e-d6441e28caa2-0002da2c stated_clear: its type''s clear opening isn''t confirmed (no Gordium: Clear
+  confirmed)'
+- '38c3c7b4-4741-4b5c-867e-d6441e28caa2-0002da6b room: it opens from no room'
+- '38c3c7b4-4741-4b5c-867e-d6441e28caa2-0002da6b escape: Gordium: Escape opening is not set'
+- '38c3c7b4-4741-4b5c-867e-d6441e28caa2-0002da6b operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- '38c3c7b4-4741-4b5c-867e-d6441e28caa2-0002da6b stated_clear: its type''s clear opening isn''t confirmed (no Gordium: Clear
+  confirmed)'
+- '6c8afdad-1a61-4a8b-a28b-875e6681ade0-0002dac7 room: it opens from no room'
+- '6c8afdad-1a61-4a8b-a28b-875e6681ade0-0002dac7 escape: Gordium: Escape opening is not set'
+- '6c8afdad-1a61-4a8b-a28b-875e6681ade0-0002dac7 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- '6c8afdad-1a61-4a8b-a28b-875e6681ade0-0002dac7 stated_clear: its type''s clear opening isn''t confirmed (no Gordium: Clear
+  confirmed)'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dc11 room: it opens from no room'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dc11 escape: Gordium: Escape opening is not set'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dc11 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dc11 stated_clear: its type''s clear opening isn''t confirmed (no Gordium: Clear
+  confirmed)'
+- '879d94cc-0874-4270-b4e5-1d9bdf37b9ee-0002f02d room: it opens from no room'
+- '879d94cc-0874-4270-b4e5-1d9bdf37b9ee-0002f02d escape: Gordium: Escape opening is not set'
+- '879d94cc-0874-4270-b4e5-1d9bdf37b9ee-0002f02d operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- '879d94cc-0874-4270-b4e5-1d9bdf37b9ee-0002f02d stated_clear: its type''s clear opening isn''t confirmed (no Gordium: Clear
+  confirmed)'
+- 'ecab38a9-e6a4-4149-8a5c-c847cb5abbf3-000300d5 room: it opens from no room'
+- 'ecab38a9-e6a4-4149-8a5c-c847cb5abbf3-000300d5 escape: Gordium: Escape opening is not set'
+- 'ecab38a9-e6a4-4149-8a5c-c847cb5abbf3-000300d5 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- 'ecab38a9-e6a4-4149-8a5c-c847cb5abbf3-000300d5 stated_clear: its type''s clear opening isn''t confirmed (no Gordium: Clear
+  confirmed)'
+- 'ecab38a9-e6a4-4149-8a5c-c847cb5abbf3-00030126 room: it opens from no room'
+- 'ecab38a9-e6a4-4149-8a5c-c847cb5abbf3-00030126 escape: Gordium: Escape opening is not set'
+- 'ecab38a9-e6a4-4149-8a5c-c847cb5abbf3-00030126 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- 'ecab38a9-e6a4-4149-8a5c-c847cb5abbf3-00030126 stated_clear: its type''s clear opening isn''t confirmed (no Gordium: Clear
+  confirmed)'
+- 'ecab38a9-e6a4-4149-8a5c-c847cb5abbf3-000304dd room: it opens from no room'
+- 'ecab38a9-e6a4-4149-8a5c-c847cb5abbf3-000304dd escape: Gordium: Escape opening is not set'
+- 'ecab38a9-e6a4-4149-8a5c-c847cb5abbf3-000304dd operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- 'ecab38a9-e6a4-4149-8a5c-c847cb5abbf3-000304dd stated_clear: its type''s clear opening isn''t confirmed (no Gordium: Clear
+  confirmed)'
+- '2b955e3f-e309-4f88-80fc-2202aabf3f1b-0003052e room: it opens from no room'
+- '2b955e3f-e309-4f88-80fc-2202aabf3f1b-0003052e escape: Gordium: Escape opening is not set'
+- '2b955e3f-e309-4f88-80fc-2202aabf3f1b-0003052e operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- '2b955e3f-e309-4f88-80fc-2202aabf3f1b-0003052e stated_clear: its type''s clear opening isn''t confirmed (no Gordium: Clear
+  confirmed)'
+- 'e4de24be-4a57-432a-8f78-85371ec3f685-00032bf3 room: it opens from no room'
+- 'e4de24be-4a57-432a-8f78-85371ec3f685-00032bf3 escape: Gordium: Escape opening is not set'
+- 'e4de24be-4a57-432a-8f78-85371ec3f685-00032bf3 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- 'e4de24be-4a57-432a-8f78-85371ec3f685-00032bf3 stated_clear: its type''s clear opening isn''t confirmed (no Gordium: Clear
+  confirmed)'
+- 'e4de24be-4a57-432a-8f78-85371ec3f685-00032bfe room: it opens from no room'
+- 'e4de24be-4a57-432a-8f78-85371ec3f685-00032bfe escape: Gordium: Escape opening is not set'
+- 'e4de24be-4a57-432a-8f78-85371ec3f685-00032bfe operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- 'e4de24be-4a57-432a-8f78-85371ec3f685-00032bfe stated_clear: its type''s clear opening isn''t confirmed (no Gordium: Clear
+  confirmed)'
+- 'e4de24be-4a57-432a-8f78-85371ec3f685-00032c2c room: it opens from no room'
+- 'e4de24be-4a57-432a-8f78-85371ec3f685-00032c2c escape: Gordium: Escape opening is not set'
+- 'e4de24be-4a57-432a-8f78-85371ec3f685-00032c2c operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- 'e4de24be-4a57-432a-8f78-85371ec3f685-00032c2c stated_clear: its type''s clear opening isn''t confirmed (no Gordium: Clear
+  confirmed)'
+- '1188dba3-e6ea-4c10-9d5e-1fc678190b92-0002d3d6 room: it opens from no room'
+- '1188dba3-e6ea-4c10-9d5e-1fc678190b92-0002d3d6 escape: Gordium: Escape opening is not set'
+- '1188dba3-e6ea-4c10-9d5e-1fc678190b92-0002d3d6 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- '1188dba3-e6ea-4c10-9d5e-1fc678190b92-0002d3d6 stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- 'ad2f6165-8d7f-45a4-8bde-b0ebfd08e414-0002d4e4 room: it opens from no room'
+- 'ad2f6165-8d7f-45a4-8bde-b0ebfd08e414-0002d4e4 escape: Gordium: Escape opening is not set'
+- 'ad2f6165-8d7f-45a4-8bde-b0ebfd08e414-0002d4e4 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- 'ad2f6165-8d7f-45a4-8bde-b0ebfd08e414-0002d4e4 stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- '3521dbf8-7ff5-4613-8dbb-75c91710ae41-0002d5f5 room: it opens from no room'
+- '3521dbf8-7ff5-4613-8dbb-75c91710ae41-0002d5f5 escape: Gordium: Escape opening is not set'
+- '3521dbf8-7ff5-4613-8dbb-75c91710ae41-0002d5f5 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- '3521dbf8-7ff5-4613-8dbb-75c91710ae41-0002d5f5 stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dbaf room: it opens from no room'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dbaf escape: Gordium: Escape opening is not set'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dbaf operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dbaf stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dc4a room: it opens from no room'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dc4a escape: Gordium: Escape opening is not set'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dc4a operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dc4a stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002ec5a room: it opens from no room'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002ec5a escape: Gordium: Escape opening is not set'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002ec5a operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002ec5a stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002f5a1 room: it opens from no room'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002f5a1 escape: Gordium: Escape opening is not set'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002f5a1 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002f5a1 stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fc11 room: it opens from no room'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fc11 escape: Gordium: Escape opening is not set'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fc11 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fc11 stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fe15 room: it opens from no room'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fe15 escape: Gordium: Escape opening is not set'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fe15 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fe15 stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- '62e23c7e-61a8-49b0-b1e2-642796926132-0003440d room: it opens from no room'
+- '62e23c7e-61a8-49b0-b1e2-642796926132-0003440d escape: Gordium: Escape opening is not set'
+- '62e23c7e-61a8-49b0-b1e2-642796926132-0003440d operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- '62e23c7e-61a8-49b0-b1e2-642796926132-0003440d stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347b4 room: it opens from no room'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347b4 escape: Gordium: Escape opening is not set'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347b4 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347b4 stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347f7 room: it opens from no room'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347f7 escape: Gordium: Escape opening is not set'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347f7 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347f7 stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- '0cb76f79-b184-4b89-9491-72c8866d82a4-00034953 room: it opens from no room'
+- '0cb76f79-b184-4b89-9491-72c8866d82a4-00034953 escape: Gordium: Escape opening is not set'
+- '0cb76f79-b184-4b89-9491-72c8866d82a4-00034953 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- '0cb76f79-b184-4b89-9491-72c8866d82a4-00034953 stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-000349d6 room: it opens from no room'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-000349d6 escape: Gordium: Escape opening is not set'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-000349d6 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-000349d6 stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a5c room: it opens from no room'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a5c escape: Gordium: Escape opening is not set'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a5c operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a5c stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a81 room: it opens from no room'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a81 escape: Gordium: Escape opening is not set'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a81 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a81 stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- 'fedc3d1c-a908-4c68-ba36-e1714bf72e27-00038414 room: it opens from no room'
+- 'fedc3d1c-a908-4c68-ba36-e1714bf72e27-00038414 escape: Gordium: Escape opening is not set'
+- 'fedc3d1c-a908-4c68-ba36-e1714bf72e27-00038414 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- 'fedc3d1c-a908-4c68-ba36-e1714bf72e27-00038414 stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-000389d0 room: it opens from no room'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-000389d0 escape: Gordium: Escape opening is not set'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-000389d0 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-000389d0 stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038a59 room: it opens from no room'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038a59 escape: Gordium: Escape opening is not set'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038a59 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038a59 stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038b16 room: it opens from no room'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038b16 escape: Gordium: Escape opening is not set'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038b16 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038b16 stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038f4c room: it opens from no room'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038f4c escape: Gordium: Escape opening is not set'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038f4c operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038f4c stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- 'f734dbc1-c4f5-489b-a0a2-d4243bf7a8f5-000393bc room: it opens from no room'
+- 'f734dbc1-c4f5-489b-a0a2-d4243bf7a8f5-000393bc escape: Gordium: Escape opening is not set'
+- 'f734dbc1-c4f5-489b-a0a2-d4243bf7a8f5-000393bc operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- 'f734dbc1-c4f5-489b-a0a2-d4243bf7a8f5-000393bc stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- '571b98dd-b57e-4263-a1b3-f793e74ef46a-0003cccf room: it opens from no room'
+- '571b98dd-b57e-4263-a1b3-f793e74ef46a-0003cccf escape: Gordium: Escape opening is not set'
+- '571b98dd-b57e-4263-a1b3-f793e74ef46a-0003cccf operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- '571b98dd-b57e-4263-a1b3-f793e74ef46a-0003cccf stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- '470ec40f-a418-4086-87eb-7b2f799eac40-0003d15a room: it opens from no room'
+- '470ec40f-a418-4086-87eb-7b2f799eac40-0003d15a escape: Gordium: Escape opening is not set'
+- '470ec40f-a418-4086-87eb-7b2f799eac40-0003d15a operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- '470ec40f-a418-4086-87eb-7b2f799eac40-0003d15a stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e083 room: it opens from no room'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e083 escape: Gordium: Escape opening is not set'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e083 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e083 stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e40c room: it opens from no room'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e40c escape: Gordium: Escape opening is not set'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e40c operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e40c stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- 'e9ee4ce0-f074-4fb3-a637-bc71ffa5bd2c-0003efb2 room: it opens from no room'
+- 'e9ee4ce0-f074-4fb3-a637-bc71ffa5bd2c-0003efb2 escape: Gordium: Escape opening is not set'
+- 'e9ee4ce0-f074-4fb3-a637-bc71ffa5bd2c-0003efb2 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- 'e9ee4ce0-f074-4fb3-a637-bc71ffa5bd2c-0003efb2 stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- 'f4670435-9028-4750-b51a-164b9e759d38-0003f1f7 room: it opens from no room'
+- 'f4670435-9028-4750-b51a-164b9e759d38-0003f1f7 escape: Gordium: Escape opening is not set'
+- 'f4670435-9028-4750-b51a-164b9e759d38-0003f1f7 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- 'f4670435-9028-4750-b51a-164b9e759d38-0003f1f7 stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- 'd8bc5df2-eb85-47a2-bed7-00edc55527fb-00043618 room: it opens from no room'
+- 'd8bc5df2-eb85-47a2-bed7-00edc55527fb-00043618 escape: Gordium: Escape opening is not set'
+- 'd8bc5df2-eb85-47a2-bed7-00edc55527fb-00043618 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- 'd8bc5df2-eb85-47a2-bed7-00edc55527fb-00043618 stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- 'bb0b8ec8-9c91-4b08-99af-2e56a062a17f-00045638 room: it opens from no room'
+- 'bb0b8ec8-9c91-4b08-99af-2e56a062a17f-00045638 escape: Gordium: Escape opening is not set'
+- 'bb0b8ec8-9c91-4b08-99af-2e56a062a17f-00045638 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- 'bb0b8ec8-9c91-4b08-99af-2e56a062a17f-00045638 stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- '3a2515ac-47e1-4830-b0ea-4deaec592533-00047e92 room: it opens from no room'
+- '3a2515ac-47e1-4830-b0ea-4deaec592533-00047e92 escape: Gordium: Escape opening is not set'
+- '3a2515ac-47e1-4830-b0ea-4deaec592533-00047e92 operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- '3a2515ac-47e1-4830-b0ea-4deaec592533-00047e92 stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- 'c3268873-e1e8-423c-9b80-a20073d7464c-0004be6f room: it opens from no room'
+- 'c3268873-e1e8-423c-9b80-a20073d7464c-0004be6f escape: Gordium: Escape opening is not set'
+- 'c3268873-e1e8-423c-9b80-a20073d7464c-0004be6f operation: Gordium: Operation is not set on its type, or isn''t a word Gordium
+  reads'
+- 'c3268873-e1e8-423c-9b80-a20073d7464c-0004be6f stated_clear: a door''s maker''s clear opening is sent with the door (doors);
+  as an escape opening its bottom isn''t stated, only bounded where a ground is read (clear_bottom_between)'
+- '1188dba3-e6ea-4c10-9d5e-1fc678190b92-0002d3d6 doors.exit: Gordium: Exit door is not set'
+- '1188dba3-e6ea-4c10-9d5e-1fc678190b92-0002d3d6 doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- '1188dba3-e6ea-4c10-9d5e-1fc678190b92-0002d3d6 doors.leaves: Gordium: Leaves is not set on its type'
+- '1188dba3-e6ea-4c10-9d5e-1fc678190b92-0002d3d6 doors.hardware: Gordium: Hardware is not set'
+- '1188dba3-e6ea-4c10-9d5e-1fc678190b92-0002d3d6 doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- '1188dba3-e6ea-4c10-9d5e-1fc678190b92-0002d3d6 doors.fire_rating: its type''s Fire Rating is blank'
+- '1188dba3-e6ea-4c10-9d5e-1fc678190b92-0002d3d6 doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- '1188dba3-e6ea-4c10-9d5e-1fc678190b92-0002d3d6 doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- 'ad2f6165-8d7f-45a4-8bde-b0ebfd08e414-0002d4e4 doors.exit: Gordium: Exit door is not set'
+- 'ad2f6165-8d7f-45a4-8bde-b0ebfd08e414-0002d4e4 doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- 'ad2f6165-8d7f-45a4-8bde-b0ebfd08e414-0002d4e4 doors.leaves: Gordium: Leaves is not set on its type'
+- 'ad2f6165-8d7f-45a4-8bde-b0ebfd08e414-0002d4e4 doors.hardware: Gordium: Hardware is not set'
+- 'ad2f6165-8d7f-45a4-8bde-b0ebfd08e414-0002d4e4 doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- 'ad2f6165-8d7f-45a4-8bde-b0ebfd08e414-0002d4e4 doors.fire_rating: its type''s Fire Rating is blank'
+- 'ad2f6165-8d7f-45a4-8bde-b0ebfd08e414-0002d4e4 doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- 'ad2f6165-8d7f-45a4-8bde-b0ebfd08e414-0002d4e4 doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- '3521dbf8-7ff5-4613-8dbb-75c91710ae41-0002d5f5 doors.exit: Gordium: Exit door is not set'
+- '3521dbf8-7ff5-4613-8dbb-75c91710ae41-0002d5f5 doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- '3521dbf8-7ff5-4613-8dbb-75c91710ae41-0002d5f5 doors.leaves: Gordium: Leaves is not set on its type'
+- '3521dbf8-7ff5-4613-8dbb-75c91710ae41-0002d5f5 doors.hardware: Gordium: Hardware is not set'
+- '3521dbf8-7ff5-4613-8dbb-75c91710ae41-0002d5f5 doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- '3521dbf8-7ff5-4613-8dbb-75c91710ae41-0002d5f5 doors.fire_rating: its type''s Fire Rating is blank'
+- '3521dbf8-7ff5-4613-8dbb-75c91710ae41-0002d5f5 doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- '3521dbf8-7ff5-4613-8dbb-75c91710ae41-0002d5f5 doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dbaf doors.exit: Gordium: Exit door is not set'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dbaf doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dbaf doors.leaves: Gordium: Leaves is not set on its type'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dbaf doors.hardware: Gordium: Hardware is not set'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dbaf doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dbaf doors.fire_rating: its type''s Fire Rating is blank'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dbaf doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dbaf doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dc4a doors.exit: Gordium: Exit door is not set'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dc4a doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dc4a doors.leaves: Gordium: Leaves is not set on its type'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dc4a doors.hardware: Gordium: Hardware is not set'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dc4a doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dc4a doors.fire_rating: its type''s Fire Rating is blank'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dc4a doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dc4a doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002ec5a doors.exit: Gordium: Exit door is not set'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002ec5a doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002ec5a doors.leaves: Gordium: Leaves is not set on its type'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002ec5a doors.hardware: Gordium: Hardware is not set'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002ec5a doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002ec5a doors.fire_rating: its type''s Fire Rating is blank'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002ec5a doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002ec5a doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002f5a1 doors.exit: Gordium: Exit door is not set'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002f5a1 doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002f5a1 doors.leaves: Gordium: Leaves is not set on its type'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002f5a1 doors.hardware: Gordium: Hardware is not set'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002f5a1 doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002f5a1 doors.fire_rating: its type''s Fire Rating is blank'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002f5a1 doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002f5a1 doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fc11 doors.exit: Gordium: Exit door is not set'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fc11 doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fc11 doors.leaves: Gordium: Leaves is not set on its type'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fc11 doors.hardware: Gordium: Hardware is not set'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fc11 doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fc11 doors.fire_rating: its type''s Fire Rating is blank'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fc11 doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fc11 doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fe15 doors.exit: Gordium: Exit door is not set'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fe15 doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fe15 doors.leaves: Gordium: Leaves is not set on its type'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fe15 doors.hardware: Gordium: Hardware is not set'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fe15 doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fe15 doors.fire_rating: its type''s Fire Rating is blank'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fe15 doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fe15 doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- '62e23c7e-61a8-49b0-b1e2-642796926132-0003440d doors.exit: Gordium: Exit door is not set'
+- '62e23c7e-61a8-49b0-b1e2-642796926132-0003440d doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- '62e23c7e-61a8-49b0-b1e2-642796926132-0003440d doors.leaves: Gordium: Leaves is not set on its type'
+- '62e23c7e-61a8-49b0-b1e2-642796926132-0003440d doors.hardware: Gordium: Hardware is not set'
+- '62e23c7e-61a8-49b0-b1e2-642796926132-0003440d doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- '62e23c7e-61a8-49b0-b1e2-642796926132-0003440d doors.fire_rating: its type''s Fire Rating is blank'
+- '62e23c7e-61a8-49b0-b1e2-642796926132-0003440d doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- '62e23c7e-61a8-49b0-b1e2-642796926132-0003440d doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347b4 doors.exit: Gordium: Exit door is not set'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347b4 doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347b4 doors.leaves: Gordium: Leaves is not set on its type'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347b4 doors.hardware: Gordium: Hardware is not set'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347b4 doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347b4 doors.fire_rating: its type''s Fire Rating is blank'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347b4 doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347b4 doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347f7 doors.exit: Gordium: Exit door is not set'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347f7 doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347f7 doors.leaves: Gordium: Leaves is not set on its type'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347f7 doors.hardware: Gordium: Hardware is not set'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347f7 doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347f7 doors.fire_rating: its type''s Fire Rating is blank'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347f7 doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347f7 doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- '0cb76f79-b184-4b89-9491-72c8866d82a4-00034953 doors.exit: Gordium: Exit door is not set'
+- '0cb76f79-b184-4b89-9491-72c8866d82a4-00034953 doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- '0cb76f79-b184-4b89-9491-72c8866d82a4-00034953 doors.leaves: Gordium: Leaves is not set on its type'
+- '0cb76f79-b184-4b89-9491-72c8866d82a4-00034953 doors.hardware: Gordium: Hardware is not set'
+- '0cb76f79-b184-4b89-9491-72c8866d82a4-00034953 doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- '0cb76f79-b184-4b89-9491-72c8866d82a4-00034953 doors.fire_rating: its type''s Fire Rating is blank'
+- '0cb76f79-b184-4b89-9491-72c8866d82a4-00034953 doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- '0cb76f79-b184-4b89-9491-72c8866d82a4-00034953 doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-000349d6 doors.exit: Gordium: Exit door is not set'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-000349d6 doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-000349d6 doors.leaves: Gordium: Leaves is not set on its type'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-000349d6 doors.hardware: Gordium: Hardware is not set'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-000349d6 doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-000349d6 doors.fire_rating: its type''s Fire Rating is blank'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-000349d6 doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-000349d6 doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a5c doors.exit: Gordium: Exit door is not set'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a5c doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a5c doors.leaves: Gordium: Leaves is not set on its type'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a5c doors.hardware: Gordium: Hardware is not set'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a5c doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a5c doors.fire_rating: its type''s Fire Rating is blank'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a5c doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a5c doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a81 doors.exit: Gordium: Exit door is not set'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a81 doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a81 doors.leaves: Gordium: Leaves is not set on its type'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a81 doors.hardware: Gordium: Hardware is not set'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a81 doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a81 doors.fire_rating: its type''s Fire Rating is blank'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a81 doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a81 doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- 'fedc3d1c-a908-4c68-ba36-e1714bf72e27-00038414 doors.exit: Gordium: Exit door is not set'
+- 'fedc3d1c-a908-4c68-ba36-e1714bf72e27-00038414 doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- 'fedc3d1c-a908-4c68-ba36-e1714bf72e27-00038414 doors.leaves: Gordium: Leaves is not set on its type'
+- 'fedc3d1c-a908-4c68-ba36-e1714bf72e27-00038414 doors.hardware: Gordium: Hardware is not set'
+- 'fedc3d1c-a908-4c68-ba36-e1714bf72e27-00038414 doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- 'fedc3d1c-a908-4c68-ba36-e1714bf72e27-00038414 doors.fire_rating: its type''s Fire Rating is blank'
+- 'fedc3d1c-a908-4c68-ba36-e1714bf72e27-00038414 doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- 'fedc3d1c-a908-4c68-ba36-e1714bf72e27-00038414 doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-000389d0 doors.exit: Gordium: Exit door is not set'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-000389d0 doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-000389d0 doors.leaves: Gordium: Leaves is not set on its type'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-000389d0 doors.hardware: Gordium: Hardware is not set'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-000389d0 doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-000389d0 doors.fire_rating: its type''s Fire Rating is blank'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-000389d0 doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-000389d0 doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038a59 doors.exit: Gordium: Exit door is not set'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038a59 doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038a59 doors.leaves: Gordium: Leaves is not set on its type'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038a59 doors.hardware: Gordium: Hardware is not set'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038a59 doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038a59 doors.fire_rating: its type''s Fire Rating is blank'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038a59 doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038a59 doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038b16 doors.exit: Gordium: Exit door is not set'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038b16 doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038b16 doors.leaves: Gordium: Leaves is not set on its type'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038b16 doors.hardware: Gordium: Hardware is not set'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038b16 doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038b16 doors.fire_rating: its type''s Fire Rating is blank'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038b16 doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038b16 doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038f4c doors.exit: Gordium: Exit door is not set'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038f4c doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038f4c doors.leaves: Gordium: Leaves is not set on its type'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038f4c doors.hardware: Gordium: Hardware is not set'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038f4c doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038f4c doors.fire_rating: its type''s Fire Rating is blank'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038f4c doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038f4c doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- 'f734dbc1-c4f5-489b-a0a2-d4243bf7a8f5-000393bc doors.exit: Gordium: Exit door is not set'
+- 'f734dbc1-c4f5-489b-a0a2-d4243bf7a8f5-000393bc doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- 'f734dbc1-c4f5-489b-a0a2-d4243bf7a8f5-000393bc doors.leaves: Gordium: Leaves is not set on its type'
+- 'f734dbc1-c4f5-489b-a0a2-d4243bf7a8f5-000393bc doors.hardware: Gordium: Hardware is not set'
+- 'f734dbc1-c4f5-489b-a0a2-d4243bf7a8f5-000393bc doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- 'f734dbc1-c4f5-489b-a0a2-d4243bf7a8f5-000393bc doors.fire_rating: its type''s Fire Rating is blank'
+- 'f734dbc1-c4f5-489b-a0a2-d4243bf7a8f5-000393bc doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- 'f734dbc1-c4f5-489b-a0a2-d4243bf7a8f5-000393bc doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- '571b98dd-b57e-4263-a1b3-f793e74ef46a-0003cccf doors.exit: Gordium: Exit door is not set'
+- '571b98dd-b57e-4263-a1b3-f793e74ef46a-0003cccf doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- '571b98dd-b57e-4263-a1b3-f793e74ef46a-0003cccf doors.leaves: Gordium: Leaves is not set on its type'
+- '571b98dd-b57e-4263-a1b3-f793e74ef46a-0003cccf doors.hardware: Gordium: Hardware is not set'
+- '571b98dd-b57e-4263-a1b3-f793e74ef46a-0003cccf doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- '571b98dd-b57e-4263-a1b3-f793e74ef46a-0003cccf doors.fire_rating: its type''s Fire Rating is blank'
+- '571b98dd-b57e-4263-a1b3-f793e74ef46a-0003cccf doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- '571b98dd-b57e-4263-a1b3-f793e74ef46a-0003cccf doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- '470ec40f-a418-4086-87eb-7b2f799eac40-0003d15a doors.exit: Gordium: Exit door is not set'
+- '470ec40f-a418-4086-87eb-7b2f799eac40-0003d15a doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- '470ec40f-a418-4086-87eb-7b2f799eac40-0003d15a doors.leaves: Gordium: Leaves is not set on its type'
+- '470ec40f-a418-4086-87eb-7b2f799eac40-0003d15a doors.hardware: Gordium: Hardware is not set'
+- '470ec40f-a418-4086-87eb-7b2f799eac40-0003d15a doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- '470ec40f-a418-4086-87eb-7b2f799eac40-0003d15a doors.fire_rating: its type''s Fire Rating is blank'
+- '470ec40f-a418-4086-87eb-7b2f799eac40-0003d15a doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- '470ec40f-a418-4086-87eb-7b2f799eac40-0003d15a doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e083 doors.exit: Gordium: Exit door is not set'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e083 doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e083 doors.leaves: Gordium: Leaves is not set on its type'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e083 doors.hardware: Gordium: Hardware is not set'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e083 doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e083 doors.fire_rating: its type''s Fire Rating is blank'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e083 doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e083 doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e40c doors.exit: Gordium: Exit door is not set'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e40c doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e40c doors.leaves: Gordium: Leaves is not set on its type'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e40c doors.hardware: Gordium: Hardware is not set'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e40c doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e40c doors.fire_rating: its type''s Fire Rating is blank'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e40c doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e40c doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- 'e9ee4ce0-f074-4fb3-a637-bc71ffa5bd2c-0003efb2 doors.exit: Gordium: Exit door is not set'
+- 'e9ee4ce0-f074-4fb3-a637-bc71ffa5bd2c-0003efb2 doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- 'e9ee4ce0-f074-4fb3-a637-bc71ffa5bd2c-0003efb2 doors.leaves: Gordium: Leaves is not set on its type'
+- 'e9ee4ce0-f074-4fb3-a637-bc71ffa5bd2c-0003efb2 doors.hardware: Gordium: Hardware is not set'
+- 'e9ee4ce0-f074-4fb3-a637-bc71ffa5bd2c-0003efb2 doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- 'e9ee4ce0-f074-4fb3-a637-bc71ffa5bd2c-0003efb2 doors.fire_rating: its type''s Fire Rating is blank'
+- 'e9ee4ce0-f074-4fb3-a637-bc71ffa5bd2c-0003efb2 doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- 'e9ee4ce0-f074-4fb3-a637-bc71ffa5bd2c-0003efb2 doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- 'f4670435-9028-4750-b51a-164b9e759d38-0003f1f7 doors.exit: Gordium: Exit door is not set'
+- 'f4670435-9028-4750-b51a-164b9e759d38-0003f1f7 doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- 'f4670435-9028-4750-b51a-164b9e759d38-0003f1f7 doors.leaves: Gordium: Leaves is not set on its type'
+- 'f4670435-9028-4750-b51a-164b9e759d38-0003f1f7 doors.hardware: Gordium: Hardware is not set'
+- 'f4670435-9028-4750-b51a-164b9e759d38-0003f1f7 doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- 'f4670435-9028-4750-b51a-164b9e759d38-0003f1f7 doors.fire_rating: its type''s Fire Rating is blank'
+- 'f4670435-9028-4750-b51a-164b9e759d38-0003f1f7 doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- 'f4670435-9028-4750-b51a-164b9e759d38-0003f1f7 doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- 'd8bc5df2-eb85-47a2-bed7-00edc55527fb-00043618 doors.exit: Gordium: Exit door is not set'
+- 'd8bc5df2-eb85-47a2-bed7-00edc55527fb-00043618 doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- 'd8bc5df2-eb85-47a2-bed7-00edc55527fb-00043618 doors.leaves: Gordium: Leaves is not set on its type'
+- 'd8bc5df2-eb85-47a2-bed7-00edc55527fb-00043618 doors.hardware: Gordium: Hardware is not set'
+- 'd8bc5df2-eb85-47a2-bed7-00edc55527fb-00043618 doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- 'd8bc5df2-eb85-47a2-bed7-00edc55527fb-00043618 doors.fire_rating: its type''s Fire Rating is blank'
+- 'd8bc5df2-eb85-47a2-bed7-00edc55527fb-00043618 doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- 'd8bc5df2-eb85-47a2-bed7-00edc55527fb-00043618 doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- 'bb0b8ec8-9c91-4b08-99af-2e56a062a17f-00045638 doors.exit: Gordium: Exit door is not set'
+- 'bb0b8ec8-9c91-4b08-99af-2e56a062a17f-00045638 doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- 'bb0b8ec8-9c91-4b08-99af-2e56a062a17f-00045638 doors.leaves: Gordium: Leaves is not set on its type'
+- 'bb0b8ec8-9c91-4b08-99af-2e56a062a17f-00045638 doors.hardware: Gordium: Hardware is not set'
+- 'bb0b8ec8-9c91-4b08-99af-2e56a062a17f-00045638 doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- 'bb0b8ec8-9c91-4b08-99af-2e56a062a17f-00045638 doors.fire_rating: its type''s Fire Rating is blank'
+- 'bb0b8ec8-9c91-4b08-99af-2e56a062a17f-00045638 doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- 'bb0b8ec8-9c91-4b08-99af-2e56a062a17f-00045638 doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- '3a2515ac-47e1-4830-b0ea-4deaec592533-00047e92 doors.exit: Gordium: Exit door is not set'
+- '3a2515ac-47e1-4830-b0ea-4deaec592533-00047e92 doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- '3a2515ac-47e1-4830-b0ea-4deaec592533-00047e92 doors.leaves: Gordium: Leaves is not set on its type'
+- '3a2515ac-47e1-4830-b0ea-4deaec592533-00047e92 doors.hardware: Gordium: Hardware is not set'
+- '3a2515ac-47e1-4830-b0ea-4deaec592533-00047e92 doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- '3a2515ac-47e1-4830-b0ea-4deaec592533-00047e92 doors.fire_rating: its type''s Fire Rating is blank'
+- '3a2515ac-47e1-4830-b0ea-4deaec592533-00047e92 doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- '3a2515ac-47e1-4830-b0ea-4deaec592533-00047e92 doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+- 'c3268873-e1e8-423c-9b80-a20073d7464c-0004be6f doors.exit: Gordium: Exit door is not set'
+- 'c3268873-e1e8-423c-9b80-a20073d7464c-0004be6f doors.operation: Gordium: Operation is not set on its type, or isn''t a door''s
+  word Gordium reads'
+- 'c3268873-e1e8-423c-9b80-a20073d7464c-0004be6f doors.leaves: Gordium: Leaves is not set on its type'
+- 'c3268873-e1e8-423c-9b80-a20073d7464c-0004be6f doors.hardware: Gordium: Hardware is not set'
+- 'c3268873-e1e8-423c-9b80-a20073d7464c-0004be6f doors.threshold_top: a door''s drawn stops, hinge, leaf, threshold and head
+  stop aren''t read from its family (door families don''t model them consistently): its maker''s clear opening is read instead'
+- 'c3268873-e1e8-423c-9b80-a20073d7464c-0004be6f doors.fire_rating: its type''s Fire Rating is blank'
+- 'c3268873-e1e8-423c-9b80-a20073d7464c-0004be6f doors.wall_fire_rating: the wall it is in gives no Fire Rating (blank, a
+  curtain wall, not a wall of this model, or the walls weren''t read)'
+- 'c3268873-e1e8-423c-9b80-a20073d7464c-0004be6f doors.stated_clear: its type''s clear opening isn''t confirmed (no Gordium:
+  Clear confirmed)'
+route_notes:
+- '1188dba3-e6ea-4c10-9d5e-1fc678190b92-0002d3d6 doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- '1188dba3-e6ea-4c10-9d5e-1fc678190b92-0002d3d6 doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- 'ad2f6165-8d7f-45a4-8bde-b0ebfd08e414-0002d4e4 doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- 'ad2f6165-8d7f-45a4-8bde-b0ebfd08e414-0002d4e4 doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- '3521dbf8-7ff5-4613-8dbb-75c91710ae41-0002d5f5 doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- '3521dbf8-7ff5-4613-8dbb-75c91710ae41-0002d5f5 doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dbaf doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dbaf doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dc4a doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002dc4a doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002ec5a doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- '7f20c8a0-689c-4205-a555-ff19e6684b26-0002ec5a doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002f5a1 doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002f5a1 doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fc11 doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fc11 doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fe15 doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- 'b6a8282b-343e-41ea-b62a-d5cf4f7fe70d-0002fe15 doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- '62e23c7e-61a8-49b0-b1e2-642796926132-0003440d doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- '62e23c7e-61a8-49b0-b1e2-642796926132-0003440d doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347b4 doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347b4 doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347f7 doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- '73182292-e002-42f9-850a-dd86f7ccc547-000347f7 doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- '0cb76f79-b184-4b89-9491-72c8866d82a4-00034953 doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- '0cb76f79-b184-4b89-9491-72c8866d82a4-00034953 doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-000349d6 doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-000349d6 doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a5c doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a5c doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a81 doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- 'd8755446-57d6-44bd-9539-d55a9630f8a6-00034a81 doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- 'fedc3d1c-a908-4c68-ba36-e1714bf72e27-00038414 doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- 'fedc3d1c-a908-4c68-ba36-e1714bf72e27-00038414 doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-000389d0 doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-000389d0 doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038a59 doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038a59 doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038b16 doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038b16 doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038f4c doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- 'b0651197-5d5e-472b-b9e7-4334134276e5-00038f4c doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- 'f734dbc1-c4f5-489b-a0a2-d4243bf7a8f5-000393bc doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- 'f734dbc1-c4f5-489b-a0a2-d4243bf7a8f5-000393bc doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- '571b98dd-b57e-4263-a1b3-f793e74ef46a-0003cccf doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- '571b98dd-b57e-4263-a1b3-f793e74ef46a-0003cccf doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- '470ec40f-a418-4086-87eb-7b2f799eac40-0003d15a doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- '470ec40f-a418-4086-87eb-7b2f799eac40-0003d15a doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e083 doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e083 doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e40c doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- '8000dc63-b3c1-4463-82ea-3ba0b62c6ff0-0003e40c doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- 'e9ee4ce0-f074-4fb3-a637-bc71ffa5bd2c-0003efb2 doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- 'e9ee4ce0-f074-4fb3-a637-bc71ffa5bd2c-0003efb2 doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- 'f4670435-9028-4750-b51a-164b9e759d38-0003f1f7 doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- 'f4670435-9028-4750-b51a-164b9e759d38-0003f1f7 doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- 'd8bc5df2-eb85-47a2-bed7-00edc55527fb-00043618 doors.plan: its wall''s two side faces couldn''t be read as flat (its host
+  isn''t a straight wall, or Revit gave no flat side faces): its story''s escape routes aren''t measured'
+- 'd8bc5df2-eb85-47a2-bed7-00edc55527fb-00043618 doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- 'bb0b8ec8-9c91-4b08-99af-2e56a062a17f-00045638 doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- 'bb0b8ec8-9c91-4b08-99af-2e56a062a17f-00045638 doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- '3a2515ac-47e1-4830-b0ea-4deaec592533-00047e92 doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- '3a2515ac-47e1-4830-b0ea-4deaec592533-00047e92 doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- 'c3268873-e1e8-423c-9b80-a20073d7464c-0004be6f doors.plan: its maker''s clear width isn''t confirmed (no stated_clear is
+  sent), so where a route passes it isn''t read: its story''s escape routes aren''t measured'
+- 'c3268873-e1e8-423c-9b80-a20073d7464c-0004be6f doors.sides: Revit gives no room on either side of it: its story''s escape
+  routes aren''t measured'
+- '61bec922-9255-43d8-af12-be631973cd80-00000170 story_outlines: an enclosed area with no Room on the level may be a courtyard,
+  whose area the outline would count: the diagonal and the story''s areas aren''t measured'
+- '1f817b7a-fe55-4940-930f-31b053929937-00000c9d story_outlines: an enclosed area with no Room on the level may be a courtyard,
+  whose area the outline would count: the diagonal and the story''s areas aren''t measured'
+- 'f86076ad-b1f0-4949-9388-2da53cad7976-0002bdf1 story_outlines: an enclosed area with no Room on the level may be a courtyard,
+  whose area the outline would count: the diagonal and the story''s areas aren''t measured'
+read_steps:
+  steps:
+    inside:
+      seconds: 1.953
+      calls: 1
+    inside.boolean_op:
+      seconds: 0.14
+      calls: 820
+    inside.design_options:
+      seconds: 0.001
+      calls: 1
+    inside.door_swings:
+      seconds: 0.171
+      calls: 1
+    inside.enclosed_areas:
+      seconds: 0.182
+      calls: 1
+    inside.enclosed_areas.outline:
+      seconds: 0
+      calls: 66
+    inside.enclosed_areas.outlines_together:
+      seconds: 0.145
+      calls: 7
+    inside.enclosed_areas.rollback:
+      seconds: 0.003
+      calls: 1
+    inside.enclosed_areas.topology:
+      seconds: 0.029
+      calls: 7
+    inside.gross_areas:
+      seconds: 0.057
+      calls: 1
+    inside.gross_areas.lines_commit:
+      seconds: 0.039
+      calls: 2
+    inside.gross_areas.ring:
+      seconds: 0.049
+      calls: 2
+    inside.gross_areas.rollback:
+      seconds: 0.001
+      calls: 2
+    inside.gross_areas.topology:
+      seconds: 0.003
+      calls: 2
+    inside.grounds:
+      seconds: 0.004
+      calls: 1
+    inside.index:
+      seconds: 0.006
+      calls: 1
+    inside.internal_to_shared:
+      seconds: 0
+      calls: 1
+    inside.links:
+      seconds: 0.001
+      calls: 1
+    inside.marks_model:
+      seconds: 0.408
+      calls: 1
+    inside.opening.around:
+      seconds: 0.083
+      calls: 54
+    inside.opening.cut:
+      seconds: 0.013
+      calls: 54
+    inside.opening.faces:
+      seconds: 0.002
+      calls: 54
+    inside.openings:
+      seconds: 0.117
+      calls: 1
+    inside.over.band:
+      seconds: 0.358
+      calls: 1074
+    inside.over.collect:
+      seconds: 0.037
+      calls: 19
+    inside.over.faces:
+      seconds: 0.208
+      calls: 526
+    inside.railing.near.collect:
+      seconds: 0.002
+      calls: 5
+    inside.railing.near.faces:
+      seconds: 0.003
+      calls: 85
+    inside.railings:
+      seconds: 0.029
+      calls: 1
+    inside.ramps:
+      seconds: 0.002
+      calls: 1
+    inside.read:
+      seconds: 1.545
+      calls: 1
+    inside.room.band_solid:
+      seconds: 0.001
+      calls: 19
+    inside.room.boundary:
+      seconds: 0.002
+      calls: 21
+    inside.room.inside:
+      seconds: 0.282
+      calls: 19
+    inside.room.over:
+      seconds: 0.624
+      calls: 19
+    inside.room.under:
+      seconds: 0.018
+      calls: 19
+    inside.rooms:
+      seconds: 0.931
+      calls: 1
+    inside.separation_lines:
+      seconds: 0.001
+      calls: 1
+    inside.shaft_openings:
+      seconds: 0.001
+      calls: 1
+    inside.stairs:
+      seconds: 0.04
+      calls: 1
+    inside.triangulate:
+      seconds: 0.068
+      calls: 2715
+    inside.under.collect:
+      seconds: 0.012
+      calls: 19
+    inside.under.faces:
+      seconds: 0.004
+      calls: 5
+    inside.wall_ratings:
+      seconds: 0.005
+      calls: 1
+    log_request:
+      seconds: 0.01
+      calls: 1
+    outside:
+      seconds: 1.696
+      calls: 1
+    outside.collect:
+      seconds: 0.101
+      calls: 1
+    outside.copy_geometry.coarse:
+      seconds: 0.301
+      calls: 289
+    outside.copy_geometry.fine:
+      seconds: 0.566
+      calls: 1579
+    outside.copy_geometry.medium:
+      seconds: 0.338
+      calls: 289
+    outside.element_rest:
+      seconds: 0.28
+      calls: 7807
+    outside.get_geometry.coarse:
+      seconds: 0.003
+      calls: 300
+    outside.get_geometry.fine:
+      seconds: 0.075
+      calls: 7807
+    outside.get_geometry.medium:
+      seconds: 0.003
+      calls: 300
+    outside.lot_lines:
+      seconds: 0.005
+      calls: 1
+    outside.model_rest:
+      seconds: 0.008
+      calls: 1
+    prepare:
+      seconds: 8.721
+      calls: 1
+    worker_wait:
+      seconds: 0
+      calls: 1
+  counts:
+    inside.boolean_ops: 820
+    inside.boolean_ops_skipped: 587
+    inside.cache.band_pieces.hits: 543
+    inside.cache.band_pieces.misses: 531
+    inside.cache.faces.hits: 48
+    inside.cache.faces.misses: 622
+    inside.cache.near.hits: 754
+    inside.cache.near.misses: 616
+    inside.enclosed_areas.levels_together: 7
+    inside.faces: 13773
+    inside.faces_triangulated: 2715
+    inside.gross_areas.levels: 2
+    inside.grounds: 2
+    inside.index.asks: 116
+    inside.index.candidates: 18260
+    inside.index.elements: 1919
+    inside.openings: 54
+    inside.over.candidates: 1893
+    inside.over.read: 1074
+    inside.railing.near.candidates: 487
+    inside.railing.near.read: 275
+    inside.room.boundary_calls: 21
+    inside.room.inside_hits: 160
+    inside.rooms: 21
+    inside.under.candidates: 1376
+    inside.under.read: 21
+    outside.coarse.edges: 18364
+    outside.coarse.faces: 9146
+    outside.coarse.meshes: 32
+    outside.coarse.solids: 1030
+    outside.elements: 7807
+    outside.family_instances: 300
+    outside.fine.edges: 24769
+    outside.fine.faces: 12334
+    outside.fine.meshes: 35
+    outside.fine.solids: 1660
+    outside.medium.edges: 18652
+    outside.medium.faces: 9258
+    outside.medium.meshes: 32
+    outside.medium.solids: 1038
+  max:
+    inside.over.candidates_per_call: 552
+    inside.over.read_per_call: 227
+    inside.railing.near.candidates_per_call: 201
+    inside.railing.near.read_per_call: 113
+    inside.room.inside_hits_per_room: 76
+    inside.under.candidates_per_call: 439
+    inside.under.read_per_call: 3
+  links: []
+state: DoesNotComply
+summary: 'Zoning: 1 does not comply · 19 need review · 1 not checked in this release · 3 use details to answer · Egress: 908
+  to review · 10 parts not read yet · 97 sections not checked yet'
+document: 422_auburn_ave_2027
