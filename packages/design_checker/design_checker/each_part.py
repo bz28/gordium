@@ -746,14 +746,19 @@ def _choice_failing(rule: dict, values: dict, allowed: dict) -> str | None:
     already fails (never a result, and never a concern's words: _first_failing alone decides those); every comparison
     is decided by outcome() itself (part_outcome), so the words never disagree with the result (2026-12-02: a riser
     fail said only the rule's title, while a door fail said its width and the limit)."""
-    def fails(node) -> bool:
-        return part_outcome({**rule, "check": ast.unparse(node), "review_when": []}, values, allowed) != "pass"
+    def outcome(node) -> str:
+        return part_outcome({**rule, "check": ast.unparse(node), "review_when": []}, values, allowed)
     for node in _all_of(formula.parse(rule["check"]).body):
-        if not (isinstance(node, ast.BoolOp) and isinstance(node.op, ast.Or)) or not fails(node):
+        # only a choice that definitely fails (one only undecided, a measure missing, is never said as the cause:
+        # review round 1, a door's missing outside drop said as "None in" when its inside landing failed it)
+        if not (isinstance(node, ast.BoolOp) and isinstance(node.op, ast.Or)) or outcome(node) != "fail":
             continue
         best = None                                   # (measure, sign, limit)
         for alt in node.values:
-            failing = [c for c in _all_of(alt) if fails(c)]
+            parts_of = [(c, outcome(c)) for c in _all_of(alt)]
+            if any(o not in ("pass", "fail") for _, o in parts_of):
+                return None                           # undecided somewhere: which limit holds isn't known
+            failing = [c for c, o in parts_of if o == "fail"]
             if len(failing) != 1 or not (isinstance(failing[0], ast.Compare) and len(failing[0].ops) == 1
                                          and type(failing[0].ops[0]) in SIGNS):
                 continue                              # not open to this part (a condition of it fails), or not a limit
@@ -762,7 +767,7 @@ def _choice_failing(rule: dict, values: dict, allowed: dict) -> str | None:
             if not isinstance(left, ast.Name) and isinstance(right, ast.Name):
                 left, op, right = right, MIRROR[op], left
             need = _value(ast.unparse(right), values, rule, allowed) if isinstance(left, ast.Name) else None
-            if need is None:
+            if need is None or type(values.get(left.id)) not in (int, float):
                 return None
             upper = op in (ast.LtE, ast.Lt)
             if best is None:

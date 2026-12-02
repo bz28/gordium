@@ -432,3 +432,20 @@ def test_a_choice_of_limits_on_two_measures_is_never_said_as_one():
     rule = {**RISERS, "check": "stair_riser_height <= 7 or stair_tread_depth >= 11"}
     values = {"stair_riser_height": 7.5, "stair_tread_depth": 10.0}
     assert each_part._choice_failing(rule, values, GROUPS) is None
+
+
+def test_a_choice_only_undecided_is_never_said_as_the_cause():
+    """Review round 1: a door failing for its missing inside landing, its outside drop not measured, was said as
+    "exterior outside drop None in, needs ≤ 8.25 in". Only a choice that definitely fails, on measured values, is
+    worded; a riser with its group unknown isn't said against 7 in when Group R-3's 7 3/4 in might hold."""
+    door = {"kind": "rule", "id": "general.r318_3_2_other_exterior_door_floor_elevation", "for_each": "exterior_door",
+            "review_when": [],
+            "check": "exterior_door_inside_landing and exterior_door_inside_drop <= 8.25 and ((exterior_door_outside_landing "
+                     "and exterior_door_outside_drop <= 8.25) or (not exterior_door_outside_landing and "
+                     "exterior_door_outside_stair_risers <= 2 and not exterior_door_swings_outward))"}
+    values = {"exterior_door_inside_landing": False, "exterior_door_inside_drop": 7.0, "exterior_door_outside_landing": True,
+              "exterior_door_outside_drop": None, "exterior_door_outside_stair_risers": None,
+              "exterior_door_swings_outward": False}
+    assert each_part._choice_failing(door, values, {"use": set()}) is None
+    unknown = {"stair_riser_height": 7.5, "stair_riser_variation": 4.0}
+    assert each_part._choice_failing(RISERS, unknown, GROUPS) is None
