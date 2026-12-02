@@ -111,7 +111,7 @@ public sealed class App : IExternalApplication
             {
                 var takenCheck = CheckProjectCommand.RequestPath + ".taken";
                 File.Move(CheckProjectCommand.RequestPath, takenCheck, overwrite: true);
-                CheckProjectCommand.RunRequest(ui.Application, takenCheck);
+                CheckProjectCommand.RunRequest(ui, takenCheck);
             }
             catch (Exception x)       // never out of Revit's Idling event
             {

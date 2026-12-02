@@ -82,6 +82,35 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         Assert.Equal(AnswerUse.ShowFresh, flow.Arrived(u, Answer()));
     }
 
+    /// <summary>GOD-6: the request is made off Revit's thread after the model is copied; an edit made then is after
+    /// the read (the answer stale), one before the copy ended is in it; a second copy (after a street pick) keeps its
+    /// own count; the next check counts afresh.</summary>
+    [Fact]
+    public void An_edit_after_the_copy_of_the_model_but_before_the_send_makes_the_answer_stale()
+    {
+        var flow = new CheckFlow();
+        var t = flow.TryStart(PanelHad.Nothing)!.Value;
+        flow.Edited();                                                         // before the copy ended: in the read
+        Assert.Equal(1, flow.Edits);
+        Assert.True(flow.Copied(t));
+        flow.Edited();                                                         // while the request is made off Revit's thread
+        Assert.True(flow.ReadDone(t));
+        Assert.Equal(AnswerUse.ShowStale, flow.Arrived(t, Answer()));
+
+        var u = flow.TryStart(PanelHad.Results)!.Value;
+        Assert.True(flow.Copied(u));
+        flow.Edited();                                                         // the street pick's own edge... then read again
+        Assert.True(flow.Copied(u));                                           // the second copy keeps its own count
+        Assert.True(flow.ReadDone(u));
+        Assert.Equal(AnswerUse.ShowFresh, flow.Arrived(u, Answer()));
+
+        var v = flow.TryStart(PanelHad.Results)!.Value;                       // no copy kept: ReadDone keeps the count
+        flow.Edited();
+        Assert.True(flow.ReadDone(v));
+        Assert.Equal(AnswerUse.ShowFresh, flow.Arrived(v, Answer()));
+        Assert.False(flow.Copied(v));                                          // not reading: nothing kept
+    }
+
     [Fact]
     public void Edits_from_many_threads_are_all_counted()
     {
@@ -427,12 +456,16 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         // the add-in: every pick behind the guard, the view read only in the active project
         var check = Addin("CheckProject.cs");
         var readAndSend = Between(check, "    internal static void ReadAndSend(", "\n    }\n");
-        Assert.Contains("bool Active() => ui.ActiveUIDocument?.Document.Equals(doc) == true;", readAndSend, StringComparison.Ordinal);
+        // (GOD-6: the second ask, after the read, is AfterRead's: the read now ends off Revit's thread)
+        var afterRead = Between(check, "    internal static void AfterRead(", "\n    }\n");
+        foreach (var part in new[] { readAndSend, afterRead })
+            Assert.Contains("bool Active() => ui.ActiveUIDocument?.Document.Equals(doc) == true;", part, StringComparison.Ordinal);
         Assert.Contains("var view = Active() && ShowsPropertyLine(ui.ActiveUIDocument!);", readAndSend, StringComparison.Ordinal);
         // each pick behind the guard (UI polish PR 5: both written one way, so a pick that wrote is known: CheckRun.Wrote)
-        Assert.Equal(2, readAndSend.Split("if (ask == StreetAsk.Pick && Active() && check.Clock.Architect(\"street_pick\", () => PickStreet(").Length - 1);
-        Assert.Equal(2, readAndSend.Split("PickStreet(").Length - 1);
-        Assert.Equal(2, readAndSend.Split(", Active());").Length - 1);            // both asks told whether it is active
+        var both = readAndSend + afterRead;
+        Assert.Equal(2, both.Split("if (ask == StreetAsk.Pick && Active() && check.Clock.Architect(\"street_pick\", () => PickStreet(").Length - 1);
+        Assert.Equal(2, both.Split("PickStreet(").Length - 1);
+        Assert.Equal(2, both.Split(", Active());").Length - 1);            // both asks told whether it is active
     }
 
     /// <summary>Review round 1 (P3): every worker start and stop goes through Trial's lock; no other file sets the
@@ -477,7 +510,7 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
             Assert.Null(CheckWords.Progress(s, TimeSpan.Zero));
         }
         Assert.StartsWith("Reading the model...", CheckWords.Progress(CheckStage.Reading, TimeSpan.FromSeconds(5)));
-        Assert.Contains("Revit waits", CheckWords.Reading, StringComparison.Ordinal);
+        Assert.Contains("You can keep working: an edit now starts the read again", CheckWords.Reading, StringComparison.Ordinal);
         Assert.StartsWith("Checking (Gordium's checker, 12 s)...", CheckWords.Progress(CheckStage.Checking, TimeSpan.FromSeconds(12.7)));
         Assert.Contains("an edit now makes this answer stale", CheckWords.Checking(TimeSpan.Zero), StringComparison.Ordinal);
     }
@@ -620,8 +653,9 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         // and the command no longer waits for the worker on Revit's thread
         var check = Addin("CheckProject.cs");
         var readAndSend = Between(check, "    internal static void ReadAndSend(", "\n    }\n");
-        Assert.DoesNotContain("SendAsync", readAndSend, StringComparison.Ordinal);
-        Assert.Contains("if (check.ReadEnded())\n                ResultsPane.AfterInput(() => check.Send(request));", readAndSend, StringComparison.Ordinal);
+        var afterRead = Between(check, "    internal static void AfterRead(", "\n    }\n");      // GOD-6: what follows the read
+        Assert.DoesNotContain("SendAsync", readAndSend + afterRead, StringComparison.Ordinal);
+        Assert.Contains("if (check.ReadEnded())\n                ResultsPane.AfterInput(() => check.Send(request));", afterRead, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -642,8 +676,11 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         Assert.Contains("if (!CheckRun.Flow.IsCurrent(check.Ticket) || !doc.IsValidObject)", read, StringComparison.Ordinal);
         Assert.True(read.IndexOf("check.Clock.Architect(\"street_pick\", () => PickStreet(", StringComparison.Ordinal)
                     < read.IndexOf("if (!CheckRun.Flow.IsCurrent(check.Ticket))\n", StringComparison.Ordinal));
-        Assert.Contains("if (!CheckRun.Flow.Fail(check.Ticket))", read, StringComparison.Ordinal);
+        // (GOD-6: a failure is ReadFailed's, before, during or after the read; nothing sent is AfterRead's too)
+        Assert.Contains("ReadFailed(ui, check, e, clear, marksAdded);", read, StringComparison.Ordinal);
+        Assert.Contains("if (!CheckRun.Flow.Fail(check.Ticket))", Between(check, "    internal static void ReadFailed(", "\n    }\n"), StringComparison.Ordinal);
         Assert.Contains("var shown = CheckRun.Flow.NothingSent(check.Ticket);", read, StringComparison.Ordinal);
+        Assert.Contains("var shown = CheckRun.Flow.NothingSent(check.Ticket);", Between(check, "    internal static void AfterRead(", "\n    }\n"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -652,7 +689,8 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         var pane = Addin("ResultsPane.cs");
         var changed = Between(pane, "    internal static void OnDocumentChanged(", "\n    }\n");
         Assert.True(changed.IndexOf("if (!ResultRows.ChangesTheCheck(", StringComparison.Ordinal) < changed.IndexOf("CheckRun.Flow.Edited();", StringComparison.Ordinal));
-        Assert.Contains("if (CheckRun.Reads(doc))\n                CheckRun.Flow.Edited();", changed, StringComparison.Ordinal);
+        // GOD-6: a change made while a slice of the read runs is the read's own, never counted
+        Assert.Contains("if (CheckRun.Reads(doc) && !CheckRead.InSlice)\n                CheckRun.Flow.Edited();", changed, StringComparison.Ordinal);
         Assert.Contains("_view.MarkStale();", changed, StringComparison.Ordinal);
         var closing = Between(pane, "    internal static void OnDocumentClosing(", "\n    }\n");
         Assert.Contains("if (CheckRun.Reads(e.Document))\n                CheckRun.Cancel(CheckWords.Closed);", closing, StringComparison.Ordinal);

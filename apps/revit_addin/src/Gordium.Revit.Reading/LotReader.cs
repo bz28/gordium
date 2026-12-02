@@ -127,6 +127,13 @@ internal static class LotReader
         return new Lot(new JsonObject { ["id"] = id, ["edges"] = edges }, ring);
     }
 
+    /// <summary>How many pieces a curved lot line of <paramref name="length"/> is cut into (<see cref="Points"/>).</summary>
+    internal static int Pieces(double length) => Math.Max(MinArcPieces, (int)Math.Ceiling(length / ArcStep));
+
+    /// <summary>The parameter of point <paramref name="k"/> of <paramref name="n"/> (<see cref="Points"/>): the one
+    /// expression <see cref="LotCurvePoints"/> works the same parameters out with, so they are equal to the bit.</summary>
+    internal static double Parameter(int k, int n) => (double)k / n;
+
     /// <summary>A straight line is its two ends; any other curve is points along it at even steps of its parameter,
     /// at least <see cref="MinArcPieces"/> pieces and no more than <see cref="ArcStep"/> of its length each, its ends
     /// exactly its own (never its chord).</summary>
@@ -138,11 +145,11 @@ internal static class LotReader
             return [c.Start, c.End];
         if (c.PointAt is null || !double.IsFinite(c.Length) || c.Length <= 0)
             throw new ArgumentException("a curved lot line needs its length and a point at each parameter (Curve.Evaluate)");
-        var n = Math.Max(MinArcPieces, (int)Math.Ceiling(c.Length / ArcStep));
+        var n = Pieces(c.Length);
         var pts = new List<Xyz>(n + 1) { c.Start };
         for (var k = 1; k < n; k++)
         {
-            var p = c.PointAt((double)k / n);
+            var p = c.PointAt(Parameter(k, n));
             if (!p.IsFinite)
                 throw new ArgumentException("a curved lot line gave a point that isn't a number");
             pts.Add(p);
