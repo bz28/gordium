@@ -4,9 +4,11 @@ decimals as people write them (6,674; 22.5), and more decimals wherever 2 would 
 alike when they aren't: "riser height 7.004 in, needs ≤ 7 in", never "7 in, needs ≤ 7 in", which reads as meeting
 the limit (2026-12-02, the coordinator: "bad in a demo and bad for trust").
 
-Rounding both to the same decimals keeps their order (it never puts the figure on the other side of the limit), so
-once the two read apart they read the right way round. A figure that only equals its limit reads equal ("25 ft,
-needs < 25 ft": the sign says why it fails). A gap (how far over or short) is never written as 0 when it isn't.
+A fail (failing) rounds its figure toward the fail side (a yard down, a height up), so the shortfall reads at least
+as large as it is ("19.98 ft, needs ≥ 20 ft (0.02 ft short)"); a limit the law writes (15, 7.75, 0.375) is printed as
+itself, a worked-out one rounded toward strict. A pass (meeting, meeting_decimals) rounds the cautious way too, with
+the precision that reads it as met. A figure that only equals its limit reads equal ("25 ft, needs < 25 ft": the sign
+says why it fails). A gap (how far over or short) is never written as 0 when it isn't.
 Plain code, words only: nothing here decides a result.
 """
 
@@ -76,8 +78,8 @@ def failing(value, limit, sign: str) -> tuple[str, str]:
         step = 10 ** -places
         if step > gap and places < MOST:
             continue
-        v = number(rounded(float(value), step, TOWARD_FAILING[sign]), places)
-        l = said if law else number(rounded(float(limit), step, TOWARD_STRICT[sign]), places)
+        v = number(rounded(_snapped(float(value), step), step, TOWARD_FAILING[sign]), places)
+        l = said if law else number(rounded(_snapped(float(limit), step), step, TOWARD_STRICT[sign]), places)
         if v != l:
             return v, l
     return l, l                                  # past MOST decimals, still alike: said as the limit, never kinder
@@ -86,6 +88,16 @@ def failing(value, limit, sign: str) -> tuple[str, str]:
 LAW_PLACES = 4      # a limit written to at most this many decimals is a number the law writes (5/16 in: 0.3125)
 TOWARD_FAILING = {"≥": "down", ">": "down", "≤": "up", "<": "up"}     # a figure against its limit: never kinder
 TOWARD_STRICT = {"≥": "up", ">": "up", "≤": "down", "<": "down"}       # the limit itself: stricter
+
+
+def _snapped(x: float, step: float) -> float:
+    """x on its grid line where it is within a millionth (the checker's own equality, rule_format.formula's AT_LIMIT)
+    of one, on a grid of a ten-thousandth or coarser: a yard drawn at exactly 24.75 ft and stored as 24.749999688 is
+    24.75, never "24.74" (cold review round 2); else x as it is."""
+    if step < 1e-4:                              # a finer grid is the precision the shortfall itself needs
+        return x
+    q = round(x / step) * step
+    return q if abs(x - q) <= 1e-6 else x
 
 
 def rounded(x: float, step: float, direction: str) -> float:
