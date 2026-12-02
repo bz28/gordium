@@ -777,6 +777,9 @@ def _choice_failing(rule: dict, values: dict, allowed: dict) -> str | None:
             left, op, right = c.left, type(c.ops[0]), c.comparators[0]
             if not isinstance(left, ast.Name) and isinstance(right, ast.Name):
                 left, op, right = right, MIRROR[op], left
+            if not formula_names(ast.unparse(right)) <= CLOSING_FACTS:
+                return None                           # its limit moves with the design (2.5 x the dead end's width,
+                # 50 ft with sprinklers): no one limit holds (review round 4)
             need = _value(ast.unparse(right), values, rule, allowed) if isinstance(left, ast.Name) else None
             if need is None or type(values.get(left.id)) not in (int, float):
                 return None

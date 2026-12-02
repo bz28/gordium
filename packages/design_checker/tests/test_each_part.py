@@ -478,6 +478,14 @@ def test_a_choice_only_undecided_is_never_said_as_the_cause():
      "<= 2 and not exterior_door_swings_outward))",
      {"exterior_door_inside_landing": True, "exterior_door_inside_drop": 2.0, "exterior_door_outside_landing": False,
       "exterior_door_outside_drop": 22.5, "exterior_door_outside_stair_risers": 3, "exterior_door_swings_outward": False}),
+    # review round 4: a limit that moves with the design (BCNYS 1020.5's 2.5 x the dead end's width; 50 ft with
+    # sprinklers) is never one limit: no "needs ≤ 20 ft" where widening it complies
+    ("corridor_dead_end_length <= 20 or corridor_dead_end_length < 2.5 * corridor_dead_end_least_width",
+     {"corridor_dead_end_length": 25.0, "corridor_dead_end_least_width": 8.0}),
+    ("corridor_dead_end_length <= (50 if occupancy_group in [\"B\", \"R-2\"] and sprinklered_903_3_1_1 else 20) or "
+     "corridor_dead_end_length < 2.5 * corridor_dead_end_least_width",
+     {"corridor_dead_end_length": 30.0, "corridor_dead_end_least_width": 10.0, "occupancy_group": "R-2",
+      "sprinklered_903_3_1_1": False}),
 ])
 def test_a_choice_a_design_yes_no_keeps_open_names_no_one_limit(check, values):
     """Review round 2: an alternative failing only on a yes/no the design can change (a top landing, a fall-prevention
