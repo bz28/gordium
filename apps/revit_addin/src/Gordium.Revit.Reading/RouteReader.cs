@@ -1695,9 +1695,10 @@ public static class RouteReader
             }
             return true;
         }
-        // a footprint's arcs stand up to 1/16 in outside them (the polygon round a bulging arc), so the deck left beside
-        // one may read 1/8 in narrow across: judged 1/8 in looser there, as a curved hole is (round 4, skeptic T2: a deck
-        // 24.04 in out from a round pedestal read 23.98 in)
+        // a footprint's arcs stand up to 1/16 in outside them (the polygon round a bulging arc), so a clear 24 in of deck
+        // beside one may read up to that short on each side: judged 1/8 in looser there, as a curved hole is (round 4,
+        // skeptic T2: a deck 24.04 in out from a round pedestal read 23.98 in). A deck meeting an arc at a grazing angle
+        // can read shorter still in its box, but has no clear 24 in there (its verify pass)
         var reach = footprint.Any(x => x.Arcs.Count > 0) ? Stand - CurveSlack : Stand;
         // what of its high tops is over floor it doesn't stand on, judged together (round 4, skeptic T1: a loft drawn as
         // three boards, each 16 in, was walked round: its open parts are judged together, as its low tops' are)

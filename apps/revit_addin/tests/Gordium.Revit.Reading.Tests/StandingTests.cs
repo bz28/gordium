@@ -456,22 +456,34 @@ public sealed class StandingTests
                                       .. posts.SelectMany(q => floor.Prism(q, 0, 7.5))];
         Assert.Contains("a loft or a mezzanine", Loft(floor, boards, [.. posts.SelectMany(q => floor.Prism(q, InteriorReader.Sixteenth, RouteReader.Headroom))]));
 
-        // round 4 (its cold reviewer): a 24.0 in walkway beside a cabinet with one rounded back corner (an arc sent with
-        // points), the deck flush with its straight face and a post 0.12 in proud of that face: the strip along the face is
-        // open floor; only a strip along the arc itself may be a tip. Refused
+        // round 4 (its cold reviewer, and its verify pass): a 24.0 in walkway between two cabinets, each with one rounded
+        // back corner (an arc sent with points), the deck flush with both straight faces, a post 0.12 in proud of each
+        // face (one at each end): the strips along the faces are open floor; only a strip along an arc itself may be a
+        // tip. Measured to every edge of a face with an arc, both strips were set aside and the walkway read 23.76 in,
+        // past even the 1/8 in allowed beside an arc. Refused
         floor = new FakeFloor();
-        SurfaceRecord Rounded(double z, bool up)
+        SurfaceRecord Rounded(double z, bool up, bool left)
         {
             Xyz P(double x, double y) => floor.Fake.Place(x, y, z);
-            var along = new[] { 100.0, 115, 130, 145, 160, 175 }.Select(a => P(11.5 + 0.5 * Math.Cos(a * Math.PI / 180), 8.5 + 0.5 * Math.Sin(a * Math.PI / 180))).ToList();
-            List<LoopCurve> loop = [new(P(11, 1), true), new(P(13, 1), true), new(P(13, 9), true), new(P(11.5, 9), false, along), new(P(11, 8.5), true)];
+            List<LoopCurve> loop;
+            if (left)
+            {
+                var along = new[] { 100.0, 115, 130, 145, 160, 175 }.Select(a => P(11.5 + 0.5 * Math.Cos(a * Math.PI / 180), 8.5 + 0.5 * Math.Sin(a * Math.PI / 180))).ToList();
+                loop = [new(P(11, 1), true), new(P(13, 1), true), new(P(13, 9), true), new(P(11.5, 9), false, along), new(P(11, 8.5), true)];
+            }
+            else
+            {
+                var along = new[] { 5.0, 20, 35, 50, 65, 80 }.Select(a => P(16.5 + 0.5 * Math.Cos(a * Math.PI / 180), 8.5 + 0.5 * Math.Sin(a * Math.PI / 180))).ToList();
+                loop = [new(P(15, 1), true), new(P(17, 1), true), new(P(17, 8.5), false, along), new(P(16.5, 9), true), new(P(15, 9), true)];
+            }
             return new SurfaceRecord(true, floor.Fake.Place(0, 0, up ? 1 : -1) - floor.Fake.Place(0, 0, 0), [loop], loop.Select(c => c.Start).ToList());
         }
-        var right = Box(15, 1, 19, 9);
         var proud = Box(13 - 1.0 / 3 + 0.01, 1, 13.01, 1 + 1.0 / 3);
-        List<SurfaceRecord> walkway = [.. floor.Prism(Box(13, 1, 19, 9), 7, 7.5), Rounded(0, false), Rounded(7, true), .. floor.Prism(right, 0, 7), .. floor.Prism(proud, 0, 7)];
-        List<SurfaceRecord> walkwayBand = [Rounded(InteriorReader.Sixteenth, false), Rounded(RouteReader.Headroom, true),
-                                           .. floor.Prism(right, InteriorReader.Sixteenth, RouteReader.Headroom), .. floor.Prism(proud, InteriorReader.Sixteenth, RouteReader.Headroom)];
+        var proud2 = Box(14.99, 9 - 1.0 / 3, 15 + 1.0 / 3 - 0.01, 9);
+        List<SurfaceRecord> walkway = [.. floor.Prism(Box(13, 1, 15, 9), 7, 7.5), Rounded(0, false, true), Rounded(0, false, false),
+                                       .. floor.Prism(proud, 0, 7), .. floor.Prism(proud2, 0, 7)];
+        List<SurfaceRecord> walkwayBand = [Rounded(InteriorReader.Sixteenth, false, true), Rounded(InteriorReader.Sixteenth, false, false),
+                                           .. floor.Prism(proud, InteriorReader.Sixteenth, RouteReader.Headroom), .. floor.Prism(proud2, InteriorReader.Sixteenth, RouteReader.Headroom)];
         Assert.Contains("a loft or a mezzanine", Loft(floor, walkway, walkwayBand));
 
         // round 4 (skeptic T2): a round pedestal 40 in across, floor to 7.5 ft, carrying a deck 30 in wide whose part over
