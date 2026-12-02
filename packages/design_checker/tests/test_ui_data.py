@@ -702,10 +702,12 @@ def _known_fields() -> set:
             if "obj" not in cs.parts:
                 found |= set(re.findall(r'"((?:building|facts)\.[a-z0-9_]+|[a-z]+\[\]\.[a-z0-9_]+)"',
                                         cs.read_text(encoding="utf-8")))
-                # a whole list a mark feeds, the first word of a part of its Feeds as CauseCards.Fields reads it
-                # ("stairs (sent only when Yes)": stairs, Gordium: These are all the stairs)
+                # a whole list or a field a mark feeds, the first word of a part of its Feeds as CauseCards.Fields
+                # reads it ("stairs (sent only when Yes)": stairs, Gordium: These are all the stairs; "facts.use (on
+                # Project Information)": facts.use, Gordium: Use, which a dotted name missed before)
                 for feeds in re.findall(r'MarkBinding\.\w+,\s*\[[^\]]*\],\s*"([^"]+)"', cs.read_text(encoding="utf-8")):
-                    found |= {w for w in (p.split(" ")[0] for p in feeds.split(", ")) if re.fullmatch(r"[a-z_]+", w)}
+                    found |= {w for w in (p.split(" ")[0] for p in feeds.split(", "))
+                              if re.fullmatch(r"[a-z_]+|(?:building|facts)\.[a-z0-9_]+|[a-z]+\[\]\.[a-z0-9_]+", w)}
         found |= {f"facts.{k}" for k in STATED_FACTS} | {f"building.{k}" for k in code_scope.FACTS}
         found |= {f"facts.{f}" for facts in ui_data.SITE_STOPS.values() for f in facts}
         _FIELDS.append(found)
@@ -734,30 +736,17 @@ def _views(answer):
 # as "an element": how many): a new one fails, and so does one fixed, until this is updated. Europa's two Revit
 # requests, a real commercial permit model, became goldens to pin one answer on every computer (PR #404's bug) and
 # break the rules where the Ithaca goldens never go: two asks alike ("A person decides this: see why") on a door's
-# swing and on a story's single exit, and asks naming a field no host description has (the use, the interior's
-# rooms, the stair nosings under a floor opening). To be fixed in their own PR.
+# swing and on a story's single exit, and asks naming a field no host description has (the interior's rooms, the
+# stair nosings under a floor opening). To be fixed in their own PR.
 KNOWN_BREAKS = {
-    "permit_models/365_connecticut/after_setup": {
-        "egress.interior#4: a field no host description has: rooms": 1,
-        "general.ebc_804_5_1_1_single_exit_buildings@an element: two asks alike: ('decide', 'A person decides this: "
-        "see why')": 2,
+    'permit_models/365_connecticut/after_setup': {
+        'egress.interior#4: a field no host description has: rooms': 1,
+        "general.ebc_804_5_1_1_single_exit_buildings@an element: two asks alike: ('decide', 'A person decides this: see why')": 2,
         "general.ebc_804_6_2_door_swing@an element: two asks alike: ('decide', 'A person decides this: see why')": 23},
-    "permit_models/365_connecticut/as_received": {
-        "B-2a.home_occupation_size: a field no host description has: facts.use": 1,
-        "B-2a.loading: a field no host description has: facts.use": 1,
-        "B-2a.lot_area: a field no host description has: facts.use": 1,
-        "B-2a.lot_area_hotel_motel: a field no host description has: facts.use": 1,
-        "B-2a.lot_width: a field no host description has: facts.use": 1,
-        "B-2a.motel_standards: a field no host description has: facts.use": 1,
-        "B-2a.occupancy_one_family: a field no host description has: facts.use": 1,
-        "B-2a.occupancy_two_family: a field no host description has: facts.use": 1,
-        "B-2a.use: a field no host description has: facts.use": 1,
-        "egress.code_scope#new_york/new_york_state_building: a field no host description has: facts.use": 1,
-        "egress.code_scope: a field no host description has: facts.use": 1,
-        "egress.interior#1: a field no host description has: rooms": 1,
-        "egress.interior#4#new_york/new_york_state_building: a field no host description has: rooms": 1,
-        "general.r318_7_2_stair_floor_opening_headroom@an element: a field no host description has: "
-        "facts.stair_nosings_under_floor_opening": 1},
+    'permit_models/365_connecticut/as_received': {
+        'egress.interior#1: a field no host description has: rooms': 1,
+        'egress.interior#4#new_york/new_york_state_building: a field no host description has: rooms': 1,
+        'general.r318_7_2_stair_floor_opening_headroom@an element: a field no host description has: facts.stair_nosings_under_floor_opening': 1},
 }
 
 

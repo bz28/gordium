@@ -255,37 +255,44 @@ def test_the_code_choice_quotes_the_architects_value_as_typed_and_says_blank_yes
     assert not problems({"view": {"items": [{"reason": "the sprinkler system is “nfpa_13x”"}]}})
 
 
-# goldens whose engineer's words are known, pinned exactly instead of scanned to none (where, kind, word: how many):
-# a new one fails, and so does one fixed, until this is updated. Europa's two Revit requests, a real commercial
-# permit model, became goldens to pin one answer on every computer (PR #404's bug) and show words the Ithaca goldens
-# never reach: a "Not applicable" row's reason, detail and group title giving its rule's formula
-# ("occupancy_group in [...] and (sprinklered_903_3_1_1 or ...", False), the standpipe ask's headline saying None,
-# and Equation 7-1 ("Ae = A") in a flag's words. To be made plain in their own PR.
+# goldens whose engineer's words are known, pinned exactly instead of scanned to none (where, kind, word: how many,
+# every word counted: every_word): a new one fails, and so does one fixed, until this is updated. Europa's two Revit
+# requests, a real commercial permit model, became goldens to pin one answer on every computer (PR #404's bug) and
+# show words the Ithaca goldens never reach: a "Not applicable" row's reason, detail and group title giving its
+# rule's formula ("occupancy_group in [...] and (sprinklered_903_3_1_1 or sprinklered_903_3_1_2 ...", False), the
+# standpipe ask's headline saying None, and Equation 7-1 ("Ae = A") in a flag's words. To be made plain in their
+# own PR.
 KNOWN_WORDS = {
-    "permit_models/365_connecticut/after_setup": {
+    'permit_models/365_connecticut/after_setup': {
         "view.groups.causes.words: name = value 'Ae = A'": 1,
-        "view.groups.lines.title: code value 'False'": 17,
-        "view.groups.lines.title: identifier 'group_h_present'": 1,
-        "view.groups.lines.title: identifier 'nfpa_13r_stated'": 2,
-        "view.groups.lines.title: identifier 'occupancy_group'": 14,
-        "view.groups.lines.title: identifier 'sprinklered_903_3_1_3'": 1,
+        "view.groups.lines.title: code value 'False'": 30,
+        "view.groups.lines.title: identifier 'group_h_present'": 2,
+        "view.groups.lines.title: identifier 'nfpa_13r_stated'": 4,
+        "view.groups.lines.title: identifier 'occupancy_group'": 32,
+        "view.groups.lines.title: identifier 'sprinklered_903_3_1_1'": 26,
+        "view.groups.lines.title: identifier 'sprinklered_903_3_1_2'": 26,
+        "view.groups.lines.title: identifier 'sprinklered_903_3_1_3'": 2,
         "view.groups.lines.title: name = value 'Ae = A'": 1,
         "view.items.asks.headline: code value 'None'": 2,
         "view.items.asks.why: name = value 'Ae = A'": 1,
         "view.items.causes.words: name = value 'Ae = A'": 1,
-        "view.items.detail.line: code value 'False'": 17,
-        "view.items.detail.line: identifier 'group_h_present'": 1,
-        "view.items.detail.line: identifier 'nfpa_13r_stated'": 2,
-        "view.items.detail.line: identifier 'occupancy_group'": 14,
-        "view.items.detail.line: identifier 'sprinklered_903_3_1_3'": 1,
+        "view.items.detail.line: code value 'False'": 30,
+        "view.items.detail.line: identifier 'group_h_present'": 2,
+        "view.items.detail.line: identifier 'nfpa_13r_stated'": 4,
+        "view.items.detail.line: identifier 'occupancy_group'": 32,
+        "view.items.detail.line: identifier 'sprinklered_903_3_1_1'": 26,
+        "view.items.detail.line: identifier 'sprinklered_903_3_1_2'": 26,
+        "view.items.detail.line: identifier 'sprinklered_903_3_1_3'": 2,
         "view.items.detail.line: name = value 'Ae = A'": 1,
-        "view.items.reason: code value 'False'": 17,
-        "view.items.reason: identifier 'group_h_present'": 1,
-        "view.items.reason: identifier 'nfpa_13r_stated'": 2,
-        "view.items.reason: identifier 'occupancy_group'": 14,
-        "view.items.reason: identifier 'sprinklered_903_3_1_3'": 1,
+        "view.items.reason: code value 'False'": 30,
+        "view.items.reason: identifier 'group_h_present'": 2,
+        "view.items.reason: identifier 'nfpa_13r_stated'": 4,
+        "view.items.reason: identifier 'occupancy_group'": 32,
+        "view.items.reason: identifier 'sprinklered_903_3_1_1'": 26,
+        "view.items.reason: identifier 'sprinklered_903_3_1_2'": 26,
+        "view.items.reason: identifier 'sprinklered_903_3_1_3'": 2,
         "view.items.reason: name = value 'Ae = A'": 1},
-    "permit_models/365_connecticut/as_received": {
+    'permit_models/365_connecticut/as_received': {
         "view.groups.causes.words: name = value 'Ae = A'": 1,
         "view.groups.lines.title: name = value 'Ae = A'": 1,
         "view.items.asks.headline: code value 'None'": 2,
@@ -303,11 +310,24 @@ def test_no_golden_answer_shows_an_architect_an_engineers_word():
     assert not found, "\n".join(found[:40])
 
 
+def every_word(answer: dict) -> list[str]:
+    """Like problems(), but every engineer's word in each string, not the first of each kind (review round 2: a
+    second identifier in a row already showing one would go uncounted), each as "where: kind 'word'"."""
+    out = []
+    for top in ("view", "sections", "which_code"):
+        for where, text in _strings(answer.get(top), (top,)):
+            ours = QUOTED.sub("“…”", text)
+            for name, pat in (("back-quote", BACK_QUOTE), ("identifier", IDENTIFIER), ("name = value", NAME_IS_VALUE),
+                              ("section tag", SECTION_TAG), ("code value", PYTHON_WORD)):
+                out += [f"{where}: {name} {m.group(0)!r}" for m in pat.finditer(ours)]
+    return out
+
+
 def test_the_goldens_with_known_words_show_exactly_those():
     from collections import Counter
     _, answers = goldens.stored()
     assert set(KNOWN_WORDS) <= set(answers)
-    got = {case: dict(Counter(p.split(" in ", 1)[0] for a in _answers(answers[case]) for p in problems(a)))
+    got = {case: dict(Counter(w for a in _answers(answers[case]) for w in every_word(a)))
            for case in KNOWN_WORDS}
     assert got == KNOWN_WORDS
 
