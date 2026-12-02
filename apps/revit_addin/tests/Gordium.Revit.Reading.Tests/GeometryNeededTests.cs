@@ -8,7 +8,7 @@ namespace Gordium.Revit.Reading.Tests;
 /// with every kind of element whose geometry is left out (a model group's, a linked model's whole drawing, a view's,
 /// an annotation's, a room's, inside a linked model too), the description and everything sent to the worker's
 /// left-out question are exactly the same, character for character, with that geometry left out as with it read.
-/// The comparison is shown to notice a dropped geometry that is read (a wall's, a sub-component's).</summary>
+/// The comparison is shown to notice a dropped geometry that is read (a floor block's, a sub-component's).</summary>
 public sealed class GeometryNeededTests
 {
     public static TheoryData<string> Scenes()
@@ -156,8 +156,9 @@ public sealed class GeometryNeededTests
         // the sub-component's geometry dropped (as a rule that copied only what is looked at would): its host's box
         // and definition shrink, so the description differs
         Assert.NotEqual(full, await Described(Copied(model, e => e.Kind != ElementKind.LinkInstance && SiteReader.Looked(e)), facts));
-        // the house's walls dropped: the building differs
-        Assert.NotEqual(full, await Described(Copied(model, e => SiteReader.ReadsGeometry(e) && e.BuiltInCategory != "OST_Walls"), facts));
+        // the house's floor blocks dropped (scene 01's house is drawn as two): the building differs
+        Assert.Contains(model.Elements, e => e.Mark == GordiumMark.FloorBlock && e.Geometry is { Count: > 0 });
+        Assert.NotEqual(full, await Described(Copied(model, e => SiteReader.ReadsGeometry(e) && e.Mark != GordiumMark.FloorBlock), facts));
     }
 
     [Fact]
