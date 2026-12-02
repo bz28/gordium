@@ -1593,10 +1593,11 @@ shafts_or_floor_openings:
   - general.bc_713_8_shaft_penetrations
   - general.bc_713_9_shaft_joints
 exit_passageways:
-  meaning: 'The building has an exit passageway (2025 BCNYS 202, Section 1024). Also true where a door is marked an exit into
-    one (doors[].exit_kind exit_passageway), as the architect states it (a No sets aside only the rules whose law applies
-    solely where the building has one: not applicable, resting on the statement, never a pass; a No the model contradicts
-    isn''t read; left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
+  meaning: 'The building has an exit passageway (2025 BCNYS 202, Section 1024), a stair enclosure extended at grade to
+    the outside door included (1023.1, 1023.3). Also true where a door is marked an exit into one (doors[].exit_kind
+    exit_passageway), as the architect states it (a No sets aside only the rules whose law applies solely where the
+    building has one: not applicable, resting on the statement, never a pass; a No the model contradicts isn''t read;
+    left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
   stated: true
   fact: provided
@@ -1631,9 +1632,12 @@ horizontal_exits:
   - general.bc_707_3_5_horizontal_exit_separation
   - general.bc_716_2_5_1_2_1_horizontal_exit_vision_panels
 egress_balconies:
-  meaning: 'The building has an egress balcony, a balcony used for egress purposes (2025 BCNYS 1021), as the architect states
-    it (a No sets aside only the rules whose law applies solely where the building has one: not applicable, resting on the
-    statement, never a pass; a No the model contradicts isn''t read; left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
+  meaning: 'The building has an egress balcony, a balcony used for egress purposes (2025 BCNYS 1021): an exterior
+    walkway or breezeway that unit or room doors open onto, and an interior balcony or gallery on the way out,
+    included. Also true where egress_balcony_increase_taken is stated (1017.2.1''s increase needs one; stated No
+    beside it, the No isn''t read), as the architect states it (a No sets aside only the rules whose law applies
+    solely where the building has one: not applicable, resting on the statement, never a pass; a No the model
+    contradicts isn''t read; left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
   stated: true
   fact: provided
@@ -1681,17 +1685,19 @@ smoke_control_system:
   - general.bc_909_20_6_ventilating_equipment
   - general.bc_909_20_smokeproof_enclosures
 special_rooms_or_uses:
-  meaning: 'The building has any of the special rooms or uses Revit''s Gordium: Special rooms or uses lists (each a section
-    of the 2025 BCNYS that applies only where it exists): pyroxylin plastics over 100 lb (903.2.5.3), tire storage over 20,000
-    cu ft (903.2.9.2), commercial motor vehicle storage (903.2.10.1), a mechanical-access enclosed parking garage (903.2.10.2),
-    a rubbish or linen chute (903.2.11.2), ducts conveying hazardous exhaust (903.2.11.4), a commercial kitchen exhaust hood
-    (903.2.11.5), a marina or boatyard (905.3.6), college or university student or staff housing (907.2.9.3), lithium battery
-    storage (907.2.10.2), a hotel, motel or lodging house (907.2.11.8), a room with electrical equipment of 800 amperes or
-    more, a transformer vault or a room for batteries, energy storage or a modular data center (1010.2.8.2), a correctional
-    or detention facility (1010.2.15), a screened porch or deck (1015.5), serviceable equipment or a roof hatch within 10
-    ft of a roof edge or open side (1015.6, 1015.7), or combustible lockers (806.8), as the architect states it (a No sets
-    aside only the rules whose law applies solely where the building has one: not applicable, resting on the statement, never
-    a pass; a No the model contradicts isn''t read; left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
+  meaning: 'The building has any of the special rooms or uses Revit''s Gordium: Special rooms or uses lists (each a
+    section of the 2025 BCNYS that applies only where it exists): cellulose nitrate film or pyroxylin plastics over
+    100 lb (903.2.5.3), tire storage over 20,000 cu ft (903.2.9.2), commercial motor vehicle storage (903.2.10.1), a
+    mechanical-access enclosed parking garage (903.2.10.2), a rubbish or linen chute (903.2.11.2), ducts conveying
+    hazardous exhaust or flammable or combustible materials (903.2.11.4), a commercial kitchen exhaust hood
+    (903.2.11.5), a marina or boatyard (905.3.6), college or university student or staff housing (907.2.9.3), lithium
+    battery storage (907.2.10.2), a hotel, motel or lodging house (907.2.11.8), a room with electrical equipment of
+    800 amperes or more, a transformer vault or a room for batteries, energy storage or a modular data center
+    (1010.2.8.2), a correctional or detention facility (1010.2.15), a screened porch or deck (1015.5), serviceable
+    equipment or a roof hatch within 10 ft of a roof edge or open side (1015.6, 1015.7), or combustible lockers
+    (806.8), as the architect states it (a No sets aside only the rules whose law applies solely where the building
+    has one: not applicable, resting on the statement, never a pass; a No the model contradicts isn''t read; left
+    unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
   stated: true
   fact: classification
@@ -1714,13 +1720,15 @@ special_rooms_or_uses:
   - general.bc_907_2_11_8_portable_smoke_alarms
   - general.bc_907_2_9_3_group_r2_college_detection
 special_interior_finishes:
-  meaning: 'The building uses any of the special interior finishes Revit''s Gordium: Special interior finishes lists: foam
-    plastic as interior finish or trim (802.7, 803.4, 806.6.1), textile or expanded vinyl wall or ceiling coverings (803.5
-    to 803.8), high-density polyethylene or polypropylene (803.9), a site-fabricated stretch system (803.10), a factory laminated
-    product or a site-applied facing or veneer on a wood substrate (803.11, 803.12), or exposed heavy timber construction
-    (803.3, 803.15.3), as the architect states it (a No sets aside only the rules whose law applies solely where the building
-    has one: not applicable, resting on the statement, never a pass; a No the model contradicts isn''t read; left unstated,
-    they show: docs/decisions/2026-12-01_where_provided_features.md)'
+  meaning: 'The building uses any of the special interior finishes Revit''s Gordium: Special interior finishes lists:
+    foam plastic, insulation included, left exposed or behind only a textile or vinyl facing, or foam plastic trim or
+    mouldings (802.7, 803.4, 806.6.1); textile or expanded vinyl wall or ceiling coverings (803.5 to 803.8);
+    high-density polyethylene or polypropylene, toilet partitions included (803.9); a site-fabricated stretch system
+    (803.10); a factory laminated product or a site-applied facing or veneer on a wood substrate (803.11, 803.12); or
+    heavy timber or mass timber construction, exposed or with a finish applied to its decking or planking (803.3,
+    803.15.3), as the architect states it (a No sets aside only the rules whose law applies solely where the building
+    has one: not applicable, resting on the statement, never a pass; a No the model contradicts isn''t read; left
+    unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
   stated: true
   fact: provided
@@ -1763,19 +1771,19 @@ special_door_hardware:
   - general.bc_1010_2_9_access_control
   - general.bc_table_1010_2_4_inactive_leaf_bolts
 alternative_systems:
-  meaning: 'The building uses any of Revit''s Gordium: Alternative systems or exit signs: an alternative automatic fire-extinguishing
-    system instead of sprinklers (903.1.1), a fire alarm system''s smoke detectors instead of smoke alarms (907.2.11.7), photoluminescent
-    exit signs (1013.5.1) or externally illuminated exit signs (1013.6), as the architect states it (a No sets aside only
-    the rules whose law applies solely where the building has one: not applicable, resting on the statement, never a pass;
-    a No the model contradicts isn''t read; left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
+  meaning: 'The building uses any of Revit''s Gordium: Alternative systems or exit signs: an alternative automatic
+    fire-extinguishing system instead of sprinklers (903.1.1), a fire alarm system''s smoke detectors instead of smoke
+    alarms (907.2.11.7), photoluminescent exit signs (1013.5.1) or externally illuminated exit signs (1013.6.2;
+    1013.6.1 and 1013.6.3 reach every exit sign and don''t read it), as the architect states it (a No sets aside only
+    the rules whose law applies solely where the building has one: not applicable, resting on the statement, never a
+    pass; a No the model contradicts isn''t read; left unstated, they show:
+    docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
   stated: true
   fact: provided
   needed_by:
   - general.bc_1013_5_1_photoluminescent_exit_signs
-  - general.bc_1013_6_1_exit_sign_graphics
   - general.bc_1013_6_2_exit_sign_illumination_intensity
-  - general.bc_1013_6_3_exit_sign_power_source
   - general.bc_903_1_1_alternative_protection
   - general.bc_907_2_11_7_smoke_detection_instead
 accessory_occupancies:
@@ -1791,11 +1799,11 @@ accessory_occupancies:
   - general.bc_508_2_2_height
   - general.bc_508_2_4_separation
 building_has_ramps:
-  meaning: 'The building has a ramp (2025 BCNYS 202 RAMP: a walking surface with a running slope steeper than 1 in 20), inside
-    or out: false where the architect ticks Revit''s Gordium: This house has no ramps (has_none: ramp), true where the model
-    draws one (ramps), else not known; ticked beside a ramp drawn, the tick isn''t read, as the architect states it (a No
-    sets aside only the rules whose law applies solely where the building has one: not applicable, resting on the statement,
-    never a pass; a No the model contradicts isn''t read; left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
+  meaning: 'The building has a ramp (2025 BCNYS 202 RAMP: a walking surface with a running slope steeper than 1 in
+    20), inside or out, an entrance ramp, a sloped site walk and a parking garage''s vehicle ramp people walk on to
+    get out (1012.1 exception 3) included: false where the architect ticks Revit''s Gordium: This house has no ramps
+    (has_none: ramp), true where the model draws one (ramps), else not known; ticked beside a ramp drawn, the tick
+    isn''t read'
   unit: yes_no
   stated: true
   fact: provided

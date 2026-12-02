@@ -25456,7 +25456,6 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Externally lit exit signs' lettering (BCNYS 1013.6.1)
-  applies_when: alternative_systems
   sources:
   - file: gov.ny.building.2025.pdf
     page: 337
@@ -25484,26 +25483,12 @@ rules:
     note: 'Every externally lit exit sign and directional exit sign (1013.6) has plainly legible letters at least 6 inches
       high with principal strokes at least 3/4 inch wide; the letters of "EXIT", but the I, at least 2 inches wide and spaced
       at least 3/8 inch apart, larger signs in proportion; "EXIT" in high contrast with the background and clearly discernible
-      whether or not the sign''s lighting is on, and a chevron, if any, not readily turned (Gordium reads this section''s
-      "every exit sign" as the externally lit ones, 1013.6, a reading to confirm): exit signs aren''t in the model, so a person''s
-      check.'
-  - given:
-      alternative_systems: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      alternative_systems: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Alternative systems or exit signs: No): the building has none, so not applicable,
-      resting on that statement alone (never a pass).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9b. Its words say every exit sign, but it sits
-    under 1013.6, whose pointer sends externally illuminated exit signs to 1013.6.1 to 1013.6.3, and internally lit signs
-    are listed to UL 924 under 1013.5, so Gordium reads it for externally lit signs (review round 3 of section group 9b),
-    a reading for the person to confirm. UL 924 isn''t brought in. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
-    its law applies only where the building has one of the alternative systems or exit signs that mark lists (Gordium: Alternative
-    systems or exit signs), so it shows only where the building may have one, and is set aside (not applicable, resting on
-    the statement, never a pass) where the architect answers No to Gordium: Alternative systems or exit signs; a No the model
-    contradicts isn''t taken.'
+      whether or not the sign''s lighting is on, and a chevron, if any, not readily turned (Gordium reads this section''s "every exit sign" as the externally lit
+      ones, 1013.6, a reading to confirm): exit signs aren''t in the model, so a person''s check.'
+  notes: Hand-drafted in a Claude Code session (2026-11-26), section group 9b. Its words say every exit sign, but it sits under
+    1013.6, whose pointer sends externally illuminated exit signs to 1013.6.1 to 1013.6.3, and internally lit signs are listed
+    to UL 924 under 1013.5, so Gordium reads it for externally lit signs (review round 3 of section group 9b), a reading for
+    the person to confirm. UL 924 isn't brought in.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1013_6_2_exit_sign_illumination_intensity
@@ -25544,7 +25529,6 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Exit signs lit 90 minutes after a power loss (BCNYS 1013.6.3)
-  applies_when: alternative_systems
   sources:
   - file: gov.ny.building.2025.pdf
     page: 337
@@ -25565,27 +25549,12 @@ rules:
       on-site generator, installed per Chapter 27) that keeps them lit at least 90 minutes after primary power is lost, not
       by unit equipment batteries alone in Group I-2 Condition 2; approved types lit continuously for 90 minutes independently
       of external power need no connection (Gordium reads this for every exit sign, internally lit ones too, since 2702.2.6
-      sends every exit sign''s emergency power here, a reading to confirm): exit signs aren''t in the model, so a person''s
-      check.'
-  - given:
-      alternative_systems: true
-    expect: needs_review
-    note: 'The building has it, as stated: as before, a person''s check.'
-  - given:
-      alternative_systems: false
-    expect: not_applicable
-    note: 'The architect answers No (Gordium: Alternative systems or exit signs: No): the building has none, so not applicable,
-      resting on that statement alone (never a pass).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9b. Chapter 27 (electrical) isn''t brought in.
-    1013.6.3 sits under 1013.6 (externally illuminated exit signs), but its words name exit signs, and 2702.2.6 (p.653, not
-    brought in) sends every exit sign''s emergency power to it: ''Emergency power shall be provided for exit signs as required
-    in Section 1013.6.3. The system shall be capable of powering the required load for a duration of not less than 90 minutes.''
-    So Gordium reads it for every exit sign (review round 2 of section group 9b), a reading for the person to confirm. Updated
-    2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): its law applies only where
-    the building has one of the alternative systems or exit signs that mark lists (Gordium: Alternative systems or exit signs),
-    so it shows only where the building may have one, and is set aside (not applicable, resting on the statement, never a
-    pass) where the architect answers No to Gordium: Alternative systems or exit signs; a No the model contradicts isn''t
-    taken.'
+      sends every exit sign''s emergency power here, a reading to confirm): exit signs aren''t in the model, so a person''s check.'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9b. Chapter 27 (electrical) isn''t brought in. 1013.6.3
+    sits under 1013.6 (externally illuminated exit signs), but its words name exit signs, and 2702.2.6 (p.653, not brought in)
+    sends every exit sign''s emergency power to it: ''Emergency power shall be provided for exit signs as required in Section
+    1013.6.3. The system shall be capable of powering the required load for a duration of not less than 90 minutes.'' So Gordium
+    reads it for every exit sign (review round 2 of section group 9b), a reading for the person to confirm.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1014_1_handrails_strength

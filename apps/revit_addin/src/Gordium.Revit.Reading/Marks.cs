@@ -695,7 +695,7 @@ public static class Marks
     /// <summary>Exit passageways (<c>building.exit_passageways</c>, BCNYS 1024).</summary>
     public static readonly MarkDefinition ExitPassageways = new(
         "Gordium: Exit passageways", new("344e10ae-9469-4fd3-8ca5-b81243f03285"), MarkValueKind.YesNo, MarkBinding.Instance, [ProjectInformation],
-        "building.exit_passageways", FeatureWords("an exit passageway (BCNYS 202, 1024)",
+        "building.exit_passageways", FeatureWords("an exit passageway (BCNYS 202, 1024), a stair enclosure extended at grade to the outside door included (1023.1, 1023.3)",
         "BCNYS 1024, 1023.3.1 and 707.3.4 govern them. A door marked an exit into an exit passageway shows one."));
 
     /// <summary>Horizontal exits (<c>building.horizontal_exits</c>, BCNYS 1026).</summary>
@@ -707,8 +707,8 @@ public static class Marks
     /// <summary>Egress balconies (<c>building.egress_balconies</c>, BCNYS 1021).</summary>
     public static readonly MarkDefinition EgressBalconies = new(
         "Gordium: Egress balconies", new("01193b1e-bff9-43be-8004-640a70095394"), MarkValueKind.YesNo, MarkBinding.Instance, [ProjectInformation],
-        "building.egress_balconies", FeatureWords("an egress balcony (a balcony used for egress purposes, BCNYS 1021)",
-        "BCNYS 1021 governs them. 705.2.3.1 (every combustible balcony or similar projection) and 903.3.1.2.2 (corridors too) stay whatever this says."));
+        "building.egress_balconies", FeatureWords("an egress balcony (a balcony used for egress purposes, BCNYS 1021): an exterior walkway or breezeway that unit or room doors open onto, and an interior balcony or gallery on the way out, included",
+        "BCNYS 1021 governs them; Gordium: Egress balcony increase Yes says there is one. 705.2.3.1 (every combustible balcony or similar projection) and 903.3.1.2.2 (corridors too) stay whatever this says."));
 
     /// <summary>Exterior exit stairways and ramps (<c>building.exterior_exit_stairways</c>, BCNYS 1027).</summary>
     public static readonly MarkDefinition ExteriorExitStairways = new(
@@ -725,13 +725,13 @@ public static class Marks
     /// <summary>Special rooms and uses, one checklist (<c>building.special_rooms_or_uses</c>).</summary>
     public static readonly MarkDefinition SpecialRoomsOrUses = new(
         "Gordium: Special rooms or uses", new("aa7ef894-e0ab-4a35-961a-11b3ff811fd3"), MarkValueKind.YesNo, MarkBinding.Instance, [ProjectInformation],
-        "building.special_rooms_or_uses", FeatureWords("any of these: pyroxylin plastics over 100 lb (BCNYS 903.2.5.3); tire storage over 20,000 cu ft (903.2.9.2); commercial motor vehicle storage (903.2.10.1); a mechanical-access enclosed parking garage (903.2.10.2); a rubbish or linen chute (903.2.11.2); ducts conveying hazardous exhaust (903.2.11.4); a commercial kitchen exhaust hood (903.2.11.5); a marina or boatyard (905.3.6); college or university student or staff housing (907.2.9.3); lithium battery storage (907.2.10.2); a hotel, motel or lodging house (907.2.11.8); a room with electrical equipment of 800 amperes or more, a transformer vault, or a room for batteries, energy storage or a modular data center (1010.2.8.2); a correctional or detention facility (1010.2.15); a screened porch or deck (1015.5); serviceable equipment or a roof hatch within 10 ft of a roof edge or open side (1015.6, 1015.7); or combustible lockers (806.8)",
+        "building.special_rooms_or_uses", FeatureWords("any of these: cellulose nitrate (nitrate) film or pyroxylin plastics over 100 lb (BCNYS 903.2.5.3); tire storage over 20,000 cu ft (903.2.9.2); commercial motor vehicle storage (903.2.10.1); a mechanical-access enclosed parking garage (903.2.10.2); a rubbish or linen chute (903.2.11.2); ducts conveying hazardous exhaust or flammable or combustible materials, dust collection included (903.2.11.4); a commercial kitchen exhaust hood (903.2.11.5); a marina or boatyard (905.3.6); college or university student or staff housing (907.2.9.3); lithium battery storage (907.2.10.2); a hotel, motel or lodging house (907.2.11.8); a room with electrical equipment of 800 amperes or more, a transformer vault, or a room for batteries, energy storage or a modular data center (1010.2.8.2); a correctional or detention facility (1010.2.15); a screened porch or deck (1015.5); serviceable equipment or a roof hatch within 10 ft of a roof edge or open side (1015.6, 1015.7); or combustible lockers (806.8)",
         "Each of those sections applies only where its room or use is. 903.2.11.6's table of other sections' sprinkler requirements stays whatever this says."));
 
     /// <summary>Special interior finishes, one checklist (<c>building.special_interior_finishes</c>, BCNYS 802, 803).</summary>
     public static readonly MarkDefinition SpecialInteriorFinishes = new(
         "Gordium: Special interior finishes", new("4a9affc9-e4d4-48c0-b464-3e9bea550975"), MarkValueKind.YesNo, MarkBinding.Instance, [ProjectInformation],
-        "building.special_interior_finishes", FeatureWords("any of these as interior finish or trim: foam plastic (BCNYS 802.7, 803.4, 806.6.1); textile or expanded vinyl wall or ceiling coverings, carpet on walls or ceilings included (803.5 to 803.8); high-density polyethylene or polypropylene (803.9); a site-fabricated stretch system (803.10); a factory laminated product or a site-applied facing or veneer on a wood substrate (803.11, 803.12); or exposed heavy timber construction (803.3, 803.15.3)",
+        "building.special_interior_finishes", FeatureWords("any of these as interior finish or trim: foam plastic, insulation included, left exposed or behind only a textile or vinyl facing, or foam plastic trim or mouldings (polyurethane or polystyrene millwork) (BCNYS 802.7, 803.4, 806.6.1); textile or expanded vinyl wall or ceiling coverings, carpet on walls or ceilings included (803.5 to 803.8); high-density polyethylene or polypropylene, toilet partitions included (803.9); a site-fabricated stretch system (803.10); a factory laminated product (plastic-laminate toilet partitions or panelling included) or a site-applied facing or veneer on a wood substrate (803.11, 803.12); or heavy timber or mass timber construction (Type IV), exposed or with a finish applied to its decking or planking (803.3, 803.15.3)",
         "Each of those sections applies only where its material is used."));
 
     /// <summary>Special door hardware, one checklist (<c>building.special_door_hardware</c>, BCNYS 1010.2).</summary>
@@ -743,8 +743,8 @@ public static class Marks
     /// <summary>Alternative systems and exit signs, one checklist (<c>building.alternative_systems</c>).</summary>
     public static readonly MarkDefinition AlternativeSystems = new(
         "Gordium: Alternative systems or exit signs", new("479d9e3d-c3b1-4a2d-ad18-7897f6b490d1"), MarkValueKind.YesNo, MarkBinding.Instance, [ProjectInformation],
-        "building.alternative_systems", FeatureWords("any of these: an alternative automatic fire-extinguishing system instead of sprinklers (BCNYS 903.1.1); a fire alarm system's smoke detectors instead of smoke alarms (907.2.11.7); photoluminescent exit signs (1013.5.1); or externally illuminated exit signs (1013.6)",
-        "Each of those sections applies only where its system or sign is."));
+        "building.alternative_systems", FeatureWords("any of these: an alternative automatic fire-extinguishing system instead of sprinklers (BCNYS 903.1.1); a fire alarm system's smoke detectors instead of smoke alarms (907.2.11.7); photoluminescent exit signs (1013.5.1); or externally illuminated exit signs (1013.6.2)",
+        "Each of those sections applies only where its system or sign is. 1013.6.1's lettering and 1013.6.3's 90 minutes of emergency power reach every exit sign (2702.2.6) and stay whatever this says."));
 
     /// <summary>Accessory occupancies (<c>building.accessory_occupancies</c>, BCNYS 508.2).</summary>
     public static readonly MarkDefinition AccessoryOccupancies = new(
@@ -1077,7 +1077,7 @@ public static class Marks
                                                                       "has_none: sleeping_loft", "sleeping loft");
     // the where-provided features (2026-12-01): the same tick answers the Building Code's ramp rules (1012) for any building
     public static readonly MarkDefinition NoRamps = NoneTick("ramps", "6aad2ebe-4051-49b2-bae3-e531d9d620f4", "has_none: ramp", "ramp, inside or out",
-        "A ramp is any walking surface steeper than 1 in 20 (RCNYS R202 and BCNYS 202 RAMP), an entrance ramp outside included. " +
+        "A ramp is any walking surface steeper than 1 in 20 (RCNYS R202 and BCNYS 202 RAMP): an entrance ramp, a sloped walk on the site, and a parking garage's vehicle ramp that people walk on to get out (BCNYS 1012.1 exception 3) included. " +
         "For a building the Building Code covers, Yes also sets aside its ramp checks (1012) as not applicable, resting on your statement (never a pass); a ramp the model draws beside the tick isn't a ramp-free building, and those checks say so.");
     public static readonly MarkDefinition NoAlternatingTreadDevices = NoneTick(
         "alternating tread devices", "3e807c15-9890-4ed0-9f16-98ee891af0f1", "has_none: alternating_tread_device",

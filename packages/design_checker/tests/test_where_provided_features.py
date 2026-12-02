@@ -22,7 +22,7 @@ EXPECTED = {
     "shafts_or_floor_openings or elevators": 13, "exit_passageways": 11,
     "horizontal_exits": 8, "egress_balconies": 4, "exterior_exit_stairways": 5,
     "smoke_control_system or smokeproof_enclosures or underground_building or high_rise_building or aircraft_related_occupancy": 15, "building_has_ramps": 17, "special_rooms_or_uses": 17,
-    "special_interior_finishes": 16, "special_door_hardware": 8, "alternative_systems": 6, "accessory_occupancies": 3}
+    "special_interior_finishes": 16, "special_door_hardware": 8, "alternative_systems": 4, "accessory_occupancies": 3}
 # the sections of the audit's feature list whose law reaches beyond the feature, so no feature fact sets them aside
 STAY = ("716_3_4_fire_window_glazing", "1009_2_1_elevators_required", "1009_7_exterior_areas_for_assisted_rescue",
         "1009_10_directional_signage", "713_1_shafts_and_exit_stairways", "705_2_3_1_balconies",
@@ -37,7 +37,9 @@ STAY = ("716_3_4_fire_window_glazing", "1009_2_1_elevators_required", "1009_7_ex
         # item 8 asks a two-way system at a locked door from an outdoor area; 710.8: 509.4.2 asks its dampers of
         # incidental-use walls
         "713_12_shaft_top", "1009_8_1_two_way_communication_system", "1009_8_2_two_way_communication_directions",
-        "1009_11_instructions", "710_8_smoke_partition_ducts")
+        "1009_11_instructions", "710_8_smoke_partition_ducts",
+        # 1013.6.1, 1013.6.3: every exit sign (2702.2.6), as the rules read them
+        "1013_6_1_exit_sign_graphics", "1013_6_3_exit_sign_power_source")
 # the facts beside a feature under which a section can require it (1023.12: a smokeproof enclosure in an underground,
 # high-rise or aircraft-related building), read with it in 909.20's rules
 REQUIRING = ("smokeproof_enclosures", "underground_building", "high_rise_building", "aircraft_related_occupancy")
@@ -69,7 +71,7 @@ def test_the_rules_each_feature_sets_aside_are_the_decisions_and_no_more():
     for r in _reading():
         got[_feature_part(r)] = got.get(_feature_part(r), 0) + 1
     assert got == EXPECTED
-    assert sum(EXPECTED.values()) == 196
+    assert sum(EXPECTED.values()) == 194
 
 
 @pytest.mark.parametrize("rid", STAY)
@@ -278,3 +280,13 @@ def test_the_ramps_clash_card_says_the_tick_is_ticked():
     row = _item(law, "general.bc_1012_2_slope", {"occupancy_groups": ["R-2"]}, clash)
     words = present.law_causes(row)[0]["words"]
     assert "(it says No)" not in words and words.endswith("untick Gordium: This house has no ramps or correct the model")
+
+
+def test_a_stated_egress_balcony_increase_says_the_building_has_an_egress_balcony():
+    # 1017.2.1's increase needs an exterior egress balcony: No beside it contradicts the architect's own statement
+    values = code_scope.building_measures({"egress_balcony_increase_taken": True, "egress_balconies": False})
+    assert "egress_balconies" not in values
+    assert "Gordium: Egress balcony increase is Yes" in values[code_scope.FEATURE_CLASHES]["egress_balconies"]
+    assert code_scope.building_measures({"egress_balcony_increase_taken": True})["egress_balconies"] is True
+    assert code_scope.building_measures({"egress_balcony_increase_taken": False, "egress_balconies": False})[
+        "egress_balconies"] is False

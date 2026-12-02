@@ -678,7 +678,12 @@ def building_measures(building: dict | None, interior=None) -> dict:
         del out["assembly_spaces"]
     # the where-provided features: a No the model contradicts isn't read (its rows need review, naming what the model
     # shows); one not stated that the model surely shows is a Yes (its rules stay a person's check, never asked)
-    shown = features_shown(interior)
+    shown = dict(features_shown(interior))
+    if facts.get("egress_balcony_increase_taken") is True:
+        # 1017.2.1's increase needs "an exterior egress balcony constructed in accordance with Section 1021": the
+        # architect's own statement shows one (review round 1)
+        shown.setdefault("egress_balconies", (True, f"{MARK['egress_balcony_increase_taken']} is Yes, and 1017.2.1's "
+                                                    "travel increase needs an exterior egress balcony"))
     clashes = {}
     for fact, (sure, words) in shown.items():
         if fact == RAMPS:

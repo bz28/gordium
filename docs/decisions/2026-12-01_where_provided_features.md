@@ -52,17 +52,17 @@ whose law reaches anything beyond the feature stays a person's check whatever th
 | `elevators` (Elevators or lifts) | 1003.7, 1009.4.1, 1009.5, 1009.8, 1020.2.1, 1023.10, 708.4.1; with others: 710.4.1, 1010.2.14 (and special door hardware), 712.1.9 and 713.x (or shafts: a hoistway is one) | 1009.2.1: it *requires* an elevator; 1009.8.1, 1009.8.2 and 1009.11: 1010.2.4 item 8 asks a two-way system at a locked door from an outdoor area too (review round 1) |
 | `areas_of_refuge` | 7: 1009.6.1, 1009.6.3 to 1009.6.5, 1009.7.1, 1009.7.3, 1009.9 | 1009.7: it *requires* an exterior area for assisted rescue where the discharge isn't accessible; 1009.10: its item 1 reaches every exit that isn't an accessible means of egress |
 | `shafts_or_floor_openings` (Shafts or floor openings; an exit access stairway enclosed per 1019.3 counts) | 13: 712.1.9, 713.2 to 713.11, 713.14, each only with elevators No too (a hoistway is a shaft) | 713.1: its second sentence encloses every interior exit stairway per 1023; 713.12: an exit stair enclosure may end at its top enclosure (707.5 exception 2, review round 1) |
-| `exit_passageways` | 11: 1024.1 to 1024.9, 1023.3.1, 707.3.4 | |
+| `exit_passageways` (a stair enclosure extended at grade to the outside door counts, review round 1) | 11: 1024.1 to 1024.9, 1023.3.1, 707.3.4 | |
 | `horizontal_exits` | 8: 1026.1 to 1026.5, 707.3.5; 716.2.5.1.2.1 with fire-rated glazing | |
-| `egress_balconies` | 1021.1 to 1021.4 | 705.2.3.1: every combustible balcony or similar projection; 903.3.1.2.2: corridors too |
+| `egress_balconies` (an exterior walkway or breezeway unit doors open onto counts; Egress balcony increase Yes says there is one, review round 1) | 1021.1 to 1021.4 | 705.2.3.1: every combustible balcony or similar projection; 903.3.1.2.2: corridors too |
 | `exterior_exit_stairways` | 1027.2 to 1027.6 | |
 | `smoke_control_system` (Smoke control or pressurization) | 15: 909.20 to 909.20.6.2, only beside Smokeproof enclosures None (909.6.3 holds every pressurized stair or hoistway to 909.20, smokeproof or not) and the building stated not underground, not a high-rise and not aircraft-related (909.20 applies "where required by Section 1023.12", which those three can bring: as 1023.12.1 already reads it, review round 1) | 909.1: "where they are required by other provisions" (an atrium, a stage, a mall, smoke-protected seating, Group I-3, an underground or high-rise building...), more than any short list of facts rules out; the requirements to provide them (1023.12, 403.5.4, 405.7.2) |
 | `special_rooms_or_uses` (one checklist) | 17: 806.8, 903.2.5.3, 903.2.9.2, 903.2.10.1, 903.2.10.2, 903.2.11.2, 903.2.11.4, 903.2.11.5, 905.3.6, 907.2.9.3, 907.2.10.2, 907.2.11.8, 1010.2.8.2, 1010.2.15, 1015.5 to 1015.7 | 903.2.11.6: an index of other sections' sprinkler requirements (incidental uses, live/work units, unlimited area buildings, the Fire Code's own list) |
-| `special_interior_finishes` (one checklist) | 16: 802.7, 803.3 to 803.12, 803.15.3, 806.6.1 | |
+| `special_interior_finishes` (one checklist: exposed foam insulation, foam mouldings, plastic toilet partitions and heavy or mass timber under a finish named, review round 1) | 16: 802.7, 803.3 to 803.12, 803.15.3, 806.6.1 | |
 | `special_door_hardware` (one checklist) | 8: Table 1010.2.4, 1010.2.8.3, 1010.2.8.4, 1010.2.9 to 1010.2.12.1 (and 1010.2.14 with elevators) | 1010.2.4: its item for dwelling unit doors' night latches, dead bolts and chains reaches nearly every apartment |
-| `alternative_systems` (one checklist) | 6: 903.1.1, 907.2.11.7, 1013.5.1, 1013.6.1 to 1013.6.3 | |
+| `alternative_systems` (one checklist) | 4: 903.1.1, 907.2.11.7, 1013.5.1, 1013.6.2 | 1013.6.1 and 1013.6.3: their words reach every exit sign (2702.2.6 sends every sign's emergency power to 1013.6.3), and the rules read them so (review round 1) |
 | `accessory_occupancies` | 508.2.1, 508.2.2, 508.2.4 | |
-| `building_has_ramps` (the "no ramps" tick) | 17: 1012.2 to 1012.10 | |
+| `building_has_ramps` (the "no ramps" tick; a sloped site walk and a garage drive people walk out on count, review round 1) | 17: 1012.2 to 1012.10 | |
 
 Left out, so still a person's check: the egress courts (1029.2, 1029.3: BCNYS 202 makes "a court or yard which
 provides access to a public way" an egress court, so most buildings' exit discharge may cross one and a No isn't
