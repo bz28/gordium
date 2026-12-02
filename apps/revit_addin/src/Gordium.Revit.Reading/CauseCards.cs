@@ -265,9 +265,11 @@ public static class CauseCards
     private static readonly Regex Field = new(@"`([a-z_]+)`", RegexOptions.CultureInvariant);
 
     /// <summary>The description fields a mark feeds, from its Feeds ("openings[].escape", "facts.use (on Project
-    /// Information), rooms[].use (on a Room)" → facts.use, rooms[].use).</summary>
+    /// Information), rooms[].use (on a Room)" → facts.use, rooms[].use); a "has_none: ramp" tick's whole, as the worker's
+    /// asks name it (the where-provided features: the Building Code's ramp rows ask the "no ramps" tick).</summary>
     private static IEnumerable<string> Fields(MarkDefinition m) =>
-        m.Feeds.Split(", ").Select(p => p.Split(' ')[0]).Where(p => p.Length > 0);
+        m.Feeds.Split(", ").Select(p => p.StartsWith("has_none: ", StringComparison.Ordinal) ? p : p.Split(' ')[0])
+            .Where(p => p.Length > 0);
 
     /// <summary>A project fact's key's facts: <c>fact:stories</c> → [stories]; <c>facts:a,b</c> → [a, b]; else none.</summary>
     private static List<string> Facts(string key)

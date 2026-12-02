@@ -44,6 +44,11 @@ from model_measurement.routes.work_area import PERSON_CHECK_MARK
 from design_checker import present
 
 MARK, FIX_MODEL, BY_HAND, DECIDE, CONFIRM = "mark", "fix_model", "measure_by_hand", "decide", "confirm"
+# the one card for every enclosed area with no Room drawn in it (causes): what the architect does, in the marks' words
+ENCLOSED_KEY = "enclosed_areas"
+ENCLOSED_WORDS = ("Enclosed areas with no Room drawn in them: place a Room in each (marked Sleeping room No if no one "
+                  "sleeps there), or tick its level Gordium: No rooms on this level if the level holds no rooms; each "
+                  "is listed with its place in Mark for egress")
 KINDS = (MARK, FIX_MODEL, BY_HAND, DECIDE, CONFIRM)
 UNIT_WORDS = {"ft": "ft", "in": "in", "sf": "sq ft"}
 # a ratio of two lengths the measuring gives beside the ratio (`more`): the measure, its numerator and denominator
@@ -811,6 +816,12 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
         if c["key"] not in keys:
             keys.add(c["key"])
             out.append(c)
+    if isinstance(part, dict) and part.get("maybe") and (part.get("more") or {}).get("enclosed_areas"):
+        # an enclosed area with no Room (or a story's, together): no measure settles its rows (it may be a room of any
+        # kind), so the one fix is the area's, one card for every such area across the building (the enclosed-areas PR:
+        # Europa's 111 areas asked 240 different things). The facts that could make a rule not applicable to it are
+        # the building's, asked on the building's other rows
+        return [{"kind": FIX_MODEL, "key": ENCLOSED_KEY, "words": ENCLOSED_WORDS, "elements": []}]
     own_id = [row["id"]] if isinstance(row.get("id"), str) else []
     o = open_ or {}
     flag = rule.get("kind") == "flag"

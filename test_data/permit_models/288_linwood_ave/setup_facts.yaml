@@ -1,0 +1,48 @@
+# The Setup facts the eval states for 288 Linwood Ave (../EVAL.md), each from the permit set's own words
+# (statements.yaml): set on Project Information by the check request, as an architect sets them in the Setup form. A fact
+# the permit set doesn't state is left blank (its rules need review), never guessed.
+model: 288 Linwood building permit 05.12.14.rvt
+stand_ins:
+  # Gordium knows only the City of Ithaca's zoning, and a check is never sent without a zone (the Setup form's Check now
+  # anyway refuses it too). The building is in Buffalo's R-4 (statement zoning), which Gordium doesn't have: an Ithaca
+  # district and use stand in, and every zoning row is out of this eval.
+  "Gordium: Zone": {value: R-3a, why: "stand-in: an Ithaca residential district; Buffalo's R-4 isn't in Gordium"}
+  "Gordium: Use": {value: bed_and_breakfast_inn, why: "Ithaca's use word nearest the work (statement work: a bed and breakfast dwelling)"}
+facts:
+  "Gordium: Occupancy groups":
+    value: R-3
+    from: change_of_occupancy
+    quote: "Project is change of occupancy from B to R-3 (single family dwelling) and successively to an owner occupied bed and breakfast dwelling."
+  "Gordium: Sprinkler system":
+    value: None
+    from: sprinklers
+    quote: "1.5 Sprinkler System: Not required, third floor apartment has been previously approved."
+    why: >-
+      a permit set that says the system isn't required designs none, and None is the cautious statement: every limit
+      a sprinkler system loosens stays at its strict value. (The manual fire alarm is left blank instead: blank reads
+      as No for that mark, so stating it would change nothing.)
+  "Gordium: Project work":
+    value: Existing building work
+    from: work
+    quote: "1.1 The project consists of interior modifications and renovations on the first and second floor of a 3 story brick building"
+  "Gordium: Change of occupancy":
+    value: true
+    from: change_of_occupancy
+    quote: "Project is change of occupancy from B to R-3"
+  "Gordium: Existing building method":
+    value: Work area
+    from: change_of_occupancy
+    quote: "EBNYS Chapter No. 9 as well as foregoing chapters ... apply."
+    why: the 2010 EBCNYS's Chapter 9 (change of occupancy) is one of the work area method's chapters
+  "Gordium: Stories":
+    value: 3
+    from: work
+    quote: "a 3 story brick building (type IIIB)"
+  "Gordium: Stories above grade plane":
+    value: 3
+    from: work
+    quote: "a 3 story brick building (type IIIB)"
+left_blank:
+  "Gordium: Manual fire alarm system": "1.6 says only \"Per drawings and specifications\""
+  "Gordium: Alteration level": not stated
+  "Gordium: Dwelling units": not stated (an owner's apartment and a bed and breakfast; no count given)

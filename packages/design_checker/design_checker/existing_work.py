@@ -21,6 +21,13 @@ architect's statements (the building block's `existing_building_work` and `exist
   to these limits. A fail needs review too: the existing building may keep what it has (101.4.2) or the EBCNYS may set
   its own limit, which a later part checks. Passes come back as the EBCNYS's own rules are drafted (parts c to g) and
   a fact says what the work is.
+- **A change of occupancy** (part d2: stated, under the work area method, with the groups before it, Gordium: Previous
+  occupancy groups, and after it, and no group shared, so every part changed): Chapter 10 holds the means of egress to
+  the Building Code (1011.5.1 for a change to a higher hazard category by Table 1011.5; 1011.5.2 for newly built parts
+  in an equal or lower one, its existing elements to 905, so 804). On the Building Code's Chapter 10 rules (the walk,
+  CHAPTER_10_RECORDS) a pass the EBCNYS is never stricter on stands, saying why; in a change to a higher hazard a fail
+  no exception of 1011.5.1 reaches stands too. Every other answer is guarded as above, with Chapter 10's words where
+  they apply; the change stated without the groups, one line asks for them.
 
 The Residential Code's law (state.yaml scope residential_code) has its own guard, for work on an existing house:
 Appendix BO governs it (19 NYCRR 1227.2(d)(1); R102.6.1), and only the passes of the rules Appendix BO can make
@@ -392,6 +399,374 @@ METHOD_WORDS = {"prescriptive": "prescriptive, Chapter 5", "work_area": "work ar
                 "performance": "performance, Chapter 13", None: "the method not stated"}
 
 
+# ---- part d2: a change of occupancy lifts the guard where Chapter 10 makes the Building Code the law -----------------
+# For work stated a change of occupancy under the work area method, with the groups before and after stated and no
+# group shared (every part changed its classification: change_of_occupancy.whole), Chapter 10 holds the means of egress
+# to the Building Code: all of it in a change to a higher hazard category (1011.5.1), the newly built parts in an equal
+# or lower one (1011.5.2, its existing elements to 905, so 804). The walk (CHAPTER_10_RECORDS) names the Building Code's
+# Chapter 10 rules; on them a pass stands where the other walk finds the Existing Building Code never stricter on the
+# subject (it meets both), and a fail stands only in a change to a higher hazard on a subject no exception reaches.
+CHAPTER_10_RECORDS = (REPO / "regulations/jurisdictions/new_york/new_york_state_existing_building/records/"
+                      "bcnys_rules_chapter_10.yaml")
+PREVIOUS = "previous_occupancy_groups"
+CHANGE = "change_of_occupancy"
+WAY_WORDS = {"higher": "to a higher hazard category", "equal_or_lower": "to an equal or lower hazard category",
+             "mixed": "partly to a higher hazard category and partly to an equal or lower one"}
+WAY_SECTIONS = {"higher": "1011.5.1", "equal_or_lower": "1011.5.2, its existing elements by 905, which asks no more here",
+                "mixed": "1011.5.1 for the parts going to a higher hazard, 1011.5.2 and 905 for the rest, neither asking "
+                         "more here"}
+CH10_PASS = ("A change of occupancy {way} (Existing Building Code Table 1011.5: {before} to {after}): Chapter 10 holds "
+             "this to the Building Code ({sections}), so this pass stands; that alterations keep the existing level of "
+             "protection is its own line (704.1)")
+CH10_FAIL = ("A change of occupancy to a higher hazard category (Existing Building Code Table 1011.5: {before} to "
+             "{after}): Chapter 10 holds the means of egress to the Building Code (1011.5.1), and none of its exceptions "
+             "reaches this, so this fail stands (a historic building's relaxations are the code official's, Chapter 12)")
+CH10_FAIL_EXCEPTION = ("The Building Code's limit isn't met. A change of occupancy to a higher hazard category (Existing "
+                       "Building Code Table 1011.5: {before} to {after}) holds the means of egress to the Building Code "
+                       "(1011.5.1), but {why}")
+CH10_FAIL_EXISTING = ("The Building Code's limit isn't met, but in a change of occupancy {way} (Existing Building Code "
+                      "Table 1011.5: {before} to {after}) an existing element of the means of egress meets Section 905 (so "
+                      "804) where it isn't going to a higher hazard, and only a newly built or configured one the Building "
+                      "Code (1011.5.2): a person checks")
+# the sections the governs line names for each way (WAY_SECTIONS is a row's longer say)
+GOVERNS_SECTIONS = {"higher": "1011.5.1", "equal_or_lower": "1011.5.2", "mixed": "1011.5.1 and 1011.5.2"}
+# said on the governs line: what the stated change does to the Building Code's rows, or why it does nothing
+CH10_LIFTED = (". Stated a change of occupancy {way} (Table 1011.5: {before} to {after}): Chapter 10 holds the means of "
+               "egress to the Building Code ({sections}), so the passes of its Chapter 10 rows the Existing Building Code "
+               "is never stricter on stand{fails}")
+CH10_FAILS_STAND = ", and so do the fails no exception of 1011.5.1 reaches"
+# the governs line's own words, as the lift qualifies them (review round 1 of part d2: "every pass and fail needs
+# review" beside "these passes stand" read as two opposite statements)
+ALL_REVIEW = "every pass and fail needs review"
+LIFTED_REVIEW = (f"{ALL_REVIEW} but the means of egress rows the change of occupancy lets stand (below)")
+CH10_SHARED = (". Stated a change of occupancy, but the groups before and after share {shared}: a part of the building may "
+               "keep its group, and Chapter 10 reaches only the parts that change (1005.1), so the Building Code's rows "
+               "still need review")
+CH10_ASK_ID = "existing_building.previous_groups"
+CH10_ASK_NAME = "The occupancy groups before the change of occupancy, or the rooms that change"
+CH10_ASK_WHY = ("Stated a change of occupancy under the work area method, but {what}: Chapter 10 holds the means of egress "
+                "to the Building Code by Table 1011.5's hazard categories of the groups before and after the change "
+                "(1011.5.1, 1011.5.2), so until both are stated the Building Code's rows need review. State every group "
+                "the building had before the work (Gordium: Previous occupancy groups) and has after it (Gordium: "
+                "Occupancy groups)")
+
+
+@functools.lru_cache(maxsize=1)
+def chapter_10() -> dict[str, dict]:
+    """The Building Code's Chapter 10 rules, each with its walk under Chapter 10 (`higher`: stands or review)."""
+    data = load(CHAPTER_10_RECORDS) or {}
+    return {r["id"]: r for r in data.get("rules") or []}
+
+
+def change_stated(building, values) -> dict:
+    """The change of occupancy as stated: {change (True, False or None), before, after (lists of groups or None),
+    two_ways (facts given two ways, so neither is read: the method among them, which the lift rests on too; review
+    round 1 of part d2), unread (facts given in words Gordium can't read)}; the building block's over the check's
+    values, as `stated` reads the work."""
+    keys = (CHANGE, PREVIOUS, "occupancy_groups", METHOD)
+    vals = {k: values[k] for k in keys if k in values} if isinstance(values, dict) else {}
+    block = {k: building[k] for k in keys if k in building} if isinstance(building, dict) else {}
+    got, _ = code_scope._given({**vals, **block})
+    two = [k for k in keys if k in vals and k in block and vals[k] != block[k]]
+    for k in two:
+        got.pop(k, None)
+    unread = [k for k in keys if (k in vals or k in block) and k not in got and k not in two]
+    return {"change": got.get(CHANGE) if isinstance(got.get(CHANGE), bool) else None,
+            "before": got.get(PREVIOUS), "after": got.get("occupancy_groups"), "two_ways": two, "unread": unread}
+
+
+def set_aside(interior, before, after) -> dict:
+    """The rooms marked with a group the reading can't use, by why (review round 1 of part d3): `unread` (no group),
+    `kept` (a group the building still has: the room may not have changed), `not_before` (a group not among the
+    building's stated groups before: one of the two is wrong)."""
+    from . import change_of_occupancy as change
+    rooms = interior.get("rooms") if isinstance(interior, dict) else None
+    out = {"unread": [], "kept": [], "not_before": []}
+    if not isinstance(rooms, list) or not change._is_groups(after):
+        return out
+    for r in rooms:
+        if not isinstance(r, dict) or not isinstance(r.get("id"), str) or r.get(ROOM_PREVIOUS) in (None, ""):
+            continue
+        g = r[ROOM_PREVIOUS]
+        if not isinstance(g, str) or g not in change.CATEGORIES:
+            out["unread"].append(r["id"])
+        elif g in after:
+            out["kept"].append(r["id"])
+        elif change._is_groups(before) and g not in before:
+            out["not_before"].append(r["id"])
+    return out
+
+
+SET_ASIDE_WORDS = {"unread": "{rooms} can't be read (type one of the Building Code's groups)",
+                   "kept": "{rooms} {be} marked with a group the building still has, so may not have changed",
+                   "not_before": "{rooms} {be} marked with a group not among the building's groups before (Gordium: "
+                                 "Previous occupancy groups): one of the two is wrong"}
+
+
+def _set_aside_words(interior, before, after) -> str:
+    """"; <rooms> ..." for each kind of mark set aside, or ""."""
+    rooms = {r["id"]: r for r in (interior.get("rooms") or [] if isinstance(interior, dict) else [])
+             if isinstance(r, dict) and isinstance(r.get("id"), str)}
+    said = []
+    for why, ids in set_aside(interior, before, after).items():
+        if ids:
+            said.append(SET_ASIDE_WORDS[why].format(rooms=_room_names(rooms, ids), be="are" if len(ids) > 1 else "is"))
+    return "".join("; " + w for w in said)
+
+
+def _rooms_ask(interior, after, before=None) -> str:
+    """The governs line's ask to mark the rooms that change (part d3), naming the marks it sets aside and why; "" where
+    the rooms aren't read."""
+    rooms = interior.get("rooms") if isinstance(interior, dict) else None
+    if not isinstance(rooms, list) or not rooms:
+        return ""
+    return CH10_ROOMS_ASK.format(unread=_set_aside_words(interior, before, after))
+
+
+def chapter_10_lift(existing, method, building, values, interior=None) -> dict | None:
+    """What a stated change of occupancy lets the Building Code's Chapter 10 rows say (part d2): {way, before, after}
+    where it is work on an existing building under the work area method (stated one way only), a change of occupancy,
+    the groups before and after both stated and read, and none shared (every part changed); else None (the guard as
+    it was)."""
+    from . import change_of_occupancy as change
+    if existing is not True or method != "work_area":
+        return None
+    said = change_stated(building, values)
+    if said["change"] is not True or said["two_ways"]:
+        return None
+    way = change.direction(said["before"], said["after"])
+    if way is not None and change.whole(said["before"], said["after"]):
+        # a room marked with a group the building still has, or with one not among its groups before, says the
+        # whole-building reading may be wrong: not read, the rooms marked consistently lift on their own (review
+        # round 1 of part d3: such a room's fails stood as a change to a higher hazard)
+        aside = set_aside(interior, said["before"], said["after"])
+        if not (aside["kept"] or aside["not_before"] or aside["unread"]):
+            return {"way": way, "before": change.words(said["before"]), "after": change.words(said["after"])}
+    return rooms_lift(said, interior)
+
+
+def rooms_lift(said: dict, interior) -> dict | None:
+    """A change of part of a building (part d3): {rooms: {room id: (group before, way)}, way, before, after} from the
+    rooms marked with the group they had, each surely changed (rooms_changed) and, where the building's groups before are
+    stated, one of them; None where no room is."""
+    from . import change_of_occupancy as change
+    if not change._is_groups(said["after"]):
+        return None
+    changed, _ = rooms_changed(interior, said["after"])
+    if change._is_groups(said["before"]):
+        changed = {r: v for r, v in changed.items() if v[0] in said["before"]}
+    if not changed:
+        return None
+    ways = {v[1] for v in changed.values()}
+    before = sorted({v[0] for v in changed.values()})
+    return {"rooms": changed, "way": ways.pop() if len(ways) == 1 else change.MIXED,
+            "before": change.words(before), "after": change.words(said["after"])}
+
+
+# ---- part d3: a change of part of a building, read from the rooms marked with the group they had ------------------
+# Revit's Gordium: Previous occupancy group on a room (rooms[].previous_occupancy_group): the group the room had before
+# the change. Where the whole building can't be read as changed (a group kept before and after, or the groups before
+# not stated), a room so marked whose group isn't among the building's groups after the change surely changed its
+# classification; its means of egress is Chapter 10's (1005.1: "Means of egress in portions of buildings undergoing a
+# change of occupancy classification shall comply with Section 1011"). A row lifts only where every room its part is
+# made of is such a room: a space or corridor (with the rooms joined to it with no wall between: passages), a door (the
+# rooms either side), a story (every room on its level, none enclosed with no room drawn); part d4: a flight (the rooms
+# it stands in), a window, escape opening or sleeping room (its room), a guard along a stair (that stair's). Any other
+# part (a guard at a landing or loft, an opening or flight not found once) keeps its guard here.
+ROOM_PREVIOUS = "previous_occupancy_group"
+OUTSIDE = "outside"                              # a door's side that is no room (the format's doors[].sides)
+PART_ROOMS = ("space", "corridor", "means_of_egress_door", "story",
+              # part d4: a flight (the rooms it stands in), a window or escape opening (its room), a sleeping room (the
+              # room), a guard or open side along a stair (that stair's rooms)
+              "stair", "window", "emergency_escape_opening", "sleeping_room", "guard", "open_side")
+CH10_PART = (". Stated a change of occupancy of part of the building: {rooms} marked with the group {they} had (Gordium: "
+             "Previous occupancy group), {way} (Table 1011.5: {before} to {after}): Chapter 10 holds their means of "
+             "egress to the Building Code ({sections}), so on their spaces and corridors, the doors between them, the "
+             "flights, openings and stair guards standing wholly in them and the stories wholly of them, the passes of its Chapter 10 rows the Existing Building Code is never stricter "
+             "on stand{fails}; every other row still needs review")
+CH10_PART_DISAGREE = (". Stated a change of occupancy of the whole building (its groups before and after share none), "
+                      "but rooms marked with the group they had (Gordium: Previous occupancy group) say otherwise: correct "
+                      "the groups or the marks. Until then only {rooms} marked with a group {they} had that the building "
+                      "no longer has lift, {way} (Table 1011.5: {before} to {after}): Chapter 10 holds their means of "
+                      "egress to the Building Code ({sections}), so on their spaces and corridors, the doors between them, "
+                      "the flights, openings and stair guards standing wholly in them and the stories wholly of them, the "
+                      "passes of its Chapter 10 rows the Existing Building Code is "
+                      "never stricter on stand{fails}; every other row still needs review")
+CH10_ROOMS_ASK = (". To let the part that changes stand on its own, mark each room whose use changes with the group it had "
+                  "before (Gordium: Previous occupancy group){unread}")
+ROOMS_FIELD = "rooms[].previous_occupancy_group"
+CH10_MARKS_DISAGREE = (". Stated a change of occupancy of the whole building (its groups before and after share none), but "
+                       "rooms marked with the group they had (Gordium: Previous occupancy group) say otherwise, so the "
+                       "Building Code's rows still need review: correct the groups or the marks")
+CH10_ROOMS_ASK_WHY = ("Stated a change of occupancy, but the groups before and after share {shared}, so which part of the "
+                      "building changes isn't known, and Chapter 10 reaches only that part (1005.1)")
+
+
+def _room_names(rooms: dict, ids) -> str:
+    """Each room by its name where it is text, else its id (review round 2 of part d3: a name of 101 crashed the line)."""
+    def one(r):
+        name = (rooms.get(r) or {}).get("name")
+        return name.strip() if isinstance(name, str) and name.strip() else str(r)
+    names = [one(r) for r in ids]
+    return ", ".join(names[:6]) + (" and others" if len(names) > 6 else "")
+
+
+def rooms_changed(interior, after) -> tuple[dict, list]:
+    """({room id: (its group before, the way it changes)} for each room marked with a group it had that is one of the
+    Building Code's and isn't among the building's groups after the change (so surely changed); the ids of rooms whose
+    mark can't be read). A room marked with a group the building still has may not have changed: not counted."""
+    from . import change_of_occupancy as change
+    rooms = interior.get("rooms") if isinstance(interior, dict) else None
+    if not isinstance(rooms, list) or not isinstance(after, list) or not after:
+        return {}, []
+    changed, unread = {}, []
+    for r in rooms:
+        if not isinstance(r, dict) or not isinstance(r.get("id"), str) or r.get(ROOM_PREVIOUS) in (None, ""):
+            continue
+        before = r[ROOM_PREVIOUS]
+        if not isinstance(before, str) or before not in change.CATEGORIES:
+            unread.append(r["id"])
+        elif before not in after:
+            changed[r["id"]] = (before, change.direction([before], after))
+    return changed, unread
+
+
+def _joined(rid: str, interior) -> set:
+    """The room and every room joined to it with no wall or door between (passages), as one space."""
+    links = [p.get("rooms") for p in (interior.get("passages") or []) if isinstance(p, dict)]
+    links = [tuple(x) for x in links if isinstance(x, list) and len(x) == 2 and all(isinstance(y, str) for y in x)]
+    seen, todo = {rid}, [rid]
+    while todo:
+        here = todo.pop()
+        for a, b in links:
+            for x, y in ((a, b), (b, a)):
+                if x == here and y not in seen:
+                    seen.add(y)
+                    todo.append(y)
+    return seen
+
+
+def part_rooms(kind, pid, interior, flights=None) -> set | None:
+    """The rooms a part is made of (PART_ROOMS), or None where they aren't read: a space's or corridor's room with the
+    rooms joined to it; a door's rooms either side (a door to outside, its one room); a story's every room on its level,
+    None where it has none or the building has an enclosed space with no room drawn (whose story isn't given)."""
+    if kind not in PART_ROOMS or not isinstance(pid, str) or not isinstance(interior, dict):
+        return None
+    rooms = {r["id"]: r for r in interior.get("rooms") or [] if isinstance(r, dict) and isinstance(r.get("id"), str)}
+    if kind in ("space", "corridor", "sleeping_room"):
+        rid = pid.split(" (")[0]                 # a room read two ways carries its reading in brackets
+        return _joined(rid, interior) if rid in rooms else None
+    if kind == "stair":
+        return _flight_rooms(interior, pid, flights)
+    if kind in ("window", "emergency_escape_opening"):
+        # the room it opens from (openings[].room), the opening found once by its id
+        # the row's id carries the opening's reading in brackets (egress: "<id> (window)", "<id> (escape opening)":
+        # review round 1 of part d4, where none was found and no window row ever lifted)
+        oid = re.sub(r" \((?:window|escape opening)\)$", "", pid)
+        found = [o for o in interior.get("openings") or [] if isinstance(o, dict) and o.get("id") == oid]
+        room = found[0].get("room") if len(found) == 1 else None
+        return _joined(room, interior) if isinstance(room, str) and room in rooms else None
+    if kind in ("guard", "open_side"):
+        # a guard along a stair stands in that stair's rooms; any other guard (a landing's, a loft's) isn't read here
+        found = [g for g in interior.get("guards") or [] if isinstance(g, dict) and g.get("id") == pid]
+        stair = found[0].get("stair") if len(found) == 1 else None
+        return _flight_rooms(interior, stair, flights) if isinstance(stair, str) else None
+    if kind == "means_of_egress_door":
+        # its two sides as the format gives them, each a room or outside; a side that is neither (an enclosed space
+        # with no room drawn, an id that is no room's) or a list of another length: not known (review round 1 of part
+        # d3: such a side was dropped, and the door read as wholly in the changed part)
+        door = next((d for d in interior.get("doors") or [] if isinstance(d, dict) and d.get("id") == pid), None)
+        sides = (door or {}).get("sides")
+        if not (isinstance(sides, list) and len(sides) == 2 and all(x == OUTSIDE or x in rooms for x in sides
+                                                                     if isinstance(x, str)) and
+                all(isinstance(x, str) for x in sides)):
+            return None
+        return {x for x in sides if x != OUTSIDE} or None
+    if interior.get("unknown_spaces"):
+        return None
+    got = {rid for rid, r in rooms.items() if r.get("level") == pid}
+    return got or None
+
+
+def _flight_rooms(interior, flight, flights=None) -> set | None:
+    """The rooms a flight stands in (model_measurement's stair_rooms: under each nosing, at its foot and its head), or
+    None where it isn't found once or any point of it stands over no room; `flights`, stair_rooms worked out once for
+    the check (apply), else worked out here."""
+    from model_measurement.interior.work_area import stair_rooms
+    got = (stair_rooms(interior) if flights is None else flights).get(flight)
+    return set(got) if got else None
+
+
+def part_lift(lift: dict | None, kind, pid, interior, flights=None) -> dict | None:
+    """The lift a part's row takes: the whole building's where every part changed; for a change of part of a building
+    (lift["rooms"]), the part's own way and groups where every room it is made of changed, else None."""
+    from . import change_of_occupancy as change
+    if not lift or "rooms" not in lift:
+        return lift
+    made_of = part_rooms(kind, pid, interior, flights)
+    if not made_of or not made_of <= set(lift["rooms"]):
+        return None
+    ways = {lift["rooms"][r][1] for r in made_of}
+    way = ways.pop() if len(ways) == 1 else change.MIXED
+    before = sorted({lift["rooms"][r][0] for r in made_of})
+    return {"way": way, "before": change.words(before), "after": lift["after"]}
+
+
+# what the ask says of each group list it waits on: not stated, stated in words Gordium can't read, or two ways
+GROUPS_SAID = {PREVIOUS: ("the groups before it", "building.previous_occupancy_groups"),
+               "occupancy_groups": ("the groups after it", "building.occupancy_groups")}
+
+
+def chapter_10_words(existing, method, building, values, lift, interior=None) -> tuple[str, str | None, list[str]]:
+    """(the governs line's sentence on the change, the ask for the groups or None, the fields the ask waits on) where
+    the work is stated a change of occupancy under the work area method; ("", None, []) otherwise, the method stated
+    two ways among them (the guard's own words stand)."""
+    from . import change_of_occupancy as change
+    if existing is not True or method != "work_area":
+        return "", None, []
+    said = change_stated(building, values)
+    if said["change"] is not True or METHOD in said["two_ways"]:
+        return "", None, []
+    if lift and "rooms" in lift:
+        stand = CH10_FAILS_STAND if lift["way"] == change.HIGHER else ""
+        rooms = {r["id"]: r for r in (interior.get("rooms") or [] if isinstance(interior, dict) else [])
+                 if isinstance(r, dict) and isinstance(r.get("id"), str)}
+        n = len(lift["rooms"])
+        disagree = change.direction(said["before"], said["after"]) is not None and change.whole(said["before"],
+                                                                                              said["after"])
+        part = (CH10_PART_DISAGREE if disagree else CH10_PART).format(rooms=f"{n} room{'s' if n != 1 else ''} ({_room_names(rooms, sorted(lift['rooms']))})",
+                                they="they" if n != 1 else "it", way=WAY_WORDS[lift["way"]], before=lift["before"],
+                                after=lift["after"], sections=GOVERNS_SECTIONS[lift["way"]], fails=stand)
+        return part + _set_aside_words(interior, said["before"], said["after"]), None, []
+    if lift:
+        stand = CH10_FAILS_STAND if lift["way"] == change.HIGHER else ""
+        return CH10_LIFTED.format(way=WAY_WORDS[lift["way"]], before=lift["before"], after=lift["after"],
+                                  sections=GOVERNS_SECTIONS[lift["way"]], fails=stand), None, []
+    before, after = said["before"], said["after"]
+    if change.direction(before, after) is not None and change.whole(before, after):
+        # the whole building reads as changed, but marked rooms say otherwise (chapter_10_lift): neither is read
+        return CH10_MARKS_DISAGREE + _set_aside_words(interior, before, after), None, []
+    if change.direction(before, after) is not None:
+        shared = ", ".join(sorted(set(before) & set(after)))
+        rooms_ask = _rooms_ask(interior, after, before)
+        if not rooms_ask:
+            return CH10_SHARED.format(shared=shared), None, []
+        return (CH10_SHARED.format(shared=shared) + rooms_ask,
+                CH10_ROOMS_ASK_WHY.format(shared=shared) + rooms_ask, [ROOMS_FIELD])
+    what, fields = [], []
+    for key, (name, field) in GROUPS_SAID.items():
+        if key in said["two_ways"]:
+            what.append(f"{name} are stated two ways (the building block and the check's facts), so neither is read")
+        elif key in said["unread"]:
+            what.append(f"{name} can't be read (type the Building Code's groups, separated by commas)")
+        elif not said["before" if key == PREVIOUS else "after"]:
+            what.append(f"{name} aren't stated")
+        else:
+            continue
+        fields.append(field)
+    return "", CH10_ASK_WHY.format(what="; ".join(what)), fields
+
+
 @functools.lru_cache(maxsize=1)
 def tightened() -> dict[str, list[str]]:
     """The BCNYS rule ids the EBCNYS can make stricter, each with the EBCNYS sections that can (the records' walk)."""
@@ -431,7 +806,8 @@ WORK_SIGNS = {"alteration_level": "an alteration level is given (Gordium: Altera
               # passed); a value Gordium can't read counts too (it may say Yes), never a No
               "bed_and_breakfast": "the house is stated a bed and breakfast dwelling (Gordium: Bed and breakfast), "
                                    "which R202 makes only by converting an existing one-family dwelling (a house built "
-                                   "new to lodge guests is a lodging house, R101.2 item 6)"}
+                                   "new to lodge guests is a lodging house, R101.2 item 6)",
+              "previous_occupancy_groups": "occupancy groups before a change are given (Gordium: Previous occupancy groups)"}
 
 
 def new_but_existing(given: dict, building, values, interior=None) -> str | None:
@@ -450,6 +826,11 @@ def new_but_existing(given: dict, building, values, interior=None) -> str | None
         signs.append("a room is marked in the work area (Gordium: Work area)")
     if isinstance(rooms, list) and any(isinstance(r, dict) and r.get(ADDITION) is True for r in rooms):
         signs.append("a room is marked in an addition (Gordium: Addition)")
+    # a room's group before a change of occupancy, as the building's groups before are (merge train 6's review: only
+    # the building's counted, so a room marked with its old group beside Project work New kept every pass)
+    if isinstance(rooms, list) and any(isinstance(r, dict) and r.get("previous_occupancy_group") not in (None, "")
+                                       for r in rooms):
+        signs.append("a room is marked with its group before a change of occupancy (Gordium: Previous occupancy group)")
     openings = interior.get("openings") if isinstance(interior, dict) else None
     if isinstance(openings, list) and any(isinstance(o, dict) and o.get(REPLACEMENT) is True for o in openings):
         signs.append("a window is marked a replacement (Gordium: Replacement window)")
@@ -648,6 +1029,44 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
         return items
     stricter = tightened()
     names = {r["id"]: r for r in law.get("rules") or [] if isinstance(r, dict)}
+    lift = chapter_10_lift(existing, method, building, values, interior)
+    ch10 = chapter_10() if lift else {}
+    partial = bool(lift) and "rooms" in lift
+    found_flights = []
+
+    def flights() -> dict:
+        """The flights' rooms, worked out once for this check, and only for a change of part of a building."""
+        if not found_flights:
+            from model_measurement.interior.work_area import stair_rooms
+            found_flights.append(stair_rooms(interior) if partial else {})
+        return found_flights[0]
+
+    def kept(rule_id: str | None, outcome: str | None, part=(None, None)) -> str | None:
+        """The words a row Chapter 10 lets stand adds (part d2), or None: a pass of a Chapter 10 rule the Existing
+        Building Code is never stricter on, a fail in a change to a higher hazard no exception reaches; for a change of
+        part of a building, only on a part every room of which changed (part_lift, part d3)."""
+        if rule_id not in ch10 or (names.get(rule_id) or {}).get("kind") != "rule":
+            return None
+        mine = part_lift(lift, *part, interior, flights())
+        if not mine:
+            return None
+        if outcome == "pass" and rule_id not in stricter:
+            return CH10_PASS.format(way=WAY_WORDS[mine["way"]], before=mine["before"], after=mine["after"],
+                                    sections=WAY_SECTIONS[mine["way"]])
+        if outcome == "fail" and mine["way"] == "higher" and ch10[rule_id].get("higher") == "stands":
+            return CH10_FAIL.format(before=mine["before"], after=mine["after"])
+        return None
+
+    def why_fail(rule_id: str, part=(None, None)) -> str:
+        """A fail Chapter 10 doesn't let stand: an exception may accept it, or the change isn't wholly to a higher
+        hazard, so an existing element meets 905 (804) instead; else (a part Chapter 10 isn't shown to reach) the guard's
+        own words."""
+        mine = part_lift(lift, *part, interior, flights())
+        if rule_id in ch10 and mine:
+            if mine["way"] == "higher":
+                return CH10_FAIL_EXCEPTION.format(before=mine["before"], after=mine["after"], why=ch10[rule_id]["why"])
+            return CH10_FAIL_EXISTING.format(way=WAY_WORDS[mine["way"]], before=mine["before"], after=mine["after"])
+        return FAIL_WHY
 
     def why_pass(rule_id: str) -> str | None:
         if existing and method == "performance":
@@ -658,30 +1077,45 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
             return UNSTATED_PASS.format(why=why, said=SAID[unread])
         return EXISTING_PASS.format(why=why)
 
-    def why(rule_id: str | None, outcome: str) -> str | None:
+    def why(rule_id: str | None, outcome: str, part=(None, None)) -> str | None:
         if not rule_id or (names.get(rule_id) or {}).get("kind") != "rule":
+            return None
+        if lift and kept(rule_id, outcome, part):
             return None
         if outcome == "pass":
             return why_pass(rule_id)
         if outcome == "fail" and existing:
-            return FAIL_WHY
+            return why_fail(rule_id, part) if lift else FAIL_WHY
         return None
+
+    def part_of(i: dict) -> tuple:
+        p = i.get("part") if isinstance(i.get("part"), dict) else {}
+        return p.get("part"), p.get("id")
 
     out = []
     for i in items:
         # a rule's pass met as stated (each_part._met) is guarded as the pass it is
         outcome = {present.COMPLIES: "pass", present.MET: "pass", present.FAILS: "fail"}.get(i.get("status"))
-        w = why(i.get("rule"), outcome) if outcome else None
-        out.append(_review(i, w, existing, unread) if w else i)
+        w = why(i.get("rule"), outcome, part_of(i)) if outcome else None
+        k = kept(i.get("rule"), outcome, part_of(i)) if lift and outcome else None
+        out.append(_review(i, w, existing, unread) if w else _kept(i, k) if k else i)
     for r in rows:
-        w = why(r.get("rule"), _as_pass(r.get("outcome")))
+        w = why(r.get("rule"), _as_pass(r.get("outcome")), (r.get("part"), r.get("id")))
+        k = kept(r.get("rule"), _as_pass(r.get("outcome")), (r.get("part"), r.get("id"))) if lift else None
         if w:
             r["outcome"] = "needs_review"
             r["reason"] = _turned(r.get("reason"), w)
             r["line"] = _turned(r.get("line"), w)
+        elif k:
+            r["reason"] = _with_kept(r.get("reason"), k)
+            r["line"] = _with_kept(r.get("line"), k)
     for key, outcome in list(results.items()):
-        if why(key, _as_pass(outcome)):
-            results[key] = "needs_review"
+        mine = [r for r in rows if r.get("rule") == key]
+        if partial and key in ch10 and mine:
+            # a change of part of a building: a rule's answer is its rows' as they now are, some lifted, some not
+            results[key] = rule_result(mine)
+        elif why(key, _as_pass(outcome), ("building", None) if partial else (None, None)):
+            results[key] = "needs_review"         # (partial: a rule's answer with no rows is no part's: guarded)
     if existing is None:
         changed = sorted({i["rule"] for i, before in zip(out, items) if i is not before and i.get("rule")})
         out.insert(0, own_item(QUESTION_ID, QUESTION_NAME, present.REVIEW, QUESTION_WHY.format(
@@ -692,10 +1126,24 @@ def apply(law: dict, items: list[dict], rows: list[dict], results: dict, buildin
             else "no row passed in this check")))
         out[0]["causes"] = [cause(None, (), unread)]
     else:
+        said, ask, fields = chapter_10_words(existing, method, building, values, lift, interior)
         out.insert(0, own_item(GOVERNS_ID, GOVERNS_NAME, present.REVIEW,
                                GOVERNS_WHY.format(method=METHOD_WORDS[method] if method or not bad
-                                                  else "the method can't be read: " + "; ".join(bad))))
+                                                  else "the method can't be read: " + "; ".join(bad))
+                               .replace(ALL_REVIEW, LIFTED_REVIEW if lift else ALL_REVIEW) + said))
         out[0]["causes"] = [cause(True)]
+        # the groups before the change asked only where they would change a row: a Chapter 10 rule's pass or fail here
+        waiting = any(i.get("rule") in chapter_10() and i.get("status") in (present.COMPLIES, present.MET, present.FAILS)
+                      for i in items)
+        if ask and waiting:
+            item = own_item(CH10_ASK_ID, CH10_ASK_NAME, present.REVIEW, ask)
+            # the rooms' own mark is asked on the rooms in the work area, where the work is (the coordinator, part d3)
+            in_work = [r["id"] for r in (interior.get("rooms") or [] if isinstance(interior, dict) else [])
+                       if isinstance(r, dict) and r.get(WORK_AREA) is True and isinstance(r.get("id"), str)]
+            item["causes"] = [{"kind": "mark", "key": f"fact:{f.split('.', 1)[1]}", "words": ask,
+                               "elements": in_work if f == ROOMS_FIELD else [], "measure": f.split(".", 1)[1],
+                               "field": f} for f in fields]
+            out.insert(1, item)
     return out
 
 
@@ -1024,6 +1472,9 @@ OUTDOOR_MOST = 8                    # the rooms that may be outdoors read each i
 LEVEL_UNREAD = ("Stated alteration {level}, but {n} rooms drawn may be outdoors (a porch, balcony, deck or terrace), "
                 "each building area or not (202), so the work area's share of the building area isn't worked out and the "
                 "stated level isn't read: the rows that rest on it need review. State each room's function")
+LEVEL_OFF_PLAN = ("Stated alteration {level}, but {n} room{s} drawn {s_are} not on the plan where Gordium can read "
+                  "the floor area, so the work area's share of the building area isn't worked out and the stated level "
+                  "isn't read: the rows that rest on it need review. Enclose, place or delete those Rooms")
 OUTDOOR_LEFT_OUT = (", leaving out {rooms}, drawn as outdoors or that may be (a porch, balcony, deck or terrace: no "
                     "building area unless under the roof or floor above, 202)")
 
@@ -1067,7 +1518,6 @@ def work_area_share(interior) -> dict | None:
     rooms = [r for r in interior.get("rooms") or [] if isinstance(r, dict)]
     if not any(r.get(WORK_AREA) is True for r in rooms):
         return None
-
     def area(r):
         return max(0.0, _area(r.get("floor") or []) - sum(_area(h) for h in r.get("holes") or []
                                                            if isinstance(h, list)))
@@ -1104,6 +1554,14 @@ def level_contradiction(building, interior, values=None) -> str | None:
     if len(maybe) > OUTDOOR_MOST:
         return LEVEL_UNREAD.format(level=LEVEL_WORDS[level], n=len(maybe)) if work_area_share(interior) else None
     rooms = interior.get("rooms") if isinstance(interior, dict) else None
+    # a room off the plan (on_plan false: not enclosed, redundant or unplaced) has no floor area read, so the share isn't
+    # worked out: Level 2 or 3 isn't read, never kept on a share that leaves it out; Level 1 is still taken away by any
+    # room marked in the work area, whatever the share (review rounds 3 and 4 of the unplaced Rooms PR: a "no share"
+    # kept a wrong Level 1 and hid Chapter 8)
+    off = [r for r in rooms or [] if isinstance(r, dict) and r.get("on_plan") is False]
+    if off and level != "level_1" and work_area_share(interior):
+        return LEVEL_OFF_PLAN.format(level=LEVEL_WORDS[level], n=len(off), s="" if len(off) == 1 else "s",
+                                     s_are="is" if len(off) == 1 else "are")
     readings = []
     for k in range(len(maybe) + 1):
         for out in itertools.combinations(maybe, k):
@@ -1126,7 +1584,7 @@ def level_contradiction(building, interior, values=None) -> str | None:
     return LEVEL_WHY.format(level=LEVEL_WORDS[level], share=pct, floors=floors + left_out, words=words)
 
 
-WORK_FACTS = ("alteration_level", "change_of_occupancy", "shared_exits_or_corridors", METHOD)
+WORK_FACTS = ("alteration_level", "change_of_occupancy", "shared_exits_or_corridors", METHOD, "previous_occupancy_groups")
 
 
 def two_ways(building, values) -> list[str]:

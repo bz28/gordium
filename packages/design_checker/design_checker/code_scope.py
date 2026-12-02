@@ -113,6 +113,28 @@ FACTS = {
     # the building's standpipe system by its NFPA 14 class (905.3.1: Class III, Class I where its exceptions allow;
     # 905.4's Class I hose connections; 905.3.7 and 905.4.2 bind any system provided)
     "standpipe_system": "standpipe",
+    # the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): each is something the
+    # building may not have at all, whose Building Code rules apply only where it has it. True: it has one (its rules
+    # stay a person's check); false: it has none, and only the rules whose law applies solely where it exists are set
+    # aside (not applicable, resting on the statement: never a pass); blank: not stated. Where the model shows one
+    # (FEATURE_SHOWN), a stated false is a clash: not read, its rows need review naming it (building_measures)
+    "fire_rated_glazing": "yes_no",           # a fire window, or any glass in a fire door, its sidelights or transom (716)
+    "special_fire_protectives": "yes_no",     # fire shutters, curtains, rolling or sliding fire doors, oversized ones
+    "smoke_barriers": "yes_no",               # 709
+    "smoke_partitions": "yes_no",             # 710
+    "elevators": "yes_no",                    # an elevator, escalator, moving walk or platform lift
+    "areas_of_refuge": "yes_no",              # an area of refuge or an exterior area for assisted rescue (1009.6, 1009.7)
+    "shafts_or_floor_openings": "yes_no",     # a shaft or another opening through a floor, but the exit stair enclosures
+    "exit_passageways": "yes_no",             # 1024
+    "horizontal_exits": "yes_no",             # 1026
+    "egress_balconies": "yes_no",             # 1021
+    "exterior_exit_stairways": "yes_no",      # exterior exit stairways or ramps (1027)
+    "smoke_control_system": "yes_no",         # a smoke control system, a pressurized stair, vestibule or hoistway (909)
+    "special_rooms_or_uses": "yes_no",        # one checklist: SPECIAL_ROOMS_OR_USES
+    "special_interior_finishes": "yes_no",    # one checklist: SPECIAL_FINISHES
+    "special_door_hardware": "yes_no",        # one checklist: SPECIAL_DOOR_HARDWARE
+    "alternative_systems": "yes_no",          # one checklist: ALTERNATIVE_SYSTEMS
+    "accessory_occupancies": "yes_no",        # 508.2
     # work on an existing building (an alteration, a change of use, an addition), which the 2025 Existing Building Code
     # of New York State governs (19 NYCRR Part 1227), and the compliance method the applicant selects (its 301.3):
     # design_checker/existing_work.py says what the Building Code's answers mean then
@@ -128,9 +150,14 @@ FACTS = {
     # window replacement (docs/decisions/2026-12-01_window_replacement.md): the house is, or the work makes it, an R202
     # bed and breakfast dwelling (Appendix BO's Section BO108). A classification (what the house is), never a provided
     # fact: it decides whether BO108.4 reaches the house's escape openings and never meets a requirement, so no pass
-    # resting on it is "met as stated" (docs/decisions/2026-11-30_met_as_stated.md); read by the house guard only
-    # (design_checker/existing_work.py), never by which code governs
+    # resting on it is "met as stated" (docs/decisions/2026-11-30_met_as_stated.md); read by the house guard
+    # (design_checker/existing_work.py), and by which code governs for the bed_and_breakfast_inn use alone (decide:
+    # Yes, R101.2 item 4's dwelling; No, the Building Code; blank, asked), never for any other use
     "bed_and_breakfast": "yes_no",
+    # part d2: the building's occupancy groups before a change of occupancy (every group it had, the parts not changing
+    # included), beside occupancy_groups after it: Table 1011.5's hazard categories say which way the change goes
+    # (design_checker/change_of_occupancy.py), and so what Chapter 10 makes the Building Code's means of egress rows
+    "previous_occupancy_groups": "groups",
     # the lot facts a host had but couldn't send (the Revit add-in's Check now anyway: a count under its least), so
     # the decision reads each as stated and unread, never as not stated (review round 5)
     "facts_not_sent": "names",
@@ -142,9 +169,16 @@ STANDPIPES = ("none", "class_i", "class_ii", "class_iii")
 METHODS = ("prescriptive", "work_area", "performance")   # the Existing Building Code's 301.3.1 to 301.3.3
 # facts that say what the work is (a new building or work on an existing one, design_checker/existing_work.py), never
 # which book governs: decide leaves them out, so one that can't be read is said by the guard's own line, never "can't
-# tell which code covers this building" on every project, a house's too (review round 1 of part b)
+# tell which code covers this building" on every project, a house's too (review round 1 of part b); bed_and_breakfast
+# is read for the bed_and_breakfast_inn use alone (stated_yes_no), never left among the facts every project decides on
 NOT_FOR_DECIDING = ("existing_building_work", "existing_building_method", "alteration_level", "change_of_occupancy",
-                    "shared_exits_or_corridors", "bed_and_breakfast")
+                    "shared_exits_or_corridors", "bed_and_breakfast", "previous_occupancy_groups",
+                    # the where-provided features never decide the book either: one that can't be read is said on the
+                    # rows it would set aside (building_measures' FEATURE_UNREAD), never "can't tell which code"
+                    "fire_rated_glazing", "special_fire_protectives", "smoke_barriers", "smoke_partitions", "elevators",
+                    "areas_of_refuge", "shafts_or_floor_openings", "exit_passageways", "horizontal_exits",
+                    "egress_balconies", "exterior_exit_stairways", "smoke_control_system", "special_rooms_or_uses",
+                    "special_interior_finishes", "special_door_hardware", "alternative_systems", "accessory_occupancies")
 LEVELS = ("level_1", "level_2", "level_3")              # the Existing Building Code's 602 to 604
 MIXED = "mixed"                     # occupancy_group's value for a building of two or more groups
 # facts whose blank the architect is told to give as an answer (the Revit marks' words: a standpipe system in part of
@@ -246,6 +280,20 @@ MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stor
         # the building facts' marks, PR C: 909.20 and 1023.12's smokeproof enclosures
         "smokeproof_enclosures": "Gordium: Smokeproof enclosures",
         "standpipe_system": "Gordium: Standpipe system",
+        # the where-provided features (WHERE_PROVIDED)
+        "fire_rated_glazing": "Gordium: Fire-rated glazing",
+        "special_fire_protectives": "Gordium: Fire shutters or special fire doors",
+        "smoke_barriers": "Gordium: Smoke barriers", "smoke_partitions": "Gordium: Smoke partitions",
+        "elevators": "Gordium: Elevators or lifts", "areas_of_refuge": "Gordium: Areas of refuge",
+        "shafts_or_floor_openings": "Gordium: Shafts or floor openings", "exit_passageways": "Gordium: Exit passageways",
+        "horizontal_exits": "Gordium: Horizontal exits", "egress_balconies": "Gordium: Egress balconies",
+        "exterior_exit_stairways": "Gordium: Exterior exit stairways",
+        "smoke_control_system": "Gordium: Smoke control or pressurization",
+        "special_rooms_or_uses": "Gordium: Special rooms or uses",
+        "special_interior_finishes": "Gordium: Special interior finishes",
+        "special_door_hardware": "Gordium: Special door hardware",
+        "alternative_systems": "Gordium: Alternative systems or exit signs",
+        "accessory_occupancies": "Gordium: Accessory occupancies",
         # 903.3.1.2 items 2 and 3: an NFPA 13R system's heights (building_measures)
         "nfpa_13r_heights_within": "Gordium: 13R heights within limits",
         "discharge_level_separated_below": "Gordium: Discharge level separated from below",
@@ -255,7 +303,10 @@ MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stor
         "alteration_level": "Gordium: Alteration level", "change_of_occupancy": "Gordium: Change of occupancy",
         "shared_exits_or_corridors": "Gordium: Shared exits or corridors",
         # window replacement: whether the house is a bed and breakfast dwelling (Appendix BO's BO108)
-        "bed_and_breakfast": "Gordium: Bed and breakfast"}
+        "bed_and_breakfast": "Gordium: Bed and breakfast",
+        "previous_occupancy_groups": "Gordium: Previous occupancy groups",
+        # Ithaca's lot fact (facts.conversion): a stated bed and breakfast dwelling beside "no conversion" asks it
+        "conversion": "Gordium: Conversion"}
 # "Met (as you stated)" quotes what the architect stated (docs/decisions/2026-11-30_met_as_stated.md): each fact a
 # met_when may read (its measure's `stated: true`), as the architect gave it, in the mark's own words. A building
 # measure worked out from a fact is said as that fact (sprinklered_903_3_1_1 true: Sprinkler system = NFPA 13)
@@ -365,6 +416,9 @@ HOUSES = {"one_family_detached": ("a detached one-family dwelling", "R101.2 item
                                        "R101.2 item 2", 2)}
 ATTACHED = "one_family_attached"                  # three to six units in a row (§325-3B): a townhouse if R202's
 BED_AND_BREAKFAST = "bed_and_breakfast_inn"       # under the Residential Code only as R202's B&B dwelling
+# a bed and breakfast stated an R202 bed and breakfast dwelling: R101.2 item 4, read as its other dwellings are (R202's:
+# "resulting from a conversion of a one-family dwelling", so one dwelling unit), its stories and means of egress checked
+BNB_DWELLING = ("an R202 bed and breakfast dwelling", "R101.2 item 4", 1)
 ASK_BY_HAND = "check which code governs by hand, then tick {mark} Yes if it is the Building Code"
 
 
@@ -475,6 +529,251 @@ def _given(building) -> tuple[dict, list[str]]:
     return out, bad
 
 
+# The where-provided features (docs/decisions/2026-12-01_where_provided_features.md): each a fact the architect states
+# (a Yes/No mark), and what the building has none of where the answer is No, in the words a rule set aside says it. A
+# No sets aside only the Building Code rules whose law applies solely where the feature exists (each rule's
+# applies_when reads its fact); never a pass, and the rule's line says it rests on the statement (egress._flag_item)
+WHERE_PROVIDED = {
+    "fire_rated_glazing": "no fire window and no glass, rated or not, in a fire door, its sidelights or its transom",
+    "special_fire_protectives": "no fire shutter, no fire protective curtain, no rolling or sliding fire door and no "
+                                "oversized fire door",
+    "smoke_barriers": "no smoke barrier",
+    "smoke_partitions": "no smoke partition",
+    "elevators": "no elevator, escalator, moving walk or platform lift",
+    "areas_of_refuge": "no area of refuge and no exterior area for assisted rescue",
+    "shafts_or_floor_openings": "no shaft and no other opening through a floor or roof (its interior exit stairways' "
+                                "and ramps' enclosures aside)",
+    "exit_passageways": "no exit passageway",
+    "horizontal_exits": "no horizontal exit",
+    "egress_balconies": "no egress balcony",
+    "exterior_exit_stairways": "no exterior exit stairway or ramp",
+    "smoke_control_system": "no smoke control system and no pressurized stairway, ramp, vestibule or elevator hoistway",
+    "special_rooms_or_uses": "none of the special rooms or uses its mark lists",
+    "special_interior_finishes": "none of the special interior finishes its mark lists",
+    "special_door_hardware": "none of the special door hardware its mark lists",
+    "alternative_systems": "none of the alternative systems or exit signs its mark lists",
+    "accessory_occupancies": "no accessory occupancy",
+}
+# the "no ramps" tick (Revit's Gordium: This house has no ramps, has_none: ramp), reused for the Building Code's ramp
+# rules (1012): its measure, the field that answers it, and the tick's own name
+RAMPS = "building_has_ramps"
+RAMPS_FIELD = "has_none: ramp"
+RAMPS_TICK = "Gordium: This house has no ramps"
+RAMPS_NONE = "no ramp"
+# building_measures' {fact: what the model shows} for each where-provided fact stated No that the model contradicts:
+# the No isn't read, and the rows it would set aside need review naming it (egress._flag_item)
+FEATURE_CLASHES = "feature_clashes"
+# the doors' exit kinds (docs/interior/interior_description_format.md, doors[].exit_kind) that show a feature
+EXIT_KIND_SHOWS = {"exit_passageway": ("exit_passageways", "an exit passageway"),
+                   "horizontal_exit": ("horizontal_exits", "a horizontal exit"),
+                   "exterior_stair_or_ramp": ("exterior_exit_stairways", "an exterior exit stairway or ramp")}
+# a door's hardware (doors[].hardware) that shows special door hardware: panic or fire exit hardware, an electric lock
+HARDWARE_SHOWS = {"panic": "panic or fire exit hardware", "panic_electric": "panic hardware with an electric lock"}
+# every word each mark takes (the format's): a value outside them can't be read, so it may show the feature
+EXIT_KINDS_READ = ("exterior_at_discharge", "exit_enclosure", *EXIT_KIND_SHOWS)
+HARDWARE_READ = ("latch", "none", *HARDWARE_SHOWS)
+# the lot's own facts that show a where-provided feature (the check's values: Ithaca's use, its rooms let), each
+# {fact: (test, words)}: a hotel, motel or bed-and-breakfast inn, or a house with rooms let, is a hotel, motel or
+# lodging house (BCNYS 202; 907.2.11.8, one of the special rooms or uses) (review round 1)
+LODGING_USES = ("hotel_motel", "bed_and_breakfast_inn")
+# the lot's uses that may be one of the special rooms or uses (a parking garage's commercial vehicles or mechanical
+# access, 903.2.10.1, 903.2.10.2; a restaurant's commercial kitchen hood, 903.2.11.5; college housing, 907.2.9.3;
+# commercial motor vehicles at a dealer's, 903.2.10.1): a stated No isn't read beside one, the twins of
+# ROOM_FUNCTION_MAY_SHOW (review round 2)
+SPECIAL_USE_MAY = {"parking_garage": "a parking garage", "restaurant_or_tavern": "a restaurant or tavern (its kitchen)",
+                   "dormitory": "a dormitory (college housing?)", "fraternity_sorority_group_house": "a fraternity or "
+                   "sorority house (college housing?)", "motor_vehicle_sales_and_service": "motor vehicle sales and "
+                   "service (commercial vehicles?)"}
+# the words every "can't be read" showing carries: such a row's card asks to fix the model; a showing that only may be
+# the feature (a room's function, a lot's use) is a person's check (egress._feature_clashes)
+UNREADABLE = "can't be read"
+# the words every showing that only may be the feature carries (a room's function, a lot's use): a No beside it isn't
+# taken, and a person checks whether it is (never "a contradiction to correct": the No may be right, review round 3)
+MAY_BE = ", which may be one of "
+# the words of a feature's own answer that can't be read (a mark holding "maybe"): the architect answers it again,
+# Yes or No, and that settles its rows (never "fix the model", review of the CI fixes)
+ANSWER_UNREAD = "which Gordium can't read: answer it Yes or No"
+# what building_measures (and egress._law_values) records of a feature the description may show, though it can't be
+# read, where the fact isn't stated: no answer to it would settle its rows, so it is never asked; its rows say why
+FEATURE_UNREAD = "feature_unread"
+# a room's Table 1004.5 function that may be one of the special rooms or uses (a commercial kitchen's hood, 903.2.11.5;
+# a parking garage, 903.2.10.1 and 903.2.10.2): a stated No isn't read beside it (review round 1)
+ROOM_FUNCTION_MAY_SHOW = {"commercial_kitchen": ("special_rooms_or_uses", "a commercial kitchen"),
+                          "parking_garage": ("special_rooms_or_uses", "a parking garage")}
+# the stated groups that are a special use (BCNYS 308.4: Group I-3 is a correctional or detention occupancy,
+# 1010.2.15; 310.2: Group R-1 is a transient hotel, motel or boarding house, 907.2.11.8) (review round 1)
+GROUPS_SHOW = {"I-3": "a correctional or detention occupancy (308.4)", "R-1": "a transient hotel, motel or boarding "
+               "house (310.2)"}
+
+
+def lot_shows(values: dict) -> dict:
+    """{fact: (sure, words)} the check's own lot facts show (LODGING_USES and rooms let for profit, surely; the uses
+    of SPECIAL_USE_MAY, maybe): never a "none"."""
+    values = values if isinstance(values, dict) else {}
+    out = {}
+    use = values.get("use")
+    if use in LODGING_USES:
+        out["special_rooms_or_uses"] = (True, f"the building's stated use, {use_words(use)}, is a hotel, motel or "
+                                              "lodging house (907.2.11.8)")
+    let = values.get("rooms_let_for_profit")
+    if type(let) is int and let >= 1:
+        out.setdefault("special_rooms_or_uses", (True, f"{MARK['rooms_let_for_profit']} is {let}: a dwelling with rooms "
+                                                       "let is a lodging house (BCNYS 202; 907.2.11.8)"))
+    if isinstance(use, str) and use in SPECIAL_USE_MAY:
+        out.setdefault("special_rooms_or_uses", (False, f"the building's stated use is {SPECIAL_USE_MAY[use]}{MAY_BE}"
+                                                        f"the uses {MARK['special_rooms_or_uses']} lists"))
+    return out
+# what the model draws of a feature no mark states (`features_drawn`: in Revit, its Vertical Circulation elements and
+# its Shaft Openings that aren't an exit stair's), by the description's key
+FEATURES_DRAWN = "features_drawn"
+DRAWN_SHOWS = {"elevator": ("elevators", "an elevator, escalator or lift"),
+               "shaft": ("shafts_or_floor_openings", "a shaft opening")}
+
+
+def _named(part: dict) -> str:
+    return str(part.get("name") or part.get("id") or "unnamed")
+
+
+def features_shown(interior) -> dict:
+    """{fact: (sure, words)}: each where-provided feature the description shows the building has, and how. `sure`:
+    the model shows it (a door marked an exit passageway's, a horizontal exit's or an exterior exit stair's; a door's
+    hardware marked panic hardware; a corridor's walls marked smoke partitions; an elevator or a shaft opening drawn;
+    a ramp drawn); else what would show it can't be read, so it may. Only what the description states: a model that
+    shows none never says the building has none (it may hold only some floors)."""
+    out = {}
+    if not isinstance(interior, dict):
+        return out
+
+    def add(fact, sure, words):
+        # a sure showing over a maybe; among maybes, one that can't be read (the model's to fix) over one that only
+        # may be the feature (a person's check), whatever the order (review round 3)
+        if fact not in out or (sure and not out[fact][0]) or (
+                not sure and not out[fact][0] and UNREADABLE in words and UNREADABLE not in out[fact][1]):
+            out[fact] = (sure, words)
+    doors = interior.get("doors")
+    if doors is not None and not isinstance(doors, list):      # doors that can't be read may be any of them
+        doors = [{"name": "(the doors can't be read)", "exit_kind": [], "hardware": []}]
+    elif doors is None:     # no door read at all (left out, or null: the measuring's "not read"): marks can't be seen
+        for fact, what in EXIT_KIND_SHOWS.values():
+            add(fact, False, f"the model sends no doors (they {UNREADABLE}), so one may be an exit into {what}")
+        add("special_door_hardware", False, f"the model sends no doors (they {UNREADABLE}), so one may have panic "
+                                            "hardware")
+    for d in doors or []:
+        if not isinstance(d, dict):
+            d = {"name": "(a door that can't be read)", "exit_kind": [], "hardware": []}
+        kind = d.get("exit_kind")
+        if isinstance(kind, str) and kind in EXIT_KIND_SHOWS:
+            fact, what = EXIT_KIND_SHOWS[kind]
+            add(fact, True, f"door {_named(d)} is marked an exit into {what}")
+        elif kind is not None and kind not in EXIT_KINDS_READ:   # a mark that can't be read may be any of them
+            for fact, what in EXIT_KIND_SHOWS.values():
+                add(fact, False, f"door {_named(d)}'s exit mark can't be read, so it may be an exit into {what}")
+        hardware = d.get("hardware")
+        if isinstance(hardware, str) and hardware in HARDWARE_SHOWS:
+            add("special_door_hardware", True, f"door {_named(d)}'s hardware is marked {HARDWARE_SHOWS[hardware]}")
+        elif hardware is not None and hardware not in HARDWARE_READ:
+            add("special_door_hardware", False, f"door {_named(d)}'s hardware mark can't be read, so it may be panic "
+                                                "hardware")
+    rooms = interior.get("rooms")
+    if rooms is not None and not isinstance(rooms, list):       # rooms that can't be read may be any of them
+        rooms = ["(the rooms can't be read)"]
+    unread_rooms = interior.get("rooms_not_read")
+    why, whole = None, True
+    from model_measurement.interior import _unknown_spaces, _unread_stories
+    try:            # the enclosed areas with no room drawn, as the measuring reads them (None: then no room is read)
+        spaces = _unknown_spaces(interior, [])
+    except Exception:                                           # never a crash: none of them read
+        spaces = None
+    if unread_rooms or interior.get("rooms") is None:
+        # no room read at all (the host says why, #393, or sends no rooms, or null: the measuring's "not read"):
+        # what the room marks would show can't be seen, so a No resting on them (a corridor's smoke partition
+        # walls, a room's function) isn't taken (train 6's review)
+        if not unread_rooms:
+            why = "the model sends no rooms"
+        elif isinstance(unread_rooms, list):
+            why = "; ".join(str(w) for w in unread_rooms)
+        else:
+            why = str(unread_rooms)
+    elif not isinstance(interior.get("rooms"), list):           # the measuring reads none of them either
+        why = "the rooms aren't sent as a list"
+    elif spaces is None:
+        # the enclosed areas with no room, or one of them, can't be read (the measuring: then no room is read at all)
+        why = "the enclosed areas with no room drawn in them are sent in a form Gordium doesn't read"
+    elif spaces:
+        n = len(spaces)                                                                     # may be any room
+        why, whole = f"{n} enclosed {'area has' if n == 1 else 'areas have'} no room drawn", False
+    elif isinstance(rooms, list):
+        # a story listed with no indoor room read (an outdoor deck alone is none; a level the architect states holds
+        # no room, or is no story, isn't one): the measuring's own reading of it, never one of our own
+        try:
+            empty = [str(s.get("name")) for s in _unread_stories(interior)]
+        except Exception:                                       # never a crash: the story's rooms may be any
+            empty = ["a story Gordium can't place"]
+        if empty:
+            why, whole = f"no room is drawn on {', '.join(empty)}", False
+    if why:
+        rooms_words = f"{'the' if whole else 'some of the'} model's rooms {UNREADABLE} ({why})"
+        add("smoke_partitions", False, f"{rooms_words}, so their walls may be smoke partitions")
+        add("special_rooms_or_uses", False, f"{rooms_words}, so one may be one of the rooms "
+                                            f"{MARK['special_rooms_or_uses']} lists")
+    for r in rooms or []:
+        if not isinstance(r, dict):
+            add("smoke_partitions", False, "a room can't be read, so its walls may be smoke partitions")
+            add("special_rooms_or_uses", False, f"a room can't be read, so it may be one of {MARK['special_rooms_or_uses']}'s")
+            continue
+        if isinstance(r.get("function"), str) and r["function"] in ROOM_FUNCTION_MAY_SHOW:
+            fact, what = ROOM_FUNCTION_MAY_SHOW[r["function"]]
+            add(fact, False, f"room {_named(r)}'s function is {what}{MAY_BE}the uses {MARK[fact]} lists")
+        if isinstance(r, dict) and r.get("walls_smoke_partitions") is True:
+            add("smoke_partitions", True, f"room {_named(r)}'s walls are marked smoke partitions")
+        elif isinstance(r, dict) and r.get("walls_smoke_partitions") not in (None, False):
+            add("smoke_partitions", False, f"room {_named(r)}'s smoke partition walls mark can't be read, so its walls "
+                                           "may be smoke partitions")
+    if FEATURES_DRAWN in interior:
+        drawn = interior[FEATURES_DRAWN]
+        for key, (fact, what) in DRAWN_SHOWS.items():
+            got = drawn.get(key) if isinstance(drawn, dict) else drawn       # not a mapping: can't be read
+            if isinstance(drawn, dict) and (got is None or got == []):
+                continue
+            if isinstance(drawn, dict) and isinstance(got, list) and all(isinstance(x, str) for x in got):
+                shown = ", ".join(got[:3]) + (f" and {len(got) - 3} more" if len(got) > 3 else "")
+                add(fact, True, f"the model draws {what} ({shown})")
+            else:
+                add(fact, False, f"what the model sends of the {key}s it draws can't be read, so it may draw {what}")
+    ramps = interior.get("ramps")
+    if isinstance(ramps, list) and ramps:
+        add(RAMPS, True, f"the model draws {len(ramps)} ramp{'' if len(ramps) == 1 else 's'}")
+    elif ramps is not None and not isinstance(ramps, list):
+        add(RAMPS, False, "the model's ramps can't be read, so it may draw one")
+    return out
+
+
+def _ramps(interior, shown: dict) -> tuple:
+    """(the ramp measure or None, the clash's words or None): false where the "no ramps" tick is taken (a has_none
+    ramp claim, not a reading), true where the model draws a ramp and nothing is ticked; ticked beside a ramp the model
+    draws (or ramps it sends that can't be read), the clash (has_none refuses the claim then too)."""
+    if not isinstance(interior, dict):
+        return None, None
+    entries = interior.get("has_none")
+    ticked = isinstance(entries, list) and any(isinstance(e, dict) and e.get("kind") == "ramp" for e in entries)
+    sure, words = shown.get(RAMPS, (None, None))
+    if ticked and words:
+        return None, f"{words}, but {RAMPS_TICK} is ticked"
+    if sure:
+        return True, None
+    if not ticked:
+        return None, None
+    from model_measurement.interior.has_none import read
+    try:
+        claims, _ = read(interior)
+    except (TypeError, AttributeError, KeyError, ValueError):
+        claims = {}
+    claim = claims.get("ramp")
+    if claim is not None and claim.get("reading") is False:
+        return False, None
+    return None, None
+
+
 def building_measures(building: dict | None, interior=None) -> dict:
     """The BCNYS rulebook's building measures (its drafted/records/proposed_measures.yaml) the `building` block
     states: occupancy_group_i4, other_occupancy_present, occupancy_group (the one group, or "mixed") and whether a
@@ -528,12 +827,86 @@ def building_measures(building: dict | None, interior=None) -> dict:
         out["assembly_spaces"] = True
     elif seen == ASSEMBLY_MAYBE and out.get("assembly_spaces") is False:
         del out["assembly_spaces"]
+    out.update(hazard_measures(facts))
+    # the where-provided features: a No the model contradicts isn't read (its rows need review, naming what the model
+    # shows); one not stated that the model surely shows is a Yes (its rules stay a person's check, never asked)
+    shown = dict(features_shown(interior))
+    for group, what in GROUPS_SHOW.items():
+        if group in (facts.get("occupancy_groups") or []):
+            shown["special_rooms_or_uses"] = (True, f"{MARK['occupancy_groups']} states Group {group}, {what}")
+    if facts.get("egress_balcony_increase_taken") is True:
+        # 1017.2.1's increase needs "an exterior egress balcony constructed in accordance with Section 1021": the
+        # architect's own statement shows one (review round 1)
+        shown.setdefault("egress_balconies", (True, f"{MARK['egress_balcony_increase_taken']} is Yes, and 1017.2.1's "
+                                                    "travel increase needs an exterior egress balcony"))
+    for fact in WHERE_PROVIDED:             # an answer that can't be read: said, and asked again as Yes or No
+        held = building.get(fact) if isinstance(building, dict) else None
+        if held is not None and type(held) is not bool and (fact not in shown or (
+                not shown[fact][0] and MAY_BE in shown[fact][1])):
+            # (a sure showing wins; over one that only may be the feature, the architect's own answer comes first)
+            shown[fact] = (False, f"{MARK[fact]} holds {value_words(held)}, {ANSWER_UNREAD}")
+    clashes, unread = {}, {}
+    for fact, (sure, words) in shown.items():
+        if fact == RAMPS:
+            continue
+        if out.get(fact) is False:
+            del out[fact]
+            clashes[fact] = words
+        elif fact not in out and sure:
+            out[fact] = True
+        elif fact not in out:
+            unread[fact] = words            # may show: no answer settles its rows, so none is asked
+    ramps, clash = _ramps(interior, shown)
+    if ramps is not None:
+        out[RAMPS] = ramps
+    if clash:
+        clashes[RAMPS] = clash
+    elif ramps is None and RAMPS in shown and not shown[RAMPS][0]:
+        unread[RAMPS] = shown[RAMPS][1]
+    elif ramps is None and isinstance(interior, dict) and isinstance(interior.get("has_none"), list) and any(
+            isinstance(e, dict) and e.get("kind") == "ramp" for e in interior["has_none"]):
+        # ticked, but the tick isn't taken (given twice, without a source, resting on a reading): said, never "not stated"
+        unread[RAMPS] = (f"{RAMPS_TICK} is ticked, but the tick can't be read (given twice, without a source, or resting "
+                         "on a reading)")
+    if clashes:
+        out[FEATURE_CLASHES] = clashes
+    if unread:
+        out[FEATURE_UNREAD] = unread
     connected = stories_connected_most(facts, interior)
     if connected is not None:
         out["stories_connected_most"] = connected
     elif isinstance(interior, dict) and interior.get("has_none") and (ask := stories_connected_ask(interior)):
         out["stories_connected_ask"] = ask        # one tick stated, the other not: the panel asks the one left
     return out
+
+
+# part d2: which way a stated change of occupancy goes by Table 1011.5 (change_of_occupancy.direction), as the two
+# measures Chapter 10's flags are gated on: each true where some part may change that way, false where none can, left
+# out (unknown: the flags show) where the groups before or after aren't stated; both answered by
+# building.previous_occupancy_groups (field_of)
+HAZARD_MEASURES = ("egress_hazard_higher_possible", "egress_hazard_equal_or_lower_possible")
+
+
+def hazard_measures(facts: dict) -> dict:
+    """{egress_hazard_higher_possible, egress_hazard_equal_or_lower_possible} from the stated groups before and after
+    the change (Table 1011.5), or {} where either isn't stated."""
+    from . import change_of_occupancy as change
+    way = change.direction(facts.get("previous_occupancy_groups"), facts.get("occupancy_groups"))
+    if way is None:
+        return {}
+    return {"egress_hazard_higher_possible": way in (change.HIGHER, change.MIXED),
+            "egress_hazard_equal_or_lower_possible": way in (change.EQUAL_OR_LOWER, change.MIXED)}
+
+
+def stated_yes_no(building, values, key) -> bool | None:
+    """A yes/no fact as stated: the building block's over the check's values; given two ways, or not Yes or No, None
+    (never read as No)."""
+    block = building.get(key) if isinstance(building, dict) and key in building else None
+    given = values.get(key) if isinstance(values, dict) and key in values else None
+    if block is not None and given is not None and block != given:
+        return None
+    got = block if block is not None else given
+    return got if isinstance(got, bool) else None
 
 
 def stories_connected_most(facts: dict, interior) -> int | None:
@@ -803,6 +1176,13 @@ DERIVED = {
     "standpipe_class_i_connections": ("standpipe_system", lambda system: system in ("class_i", "class_iii")),
     "standpipe_class_iii": ("standpipe_system", lambda system: system == "class_iii"),
     "standpipe_class_i": ("standpipe_system", lambda system: system == "class_i"),
+    # the where-provided features, each its own measure (WHERE_PROVIDED; building_measures drops a stated no the
+    # model contradicts)
+    **{fact: (fact, lambda v: v) for fact in (
+        "fire_rated_glazing", "special_fire_protectives", "smoke_barriers", "smoke_partitions", "elevators",
+        "areas_of_refuge", "shafts_or_floor_openings", "exit_passageways", "horizontal_exits", "egress_balconies",
+        "exterior_exit_stairways", "smoke_control_system", "special_rooms_or_uses", "special_interior_finishes",
+        "special_door_hardware", "alternative_systems", "accessory_occupancies")},
     # the Existing Building Code's chapters (part c2): which apply to the work stated (its rulebook's applies_when;
     # each unknown where its fact isn't stated, so a flag shows: never hidden for want of a fact)
     "work_area_method": ("existing_building_method", lambda method: method == "work_area"),
@@ -852,6 +1232,10 @@ def field_of(measure: str, values: dict | None = None) -> str | None:
             return "building.stories_above_grade_plane"
         ask = values.get("stories_connected_ask") or "has_none: basement"
         return None if ask == REFUSED else ask
+    if measure == RAMPS:                             # the "no ramps" tick answers the Building Code's ramp rules
+        return RAMPS_FIELD
+    if measure in HAZARD_MEASURES:                   # the groups after are asked first, then the groups before
+        return "building.occupancy_groups" if not (isinstance(values, dict) and values.get("occupancy_group"))             else "building.previous_occupancy_groups"
     return f"building.{DERIVED[measure][0]}" if measure in DERIVED else None
 
 
@@ -1000,10 +1384,52 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
         return _answer(BUILDING, f"a building of Group {', '.join(groups)}, none of the dwellings R101.2 lists (101.2)",
                        ["R101.2", "101.2"], used)
     if use == BED_AND_BREAKFAST:
-        return _answer(None, "a bed and breakfast is under the Residential Code only as an R202 bed and breakfast "
-                       "dwelling (an owner-occupied conversion of a one-family dwelling, not more than ten transient "
-                       "lodgers and five bedrooms for them)", ["R101.2 item 4", "R202 BED AND BREAKFAST DWELLING"],
-                       used, by_hand)
+        # whether it is R202's bed and breakfast dwelling: the one fact Appendix BO's BO108 reads too (Gordium: Bed and
+        # breakfast), the building block's over the check's values, two ways or not Yes or No not read (the eval's bug
+        # 3: there was no way to say it, so every bed and breakfast was "check by hand")
+        bnb = stated_yes_no(building, values, "bed_and_breakfast")
+        if bnb is None:
+            return _answer(None, "a bed and breakfast is under the Residential Code only as an R202 bed and breakfast "
+                           "dwelling (an owner-occupied conversion of a one-family dwelling, not more than ten transient "
+                           "lodgers and five bedrooms for them)", ["R101.2 item 4", "R202 BED AND BREAKFAST DWELLING"],
+                           used, f"say whether it is an R202 bed and breakfast dwelling ({MARK['bed_and_breakfast']})")
+        if bnb is False:
+            # not R202's: none of the dwellings R101.2 lists; the Building Code, which R101.2's exception permits for any
+            # of them anyway, so never kinder than the Residential Code would be
+            return _answer(BUILDING, "a bed and breakfast stated not to be an R202 bed and breakfast dwelling (an "
+                           "owner-occupied conversion of a one-family dwelling, not more than ten transient lodgers and "
+                           "five bedrooms for them), so none of the dwellings R101.2 lists (101.2)",
+                           ["R101.2 item 4", "R202 BED AND BREAKFAST DWELLING", "101.2"], used)
+        used["bed_and_breakfast"] = True
+        # R202's is "resulting from a conversion of a one-family dwelling": stated beside a new building, or beside a
+        # use stated no conversion, it may be a lodging house built new (R101.2 item 6, its own conditions): neither
+        # read (review round 1 of the bed and breakfast PR)
+        new = stated_yes_no(building, values, "existing_building_work") is False
+        unconverted = values.get("conversion") is False
+        # nor beside groups before a change of occupancy (Gordium: Previous occupancy groups) other than Group R-3 alone,
+        # a one-family dwelling's, or that can't be read (an empty list too): what was converted may not have been a
+        # one-family dwelling (merge train 6's review: a former restaurant and office, or a restaurant below a house,
+        # stated, the Residential Code was decided all the same); an open question for the architects
+        # (docs/questions_for_architects.md 4.14): until answered, a person's check
+        def one_family(groups) -> bool:
+            got, bad = _given({"previous_occupancy_groups": groups})
+            read = got.get("previous_occupancy_groups")
+            return not bad and isinstance(read, list) and bool(read) and all(g == "R-3" for g in read)
+        before = [d["previous_occupancy_groups"] for d in (building, values)
+                  if isinstance(d, dict) and d.get("previous_occupancy_groups") is not None]
+        not_one_family = any(not one_family(b) for b in before)
+        if new or unconverted or not_one_family:
+            said = " and ".join(w for w, on in (
+                ("the building is stated new", new),
+                (f"the use is stated no conversion ({MARK['conversion']})", unconverted),
+                (f"the groups before the change of occupancy ({MARK['previous_occupancy_groups']}) aren't Group R-3 "
+                 "alone, a one-family dwelling's, or can't be read", not_one_family)) if on)
+            fix = " or ".join([MARK["bed_and_breakfast"]] + ([MARK["existing_building_work"]] if new else [])
+                              + ([MARK["conversion"]] if unconverted else [])
+                              + ([MARK["previous_occupancy_groups"]] if not_one_family else []))
+            return _answer(None, "stated an R202 bed and breakfast dwelling, which results \"from a conversion of a "
+                           f"one-family dwelling\", but {said}", ["R202 BED AND BREAKFAST DWELLING", "R101.2 item 4",
+                                                                  "R101.2 item 6"], used, f"correct {fix}")
     if by_use(use) == BUILDING:
         return _answer(BUILDING, f"its use ({use_words(use, names)}) is none of the dwellings R101.2 lists (101.2: every "
                        "other building)", ["R101.2", "101.2"], used)
@@ -1068,6 +1494,12 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
                        "each is detached (or correct the count: Ithaca allows one per parcel, §325-28C(1))")
     attached_adu = adu is True and values.get("adu_detached") is False
     used["attached_adu"] = attached_adu
+    if attached_adu and use == BED_AND_BREAKFAST:
+        # R202's bed and breakfast dwelling is a converted one-family dwelling; with a second unit attached it is
+        # neither that nor plainly R101.2 item 2's two-family dwelling (review round 1 of the bed and breakfast PR)
+        return _answer(None, "an R202 bed and breakfast dwelling (a converted one-family dwelling) with an accessory "
+                       "dwelling unit attached: two dwelling units in one building, which R202's definition doesn't "
+                       "settle", ["R202 BED AND BREAKFAST DWELLING", "R202 DWELLING", "R101.2 item 4"], used, by_hand)
     if use == ATTACHED:
         units = values.get("attached_units_in_building")
         used["attached_units_in_building"] = units
@@ -1081,7 +1513,7 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
                            f"correct the use ({MARK['use']}) or the units ({MARK['attached_units_in_building']})")
         lot_units, building_units = 1, units + (1 if attached_adu else 0)
     else:
-        what, item, n = HOUSES[use]
+        what, item, n = HOUSES[use] if use in HOUSES else BNB_DWELLING
         lot_units = 2 if use == "two_family" else 1
         building_units = n + (1 if attached_adu else 0)
         # the units of the whole building stated beside a house's use: they must be the use's own (review round 6:

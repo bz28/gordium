@@ -393,7 +393,9 @@ public sealed class MakerClearOpeningsTests
         // (PR 8: what to fill in shown from the read; the answer's run, with the read's clear words, when it arrives)
         // (the Setup form, 2026-11-22: nothing sent shows the form, saying why after the clear words)
         Assert.Contains("SetupRun.Show(ui, doc, notice: clear + SetupWords.NothingSent(", check);
-        Assert.Contains("check.Read(prepared, added.Count, ask, clear);", check);
+        // (GOD-6: what follows the read is AfterRead's, the marks added carried there)
+        Assert.Contains("CheckRead.Begin(doc, check, new CheckRead.Before(added.Count, clear, view, ask, anyway, Again: false));", check);
+        Assert.Contains("check.Read(prepared, before.MarksAdded, ask, clear);", check);
         Assert.Contains("Show(ui, doc, run, check.MarksAdded, check.Ask, check.Clear, check.ReadAt, stale: use == AnswerUse.ShowStale);", check);
         Assert.Contains("File.WriteAllText(file, clear + run.FullText + \"\\n\"", check);
         Assert.Contains("ClearWords: clear", check);

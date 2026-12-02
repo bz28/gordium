@@ -136,16 +136,29 @@ public sealed class InteriorTests
     }
 
     [Fact]
-    public void An_unplaced_room_a_closed_workset_or_an_unloaded_link_leaves_rooms_out()
+    public void A_closed_workset_or_an_unloaded_link_leaves_rooms_out_and_an_unplaced_room_never_does()
     {
+        // an unplaced Room (nowhere on the plan) no longer stops every room (the live eval, Europa's 19); one marked or
+        // named a sleeping room is still sent, with no floor and on_plan false (review round 1 of the unplaced Rooms PR)
         var house = FakeHouse.Draw("1_ranch_compliant");
         var i = house.MarkedIndex("living");
+        var id = house.Marked[i].UniqueId;
         house.Marked[i] = house.Marked[i] with { Placement = RoomPlacement.Unplaced };
-        Assert.Null(InteriorReader.Read(house.Model()).Interior["rooms"]);
+        var read = InteriorReader.Read(house.Model());
+        Assert.DoesNotContain(id, read.Interior["rooms"]!.AsArray().Select(r => r!["id"]!.GetValue<string>()));
+        // its Sleeping room mark not set (the ranch's living room says No: a Room marked No is never a bedroom)
+        var unset = new Dictionary<Guid, MarkValue>(house.Marked[i].Instance);
+        unset.Remove(Marks.SleepingRoom.Guid);
+        house.Marked[i] = house.Marked[i] with { Name = "Bedroom 9", Instance = unset };
+        read = InteriorReader.Read(house.Model());
+        var sent = read.Interior["rooms"]!.AsArray().Single(r => r!["id"]!.GetValue<string>() == id)!;
+        Assert.Null(sent["floor"]);
+        Assert.False(sent["on_plan"]!.GetValue<bool>());
+        Assert.Contains(read.Notes, n => n.Part == id && n.Field == "floor" && n.Why.StartsWith("the Room isn't placed", StringComparison.Ordinal));
 
         house = FakeHouse.Draw("1_ranch_compliant");
         house.Worksets.Add(new WorksetRecord("w9", "Upper floor", false));
-        var read = InteriorReader.Read(house.Model());
+        read = InteriorReader.Read(house.Model());
         Assert.Null(read.Interior["rooms"]);
         Assert.Contains("Workset \"Upper floor\" is closed: a room could be in it (open it)", read.RoomsNotRead);
         Assert.NotNull(read.Interior["openings"]);
@@ -184,6 +197,32 @@ public sealed class InteriorTests
     }
 
     [Fact]
+    public void Rooms_only_in_another_phase_are_said_so_never_that_none_is_drawn()
+    {
+        // Europa (the live eval): its Rooms in an earlier phase than the one checked read "no rooms are drawn"
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        for (var i = 0; i < house.Marked.Count; i++)
+            if (MarkReading.KindOf(house.Marked[i]) == MarkedKind.Room)
+                house.Marked[i] = house.Marked[i] with { PhaseCreated = "phase-1" };
+        var rooms = house.Marked.Count(e => MarkReading.KindOf(e) == MarkedKind.Room);
+        var read = InteriorReader.Read(house.Model() with { PhaseNames = ["Existing", "New Construction"] });
+        Assert.Null(read.Interior["rooms"]);
+        var why = Assert.Single(read.RoomsNotRead);
+        Assert.Equal($"No room is in the phase Gordium checks, \"New Construction\" (the last): the model's {rooms} Rooms are " +
+                     "in \"Existing\"", why);
+        Assert.Equal(why, Assert.Single(read.Interior["rooms_not_read"]!.AsArray())!.GetValue<string>());
+        // the marking list says it too, never "No rooms are drawn" (review round 2)
+        var lines = MarkingList.Build(house.Model() with { PhaseNames = ["Existing", "New Construction"] }).Summary;
+        Assert.Contains(why + ": egress needs review until the Rooms are in the phase checked.", lines);
+        Assert.DoesNotContain(lines, l => l.StartsWith(MarkingListResult.NoRooms, StringComparison.Ordinal));
+
+        // the phases' names not read: each said by its id; a room in the last phase: read as before
+        Assert.Contains("\"phase-2\" (the last)", Assert.Single(InteriorReader.Read(house.Model()).RoomsNotRead));
+        Assert.NotNull(InteriorReader.Read(FakeHouse.Draw("1_ranch_compliant").Model()).Interior["rooms"]);
+        Assert.Null(InteriorReader.Read(FakeHouse.Draw("1_ranch_compliant").Model()).Interior["rooms_not_read"]);
+    }
+
+    [Fact]
     public void Nothing_drawn_is_never_none()
     {
         var house = FakeHouse.Draw("1_ranch_compliant");
@@ -191,6 +230,9 @@ public sealed class InteriorTests
         var read = InteriorReader.Read(house.Model());
         Assert.Null(read.Interior["rooms"]);                  // never rooms: [] (a house not drawn read as none)
         Assert.Null(read.Interior["openings"]);
+        // and why, sent: the checker says it on every rule over the building's spaces (never "no spaces")
+        Assert.Equal(InteriorReader.NoRoomsSent, Assert.Single(read.Interior["rooms_not_read"]!.AsArray())!.GetValue<string>());
+        Assert.Equal(InteriorReader.NoRoomsRead, Assert.Single(read.RoomsNotRead));      // the pane's words, as before
         Assert.Null(InteriorReader.Read(new RevitModel { Document = "x" }).Interior["rooms"]);   // inside not read
     }
 

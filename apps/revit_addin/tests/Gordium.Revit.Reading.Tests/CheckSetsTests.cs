@@ -241,7 +241,8 @@ public sealed class CheckSetsTests
         var named = ResultViews.Build(Small(), CheckSetChoice.All.Pick("schematic_design").Rename("schematic_design", "SD"));
         Assert.StartsWith("SD: ", named.Headline, StringComparison.Ordinal);
         var cd = ResultViews.Build(Small(), CheckSetChoice.All.Pick("construction_documents"));
-        Assert.EndsWith("5 more results are in sets you haven't turned on.", cd.Headline, StringComparison.Ordinal);
+        Assert.EndsWith("5 more results are in sets you haven't turned on. Also shown, from sets turned off: 1 rule that fails " +
+                        "(Stairs, ramps and doors). A fail always shows.", cd.Headline, StringComparison.Ordinal);
         Assert.Equal("1 more result is in a set you haven't turned on.",
                      (ResultViews.Build(Small(), CheckSetChoice.All.Toggle("interior_finishes", false, Cat(Small()))).Sets!).OffWords);
     }

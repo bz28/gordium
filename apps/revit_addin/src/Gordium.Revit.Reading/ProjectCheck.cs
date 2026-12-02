@@ -38,11 +38,14 @@ public static class ProjectCheck
     /// <paramref name="outside"/> is RevitRead's model (elements, lot lines), <paramref name="inside"/> RevitInterior's
     /// (marks, Project Information, the interior records). Refused (<see cref="ReadRefusedException"/>) when the two
     /// don't name the same phases and design options: the outside and the inside must be the same design.</summary>
-    /// <remarks><c>anyway</c>: the architect's "Check now anyway" (the Setup form): sent with what is stated, every
-    /// fact not set (or holding what Gordium can't read) left out and listed (<see cref="ProjectPrepared.NotStated"/>), so
+    /// <remarks><c>timed</c>: how long its two readers take, each timed under its name ("prepare.interior_reader",
+    /// "prepare.site_reader") by what it returns, disposed when the reader is done (the add-in's log of where a read's
+    /// time went; nothing read or sent depends on it). <c>anyway</c>: the architect's "Check now anyway" (the Setup
+    /// form): sent with what is stated, every fact not set (or holding what Gordium can't read) left out and listed (<see cref="ProjectPrepared.NotStated"/>), so
     /// each rule it decides needs review; never without the zone, which chooses the rules.</remarks>
     public static async Task<ProjectPrepared> PrepareAsync(RevitModel outside, RevitModel inside, ILeftOutAsker asker,
-                                                           CancellationToken cancel = default, bool anyway = false)
+                                                           CancellationToken cancel = default, bool anyway = false,
+                                                           Func<string, IDisposable>? timed = null)
     {
         ArgumentNullException.ThrowIfNull(outside);
         ArgumentNullException.ThrowIfNull(inside);
@@ -56,12 +59,15 @@ public static class ProjectCheck
         if (missing.Count > 0 && !(anyway && read.Facts["zone"] is not null))
             return new ProjectPrepared(null, missing, null, [], null);
         // sent anyway: a building fact Gordium can't read goes as typed, so the code decision says it can't read it
-        // (needs review), never takes it as not stated; it is listed with the facts left out
+        // (needs review), never takes it as not stated (a where-provided feature's own rows say it instead:
+        // code_scope.NOT_FOR_DECIDING); it is listed with the facts left out
         IReadOnlyList<MarkDefinition> notStated = missing.Count > 0 ? [.. SetupFacts.NotSent(inside, read), .. building.NotRead] : [];
 
         // everything read from the records before the first await, on the caller's thread (Revit's: a lot line's
         // points call back into the API; SiteReader reads the lot before it asks the worker anything)
-        var interior = InteriorReader.Read(inside);
+        InteriorReadResult interior;
+        using (timed?.Invoke("prepare.interior_reader"))
+            interior = InteriorReader.Read(inside);
         if (building.Building is { } said)       // which New York code governs: the architect's statements, as given
             interior.Interior["building"] = said;
         // sent anyway: only the lot facts whose mark holds a value Gordium couldn't send (a count under its least) are
@@ -77,7 +83,11 @@ public static class ProjectCheck
             block["facts_not_sent"] = new JsonArray([.. unsent]);
             interior.Interior["building"] = block;
         }
-        var site = await SiteReader.DescribeAsync(outside, read.Facts, asker, cancel).ConfigureAwait(false);
+        // the site reader's whole time, its wait for the worker's answer included (ended on whichever thread the answer
+        // came back on, while the caller waits for it)
+        ReadResult site;
+        using (timed?.Invoke("prepare.site_reader"))
+            site = await SiteReader.DescribeAsync(outside, read.Facts, asker, cancel).ConfigureAwait(false);
         var match = read.StreetEdges is { } kept ? StreetEdges.Match(kept, site.Site["lot"] as JsonObject, outside.InternalToShared) : null;
         // a kept edge no longer on the lot is asked for again, anyway too: anyway leaves out only what isn't set
         if (match is not null && match.StreetLine is null)
@@ -165,6 +175,13 @@ public static class BuildingFacts
                      (Marks.ServiceCorridors, "service_corridors"), (Marks.AssemblySpaces, "assembly_spaces"),
                      // the building facts' marks, PR B: Chapter 9's manual fire alarm system (907.2, 907.5)
                      (Marks.ManualFireAlarmSystem, "manual_fire_alarm_system"),
+                     // the where-provided features (docs/decisions/2026-12-01_where_provided_features.md)
+                     (Marks.FireRatedGlazing, "fire_rated_glazing"), (Marks.SpecialFireProtectives, "special_fire_protectives"), (Marks.SmokeBarriers, "smoke_barriers"),
+                     (Marks.SmokePartitions, "smoke_partitions"), (Marks.ElevatorsOrLifts, "elevators"), (Marks.AreasOfRefuge, "areas_of_refuge"),
+                     (Marks.ShaftsOrFloorOpenings, "shafts_or_floor_openings"), (Marks.ExitPassageways, "exit_passageways"), (Marks.HorizontalExits, "horizontal_exits"),
+                     (Marks.EgressBalconies, "egress_balconies"), (Marks.ExteriorExitStairways, "exterior_exit_stairways"), (Marks.SmokeControl, "smoke_control_system"),
+                     (Marks.SpecialRoomsOrUses, "special_rooms_or_uses"), (Marks.SpecialInteriorFinishes, "special_interior_finishes"), (Marks.SpecialDoorHardware, "special_door_hardware"),
+                     (Marks.AlternativeSystems, "alternative_systems"), (Marks.AccessoryOccupancies, "accessory_occupancies"),
                      // 903.3.1.2 items 2 and 3: an NFPA 13R system's heights against fire department access
                      (Marks.NfpaThirteenRHeights, "nfpa_13r_heights_within"),
                      // 1028.2 exceptions 1 and 2: a stair discharging through the level of exit discharge
@@ -181,7 +198,8 @@ public static class BuildingFacts
             else if (v is { HasValue: true })
             {
                 // set, but neither Yes nor No: asked again, never read as not stated; sent anyway as held, so the
-                // check says it can't read it (code_scope._given: a yes/no fact that isn't one needs review)
+                // check says it can't read it (code_scope._given: a yes/no fact that isn't one needs review; a
+                // where-provided feature's on the rows it reads, code_scope.ANSWER_UNREAD)
                 b[key] = v.Integer is { } n ? JsonValue.Create(n) : JsonValue.Create(v.Text ?? "not Yes or No");
                 notRead.Add(mark);
                 missing.Add($"{mark.Name} holds a value that isn't Yes or No: tick Yes or No, or leave it blank{Where}.");
@@ -207,6 +225,20 @@ public static class BuildingFacts
                 notRead.Add(Marks.OccupancyGroups);
                 missing.Add($"{Marks.OccupancyGroups.Name} is \"{groups}\": type the Building Code's groups separated by " +
                             $"commas ({OccupancyGroupWords.Listed}), or leave it blank{Where}.");
+            }
+        }
+        // the Existing Building Code's part d2: the groups before a change of occupancy (Table 1011.5), read as the
+        // groups after it are; a word that isn't a group asked again, sent as typed (the check can't read it)
+        if (Marks.Text(Get(Marks.PreviousOccupancyGroups)) is { } before)
+        {
+            if (OccupancyGroupWords.Parse(before) is { } parsed)
+                b["previous_occupancy_groups"] = new JsonArray([.. parsed.Select(g => (JsonNode)g)]);
+            else
+            {
+                b["previous_occupancy_groups"] = before;
+                notRead.Add(Marks.PreviousOccupancyGroups);
+                missing.Add($"{Marks.PreviousOccupancyGroups.Name} is \"{before}\": type the Building Code's groups separated " +
+                            $"by commas ({OccupancyGroupWords.Listed}), or leave it blank{Where}.");
             }
         }
         // what a Group R-2's units are (Table 1006.3.4's notes b and c): all sleeping units true, all dwelling units

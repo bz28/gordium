@@ -77,6 +77,22 @@ public sealed class GroundTests
 
     /// <summary>A window above grade: flat finished ground at 0 under a clear bottom 2.5 ft up.</summary>
     [Fact]
+    public void The_ground_beside_a_room_not_read_on_its_level_is_never_read_as_outside()
+    {
+        // review rounds 1 and 2 of the unplaced Rooms PR: a Room not enclosed has no floor read, and the ground past a
+        // window on its level was read as the outside's; it may be that Room (the house's rooms have no level given,
+        // so it may be on any)
+        var house = Drawn("1_ranch_compliant", (_, _) => 0);
+        Assert.NotNull(Ground(InteriorReader.Read(house.Model()), "w1"));
+        var i = house.MarkedIndex("living");
+        house.Marked[i] = house.Marked[i] with { Placement = RoomPlacement.NotEnclosed };
+        var read = InteriorReader.Read(house.Model());
+        var openings = read.Interior["openings"]!.AsArray().Select(o => o!.AsObject()).ToList();
+        Assert.All(openings, o => Assert.Null(o["ground_outside"]));   // no ground read beside it, on any level
+        Assert.Contains(read.Notes, n => n.Field == "ground_outside" && n.Why.Contains("isn't read there", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void A_window_above_the_ground_is_measured_not_below_grade()
     {
         var read = InteriorReader.Read(Drawn("1_ranch_compliant", (_, _) => 0).Model());

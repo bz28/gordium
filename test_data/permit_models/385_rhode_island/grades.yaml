@@ -1,0 +1,104 @@
+# Each of the architect's statements (statements.yaml) against Gordium's answer after Setup
+# (gordium_result_after_setup.yaml, the pane's rows in revit_request_after_setup.json replayed). See ../EVAL.md.
+# agree: yes / no / input (a statement given to Gordium whole as Setup facts: what it was told, not a test of it).
+# A statement that supplied a Setup fact and says more is graded on the rest, and its evidence names the fact it gave.
+# label: match, real_finding (Gordium right, the design differs), code_changed (2010 to 2025), gordium_bug, cant_tell.
+# A row any of whose cited rules came back "not applicable" only for want of rooms (EVAL.md bug 1) is gordium_bug.
+# The answer keys are never adjusted: a hand note here is the eval's, never Gordium's answer.
+model: 385 Rhode Island - permit 12.19.14.rvt
+grades:
+- id: work
+  gordium: >-
+    after Setup, "Work on an existing building: the Existing Building Code governs" (work area method)
+  agree: "no"
+  label: cant_tell
+  why: >-
+    This statement supplied the Setup facts existing building work and two stories. The rest, the construction type
+    (VB), isn't checked: Table 601 isn't among Gordium's rules.
+- id: first_floor_occupancy
+  gordium: >-
+    after Setup, the Building Code: "a building of Group F-1, R-3"; Chapter 10's flags, each a person's check ("Change
+    of use (EBCNYS 1001.2.1)" and 43 more)
+  agree: input
+  label: match
+  why: The change of occupancy, Group F-1 and the work area method came from this statement.
+- id: second_floor_occupancy
+  gordium: Group R-3 taken; the alteration level isn't stated, so every chapter's checks show
+  agree: "no"
+  label: cant_tell
+  why: >-
+    This statement supplied the Setup fact occupancy group R-3. Its "Alteration Level 3" wasn't given: it's said of
+    the second floor only, and Gordium's mark is the whole work's, so every chapter's checks show and none is
+    settled.
+- id: zoning
+  gordium: out of scope (Gordium has only the City of Ithaca's zoning; the zone sent is an Ithaca stand-in)
+  agree: "no"
+  label: cant_tell
+  why: Buffalo's zoning isn't in Gordium.
+- id: sprinklers
+  gordium: >-
+    First and Second Floor: "Sprinkler system required: Group R (BCNYS 903.2.8)": "The Building Code's limit isn't met,
+    but for work on an existing building the existing building may keep what it has (101.4.2) or the Existing Building
+    Code may set its own": needs review. 903.2.4 (Group F-1): needs review, "no room is read from this model".
+  agree: "no"
+  label: cant_tell
+  why: >-
+    This statement supplied the Setup fact sprinkler system None. Gordium rightly raises that the Building Code asks a
+    sprinkler system throughout a building with a Group R fire area (903.2.8). The architect answers it with the
+    Existing Building Code (2010 EBCNYS 704.2.2), which Gordium names but doesn't check. Whether that relief holds
+    under the 2025 Existing Building Code is a person's check. The F-1 row needs review because no room is read (6
+    Rooms unplaced, not enclosed or redundant); before #393 (merge train 6) it came back "not applicable: no spaces"
+    and left the pane (EVAL.md bug 1, then a Gordium bug).
+- id: fire_alarm_first_floor
+  gordium: '"Group F''s manual fire alarm system (BCNYS 907.2.4)": a person''s check'
+  agree: "no"
+  label: cant_tell
+  why: >-
+    A flag; the occupant load isn't measured. The section number is the same in 2025 (two or more stories of Group F
+    with 500 or more occupants).
+- id: fire_alarm_second_floor
+  gordium: '"Smoke alarm locations, Groups R-2 to R-4 and I-1 (BCNYS 907.2.11.2)" and the other 907.2.11 rows: a person''s check'
+  agree: "no"
+  label: cant_tell
+  why: Smoke alarms aren't read from the model.
+- id: means_of_egress
+  gordium: >-
+    each story's "Exits per story by occupant load, one where 1006.3.4 allows (BCNYS 1006.3.3)": needs review, "the story's routes aren't measured: the model doesn't give its rooms: no room is read";
+    "Single-exit buildings and stories
+    (EBCNYS 804.5.1.1)": needs review
+  agree: "no"
+  label: cant_tell
+  why: >-
+    No room read. This statement supplied the Setup fact shared exits or corridors No, from "one tenant, no shared
+    exits".
+- id: heights_areas
+  gordium: '"Height and area, change to a higher hazard category (EBCNYS 1011.6.1)": a person''s check'
+  agree: "no"
+  label: cant_tell
+  why: >-
+    The 2010 EBCNYS 912.5 is in 2025's Section 1011 (change of occupancy classification). Gordium lists 1011.6.1 as a
+    person's check (merge train 6, #394): construction type and allowable areas aren't among its checks.
+- id: exterior_walls
+  gordium: '"Exterior walls, change to a higher hazard category (EBCNYS 1011.7.1)": a person''s check'
+  agree: "no"
+  label: cant_tell
+  why: >-
+    The 2010 EBCNYS 912.6 is in 2025's Section 1011 (change of occupancy classification). Gordium lists 1011.7.1 as a
+    person's check (merge train 6, #394): ratings and fire separation distances aren't in the model.
+- id: accessibility
+  gordium: only the accessible means of egress (1009) and accessible door hardware (1010.2.2), as a person's check
+  agree: "no"
+  label: cant_tell
+  why: Chapter 11 (accessible entrances, routes, toilet rooms) isn't among Gordium's checks.
+- id: existing_stair
+  gordium: >-
+    the stair rows (1011.2 to 1011.11): needs review, "the stairs aren't read yet". The stairs aren't sent until
+    "Gordium: These are all the stairs" says Yes, though Revit's layer read this stair: 18 risers of 7.146 in, treads of
+    8.5 in
+  agree: "no"
+  label: cant_tell
+  why: >-
+    Once read, its 8.5 in treads (11 in least, 10 in in Group R-3) and 7.15 in risers (7 in, 7 3/4 in in Group R-3) would be held to the
+    Building Code. The architect keeps it as existing under the Existing Building Code, which Gordium doesn't check. The
+    drawn risers (10 ft 8 5/8 in / 18 = 7.15 in) aren't the label's 7.25 in: the label and the drawing differ by 0.1 in,
+    a note for the architect, not a code finding.

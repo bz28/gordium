@@ -655,3 +655,82 @@ def test_a_13r_systems_count_asks_the_limit_it_waits_on():
                    "high_rise_building": True}):                                             # a person checks
         assert asked({**base, **block}) is None, block
     assert code_scope.MARK["nfpa_13r_heights_within"] == "Gordium: 13R heights within limits"
+
+
+# ---- a bed and breakfast (the permit-model eval's bug 3: there was no way to say it is R202's) -----------------------
+BNB = {"use": "bed_and_breakfast_inn", "stories": 3}
+
+
+def test_a_bed_and_breakfast_asks_whether_it_is_r202s_and_never_check_by_hand():
+    c, cites, got = code(BNB)
+    assert c is None and "RCNYS R202 BED AND BREAKFAST DWELLING" in cites
+    assert got["ask"] == "say whether it is an R202 bed and breakfast dwelling (Gordium: Bed and breakfast)"
+    assert code_scope.asked_facts(got["ask"]) == ["bed_and_breakfast"]
+
+
+def test_a_bed_and_breakfast_dwelling_is_read_as_r101_2s_other_dwellings_are():
+    """Stated R202's: the Residential Code (R101.2 item 4) three stories or fewer above grade plane with a separate
+    means of egress, the Building Code over three, a person's check where the stories aren't known. Rooms let for profit
+    (to roomers, its mark says) make it a lodging house too (R101.2 item 6, a sprinkler condition): a person's check, as
+    for any use (review round 2: they were read as its lodgers' bedrooms)."""
+    yes = {"bed_and_breakfast": True}
+    c, cites, got = code(BNB, yes)
+    assert c == code_scope.RESIDENTIAL and cites[0] == "RCNYS R101.2 item 4"
+    assert code(BNB, {**yes, "stories_above_grade_plane": 4})[0] == code_scope.BUILDING
+    assert code(dict(BNB, stories=None), yes)[0] is None
+    assert code(dict(BNB, rooms_let_for_profit=2), yes)[0] is None             # roomers: a lodging house too (item 6)
+    c, cites, _ = code(dict(BNB, rooms_let_for_profit=6), yes)
+    assert c is None and "RCNYS R101.2 item 6" in cites
+    assert code(BNB, {**yes, "separate_means_of_egress": False})[0] is None
+    assert code(BNB, {**yes, "occupancy_groups": ["R-1"]})[0] == code_scope.BUILDING    # the Building Code's group
+
+
+def test_a_bed_and_breakfast_said_not_r202s_is_the_building_codes():
+    c, cites, got = code(BNB, {"bed_and_breakfast": False})
+    assert c == code_scope.BUILDING and "BCNYS 101.2" in cites and "stated not to be an R202" in got["why"]
+
+
+@pytest.mark.parametrize("building, values", [
+    ({"bed_and_breakfast": True, "existing_building_work": False}, {}),     # stated new: not R202's conversion
+    ({"bed_and_breakfast": True}, {"conversion": False}),                   # stated no conversion
+    ({"bed_and_breakfast": True}, {"accessory_dwelling_unit": True, "adu_detached": False}),   # a second unit attached
+    ({"bed_and_breakfast": True}, {"bed_and_breakfast": False}),            # stated two ways: not read
+    ({"bed_and_breakfast": "yes"}, {})])                                    # not Yes or No: not read
+def test_a_bed_and_breakfast_r202_doesnt_plainly_cover_needs_review(building, values):
+    """Review round 1 of the bed and breakfast PR: R202's bed and breakfast dwelling results "from a conversion of a
+    one-family dwelling", so beside a new building, no conversion or an attached second unit it isn't read as R101.2
+    item 4's (one built new to lodge guests is a lodging house, item 6); the fact is the one Appendix BO's BO108 reads,
+    given two ways or not Yes or No not read."""
+    c, cites, got = code({**BNB, **values}, {"separate_means_of_egress": True, **building})
+    assert c is None, got["why"]
+
+
+@pytest.mark.parametrize("before, decided", [(["A-2", "B"], False), (["B"], False), ("restaurant", False),
+                                             (["B", "R-3"], False), (["A-2", "R-3"], False),     # round 2: part not one
+                                             (["R-3", "XYZ"], False), ([], False), ("", False),    # can't be read
+                                             (["R-3"], True), (None, True)])
+def test_a_bed_and_breakfast_dwelling_beside_groups_before_with_no_one_family_dwelling_needs_review(before, decided):
+    """Merge train 6's review: R202's bed and breakfast dwelling results "from a conversion of a one-family dwelling"
+    (Group R-3), so stated groups before the change of occupancy (Gordium: Previous occupancy groups) other than R-3
+    alone (a restaurant below a house wasn't one), or that can't be read, aren't read as one: a person's check, naming the fact. Before, a former restaurant and office
+    stated a bed and breakfast dwelling got the Residential Code."""
+    building = {"bed_and_breakfast": True, "existing_building_work": True, "change_of_occupancy": True,
+                "occupancy_groups": ["R-3"], "separate_means_of_egress": True}
+    if before is not None:
+        building["previous_occupancy_groups"] = before
+    c, cites, got = code(BNB, building)
+    if decided:
+        assert c == code_scope.RESIDENTIAL, got["why"]
+        return
+    assert c is None and "RCNYS R202 BED AND BREAKFAST DWELLING" in cites, got["why"]
+    assert "Gordium: Previous occupancy groups" in got["ask"] and "previous_occupancy_groups" in got["ask_facts"]
+
+
+def test_the_ask_names_the_fact_that_conflicts_with_a_bed_and_breakfast_dwelling():
+    """Review round 2: stated no conversion, the ask names Gordium: Conversion, never Project work stated existing."""
+    _, _, got = code({**BNB, "conversion": False}, {"bed_and_breakfast": True, "existing_building_work": True})
+    assert "Gordium: Conversion" in got["ask"] and "Gordium: Project work" not in got["ask"]
+    assert got["ask_facts"] == ["bed_and_breakfast", "conversion"]           # review round 4: the panel offers both
+    _, _, got = code(BNB, {"bed_and_breakfast": True, "existing_building_work": False})
+    assert "Gordium: Project work" in got["ask"] and "Conversion" not in got["ask"]
+    assert got["ask_facts"] == ["bed_and_breakfast", "existing_building_work"]

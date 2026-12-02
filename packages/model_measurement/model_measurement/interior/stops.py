@@ -20,8 +20,23 @@ STOPS = {
     # an enclosed space the host found with no room drawn in it (`unknown_spaces`): its use isn't known
     "unknown_spaces_entry": "enclosed space #{n} with no room drawn in it can't be read (it has no id): the rooms "
                             "aren't read",
+    "room_off_plan": "the room {name} isn't on the plan where it can be read (not enclosed, redundant or not placed), so "
+                     "whether it is a sleeping room, and its floor and openings, aren't known",
+    "room_off_plan_sleeping": "the sleeping room {name} isn't on the plan where it can be read (not enclosed, redundant or "
+                              "not placed), so its floor and openings aren't known",
+    # a room off the plan may be the basement, attic or loft said to be none (review round 3 of the unplaced Rooms PR)
+    "has_none_off_plan": "the model says the house has no {words}, yet it gives {count} room(s) not on the plan where "
+                         "they can be read, any of which could be one: it isn't taken, so their rules need review",
+    "unknown_spaces_story": "{n} enclosed areas on {name} have no Room drawn in them{sizes}: their uses aren't known, so any "
+                            "may be a sleeping room (place a Room in each, marked Sleeping room No if no one sleeps "
+                            "there, or tick the level Gordium: No rooms on this level if it holds no rooms; each is "
+                            "listed with its place in Mark for egress)",
     "unknown_space": "an enclosed space with no room drawn in it: its use isn't known, so it may be a sleeping room "
                      "(draw a room in it and say whether it is a sleeping room)",
+    # a story listed with nothing on it read (no room drawn, indoors or out, and no enclosed space with no room): a
+    # sleeping room may be there, never "none" on the bedrooms drawn elsewhere (the no-rooms fix, 2026-12-01)
+    "unread_story": "no indoor room is drawn on {name}, so whether {what} is on it isn't known (draw its rooms, or mark its level Gordium: No rooms on this level)",
+    "unread_model": "no room is read from this model ({reason}), so whether it has {what} isn't known",
     # what the description says the house has none of (has_none.py): a claim not taken leaves its kind not read
     "has_none_not_a_list": "what the model says the house has none of can't be read (it isn't a list, each entry a "
                            "kind and its source): it isn't read",

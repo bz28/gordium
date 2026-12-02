@@ -213,10 +213,18 @@ public sealed class HasNoneTests
             house.ProjectMarks[Claim(k).Mark.Guid] = Yes;
         Assert.Equal(3, InteriorReader.Read(house.Model()).Interior["has_none"]!.AsArray().Count);
         var i = house.MarkedIndex("living");
-        house.Marked[i] = house.Marked[i] with { Placement = RoomPlacement.Unplaced };      // a room not on the plan
+        house.Marked[i] = house.Marked[i] with { Placement = RoomPlacement.NotEnclosed };   // a room whose floor isn't read
         var read = InteriorReader.Read(house.Model());
         Assert.Null(read.Interior["has_none"]);
-        Assert.Contains("1 Room is unplaced", Assert.Single(Tick(read, Claim("basement")).Blockers));
+        Assert.Contains("the Room isn't enclosed", Assert.Single(Tick(read, Claim("basement")).Blockers));
+        // an unplaced Room (in a schedule only) may still be the basement, attic or loft: the claim waits, as before
+        // (review round 1 of the unplaced Rooms PR), though the other rooms are read now
+        house.Marked[i] = house.Marked[i] with { Placement = RoomPlacement.Unplaced };
+        read = InteriorReader.Read(house.Model());
+        Assert.Null(read.Interior["has_none"]);
+        Assert.NotNull(read.Interior["rooms"]);
+        Assert.Contains("isn't placed (in a schedule only)", Assert.Single(Tick(read, Claim("basement")).Blockers));
+        house.Marked[i] = house.Marked[i] with { Placement = RoomPlacement.NotEnclosed };
         // a patio cover isn't a room: only what could hide anything holds it back
         house.ProjectMarks[Marks.NoPatioCovers.Guid] = Yes;
         Assert.Equal("patio_cover", Assert.Single(InteriorReader.Read(house.Model()).Interior["has_none"]!.AsArray())!["kind"]!.GetValue<string>());

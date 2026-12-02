@@ -284,6 +284,28 @@ internal static class Program
                             Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ResultsView.ProgressTag)), "07: the check's progress shows");
                             Check(FindAll<StackPanel>(p.View).Any(s => s.IsVisible && Equals(s.Tag, SetupView.CodeTag)), "07: the codes stay in view under it, after Save");
                         });
+                        // Save and check as it runs in Revit: a change the check didn't make itself (Save's own write;
+                        // the read's filling of makers' clear openings) reads the facts again, so the form is shown anew
+                        // while the checker works (2026-12-02: its progress then dropped to the form's foot, and the header
+                        // lost Cancel, for the rest of the check). The progress stays at the top, under the header's Cancel
+                        Step(make(theme, []), "07b_setup_shown_again_while_checking_house", 740, dark, p =>
+                        {
+                            p.Setup(title, codes, typed, [SetupView.CodesTab]);
+                            p.Progress(CheckStage.Reading, DateTime.Now.AddSeconds(-8));
+                            p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-6));
+                            p.Setup(title, codes, typed, [SetupView.CodesTab]);
+                            Settle(p.View);
+                            var cards = FindAll<Border>(p.View).Where(b => b.IsVisible && Equals(b.Tag, ResultsView.ProgressTag)).ToList();
+                            Check(cards.Count == 1, $"07b: one progress card ({cards.Count})");
+                            var cardTop = cards.Count == 0 ? double.MaxValue : cards[0].TranslatePoint(new Point(0, 0), p.View).Y;
+                            var codesTop = FindAll<StackPanel>(p.View).Where(s => s.IsVisible && Equals(s.Tag, SetupView.CodeTag))
+                                                                       .Select(s => s.TranslatePoint(new Point(0, 0), p.View).Y).DefaultIfEmpty(-1).Min();
+                            Console.WriteLine($"07b: the progress card's top at {cardTop:0} px, the first code's at {codesTop:0} px");
+                            Check(cardTop < 120 && cardTop < codesTop, $"07b: the progress is at the top, above the codes ({cardTop:0} px, codes at {codesTop:0} px)");
+                            Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Content, CheckWords.Cancel)), "07b: Cancel is in the header");
+                            Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith("Checking (", StringComparison.Ordinal)),
+                                  "07b: the progress is said once, in its card (no line under the header too)");
+                        });
                     }
                     // the slim Save button (GOD-6: "a lot smaller in vertical size"), measured
                     Step(make(theme, []), "02g_setup_footer_house", 740, dark, p =>
