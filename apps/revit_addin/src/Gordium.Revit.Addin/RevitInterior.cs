@@ -33,7 +33,7 @@ internal static class RevitInterior
     /// <summary>The inside read in pieces (docs/decisions/2026-12-01_read_without_freezing.md): it yields after each
     /// piece of work (a room, a window or door, each step after them; a progress line, or null), and hands the model to
     /// <paramref name="done"/> at its end. Run to its end in one go, it is the read as it always was.</summary>
-    internal static IEnumerable<string?> Slices(Document doc, Action<RevitModel> done)
+    internal static IEnumerable<string?> Slices(Document doc, Action<RevitModel> done, InsideReuse? reuse = null)
     {
         var marks = ReadSteps.Time("inside.marks_model", () => RevitMarks.Model(doc));
         // the one place the turn is settled (the outside reader's)
@@ -45,7 +45,7 @@ internal static class RevitInterior
         yield return "the marks";
         InteriorRecords? interior = null;
         using (ReadSteps.Step("inside.read"))
-            foreach (var said in ReadSlices(doc, r => interior = r))
+            foreach (var said in ReadSlices(doc, r => interior = r, reuse))
                 yield return said;
         done(marks with { InternalToShared = toShared, UserWorksets = worksets, Interior = interior! });
     }
@@ -62,7 +62,10 @@ internal static class RevitInterior
 
     /// <summary>The inside's records in pieces: each step in the order it was always read (the diagnostics in that
     /// order), a piece per room and per window or door, a piece per step after them.</summary>
-    private static IEnumerable<string?> ReadSlices(Document doc, Action<InteriorRecords> done)
+    /// <remarks>GOD-6 PR 3: with <paramref name="reuse"/>, a room or a window or door it keeps (ReadReuse: nothing
+    /// touched within its reach) is taken from the last read; every one, read or kept, is handed back to it with its
+    /// reach, for the next read. Everything else is read again every time.</remarks>
+    private static IEnumerable<string?> ReadSlices(Document doc, Action<InteriorRecords> done, InsideReuse? reuse = null)
     {
         var phase = doc.Phases.Cast<Phase>().LastOrDefault();
         List<RoomRecord> rooms;
@@ -88,6 +91,7 @@ internal static class RevitInterior
             grounds = ReadSteps.Time("inside.grounds", () => GroundsOf(doc, diagnostics));
             ReadSteps.Count("inside.grounds", grounds?.Count ?? 0);
             var anyGround = grounds is not { Count: 0 };
+            reuse?.Ground(anyGround);
             yield return "the ground";
             using (ReadSteps.Step("inside.rooms"))
             {
@@ -95,7 +99,19 @@ internal static class RevitInterior
                 rooms = new List<RoomRecord>(all.Count);
                 for (var i = 0; i < all.Count; i++)
                 {
-                    rooms.Add(RoomOf(doc, all[i]));
+                    var id = all[i].Id.Value;
+                    if (reuse?.KeptRoom(id) is { } kept)
+                    {
+                        ReadSteps.Count("inside.rooms_kept");
+                        rooms.Add(kept.Record);
+                        reuse.Room(id, kept.Record, kept.Reach);
+                    }
+                    else
+                    {
+                        var room = RoomOf(doc, all[i]);
+                        rooms.Add(room);
+                        reuse?.Room(id, room, ReadReuse.RoomReach(room));
+                    }
                     yield return $"rooms, {i + 1:N0} of {all.Count:N0}";
                 }
             }
@@ -107,7 +123,19 @@ internal static class RevitInterior
                 openings = new List<OpeningRecord>(all.Count);
                 for (var i = 0; i < all.Count; i++)
                 {
-                    openings.Add(OpeningOf(doc, all[i], phase, anyGround));
+                    var id = all[i].Id.Value;
+                    if (reuse?.KeptOpening(id) is { } kept)
+                    {
+                        ReadSteps.Count("inside.openings_kept");
+                        openings.Add(kept.Record);
+                        reuse.Opening(id, kept.Record, kept.Reach);
+                    }
+                    else
+                    {
+                        var opening = OpeningOf(doc, all[i], phase, anyGround);
+                        openings.Add(opening);
+                        reuse?.Opening(id, opening, OpeningReach(all[i]));
+                    }
                     yield return $"windows and doors, {i + 1:N0} of {all.Count:N0}";
                 }
             }
@@ -162,6 +190,18 @@ internal static class RevitInterior
             Grounds = grounds,
             Diagnostics = diagnostics,
         });
+    }
+
+    /// <summary>What a window's or door's record was read from beyond the opening and its host (GOD-6 PR 3,
+    /// ReadReuse.KeepOpening): what stands round it to its ground (<see cref="AroundOf"/>'s box), and its own faces;
+    /// null when Revit gives it no box (then it is read again every time).</summary>
+    private static Box3? OpeningReach(FamilyInstance fi)
+    {
+        if (fi.get_BoundingBox(null) is not { } b)
+            return null;
+        var box = Box3.Turned(P(b.Min), P(b.Max), b.Transform is { } bt ? T(bt) : Reading.Transform3.Identity);
+        return new Box3(new Xyz(box.Min.X - GroundReader.Around, box.Min.Y - GroundReader.Around, box.Min.Z - GroundReader.Below),
+                        new Xyz(box.Max.X + GroundReader.Around, box.Max.Y + GroundReader.Around, box.Max.Z));
     }
 
     /// <summary>How many coordination models the project holds; one when they can't be listed (what can't be listed

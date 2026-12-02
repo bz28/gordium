@@ -51,6 +51,8 @@ internal sealed class CheckRead
     private readonly string _version;
     private readonly double _tolerance;
     private RevitModel? _outside, _inside;
+    private LastRead? _next;                                   // this read, kept for the next once it is whole (PR 3)
+    private Dictionary<string, object?> _reuse = [];
 
     private CheckRead(Document doc, CheckRun check, Before before)
     {
@@ -89,18 +91,64 @@ internal sealed class CheckRead
         _check.Refused("the model's read");
     }));
 
-    /// <summary>Both models copied, in pieces: the outside, then the inside, of the same document.</summary>
+    /// <summary>Both models copied, in pieces: the outside, then the inside, of the same document. GOD-6 PR 3: what
+    /// hasn't changed since the project's last read is taken from it (ReadCache, ReadReuse); unless the reuse can't
+    /// follow what changed, then all of it is read.</summary>
     private IEnumerable<string?> Copy()
     {
         _outside = _inside = null;
+        _next = null;
         RevitModel? outside = null, inside = null;
+        var settled = Settled(_doc) + "|bindings " + Bindings(_doc);
+        var last = ReadCache.For(_doc);
+        var whole = last is null ? "no earlier read of this project is kept"
+            : last.Changes.Whole ? last.Changes.WholeBecause
+            : last.Settled != settled ? "the design option, phases, worksets, linked models or bound parameters changed"
+            : _before.MarksAdded > 0 ? "Gordium's marks were added to the project"
+            : null;
+        var kept = whole is null ? last : null;
+        var (touched, touchedIds, touchedBoxes) = kept is null
+            ? (new HashSet<long>(), new HashSet<string>(), (IReadOnlyList<Box3?>)[]) : ReadCache.Touched(_doc, kept);
+        var outsideRead = new Dictionary<long, RevitElement>();
+        var insideReuse = new InsideReuse(kept, touched, touchedIds, touchedBoxes);
+        Func<long, RevitElement?>? reuse = kept is null ? null
+            : id => kept.Outside.TryGetValue(id, out var r) && !touched.Contains(id) ? r : null;
         using (ReadSteps.Step("outside"))
-            foreach (var said in RevitRead.Slices(_doc, _version, _tolerance, 0, m => outside = m))
+            foreach (var said in RevitRead.Slices(_doc, _version, _tolerance, 0, m => outside = m, reuse, (id, r) => outsideRead[id] = r))
                 yield return said;
         using (ReadSteps.Step("inside"))
-            foreach (var said in RevitInterior.Slices(_doc, m => inside = m))
+            foreach (var said in RevitInterior.Slices(_doc, m => inside = m, insideReuse))
                 yield return said;
         (_outside, _inside) = (outside, inside);
+        _next = new LastRead
+        {
+            Doc = _doc, Outside = outsideRead, Rooms = insideReuse.Rooms, Openings = insideReuse.Openings,
+            AnyGround = insideReuse.AnyGround, Settled = settled,
+        };
+        _reuse = new Dictionary<string, object?>
+        {
+            ["whole_because"] = whole,
+            ["touched"] = touched.Count,
+            ["outside_kept"] = kept is null ? 0 : outsideRead.Count(p => ReferenceEquals(p.Value, kept.Outside.GetValueOrDefault(p.Key))),
+            ["outside"] = outsideRead.Count,
+            ["rooms_kept"] = kept is null ? 0 : insideReuse.Rooms.Count(p => kept.Rooms.TryGetValue(p.Key, out var r) && ReferenceEquals(r.Record, p.Value.Record)),
+            ["rooms"] = insideReuse.Rooms.Count,
+            ["openings_kept"] = kept is null ? 0 : insideReuse.Openings.Count(p => kept.Openings.TryGetValue(p.Key, out var o) && ReferenceEquals(o.Record, p.Value.Record)),
+            ["openings"] = insideReuse.Openings.Count,
+        };
+    }
+
+    /// <summary>The project's bound parameters (each one's name, how it is bound and to how many categories): a binding
+    /// changes no element Revit reports, so it is compared as part of what is settled (PR 3).</summary>
+    internal static string Bindings(Document doc)
+    {
+        var parts = new List<string>();
+        var it = doc.ParameterBindings.ForwardIterator();
+        while (it.MoveNext())
+            if (it.Key is { } def && it.Current is ElementBinding binding)
+                parts.Add($"{def.Name}:{binding.GetType().Name}:{binding.Categories.Size}");
+        parts.Sort(StringComparer.Ordinal);
+        return string.Join(",", parts);
     }
 
     /// <summary>What changes without a transaction (so with no DocumentChanged), compared at the read's start and end:
@@ -165,6 +213,10 @@ internal sealed class CheckRead
         // copied whole, as the model is now: an edit from here on makes the answer stale; the request made off
         // Revit's thread, then what follows the read back on it
         Stop();
+        // this read kept for the next (PR 3): whole, and as the model is now (the edit count unchanged since it began)
+        if (_next is not null)
+            ReadCache.Keep(_next);
+        _check.Log["read_reuse"] = _reuse;
         CheckRun.Flow.Copied(_check.Ticket);
         ResultsPane.Step(Working);
         var (outside, inside, steps, worker, anyway) = (_outside!, _inside!, _steps, _check.Worker, _before.Anyway);

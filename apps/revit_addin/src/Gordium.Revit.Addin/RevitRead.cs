@@ -45,7 +45,11 @@ internal static class RevitRead
     /// element (a progress line every <see cref="ProgressEvery"/>, else null), a linked model read in its own pieces
     /// before its link's element, and hands the model to <paramref name="done"/> at its end. Run to its end in one go,
     /// it is the read as it always was (<see cref="Model(Document, string, double)"/>).</summary>
-    internal static IEnumerable<string?> Slices(Document doc, string version, double vertexTolerance, int depth, Action<RevitModel> done)
+    /// <remarks>GOD-6 PR 3: with <paramref name="reuse"/> (the project's own elements only, depth 0), an element it
+    /// gives a record for is taken from the last read, never read again (ReadReuse decides which); every element's
+    /// record, read or kept, is handed to <paramref name="each"/> with its id, for the next read.</remarks>
+    internal static IEnumerable<string?> Slices(Document doc, string version, double vertexTolerance, int depth, Action<RevitModel> done,
+                                                Func<long, RevitElement?>? reuse = null, Action<long, RevitElement>? each = null)
     {
         var options = new Options { DetailLevel = ViewDetailLevel.Fine, IncludeNonVisibleObjects = false };
         var elements = new List<RevitElement>();
@@ -56,6 +60,16 @@ internal static class RevitRead
         for (var i = 0; i < all.Count; i++)
         {
             var e = all[i];
+            var id = e.Id.Value;
+            if (depth == 0 && reuse?.Invoke(id) is { } kept)
+            {
+                // unchanged since the last read: its record as read then (a linked model's with the model read then)
+                ReadSteps.Count("outside.kept");
+                elements.Add(kept);
+                each?.Invoke(id, kept);
+                yield return (i + 1) % ProgressEvery == 0 || i + 1 == all.Count ? $"the model's elements, {i + 1:N0} of {all.Count:N0}" : null;
+                continue;
+            }
             // a linked model's own model, read first in its own pieces (as its link's element read it before)
             RevitModel? linked = null;
             if (e is RevitLinkInstance li && depth < LinkDepth && li.GetLinkDocument() is { } inner)
@@ -65,7 +79,10 @@ internal static class RevitRead
                     yield return said is null ? null : $"{li.Name}: {said}";
                 ReadSteps.Link(li.Name, depth + 1, ReadSteps.SecondsSince(started), linked!.Elements.Count);
             }
-            elements.Add(Element(doc, e, options, linked));
+            var record = Element(doc, e, options, linked);
+            elements.Add(record);
+            if (depth == 0)
+                each?.Invoke(id, record);
             yield return depth == 0 && ((i + 1) % ProgressEvery == 0 || i + 1 == all.Count)
                 ? $"the model's elements, {i + 1:N0} of {all.Count:N0}" : null;
         }

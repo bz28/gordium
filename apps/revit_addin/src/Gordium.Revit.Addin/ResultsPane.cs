@@ -280,6 +280,8 @@ internal sealed class ResultsPane : IDockablePaneProvider
     {
         try
         {
+            // every change kept for the next read (PR 3), the check's own too: only what changed is read again
+            ReadCache.Changed(e);
             var doc = e.GetDocument();
             if (!ResultRows.ChangesTheCheck(e.GetTransactionNames().ToList(), committed: e.Operation == Autodesk.Revit.DB.Events.UndoOperation.TransactionCommitted))
                 return;
@@ -304,6 +306,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
     {
         try
         {
+            ReadCache.Forget(e.Document);                     // the project's last read let go with it (PR 3)
             if (CheckRun.Reads(e.Document))
                 CheckRun.Cancel(CheckWords.Closed);           // the answer would be for a project no longer open
             if (_checked is null || !e.Document.Equals(_checked))

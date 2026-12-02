@@ -707,6 +707,17 @@ public sealed class CheckProjectCommand : IExternalCommand
         try
         {
             var doc = ui.OpenAndActivateDocument(path).Document;
+            // GOD-6 PR 3's live proof that a read again after a change is the full read: edits made as an architect
+            // would make them (each its own transaction, so Revit reports what it changed), then no check; and a check
+            // made with the project's last read let go (a full read, to compare with)
+            if (request["edits"] is JsonArray edits)
+            {
+                log["edits"] = Edit(doc, edits);
+                Trial.Log("check_project_edits", log);
+                return;
+            }
+            if (request["forget"]?.GetValue<bool>() == true)
+                ReadCache.Forget(doc);
             if (request["marks"] is JsonObject marks)
                 SetRequestMarks(doc, ui.Application, marks);
             if (CheckRun.Start(ui, doc, anyway: request["anyway"]?.GetValue<bool>() == true) is { } refused)
@@ -721,5 +732,40 @@ public sealed class CheckProjectCommand : IExternalCommand
             log["where"] = e.StackTrace?.Split('\n').Take(8).Select(l => l.Trim()).ToList();
             Trial.Log("check_project", log);
         }
+    }
+
+    /// <summary>The trial's edits (<see cref="PaneRequest"/>'s <c>"edits"</c>), each in its own transaction:
+    /// <c>{"move": uid, "by": [dx, dy, dz]}</c> (feet), <c>{"delete": uid}</c>, <c>{"set": uid, "parameter": built-in
+    /// name, "text": words}</c>. What each did, or why it couldn't.</summary>
+    private static List<string> Edit(Document doc, JsonArray edits)
+    {
+        var said = new List<string>();
+        foreach (var edit in edits.OfType<JsonObject>())
+        {
+            var uid = (edit["move"] ?? edit["delete"] ?? edit["set"])?.GetValue<string>() ?? "";
+            if (doc.GetElement(uid) is not { } e)
+            {
+                said.Add($"{uid}: not in the model");
+                continue;
+            }
+            var label = $"{uid} ({e.Category?.Name} {e.Name})";
+            using var t = new Transaction(doc, "Gordium trial: an edit");
+            t.Start();
+            if (edit["move"] is not null && edit["by"] is JsonArray by)
+                ElementTransformUtils.MoveElement(doc, e.Id, new XYZ(by[0]!.GetValue<double>(), by[1]!.GetValue<double>(), by[2]!.GetValue<double>()));
+            else if (edit["delete"] is not null)
+                doc.Delete(e.Id);
+            else if (edit["set"] is not null && Enum.TryParse<BuiltInParameter>(edit["parameter"]?.GetValue<string>(), out var bip)
+                     && e.get_Parameter(bip) is { IsReadOnly: false } p)
+                p.Set(edit["text"]?.GetValue<string>() ?? "");
+            else
+            {
+                t.RollBack();
+                said.Add($"{uid}: not an edit the trial makes");
+                continue;
+            }
+            said.Add($"{label}: {t.Commit()}");
+        }
+        return said;
     }
 }
