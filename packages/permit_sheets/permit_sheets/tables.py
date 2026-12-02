@@ -136,16 +136,33 @@ def _cell(xs: list[dict], m: str):
     status = worst(x["status"] for x in mine)
     vals = [(x["row"].get("values") or {}).get(m) for x in mine]
     v = vals[0]
-    req = []
+    req, said = [], []
     for x in mine:
-        r, _ = words.required_and_proposed(x["rule"], x["row"].get("values") or {})
+        r, p = words.required_and_proposed(x["rule"], x["row"].get("values") or {})
         req.append(r)
+        said.append(_own_text(p, m))
     # the value as the strictest of its rules would round it: a minimum rounds down, a maximum up
     signs = [op for x in mine for c in (words._comparisons(x["rule"]["check"]) or []) if c and c[0] == m
              for op in [c[1]]]
     direction = words.toward(signs[0], True) if signs and signs[0] not in ("yes", "no") else "nearest"
-    return (words.value(v, unit, direction) if v is not None else NOT_MEASURED,
-            "; ".join(dict.fromkeys(req)), status, [x["item"]["rule"] for x in mine])
+    shown = words.value(v, unit, direction) if v is not None else NOT_MEASURED
+    # a pass: as the code analysis writes it beside the same limit, with the precision that reads it as met (skeptic
+    # round 3: 19.9999994 in, equal to the checker, printed 1'-7 7/8" beside "1'-8" min · Complies"), where every rule
+    # of the column writes it alike
+    if status == present.COMPLIES and v is not None and said and all(t is not None and t == said[0] for t in said):
+        shown = said[0]
+    return shown, "; ".join(dict.fromkeys(req)), status, [x["item"]["rule"] for x in mine]
+
+
+def _own_text(proposed: str, m: str) -> str | None:
+    """The measure's own text in a rule's Proposed words: the whole of it, or its named part ("net clear width 1'-8"")
+    where the rule names several; None when it isn't there alone."""
+    head = words.measure_words(m) + " "
+    parts = [t for t in proposed.split("; ") if t]
+    if len(parts) == 1 and not parts[0].startswith(head):
+        return parts[0]
+    mine = [t[len(head):] for t in parts if t.startswith(head)]
+    return mine[0] if len(mine) == 1 else None
 
 
 def schedule_rows(got: dict) -> tuple[list[dict], list[str]]:
