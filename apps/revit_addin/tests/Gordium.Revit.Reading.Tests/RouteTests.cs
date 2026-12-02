@@ -1208,9 +1208,10 @@ public sealed class RouteTests
         floor.SetMark("A", Marks.SleepingRoom, new(true, 1));
         Assert.Null(Room(InteriorReader.Read(floor.Model()), "A")["floor"]);
 
-        // anything else standing in a room (a column that doesn't bound it) still leaves its floor out
+        // a column that doesn't bound it is walked round (StandingTests); a category not listed standing in a room still
+        // leaves its floor out
         floor = new FakeFloor();
-        floor.Rooms[i] = floor.Rooms[i] with { Inside = [new NearbyElement("col-x", "OST_Columns", "Column")] };
+        floor.Rooms[i] = floor.Rooms[i] with { Inside = [new NearbyElement("col-x", "OST_Mass", "Mass")] };
         Assert.Null(Room(InteriorReader.Read(floor.Model()), "A")["floor"]);
 
         // a wall the solid test found standing in it, but whose geometry wasn't read: its obstructions aren't read

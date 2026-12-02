@@ -100,6 +100,78 @@ public static class InteriorReader
         "OST_StairsRailingRail",
     };
 
+    /// <summary>What people walk or stand on: standing inside a room above its floor (a raised floor, a landing, a step,
+    /// a ramp, a stair that isn't a Revit stair's, ground), it is floor of its own, never walked round as an obstruction
+    /// (its floor's most remote point would go unmeasured), so the room's floor isn't read.</summary>
+    public static readonly IReadOnlySet<string> WalkedOn = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "OST_Floors", "OST_StructuralFoundation", "OST_Roofs", "OST_BuildingPad", "OST_Ramps", "OST_Topography",
+        "OST_Toposolid", "OST_Site", "OST_Stairs", "OST_StairsRuns", "OST_StairsLandings", "OST_StairsSupports",
+        "OST_Parking",
+    };
+
+    /// <summary>How far an old Topography surface (a mesh, which Revit can't cut) rises above a room's floor anywhere
+    /// over its outline (shared plan points), ft (<see cref="GroundSpan"/>'s highest); 0 or less where it lies at or under
+    /// the floor everywhere there (the earth is under the surface, so nothing of it stands in the room); null where its
+    /// triangles weren't read.</summary>
+    internal static double? GroundRise(RevitModel model, NearbyElement e, List<P2> plan, double floor) =>
+        GroundSpan(model, e, plan, floor) is { } span ? Math.Max(span.High, 0) : null;
+
+    /// <summary>The lowest and highest an old Topography surface is over a room's outline (shared plan points), each
+    /// above its floor (ft), from its triangles as the ground reader read them (<see cref="InteriorRecords.Grounds"/>):
+    /// (0, 0) where none of it is over the room; null where its triangles weren't read. A triangle standing upright, or
+    /// one that can't be cut to the outline, counts by its lowest and highest corners over the outline's box (the
+    /// cautious side both ways).</summary>
+    internal static (double Low, double High)? GroundSpan(RevitModel model, NearbyElement e, List<P2> plan, double floor)
+    {
+        if (model.Interior?.Grounds?.FirstOrDefault(g => g.UniqueId == e.UniqueId) is not { Triangles: { Count: > 0 } triangles })
+            return null;
+        var origin = plan[0];
+        var room = PlanGeometry.Local(plan, origin);
+        double x0 = room.Min(p => p.X), x1 = room.Max(p => p.X), y0 = room.Min(p => p.Y), y1 = room.Max(p => p.Y);
+        double low = double.PositiveInfinity, high = double.NegativeInfinity;
+        void Take(double z)
+        {
+            low = Math.Min(low, z - floor);
+            high = Math.Max(high, z - floor);
+        }
+        foreach (var t in triangles)
+        {
+            var c = new[] { t.A, t.B, t.C }.Select(model.InternalToShared.Apply).ToArray();
+            var q = c.Select(p => new P2(p.X - origin.X, p.Y - origin.Y)).ToArray();
+            if (q.Max(p => p.X) < x0 || q.Min(p => p.X) > x1 || q.Max(p => p.Y) < y0 || q.Min(p => p.Y) > y1)
+                continue;                                        // beside the room's box
+            // the triangle's plane: z at a plan point; upright (no area in plan), its corners
+            var a = q[1] - q[0];
+            var b = q[2] - q[0];
+            var det = P2.Cross(a, b);
+            var size = Math.Max(Math.Max(a.X * a.X + a.Y * a.Y, b.X * b.X + b.Y * b.Y), 1e-12);
+            if (Math.Abs(det) <= 1e-9 * size)
+            {
+                Take(c.Min(p => p.Z));
+                Take(c.Max(p => p.Z));
+                continue;
+            }
+            double Z(P2 p)
+            {
+                var d = p - q[0];
+                var u = P2.Cross(d, b) / det;
+                var v = P2.Cross(a, d) / det;
+                return c[0].Z + u * (c[1].Z - c[0].Z) + v * (c[2].Z - c[0].Z);
+            }
+            var tri = det > 0 ? q.ToList() : Enumerable.Reverse(q).ToList();
+            if (PlanGeometry.Overlap(tri, room) is not { } pieces)
+            {
+                Take(c.Min(p => p.Z));                           // can't be cut to the room: its corners
+                Take(c.Max(p => p.Z));
+                continue;
+            }
+            foreach (var p in pieces.SelectMany(x => x))         // a plane's least and most over a piece: at its corners
+                Take(Z(p));
+        }
+        return double.IsInfinity(low) ? (0, 0) : (low, high);
+    }
+
     public static InteriorReadResult Read(RevitModel model)
     {
         var notes = new List<InteriorNote>();
@@ -584,6 +656,10 @@ public static class InteriorReader
 
         public List<List<P2>>? Voids { get; init; }
 
+        /// <summary>What else stands on its floor, by id (<see cref="RouteReader.StandingKinds"/>: shelving, a column):
+        /// sent as obstructions where each reaches the floor and has no low top a person may stand on.</summary>
+        public HashSet<string>? StandingThings { get; init; }
+
         /// <summary>The floor's elevation is confirmed by the slab under it (so are its <see cref="Voids"/>).</summary>
         public bool FloorConfirmed { get; init; }
     }
@@ -688,6 +764,7 @@ public static class InteriorReader
         List<List<P2>> holes = [];
         HashSet<string> walls = [];
         HashSet<string>? stairsIn = null;
+        HashSet<string>? thingsIn = null;
         var bounding = new HashSet<string>(StringComparer.Ordinal);
         if (rec.Boundary is not { } loops || loops.Count == 0)
             Out("floor", "Revit gives no boundary for this room");
@@ -730,11 +807,23 @@ public static class InteriorReader
                 // enclosure's where a door marked an exit enters it; the measuring code finds which room each flight
                 // stands in from its nosings). A sleeping room's floor area would count either, so a sleeping room's
                 // floor is left out as before, and anything else standing in any room leaves it out
+                // what stands on its floor (shelving, a column, equipment of a category the obstructions don't list:
+                // RouteReader.StandingKinds) is sent with the floor too, the route code walking round it, each one checked
+                // there to reach the floor and to have no low top a person may stand on (Europa, 2026-12-02: shelving in
+                // three cold rooms left their floors out). Something people may stand on (a slab, a ramp, a stair not a
+                // Revit stair's, ground: WalkedOn) or of a category not listed still leaves the floor out: floor
+                // hidden under it is floor whose most remote point would go unmeasured
                 var stairElements = StairElements(model);
-                if (sleeping is true || standing.Any(e => e.BuiltInCategory != "OST_Walls" && !stairElements.Contains(e.UniqueId)))
+                bool Allowed(NearbyElement e) => e.BuiltInCategory == "OST_Walls" || stairElements.Contains(e.UniqueId)
+                                                  || RouteReader.StandingKinds.Contains(e.BuiltInCategory);
+                if (sleeping is true || !standing.All(Allowed))
                 {
-                    Out("floor", "something stands inside its outline without bounding it (" + string.Join(", ", standing.Select(Named).Distinct()) +
-                                 "): it may be two rooms, or smaller than its outline");
+                    var walkedOn = standing.Where(e => !Allowed(e) && WalkedOn.Contains(e.BuiltInCategory)).Select(Named).Distinct().ToList();
+                    Out("floor", walkedOn.Count > 0 && sleeping is not true
+                        ? "something people may stand on stands inside its outline above its floor (" + string.Join(", ", walkedOn) +
+                          "): a raised floor, a landing or a step, whose floor isn't walked as this room's"
+                        : "something stands inside its outline without bounding it (" + string.Join(", ", standing.Select(Named).Distinct()) +
+                          "): it may be two rooms, or smaller than its outline");
                     plan = null;
                 }
                 else
@@ -742,6 +831,9 @@ public static class InteriorReader
                     walls = standing.Where(e => e.BuiltInCategory == "OST_Walls").Select(e => e.UniqueId).ToHashSet(StringComparer.Ordinal);
                     var stairs = standing.Where(e => stairElements.Contains(e.UniqueId)).Select(e => e.UniqueId).ToHashSet(StringComparer.Ordinal);
                     stairsIn = stairs.Count > 0 ? stairs : null;
+                    var things = standing.Where(e => e.BuiltInCategory != "OST_Walls" && !stairElements.Contains(e.UniqueId))
+                        .Select(e => e.UniqueId).ToHashSet(StringComparer.Ordinal);
+                    thingsIn = things.Count > 0 ? things : null;
                 }
             }
         }
@@ -762,7 +854,7 @@ public static class InteriorReader
             return;
         }
         room["floor"] = new JsonArray(plan.Select(p => (JsonNode)new JsonArray(p.X, p.Y)).ToArray());
-        plans[id] = new(plan, holes, null, bounding, rec, walls) { StandingStairs = stairsIn };
+        plans[id] = new(plan, holes, null, bounding, rec, walls) { StandingStairs = stairsIn, StandingThings = thingsIn };
 
         // the floor's elevation: its level and offset, checked against the slab top under the whole room
         if (rec.LevelElevation is not { } level || rec.BaseOffset is not { } offset)
@@ -792,6 +884,13 @@ public static class InteriorReader
             Out("ceilings", stairsIn is not null
                 ? "a stair stands in it: its flights and landings over the floor aren't read as the room's ceiling"
                 : "a stair passes through an opening in its floor: what is over the opening isn't read as the room's ceiling");
+            return;
+        }
+        // shelving, a column standing on its floor: its shelves' undersides would read as a ceiling inches over the floor
+        // (a false fail), and leaving it out could miss a low part of it over the floor (a false pass): left out
+        if (thingsIn is not null)
+        {
+            Out("ceilings", "something stands on its floor (shelving, a column): its undersides aren't read as the room's ceiling");
             return;
         }
         if (Ceilings(model, rec, plan, claimed, bounding, out var why) is { } pieces)
@@ -1058,6 +1157,16 @@ public static class InteriorReader
             if (e.UniqueId == rec.UniqueId || NotBuilding.Contains(e.BuiltInCategory) || InBoundingWall(e, bounding))
                 continue;                                    // a window or door in a wall bounding it isn't over it
             var ground = e.BuiltInCategory == "OST_Toposolid";
+            // an old Topography surface (a mesh) whose box reaches over the room (a site's surface spans the lot): read from
+            // its triangles, passed over where it lies at or under the floor everywhere over the room (Europa: its one
+            // surface left every first-floor room's ceilings out); rising above the floor, or not read, as before
+            if (e.BuiltInCategory == "OST_Topography" && GroundRise(model, e, plan, floor) is { } rise)
+            {
+                if (rise <= Sixteenth)
+                    continue;
+                why = $"{Named(e)} (the ground) rises {ClearStamp.Inches(rise)} above its floor over it: ground standing in the room isn't read";
+                return null;
+            }
             if (!Building.Contains(e.BuiltInCategory) && !ground && e is { GeometryFailed: false, Faces.Count: 0 })
                 continue;                                    // nothing drawn (a base point, a line): nothing over it
             if (!Building.Contains(e.BuiltInCategory) && !ground)
