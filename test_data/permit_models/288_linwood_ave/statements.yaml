@@ -1,0 +1,91 @@
+# The architect's own code statements in "288 Linwood building permit 05.12.14.rvt" (see ../README.md). Read-only
+# once committed.
+model:
+  file: 288 Linwood building permit 05.12.14.rvt
+  revit: "2011 (build 20100326_1700)"
+  project_name: 288 Linwood Ave.
+  project_issue_date: May 12, 2014
+  project_address: not filled in (Revit's "Enter address here")
+  project_number: not filled in (Revit's "Project Number")
+place:
+  state: New York
+  city: likely Buffalo, to confirm
+  evidence: >-
+    the project name gives Linwood Ave.; note 1.3 names an "R-4 apartment district"; no city is given anywhere in the
+    model
+code_edition: >-
+  2010 Existing Building Code and Building Code of New York State, with the Residential Code's Appendix J (cited as
+  "EBNYS", "BCNYS" and "appendix J of the Residential Code (RAJ704)", no year; the codes in force in 2014)
+statements:
+- id: work
+  topic: what the work is
+  words: >-
+    1.1 The project consists of interior modifications and renovations on the first and second floor of a 3 story
+    brick building (type IIIB) to turn the current mixed use building into a bed and breakfast dwelling with owner
+    occupied third floor.
+  where: {text: "general notes, 1.1", sheet: to confirm at the Revit read, in_file: "Partitions/672 at 4495443"}
+- id: occupancy_now
+  topic: occupancy
+  words: "1.2 Current occupancy of first and second floor: Business (B), third floor: Apartment (R-3)"
+  where: {text: "general notes, 1.2", sheet: to confirm at the Revit read, in_file: "Partitions/672 at 4495931"}
+- id: change_of_occupancy
+  topic: occupancy
+  words: >-
+    Project is change of occupancy from B to R-3 (single family dwelling) and successively to an owner occupied bed
+    and breakfast dwelling. EBNYS Chapter No. 9 as well as foregoing chapters and  appendix J of the Residential Code
+    (RAJ704)apply.
+  where: {text: "general notes, under 1.2", sheet: to confirm at the Revit read, in_file: "Partitions/672 at 4496117"}
+- id: zoning
+  topic: zoning
+  words: "1.3 Zoning is R-4 apartment district, the use of the building complies."
+  where: {text: "general notes, 1.3", sheet: to confirm at the Revit read, in_file: "Partitions/672 at 4496641"}
+- id: sprinklers
+  topic: sprinklers
+  words: "1.5 Sprinkler System: Not required, third floor apartment has been previously approved."
+  where: {text: "general notes, 1.5", sheet: to confirm at the Revit read, in_file: "Partitions/672 at 4496917"}
+- id: fire_alarm
+  topic: fire alarm
+  words: "1.6 Fire alarm and detection system: Per drawings and specifications."
+  where: {text: "general notes, 1.6", sheet: to confirm at the Revit read, in_file: "Partitions/672 at 4497095"}
+- id: fire_safety_notice
+  topic: means of egress
+  words: >-
+    1.7 Provide fire safety notice at occupied side of entrance door of each bedroom for transient use indicating:
+    - means of egress - evacuation procedures to be followed in the vent of a fire or smoke condition or upon
+    activation of a fire or smoke-detecting or other alarm device
+  where: {text: "general notes, 1.7 (three lines)", sheet: to confirm at the Revit read,
+          in_file: "Partitions/672 at 4497237, 4497461, 4497499"}
+- id: means_of_egress
+  topic: means of egress
+  words: "1.8 Means of egress: 2 means of egress from each floor provided."
+  where: {text: "general notes, 1.8", sheet: to confirm at the Revit read, in_file: "Partitions/672 at 4497801"}
+- id: heights_areas
+  topic: heights and areas
+  words: "1.9 Heights and areas: OK"
+  where: {text: "general notes, 1.9", sheet: to confirm at the Revit read, in_file: "Partitions/672 at 4497933"}
+- id: exterior_walls
+  topic: exterior wall rating
+  words: "1.10 Exterior wall fire-resistance rating: OK"
+  where: {text: "general notes, 1.10", sheet: to confirm at the Revit read, in_file: "Partitions/672 at 4497987"}
+- id: live_load
+  topic: structure
+  words: "1.11 Structural: Live load change per BCNYS 1607.1: Office: 50psf Residential: 40psf"
+  where: {text: "general notes, 1.11 (five pieces)", sheet: to confirm at the Revit read,
+          in_file: "Partitions/672 at 4498081 to 4498247"}
+- id: smoke_alarms
+  topic: smoke alarms
+  words: >-
+    16.2 Contractor to verify/provide that interconnected and hardwired smoke alarms with battery back up are located
+    throughout the house as required by NYS code: 1 in each bedroom; 1 in vicinity of each bedroom in hallway. See
+    drawings.
+  where: {text: "notes, 16.2", sheet: to confirm at the Revit read, in_file: "Partitions/672 at 4506691"}
+- id: co_alarm
+  topic: carbon monoxide alarms
+  words: >-
+    16.3 Contractor to verify/provide one carbon monoxide alarm per NYS Code. Listed and approved combination CO/smoke
+    detector may be used as needed.
+  where: {text: "notes, 16.3", sheet: to confirm at the Revit read, in_file: "Partitions/672 at 4507163"}
+not_stated:
+- the city (see place)
+- occupant loads, exit widths, travel distances
+- how the "2 means of egress from each floor" are reached (which stairs and doors)

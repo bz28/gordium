@@ -1,0 +1,105 @@
+# The architect's own code statements in "422 Auburn permit.rvt" (see ../README.md). Read-only once committed.
+model:
+  file: 422 Auburn permit.rvt
+  revit: "2015 (build 20140322_1515)"
+  project_name: 422 Auburn Ave.
+  project_issue_date: Oct 2, 2014
+  project_address: not filled in (Revit's "Enter address here")
+  project_number: not filled in (Revit's "Project Number")
+place:
+  state: New York
+  city: likely Buffalo, to confirm
+  evidence: the site plan names "AUBURN AVE."; no city is given anywhere in the model
+code_edition: >-
+  2010 Building Code and Existing Building Code of New York State (cited as "BCNYS" and "EBNYS", no year; the codes
+  in force in 2014)
+statements:
+- id: work
+  topic: what the work is
+  words: >-
+    1.1 The project consists of the change of occupancy of a one story brick building (type IIIB) from a motor vehicle
+    repair garage (occupancy S-1) to a Microbrewery (occupancy F-2). Existing Building Code of New York State (EBNYS)
+    chapter 9 "change of occupancy" applies.
+  where: {text: "general notes, 1.1", sheet: to confirm at the Revit read, in_file: "Partitions/674 at 1359183"}
+- id: attached_building
+  topic: buildings on the same lot
+  words: >-
+    1.2 The existing one story building is attached to a two story building of the same building type (IIIB). Building
+    Code of New York State (BCNYS) 704.3 "buildings on the same lot" applies.
+  where: {text: "general notes, 1.2", sheet: to confirm at the Revit read, in_file: "Partitions/674 at 1359727"}
+- id: zoning
+  topic: zoning
+  words: "1.3 Zoning variance for Brewery use (F-2) has been granted (Application # 207254)."
+  where: {text: "general notes, 1.3", sheet: to confirm at the Revit read, in_file: "Partitions/674 at 1360107"}
+  note: the 385 Rhode Island model gives the same application number for its own variance; one may be copied
+- id: sprinklers
+  topic: sprinklers
+  words: "1.5 Sprinkler System: Not required for F-2, M and U occupancy per BCNYS 903.2."
+  where: {text: "general notes, 1.5", sheet: to confirm at the Revit read, in_file: "Partitions/674 at 1360813"}
+- id: fire_alarm
+  topic: fire alarm
+  words: "1.6 Fire alarm and detection system: Not required per BCNYS 903.2"
+  where: {text: "general notes, 1.6", sheet: to confirm at the Revit read, in_file: "Partitions/674 at 1360973"}
+- id: one_exit
+  topic: means of egress
+  words: "1.8 Means of egress: Building with one exit per BCNYS 1019.2: - <50 occupants - <75 ft max. travel distance"
+  where: {text: "general notes, 1.8 (three lines)", sheet: to confirm at the Revit read,
+          in_file: "Partitions/674 at 1361279, 1361441, 1361475"}
+- id: heights_areas
+  topic: heights and areas
+  words: "1.9 Heights and areas: Existing acceptable per EBNYS 912.5"
+  where: {text: "general notes, 1.9", sheet: to confirm at the Revit read, in_file: "Partitions/674 at 1361537"}
+- id: exterior_walls
+  topic: exterior wall rating
+  words: "1.10 Exterior wall fire-resistance rating: Existing acceptable per EBNYS 912.6"
+  where: {text: "general notes, 1.10", sheet: to confirm at the Revit read, in_file: "Partitions/674 at 1361657"}
+- id: travel_distance
+  topic: means of egress
+  words: 67 FT MAX. TRAVEL DISTANCE
+  where: {text: a label on the plan, sheet: to confirm at the Revit read, in_file: "Partitions/674 at 8016800"}
+- id: room_brewery
+  topic: occupant load
+  words: "BREWERY (F-2) - 1,734 SF - 9 OCCUPANTS"
+  where: {text: a room label on the plan (three lines), sheet: to confirm at the Revit read,
+          in_file: "Partitions/674 at 8480361 (an earlier copy at 8380789)"}
+- id: room_tasting_deliveries
+  topic: occupant load
+  words: "TASTING AND VENDING DELIVERIES (U) - 587.5 SF - 3 OCCUPANTS"
+  where: {text: a room label on the plan, sheet: to confirm at the Revit read,
+          in_file: "Partitions/674 at 8479743 to 8480087 (an earlier copy at 1406800 to 1407148 reads 588 SF)"}
+  note: >-
+    the file stores "TASTING AND VENDING" (earlier copy: "TASTING AND VENDING BAR") just before "DELIVERIES (U)"; it
+    can't say whether they are one room's label or two labels; the Revit read settles it
+- id: room_future_mercantile
+  topic: occupant load
+  words: "FUTURE MERCANTILE SPACE (M) - 1,116 SF - 37 OCCUPANTS"
+  where: {text: a room label on the plan, sheet: to confirm at the Revit read, in_file: "Partitions/674 at 8480979"}
+- id: room_utility
+  topic: occupant load
+  words: "UTILITY ROOM - 138 SF - 1 OCCUPANT"
+  where: {text: a room label on the plan, sheet: to confirm at the Revit read, in_file: "Partitions/674 at 8482013"}
+- id: total_brewery
+  topic: occupant load
+  words: "TOTAL OCCUPANT LOAD BREWERY: 12"
+  where: {text: a label on the plan, sheet: to confirm at the Revit read, in_file: "Partitions/674 at 8014099"}
+- id: total_first_floor
+  topic: occupant load
+  words: "TOTAL OCCUPANT LOAD FIRST FLOOR: 62"
+  where: {text: a label on the plan, sheet: to confirm at the Revit read, in_file: "Partitions/674 at 8482333"}
+  note: the four room labels above add to 50 (9 + 3 + 37 + 1); the model shows no working for 62
+- id: total_second_floor
+  topic: occupant load
+  words: "TOTAL OCCUPANT LOAD SECOND FLOOR: 7"
+  where: {text: a label on the plan, sheet: to confirm at the Revit read, in_file: "Partitions/674 at 1859151"}
+- id: wall_rating
+  topic: fire separation
+  words: 2 HR RATED WALL ASSEMBLY (BCNYS 508.3.3 AND BCNYS 601)
+  where: {text: a wall tag on the plan, sheet: to confirm at the Revit read, in_file: "Partitions/674 at 8481337"}
+- id: roof_rating
+  topic: fire separation
+  words: 1 HR RATED ROOF CONSTRUCTION (BCNYS 704.10)
+  where: {text: a tag on the plan, sheet: to confirm at the Revit read, in_file: "Partitions/674 at 8447392"}
+not_stated:
+- the city (see place)
+- which rooms the second floor's 7 occupants are in, and how the first floor's 62 is worked out
+- each room's occupant load factor (only areas and counts are given)
