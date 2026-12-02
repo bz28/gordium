@@ -872,8 +872,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (2fa0e9668ebdff7417973cc9f9414cc79be98f4e256b6eec89253708649c2) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (713) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (613511caf172cfd6b7a1cb386ff4f49a6676b475a60f68f732bbf2a3c90001) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (52) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1614,8 +1614,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (2fa0e9668ebdff7417973cc9f9414cc79be98f4e256b6eec89253708649c2) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (713) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (613511caf172cfd6b7a1cb386ff4f49a6676b475a60f68f732bbf2a3c90001) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (52) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2303,8 +2303,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (2fa0e9668ebdff7417973cc9f9414cc79be98f4e256b6eec89253708649c2) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (713) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (613511caf172cfd6b7a1cb386ff4f49a6676b475a60f68f732bbf2a3c90001) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (52) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2327,7 +2327,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
 endobj
 11 0 obj
-<< /Length 8622 >>
+<< /Length 8646 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: BASEMENT FLOOR) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
@@ -2355,8 +2355,8 @@ BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 654.9 Td (Solid outline: the room's floor as 
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 646.4 Td (floor not read) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 635.9 Td (Grey, dashed: an enclosed area with no Room \(NEEDS REVIEW: a room the) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 627.4 Td (check can't read\)) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 616.9 Td (Green triangle: an exit door the check read \(Gordium: Exit\), at its place in the plan,) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 608.4 Td (with its clear width) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 616.9 Td (Green triangle: an exit door the check read \(Gordium: Exit\), at its place in the plan) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 608.4 Td (\(its clear width is under EXITS AND ROUTES\)) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 597.9 Td (Black dot: the most remote point measured, with its travel distance to an exit;) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 589.4 Td (diamond: the common path's) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 578.9 Td (Travel distance shown is to the most remote point measured; routes are drawn) Tj ET
@@ -2424,8 +2424,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (2fa0e9668ebdff7417973cc9f9414cc79be98f4e256b6eec89253708649c2) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (713) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (613511caf172cfd6b7a1cb386ff4f49a6676b475a60f68f732bbf2a3c90001) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (52) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2448,7 +2448,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 11 0 R >>
 endobj
 13 0 obj
-<< /Length 14555 >>
+<< /Length 14579 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: 1ST FLOOR) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
@@ -2563,8 +2563,8 @@ BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 654.9 Td (Solid outline: the room's floor as 
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 646.4 Td (floor not read) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 635.9 Td (Grey, dashed: an enclosed area with no Room \(NEEDS REVIEW: a room the) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 627.4 Td (check can't read\)) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 616.9 Td (Green triangle: an exit door the check read \(Gordium: Exit\), at its place in the plan,) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 608.4 Td (with its clear width) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 616.9 Td (Green triangle: an exit door the check read \(Gordium: Exit\), at its place in the plan) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 608.4 Td (\(its clear width is under EXITS AND ROUTES\)) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 597.9 Td (Black dot: the most remote point measured, with its travel distance to an exit;) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 589.4 Td (diamond: the common path's) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 578.9 Td (Travel distance shown is to the most remote point measured; routes are drawn) Tj ET
@@ -2635,8 +2635,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (2fa0e9668ebdff7417973cc9f9414cc79be98f4e256b6eec89253708649c2) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (713) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (613511caf172cfd6b7a1cb386ff4f49a6676b475a60f68f732bbf2a3c90001) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (52) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2659,7 +2659,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 13 0 R >>
 endobj
 15 0 obj
-<< /Length 7569 >>
+<< /Length 7593 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: KITCHEN CRAWL SPACE) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
@@ -2674,8 +2674,8 @@ BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 654.9 Td (Solid outline: the room's floor as 
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 646.4 Td (floor not read) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 635.9 Td (Grey, dashed: an enclosed area with no Room \(NEEDS REVIEW: a room the) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 627.4 Td (check can't read\)) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 616.9 Td (Green triangle: an exit door the check read \(Gordium: Exit\), at its place in the plan,) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 608.4 Td (with its clear width) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 616.9 Td (Green triangle: an exit door the check read \(Gordium: Exit\), at its place in the plan) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 608.4 Td (\(its clear width is under EXITS AND ROUTES\)) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 597.9 Td (Black dot: the most remote point measured, with its travel distance to an exit;) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 589.4 Td (diamond: the common path's) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 578.9 Td (Travel distance shown is to the most remote point measured; routes are drawn) Tj ET
@@ -2743,8 +2743,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (2fa0e9668ebdff7417973cc9f9414cc79be98f4e256b6eec89253708649c2) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (713) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (613511caf172cfd6b7a1cb386ff4f49a6676b475a60f68f732bbf2a3c90001) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (52) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2767,7 +2767,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 15 0 R >>
 endobj
 17 0 obj
-<< /Length 10229 >>
+<< /Length 10253 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: BANQUET) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
@@ -2808,8 +2808,8 @@ BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 654.9 Td (Solid outline: the room's floor as 
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 646.4 Td (floor not read) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 635.9 Td (Grey, dashed: an enclosed area with no Room \(NEEDS REVIEW: a room the) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 627.4 Td (check can't read\)) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 616.9 Td (Green triangle: an exit door the check read \(Gordium: Exit\), at its place in the plan,) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 608.4 Td (with its clear width) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 616.9 Td (Green triangle: an exit door the check read \(Gordium: Exit\), at its place in the plan) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 608.4 Td (\(its clear width is under EXITS AND ROUTES\)) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 597.9 Td (Black dot: the most remote point measured, with its travel distance to an exit;) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 589.4 Td (diamond: the common path's) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 578.9 Td (Travel distance shown is to the most remote point measured; routes are drawn) Tj ET
@@ -2878,8 +2878,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (2fa0e9668ebdff7417973cc9f9414cc79be98f4e256b6eec89253708649c2) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (713) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (613511caf172cfd6b7a1cb386ff4f49a6676b475a60f68f732bbf2a3c90001) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (52) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -2902,7 +2902,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 17 0 R >>
 endobj
 19 0 obj
-<< /Length 7650 >>
+<< /Length 7674 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: 2ND FLOOR) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
@@ -2917,8 +2917,8 @@ BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 654.9 Td (Solid outline: the room's floor as 
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 646.4 Td (floor not read) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 635.9 Td (Grey, dashed: an enclosed area with no Room \(NEEDS REVIEW: a room the) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 627.4 Td (check can't read\)) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 616.9 Td (Green triangle: an exit door the check read \(Gordium: Exit\), at its place in the plan,) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 608.4 Td (with its clear width) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 616.9 Td (Green triangle: an exit door the check read \(Gordium: Exit\), at its place in the plan) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 608.4 Td (\(its clear width is under EXITS AND ROUTES\)) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 597.9 Td (Black dot: the most remote point measured, with its travel distance to an exit;) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 589.4 Td (diamond: the common path's) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 578.9 Td (Travel distance shown is to the most remote point measured; routes are drawn) Tj ET
@@ -2987,8 +2987,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (2fa0e9668ebdff7417973cc9f9414cc79be98f4e256b6eec89253708649c2) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (713) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (613511caf172cfd6b7a1cb386ff4f49a6676b475a60f68f732bbf2a3c90001) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (52) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -3011,7 +3011,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 19 0 R >>
 endobj
 21 0 obj
-<< /Length 8945 >>
+<< /Length 8969 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: 3RD FLOOR) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
@@ -3036,8 +3036,8 @@ BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 654.9 Td (Solid outline: the room's floor as 
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 646.4 Td (floor not read) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 635.9 Td (Grey, dashed: an enclosed area with no Room \(NEEDS REVIEW: a room the) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 627.4 Td (check can't read\)) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 616.9 Td (Green triangle: an exit door the check read \(Gordium: Exit\), at its place in the plan,) Tj ET
-BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 608.4 Td (with its clear width) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 616.9 Td (Green triangle: an exit door the check read \(Gordium: Exit\), at its place in the plan) Tj ET
+BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 608.4 Td (\(its clear width is under EXITS AND ROUTES\)) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 597.9 Td (Black dot: the most remote point measured, with its travel distance to an exit;) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 589.4 Td (diamond: the common path's) Tj ET
 BT /F1 6.5 Tf 0.1 0.1 0.1 rg 766.4 578.9 Td (Travel distance shown is to the most remote point measured; routes are drawn) Tj ET
@@ -3113,8 +3113,8 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 429.9 Td (89) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 419.9 m 1202.4 419.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 411.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (2fa0e9668ebdff7417973cc9f9414cc79be98f4e256b6eec89253708649c2) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (713) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 402.9 Td (613511caf172cfd6b7a1cb386ff4f49a6676b475a60f68f732bbf2a3c90001) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 394.9 Td (52) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 384.9 m 1202.4 384.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 376.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -3153,20 +3153,20 @@ xref
 0000083201 00000 n 
 0000119608 00000 n 
 0000119746 00000 n 
-0000128420 00000 n 
-0000128559 00000 n 
-0000143167 00000 n 
-0000143306 00000 n 
-0000150927 00000 n 
-0000151066 00000 n 
-0000161348 00000 n 
-0000161487 00000 n 
-0000169189 00000 n 
-0000169328 00000 n 
-0000178325 00000 n 
-0000178464 00000 n 
+0000128444 00000 n 
+0000128583 00000 n 
+0000143215 00000 n 
+0000143354 00000 n 
+0000150999 00000 n 
+0000151138 00000 n 
+0000161444 00000 n 
+0000161583 00000 n 
+0000169309 00000 n 
+0000169448 00000 n 
+0000178469 00000 n 
+0000178608 00000 n 
 trailer
 << /Size 24 /Root 1 0 R /Info 23 0 R >>
 startxref
-178622
+178766
 %%EOF

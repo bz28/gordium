@@ -876,8 +876,8 @@ BUILDING_LEGEND = [
      "OL n own ? where it is the room's own load only (others passing through not added)", None),
     ("Solid outline: the room's floor as read; dashed: the room's own Revit outline, its floor not read", None),
     ("Grey, dashed: an enclosed area with no Room (NEEDS REVIEW: a room the check can't read)", None),
-    ("Green triangle: an exit door the check read (Gordium: Exit), at its place in the plan, with its clear width",
-     None),
+    ("Green triangle: an exit door the check read (Gordium: Exit), at its place in the plan (its clear width is "
+     "under EXITS AND ROUTES)", None),
     ("Black dot: the most remote point measured, with its travel distance to an exit; diamond: the common path's",
      None),
     ("Travel distance shown is to the most remote point measured; routes are drawn only where measured.", None),

@@ -42,8 +42,8 @@
 <text x="766.4" y="135.6" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">floor not read</text>
 <text x="766.4" y="146.1" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Grey, dashed: an enclosed area with no Room (NEEDS REVIEW: a room the</text>
 <text x="766.4" y="154.6" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">check can't read)</text>
-<text x="766.4" y="165.1" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Green triangle: an exit door the check read (Gordium: Exit), at its place in the plan,</text>
-<text x="766.4" y="173.6" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">with its clear width</text>
+<text x="766.4" y="165.1" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Green triangle: an exit door the check read (Gordium: Exit), at its place in the plan</text>
+<text x="766.4" y="173.6" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">(its clear width is under EXITS AND ROUTES)</text>
 <text x="766.4" y="184.1" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Black dot: the most remote point measured, with its travel distance to an exit;</text>
 <text x="766.4" y="192.6" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">diamond: the common path's</text>
 <text x="766.4" y="203.1" font-size="6.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Travel distance shown is to the most remote point measured; routes are drawn</text>
@@ -95,8 +95,8 @@
 <text x="1016" y="310.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">89</text>
 <line x1="1008" y1="320.1" x2="1202.4" y2="320.1" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="328.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">GORDIUM CODE FINGERPRINT AT CHECK</text>
-<text x="1016" y="337.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">2fa0e9668ebdff7417973cc9f9414cc79be98f4e256b6eec89253708649c2</text>
-<text x="1016" y="345.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">713</text>
+<text x="1016" y="337.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">613511caf172cfd6b7a1cb386ff4f49a6676b475a60f68f732bbf2a3c90001</text>
+<text x="1016" y="345.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">52</text>
 <line x1="1008" y1="355.1" x2="1202.4" y2="355.1" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="363.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">INTERIOR DRAWING CHECKED</text>
 <text x="1016" y="372.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">fingerprint</text>
