@@ -502,7 +502,10 @@ def part_rooms(kind, pid, interior, flights=None) -> set | None:
         return _flight_rooms(interior, pid, flights)
     if kind in ("window", "emergency_escape_opening"):
         # the room it opens from (openings[].room), the opening found once by its id
-        found = [o for o in interior.get("openings") or [] if isinstance(o, dict) and o.get("id") == pid]
+        # the row's id carries the opening's reading in brackets (egress: "<id> (window)", "<id> (escape opening)":
+        # review round 1 of part d4, where none was found and no window row ever lifted)
+        oid = re.sub(r" \((?:window|escape opening)\)$", "", pid)
+        found = [o for o in interior.get("openings") or [] if isinstance(o, dict) and o.get("id") == oid]
         room = found[0].get("room") if len(found) == 1 else None
         return _joined(room, interior) if isinstance(room, str) and room in rooms else None
     if kind in ("guard", "open_side"):

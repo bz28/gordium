@@ -257,16 +257,25 @@ def _stairs_whose_rooms(description, marked) -> dict[str, bool]:
 
 def stair_rooms(description) -> dict[str, frozenset]:
     """{flight id: the ids of the rooms it stands in}: the room under each nosing, at its foot (one tread back from the
-    first nosing) and at its head (one tread on from the top nosing), as _flight_points and _covering find them (the
-    room under each point with the highest floor at or below it, a landing's included). A
-    flight with a point over no room, a room with no id, anything that can't be read, or an id given twice is left out
-    (not known). Its overhead isn't read: which rooms a flight stands in, not those over it (the Existing Building
+    first nosing) and at its head (one tread on from the top nosing), as _flight_points and _covering find them: the
+    room under each point with the highest floor at or below it, on the story the point stands on (the highest level
+    at or below it, `levels[].elevation`), so a head on a mid-flight landing reads in the stair's room below it, and a
+    point over no room on its own story is never read in a room on a story under it (review round 1 of part d4: a
+    stair room not drawn upstairs read the changed one below). A flight with a point over no room on its story, a room
+    with no id, the levels' elevations not read, anything that can't be read, or an id given twice is left out (not
+    known). Its overhead isn't read: which rooms a flight stands in, not those over it (the Existing Building
     Code's change of part of a building: design_checker/existing_work.py, part d4)."""
     reader, rooms = _reader(description), _rooms(description)
     stairs = description.get("stairs") if isinstance(description, dict) else None
     if reader is None or rooms is None or not isinstance(stairs, list):
         return {}
     ids = [s.get("id") for s in stairs if isinstance(s, dict)]
+    levels = description.get("levels") if isinstance(description.get("levels"), list) else []
+    try:
+        storeys = sorted(reader.length(lv.get("elevation"), "the level's elevation") for lv in levels
+                         if isinstance(lv, dict))
+    except Stop:
+        return {}
     out = {}
     for st in stairs:
         if not isinstance(st, dict) or not isinstance(st.get("id"), str) or ids.count(st["id"]) > 1:
@@ -276,10 +285,13 @@ def stair_rooms(description) -> dict[str, frozenset]:
             continue
         seen = set()
         for x, y, z, _ in pts:
-            # the room each point stands over, its floor the highest at or below the point, whatever floor the flight
-            # starts from: a head on a mid-flight landing stands in the stair's room below it (the twelve-unit
-            # apartment's flights); reading more rooms only asks more of them to have changed
-            got = _covering(rooms, reader, x, y, z, float("-inf"))
+            # the room each point stands over on the story it stands on: its floor the highest at or below the point
+            # and not below that story's level (a head on a mid-flight landing stands in the stair's room below it,
+            # the twelve-unit apartment's flights; a point over no room on its story finds none)
+            under = [e for e in storeys if e <= z + LEVEL]
+            if not under:
+                break
+            got = _covering(rooms, reader, x, y, z, under[-1])
             if not got or not all(isinstance(r.get("id"), str) for r in got):
                 break
             seen |= {r["id"] for r in got}

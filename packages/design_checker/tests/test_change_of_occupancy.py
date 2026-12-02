@@ -492,3 +492,50 @@ def test_a_changed_parts_stair_and_window_rows_lift_as_chapter_10_says(monkeypat
     assert s == {"s1@complies": present.COMPLIES, "s1@does_not_comply": present.REVIEW,
                  "s2@complies": present.REVIEW, "s2@does_not_comply": present.REVIEW,
                  "w1@complies": present.COMPLIES, "w1@does_not_comply": present.FAILS}
+
+
+@pytest.mark.parametrize("listed", [True, False])
+def test_a_flight_over_no_room_on_its_own_story_never_reads_a_changed_room_below(listed):
+    """Review round 1 of part d4 (two skeptics, the twelve-unit apartment): with Level 2's stair room not drawn (an
+    enclosed space with no room, or just missing) and only Level 1's rooms marked changed, the flight up to Level 2 and
+    the flight on Level 2 read the changed Level 1 stair room below and lifted. Each point is now read on its own
+    story: those flights are left out, and only the two standing wholly on Level 1 lift."""
+    from model_measurement.interior.work_area import stair_rooms
+    interior = _twelve()
+    first = interior["levels"][0]["id"]
+    gone = next(r for r in interior["rooms"] if r["name"] == "STAIR 1 (S1-2)")
+    interior["rooms"].remove(gone)
+    if listed:
+        interior["unknown_spaces"] = [{"id": gone["id"], "name": "stair shaft, Level 2"}]
+    for r in interior["rooms"]:
+        if r["level"] == first:
+            r["previous_occupancy_group"] = "B"
+    flights = stair_rooms(interior)
+    lift = existing_work.rooms_lift({"before": ["B", "R-2"], "after": ["R-2"]}, interior)
+    got = sorted(s["id"][-8:] for s in interior["stairs"]
+                 if existing_work.part_lift(lift, "stair", s["id"], interior, flights))
+    assert got == ["0005b94e", "0005b9c0"]
+    assert not any(k.endswith(("0005b950", "0005ba20", "0005ba22")) for k in flights)
+
+
+def test_a_basement_room_never_stands_in_for_a_ground_floor_stair_room_not_drawn():
+    """The same round: Level 1's stair room not drawn, a changed room under it in a basement: the flights over it are
+    left out, never read in the basement room."""
+    from model_measurement.interior.work_area import stair_rooms
+    interior = _twelve()
+    gone = next(r for r in interior["rooms"] if r["name"] == "STAIR 1 (S1-1)")
+    interior["rooms"].remove(gone)
+    below = {**gone, "id": "basement", "name": "BASEMENT STORAGE", "floor_elevation": -10,
+             "previous_occupancy_group": "B"}
+    interior["rooms"].append(below)
+    flights = stair_rooms(interior)
+    assert not any(k.endswith(("0005b94e", "0005b950")) for k in flights)
+    assert all("basement" not in v for v in flights.values())
+
+
+def test_a_window_and_an_escape_opening_are_found_by_the_ids_their_rows_carry():
+    """The same round: the Building Code's rows name a window "<id> (window)" and an escape opening "<id> (escape
+    opening)" (egress._escape_openings): read without that reading, so a window's row can lift at all."""
+    interior = {**INTERIOR, "openings": [{"id": "w1", "room": "a"}]}
+    assert existing_work.part_rooms("window", "w1 (window)", interior) == {"a"}
+    assert existing_work.part_rooms("emergency_escape_opening", "w1 (escape opening)", interior) == {"a"}
