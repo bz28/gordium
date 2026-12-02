@@ -543,6 +543,38 @@ EXIT_KIND_SHOWS = {"exit_passageway": ("exit_passageways", "an exit passageway")
                    "exterior_stair_or_ramp": ("exterior_exit_stairways", "an exterior exit stairway or ramp")}
 # a door's hardware (doors[].hardware) that shows special door hardware: panic or fire exit hardware, an electric lock
 HARDWARE_SHOWS = {"panic": "panic or fire exit hardware", "panic_electric": "panic hardware with an electric lock"}
+# every word each mark takes (the format's): a value outside them can't be read, so it may show the feature
+EXIT_KINDS_READ = ("exterior_at_discharge", "exit_enclosure", *EXIT_KIND_SHOWS)
+HARDWARE_READ = ("latch", "none", *HARDWARE_SHOWS)
+# the lot's own facts that show a where-provided feature (the check's values: Ithaca's use, its rooms let), each
+# {fact: (test, words)}: a hotel, motel or bed-and-breakfast inn, or a house with rooms let, is a hotel, motel or
+# lodging house (BCNYS 202; 907.2.11.8, one of the special rooms or uses) (review round 1)
+LODGING_USES = ("hotel_motel", "bed_and_breakfast_inn")
+# what building_measures (and egress._law_values) records of a feature the description may show, though it can't be
+# read, where the fact isn't stated: no answer to it would settle its rows, so it is never asked; its rows say why
+FEATURE_UNREAD = "feature_unread"
+# a room's Table 1004.5 function that may be one of the special rooms or uses (a commercial kitchen's hood, 903.2.11.5;
+# a parking garage, 903.2.10.1 and 903.2.10.2): a stated No isn't read beside it (review round 1)
+ROOM_FUNCTION_MAY_SHOW = {"commercial_kitchen": ("special_rooms_or_uses", "a commercial kitchen"),
+                          "parking_garage": ("special_rooms_or_uses", "a parking garage")}
+# the stated groups that are a special use (BCNYS 308.4: Group I-3 is a correctional or detention occupancy,
+# 1010.2.15; 310.2: Group R-1 is a transient hotel, motel or boarding house, 907.2.11.8) (review round 1)
+GROUPS_SHOW = {"I-3": "a correctional or detention occupancy (308.4)", "R-1": "a transient hotel, motel or boarding "
+               "house (310.2)"}
+
+
+def lot_shows(values: dict) -> dict:
+    """{fact: words} the check's own lot facts show (LODGING_USES, rooms let for profit): never a "none"."""
+    values = values if isinstance(values, dict) else {}
+    out = {}
+    if values.get("use") in LODGING_USES:
+        out["special_rooms_or_uses"] = (f"the building's use is stated {use_words(values['use'])}, a hotel, motel or "
+                                        "lodging house (907.2.11.8)")
+    let = values.get("rooms_let_for_profit")
+    if type(let) is int and let >= 1:
+        out.setdefault("special_rooms_or_uses", f"{MARK['rooms_let_for_profit']} is {let}: a dwelling with rooms let "
+                                                "is a lodging house (BCNYS 202; 907.2.11.8)")
+    return out
 # what the model draws of a feature no mark states (`features_drawn`: in Revit, its Vertical Circulation elements and
 # its Shaft Openings that aren't an exit stair's), by the description's key
 FEATURES_DRAWN = "features_drawn"
@@ -568,18 +600,34 @@ def features_shown(interior) -> dict:
         if fact not in out or (sure and not out[fact][0]):
             out[fact] = (sure, words)
     doors = interior.get("doors")
-    for d in doors if isinstance(doors, list) else []:
+    if doors is not None and not isinstance(doors, list):      # doors that can't be read may be any of them
+        doors = [{"name": "(the doors can't be read)", "exit_kind": [], "hardware": []}]
+    for d in doors or []:
         if not isinstance(d, dict):
-            continue
-        if isinstance(d.get("exit_kind"), str) and d["exit_kind"] in EXIT_KIND_SHOWS:
-            fact, what = EXIT_KIND_SHOWS[d["exit_kind"]]
+            d = {"name": "(a door that can't be read)", "exit_kind": [], "hardware": []}
+        kind = d.get("exit_kind")
+        if isinstance(kind, str) and kind in EXIT_KIND_SHOWS:
+            fact, what = EXIT_KIND_SHOWS[kind]
             add(fact, True, f"door {_named(d)} is marked an exit into {what}")
-        if isinstance(d.get("hardware"), str) and d["hardware"] in HARDWARE_SHOWS:
-            add("special_door_hardware", True, f"door {_named(d)}'s hardware is marked {HARDWARE_SHOWS[d['hardware']]}")
+        elif kind is not None and kind not in EXIT_KINDS_READ:   # a mark that can't be read may be any of them
+            for fact, what in EXIT_KIND_SHOWS.values():
+                add(fact, False, f"door {_named(d)}'s exit mark can't be read, so it may be an exit into {what}")
+        hardware = d.get("hardware")
+        if isinstance(hardware, str) and hardware in HARDWARE_SHOWS:
+            add("special_door_hardware", True, f"door {_named(d)}'s hardware is marked {HARDWARE_SHOWS[hardware]}")
+        elif hardware is not None and hardware not in HARDWARE_READ:
+            add("special_door_hardware", False, f"door {_named(d)}'s hardware mark can't be read, so it may be panic "
+                                                "hardware")
     rooms = interior.get("rooms")
     for r in rooms if isinstance(rooms, list) else []:
+        if isinstance(r, dict) and r.get("function") in ROOM_FUNCTION_MAY_SHOW:
+            fact, what = ROOM_FUNCTION_MAY_SHOW[r["function"]]
+            add(fact, False, f"room {_named(r)}'s function is {what}, which may be one of {MARK[fact]}'s")
         if isinstance(r, dict) and r.get("walls_smoke_partitions") is True:
             add("smoke_partitions", True, f"room {_named(r)}'s walls are marked smoke partitions")
+        elif isinstance(r, dict) and r.get("walls_smoke_partitions") not in (None, False):
+            add("smoke_partitions", False, f"room {_named(r)}'s smoke partition walls mark can't be read, so its walls "
+                                           "may be smoke partitions")
     if FEATURES_DRAWN in interior:
         drawn = interior[FEATURES_DRAWN]
         for key, (fact, what) in DRAWN_SHOWS.items():
@@ -618,9 +666,11 @@ def _ramps(interior, shown: dict) -> tuple:
     try:
         claims, _ = read(interior)
     except (TypeError, AttributeError, KeyError, ValueError):
-        return None, None
+        claims = {}
     claim = claims.get("ramp")
-    return (False if claim is not None and claim.get("reading") is False else None), None
+    if claim is not None and claim.get("reading") is False:
+        return False, None
+    return None, None
 
 
 def building_measures(building: dict | None, interior=None) -> dict:
@@ -679,12 +729,15 @@ def building_measures(building: dict | None, interior=None) -> dict:
     # the where-provided features: a No the model contradicts isn't read (its rows need review, naming what the model
     # shows); one not stated that the model surely shows is a Yes (its rules stay a person's check, never asked)
     shown = dict(features_shown(interior))
+    for group, what in GROUPS_SHOW.items():
+        if group in (facts.get("occupancy_groups") or []):
+            shown["special_rooms_or_uses"] = (True, f"{MARK['occupancy_groups']} states Group {group}, {what}")
     if facts.get("egress_balcony_increase_taken") is True:
         # 1017.2.1's increase needs "an exterior egress balcony constructed in accordance with Section 1021": the
         # architect's own statement shows one (review round 1)
         shown.setdefault("egress_balconies", (True, f"{MARK['egress_balcony_increase_taken']} is Yes, and 1017.2.1's "
                                                     "travel increase needs an exterior egress balcony"))
-    clashes = {}
+    clashes, unread = {}, {}
     for fact, (sure, words) in shown.items():
         if fact == RAMPS:
             continue
@@ -693,13 +746,24 @@ def building_measures(building: dict | None, interior=None) -> dict:
             clashes[fact] = words
         elif fact not in out and sure:
             out[fact] = True
+        elif fact not in out:
+            unread[fact] = words            # may show: no answer settles its rows, so none is asked
     ramps, clash = _ramps(interior, shown)
     if ramps is not None:
         out[RAMPS] = ramps
     if clash:
         clashes[RAMPS] = clash
+    elif ramps is None and RAMPS in shown and not shown[RAMPS][0]:
+        unread[RAMPS] = shown[RAMPS][1]
+    elif ramps is None and isinstance(interior, dict) and isinstance(interior.get("has_none"), list) and any(
+            isinstance(e, dict) and e.get("kind") == "ramp" for e in interior["has_none"]):
+        # ticked, but the tick isn't taken (given twice, without a source, resting on a reading): said, never "not stated"
+        unread[RAMPS] = (f"{RAMPS_TICK} is ticked, but the tick can't be taken (given twice, without a source, or resting "
+                         "on a reading)")
     if clashes:
         out[FEATURE_CLASHES] = clashes
+    if unread:
+        out[FEATURE_UNREAD] = unread
     connected = stories_connected_most(facts, interior)
     if connected is not None:
         out["stories_connected_most"] = connected

@@ -73,10 +73,15 @@ Each is one row or a reading, not worth a question yet.
 ## How we know
 
 - On the four-unit apartment with Setup answered (the audit's version b), the 17 facts left blank change no row;
-  answered No with the ramps ticked, 196 rows go from needs review to not applicable and nothing else moves (none to
-  a pass), 565 to 369 in review; answered Yes, nothing moves. Of the audit's 221, the 25 left are the rows above that
-  stay (review round 1 kept seven more than first drafted: Table 716.1(3), 909.1, 713.12, 1009.8.1, 1009.8.2, 1009.11,
-  710.8).
+  answered No with the ramps ticked, 194 rows go from needs review to not applicable and nothing else moves (none to
+  a pass), 565 to 371 in review; answered Yes, nothing moves. Of the audit's 221, the 27 left are the rows above that
+  stay (review round 1 kept nine more than first drafted: Table 716.1(3), 909.1, 713.12, 1009.8.1, 1009.8.2, 1009.11,
+  710.8, 1013.6.1, 1013.6.3).
+- Beside the model, the architect's own other statements also overrule a No: an egress balcony increase taken (an
+  egress balcony), Group I-3 (a correctional occupancy) or R-1 (a hotel), a hotel, motel or bed-and-breakfast use, or
+  rooms let for profit (a lodging house); a room whose function is a commercial kitchen or a parking garage, or a mark
+  that can't be read, may show one, so a No beside it isn't read either. A feature the model may show but can't be
+  read, left blank, is never asked (no answer would settle it): its rows ask to fix the model.
 - Every rule reading a feature fact has a Yes and a No worked example (the rule checks run them), and
   `packages/design_checker/tests/test_where_provided_features.py` pins the mapping, the words, the clashes and that
   no answer to these facts ever turns a row into a pass.

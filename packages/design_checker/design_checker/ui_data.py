@@ -311,6 +311,11 @@ def _from_cause(c: dict, rule_kind: str | None) -> dict:
             return {**base, "kind": MEASURE, "headline": f"Work out the {name} by hand (a person's check)"}
         if key.startswith("mark:") and isinstance(measure, str):
             return {**base, "kind": MARK, "headline": f"Mark the {_measure_name(measure, rule_kind)} in the model"}
+        if key.startswith("clash:"):     # a where-provided No (or the no-ramps tick) the model contradicts
+            fact = key.split(":", 1)[1]
+            mark = code_scope.RAMPS_TICK if fact == code_scope.RAMPS else code_scope.MARK.get(fact, "the answer")
+            return {**base, "kind": MARK, **({"field": c["field"]} if isinstance(c.get("field"), str) else {}),
+                    "headline": f"Correct {mark} or the model: they disagree"}
         out = {**base, "kind": MARK, "headline": _clause_head(words) or "Set the mark this asks for"}
         for k in ("field", "fields"):
             if k in c:

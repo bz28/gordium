@@ -167,7 +167,8 @@ SHOWN = [({"doors": [_door(exit_kind="exit_passageway")]}, "exit_passageways", "
 @pytest.mark.parametrize("interior, fact, rid", SHOWN)
 def test_a_no_the_model_contradicts_isnt_read_and_the_row_says_what_it_shows(interior, fact, rid):
     law = _law()
-    building = {"occupancy_groups": ["R-2"], fact: False}
+    building = {"occupancy_groups": ["R-2"], fact: False,      # (a shaft No sets 713 aside only beside elevators No)
+                **({"elevators": False} if fact == "shafts_or_floor_openings" else {})}
     values = code_scope.building_measures(building, interior)
     assert fact not in values and fact in values[code_scope.FEATURE_CLASHES]
     item = _item(law, rid, building, interior)
@@ -290,3 +291,77 @@ def test_a_stated_egress_balcony_increase_says_the_building_has_an_egress_balcon
     assert code_scope.building_measures({"egress_balcony_increase_taken": True})["egress_balconies"] is True
     assert code_scope.building_measures({"egress_balcony_increase_taken": False, "egress_balconies": False})[
         "egress_balconies"] is False
+
+
+# ---- review round 1, the clash skeptics ------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("building, interior, values, rid", [
+    ({"occupancy_groups": ["I-3"]}, None, {}, "general.bc_1010_2_15_correctional_facilities"),      # 308.4
+    ({"occupancy_groups": ["R-1"]}, None, {}, "general.bc_907_2_11_8_portable_smoke_alarms"),        # 310.2
+    ({"occupancy_groups": ["R-2"]}, None, {"use": "hotel_motel"}, "general.bc_907_2_11_8_portable_smoke_alarms"),
+    ({"occupancy_groups": ["R-3"]}, None, {"rooms_let_for_profit": 2}, "general.bc_907_2_11_8_portable_smoke_alarms"),
+    ({"occupancy_groups": ["R-2"]}, {"rooms": [{"id": "K1", "function": "commercial_kitchen"}]}, {},
+     "general.bc_903_2_11_5_commercial_cooking"),
+    ({"occupancy_groups": ["R-2"]}, {"rooms": [{"id": "G1", "function": "parking_garage"}]}, {},
+     "general.bc_903_2_10_1_commercial_parking")])
+def test_what_the_architect_states_or_the_rooms_show_of_a_special_use_never_lets_a_no_stand(building, interior,
+                                                                                            values, rid):
+    law = _law()
+    got, allowed = egress._law_values(law, values, {}, {**building, "special_rooms_or_uses": False}, interior)
+    assert "special_rooms_or_uses" not in got and "special_rooms_or_uses" in got[code_scope.FEATURE_CLASHES]
+    item = egress._flag_item(law, _flag(law, rid), rid, got, allowed, {}, {"special_rooms_or_uses"})
+    assert item["status"] == present.REVIEW and "The model contradicts what you stated" in item["reason"]
+    assert present.law_causes(item)[0]["key"] == "clash:special_rooms_or_uses"
+
+
+@pytest.mark.parametrize("interior, fact", [
+    ({"doors": [_door(exit_kind="Exit passageway")]}, "exit_passageways"),
+    ({"doors": {"D1": {"exit_kind": "exit_passageway"}}}, "exit_passageways"),
+    ({"doors": ["D1"]}, "horizontal_exits"),
+    ({"doors": [_door(hardware="Panic")]}, "special_door_hardware"),
+    ({"rooms": [{"id": "C1", "walls_smoke_partitions": "yes"}]}, "smoke_partitions")])
+def test_marks_that_cant_be_read_never_let_a_no_stand(interior, fact):
+    values = code_scope.building_measures({fact: False}, interior)
+    assert fact not in values and fact in values[code_scope.FEATURE_CLASHES]
+    assert fact not in code_scope.building_measures({}, interior)          # may: never a Yes on it
+    # the well-formed words that show nothing leave a No standing
+    assert code_scope.building_measures({fact: False}, {"doors": [_door(exit_kind="exit_enclosure", hardware="latch")],
+                                                        "rooms": [{"id": "C1", "walls_smoke_partitions": False}]})[fact] is False
+
+
+@pytest.mark.parametrize("interior, fact, rid", [
+    ({"features_drawn": {"shaft": "Shaft Opening 7"}}, "shafts_or_floor_openings", "general.bc_712_1_9_two_story_openings"),
+    ({"ramps": "a ramp"}, code_scope.RAMPS, "general.bc_1012_2_slope"),
+    ({"has_none": [RAMP_TICK, RAMP_TICK]}, code_scope.RAMPS, "general.bc_1012_2_slope")])
+def test_a_blank_the_model_may_show_isnt_asked_and_the_card_says_what_cant_be_read(interior, fact, rid):
+    # no answer would settle these rows (Yes keeps them; No would clash), so the card asks to fix the model, never
+    # to answer a question the Setup form doesn't ask
+    law = _law()
+    building = {"occupancy_groups": ["R-2"], "elevators": False}
+    item = _item(law, rid, building, interior)
+    assert item["status"] == present.REVIEW and fact not in (item.get("waiting_facts") or [])
+    causes = present.law_causes(item)
+    assert causes[0]["kind"] == "fix_model" and "can't be" in causes[0]["words"], causes
+    assert "not stated for the project" not in " ".join(c["words"] for c in causes)
+
+
+def test_a_clash_is_said_only_where_the_no_could_have_set_the_row_aside():
+    law = _law()
+    rid = "general.bc_713_2_shaft_construction"            # shafts or elevators: an elevator stated applies it anyway
+    interior = {"features_drawn": {"shaft": ["Shaft Opening 7"]}}
+    yes = _item(law, rid, {"occupancy_groups": ["R-2"], "elevators": True, "shafts_or_floor_openings": False}, interior)
+    assert yes["status"] == present.REVIEW and "clashes" not in yes and "contradicts" not in yes["reason"]
+    no = _item(law, rid, {"occupancy_groups": ["R-2"], "elevators": False, "shafts_or_floor_openings": False}, interior)
+    assert no["status"] == present.REVIEW and no["clashes"][0]["key"] == "shafts_or_floor_openings"
+
+
+def test_a_clash_cards_headline_names_the_mark_whole():
+    law = _law()
+    for building, interior, rid, mark in [
+            ({"occupancy_groups": ["R-2"]}, {"has_none": [RAMP_TICK], "ramps": [{"id": "R1"}]}, "general.bc_1012_2_slope",
+             code_scope.RAMPS_TICK),
+            ({"occupancy_groups": ["R-2"], "egress_balcony_increase_taken": True, "egress_balconies": False}, None,
+             "general.bc_1021_1_egress_balconies_as_corridors", "Gordium: Egress balconies")]:
+        cause = present.law_causes(_item(law, rid, building, interior))[0]
+        headline = ui_data._from_cause(cause, None)["headline"]
+        assert headline == f"Correct {mark} or the model: they disagree", headline
