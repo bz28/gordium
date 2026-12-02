@@ -308,6 +308,11 @@ def _from_cause(c: dict, rule_kind: str | None) -> dict:
             return {**base, "kind": MARK, **({"field": field} if field else {}),
                     "headline": FIELD_HEADLINES.get(field) or f"Answer {mark} Yes or No"}
         return {**base, "kind": DECIDE, "headline": f"A person checks whether it is one of {mark}'s"}
+    if kind == "mark" and c.get("field") == panel_data.USE_FIELD:
+        # a room's use read from its function (model_measurement/routes/room_use.py), whatever waits on it (a door's
+        # side, a room that may be a corridor, the dwelling units): one card, the room mark Gordium: Use
+        return {**base, "kind": MARK, "key": f"field:{panel_data.USE_FIELD}", "field": panel_data.USE_FIELD,
+                "headline": FIELD_HEADLINES[panel_data.USE_FIELD]}
     if kind == "mark":
         if key.startswith("fact:") and isinstance(measure, str):
             given = c.get("field") if isinstance(c.get("field"), str) and c["field"].startswith(("building.", "has_none:")) \

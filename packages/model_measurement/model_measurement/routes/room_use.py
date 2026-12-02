@@ -1,16 +1,17 @@
 """A room's use read from its function, where the architect marked Gordium: Function (`rooms[].function`, BCNYS
 Table 1004.5's row) but not Gordium: Use (`rooms[].use`): Gordium's reading, never the architect's statement.
 
-    read_use(item)  -> the use Gordium reads from the room's function, or None
-    said(item)      -> that reading in the marks' own words, for every row that waits on it
-    differ(item)    -> where a stated use and the function disagree, why (said as a person's check), else None
+    read_use(item)   -> the use Gordium reads from the room's function, or None
+    reading(item)    -> that reading in the marks' own words, with what settles it, for every reason waiting on it
+    readings(items)  -> several rooms' readings, for the rows of a figure standing on them (the parts' `confirm`)
+    differ(item)     -> where a stated use and the function disagree, why (said as a person's check), else None
 
 Only where the function settles it (READ_AS), and always the cautious way:
-- A kitchen's or a storeroom's function reads the use that is end-only (IBC 1014.2 item 4, BCNYS 1016.2 item 4: no
-  exit route passes through a kitchen or a storage room): Commercial kitchen as Kitchen; Accessory storage or
-  mechanical equipment room and Storage, stock or shipping area as Accessory storage (Group M's stockroom exception,
-  1016.2 item 4's, is never taken on a reading: only a stated use and Pass through Yes cross a stockroom). Day care
-  as Day care.
+- A kitchen's or a storeroom's function reads the use that is end-only (BCNYS 1016.2 item 6, p.341: "Egress shall
+  not pass through kitchens, storage rooms, closets or spaces used for similar purposes"; IBC 2009 1014.2 item 4):
+  Commercial kitchen as Kitchen; Accessory storage or mechanical equipment room and Storage, stock or shipping area
+  as Accessory storage (item 6's Group M stockroom exception is never taken on a reading: only a stated use with
+  Pass through Yes crosses a stockroom, and intervening.py still asks of it). Day care as Day care.
 - Any other occupied function (an assembly, business, mercantile, residential, classroom room ...) reads Other. That
   never makes a room crossable: Other is crossed only with Pass through Yes and Can be locked No stated, and a room
   with Pass through Yes is never read (below).

@@ -461,6 +461,8 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             # halls): still a corridor maybe, its reason naming the reading and the mark that settles it
             cp["maybe"] = (Stop("corridor_use_read", name=name, reading=room_use.reading(item)).reason
                            if room_use.read_use(item) else Stop("area_no_use", name=name).reason)
+            if room_use.read_use(item):                   # the room whose Gordium: Use its card asks (panel_data)
+                cp["more"][work_area.UNMARKED] = [rid]
             parts["corridor"].append(cp)
     from model_measurement.interior import enclosed
     # an id a room or another area shares anywhere in the building (enclosed.alone, as the floor's stops and the house

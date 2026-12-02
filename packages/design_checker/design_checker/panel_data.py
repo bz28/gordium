@@ -39,7 +39,7 @@ from rule_format.rulebook import _kinds
 
 from model_measurement.interior.openings import WELL_FIELDS
 from model_measurement.routes import discharge_level, room_use
-from model_measurement.routes.work_area import PERSON_CHECK_MARK
+from model_measurement.routes.work_area import PERSON_CHECK_MARK, UNMARKED
 
 from design_checker import present
 
@@ -845,6 +845,12 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
         # the building's, asked on the building's other rows
         return [{"kind": FIX_MODEL, "key": ENCLOSED_KEY, "words": ENCLOSED_WORDS, "elements": []}]
     own_id = [row["id"]] if isinstance(row.get("id"), str) else []
+    if isinstance(part, dict) and isinstance(part.get("maybe"), str) and room_use.MARK_USE in part["maybe"]:
+        # a room that may be a corridor, its use only read from its function (room_use.py): the room's own mark,
+        # Gordium: Use, settles whether it is one, so that is the card, on the room (never a person's decision alone)
+        rooms = (part.get("more") or {}).get(UNMARKED)
+        add({"kind": MARK, "key": f"field:{USE_FIELD}", "words": part["maybe"], "field": USE_FIELD,
+             "elements": list(rooms) if isinstance(rooms, list) and rooms else own_id})
     o = open_ or {}
     flag = rule.get("kind") == "flag"
     if o.get("gordium") == "not_read":
