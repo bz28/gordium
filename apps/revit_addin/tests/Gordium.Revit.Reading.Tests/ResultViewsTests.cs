@@ -257,7 +257,7 @@ public sealed class ResultViewsTests
                           ResultViews.Headline([(Verdict.DoesNotComply, "exits"), (Verdict.DoesNotComply, "width")]), StringComparison.Ordinal);
         // never "complies" as the whole story: Gordium doesn't check every part of the code
         Assert.Contains("doesn't check every part", ResultViews.Headline([(Verdict.Complies, "a")]), StringComparison.Ordinal);
-        Assert.Contains("not checked yet", ResultViews.Headline([(Verdict.Complies, "a"), (Verdict.NotChecked, "b")]), StringComparison.Ordinal);
+        Assert.Contains("not checked by Gordium yet", ResultViews.Headline([(Verdict.Complies, "a"), (Verdict.NotChecked, "b")]), StringComparison.Ordinal);
     }
 
     /// <summary>Egress UI audit, finding 3: cards of a group headed by the same words (the apartment's "Check this by
