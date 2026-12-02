@@ -84,6 +84,13 @@ STOPS = {
     "zone_in_pieces": "the rooms {rooms}, joined by passages, don't make one floor (they come apart in {count} "
                       "pieces): check the passages' lines against the rooms' outlines",
     "no_exit": "no door on the story is marked as an exit: exits are marked, never guessed",
+    # the story's rooms read, traced without the rooms, spaces and doors left out (floor.without_left_out)
+    "no_exit_read": "no door marked as an exit is read in the rooms that are (each door marked an exit opens from a room "
+                    "or space left out, or isn't read itself)",
+    "room_left_out": "{name} isn't traced: {reason}",
+    "way_through_left_out": "no route out of {name} is found among the rooms read ({reason}); its way out may run "
+                            "through a room, space or door that isn't read ({names}), so it needs review, never \"no "
+                            "route\"",
     "outline_not_read": "the story's outline isn't read: {reason}",
     # paths (one route, or the story's routes)
     "story_not_measured": "the story's routes aren't measured: {reasons}",

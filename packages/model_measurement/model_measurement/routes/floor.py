@@ -123,6 +123,11 @@ class Story:
     exit_areas: list = field(default_factory=list)   # the story's areas, each the rooms joined without passing
                                                      # through an exit room (vestibules apart): each reaches its own
                                                      # exits (BCNYS 1006.3.3, "all spaces ... shall have access")
+    left_out: dict = field(default_factory=dict)     # id -> why: each room, enclosed space with no room, or door whose
+                                                     # stop is its own (`local_stops`): the story's rooms read are still
+                                                     # traced without it (`without_left_out`), never through it
+    local_stops: list = field(default_factory=list)  # the stops among `stops` that are those parts' own
+    left_out_doors: set = field(default_factory=set) # the ids in `left_out` that are doors (no one starts in a door)
 
     def exits(self) -> list:
         return [d for d in self.doors.values() if d.exit_kind]
@@ -172,13 +177,13 @@ def read(description) -> Floor:
         if story is None:
             continue
         if item.get("on_plan") is False:                 # on the plan but not read there: known, its floor not
-            story.stops.append(Stop("room_not_on_plan", name=name_of(item)).reason)
+            _local(story, item["id"], Stop("room_not_on_plan", name=name_of(item)).reason)
             story.rooms.setdefault(item["id"], None)
             continue
         try:
             room = _room(item, reader, story.level)
         except Stop as s:
-            story.stops.append(s.reason)
+            _local(story, item["id"], s.reason)
             story.rooms.setdefault(item["id"], None)     # known, not read: a door onto it can't be followed
             continue
         story.rooms[room.id] = room
@@ -191,18 +196,19 @@ def read(description) -> Floor:
             unknown_ids.add(item["id"])
         if story is None:
             continue
-        story.stops.append(Stop("unknown_space", name=name_of(item)).reason)
+        _local(story, item.get("id"), Stop("unknown_space", name=name_of(item)).reason)
         if item.get("outline") is not None:
             try:
                 reader.outline(item["outline"], "the enclosed space's outline")
             except InteriorStop as s:
-                story.stops.append(Stop("unknown_space_not_read", n=n, reason=s.reason).reason)
+                _local(story, item.get("id"), Stop("unknown_space_not_read", n=n, reason=s.reason).reason)
 
     doors = _list(description, "doors", "no door is read", stops, required=True)
     if doors is None:
         return _finish(stops, stories)
     if _twice(doors, "door", stops):
         return _finish(stops, stories)
+    marked_left_out = set()                          # stories with a door marked an exit that was left out
     for item in doors:
         story = story_of(item, "door")
         if story is None:
@@ -210,7 +216,11 @@ def read(description) -> Floor:
         try:
             door = _door(item, reader, story, unknown_ids, stories, (doors, description.get("passages")))
         except Stop as s:
-            story.stops.append(s.reason)
+            _local(story, item.get("id"), s.reason)      # left out of the routes: a way out never taken through it
+            if isinstance(item.get("id"), str) and item["id"] in story.left_out:
+                story.left_out_doors.add(item["id"])
+            if item.get("exit_kind") is not None and item.get("id") in story.left_out:
+                marked_left_out.add(story.level)
             continue
         story.doors[door.id] = door
 
@@ -228,7 +238,12 @@ def read(description) -> Floor:
     for story in stories.values():
         names = sorted(r.name for r in story.rooms.values() if r is not None and r.unconfirmed is not None)
         if names:
-            story.stops.append(Stop("floor_unconfirmed", rooms=", ".join(names)).reason)
+            why = Stop("floor_unconfirmed", rooms=", ".join(names)).reason
+            story.stops.append(why)
+            story.local_stops.append(why)
+            for k, r in story.rooms.items():             # each such room left out whole: never walked, nor through
+                if r is not None and r.unconfirmed is not None:
+                    story.left_out[k] = Stop("floor_unconfirmed", rooms=r.name).reason
 
     # a story with no room drawn on it (a level something else stands on: a door, a stair): its routes, and every figure
     # counted from its rooms (its dwelling units, its rooms' ways outside), aren't known, never 0 or none
@@ -243,9 +258,55 @@ def read(description) -> Floor:
         _coincident_doors(story)
         _zones(story)
         _served(story)
-        if not story.exits():
+        if not story.exits() and story.level in marked_left_out:
+            # each door marked an exit is left out (not read, or opening from a room left out): never "none marked";
+            # the rooms read are traced without them (without_left_out), which then finds no exit itself
+            why = Stop("no_exit_read").reason
+            story.stops.append(why)
+            story.local_stops.append(why)
+        elif not story.exits():
             story.stops.append(Stop("no_exit").reason)
     return _finish(stops, stories)
+
+
+def _local(story, pid, reason) -> None:
+    """A stop of one room, enclosed space or door (`pid`): a stop of its story as before, and that part's own, so the
+    story's other rooms can still be traced without it (`without_left_out`). A part with no id is never left out
+    alone: its stop is the whole story's."""
+    story.stops.append(reason)
+    if isinstance(pid, str) and pid.strip():
+        story.local_stops.append(reason)
+        story.left_out[pid] = reason if pid not in story.left_out else story.left_out[pid] + "; " + reason
+
+
+def without_left_out(story: Story) -> Story | None:
+    """The story as its routes walk it with every part left out taken away (`left_out`: a room not read, a room whose
+    floor has no slab under it somewhere, an enclosed space with no room, a door not read), with the doors and passages
+    into those rooms: the rooms read, traced among themselves, never through what was left out. None where nothing is
+    left out, or the story has a stop that isn't one of those parts' own (then nothing of it is traced). Its own
+    `stops` say why even this can't be traced (rooms that overlap, no exit left...).
+
+    Taking parts away only takes ways away, so a route over it is never shorter than the room's true one: a figure
+    from it is at most a ceiling on the room's own (a pass is sound, a fail needs review), and the story's figures,
+    over rooms left out, aren't known at all."""
+    if not story.left_out or any(s not in story.local_stops for s in story.stops):
+        return None
+    rooms = {k: r for k, r in story.rooms.items() if r is not None and k not in story.left_out}
+    doors = {k: d for k, d in story.doors.items()
+             if k not in story.left_out and all(s == OUTSIDE or s in rooms for s in d.sides)}
+    passages = [(a, b, seg) for a, b, seg in story.passages if a in rooms and b in rooms]
+    part = Story(story.level, story.name, rooms=rooms, doors=doors, passages=passages, outer=story.outer,
+                 inner=story.inner, outline_stop=story.outline_stop)
+    if not rooms:
+        part.stops.append(Stop("story_no_rooms", name=story.name).reason)
+        return part
+    _same_exit(part)
+    _coincident_doors(part)
+    _zones(part)
+    _served(part)
+    if not part.exits():
+        part.stops.append(Stop("no_exit_read").reason)
+    return part
 
 
 def _same_exit(story) -> None:
