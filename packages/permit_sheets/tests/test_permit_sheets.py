@@ -697,7 +697,7 @@ def test_a_failing_figure_outside_inches_and_sq_ft_never_reads_on_its_passing_si
     """Skeptic round 4: the sheet compared a float limit; a fail is now written from the checker's own verdict."""
     from permit_sheets import words
     need, have = words.required_and_proposed({"check": "stair_riser_count <= 2", "for_each": "stair"}, {"stair_riser_count": 2.0000011})
-    assert (need, have) == ("2 max", "2.01"), (need, have)                 # toward the fail side: at least as far over
+    assert (need, have) == ("2 max", "2.000002"), (need, have)             # toward the fail side: at least as far over
     need, have = words.required_and_proposed({"check": "stair_riser_count > 3", "for_each": "stair"}, {"stair_riser_count": 3.0000004})
     assert (need, have) == ("more than 3", "3"), (need, have)
 

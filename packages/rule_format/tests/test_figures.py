@@ -79,7 +79,7 @@ def test_two_figures_written_alone_that_read_alike_are_equal_to_the_checker():
 
 @pytest.mark.parametrize("value, limit, sign, said", [
     (0.3333323333333333, 1 / 3, "≥", ("0.333332", "0.333334")),     # a fail at ≥: apart, under it
-    (7.004, 7, "≤", ("7.01", "7")),
+    (7.004, 7, "≤", ("7.004", "7")),
     (6.9999995, 7, "<", ("7", "7")),                                  # a strict fail by equality: equal
     (17636684.160493825, 123456789 / 7, ">", ("17,636,684.14", "17,636,684.14")),   # on the passing side: the limit
     (4756.265079837461, 0.35 * 13589.328813124932, "≥", None),
@@ -138,8 +138,10 @@ def test_a_fail_s_figure_rounds_toward_the_fail_side_and_its_shortfall_reads_at_
     """The coordinator, 2026-12-02: "Rear yard 19.99 ft, needs ≥ 20 ft (0.01 ft short)" for 19.9851 read kinder than
     it is: the figure rounds toward the fail side (a yard down, a height up), the limit toward strict."""
     assert figures.failing(19.9851, 20, "≥") == ("19.98", "20")
-    assert figures.failing(35.004, 35, "≤") == ("35.01", "35")
+    assert figures.failing(35.012, 35, "≤") == ("35.02", "35")                  # a height up
     assert figures.failing(15.0, 15.000001, "≥") == ("15", "15.000001")          # never "14.99, needs ≥ 15.01"
+    assert figures.failing(7.004, 7, "≤") == ("7.004", "7")                     # the step the shortfall needs
+    assert figures.failing(25, 104 / 3, "≥") == ("25", "34.67")                 # a far fail: 2 decimals
     rng = random.Random(5)
     for _ in range(20000):
         limit = rng.choice([20, 35, 1 / 3, 0.25 * rng.uniform(80, 200), 7.75])
@@ -151,3 +153,18 @@ def test_a_fail_s_figure_rounds_toward_the_fail_side_and_its_shortfall_reads_at_
         assert (a <= value + 1e-12 and b >= limit - 1e-12) if sign in ("≥", ">") else \
             (a >= value - 1e-12 and b <= limit + 1e-12), (value, limit, sign, v, l)
         assert abs(a - b) >= gap - 1e-9, (value, limit, sign, v, l)
+
+
+def test_a_fail_s_shortfall_is_never_overstated_past_a_step_of_its_own_size():
+    """15 beside ≥ 15.000001 never reads "14.99, needs ≥ 15.01": the written shortfall is at least the real one and at
+    most the real one plus two steps of the precision it needs."""
+    rng = random.Random(9)
+    for _ in range(20000):
+        limit = rng.choice([20, 35, 1 / 3, 104 / 3, 0.25 * rng.uniform(80, 200)])
+        sign = rng.choice(["≥", "≤"])
+        gap = 10 ** rng.uniform(-5.9, 1)
+        value = limit - gap if sign == "≥" else limit + gap
+        v, l = figures.failing(value, limit, sign)
+        written = abs(float(v.replace(",", "")) - float(l.replace(",", "")))
+        places = max(len(t.split(".")[1]) if "." in t else 0 for t in (v, l))
+        assert gap - 1e-9 <= written <= gap + 2 * 10 ** -max(places, 2) + 1e-9, (value, limit, sign, v, l)
