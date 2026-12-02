@@ -177,6 +177,7 @@ is in the last column. Coordinates are plan points in `units`, like everything e
 | `fire_rating` | a door | its fire protection rating as typed on its type (in Revit, the door type's own Fire Rating parameter), read as a duration (`model_measurement/fire_rating.py`): the door's `moe_door_fire_rating_hours`, for Table 716.1(2) where it is in an exit enclosure (`moe_door_in_exit_enclosure`), or opens onto a rated corridor (`moe_door_corridor_rating_hours`, its own wall rated 1 hour or less: `wall_fire_rating`). A blank one is left out | not stated: the rules reading it need review (a text that isn't a duration, the same, and said) |
 | `wall_fire_rating` | a door | the Fire Rating of the wall it is in, as typed on that wall's type (in Revit, the host wall type's own Fire Rating; never a curtain wall's, never a wall not in this model): `moe_door_wall_rating_hours`. A blank one is left out | not stated: Table 716.1(2)'s corridor door rule needs review for the door |
 | `hardware` | a door | what latches or locks it, as the architect states it (in Revit, the door's own Gordium: Hardware: no door family or type parameter says it), for the Building Code's panic hardware rule (BCNYS 1010.2.8, section group 6e): `panic` (its only latch or lock is panic hardware or fire exit hardware), `panic_electric` (panic or fire exit hardware and an electric lock it releases: 1010.2.8 exception 2 allows it only in Groups A and E, per 1010.2.10, never in Group H), `latch` (any other latch or lock) or `none` (no latch or lock) | not measured: 1010.2.8 needs review for a swinging door in a building that may be Group H, or Group A or E unless the door's load is stated under 50 (two or more groups, or none stated, included); a door stated under 50 in Group A or E, or in a building of one other group, complies whatever its hardware |
+| `features_drawn: {elevator: [names], shaft: [names]}` | the description | what the model draws of a where-provided feature no mark states (in Revit, its Vertical Circulation elements; its Shaft Openings that aren't an exit stair's): a name listed shows the building has one, so `building.elevators` or `building.shafts_or_floor_openings` stated false isn't read (its rows need review saying what is drawn) and left out is read as true; a value that isn't a list of names may show one, so a stated false isn't read either ([where-provided features](../decisions/2026-12-01_where_provided_features.md)) | nothing is drawn of them, or not read: never "none" (a model may hold only some floors) |
 | `passages: [{rooms: [a, b], line}]` | the description | two rooms joined with no wall or door between them (a room separation line), the line where they meet (`[]` for none) | no story's routes are measured |
 | `story_outlines: [{level, outer, inner}]` | the description | `outer`: the exterior face of the story's exterior walls, all round (their outermost face, any veneer or cladding included: never a centreline, a core face or an inside face); `inner`: their inside face. The diagonal (BCNYS 1007.1.1's remoteness) is measured on `outer`, so it must hold every room and exit door, `inner` must hold every room, and `outer` must be at least 3.5 in beyond each wall side of `inner` (a side over 3 ft long) (`straight.held`) | the diagonal and the story's area aren't measured (an outline that fails those checks: the diagonal isn't measured, so the remoteness rule needs review) |
 | `outline` | an unknown space | where it is | (an unknown space on a story makes its routes need review either way) |
@@ -321,7 +322,8 @@ building:
                                        # true sets aside 1023.12's and 403.5.4's flags as met; false, with
                                        # underground_building, high_rise_building and aircraft_related_occupancy
                                        # false (no section requires one), sets aside 1023.12.1's and 1023.12.2's
-                                       # (909.20's stay: 909.6.3 holds every pressurized stairway to them)
+                                       # (909.1's and 909.20's only where smoke_control_system is false too:
+                                       # 909.6.3 holds every pressurized stairway to them)
   manual_fire_alarm_system: false      # a manual fire alarm system activating occupant notification per BCNYS
                                        # 907.5, throughout the building: true sets aside 907.2.1, 907.2.2, 907.2.4,
                                        # 907.2.7.1, 907.2.8.1, 907.2.9.1 and 907.2.10.1's flags (907.2.1's only
@@ -336,6 +338,30 @@ building:
                                        # library_reading_room, exercise_room, rink_pool, pool_deck, stage_platform or
                                        # airport_waiting (each may be an assembly use). Never false from the rooms: a
                                        # description may hold only some floors
+  # the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): each true where the
+  # building has it, false where it has none (only the rules whose law applies solely where it exists are set aside:
+  # not applicable, resting on the statement, never a pass), left out where not stated. A false the description
+  # contradicts isn't read, its rows saying what the description shows: a door's exit_kind exit_passageway,
+  # horizontal_exit or exterior_stair_or_ramp; a door's hardware panic or panic_electric; a corridor's
+  # walls_smoke_partitions true; features_drawn's elevator or shaft (each true too where it isn't stated)
+  fire_rated_glazing: false            # a fire window, or glass in a fire door, its sidelights or transom (716)
+  special_fire_protectives: false      # a fire shutter or curtain, a rolling, sliding or oversized fire door (716)
+  smoke_barriers: false                # 709
+  smoke_partitions: false              # 710
+  elevators: false                     # an elevator, escalator, moving walk or platform lift
+  areas_of_refuge: false               # an area of refuge or an exterior area for assisted rescue (1009.6, 1009.7)
+  shafts_or_floor_openings: false      # a shaft or another opening through a floor or roof, but the exit stair
+                                       # and ramp enclosures (712.1.9, 713)
+  exit_passageways: false              # 1024
+  horizontal_exits: false              # 1026
+  egress_balconies: false              # 1021
+  exterior_exit_stairways: false       # 1027
+  smoke_control_system: false          # a smoke control system, or a pressurized stair, ramp, vestibule or hoistway
+  special_rooms_or_uses: false         # one checklist (Revit's Gordium: Special rooms or uses lists it)
+  special_interior_finishes: false     # one checklist (Gordium: Special interior finishes)
+  special_door_hardware: false         # one checklist (Gordium: Special door hardware)
+  alternative_systems: false           # one checklist (Gordium: Alternative systems or exit signs)
+  accessory_occupancies: false         # 508.2
   facts_not_sent: [dwelling_units]     # lot facts the host had a value for but couldn't send
 ```
 

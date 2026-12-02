@@ -1,0 +1,80 @@
+# Where-provided features: one yes/no each, a No sets aside only what the feature alone reaches (2026-12-01)
+
+**Purpose:** which features of a building the Building Code check now asks about, which rules a No sets aside and why each section qualifies (or doesn't), and how the model can overrule a No.\
+**For:** engineers adding Building Code rules or marks; reviewers; Ben.\
+**Kept current by:** the engineer who adds a rule whose law applies only where a building has some feature, in the same branch.
+
+## The problem
+
+The needs-review audit of the four-unit apartment ([2026-12-01](../audits/2026-12-01_four_unit_needs_review.md)) found
+221 of its 565 results in review (39%) were rules for features the building may not have at all (fire windows, ramps,
+elevators, shafts, exit passageways...). Nothing asked whether it had them, so each showed as a person's check for
+every building, mixed in with the real ones.
+
+## The decision
+
+Each feature is one building fact the architect states on Project Information (Revit: a Yes/No mark), asked on the
+Setup form only where it can change a row (`design_checker/setup_facts.py`, PR #346's rule):
+
+- **Yes**: the rules stay as they were (a person's check).
+- **No**: only the rules whose law applies solely where the building has the feature are set aside: **not
+  applicable, never a pass**. Their line says so: "Not applicable, as you stated: the building has no exit passageway
+  (Gordium: Exit passageways: No). This rests on your statement, not on the model: if the building has one, this
+  applies" (`egress._flag_item`).
+- **Blank**: not stated; the rules need review and the row asks the question.
+- **The model shows the feature, the answer is No**: a clash. The No isn't read; the rows stay in review, say what
+  the model shows, and their card asks the architect to correct the answer or the model
+  (`code_scope.features_shown`, `egress._feature_clashes`). Where the answer is blank and the model surely shows the
+  feature, it is a Yes (never asked).
+
+Ramps reuse the tick the house check already has, **Gordium: This house has no ramps** (`has_none: ramp`), worded now
+for any building (the Setup form says "This building has no ramps"): ticked, the Building Code's 1012 rules are set
+aside; ticked beside a ramp the model draws, the tick isn't read.
+
+What the model can show today (`code_scope.features_shown`): a door marked an exit into an exit passageway, a
+horizontal exit or an exterior exit stair or ramp (`doors[].exit_kind`); a door whose hardware is panic hardware
+(`doors[].hardware`); a corridor whose walls are marked smoke partitions (`rooms[].walls_smoke_partitions`); a ramp
+drawn (`ramps`); and the new `features_drawn` key (an elevator, escalator or lift; a shaft opening that isn't an exit
+stair's), which the Revit reader fills in a later PR. A model that shows none never says the building has none: it
+may hold only some floors.
+
+## The features, and the law behind each No
+
+Each section's own scope words were read before it was mapped (the BCNYS 2025 text in each rule's quote). A section
+whose law reaches anything beyond the feature stays a person's check whatever the answer.
+
+| Fact (Revit mark) | Rules a No sets aside | Stays, and why |
+|---|---|---|
+| `fire_rated_glazing` (Fire-rated glazing) | 30: Table 716.1(3), 716.1.2.1 to 716.1.2.2.3, 716.2.1.3, 716.2.5.x (716.2.5.1.2.1 also needs horizontal exits), 716.2.9.5, 716.3.x | 716.3.4: its second sentence rates every exterior wall opening 705 requires protected, a fire window or not |
+| `special_fire_protectives` (Fire shutters or special fire doors) | 9: 716.2.6.7, 716.2.7, 716.2.8, 716.2.9.2, 716.2.9.6, 716.4 to 716.4.3 | |
+| `smoke_barriers` | 11: 709.3 to 709.8, 711.2.4.4, 714.5.4, Table 716.1(2)'s smoke barrier doors | 709.5.1 (Groups I-1, I-2, ambulatory care) untouched |
+| `smoke_partitions` | 10: 710.3 to 710.8 (710.4.1 also needs elevators) | 710.5.3 (Group I-2) untouched |
+| `elevators` (Elevators or lifts) | 1003.7, 1009.4.1, 1009.5, 1009.8, 1020.2.1, 1023.10, 708.4.1; with others: 710.4.1, 1010.2.14 (and special door hardware), 1009.8.1, 1009.8.2, 1009.11 (and areas of refuge), 713.x (or shafts) | 1009.2.1: it *requires* an elevator |
+| `areas_of_refuge` | 1009.6.1, 1009.6.3 to 1009.6.5, 1009.7.1, 1009.7.3, 1009.9 (1009.8.1, 1009.8.2, 1009.11 with elevators) | 1009.7: it *requires* an exterior area for assisted rescue where the discharge isn't accessible; 1009.10: its item 1 reaches every exit that isn't an accessible means of egress |
+| `shafts_or_floor_openings` (Shafts or floor openings) | 712.1.9, 713.2 to 713.14 (713.x only with elevators No too: a hoistway is a shaft) | 713.1: its second sentence encloses every interior exit stairway per 1023 |
+| `exit_passageways` | 11: 1024.1 to 1024.9, 1023.3.1, 707.3.4 | |
+| `horizontal_exits` | 8: 1026.1 to 1026.5, 707.3.5; 716.2.5.1.2.1 with fire-rated glazing | |
+| `egress_balconies` | 1021.1 to 1021.4 | 705.2.3.1: every combustible balcony or similar projection; 903.3.1.2.2: corridors too |
+| `exterior_exit_stairways` | 1027.2 to 1027.6 | |
+| `smoke_control_system` (Smoke control or pressurization) | 909.1 and 909.20 to 909.20.6.2, only beside Smokeproof enclosures None (909.6.3 holds every pressurized stair or hoistway to 909 and 909.20, smokeproof or not) | the requirements to provide them (1023.12, 403.5.4, 405.7.2) |
+| `special_rooms_or_uses` (one checklist) | 17: 806.8, 903.2.5.3, 903.2.9.2, 903.2.10.1, 903.2.10.2, 903.2.11.2, 903.2.11.4, 903.2.11.5, 905.3.6, 907.2.9.3, 907.2.10.2, 907.2.11.8, 1010.2.8.2, 1010.2.15, 1015.5 to 1015.7 | 903.2.11.6: an index of other sections' sprinkler requirements (incidental uses, live/work units, unlimited area buildings, the Fire Code's own list) |
+| `special_interior_finishes` (one checklist) | 16: 802.7, 803.3 to 803.12, 803.15.3, 806.6.1 | |
+| `special_door_hardware` (one checklist) | 8: Table 1010.2.4, 1010.2.8.3, 1010.2.8.4, 1010.2.9 to 1010.2.12.1 (and 1010.2.14 with elevators) | 1010.2.4: its item for dwelling unit doors' night latches, dead bolts and chains reaches nearly every apartment |
+| `alternative_systems` (one checklist) | 6: 903.1.1, 907.2.11.7, 1013.5.1, 1013.6.1 to 1013.6.3 | |
+| `accessory_occupancies` | 508.2.1, 508.2.2, 508.2.4 | |
+| `building_has_ramps` (the "no ramps" tick) | 17: 1012.2 to 1012.10 | |
+
+Left out, so still a person's check: the egress courts (1029.2, 1029.3: BCNYS 202 makes "a court or yard which
+provides access to a public way" an egress court, so most buildings' exit discharge may cross one and a No isn't
+clean), the construction type (705.2.1, 705.2.2, 705.4, 705.7.1: a classification, not a feature; 705.4 reaches
+every building), curtain walls (705.10.1) and parapets (705.12 *requires* a parapet; 705.12.1 binds a required one).
+Each is one row or a reading, not worth a question yet.
+
+## How we know
+
+- On the four-unit apartment with Setup answered (the audit's version b), the 17 facts left blank change no row;
+  answered No with the ramps ticked, 203 rows go from needs review to not applicable and nothing else moves (none to
+  a pass); answered Yes, nothing moves. The 18 left are the rows above that stay.
+- Every rule reading a feature fact has a Yes and a No worked example (the rule checks run them), and
+  `packages/design_checker/tests/test_where_provided_features.py` pins the mapping, the words, the clashes and that
+  no answer to these facts ever turns a row into a pass.

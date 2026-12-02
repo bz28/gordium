@@ -48,7 +48,9 @@ def test_a_building_measure_is_answered_by_the_fact_it_is_worked_out_from():
                                           # the Existing Building Code's part c2: the work's facts
                                           "existing_building_method": "work_area", "alteration_level": "level_2",
                                           "change_of_occupancy": False, "shared_exits_or_corridors": True,
-                                          "care_facility": False})                           # 308.5's (the audit)
+                                          "care_facility": False,                            # 308.5's (the audit)
+                                          # the where-provided features (2026-12-01)
+                                          **{f: False for f in code_scope.WHERE_PROVIDED}})
     assert set(given) == set(code_scope.DERIVED)
     assert given["occupancy_group_i4"] is False and given["other_occupancy_present"] is True
     assert given["sprinklered_903_3_1_1"] is True and given["sprinklered_903_3_1_2"] is False
