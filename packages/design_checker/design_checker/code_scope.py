@@ -561,6 +561,9 @@ SPECIAL_USE_MAY = {"parking_garage": "a parking garage", "restaurant_or_tavern":
 # the words every "can't be read" showing carries: such a row's card asks to fix the model; a showing that only may be
 # the feature (a room's function, a lot's use) is a person's check (egress._feature_clashes)
 UNREADABLE = "can't be read"
+# the words every showing that only may be the feature carries (a room's function, a lot's use): a No beside it isn't
+# taken, and a person checks whether it is (never "a contradiction to correct": the No may be right, review round 3)
+MAY_BE = ", which may be one of "
 # what building_measures (and egress._law_values) records of a feature the description may show, though it can't be
 # read, where the fact isn't stated: no answer to it would settle its rows, so it is never asked; its rows say why
 FEATURE_UNREAD = "feature_unread"
@@ -588,8 +591,8 @@ def lot_shows(values: dict) -> dict:
         out.setdefault("special_rooms_or_uses", (True, f"{MARK['rooms_let_for_profit']} is {let}: a dwelling with rooms "
                                                        "let is a lodging house (BCNYS 202; 907.2.11.8)"))
     if isinstance(use, str) and use in SPECIAL_USE_MAY:
-        out.setdefault("special_rooms_or_uses", (False, f"the building's stated use is {SPECIAL_USE_MAY[use]}, which may "
-                                                        f"be one of {MARK['special_rooms_or_uses']}'s"))
+        out.setdefault("special_rooms_or_uses", (False, f"the building's stated use is {SPECIAL_USE_MAY[use]}{MAY_BE}"
+                                                        f"{MARK['special_rooms_or_uses']}'s"))
     return out
 # what the model draws of a feature no mark states (`features_drawn`: in Revit, its Vertical Circulation elements and
 # its Shaft Openings that aren't an exit stair's), by the description's key
@@ -613,7 +616,10 @@ def features_shown(interior) -> dict:
         return out
 
     def add(fact, sure, words):
-        if fact not in out or (sure and not out[fact][0]):
+        # a sure showing over a maybe; among maybes, one that can't be read (the model's to fix) over one that only
+        # may be the feature (a person's check), whatever the order (review round 3)
+        if fact not in out or (sure and not out[fact][0]) or (
+                not sure and not out[fact][0] and UNREADABLE in words and UNREADABLE not in out[fact][1]):
             out[fact] = (sure, words)
     doors = interior.get("doors")
     if doors is not None and not isinstance(doors, list):      # doors that can't be read may be any of them
@@ -642,9 +648,9 @@ def features_shown(interior) -> dict:
             add("smoke_partitions", False, "a room can't be read, so its walls may be smoke partitions")
             add("special_rooms_or_uses", False, f"a room can't be read, so it may be one of {MARK['special_rooms_or_uses']}'s")
             continue
-        if isinstance(r, dict) and r.get("function") in ROOM_FUNCTION_MAY_SHOW:
+        if isinstance(r.get("function"), str) and r["function"] in ROOM_FUNCTION_MAY_SHOW:
             fact, what = ROOM_FUNCTION_MAY_SHOW[r["function"]]
-            add(fact, False, f"room {_named(r)}'s function is {what}, which may be one of {MARK[fact]}'s")
+            add(fact, False, f"room {_named(r)}'s function is {what}{MAY_BE}{MARK[fact]}'s")
         if isinstance(r, dict) and r.get("walls_smoke_partitions") is True:
             add("smoke_partitions", True, f"room {_named(r)}'s walls are marked smoke partitions")
         elif isinstance(r, dict) and r.get("walls_smoke_partitions") not in (None, False):

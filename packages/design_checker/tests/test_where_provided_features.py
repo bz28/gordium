@@ -310,8 +310,13 @@ def test_what_the_architect_states_or_the_rooms_show_of_a_special_use_never_lets
     got, allowed = egress._law_values(law, values, {}, {**building, "special_rooms_or_uses": False}, interior)
     assert "special_rooms_or_uses" not in got and "special_rooms_or_uses" in got[code_scope.FEATURE_CLASHES]
     item = egress._flag_item(law, _flag(law, rid), rid, got, allowed, {}, {"special_rooms_or_uses"})
-    assert item["status"] == present.REVIEW and "This contradicts what you stated" in item["reason"]
-    assert present.law_causes(item)[0]["key"] == "clash:special_rooms_or_uses"
+    assert item["status"] == present.REVIEW
+    if interior:            # a room's function only may be the use: the No isn't taken, a person checks (round 3)
+        assert "Gordium doesn't take your No beside it" in item["reason"]
+        assert present.law_causes(item)[0]["kind"] == "decide"
+    else:                   # the architect's own statement shows it: a contradiction to correct
+        assert "This contradicts what you stated" in item["reason"]
+        assert present.law_causes(item)[0]["key"] == "clash:special_rooms_or_uses"
 
 
 @pytest.mark.parametrize("interior, fact", [
@@ -377,7 +382,9 @@ def test_a_lot_use_that_may_be_a_special_use_never_lets_a_no_stand_and_isnt_aske
     got, allowed = egress._law_values(law, {"use": use}, {}, {"occupancy_groups": ["R-2"], "special_rooms_or_uses": False})
     assert "special_rooms_or_uses" in got[code_scope.FEATURE_CLASHES]
     item = egress._flag_item(law, _flag(law, rid), rid, got, allowed, {}, {"special_rooms_or_uses"})
-    assert item["status"] == present.REVIEW and "This contradicts what you stated" in item["reason"]
+    # a No beside what only may be the feature isn't taken, and isn't called a contradiction: a person checks
+    assert item["status"] == present.REVIEW and "Gordium doesn't take your No beside it" in item["reason"]
+    assert "contradicts" not in item["reason"] and present.law_causes(item)[0]["kind"] == "decide"
     blank, allowed = egress._law_values(law, {"use": use}, {}, {"occupancy_groups": ["R-2"]})
     assert "special_rooms_or_uses" not in blank and "special_rooms_or_uses" in blank[code_scope.FEATURE_UNREAD]
     row = egress._flag_item(law, _flag(law, rid), rid, blank, allowed, {}, set())
@@ -407,3 +414,20 @@ def test_rooms_that_cant_be_read_never_let_a_no_stand():
     for rooms in (["x"], "rooms"):
         values = code_scope.building_measures({"smoke_partitions": False, "special_rooms_or_uses": False}, {"rooms": rooms})
         assert {"smoke_partitions", "special_rooms_or_uses"} <= set(values[code_scope.FEATURE_CLASHES])
+
+
+# ---- review round 3 ------------------------------------------------------------------------------------------------
+
+def test_a_room_function_beside_a_no_is_a_persons_check_and_unreadable_wins_whatever_the_order():
+    law = _law()
+    rid = "general.bc_903_2_11_5_commercial_cooking"
+    kitchen = {"id": "K1", "function": "commercial_kitchen"}
+    row = _item(law, rid, {"occupancy_groups": ["R-2"], "special_rooms_or_uses": False}, {"rooms": [kitchen]})
+    assert row["status"] == present.REVIEW and "contradicts" not in row["reason"]
+    assert [c["kind"] for c in present.law_causes(row)] == ["decide"]
+    for rooms in ([kitchen, 7], [7, kitchen]):                   # an unreadable room: the model's to fix first
+        row = _item(law, rid, {"occupancy_groups": ["R-2"]}, {"rooms": rooms})
+        assert [c["kind"] for c in present.law_causes(row)] == ["fix_model"], rooms
+    got, allowed = egress._law_values(law, {"use": "parking_garage"}, {}, {"occupancy_groups": ["S-2"]}, {"rooms": "bad"})
+    row = egress._flag_item(law, _flag(law, rid), rid, got, allowed, {}, set())
+    assert [c["kind"] for c in present.law_causes(row)] == ["fix_model"]
