@@ -21,7 +21,7 @@ Only on a row in review (`status: "needs_review"`). One entry per thing it asks,
 | Field | Meaning |
 |---|---|
 | `kind` | `mark` (state a fact or set a mark), `fix_model` (change the model, as `why` says), `survey` (the lot needs a survey), `measure` (Gordium doesn't read or measure this yet: work it out by hand), `decide` (a person decides: a flag rule, a reading to confirm, the law's own review condition, a person's check whose quoted words leave it to judgment), `confirm` (a person's check of the design against the code's words, for what Gordium doesn't decide: see C10), `open_question` (the law reads more than one way and the readings disagree) |
-| `key` | Rows with the same key ask the same thing (one card for them all). `field:<field>` for a fact or mark |
+| `key` | Rows with the same key ask the same thing (one card for them all). `field:<field>` for a fact or mark. A model fix (`model:<part kind>:<measure>:<reason>`) is keyed by its reason with the part's own name left out (`{part}`, `panel_data.same_fix`; the cause's `ask_key`), so the same fix on several doors or rooms is one card naming them all (a part with no name, or one of digits only or under 3 characters, keeps its own card): the four-unit apartment's door type with no Fire Rating, eight cards before (audit 2026-12-01). Each row's `why` still names its own part; the cause keeps its own key |
 | `headline` | What to do, in a few words ("Set the occupancy group", "Is the lot on two streets? (Corner lot, §325-19C)", "“LS New 6"” isn't a closed solid") |
 | `why` | The checker's own words for it, always whole: a cause's words (today's `causes[].words`), one part's words of the row's reason, or one whole open question. The pane shows them behind "Why?" |
 | `elements` | The element ids it names: on a zoning row, the row's own `objects` (as its cause has them), narrowed only where a better set is known (the walls that aren't closed solids); on an egress row, its cause's (the rooms with no route, the part the row is about). Never fewer than the row's cause names |
@@ -58,6 +58,22 @@ The rule's name without its part and without the law and section in it: "Two exi
 ### `limit_words` (C9)
 
 On a zoning row whose limit isn't worked out yet (`required: "—"`): "Limit depends on dwelling units", naming the facts or measures the limit reads that have no value yet.
+
+### `check_set`: the check set the row's rule is in
+
+The key of one of the view's `check_sets` ("travel_distance"), on each row of a rule: a zoning rule's is "zoning"; a
+state law's is worked out from where its first quote is in its book by `rule_format/check_sets.yaml`'s mapping
+(`check_sets.py`, the same placement `python -m rule_format` validates, so every rule has one). Left out on a row of no
+rule (a not-checked-yet gap, the new-or-existing question, a reading problem), which the pane always shows. The pane
+lists first the results in the sets turned on; nothing reads it for a verdict, and the checker runs every rule
+whatever is chosen ([docs/decisions/2026-11-29_check_sets.md](../decisions/2026-11-29_check_sets.md)).
+
+## On the view: `check_sets`
+
+`result.view.check_sets`: `{sets: [{key, name, covers}], presets: [{key, name, sets}]}`, the 15 sets in the pane's
+order and the three phase presets (schematic design, design development, construction documents; each set in exactly
+one), from `check_sets.yaml`. "All" is every set and isn't listed. An answer without it (an older worker) is shown
+unfiltered, with no picker.
 
 ## On the view: `contents` (C7)
 

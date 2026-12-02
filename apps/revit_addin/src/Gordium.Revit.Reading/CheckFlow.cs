@@ -204,9 +204,10 @@ public sealed class CheckFlow
     /// <summary>Sends <paramref name="ticket"/>'s request and waits off the caller's thread (Revit's never waits): the
     /// worker being started waited for, then the check_site, both under the check's token (Cancel stops the worker:
     /// WorkerClient stops it on a cancel); the outcome (the answer, or the fault or cancel) and the seconds waited are
-    /// given to <paramref name="arrived"/> on a pool thread, whatever happens. The task ends after it.</summary>
+    /// given to <paramref name="arrived"/> on a pool thread, whatever happens. The task ends after it. With
+    /// <paramref name="report"/>, the checker also writes the check's workbook there (<see cref="ExcelExport"/>).</summary>
     public Task Send(long ticket, Task<WorkerClient> worker, ProjectRequest request, Action<Task<CheckResult>, double> arrived,
-                     TimeSpan? silence = null, IProgress<string>? step = null)
+                     TimeSpan? silence = null, IProgress<string>? step = null, string? report = null)
     {
         ArgumentNullException.ThrowIfNull(worker);
         ArgumentNullException.ThrowIfNull(request);
@@ -216,7 +217,7 @@ public sealed class CheckFlow
         return Task.Run(async () =>
             {
                 var client = await worker.WaitAsync(cancel).ConfigureAwait(false);
-                return await ProjectCheck.SendAsync(client, request, cancel, silence, step).ConfigureAwait(false);
+                return await ProjectCheck.SendAsync(client, request, cancel, silence, step, report).ConfigureAwait(false);
             }, cancel)
             .ContinueWith(sent => arrived(sent, Stopwatch.GetElapsedTime(started).TotalSeconds),
                           CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);

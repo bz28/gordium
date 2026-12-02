@@ -96,9 +96,102 @@ def test_no_guarded_answer_is_ever_kinder():
 
 
 def test_another_law_is_never_guarded():
-    house = {**LAW, "scope": "residential_code"}
-    out, _, results = _run({"existing_building_work": True}, law=house)
-    assert results[LOOSE] == "fail" and not [i for i in out if i["id"].startswith("existing_building.")]
+    zoning = {**LAW, "scope": None}
+    out, _, results = _run({"existing_building_work": True}, law=zoning)
+    assert results == {TIGHT: "pass", LOOSE: "fail", FLAG: "needs_review"}
+    assert not [i for i in out if i["id"].startswith(("existing_building.", "existing_house."))]
+
+
+# ---- a house: the Residential Code's guard (Appendix BO governs work on an existing house) -------------------------
+RC = REPO / "regulations/jurisdictions/new_york/new_york_state/5_building_code_rules/drafted/general.yaml"
+HEADROOM, DOOR = "general.r318_7_2_stair_headroom", "general.r318_2_egress_door_clear_width"
+HOUSE_LAW = {"scope": "residential_code", "rules": [{"id": HEADROOM, "kind": "rule", "title": "Headroom"},
+                                                    {"id": DOOR, "kind": "rule", "title": "Door"},
+                                                    {"id": FLAG, "kind": "flag", "title": "Flag"}]}
+
+
+def _run_house(given, values=None):
+    items = [_item(HEADROOM, present.COMPLIES), _item(DOOR, present.COMPLIES), _item(HEADROOM, present.FAILS),
+             _item(FLAG, present.REVIEW)]
+    rows = [{"rule": HEADROOM, "outcome": "pass", "reason": "r", "line": "l"},
+            {"rule": DOOR, "outcome": "pass", "reason": "r", "line": "l"}]
+    results = {HEADROOM: "pass", DOOR: "pass", FLAG: "needs_review"}
+    own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
+    return existing_work.apply(HOUSE_LAW, items, rows, results, given, own, values), rows, results
+
+
+def test_a_new_house_keeps_every_answer():
+    out, rows, results = _run_house({"existing_building_work": False})
+    assert [i["status"] for i in out] == [present.COMPLIES, present.COMPLIES, present.FAILS, present.REVIEW]
+    assert results == {HEADROOM: "pass", DOOR: "pass", FLAG: "needs_review"}
+    assert [r["outcome"] for r in rows] == ["pass", "pass"]
+
+
+def test_an_existing_house_passes_nothing_appendix_bo_can_make_stricter():
+    """Stated existing: Appendix BO governs (R102.6.1). A stair headroom pass needs review (BO105.10.2: an altered
+    basement stair keeps the headroom it had), naming the section; a door's pass stands (BO holds new work to the code,
+    BO105.2, and only relaxes a replacement door, BO105.2.2); fails stand; one line says Appendix BO governs."""
+    out, rows, results = _run_house({"existing_building_work": True})
+    assert out[0]["id"] == existing_work.HOUSE_GOVERNS_ID and out[0]["status"] == present.REVIEW
+    assert "Appendix BO" in out[0]["reason"] and "Headroom" in out[0]["reason"] and "BO105.8" in out[0]["reason"]
+    head = [i for i in out if i.get("rule") == HEADROOM]
+    assert [i["status"] for i in head] == [present.REVIEW, present.FAILS]
+    assert "BO105.10.2" in head[0]["reason"] and "existing house" in head[0]["reason"]
+    assert _status(out, DOOR) == [present.COMPLIES]
+    assert results == {HEADROOM: "needs_review", DOOR: "pass", FLAG: "needs_review"}
+    assert [r["outcome"] for r in rows] == ["needs_review", "pass"] and "BO105.10.2" in rows[0]["reason"]
+    [c] = head[0]["causes"]
+    assert c["kind"] == "confirm" and c["topic"] == existing_work.HOUSE_CONFIRM_TOPIC
+
+
+def test_a_house_not_stated_new_asks_and_passes_nothing_appendix_bo_can_make_stricter():
+    """Not stated (missing data, principle 4): the house may be existing work; the same passes need review, one line
+    asks the question, naming the rows it turned; stated in a word Gordium can't read, said so."""
+    out, rows, results = _run_house({})
+    assert out[0]["id"] == existing_work.HOUSE_QUESTION_ID and "Headroom" in out[0]["reason"]
+    assert out[0]["causes"][0]["field"] == "building.existing_building_work"
+    assert _status(out, HEADROOM) == [present.REVIEW, present.FAILS] and _status(out, DOOR) == [present.COMPLIES]
+    assert results[HEADROOM] == "needs_review" and rows[0]["outcome"] == "needs_review"
+    out, _, _ = _run_house({"existing_building_work": "yes"})
+    assert out[0]["id"] == existing_work.HOUSE_QUESTION_ID and "Can't be read" in out[0]["reason"]
+    assert _status(out, HEADROOM)[0] == present.REVIEW
+    out, _, _ = _run_house({"existing_building_work": True}, {"existing_building_work": False})   # two ways: neither
+    assert out[0]["id"] == existing_work.HOUSE_QUESTION_ID and _status(out, HEADROOM)[0] == present.REVIEW
+
+
+def test_no_house_answer_is_ever_kinder():
+    base, _, _ = _run_house({"existing_building_work": False})
+    for given in ({}, {"existing_building_work": True}, {"existing_building_work": "maybe"}):
+        out, _, _ = _run_house(given)
+        mine = [i for i in out if i.get("rule")]
+        assert len(mine) == len(base)
+        for a, b in zip(base, mine):
+            assert b["status"] in (a["status"], present.REVIEW)
+
+
+def test_the_house_walk_covers_every_residential_code_rule_once():
+    """The records' walk names every Residential Code rule that can pass (kind rule) exactly once, each with a
+    verdict, its Appendix BO words and why; a stricter one with its sections. And the sections the walk found can be
+    stricter (BO105.9, BO105.10.2 to BO105.10.4, BO105.10.7, BO108.4) each reach at least one rule, so none is dropped
+    unnoticed."""
+    records = load(existing_work.HOUSE_RECORDS)
+    walked = [r["id"] for r in records["rules"]]
+    rules = [r["id"] for r in load(RC)["rules"] if r["kind"] == "rule"]
+    assert sorted(walked) == sorted(rules) and len(set(walked)) == len(walked)
+    for r in records["rules"]:
+        assert r["verdict"] in ("stricter", "not_stricter", existing_work.HOUSE_OWN), r["id"]
+        assert r["why"].strip() and r["quote"].strip(), r["id"]
+        assert bool(r["bo"]) == (r["verdict"] in ("stricter", existing_work.HOUSE_OWN)), r["id"]
+    # Appendix BO's own: the finished basement bedroom's ceiling height (R313.1.2, BO105.9) and the change of
+    # occupancy's, every room's (BO107.2.3), nothing else yet
+    assert existing_work.house_own() == {"general.r313_1_2_work_area_room_ceiling_height": ["BO105.9"],
+                                         existing_work.COO_CEILING: ["BO107.2.3"]}
+    found = {s for v in existing_work.house_tightened().values() for s in v}
+    assert found == {"BO105.9", "BO105.10.2", "BO105.10.3", "BO105.10.4", "BO105.10.7", "BO107.2.3", "BO108.4"}
+    stairs = {"general.r318_7_2_stair_headroom", "general.r318_7_5_1_stair_riser_height_max",
+              "general.r318_7_5_2_stair_tread_depth_min", "general.r318_7_6_top_landing_width",
+              "general.r321_1_1_guard_required_open_side"}
+    assert stairs <= set(existing_work.house_tightened())
 
 
 def test_the_facts_read_as_stated_and_a_wrong_word_is_said():
@@ -292,3 +385,66 @@ def test_the_level_line_never_rounds_across_50_percent_or_to_nothing():
              {"level": "L1", "floor": _sq(10, 0, 100, 10)}]
     why = existing_work.level_contradiction({"alteration_level": "level_1"}, {"rooms": rooms})
     assert "10 percent" in why and "Level 3" not in why
+
+
+def test_a_porch_drawn_as_a_room_is_read_in_the_building_area_and_out_of_it():
+    """Review round 1 of the outdoor rooms PR: a porch drawn as a room (model_measurement/routes/outdoor.py) may be
+    building area or not (202 AREA, BUILDING: an area with no surrounding walls counts under the roof or floor above),
+    so the share is read with it and without it, and either contradicting the stated level takes the level away. A
+    living room of 400 sq ft marked in the work area, a bedroom of 300 not, a porch of 160 not: 46.5 percent with the
+    porch (Level 2 read), 57 percent without it (Level 2 isn't read)."""
+    def rooms(liv, bed, porch):
+        return {"rooms": [{"id": "liv", "level": "L1", "floor": _sq(0, 0, 20, 20), "in_work_area": liv},
+                          {"id": "bed", "level": "L1", "floor": _sq(20, 0, 35, 20), "in_work_area": bed},
+                          {"id": "p", "name": "Porch", "level": "L1", "floor": _sq(35, 0, 43, 20), "in_work_area": porch}],
+                "levels": [{"id": "L1", "name": "Level 1"}]}
+    why = existing_work.level_contradiction({"alteration_level": "level_2"}, rooms(True, False, False))
+    assert why and "57 percent" in why and "leaving out Porch, drawn as outdoors" in why, why
+    # the other way: the porch marked, counted it carries the share over half (Level 3 read), left out it doesn't
+    why = existing_work.level_contradiction({"alteration_level": "level_3"}, rooms(False, True, True))
+    assert why and "43 percent" in why, why
+    # one that may be a porch is read each way too (review round 2: "Front porch" was read with it alone)
+    maybe = rooms(True, False, False)
+    maybe["rooms"][2]["name"] = "Front porch"
+    why = existing_work.level_contradiction({"alteration_level": "level_2"}, maybe)
+    assert why and "57 percent" in why, why
+    # one the floor refuses (no level, a level not listed, an id another room shares) is read each way too (round 3)
+    for odd in ({"level": None}, {"level": "L9"}, {"id": "bed"}):
+        refused = rooms(True, False, False)
+        refused["rooms"][2].update(odd)
+        why = existing_work.level_contradiction({"alteration_level": "level_2"}, refused)
+        assert why and "57 percent" in why, (odd, why)
+    # the rooms a reading leaves out are named, never "the rooms" as if all (review round 4): 500/900 is the porch
+    # kept and the deck left out
+    two = {"rooms": [{"id": "liv", "level": "L1", "floor": _sq(0, 0, 20, 20), "in_work_area": True},
+                     {"id": "bed", "level": "L1", "floor": _sq(20, 0, 40, 20), "in_work_area": False},
+                     {"id": "p", "name": "Porch", "level": "L1", "floor": _sq(40, 0, 45, 20), "in_work_area": True},
+                     {"id": "d", "name": "Deck", "level": "L1", "floor": _sq(45, 0, 60, 20), "in_work_area": False}],
+           "levels": [{"id": "L1", "name": "Level 1"}]}
+    why = existing_work.level_contradiction({"alteration_level": "level_2"}, two)
+    assert "56 percent" in why and "leaving out Deck, drawn" in why, why
+    # more rooms that may be outdoors than are read each way: the level isn't read, saying why
+    many = rooms(True, False, False)
+    many["rooms"] += [{"id": f"p{i}", "name": "Porch", "level": "L1", "floor": _sq(0, 20 + i, 1, 21 + i)}
+                      for i in range(existing_work.OUTDOOR_MOST)]
+    assert "rooms drawn may be outdoors" in existing_work.level_contradiction({"alteration_level": "level_2"}, many)
+    # a porch named otherwise is an indoor room as before: one reading, 46.5 percent, Level 2 read
+    plain = rooms(True, False, False)
+    plain["rooms"][2]["name"] = "Sunroom"
+    assert existing_work.level_contradiction({"alteration_level": "level_2"}, plain) is None
+
+
+def test_a_house_pass_met_as_stated_is_guarded_as_the_pass_it_is():
+    """Main's met as stated (a rule's pass resting on the architect's statement, each_part._met) merged in: on a rule
+    Appendix BO can make stricter it needs review for an existing house, as a pass does; stated new, it stands."""
+    def run(given):
+        items = [{**_item(HEADROOM, present.MET)}]
+        rows = [{"rule": HEADROOM, "outcome": present.MET, "reason": "r", "line": "l"}]
+        results = {HEADROOM: present.MET}
+        own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
+        return existing_work.apply(HOUSE_LAW, items, rows, results, given, own), rows, results
+    out, rows, results = run({"existing_building_work": True})
+    assert _status(out, HEADROOM) == [present.REVIEW] and results[HEADROOM] == "needs_review"
+    assert rows[0]["outcome"] == "needs_review"
+    out, rows, results = run({"existing_building_work": False})
+    assert _status(out, HEADROOM) == [present.MET] and results[HEADROOM] == present.MET

@@ -957,8 +957,9 @@ def test_no_text_calls_a_brought_in_section_not_brought_in():
     assert said_stale("1023 isn't brought in yet.") and said_stale("1006.1 to 1006.3.2 and 1011 aren't brought in.")
     assert said_stale("1023.9 to 1023.11 aren't brought in yet.") and said_stale("1012.2 to 1012.10 aren't brought in.")
     assert not said_stale("1104 and 3006 aren't brought in (1023 is its own).")
-    assert not said_stale("Exits meet 1003 to 1015 (1011 and 1014 aren't brought in yet).")
-    assert not said_stale("1012.9 was a reference, so nothing showed while 1015 isn't brought in.")
+    assert not said_stale("Exits meet 1003 to 1015 (1011 and 1010.3 aren't brought in yet).")   # 1014: 7f's
+    assert not said_stale("1012.9 was a reference, so nothing showed while 1010.3 isn't brought in.")
+    assert said_stale("1012.9 was a reference, so nothing showed while 1015 isn't brought in.")   # 7f brought it in
 
     def stale(t):
         out = [m.group(0) for m in pat.finditer(t) if brought_in(m.group(1))] + said_stale(t)
@@ -1374,7 +1375,10 @@ def test_1010_1_2_1_swing_at_its_limit_and_just_past(ctx, rules):
     r = rules["general.bc_1010_1_2_1_direction_of_swing"]
     assert _cites(r, 323, 24) and _cites(r, 323, 25)
     one = lambda m, g: _one(r, "means_of_egress_door", m, {"occupancy_group": g}, ctx)
-    against = {"moe_door_swinging": True, "moe_door_swings_with_egress": False, "moe_door_exterior": False, "moe_door_exit": False}
+    # (merge train 4: #369 reads whether a door's way rests on a door to outside, measured on every door; these doors'
+    # rests on none, stated as the routes measure it)
+    against = {"moe_door_swinging": True, "moe_door_swings_with_egress": False, "moe_door_exterior": False, "moe_door_exit": False,
+               "moe_door_egress_by_outside_door": False}
     for g in ("B", "A-2", "R-2"):
         assert one(against | {"moe_door_occupant_load": 49.99}, g) == "pass", g
         assert one(against | {"moe_door_occupant_load": 50}, g) == "fail", g
@@ -1385,7 +1389,7 @@ def test_1010_1_2_1_swing_at_its_limit_and_just_past(ctx, rules):
     assert one(against | {"moe_door_occupant_load": 50}, "mixed") == "fail"
     assert one({"moe_door_swinging": True, "moe_door_occupant_load": 1}, "H-3") == "needs_review"  # swing not stated
     assert one({"moe_door_swinging": False, "moe_door_occupant_load": 500}, "H-1") == "pass"       # not swinging
-    inside = {"moe_door_exterior": False, "moe_door_exit": False}
+    inside = {"moe_door_exterior": False, "moe_door_exit": False, "moe_door_egress_by_outside_door": False}
     assert one({"moe_door_swinging": True, "moe_door_swings_with_egress": True, "moe_door_occupant_load": 900} | inside,
                "B") == "pass"
     # review round 2: a door to outside that isn't an exit, outdoor areas not ruled out: either way, never decided
@@ -1735,6 +1739,8 @@ HIDDEN_WHERE = {
     "general.bc_1009_3_2_stairway_width": lambda g, s: _sprinkled(g, s),                      # exception 1
     "general.bc_1009_3_3_area_of_refuge_at_stairways": lambda g, s: _sprinkled(g, s) or g == "R-2",   # exceptions 2, 5
     "general.bc_1009_4_2_elevator_area_of_refuge": lambda g, s: _sprinkled(g, s),             # exception 2
+    "general.bc_1009_6_areas_of_refuge": lambda g, s: _sprinkled(g, s),   # no area of refuge required (1009.3.3, 1009.4.2 exc. 2)
+    "general.bc_1009_6_2_area_of_refuge_stairway_or_elevator_access": lambda g, s: _sprinkled(g, s),   # no area of refuge required (1009.3.3, 1009.4.2 exc. 2)
     "general.bc_1009_7_2_assisted_rescue_separation": lambda g, s: _sprinkled(g, s),
     "general.bc_1009_7_4_assisted_rescue_stairways": lambda g, s: _sprinkled(g, s),
     "general.bc_1009_8_two_way_communication": lambda g, s: g in ("I-2", "I-3"),            # exception 6
@@ -1764,6 +1770,10 @@ HIDDEN_WHERE = {
     "general.bc_1023_12_smokeproof_enclosures": lambda g, s: False,
     "general.bc_1023_12_1_smokeproof_termination": lambda g, s: False,
     "general.bc_1023_12_2_smokeproof_access": lambda g, s: False,
+    # the needs-review audit's nothing-below-exit-discharge fix: set aside only by the model's level facts, never by a
+    # group or a sprinkler system (their own walk: test_ny_building_levels_flags.py)
+    "general.bc_1009_2_1_elevators_required": lambda g, s: False,
+    "general.bc_1023_8_barrier_at_exit_discharge": lambda g, s: False,
 }
 GROUPS_9 = ["A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "H-1", "H-2", "H-3", "H-4", "H-5", "I-1", "I-2",
             "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U", "mixed", None]
@@ -1777,7 +1787,7 @@ SPRINKLERS_9 = {"none": {"sprinklered_903_3_1_1": False, "sprinklered_903_3_1_2"
 
 def test_each_section_group_9_flag_with_a_condition_hides_only_where_the_law_spares_the_building(ctx, rules):
     from rule_format.rulebook import outcome
-    conditioned = {rid for rid, r in rules.items() if r.get("kind") == "flag" and r.get("applies_when")
+    conditioned = {rid for rid, r in rules.items() if r.get("kind") == "flag" and (r.get("applies_when") or r.get("met_when"))
                    and rid.removeprefix("general.bc_").split("_")[0] in GROUP_9_SECTIONS}
     conditioned -= {"general.bc_1018_4_merchandise_pads"}       # round 1's (2026-11-23), walked with Table 1006.2.1
     conditioned -= set(HIDDEN_1030)                             # Section 1030's, walked with its own facts below
@@ -1796,11 +1806,12 @@ def test_each_section_group_9_flag_without_a_condition_shows_for_every_building(
     later fails here unless HIDDEN_WHERE gives it an oracle from the law. Section group 9e's 26 flags had none: whether
     a building has an egress balcony, an interior exit stairway or standpipes isn't a fact Gordium is given, and no
     exception of 1021 to 1023 spares a whole building; the building facts' marks, PR C, gave 1023.12's three the stated
-    smokeproof enclosures fact (23 left)."""
+    smokeproof enclosures fact (23 left), and the needs-review audit's fix 1023.8 the model's level facts (22 left)."""
     from rule_format.rulebook import outcome
     plain = sorted(rid for rid, r in rules.items() if r.get("kind") == "flag" and not r.get("applies_when")
+                   and not r.get("met_when")
                    and rid.removeprefix("general.bc_").split("_")[0] in GROUP_9_SECTIONS)
-    assert sum(rid.startswith(("general.bc_1021_", "general.bc_1022_", "general.bc_1023_")) for rid in plain) == 23
+    assert sum(rid.startswith(("general.bc_1021_", "general.bc_1022_", "general.bc_1023_")) for rid in plain) == 22
     for rid in plain:
         for g in GROUPS_9:
             for s, facts in SPRINKLERS_9.items():
@@ -2202,8 +2213,8 @@ def test_a_restaurant_story_with_no_fixed_seats_never_passes_a_travel_or_common_
         assert _one(cp, "space", {**space, "space_assembly_seating_possible": seats}, a2, ctx) == want
     for rid, r in rules.items():
         fixed = [w["when"] for w in r.get("review_when") or [] if re.search(r"\bassembly_fixed_seating\b", w["when"])]
-        if not fixed or rid == "general.bc_1020_3_corridor_capacity":
-            continue
+        if not fixed or rid == "general.bc_1020_3_corridor_capacity" or r.get("for_each") not in ("story", "space"):
+            continue                    # 1015.3's guard height reviews assembly seating for its exception 5, not travel
         m = {"story": "story_assembly_seating_possible", "space": "space_assembly_seating_possible"}[r["for_each"]]
         twins = [w["when"] for w in r["review_when"] if re.search(rf"\b{m}\b", w["when"])]
         assert [re.sub(r"\bassembly_fixed_seating\b", m, f) for f in fixed] == twins, rid

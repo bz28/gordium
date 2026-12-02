@@ -39,8 +39,8 @@ public sealed record RibbonPanel(string Name, IReadOnlyList<RibbonButton> Button
 
 /// <summary>
 /// The Gordium tab as data (docs/revit/ui_design_pass.md section 2.2; UI polish change 48, Ben 2026-11-23): which panels
-/// and buttons exist, their words and icons. An architect sees <b>Check</b> (Check project, Set up), <b>Results</b>
-/// (Results, Summary) and <b>Help</b> (About); the trial's test tools are one <b>Trial</b> pull-down on the Help panel,
+/// and buttons exist, their words and icons. An architect sees <b>Check</b> (Set up, Check project), <b>Results</b>
+/// (Results, Summary, Export to Excel) and <b>Help</b> (About); the trial's test tools are one <b>Trial</b> pull-down on the Help panel,
 /// made only in a trial build or with <c>GORDIUM_TRIAL=1</c>. The add-in builds the ribbon from this list
 /// (App.OnStartup), so what it shows is what is tested here. No Settings button yet: there is nothing to set.
 /// </summary>
@@ -60,6 +60,7 @@ public static class RibbonPlan
     public const string Panel = "gordium_results_panel";
     public const string About = "gordium_about";
     public const string Summary = "gordium_summary";
+    public const string ExportExcel = "gordium_export_excel";
     public const string CheckBoxHouse = "gordium_check_box_house";
     public const string RecordScenes = "gordium_record_scenes";
     public const string ReadInside = "gordium_read_interior";
@@ -72,15 +73,17 @@ public static class RibbonPlan
 
     private static readonly RibbonPanel Check = new("Check",
     [
+        // Set up first, to the left of Check project (GOD-6, Ben 2026-11-30): the facts, then the check
+        new(MarkFacts, "Set\nup", "The address, and what Gordium can't read: lot, use, escape openings, exits",
+            ["Opens Setup in the Gordium pane: what you choose there is written when you click Save (or Accept).",
+             "Tabs: the project's facts, its sleeping rooms, and the codes in force at the address.",
+             "Adds Gordium's fields if missing (and a maker's clear opening as a draft)."],
+            RibbonIcons.MarkFacts),
         new(CheckProject, "Check\nproject", "Check this design against Ithaca zoning and NY egress",
             ["Results open in the Gordium pane.",
              "Adds Gordium's fields if missing (and a maker's clear opening as a draft), then reads the model.",
              "If a fact is missing (zone, use…), the pane asks for it first."],
             RibbonIcons.CheckProject),
-        new(MarkFacts, "Set\nup", "The facts Gordium can't read from the model: lot, use, escape openings, exits",
-            ["Opens Setup in the Gordium pane: what you choose there is written when you click Save (or Accept).",
-             "Adds Gordium's fields if missing (and a maker's clear opening as a draft)."],
-            RibbonIcons.MarkFacts),
     ]);
 
     private static readonly RibbonPanel Results = new("Results",
@@ -94,6 +97,11 @@ public static class RibbonPlan
              "Opens in your browser to print or save as PDF; every needs review is for you to resolve.",
              "Only for results that still stand: after a change to the model, check again first."],
             RibbonIcons.Summary),
+        new(ExportExcel, "Export to\nExcel", "The last check as an Excel workbook: the City's zoning worksheet and code tabs",
+            ["The City's zoning worksheet filled in: measured values, the district's limits, what doesn't conform.",
+             "One tab per building code chapter checked, one row per clause; every needs review is for you.",
+             "Only for results that still stand: after a change to the model, check again first."],
+            RibbonIcons.Excel),
     ]);
 
     private static readonly RibbonButton AboutButton = new(About, "About", "Which Gordium build Revit loaded, and where its log is",

@@ -119,6 +119,9 @@ public sealed class MarksTests
             ("Gordium: Standpipe system", "0b8e1e05-9838-44f4-b859-b18e0455e851", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
             // 903.3.1.2 items 2 and 3 (the 13R limits PR): an NFPA 13R system's heights
             ("Gordium: 13R heights within limits", "fb542ab9-5869-4104-8996-2508dc05d9c6", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            // 1028.2 exceptions 1 and 2: the stated construction a stair discharging through the level rests on
+            ("Gordium: Discharge level separated from below", "3f6b2c1e-8d47-4a95-b0c2-5e9d1a7f4c38", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Discharge vestibule fire partition", "9a2e7d4b-1c63-4f8a-a5d0-6b3e8f2c7d91", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
             // new building or work on an existing building, and its method (the Existing Building Code, part b)
             ("Gordium: Project work", "362098b3-738f-49c7-8003-cde694e8a6e5", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Existing building method", "0afd8b94-6350-4deb-9572-3d0c0e2790ab", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
@@ -127,6 +130,11 @@ public sealed class MarksTests
             ("Gordium: Change of occupancy", "dadab7e3-2136-4a80-b9f7-6de81693476b", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Shared exits or corridors", "d42e928f-e35a-42af-bc4c-d113a87a7b56", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Work area", "60ce0c5a-e111-4ad4-b309-94a62f96161c", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_Rooms"]),
+            // a room of an addition to an existing house (the rear addition, 2026-12-01)
+            ("Gordium: Addition", "2bedb113-5f32-4aa7-b5da-32737dfc39ef", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_Rooms"]),
+            // window replacement on an existing house (2026-12-01): a replaced window, and a bed and breakfast dwelling
+            ("Gordium: Replacement window", "4a29ae58-8908-4db3-b0f1-6b50dbfff0bc", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_Windows"]),
+            ("Gordium: Bed and breakfast", "d521d2c8-16cb-4aa8-91d1-1b5bb65019d4", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
             // the dwelling's own facts the code decision reads (review round 1: an ask named marks Revit didn't have)
             ("Gordium: Dwelling units", "aa32131a-e757-47a3-abf8-9deb81d7a09a", MarkValueKind.Integer, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Units in the attached building", "bccb088a-c087-475f-9ff9-53fd10133d0e", MarkValueKind.Integer, MarkBinding.Instance, ["OST_ProjectInformation"]),
@@ -178,6 +186,8 @@ public sealed class MarksTests
             // a corridor's walls (the egress UI audit's finding 5, 2026-11-26)
             ("Gordium: Corridor rating minutes", "3e9778e1-4f8d-40cc-a224-58933cb06a45", MarkValueKind.Integer, MarkBinding.Instance, ["OST_Rooms"]),
             ("Gordium: Smoke partition walls", "6a953c28-38f7-49d7-8e3c-5f38cc3aa78c", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_Rooms"]),
+            // the lot's address, the Setup form's first input (GOD-6): looked up, never sent to the checker
+            ("Gordium: Address", "df263bab-51d2-4591-89b4-d65d06452ff7", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
         };
         Assert.Equal(expected.Length, Marks.All.Count);
         foreach (var (m, e) in Marks.All.Zip(expected))

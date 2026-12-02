@@ -1,0 +1,295 @@
+using System.Text.Json;
+
+namespace Gordium.Revit.Reading;
+
+// Check sets and phase presets (docs/decisions/2026-11-29_check_sets.md; the design Ben approved to build on
+// 2026-11-29): every rule is in one check set, a topic an architect recognises (rule_format/check_sets.yaml, sent by
+// the worker as result.view.check_sets and each row's check_set), and the sets are grouped into phase presets. The
+// architect picks a preset or turns single sets on and off; the choice only filters what the pane lists first. The
+// checker runs every rule whatever is on (nothing here is sent to it), a fail in a set that is off is always shown,
+// the headline always counts what is off, and the questions about the project are always asked (ResultViews.Filtered).
+// Revit-free and tested; the Revit layer reads and writes the choice's words on Project Information (Gordium: Check
+// sets), so the whole team sees the same view.
+
+/// <summary>One check set: its key (the worker's), its name and what it covers.</summary>
+public sealed record CheckSet(string Key, string Name, string Covers);
+
+/// <summary>One phase preset: its key, the worker's name for it, and its sets in order.</summary>
+public sealed record PhasePreset(string Key, string Name, IReadOnlyList<string> Sets);
+
+/// <summary>The sets and presets a check's answer sends (<c>result.view.check_sets</c>), in the pane's order.</summary>
+public sealed record CheckSetCatalog(IReadOnlyList<CheckSet> Sets, IReadOnlyList<PhasePreset> Presets)
+{
+    /// <summary>The key of the preset of every set, the permit view (never in <see cref="Presets"/>).</summary>
+    public const string All = "all";
+
+    /// <summary>The catalog of an answer, or null when it sends none or one the add-in can't read whole (an older
+    /// worker): then nothing is filtered and no picker is drawn. A set key twice, a preset naming an unknown set, or a
+    /// set in two presets is refused (null), never read in part.</summary>
+    public static CheckSetCatalog? Of(JsonElement result)
+    {
+        if (result.ValueKind != JsonValueKind.Object || !result.TryGetProperty("view", out var view)
+            || view.ValueKind != JsonValueKind.Object || !view.TryGetProperty("check_sets", out var cs)
+            || cs.ValueKind != JsonValueKind.Object)
+            return null;
+        if (!cs.TryGetProperty("sets", out var sets) || sets.ValueKind != JsonValueKind.Array
+            || !cs.TryGetProperty("presets", out var presets) || presets.ValueKind != JsonValueKind.Array)
+            return null;
+        var list = new List<CheckSet>();
+        foreach (var s in sets.EnumerateArray())
+        {
+            if (Text(s, "key") is not { } key || Text(s, "name") is not { } name)
+                return null;
+            list.Add(new CheckSet(key, name, Text(s, "covers") ?? ""));
+        }
+        var keys = list.Select(s => s.Key).ToList();
+        if (list.Count == 0 || keys.Distinct(StringComparer.Ordinal).Count() != keys.Count || keys.Contains(All))
+            return null;
+        var out_ = new List<PhasePreset>();
+        var placed = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var p in presets.EnumerateArray())
+        {
+            if (Text(p, "key") is not { } key || Text(p, "name") is not { } name || key == All
+                || !p.TryGetProperty("sets", out var ps) || ps.ValueKind != JsonValueKind.Array)
+                return null;
+            var members = new List<string>();
+            foreach (var m in ps.EnumerateArray())
+            {
+                if (m.ValueKind != JsonValueKind.String || m.GetString() is not { } k || !keys.Contains(k) || !placed.Add(k))
+                    return null;
+                members.Add(k);
+            }
+            out_.Add(new PhasePreset(key, name, members));
+        }
+        if (out_.Select(p => p.Key).Distinct(StringComparer.Ordinal).Count() != out_.Count)
+            return null;
+        return new CheckSetCatalog(list, out_);
+    }
+
+    /// <summary>A row's check set (<c>check_set</c>), or null for a row of no rule (always shown).</summary>
+    public static string? SetOf(JsonElement raw) => Text(raw, "check_set");
+
+    /// <summary>The set with this key, or null.</summary>
+    public CheckSet? Set(string key) => Sets.FirstOrDefault(s => s.Key == key);
+
+    /// <summary>The preset with this key, or null.</summary>
+    public PhasePreset? Preset(string key) => Presets.FirstOrDefault(p => p.Key == key);
+
+    /// <summary>The preset a set is in, or null.</summary>
+    public PhasePreset? PresetOf(string set) => Presets.FirstOrDefault(p => p.Sets.Contains(set));
+
+    private static string? Text(JsonElement o, string name) =>
+        o.ValueKind == JsonValueKind.Object && o.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String
+        && v.GetString() is { Length: > 0 } s ? s : null;
+}
+
+/// <summary>What the architect chose to see first: a preset (<see cref="Preset"/>: a preset's key, or
+/// <see cref="CheckSetCatalog.All"/>), or their own mix (<see cref="Preset"/> null: every set but <see cref="Off"/>), and
+/// the names the team gave the presets (<see cref="Names"/>: a firm's own "SD", "Stage 2"). Kept as the words of
+/// <c>Gordium: Check sets</c> on Project Information (<see cref="Words"/>, <see cref="Read"/>). Its own mix keeps the
+/// sets turned off, never those on, so a set a later rulebook adds is on until someone turns it off.</summary>
+public sealed record CheckSetChoice(string? Preset, IReadOnlySet<string> Off, IReadOnlyDictionary<string, string> Names)
+{
+    /// <summary>Every set on: the permit view, and what a project with nothing stored shows.</summary>
+    public static CheckSetChoice All { get; } = new(CheckSetCatalog.All, new HashSet<string>(StringComparer.Ordinal),
+                                                    new Dictionary<string, string>(StringComparer.Ordinal));
+
+    /// <summary>The longest name a preset may be given (a chip's words).</summary>
+    public const int NameMax = 30;
+
+    /// <summary>The sets on, in the catalog's order: a preset's sets, every set for All, else every set not
+    /// <see cref="Off"/>. A preset the catalog doesn't have (renamed or removed in a later rulebook) is All: a stored
+    /// choice that can't be read never hides anything.</summary>
+    public IReadOnlyList<string> On(CheckSetCatalog catalog)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        if (Preset is { } p && p != CheckSetCatalog.All && catalog.Preset(p) is { } preset)
+            return [.. catalog.Sets.Select(s => s.Key).Where(preset.Sets.Contains)];
+        if (Preset is not null)
+            return [.. catalog.Sets.Select(s => s.Key)];
+        return [.. catalog.Sets.Select(s => s.Key).Where(k => !Off.Contains(k))];
+    }
+
+    /// <summary>Whether every set is on (only then may a summary say anything complies).</summary>
+    public bool IsAll(CheckSetCatalog catalog) => On(catalog).Count == catalog.Sets.Count;
+
+    /// <summary>The preset a choice is (its key), else null for the architect's own mix: All when every set is on, a
+    /// preset when exactly its sets are.</summary>
+    public string? PresetShown(CheckSetCatalog catalog)
+    {
+        var on = On(catalog).ToHashSet(StringComparer.Ordinal);
+        if (on.Count == catalog.Sets.Count)
+            return CheckSetCatalog.All;
+        return catalog.Presets.FirstOrDefault(p => p.Sets.Count == on.Count && p.Sets.All(on.Contains))?.Key;
+    }
+
+    /// <summary>A preset's name as the team named it, else the worker's ("All sets" for All).</summary>
+    public string NameOf(string preset, CheckSetCatalog catalog) =>
+        Names.TryGetValue(preset, out var n) && n.Length > 0 ? n
+        : preset == CheckSetCatalog.All ? "All sets" : catalog.Preset(preset)?.Name ?? preset;
+
+    /// <summary>What the choice is, in words: a preset's name, one set alone ("Zoning only": the code menu's pick of
+    /// one set), or "Your own mix (9 of 15 sets)".</summary>
+    public string Title(CheckSetCatalog catalog)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        if (PresetShown(catalog) is { } p)
+            return NameOf(p, catalog);
+        var on = On(catalog);
+        return on.Count == 1 && catalog.Sets.Count > 1 ? $"{catalog.Set(on[0])!.Name} only" : $"Your own mix ({on.Count} of {catalog.Sets.Count} sets)";
+    }
+
+    /// <summary>One set alone on (the code menu's pick of a set), the names kept; a set the catalog doesn't have is All
+    /// (never a choice that hides everything).</summary>
+    public CheckSetChoice Only(string set, CheckSetCatalog catalog)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        if (catalog.Set(set) is null)
+            return Pick(CheckSetCatalog.All);
+        var only = this with { Preset = null, Off = catalog.Sets.Select(s => s.Key).Where(k => k != set).ToHashSet(StringComparer.Ordinal) };
+        return only.PresetShown(catalog) is { } p ? only with { Preset = p, Off = new HashSet<string>(StringComparer.Ordinal) } : only;
+    }
+
+    /// <summary>A preset picked (or All), the names kept.</summary>
+    public CheckSetChoice Pick(string preset) => this with { Preset = preset, Off = new HashSet<string>(StringComparer.Ordinal) };
+
+    /// <summary>One set turned on or off: the architect's own mix from what is on now (back to a preset's key when
+    /// it is exactly a preset's sets, or All), the names kept.</summary>
+    public CheckSetChoice Toggle(string set, bool on, CheckSetCatalog catalog)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        var now = On(catalog).ToHashSet(StringComparer.Ordinal);
+        if (on)
+            now.Add(set);
+        else
+            now.Remove(set);
+        var off = catalog.Sets.Select(s => s.Key).Where(k => !now.Contains(k)).ToHashSet(StringComparer.Ordinal);
+        var mix = this with { Preset = null, Off = off };
+        return mix.PresetShown(catalog) is { } p ? mix with { Preset = p, Off = new HashSet<string>(StringComparer.Ordinal) } : mix;
+    }
+
+    /// <summary>A preset renamed (blank: back to the worker's name). A name is kept to one line of
+    /// <see cref="NameMax"/> characters, without the words' own separators (; = , :).</summary>
+    public CheckSetChoice Rename(string preset, string? name)
+    {
+        var names = new Dictionary<string, string>(Names, StringComparer.Ordinal);
+        var clean = Clean(name);
+        if (clean.Length == 0)
+            names.Remove(preset);
+        else
+            names[preset] = clean;
+        return this with { Names = names };
+    }
+
+    private static string Clean(string? name)
+    {
+        var s = new string([.. (name ?? "").Select(c => char.IsControl(c) || c is ';' or '=' or ',' or ':' ? ' ' : c)]);
+        s = string.Join(' ', s.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        return s.Length > NameMax ? s[..NameMax].TrimEnd() : s;
+    }
+
+    /// <summary>The words kept on Project Information: <c>preset=schematic_design</c> (or <c>preset=all</c>), or
+    /// <c>off=zoning,travel_distance</c> for the architect's own mix; then <c>names=schematic_design:SD,…</c> when the
+    /// team renamed a preset. Readable and editable by hand; <see cref="Read"/> reads them back.</summary>
+    public string Words()
+    {
+        var parts = new List<string> { Preset is { } p ? $"preset={p}" : "off=" + string.Join(",", Off.Order(StringComparer.Ordinal)) };
+        if (Names.Count > 0)
+            parts.Add("names=" + string.Join(",", Names.OrderBy(n => n.Key, StringComparer.Ordinal).Select(n => $"{n.Key}:{n.Value}")));
+        return string.Join("; ", parts);
+    }
+
+    /// <summary>The choice kept in <c>Gordium: Check sets</c>'s words. Blank, or words it can't read whole, is
+    /// <see cref="All"/> (every set on: a stored choice never hides anything by being misread), keeping any names it
+    /// could read.</summary>
+    public static CheckSetChoice Read(string? words)
+    {
+        if (string.IsNullOrWhiteSpace(words))
+            return All;
+        string? preset = null;
+        HashSet<string>? off = null;
+        var names = new Dictionary<string, string>(StringComparer.Ordinal);
+        var ok = true;
+        foreach (var part in words.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var eq = part.IndexOf('=');
+            if (eq <= 0)
+            {
+                ok = false;
+                continue;
+            }
+            var (key, value) = (part[..eq].Trim(), part[(eq + 1)..].Trim());
+            switch (key)
+            {
+                case "preset" when preset is null && off is null && value.Length > 0:
+                    preset = value;
+                    break;
+                case "off" when preset is null && off is null:
+                    off = value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(StringComparer.Ordinal);
+                    break;
+                case "names":
+                    foreach (var pair in value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    {
+                        var colon = pair.IndexOf(':');
+                        if (colon > 0 && Clean(pair[(colon + 1)..]) is { Length: > 0 } n)
+                            names[pair[..colon].Trim()] = n;
+                    }
+                    break;
+                default:
+                    ok = false;
+                    break;
+            }
+        }
+        if (!ok || (preset is null && off is null))
+            return All with { Names = names };
+        return new CheckSetChoice(preset, off ?? new HashSet<string>(StringComparer.Ordinal), names);
+    }
+}
+
+/// <summary>One line of the code menu (the results' filter, at the top of the pane): its words and the choice it makes.</summary>
+/// <param name="Words">"All codes", a phase's name, a set's name.</param>
+/// <param name="Choice">The check sets it turns on.</param>
+/// <param name="Group">What it is: "all", "phase" or "set".</param>
+public sealed record CodeMenuItem(string Words, CheckSetChoice Choice, string Group);
+
+/// <summary>The code menu (Ben, 2026-12-01: every code that applies is checked; a menu at the top filters the results,
+/// never a starting choice): All codes, then the phases, then each check set alone, the existing check sets as its
+/// options. A pick only filters what the pane lists, with every check-set safety rule (ResultViews.Build): the checker
+/// still checks every rule, every fail is shown wherever it is, and the headline counts what is left out.</summary>
+public static class CodeMenu
+{
+    /// <summary>The words of the menu's first line, every set on.</summary>
+    public const string AllWords = "All codes";
+
+    /// <summary>The menu's lines for the sets shown: All codes, each phase (the team's names), each set.</summary>
+    public static IReadOnlyList<CodeMenuItem> Items(CheckSetsShown sets)
+    {
+        ArgumentNullException.ThrowIfNull(sets);
+        var c = sets.Choice;
+        var items = new List<CodeMenuItem> { new(AllWords, c.Pick(CheckSetCatalog.All), "all") };
+        items.AddRange(sets.Catalog.Presets.Select(p => new CodeMenuItem(c.NameOf(p.Key, sets.Catalog), c.Pick(p.Key), "phase")));
+        items.AddRange(sets.Catalog.Sets.Select(s => new CodeMenuItem(s.Name, c.Only(s.Key, sets.Catalog), "set")));
+        return items;
+    }
+
+    /// <summary>Whether a choice turns on the same sets as the one shown (picking it changes nothing).</summary>
+    public static bool SameSets(CheckSetChoice choice, CheckSetsShown sets)
+    {
+        ArgumentNullException.ThrowIfNull(choice);
+        ArgumentNullException.ThrowIfNull(sets);
+        return choice.On(sets.Catalog).ToHashSet(StringComparer.Ordinal).SetEquals(sets.Choice.On(sets.Catalog));
+    }
+
+    /// <summary>The line the choice shown is (the same sets on), or -1 for the architect's own mix (the menu then
+    /// says the choice's own title).</summary>
+    public static int Selected(IReadOnlyList<CodeMenuItem> items, CheckSetsShown sets)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(sets);
+        var on = sets.Choice.On(sets.Catalog).ToHashSet(StringComparer.Ordinal);
+        for (var i = 0; i < items.Count; i++)
+            if (items[i].Choice.On(sets.Catalog).ToHashSet(StringComparer.Ordinal).SetEquals(on))
+                return i;
+        return -1;
+    }
+}

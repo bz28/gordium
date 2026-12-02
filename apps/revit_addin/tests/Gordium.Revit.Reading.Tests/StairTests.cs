@@ -427,8 +427,9 @@ public sealed class StairTests
     {
         var house = FakeHouse.Draw(Two);
         var st = house.StairDrawing("s1");
-        // looking up the stair, its right is a < -1.5 ft: a wall face 2 in inside the right tread ends
-        house.AddNear("s1", new("partition", "OST_Walls", "Partition", Faces: house.StairBox(st, -1, 13.5, -1.5 - 0.5, -1.5 + 2.0 / 12, 0, 17)));
+        // looking up the stair, its right is a < -1.5 ft: a wall face 2 in inside the right tread ends, from the first
+        // riser up (a wall standing on the landing in front would refuse the first riser: the foot's landing PR)
+        house.AddNear("s1", new("partition", "OST_Walls", "Partition", Faces: house.StairBox(st, 0, 13.5, -1.5 - 0.5, -1.5 + 2.0 / 12, 0, 17)));
         Assert.Contains(InteriorTests.Problems(house, Read(house)), p => p.Contains("s1 stair_clear_width = 34.0, expected 36.0"));
     }
 
@@ -440,7 +441,8 @@ public sealed class StairTests
         house.AddNear("s", new("rail", "OST_StairsRailing", "Guard", Faces: house.StairBox(st, 0, 9.75, -1.6, -1.5, -8, 0)));
         var read = Read(house);
         Assert.Null(Flight(read, "s")!["sides"]);
-        Assert.Contains("where there is no wall: a guard along a stair isn't read yet", Note(read, "s", "sides"));
+        // a railing on no stair on its open side (a guard along it): never its handrail there
+        Assert.Contains("where there is no wall, and isn't read as its handrail there", Note(read, "s", "sides"));
 
         house = FakeHouse.Draw(Three);
         house.AddNear("s", new("col", "OST_Columns", "Column", Faces: house.StairBox(st, 4, 4.5, -1.9, -1.6, -8.25, 0)));
@@ -486,7 +488,9 @@ public sealed class StairTests
         });
         var read = Read(house);
         Assert.Null(Flight(read, "s1")!["nosings"]);
-        Assert.Contains("Floors \"Landing\") reaches back over the last tread", Note(read, "s1", "nosings"));
+        // read to the floor's edge (its foremost projection), the last tread is drawn 8.5 in, the typed 10: refused
+        var why = Note(read, "s1", "nosings")!;
+        Assert.True(why.Contains("is drawn 8.5 in deep", StringComparison.Ordinal), why);
         Assert.Contains(InteriorTests.Problems(house, read), p => p.Contains("s1 stair_tread_depth not measured"));
     }
 
@@ -509,7 +513,7 @@ public sealed class StairTests
         {
             Near = [.. r.Near!.Where(e => e.UniqueId != "head-s1"), FakeHouse.Boxed(new("short", "OST_Floors", "Upper floor", Faces: house.PrismWithHole(outer, hole, 9, 10)))],
         });
-        Assert.Contains("reaches back over the last tread", Note(Read(house), "s1", "nosings"));
+        Assert.Contains("is drawn 8.5 in deep", Note(Read(house), "s1", "nosings"));
     }
 
     public static TheoryData<string> Unreadable() => ["mesh with a box", "failed with no box", "a face with points and no loops"];
@@ -615,7 +619,9 @@ public sealed class StairTests
         var over = Flight(Read(house), "s1")!["overhead"]!.AsArray();
         var area = over.Select(piece => piece!.AsArray().Select(p => new P2(p![0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList())
             .Sum(PlanGeometry.Area);
-        Assert.Equal(2.0 * 3.0, area, 9);                    // s 0..2 across the 3 ft width; the opening, nothing
+        // s 0..2 across the 3 ft width; the opening, nothing; and 1011.3's stretch past the bottom riser, a tread
+        // depth (10 in) and 1/16 in, the floor there under it all
+        Assert.Equal(2.0 * 3.0 + (10.0 + 1.0 / 16) / 12 * 3.0, area, 9);
         Assert.Contains(InteriorTests.Problems(house, Read(house)), p => p.Contains("s1 stair_headroom not measured"));   // the rest open to the sky
     }
 

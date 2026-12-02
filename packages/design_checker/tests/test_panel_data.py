@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from design_checker import each_part, egress, grouping, panel_data, present
+from design_checker import each_part, egress, grouping, panel_data, present, ui_data
 from rule_format import parts
 from rule_format.rulebook import REPO, Context, load
 
@@ -248,6 +248,81 @@ def test_each_law_quote_carries_its_file_page_and_lines():
                       "sources": [{"file": "icc.ibc.2009.pdf", "page": 265, "lines": [76, 78]}]}}
     present.law_quote_sources([off])
     assert not any("file" in q for q in off["detail"]["quotes"])   # lists that don't match: never another's source
+
+
+def test_a_quote_of_a_cited_law_shows_its_own_book_and_section():
+    """Cross-law citation: the Existing Building Code's rule quoting the Building Code (state.yaml cites) shows the
+    Building Code's document and names its section with that book's short name, BCNYS 1020.5, never as an EBC section;
+    the EBC's own lines keep their bare section."""
+    ebc = REPO / "regulations/jurisdictions/new_york/new_york_state_existing_building"
+    section = egress._sections(ebc)
+    assert section("gov.ny.building.2025.pdf", 344, 38) == "BCNYS 1020.5"
+    own = egress.load_pieces(ebc / "2_extracted_text/gov.ny.existing.2025.sections.jsonl")[1]["804.8"]["lines"][0]
+    assert section("gov.ny.existing.2025.pdf", own[0], own[1]) == "804.8"
+    item = {"id": "x", "group": present.LAW_GROUP, "law_key": "new_york/new_york_state_existing_building",
+            "detail": {"quotes": [{"text": "a"}], "sources": [
+                {"law": "new_york/new_york_state_building", "file": "gov.ny.building.2025.pdf", "page": 344,
+                 "lines": [37, 38]}]}}
+    present.law_quote_sources([item])
+    (quote,) = item["detail"]["quotes"]
+    assert quote["document"] == "2025 Building Code of New York State (BCNYS)" and quote["in_repo"] is False
+    assert quote["url"] == "https://archive.org/details/gov.ny.building.2025"
+
+
+def test_a_hidden_sections_file_never_names_a_section(tmp_path):
+    """Review round 2 (two freezing attackers): a sections file named with a dot, which the certificate leaves out,
+    sorted first and named every section its pieces covered; the checker reads only the names the certificate keeps."""
+    import shutil
+    law = tmp_path / "regulations/jurisdictions/new_york/some_law"
+    (law / "2_extracted_text").mkdir(parents=True)
+    real = REPO / "regulations/jurisdictions/new_york/new_york_state_building/2_extracted_text/gov.ny.building.2025.sections.jsonl"
+    shutil.copyfile(real, law / "2_extracted_text/gov.ny.building.2025.sections.jsonl")
+    header = real.read_text(encoding="utf-8").splitlines()[0]
+    (law / "2_extracted_text/.a.sections.jsonl").write_text(
+        header + "\n" + json.dumps({"id": "9999.9:x", "lines": [[344, 1, 999]]}) + "\n", encoding="utf-8")
+    (law / "1_source_documents").mkdir()
+    shutil.copyfile(REPO / "regulations/jurisdictions/new_york/new_york_state_building/1_source_documents/sources.yaml",
+                    law / "1_source_documents/sources.yaml")
+    assert egress._sections(law)("gov.ny.building.2025.pdf", 344, 38) == "1020.5"
+
+
+def test_a_stray_copy_of_a_cited_books_sections_never_names_its_sections(tmp_path):
+    """Review round 3: a copy of the Building Code's sections file in the citing law's folder (no book of its own
+    sources.yaml) took over the cited book's section names, shown bare as if the citing law's own."""
+    import shutil
+    root = tmp_path / "regulations/jurisdictions/new_york"
+    for name in ("new_york_state_building", "new_york_state_existing_building"):
+        real = REPO / "regulations/jurisdictions/new_york" / name
+        for rel in ("state.yaml", "1_source_documents/sources.yaml"):
+            (root / name / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(real / rel, root / name / rel)
+        (root / name / "2_extracted_text").mkdir()
+        for f in (real / "2_extracted_text").glob("*.sections.jsonl"):
+            shutil.copyfile(f, root / name / "2_extracted_text" / f.name)
+    ebc = root / "new_york_state_existing_building"
+    assert egress._sections(ebc)("gov.ny.building.2025.pdf", 344, 38) == "BCNYS 1020.5"
+    shutil.copyfile(root / "new_york_state_building/2_extracted_text/gov.ny.building.2025.sections.jsonl",
+                    ebc / "2_extracted_text/gov.ny.building.2025.sections.jsonl")
+    assert egress._sections(ebc)("gov.ny.building.2025.pdf", 344, 38) == "BCNYS 1020.5"
+
+
+def test_a_cited_book_with_no_short_name_is_named_by_its_file_and_never_shown_in_the_citing_book(tmp_path):
+    """Review round 1 (F5): a cited book whose title ends in no bracketed short name is named by its file, never by
+    its law's results heading ("Egress ..."). (F4): a rule whose first quote is a cited law's is in none of the citing
+    law's books in the By code view, never put in its first book."""
+    from design_checker import contents
+    bc = REPO / "regulations/jurisdictions/new_york/new_york_state_building"
+    assert egress._book_short(bc, "gov.ny.building.2025.pdf") == "BCNYS"
+    assert egress._book_short(bc, "not_a_book.pdf") == "not_a_book.pdf"
+    book = {"file": "gov.ny.existing.2025.pdf", "document": "EBCNYS", "rows": [],
+            "pieces": {"804.8": {"lines": [[1, 1, 99]], "title": "Dead ends"}}}
+    item = {"rule": "x", "group": "law", "law_key": "new_york/new_york_state_existing_building"}
+    rule = {"sources": [{"law": "new_york/new_york_state_building", "file": "gov.ny.building.2025.pdf", "page": 1,
+                         "lines": [5, 6]}]}
+    books = {"new_york/new_york_state_existing_building": [book]}
+    assert contents.in_code(item, rule, books) is None
+    own = {"sources": [{"file": "gov.ny.existing.2025.pdf", "page": 1, "lines": [5, 6]}]}
+    assert contents.in_code(item, own, books)["piece"] == "804.8"
 
 
 def test_a_part_row_carries_its_rules_sources_in_its_quotes_order(maine):
@@ -601,7 +676,13 @@ def test_a_rows_own_review_reason_is_shown_once_beside_a_fact_past_its_readings(
                                                        "reason": "A person checks the load."}]}
     row = {"outcome": "needs_review", "id": "L1", "values": {}, "reason": "A person checks the load."}
     got = panel_data.causes(rule, row, {}, part, {}, {}, {}, maine[1], ())
-    assert [c["key"] for c in got] == ["fact:existing_change_of_use", "review_when:A person checks the load."], got
+    assert [c["key"] for c in got] == ["review_when:A person checks the load."], got
+    # (the fact past the readings can't change the row, its review holding whatever it is: no longer asked, Ben's
+    # rule, panel_data.unasked, and the review is said as itself; one that can is asked beside it, as before)
+    can = {**rule, "review_when": [{"when": "story_occupant_load > 10 and existing_change_of_use",
+                                    "reason": "A person checks the load."}]}
+    got = panel_data.causes(can, row, {}, part, {}, {}, {}, maine[1], ())
+    assert [c["key"] for c in got][0] == "fact:existing_change_of_use", got
     semi = "Fewer than two exits (1015.1 decides whether they are); a person checks."
     one = {"id": "s", "kind": "rule", "for_each": "story", "check": "story_occupant_load <= 500",
            "review_when": [{"when": "story_exit_count < 2", "reason": semi}]}
@@ -661,3 +742,47 @@ def test_a_rows_reason_past_its_readings_is_shown_beside_the_facts_the_walk_asks
     load = {"id": "s", "kind": "rule", "for_each": "story", "check": "story_occupant_load <= 500"}
     got = panel_data.causes(load, told, {}, {"id": "L1"}, {}, {"story_occupant_load": said}, {}, maine[1], ())
     assert [c["key"] for c in got] == [f"model:story:story_occupant_load:{said}"], got
+
+
+def test_the_same_model_fix_on_several_parts_is_one_card_each_row_keeping_its_own_words(maine):
+    """Needs-review audit of 2026-12-01 (PR #384, docs/audits/2026-12-01_four_unit_needs_review.md): the apartment's
+    eight doors of one type, whose type gives no Fire Rating, were eight "Fix the model" cards for one job. A model
+    fix's card key (the pane's ask's, panel_data.ASK_KEY) leaves the part's own name out (panel_data.same_fix), so the
+    same reason on several parts is one card; each row's words stay whole, naming its own part, the cause keeps its
+    own key (the older panel's cards, named by one cause's words, stay one per part), and a reason that differs in
+    anything else keeps its own card."""
+    load = {"id": "s", "kind": "rule", "for_each": "story", "check": "story_occupant_load <= 500"}
+
+    def key(part, said):
+        row = {"outcome": "needs_review", "id": part["id"], "values": {}, "reason": said}
+        got = panel_data.causes(load, row, {}, part, {}, {"story_occupant_load": said}, {}, maine[1], ())
+        assert [c["words"] for c in got] == [f"occupant load not measured: {said}"], got   # words whole
+        assert [c["elements"] for c in got] == [[part["id"]]], got
+        assert [c["key"] for c in got] == [f"model:story:story_occupant_load:{said}"], got   # the cause's own
+        ask = ui_data._from_cause(got[0], "story")
+        assert ask["why"] == got[0]["words"] and ask["elements"] == [part["id"]], ask
+        assert ask["key"] == got[0].get(panel_data.ASK_KEY, got[0]["key"]), (ask, got)
+        return ask["key"]
+    one, two = {"id": "L1", "name": "Level 1"}, {"id": "L2", "name": "Level 2"}
+    a = key(one, "Level 1's rooms aren't all read")
+    assert a == key(two, "Level 2's rooms aren't all read") == \
+        "model:story:story_occupant_load:{part}'s rooms aren't all read"
+    # anything else different: its own card; a name inside a longer name or number isn't the part's (Level 1 in
+    # Level 12), nor is a part with no name; nothing to share: no ask key sent
+    assert key(two, "Level 2's rooms aren't all drawn") != a
+    assert key(one, "Level 12's rooms aren't all read") == "model:story:story_occupant_load:Level 12's rooms aren't all read"
+    assert key({"id": "L1"}, "Level 1's rooms aren't all read") == "model:story:story_occupant_load:Level 1's rooms aren't all read"
+    assert key({"id": "L1", "name": "  "}, "x") == "model:story:story_occupant_load:x"
+    # a name of digits only or under 3 characters is too likely to be some other figure in the reason (a level "2"
+    # beside "2 exits"): never taken out, so those parts keep a card each (review round 1, finding 3)
+    assert key({"id": "L2", "name": "2"}, "2 has 2 exits") == "model:story:story_occupant_load:2 has 2 exits"
+    assert key({"id": "B", "name": "B1"}, "B1 is short") == "model:story:story_occupant_load:B1 is short"
+    assert key({"id": "B", "name": "101"}, "101 is digits") == "model:story:story_occupant_load:101 is digits"
+    row = {"outcome": "needs_review", "id": "L1", "values": {}, "reason": "x"}
+    got = panel_data.causes(load, row, {}, one, {}, {"story_occupant_load": "x"}, {}, maine[1], ())
+    assert panel_data.ASK_KEY not in got[0], got
+    # a name with the regex's own characters is the name, said whole: the four-unit apartment's door type
+    door = 'Single-Flush: Door 36" x 84" (NY four-unit eval) (D01)'
+    assert panel_data.same_fix(f"the door {door}'s type gives no Fire Rating", {"name": door}) == \
+        "the door {part}'s type gives no Fire Rating"
+    assert panel_data.same_fix(None, {"name": door}) == ""

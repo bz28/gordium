@@ -104,6 +104,43 @@ def test_a_house_with_a_use_r101_2_sets_conditions_on_needs_a_persons_check(more
     assert c is None and cite in cites and "Gordium: Follows the Building Code" in got["ask"]
 
 
+@pytest.mark.parametrize("room", [{"function": "day_care"}, {"use": "day_care"}, {"function": "inpatient_treatment"},
+                                  {"function": "outpatient"}, {"function": "institutional_sleeping"}])
+@pytest.mark.parametrize("stated", [None, {"care_facility": False}])
+def test_a_room_of_care_is_care_whatever_the_fact_says(room, stated):
+    """Review of the stated-facts PR (#307): a room stating a function or use of care means people outside the household
+    receive care here (308.2.4, 310.4.1), so the Residential Code is never chosen beside it on a stated, or an assumed,
+    "no one receives care": needs review, the architect's to decide, as a stated care facility is."""
+    house = {"use": "one_family_detached", "stories": 2}
+    assert code(house, stated)[0] == code_scope.RESIDENTIAL                     # no room of care: as before
+    got = code_scope.decide({**DRAWN, **house}, stated, interior={"rooms": [{**room, "name": "Bedroom 2"},
+                                                                           {"function": "residential"}]})
+    assert got["code"] is None and "BCNYS 308.2.4" in [c["section"] for c in got["cites"]]
+    assert "no one outside the household receives care here" not in got["assumes"]
+    # the room is named, so a mislabelled one is found (review round 1); the stated fact never read as yes
+    assert "the room Bedroom 2 states a function or use of care" in got["why"]
+    assert got["facts"].get("care_facility") is not True and got["facts"]["care_rooms"] == ["Bedroom 2"]
+    # a room with no function of care leaves the choice as it was
+    assert code_scope.decide({**DRAWN, **house}, stated, interior={"rooms": [{"function": "residential"}]})["code"] == \
+        code_scope.RESIDENTIAL
+
+
+def test_a_room_of_care_reaches_the_code_choice_through_the_check():
+    """Review round 1: the check passes its interior to the code choice, so a ranch house with a day care room (care
+    stated No) runs both books, needs review, never the Residential Code alone."""
+    import yaml
+    house = yaml.safe_load((REPO / "test_data/interior_houses/1_ranch_compliant/house.yaml").read_text(encoding="utf-8"))
+    house.setdefault("building", {}).update({"care_facility": False, "stories_above_grade_plane": 1})
+    allowed = Context.for_jurisdiction(REPO / ITHACA).allowed()
+    vals = {**DRAWN, "use": "one_family_detached", "stories": 1}
+    assert egress.check(egress.laws(ITHACA), copy.deepcopy(house), vals, allowed)["code_scope"]["code"] == \
+        code_scope.RESIDENTIAL
+    house["rooms"][0]["function"] = "day_care"
+    got = egress.check(egress.laws(ITHACA), house, vals, allowed)
+    assert got["code_scope"]["code"] is None
+    assert len(got["sections"]) == 2
+
+
 def test_the_exception_lets_the_architect_apply_the_building_code_to_a_house():
     c, cites, got = code({"use": "one_family_detached", "stories": 2}, {"follows_building_code": True})
     assert c == code_scope.BUILDING and cites == ["RCNYS R101.2 exception"]
@@ -207,7 +244,8 @@ def test_a_house_is_checked_exactly_as_it_was_before_the_building_code_was_inher
     before["laws"] = [law for law in before["laws"] if law["key"] == "new_york/new_york_state"]
     for law in before["laws"]:
         law["scope"] = None                                   # as the folder was: no scope, always run
-    values = {"use": "one_family_detached", "stories": 1, "dwelling_units": 1, **DRAWN}
+    # a new house (stated so): an unstated or existing one is held to Appendix BO's guard, on its own law
+    values = {"use": "one_family_detached", "stories": 1, "dwelling_units": 1, "existing_building_work": False, **DRAWN}
     for interior in (ranch(), None, dict(ranch(), rooms=[])):
         old = egress.check(before, interior, values, ALLOWED)
         new = egress.check(found, interior, values, ALLOWED)

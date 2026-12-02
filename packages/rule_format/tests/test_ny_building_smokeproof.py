@@ -23,7 +23,7 @@ import itertools
 import pytest
 
 from design_checker import code_scope
-from rule_format.rulebook import REPO, Context, load, outcome
+from rule_format.rulebook import MET, REPO, Context, load, outcome
 
 NY = REPO / "regulations/jurisdictions/new_york/new_york_state_building"
 RULEBOOK = NY / "5_building_code_rules/drafted/general.yaml"
@@ -53,7 +53,7 @@ def _law(rid, smokeproof, fact, underground=None, aircraft=None):
     if (rid == "general.bc_1023_12_smokeproof_enclosures" and fact is False and underground is False
             and aircraft is False):
         return "not_applicable"                 # none of 403.5.4, 405.7.2, 412.2.2.1 can require one (the audit)
-    return "not_applicable" if smokeproof is True else "needs_review"
+    return MET if smokeproof is True else "needs_review"        # met as stated: never a pass
 
 
 @pytest.mark.parametrize("rid", OWN + sorted(REQUIRED))
@@ -90,6 +90,7 @@ def test_909_20s_flags_405_7_2_and_412_2_2_1_never_read_it(book):
     """909.6.3's pressurized stairways reach 909.20 whatever the mark says; 405.7.2 asks every required stairway;
     412.2.2.1 asks Section 1011 too."""
     readers = sorted(rid for rid, r in book.items() if "smokeproof_enclosures" in (r.get("applies_when") or "")
+                     or "smokeproof_enclosures" in (r.get("met_when") or "")
                      or "smokeproof_enclosures" in (r.get("check") or "")
                      or any("smokeproof_enclosures" in w["when"] for w in r.get("review_when") or []))
     assert readers == sorted(OWN + list(REQUIRED))

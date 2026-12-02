@@ -119,7 +119,7 @@ public static class ResultList
     public static ListSection SectionOf(Verdict verdict, bool inByHandTier) => verdict switch
     {
         Verdict.DoesNotComply => ListSection.Fails,
-        Verdict.Complies or Verdict.NotApplicable => ListSection.Complies,
+        Verdict.Complies or Verdict.MetAsStated or Verdict.NotApplicable => ListSection.Complies,
         Verdict.NotChecked => ListSection.ByHand,
         _ => inByHandTier ? ListSection.ByHand : ListSection.Review,
     };
@@ -203,22 +203,35 @@ public static class ResultList
         ListSection.Fails => "Does not comply",
         ListSection.Review => "Needs review",
         ListSection.ByHand => "Check by hand or not checked yet",
-        ListSection.Complies => rows.Select(r => r.Row.Verdict == Verdict.Complies).Distinct().ToList() switch
-        {
-            [true] => "Complies",
-            [false] => "Not applicable",
-            _ => "Complies or not applicable",
-        },
+        ListSection.Complies => SettledTitle(rows.Select(r => r.Row.Verdict)),
         _ => throw new ArgumentOutOfRangeException(nameof(section)),
     };
 
+    /// <summary>The folded place's heading by what it holds, as grouping.tier_title names it: "Complies", "Met (as you
+    /// stated)", "Not applicable", or those it holds joined ("Complies, met (as you stated) or not applicable"), so a
+    /// result met as stated or set aside is never under "Complies" alone.</summary>
+    public static string SettledTitle(IEnumerable<Verdict> verdicts)
+    {
+        var got = verdicts.ToHashSet();
+        var names = new (Verdict V, string Name)[] { (Verdict.Complies, "Complies"), (Verdict.MetAsStated, PaneWords.MetAsStated),
+                                                    (Verdict.NotApplicable, "Not applicable") }
+            .Where(x => got.Contains(x.V)).Select(x => x.Name).ToList();
+        if (names.Count == 0)
+            return "Complies";
+        if (names.Count == 1)
+            return names[0];
+        static string Low(string s) => char.ToLowerInvariant(s[0]) + s[1..];
+        return string.Join(", ", [names[0], .. names.Skip(1).SkipLast(1).Select(Low)]) + " or " + Low(names[^1]);
+    }
+
     /// <summary>A place's glyph: its own tone (stale once the model changed); the folded place green only when every
-    /// row in it complies (one that doesn't apply makes it the not-applicable dash).</summary>
+    /// row in it complies, else met as stated's ticked box where one is, else the not-applicable dash.</summary>
     public static PanelStatus StatusOf(ListSection section, IReadOnlyCollection<ListRow> rows, bool stale) => section switch
     {
         ListSection.Fails => StatusLook.Of(Tone.Fails, stale),
         ListSection.Review or ListSection.ByHand => StatusLook.Of(Tone.Review, stale),
-        ListSection.Complies => StatusLook.Of(rows.Count > 0 && rows.All(r => r.Row.Tone == Tone.Complies) ? Tone.Complies : Tone.Neutral, stale),
+        ListSection.Complies => StatusLook.Of(rows.Count > 0 && rows.All(r => r.Row.Tone == Tone.Complies) ? Tone.Complies
+                                              : rows.Any(r => r.Row.Tone == Tone.Met) ? Tone.Met : Tone.Neutral, stale),
         _ => throw new ArgumentOutOfRangeException(nameof(section)),
     };
 
@@ -351,9 +364,12 @@ public static class ResultList
         return from >= 0 && from < entries.Count && Stops(entries[from]) ? from : -1;
     }
 
-    /// <summary>The entries Up and Down stop on: a row, and an opener of the two results views (a group, a card, a node
-    /// of the law's tree), so a keyboard reaches every result (UI polish PR 3 review round 1).</summary>
-    public static bool Stops(ListEntry e) => e is ListRowEntry or FixGroupEntry or FixCardEntry or CodeNodeEntry or QuestionEntry or MoreQuestionsEntry or AnswerFootEntry;
+    /// <summary>The entries Up and Down stop on: a row, and an opener of the results views (a group, a card, a node of
+    /// the law's tree; a chapter, a clause, a clause's "Show all"), so a keyboard reaches every result (UI polish PR 3
+    /// review round 1), and the chapters' words a keyboard must reach (a clause's detail, the parts not checked).</summary>
+    public static bool Stops(ListEntry e) => e is ListRowEntry or FixGroupEntry or FixCardEntry or CodeNodeEntry or QuestionEntry or MoreQuestionsEntry or AnswerFootEntry
+                                             or ChapterEntry or ClauseEntry or ClauseMoreEntry or ClauseDetailEntry or ChapterEndEntry { Gaps: not null }
+                                             or NotCheckedEntry or CodeBookEntry;
 
     /// <summary>A row's second line in the list (its first is its glyph, name and section): its verdict's words when its
     /// place's heading doesn't already say them ("not checked", "not applicable", a word the add-in doesn't know: "needs

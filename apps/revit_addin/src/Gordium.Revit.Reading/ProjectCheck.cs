@@ -89,14 +89,15 @@ public static class ProjectCheck
                                    site.OptionsChecked, interior, match?.Words) { NotStated = notStated };
     }
 
-    /// <summary>The one check_site: the site, the facts and the interior, together.</summary>
+    /// <summary>The one check_site: the site, the facts and the interior, together; with <paramref name="report"/>, the
+    /// checker also writes the check's workbook there (Export to Excel: <see cref="ExcelExport"/>).</summary>
     public static Task<CheckResult> SendAsync(WorkerClient worker, ProjectRequest request, CancellationToken cancel = default,
-                                              TimeSpan? silence = null, IProgress<string>? step = null)
+                                              TimeSpan? silence = null, IProgress<string>? step = null, string? report = null)
     {
         ArgumentNullException.ThrowIfNull(worker);
         ArgumentNullException.ThrowIfNull(request);
-        return worker.CheckSiteAsync(request.Site, request.Facts, interior: request.Interior, cancel: cancel, silence: silence, step: step,
-                                     total: silence is { } s ? CheckFailures.Ceiling(s) : null);
+        return worker.CheckSiteAsync(request.Site, request.Facts, report: report, interior: request.Interior, cancel: cancel,
+                                     silence: silence, step: step, total: silence is { } s ? CheckFailures.Ceiling(s) : null);
     }
 
     /// <summary>Why the two reads aren't of the same design (phases, option sets, the option being edited), or null.</summary>
@@ -166,8 +167,13 @@ public static class BuildingFacts
                      (Marks.ManualFireAlarmSystem, "manual_fire_alarm_system"),
                      // 903.3.1.2 items 2 and 3: an NFPA 13R system's heights against fire department access
                      (Marks.NfpaThirteenRHeights, "nfpa_13r_heights_within"),
+                     // 1028.2 exceptions 1 and 2: a stair discharging through the level of exit discharge
+                     (Marks.DischargeLevelSeparatedBelow, "discharge_level_separated_below"),
+                     (Marks.DischargeVestibuleFirePartition, "discharge_vestibule_fire_partition"),
                      // the Existing Building Code's part c2: a change of occupancy (605), 804.1's shared exits or corridors
-                     (Marks.ChangeOfOccupancy, "change_of_occupancy"), (Marks.SharedExitsOrCorridors, "shared_exits_or_corridors") })
+                     (Marks.ChangeOfOccupancy, "change_of_occupancy"), (Marks.SharedExitsOrCorridors, "shared_exits_or_corridors"),
+                     // window replacement: whether the house is a bed and breakfast dwelling (RCNYS R202; Appendix BO's BO108)
+                     (Marks.BedAndBreakfast, "bed_and_breakfast") })
         {
             var v = Get(mark);
             if (Marks.YesNo(v) is { } yes)

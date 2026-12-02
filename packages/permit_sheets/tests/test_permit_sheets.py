@@ -16,6 +16,7 @@ import csv
 import io
 import json
 from functools import lru_cache
+from pathlib import Path
 
 import pdfplumber
 import pytest
@@ -299,6 +300,17 @@ def test_bad_project_files_are_refused():
     assert build.project_problems({"date": "2026-11-15", "colour": "red"})
 
 
+def test_the_sheets_are_always_the_whole_check():
+    """The permit sheets are the permit view, every check set on (docs/decisions/2026-11-29_check_sets.md, safety rule
+    4): a project file asking for some sets is refused, saying where a print-out of part of the check comes from (the
+    pane's Summary, stamped Partial check); nothing in the sheets reads a check set."""
+    for choice in ("preset=schematic_design", "preset=all", "off=zoning"):
+        assert build.project_problems({"title": "x", "date": "2026-11-15", "check_sets": choice}) == [build.WHOLE_CHECK]
+    import permit_sheets
+    code = "".join(f.read_text(encoding="utf-8") for f in Path(permit_sheets.__file__).parent.glob("*.py"))
+    assert "check_set\"" not in code and "check_set'" not in code and "Locator" not in code
+
+
 # ---- the goldens --------------------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("name", goldens.names())
@@ -490,7 +502,7 @@ def test_the_sections_not_checked_yet_are_printed_as_needs_review(name):
     r = result(name)
     [item] = _not_yet(r)
     sections = item["detail"]["citation"].split(", ")
-    assert {"R321.2.1", "R318.6", "R319.5"} <= set(sections) and len(sections) > 50
+    assert {"R318.6", "R313.1", "R319.5"} <= set(sections) and len(sections) > 50     # R321.2.1 has its rule
     [row] = [x for x in tables.code_rows(got(name)) if x["Item id"] == item["id"]]
     assert row["Result"] == "NEEDS REVIEW" and row["Why / what to change"] == item["reason"]    # in full, in the CSV
     flat = _fresh_text(name)
@@ -509,7 +521,7 @@ def test_while_egress_waits_the_sheets_stay_waiting_and_still_list_the_sections(
     assert _not_yet(r) == []                                       # waiting stays waiting: no needs-review line
     [waiting] = law_items(r)
     sections = waiting["detail"]["citation"].split(", ")
-    assert {"R321.2.1", "R318.6"} <= set(sections)
+    assert {"R318.6", "R313.1"} <= set(sections)
     status, waits = source.overall(got("0_no_rooms_yet"))
     assert status == present.NOT_CHECKED and waits                 # the headline is still WAITING
     flat = _fresh_text("0_no_rooms_yet")
@@ -639,7 +651,8 @@ def test_a_not_applicable_row_is_never_printed_under_a_complies_heading(name):
 
 def test_orangetowns_g001_is_a_few_pages_not_a_rule_per_row():
     pages = [n for n, _, _ in sheets.sheets(got(ORANGETOWN), goldens.project_of(ORANGETOWN)) if n.startswith("G-")]
-    assert len(pages) <= 4 < len(tables.code_rows(got(ORANGETOWN))) // 20     # was 17 pages, a rule per row
+    # was 17 pages, a rule per row; 5 since R321.2.1 reads each of its 14 windows (window replacement)
+    assert len(pages) <= 5 < len(tables.code_rows(got(ORANGETOWN))) // 20
 
 
 def test_each_law_prints_its_own_rulebooks_sha256_and_the_goldens_print_the_recorded_one():

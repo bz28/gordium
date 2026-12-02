@@ -532,7 +532,7 @@ def test_the_four_unit_apartments_route_measures_do_a_tenth_of_the_work(monkeypa
     for memo in ("_H_SEEN", "_REACH"):                    # nothing remembered from the tests before this one
         getattr(remote, memo, {}).clear()
     start = time.process_time()
-    got = measure(interior)
+    got = measure(interior, ground={"flat": 0.0})  # the eval's stated ground (flat at 0): its stairs' doors out derived (merge train 2)
     took = time.process_time() - start
     assert [s["id"] for s in got["parts"]["story"]] == ["L1", "L2"]
     assert all("egress_travel_distance" in s["measures"] for s in got["parts"]["story"])

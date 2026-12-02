@@ -3,7 +3,12 @@
 # silently, and a rule using one can't be approved until an engineer adds it to measures.yaml (rulebook.py:
 # PROPOSED_MEASURES). Each is a yes or no, worded as the book words the condition, so a rule reads the book's own
 # test, but occupancy_group, a text taking only its listed values (2026-11-23: the one group, or mixed). Written by
-# hand in Claude Code sessions; needed_by: the rules that read each one.
+# hand in Claude Code sessions; needed_by: the rules that read each one. `stated: true` marks a fact Gordium never
+# measures nor works out from the model: the only facts a flag's met_when may read, so "Met (as you stated)" rests on
+# the architect's statement alone (docs/decisions/2026-11-30_met_as_stated.md). Each says which kind of fact it is
+# (`fact:`): `provided`, something the architect says the building has (a system, a feature, a rating), which can meet
+# a requirement; or `classification`, what kind of building it is (its groups), which decides whether a rule reaches
+# the building and never meets one (the coordinator's decision, 2026-11-30).
 
 occupancy_group_i4:
   meaning: The building (or the part of it checked) is classified in Group I-4, day care facilities (2025 BCNYS 308.5), as
@@ -17,11 +22,18 @@ occupancy_group_i4:
   - general.bc_1016_2_intervening_spaces
   - general.bc_1017_2_travel_distance
   - general.bc_1020_5_dead_end
+  - general.bc_308_5_1_group_e
+  - general.bc_308_5_2_religious_worship
+  - general.bc_308_5_3_five_or_fewer
+  - general.bc_308_5_4_dwelling_unit
+  - general.bc_308_5_classification
   - general.bc_903_2_6_group_i_sprinklers
 sprinklered_903_3_1_1:
   meaning: The building is equipped throughout with an automatic sprinkler system in accordance with 2025 BCNYS Section 903.3.1.1
     (NFPA 13), as the architect states it
   unit: yes_no
+  stated: true
+  fact: provided
   needed_by:
   - general.bc_1006_2_1_two_exits
   - general.bc_1007_1_1_remoteness
@@ -30,6 +42,8 @@ sprinklered_903_3_1_1:
   - general.bc_1009_3_2_stairway_width
   - general.bc_1009_3_3_area_of_refuge_at_stairways
   - general.bc_1009_4_2_elevator_area_of_refuge
+  - general.bc_1009_6_2_area_of_refuge_stairway_or_elevator_access
+  - general.bc_1009_6_areas_of_refuge
   - general.bc_1009_7_2_assisted_rescue_separation
   - general.bc_1009_7_4_assisted_rescue_stairways
   - general.bc_1011_2_stair_width
@@ -136,6 +150,8 @@ sprinklered_903_3_1_2:
     heights not within, a Group R-2 high-rise, or no Group R or I-1 among the groups); otherwise not known, so every rule
     resting on it needs review (revised 2026-11-28: a limit not stated is unknown, never assumed met)'
   unit: yes_no
+  stated: true
+  fact: provided
   needed_by:
   - general.bc_1006_2_1_two_exits
   - general.bc_1007_1_1_remoteness
@@ -144,6 +160,8 @@ sprinklered_903_3_1_2:
   - general.bc_1009_3_2_stairway_width
   - general.bc_1009_3_3_area_of_refuge_at_stairways
   - general.bc_1009_4_2_elevator_area_of_refuge
+  - general.bc_1009_6_2_area_of_refuge_stairway_or_elevator_access
+  - general.bc_1009_6_areas_of_refuge
   - general.bc_1009_7_2_assisted_rescue_separation
   - general.bc_1009_7_4_assisted_rescue_stairways
   - general.bc_1011_2_stair_width
@@ -218,6 +236,8 @@ sprinklered_903_3_1_3:
     (NFPA 13D, permitted in some Group R-3 and R-4 occupancies by 903.2.8), as the architect states it: Table 1017.2 note
     e and 1006.2.2.6 hold such a Group R-3 to 125 ft and R-4 to 75 ft'
   unit: yes_no
+  stated: true
+  fact: provided
   needed_by:
   - general.bc_1006_2_2_6_r3_r4_nfpa_13d
   - general.bc_1031_2_escape_opening_where_required
@@ -256,6 +276,8 @@ occupancy_group:
     where the architect states two or more (each portion then follows its own occupancy, 1004.4, and which room is which isn''t
     marked yet); left out where no group is stated'
   unit: text
+  stated: true
+  fact: classification
   values:
   - A-1
   - A-2
@@ -293,11 +315,14 @@ occupancy_group:
   - general.bc_1007_1_1_remoteness
   - general.bc_1007_1_1_space_remoteness
   - general.bc_1007_1_2_space_three_or_more
+  - general.bc_1007_1_2_three_or_more_exits
   - general.bc_1008_2_2_group_i2_exterior_landings
   - general.bc_1008_2_illumination_required
   - general.bc_1009_3_2_stairway_width
   - general.bc_1009_3_3_area_of_refuge_at_stairways
   - general.bc_1009_4_2_elevator_area_of_refuge
+  - general.bc_1009_6_2_area_of_refuge_stairway_or_elevator_access
+  - general.bc_1009_6_areas_of_refuge
   - general.bc_1009_7_2_assisted_rescue_separation
   - general.bc_1009_7_4_assisted_rescue_stairways
   - general.bc_1009_8_two_way_communication
@@ -312,6 +337,8 @@ occupancy_group:
   - general.bc_1011_5_2_tread_depth
   - general.bc_1013_1_exit_signs_where_required
   - general.bc_1013_2_low_level_exit_signs_group_r1
+  - general.bc_1015_3_guard_height
+  - general.bc_1015_8_window_openings
   - general.bc_1016_2_intervening_spaces_other_groups
   - general.bc_1016_2_other_occupancies
   - general.bc_1017_2_2_f1_s1_increase
@@ -592,6 +619,7 @@ occupancy_group:
   - general.bc_907_5_2_2_4_voice_alarm_captions
   - general.bc_907_5_2_2_5_voice_alarm_standby_power
   - general.bc_907_5_2_2_voice_alarm_design
+  - general.bc_911_1_fire_command_center
   - general.bc_table_1006_2_1_a_e_m
   - general.bc_table_1006_2_1_b
   - general.bc_table_1006_2_1_f
@@ -673,6 +701,7 @@ assembly_fixed_seating:
   - general.bc_1006_2_1_two_exits
   - general.bc_1006_2_2_6_r3_r4_nfpa_13d
   - general.bc_1006_3_3_story_exits
+  - general.bc_1015_3_guard_height
   - general.bc_1017_2_travel_distance
   - general.bc_1020_3_corridor_capacity
   - general.bc_1030_10_1_transitions_keeping_stepped_aisle_dimensions
@@ -736,6 +765,7 @@ assembly_fixed_seating:
   - general.bc_1030_9_8_stairways_connecting_to_vomitories
   - general.bc_1030_9_assembly_aisles_required
   - general.bc_903_2_1_5_1_under_grandstands
+  - general.bc_911_1_fire_command_center
   - general.bc_table_1006_2_1_a_e_m
   - general.bc_table_1006_2_1_b
   - general.bc_table_1006_2_1_f
@@ -886,6 +916,7 @@ high_rise_building:
   unit: yes_no
   needed_by:
   - general.bc_1006_3_3_story_exits
+  - general.bc_1007_1_2_three_or_more_exits
   - general.bc_1023_12_1_smokeproof_termination
   - general.bc_1023_12_2_smokeproof_access
   - general.bc_1023_12_smokeproof_enclosures
@@ -905,6 +936,7 @@ high_rise_building:
   - general.bc_403_6_1_fire_service_access_elevators
   - general.bc_403_6_2_occupant_evacuation_elevators
   - general.bc_403_6_elevators
+  - general.bc_911_1_fire_command_center
   - general.bc_table_1006_3_4_2__a_b_e_f_m_u
   - general.bc_table_1006_3_4_2__h_i_r
   - general.bc_table_1006_3_4_2__s
@@ -972,6 +1004,20 @@ ambulatory_care_facility:
   - general.bc_907_2_2_1_ambulatory_care_detection
   - general.bc_table_1020_2_a_b_e_f_m_s_u
   - general.bc_table_1020_3_corridor_width
+care_facility:
+  meaning: 'People other than the household receive care or day care in the building (custodial care, day care, care during
+    religious functions), as the architect states it (Gordium: Care facility, the fact the code choice reads too), and
+    true whatever is stated where a room states a function or use of care, the groups include I-1, I-2 or R-4, or the
+    building''s use is a day care, nursing home or hospital one (design_checker/code_scope.py building_measures, egress._law_values): no, with the
+    building not Group I-4, sets aside 308.5''s classification flags, every one of which classifies a place of care;
+    left unstated, they show'
+  unit: yes_no
+  needed_by:
+  - general.bc_308_5_1_group_e
+  - general.bc_308_5_2_religious_worship
+  - general.bc_308_5_3_five_or_fewer
+  - general.bc_308_5_4_dwelling_unit
+  - general.bc_308_5_classification
 corridors_within_dwelling_units:
   meaning: 'The building has corridors within a dwelling unit or sleeping unit (2025 BCNYS 1020.2 exception 2: no rating
     required there in Groups I-1 and R; Table 1020.3: 36 inches within a dwelling unit), as the architect states it'
@@ -987,6 +1033,8 @@ emergency_voice_alarm_system:
     it: with a sprinkler system per 903.3.1.1 or 903.3.1.2, 1005.3.1 and 1005.3.2''s exception 1 lower the capacity factors
     (other than Groups H and I-2)'
   unit: yes_no
+  stated: true
+  fact: provided
   needed_by:
   - general.bc_1020_3_corridor_capacity
   - general.bc_907_2_1_1_group_a_voice_alarm
@@ -1001,8 +1049,10 @@ emergency_voice_alarm_system:
 manual_fire_alarm_system:
   meaning: 'The building is equipped throughout with a manual fire alarm system that activates the occupant notification
     system in accordance with 2025 BCNYS Section 907.5, as the architect states it (907.2.1, 907.2.2, 907.2.4,
-    907.2.7.1, 907.2.8.1, 907.2.9.1 and 907.2.10.1''s flags are set aside where it is stated)'
+    907.2.7.1, 907.2.8.1, 907.2.9.1 and 907.2.10.1''s flags are met as stated where it is stated)'
   unit: yes_no
+  stated: true
+  fact: provided
   needed_by:
   - general.bc_907_2_10_1_storage_fire_alarm
   - general.bc_907_2_1_group_a_fire_alarm
@@ -1030,12 +1080,16 @@ standpipe_class_iii:
   meaning: 'The building is equipped throughout with a Class III standpipe system (2025 BCNYS 905.3.1, NFPA 14), as the
     architect states it'
   unit: yes_no
+  stated: true
+  fact: provided
   needed_by:
   - general.bc_905_3_1_class_iii_by_height
 standpipe_class_i:
   meaning: 'The building''s standpipe system is Class I (2025 BCNYS 905.3.1''s exceptions, NFPA 14), as the architect
     states it'
   unit: yes_no
+  stated: true
+  fact: provided
   needed_by:
   - general.bc_905_3_1_class_iii_by_height
 smokeproof_enclosures:
@@ -1043,6 +1097,8 @@ smokeproof_enclosures:
     909.20 and 1023.12 (true), or none is (false), as the architect states it (Gordium: Smokeproof enclosures All or
     None); Some, or blank, is not stated'
   unit: yes_no
+  stated: true
+  fact: provided
   needed_by:
   - general.bc_1023_12_1_smokeproof_termination
   - general.bc_1023_12_2_smokeproof_access
@@ -1069,6 +1125,17 @@ group_i1_i2_i3_present:
   unit: yes_no
   needed_by:
   - general.bc_903_2_6_group_i_sprinklers
+stories_connected_most:
+  meaning: 'The most stories an interior exit stairway or ramp of the building can connect (2025 BCNYS 1023.2: "The number
+    of stories connected by the interior exit stairways or ramps shall include any basements, but not any mezzanines";
+    202 STORY and BASEMENT: a cellar is a basement, a habitable attic a story): the fewer of the model''s levels holding
+    rooms and one more for a story that may stand under the lowest (where every level of the model holds rooms or is
+    marked Gordium: Not a story) and the architect''s stories
+    above grade plane where the building states it has no basement and no habitable attic (Gordium: This house has no
+    basements, Gordium: This house has no habitable attics); not known otherwise'
+  unit: count
+  needed_by:
+  - general.bc_1023_2_exit_enclosure_walls_rating
 stories_above_grade_plane:
   meaning: 'The building''s stories above grade plane (2025 BCNYS 202 STORY ABOVE GRADE PLANE), as the architect counts
     them: 903.3.1.2 permits an NFPA 13R system only in a Group R occupancy of four stories or fewer above grade plane'
@@ -1155,6 +1222,7 @@ aircraft_related_occupancy:
   - general.bc_412_6_aircraft_manufacturing_facilities
   - general.bc_412_7_3_heliports_and_helistops
   - general.bc_905_3_5_helistop_standpipes
+  - general.bc_911_1_fire_command_center
   - general.bc_table_1006_2_1_u
   - general.bc_table_412_6_aircraft_manufacturing_travel
 service_corridors:
@@ -1180,6 +1248,7 @@ assembly_spaces:
     an exercise room, a rink or pool or its deck, a stage or platform, an airport waiting area)'
   unit: yes_no
   needed_by:
+  - general.bc_1015_3_guard_height
   - general.bc_1030_10_1_transitions_keeping_stepped_aisle_dimensions
   - general.bc_1030_10_2_1_straight_run_transitions
   - general.bc_1030_10_2_2_transitions_changing_direction
@@ -1239,5 +1308,59 @@ assembly_spaces:
   - general.bc_1030_9_8_stairways_connecting_to_vomitories
   - general.bc_1030_9_assembly_aisles_required
   - general.bc_903_2_1_5_1_under_grandstands
+  - general.bc_911_1_fire_command_center
   - general.bc_table_1030_13_2_1_smoke_protected_row_lengths
   - general.bc_table_1030_6_2_smoke_protected_aisle_factors
+stories_above_lowest_at_most:
+  meaning: 'The most stories any story of the building can stand above another, its lowest story included (2025 BCNYS
+    1009.2.1: "four or more stories above or below a level of exit discharge", "three or more stories above the level of
+    exit discharge"), as the model''s levels show it (measured, model_measurement/routes/story_place.py building): every
+    level of the model listed (the Revit reader''s all_levels) and counted as a story but those the architect states are
+    none (Gordium: Not a story), less one, so a mezzanine''s level or a roof level not marked counts too: only ever more.
+    Not measured where every level isn''t listed or read, the description isn''t read whole, no finished ground is
+    stated, one level''s rooms have floors more than 4 ft apart, the lowest level is more than 6 ft above the lowest
+    finished ground or the highest more than 6 ft below the highest, the stairs aren''t read (none drawn beside two or
+    more levels) or ramps, alternating tread devices or ship''s ladders aren''t said none, a stair goes below the lowest
+    level or above the highest, a story count given can''t be read, or the check gives the building more stories than
+    the model has levels; nor where the building is stated a high-rise.
+    Gordium''s reading: a story stands where the model has a level for it'
+  unit: count
+  needed_by:
+  - general.bc_1009_2_1_elevators_required
+no_level_below_exit_discharge:
+  meaning: 'Nothing of the building lies below its level of exit discharge (2025 BCNYS 202 LEVEL OF EXIT DISCHARGE: "The
+    story at the point at which an exit terminates and an exit discharge begins"), as the model''s levels show it (measured,
+    model_measurement/routes/story_place.py building): yes only where every level of the model is listed, no level, room
+    floor or stair foot lies below the lowest one, rooms are drawn on it, and every door to the outside is on it, its
+    bottom (sill_elevation) and its room''s floor at that level''s height, so it is the one level of exit discharge;
+    and every condition stories_above_lowest_at_most is measured on holds, the building not stated underground. Never no: not measured otherwise (a door
+    out from an upper story, a hillside''s or a balcony''s, included). Gordium''s reading: a story stands where the model
+    has a level for it'
+  unit: yes_no
+  needed_by:
+  - general.bc_1023_8_barrier_at_exit_discharge
+no_intermediate_level:
+  meaning: 'No level of the building has stories both above and below it (2025 BCNYS 1005.6: "the means of egress from
+    stories above and below converge at an intermediate level"), as the model''s levels show it (measured,
+    model_measurement/routes/story_place.py building): yes where the model has one level that may be a story, or two
+    and no_level_below_exit_discharge (every door to the outside on the lowest, from a room at its own floor: no raised or
+    split entry between the two). Never no: not measured otherwise. Gordium''s reading: a story stands where the model has
+    a level for it'
+  unit: yes_no
+  needed_by:
+  - general.bc_1005_6_convergence
+story_occupant_loads_at_most:
+  meaning: 'The most occupants any story of the building can hold (2025 BCNYS Table 1006.3.3: "1-500 2 501-1,000 3"; 1006.3.1:
+    "the occupant load of each story ... considered individually"), worked out by Gordium (design_checker/occupant_load.py
+    greatest_story_load): each story''s occupant load from its rooms'' functions (Table 1004.5; the larger reading where it
+    has two), else its floor-area ceiling (one occupant per 5 sq ft, Table 1004.5''s densest) where the building states no
+    area counted by seats, lanes or actual load, no occupied outdoor areas and no mezzanine, the greatest of them rounded up
+    to a whole person. Measured only where every level of the model that may be a story is drawn with rooms (every level
+    listed) and the building states no occupied outdoor areas (an occupiable roof''s own count), no mezzanine (1004.2.2),
+    no area counted by seats, lanes or actual load and no special egress space (402.8.2), whatever path each story''s load
+    took, isn''t stated to have fixed seating or to be a high-rise or underground (stories the model doesn''t hold), and
+    no two levels'' floors are closer than 7 ft 6 in (1208.2''s least ceiling height: they may be one story).
+    An upper bound: a rule may be set aside on it, never failed'
+  unit: count
+  needed_by:
+  - general.bc_1007_1_2_three_or_more_exits

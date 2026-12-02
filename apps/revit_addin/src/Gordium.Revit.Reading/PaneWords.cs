@@ -126,7 +126,7 @@ public static class PaneWords
     /// ("Escape openings and exit doors still need marking: their rules will need review."). <paramref name="chosen"/>
     /// is what Save writes (<see cref="Unsaved"/>), so the footer and the button never disagree.</summary>
     public static string SetupFooter(int chosen, IReadOnlyList<string> unsetFacts, IReadOnlyList<string> unmarked,
-                                     IReadOnlyList<string>? blockers = null)
+                                     IReadOnlyList<string>? blockers = null, string? rooms = null)
     {
         blockers ??= [];
         ArgumentNullException.ThrowIfNull(unsetFacts);
@@ -134,10 +134,14 @@ public static class PaneWords
 
         // before a choice: a fact without which nothing is checked says so first (review round 3), never only that
         // a blank makes its rules need review
-        if (chosen == 0)
+        if (chosen == 0 && rooms is null)
             return blockers.Count == 0 ? BlankFact
                 : string.Join(" ", blockers) + (unsetFacts.Count + unmarked.Count > 0 ? " " + BlankFact : "");
-        var words = new List<string> { $"Saves {chosen} {(chosen == 1 ? "fact" : "facts")} to Project Information (one undo)." };
+        var words = new List<string>();
+        if (chosen > 0)
+            words.Add($"Saves {chosen} {(chosen == 1 ? "fact" : "facts")} to Project Information{(rooms is null ? " (one undo)" : "")}.");
+        if (rooms is not null)                    // the Sleeping rooms tab's ticks: what Save writes on the rooms
+            words.Add(rooms + (chosen > 0 ? " One undo for both." : " One undo."));
         words.AddRange(blockers);
         if (unsetFacts.Count > 0)
             words.Add($"{Capital(And(unsetFacts))} {(unsetFacts.Count == 1 ? "isn't" : "aren't")} set yet: {(unsetFacts.Count == 1 ? "its" : "their")} rules will need review.");
@@ -170,10 +174,11 @@ public static class PaneWords
         // that only its rules will need review (review rounds 1 and 2)
         var blockers = SetupSteps.Blockers(open);
         open = open.Where(s => blockers.All(b => b.Step != s)).ToList();
-        return SetupFooter(Unsaved(screen, draft),
-                           open.Where(s => s.Field is not null).Select(s => s.Title.ToLowerInvariant()).ToList(),
+        // the address is never needed by the check: never named as a fact whose rules will need review
+        return SetupFooter(screen.Fields.Count(draft.Changes),
+                           open.Where(s => s.Field is not null && s.Field.Mark != Marks.Address).Select(s => s.Title.ToLowerInvariant()).ToList(),
                            open.Where(s => s.Line is not null).Select(s => s.Title.ToLowerInvariant()).ToList(),
-                           blockers.Select(b => b.Words).ToList());
+                           blockers.Select(b => b.Words).ToList(), SleepingRooms.SaveWords(screen.Rooms, draft));
     }
 
     /// <summary>The fields the draft changes (a choice that differs from what the model holds): what Save writes and
@@ -182,14 +187,21 @@ public static class PaneWords
     {
         ArgumentNullException.ThrowIfNull(screen);
         ArgumentNullException.ThrowIfNull(draft);
-        return screen.Fields.Count(draft.Changes);
+        return screen.Fields.Count(draft.Changes) + SleepingRooms.Writes(screen.Rooms, draft).Count;
     }
 
     /// <summary>Check now anyway, as a link beside Save.</summary>
     public const string CheckWithout = "Check without them";
 
+    /// <summary>A requirement a fact the architect states meets (docs/decisions/2026-11-30_met_as_stated.md): its
+    /// status word, never "Complies" (Gordium didn't verify it); its row's reason quotes the statement.</summary>
+    public const string MetAsStated = "Met (as you stated)";
+
+    /// <summary>What a met-as-stated result means, said once where such results are counted.</summary>
+    public const string MetAsStatedMeans = "Met (as you stated): Gordium didn't verify these; they rest on what you stated on Project Information.";
+
     /// <summary>The form's one line on why it is shown (the Save promise is in the footer).</summary>
-    public const string SetupWhy = "Gordium reads the geometry. These are design decisions it can't see in the model.";
+    public const string SetupWhy = "Design decisions Gordium can't see in the model.";
 
     // ---- the results' top (change 7) ---------------------------------------------------------------------------
 
@@ -342,6 +354,7 @@ public static class PaneWords
         {
             Verdict.DoesNotComply => Tone.Fails,
             Verdict.Complies => Tone.Complies,
+            Verdict.MetAsStated => Tone.Met,
             Verdict.NotApplicable => Tone.Neutral,
             _ => Tone.Review,
         };

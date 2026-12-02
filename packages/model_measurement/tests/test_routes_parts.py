@@ -126,10 +126,13 @@ def test_the_corridor_part_has_no_dead_end_and_its_width(plain):
 
 
 def test_7_one_stair_two_doors_one_exit_and_its_common_path_is_its_travel():
-    d = outlined(description([room("c", rect(0, 0, 90, 8))],
-                             [door("s1", (5, 8.25), (1, 0), ("c", "outside"), exit_id="S", kind="exit_enclosure"),
-                              door("s2", (85, 8.25), (1, 0), ("c", "outside"), exit_id="S", kind="exit_enclosure")]),
-                 90, 8)
+    # the stair's room drawn (S, its own door out marked): an enclosure door onto no room of its own is a stair not
+    # traced to a door out, its figures withheld (fix/untraced-stair-exits)
+    d = outlined(description([room("c", rect(0, 0, 90, 8)), room("S", rect(0, 8.5, 90, 14), use="other", lockable=True)],
+                             [door("s1", (5, 8.25), (1, 0), ("c", "S"), exit_id="S", kind="exit_enclosure"),
+                              door("s2", (85, 8.25), (1, 0), ("c", "S"), exit_id="S", kind="exit_enclosure"),
+                              door("so", (45, 14.25), (1, 0), ("S", "outside"), exit_id="S")]),
+                 90, 14)
     story, = measure(d)["parts"]["story"]
     assert story["measures"]["story_exit_count"] == 1
     assert "remoteness needs two" in story["not_measured"]["exit_remoteness_ratio"]
@@ -160,8 +163,13 @@ def test_no_levels_no_parts_read():
     d = description([room("c", rect(0, 0, 10, 8))], [door("a", (-0.25, 4), (0, 1), ("c", "outside"), exit_id="A")])
     del d["levels"]
     got = measure(d)
-    assert got["parts"] == {"story": None, "space": None, "corridor": None, "means_of_egress_door": None} \
-        and got["problems"]
+    assert {k: v for k, v in got["parts"].items() if k in ("story", "means_of_egress_door")} == \
+        {"story": None, "means_of_egress_door": None} and got["problems"]
+    # no story read, so no room is: a space and a corridor unread for the model, in the floor's words, never "none"
+    # (the no-rooms fix, test_routes_no_rooms.py)
+    assert [p["id"] for p in got["parts"]["space"]] == ["rooms not read"]
+    assert [p["id"] for p in got["parts"]["corridor"]] == ["rooms not read (as a corridor)"]
+    assert got["parts"]["space"][0]["unread"].startswith("no room is read from this model (the model gives no levels")
 
 
 def test_an_unknown_space_may_be_a_space_or_a_corridor_and_its_story_needs_review():

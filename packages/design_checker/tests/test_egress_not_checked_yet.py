@@ -1,10 +1,11 @@
 """Egress names the code sections Gordium doesn't check yet (Ben, 2026-11-15): one needs-review line, "Not checked yet
-by Gordium: window fall protection (R321.2.1), hallway width (R318.6) and 84 more: check these by hand", every
+by Gordium: hallway width (R318.6), ceiling height of a new house's rooms (R313.1) and 93 more: check these by hand", every
 section in its detail. Without it, a design whose every checked egress rule complies would read "Egress complies"
 while whole sections (window fall protection, hallway width...) were never checked: a false pass.
 
 What is pinned here (each fails on revert):
-- the line is there on a checked house, names R321.2.1 and R318.6 first and lists every section the generated
+- the line is there on a checked house, names R318.6 and R313.1 first (R321.2.1, first until window replacement gave it a
+  rule, is gone) and lists every section the generated
   coverage list says has no rules;
 - a case where every checked egress rule complies: egress complies only once the list is empty, and needs review
   while it isn't (the design never reads as complying);
@@ -57,10 +58,12 @@ def test_the_line_is_on_a_checked_house_and_lists_every_section_not_checked_yet(
     result = check_site(SITE, dict(FACTS), interior=ranch())
     [line] = [i for i in egress_items(result["view"]["items"]) if i["id"] == NOT_YET]
     assert line["status"] == present.REVIEW and line["rule"] is None
-    assert line["name"] == ("Not checked yet by Gordium: window fall protection (R321.2.1), hallway width (R318.6) "
-                            f"and {len(uncovered()) - 2} more: check these by hand")
+    assert line["name"] == ("Not checked yet by Gordium: hallway width (R318.6), ceiling height of a new house's rooms "
+                            f"(R313.1) and {len(uncovered()) - 2} more: check these by hand")
     assert "\n" not in line["name"]                                   # one line in the panel
-    assert {"R321.2.1", "R318.6", "R319.1.1", "R318.1"} <= set(uncovered())
+    assert {"R318.6", "R313.1", "R319.1.1", "R318.1"} <= set(uncovered())
+    # window replacement: R321.2.1 has its rule, and BO102.6.3 (a pointer to R321.2, like R321.2) is a reference
+    assert not {"R321.2.1", "BO102.6.3"} & set(uncovered()) and "R321.2.2" in uncovered()
     for section in uncovered():                                        # every one in its detail, by its section
         assert f"({section})" in line["reason"]
     assert sorted(line["detail"]["citation"].split(", ")) == sorted(uncovered())
@@ -72,12 +75,13 @@ def test_the_line_is_on_a_checked_house_and_lists_every_section_not_checked_yet(
 def test_the_flag_sections_are_listed_too_after_the_rule_sections():
     """Review round 1 (F1, two sceptics): the 56 pieces labeled flag had no rule and were raised nowhere."""
     data = load(LIST)
-    flags = [p for p, e in data["pieces"].items() if e["label"] == "flag"]
+    # (a flag piece a flag rule is written for, R310.3 and R311.1 since the finished basement bedroom, is raised by it)
+    flags = [p for p, e in data["pieces"].items() if e["label"] == "flag" and not e["rules"]]
     assert {"R319.5", "R507.10", "R316.2", "R320.7"} <= set(flags) <= set(uncovered())
     law = egress.laws(ITHACA)["laws"][0]
     [line] = egress._not_yet_items(law)
     rules_part, _, flags_part = line["reason"].partition(egress.FLAGS_WORDS)
-    assert "(R321.2.1)" in rules_part and "(R319.5)" not in rules_part
+    assert "(R318.6)" in rules_part and "(R319.5)" not in rules_part
     for p in flags:
         assert f"({p})" in flags_part
     assert sorted(flags, key=lambda p: flags_part.index(f"({p})")) == flags         # in the book's order
@@ -181,7 +185,7 @@ def test_the_sections_come_from_the_coverage_list_and_a_missing_list_needs_revie
     shutil.copy(STATE / egress.NAMES, folder / egress.NAMES)
     missing, problem = egress._not_checked_yet(folder, rules)
     assert problem is None
-    assert [m["section"] for m in missing][:2] == ["R321.2.1", "R318.6"]        # section_names.yaml's order first
+    assert [m["section"] for m in missing][:2] == ["R318.6", "R313.1"]          # section_names.yaml's order first
     made_up = next(m for m in missing if m["section"] == "R399.9")
     assert made_up == {"section": "R399.9", "heading": "Made up › Test piece", "name": "Made up › Test piece",
                        "label": "rule", "file": "new_york_state/6_coverage_report/gov.ny.residential.2025.rules.yaml"}

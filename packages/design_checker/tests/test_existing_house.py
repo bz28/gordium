@@ -1,0 +1,207 @@
+"""Work on an existing house: the Residential Code's own guard, before and after, on the real rulebook
+(design_checker/existing_work.py `_apply_house`; docs/decisions/2026-11-30_existing_houses_which_law.md).
+
+A house the Residential Code covers is governed, for work on it as an existing building, by that code's Appendix BO
+(19 NYCRR 1227.2(d)(1); R102.6.1). Before this guard, a basement stair altered in an existing house passed R318.7's
+headroom, landings and risers on a new stair's limits, though Appendix BO can be stricter there (BO105.10.2 to
+BO105.10.4): a false pass. Here one fully measured basement stair, every stair rule of the real rulebook run on it,
+then the guard: stated new, every answer as before; stated existing or not stated, no rule Appendix BO can make
+stricter passes, and every other answer stands."""
+
+import copy
+
+import pytest
+
+from design_checker import each_part, existing_work, present
+from rule_format.rulebook import REPO, load
+
+RC = load(REPO / "regulations/jurisdictions/new_york/new_york_state/5_building_code_rules/drafted/general.yaml")
+LAW = {"scope": "residential_code", "rules": RC["rules"]}
+# a 36 in wide straight basement stair, 13 risers of 7 1/2 in, 10 in treads, 6 ft 10 in headroom, 36 in landings,
+# a handrail on one side: within every new-stair limit of R318.7
+STAIR = {"id": "s1", "name": "Basement stair", "measures": {
+    "stair_riser_height": 7.5, "stair_tread_depth": 10, "stair_headroom": 82, "stair_clear_width": 36,
+    "stair_clear_width_at_handrail": 32, "stair_handrail_sides": 1, "stair_riser_count": 13,
+    "stair_riser_variation": 0, "stair_tread_variation": 0, "stair_spiral": False, "stair_serves_sleeping_loft": False,
+    "stair_vertical_rise": 97.5, "stair_exterior": False, "stair_top_landing": True, "stair_bottom_landing": True,
+    "stair_width": 36, "stair_top_landing_width": 36, "stair_bottom_landing_width": 36, "stair_landing_depth": 36,
+    "stair_straight_run": True, "stair_landings_rectangular": True, "stair_top_door": False,
+    "stair_top_door_swings_over": False, "stair_top_door_exterior": False, "stair_at_enclosed_garage": False,
+    "stair_top_landing_drop": 0, "stair_to_grade_serving_deck": False, "stair_egress_door_access": False,
+    "stair_treads_identical": True, "stair_bulkhead": False, "stair_required_egress": True}}
+STRICTER = set(existing_work.house_tightened())
+
+
+def _checked():
+    stairs = [r for r in RC["rules"] if r.get("for_each") == "stair"]
+    got = each_part.check_parts(copy.deepcopy(stairs), {"stair": [copy.deepcopy(STAIR)]}, {}, {})
+    return got["items"], got["rows"], got["results"]
+
+
+def _guarded(given):
+    items, rows, results = _checked()
+    own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
+    return existing_work.apply(LAW, items, rows, results, given, own), rows, results
+
+
+def _passes(items):
+    return {i["rule"] for i in items if i.get("rule") and i["status"] == present.COMPLIES}
+
+
+def test_the_stair_passes_the_new_stair_rules_before_the_guard():
+    """The setup: the stair meets the new-stair limits, so headroom, risers, treads and landings pass."""
+    items, _, _ = _checked()
+    passed = _passes(items)
+    assert {"general.r318_7_2_stair_headroom", "general.r318_7_5_1_stair_riser_height_max",
+            "general.r318_7_5_2_stair_tread_depth_min", "general.r318_7_6_top_landing_width",
+            "general.r318_7_6_straight_run_landing_depth", "general.r318_7_1_stair_clear_width_above_handrail",
+            "general.r318_7_8_stair_handrail_one_side"} <= passed
+
+
+def test_stated_new_every_answer_is_as_before():
+    before, _, results_before = _checked()
+    after, _, results_after = _guarded({"existing_building_work": False})
+    assert [(i["id"], i["status"]) for i in after] == [(i["id"], i["status"]) for i in before]
+    assert results_after == results_before
+
+
+@pytest.mark.parametrize("given", [{"existing_building_work": True}, {}, {"existing_building_work": "maybe"}],
+                         ids=["stated existing", "not stated", "unreadable"])
+def test_an_existing_house_passes_nothing_appendix_bo_can_make_stricter(given):
+    """After: no rule the walk finds Appendix BO can make stricter passes (headroom, risers, treads, landings); the
+    rest pass as before (width, BO105.10.1 only relaxes; a handrail, BO105.10.6 the same as R318 and R320); the one
+    line first; every turned row names its Appendix BO section."""
+    before, _, _ = _checked()
+    after, rows, results = _guarded(given)
+    passed_before, passed_after = _passes(before), _passes(after)
+    assert not passed_after & STRICTER
+    assert passed_after == passed_before - STRICTER
+    assert {"general.r318_7_1_stair_clear_width_above_handrail", "general.r318_7_8_stair_handrail_one_side"} \
+        <= passed_after
+    line = after[0]
+    assert line["id"] in (existing_work.HOUSE_GOVERNS_ID, existing_work.HOUSE_QUESTION_ID)
+    assert line["status"] == present.REVIEW and "Appendix BO" in line["reason"]
+    for i in after:
+        if i.get("rule") in passed_before & STRICTER:
+            assert i["status"] == present.REVIEW and any(s in i["reason"] for s in existing_work.house_tightened()[
+                i["rule"]]), i["rule"]
+    assert not [k for k, v in results.items() if v == "pass" and k in STRICTER]
+    assert not [r for r in rows if r.get("outcome") == "pass" and r.get("rule") in STRICTER]
+
+
+def test_the_before_and_after_in_numbers():
+    """The PR's own before and after, pinned: what passes on this stair for a new house and an existing one."""
+    before, _, _ = _checked()
+    after, _, _ = _guarded({"existing_building_work": True})
+    turned = sorted(_passes(before) - _passes(after))
+    assert turned == ["general.r318_7_2_stair_headroom", "general.r318_7_5_1_stair_riser_height_max",
+                      "general.r318_7_5_1_stair_riser_variation_max", "general.r318_7_5_2_stair_tread_depth_min",
+                      "general.r318_7_5_2_stair_tread_variation_max", "general.r318_7_6_bottom_landing_width",
+                      "general.r318_7_6_stair_bottom_landing", "general.r318_7_6_stair_top_landing",
+                      "general.r318_7_6_straight_run_landing_depth", "general.r318_7_6_top_landing_width"]
+
+
+# ---- the two skeptics' findings (review round 1), each pinned -------------------------------------------------------
+GUARD = "general.r321_1_1_guard_required_open_side"
+
+
+def _guard_rows(drop, given, interior=None, guard=True, sides=None):
+    """R321.1.1 on one open side (guard: an existing guard there, or not), run on the real rule, then the guard."""
+    rule = next(r for r in RC["rules"] if r["id"] == GUARD)
+    side = {"id": "o1", "name": "Platform edge", "measures": {"open_side_drop": drop, "guard_present": guard}}
+    got = each_part.check_parts([copy.deepcopy(rule)], {rule["for_each"]: [side] if sides is None else sides}, {}, {})
+    own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
+    out = existing_work.apply(LAW, got["items"], got["rows"], got["results"], given, own, None, interior)
+    return out, got["results"]
+
+
+def test_a_guard_none_required_is_not_the_answer_for_an_existing_house():
+    """Skeptics 1 and 2: R321.1.1 needs no guard at a drop of 30 in or less, so its answer is not applicable, not a
+    pass; but in a work area the building official may require one where an existing guard is dangerous (BO105.10.7
+    item 2). For an existing house, or one not stated new, that not applicable needs review; stated new, it stands."""
+    new, results = _guard_rows(24, {"existing_building_work": False})
+    assert results[GUARD] == "not_applicable"
+    for given in ({"existing_building_work": True}, {}):
+        out, results = _guard_rows(24, given)
+        row = next(i for i in out if i.get("rule") == GUARD)
+        assert row["status"] == present.REVIEW and results[GUARD] == "needs_review", given
+        assert "BO105.10.7" in row["reason"] and "doesn't ask it here" in row["reason"]
+        # made as every rule item is (review round 2): the part's own name and key, and the law's decoration
+        assert row["name"] == "Platform edge" and row["part"]["id"] == "o1" and row["element"] == "Platform edge"
+        assert row["id"] == f"{GUARD}@-/o1"
+    rule = next(r for r in RC["rules"] if r["id"] == GUARD)
+    side = {"id": "o1", "name": "Platform edge", "measures": {"open_side_drop": 24, "guard_present": True}}
+    got = each_part.check_parts([copy.deepcopy(rule)], {"open_side": [side]}, {}, {})
+    own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
+    out = existing_work.apply(LAW, got["items"], got["rows"], got["results"], {"existing_building_work": True}, own,
+                              None, None, lambda i: {**i, "code": {"section": "R321.1.1"}})
+    assert next(i for i in out if i.get("rule") == GUARD)["code"] == {"section": "R321.1.1"}
+    assert existing_work.house_turns()[GUARD] == ("pass", "not_applicable")
+    # review round 2: no existing guard there (guard_present no), or no open side at all: nothing for BO105.10.7
+    # item 2 ("where the existing guards are deemed dangerous") to reach, so not applicable stands
+    for given in ({"existing_building_work": True}, {}):
+        out, results = _guard_rows(24, given, guard=False)
+        assert results[GUARD] == "not_applicable" and not [i for i in out if i.get("rule") == GUARD], given
+        out, results = _guard_rows(24, given, sides=[])
+        assert results[GUARD] == "not_applicable" and not [i for i in out if i.get("rule") == GUARD], given
+
+
+@pytest.mark.parametrize("work", [{"alteration_level": "level_2"}, {"change_of_occupancy": True},
+                                  {"existing_building_method": "work_area"}, "room"],
+                         ids=["alteration level", "change of occupancy", "method", "room in the work area"])
+def test_a_house_stated_new_beside_facts_only_existing_work_has_is_not_read_as_new(work):
+    """Skeptic 2: stated new beside an alteration level, a change of occupancy, a method or a room marked in the work
+    area (each only work on an existing building has): neither is read, so the question line asks and no rule
+    Appendix BO can make stricter passes."""
+    interior = {"rooms": [{"id": "r1", "in_work_area": True}]} if work == "room" else None
+    given = {"existing_building_work": False, **({} if work == "room" else work)}
+    items, rows, results = _checked()
+    own = lambda i, n, s, r: {"id": i, "rule": None, "name": n, "status": s, "reason": r}   # noqa: E731
+    after = existing_work.apply(LAW, items, rows, results, given, own, None, interior)
+    assert after[0]["id"] == existing_work.HOUSE_QUESTION_ID and "only work on an existing building has" in \
+        after[0]["reason"]
+    assert not _passes(after) & STRICTER
+    # the Building Code's guard reads the same contradiction
+    bc = {"scope": "building_code", "rules": [{"id": "general.bc_x", "kind": "rule", "title": "X"}]}
+    item = {"id": "x@1", "rule": "general.bc_x", "status": present.COMPLIES, "reason": "ok", "detail": {}}
+    out = existing_work.apply(bc, [item], [], {}, given, own, None, interior)
+    assert out[0]["id"] == existing_work.QUESTION_ID and out[1]["status"] == present.REVIEW
+
+
+def test_the_walk_holds_the_skeptics_stricter_verdicts():
+    """Skeptic 1: a bed and breakfast conversion's BO108.4 (an escape opening's sill within 14 ft of grade with a
+    ladder, or a sprinkler system, or an exterior stair) is stricter than R319.1 and R319.2.3; an exterior door's
+    landing that is also an altered basement stair's keeps its depth and width (BO105.10.3). Skeptic 2: a sleeping
+    loft's ceiling against BO105.9's 6 ft 8 in (when unsure, stricter)."""
+    walked = existing_work.house_tightened()
+    assert walked["general.r319_2_3_escape_opening_max_sill_height"] == ["BO108.4"]
+    assert walked["general.r319_1_sleeping_room_escape_opening_operable"] == ["BO108.4"]
+    assert walked["general.r318_3_exterior_door_landing_width"] == ["BO105.10.3"]
+    assert walked["general.r318_3_exterior_door_landing_depth"] == ["BO105.10.3"]
+    assert walked["general.r315_3_sleeping_loft_ceiling_height"] == ["BO105.9", "BO107.2.3"]
+    assert walked["general.r319_1_loft_room_escape_opening_operable"] == ["BO108.4"]
+
+
+def test_end_to_end_a_house_check_carries_the_guard():
+    """Through egress.check, as every host calls it: the ranch stated existing carries the line that Appendix BO
+    governs; stated new, none; not stated, the question."""
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).parent))
+    import egress_house
+    from design_checker import egress
+    import yaml
+    house = yaml.safe_load((REPO / "test_data/interior_houses/1_ranch_compliant/house.yaml").read_text(encoding="utf-8"))
+    found = egress.laws(REPO / "regulations/jurisdictions/new_york/ithaca_city")
+    ids = {}
+    for name, work in (("new", False), ("existing", True), ("unstated", None)):
+        values = {**egress_house.HOUSE, "stories_above_grade_plane": 1, "dwelling_units": 1}
+        values.pop("existing_building_work")
+        if work is not None:
+            values["existing_building_work"] = work
+        got = egress.check(copy.deepcopy(found), copy.deepcopy(house), values, egress_house.ALLOWED)
+        ids[name] = {i["id"] for i in got["items"]}
+        if work is not False:
+            assert not [k for k, v in got["results"].items() if v == "pass" and k in STRICTER], name
+    assert existing_work.HOUSE_GOVERNS_ID in ids["existing"] and existing_work.HOUSE_QUESTION_ID in ids["unstated"]
+    assert not {existing_work.HOUSE_GOVERNS_ID, existing_work.HOUSE_QUESTION_ID} & ids["new"]

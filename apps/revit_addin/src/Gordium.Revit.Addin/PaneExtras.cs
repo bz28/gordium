@@ -282,7 +282,7 @@ public sealed class SaveSummaryCommand : IExternalCommand
             Autodesk.Revit.UI.TaskDialog.Show("Gordium", state.SummaryRefusal ?? "Nothing to summarise.");
             return Result.Succeeded;
         }
-        var path = Ask(check.Project, check.When);
+        var path = Ask(check.Project, check.When, check.Model?.Views?.Sets);
         if (path is null)
             return Result.Cancelled;
         try
@@ -300,12 +300,12 @@ public sealed class SaveSummaryCommand : IExternalCommand
         }
     }
 
-    private static string? Ask(string project, DateTime when)
+    private static string? Ask(string project, DateTime when, CheckSetsShown? sets)
     {
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
             Title = "Save the compliance summary",
-            FileName = ComplianceSummary.FileName(project, when),
+            FileName = ComplianceSummary.FileName(project, when, sets),
             DefaultExt = ".html",
             Filter = "Web page, printable (*.html)|*.html",
             InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
@@ -313,5 +313,52 @@ public sealed class SaveSummaryCommand : IExternalCommand
             OverwritePrompt = true,
         };
         return dialog.ShowDialog() == true ? dialog.FileName : null;
+    }
+}
+
+/// <summary>"Export to Excel" (Linear GOD-5): the workbook of the last check the pane shows, as the checker wrote it
+/// when it checked (<see cref="ExcelExport"/>: the City's zoning worksheet filled in, one tab per building code chapter,
+/// then the full check), copied to where the architect saves it and opened. Refused, saying why, when nothing was
+/// checked, the model changed after the check, or the checker couldn't write the workbook. Writes nothing to the model.</summary>
+[Transaction(TransactionMode.ReadOnly)]
+public sealed class ExportExcelCommand : IExternalCommand
+{
+    public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+    {
+        var check = PaneExtras.State.Check;
+        var folder = ExcelExport.Folder(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+        var written = check is not null ? ExcelExport.ReportPath(folder, check.When) : null;
+        var why = ExcelExport.Refusal(check?.Model, check?.When ?? default, written is not null && File.Exists(written),
+                                      written is null ? null : ExcelExport.ErrorOf(written));
+        if (why is not null || check is null || written is null)
+        {
+            Autodesk.Revit.UI.TaskDialog.Show("Gordium", why ?? "Nothing to export.");
+            return Result.Succeeded;
+        }
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Export to Excel",
+            FileName = ExcelExport.FileName(check.Project, check.When),
+            DefaultExt = ".xlsx",
+            Filter = "Excel workbook (*.xlsx)|*.xlsx",
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+            AddExtension = true,
+            OverwritePrompt = true,
+        };
+        if (dialog.ShowDialog() != true)
+            return Result.Cancelled;
+        try
+        {
+            File.Copy(written, dialog.FileName, overwrite: true);
+            Trial.Log("export_excel", new Dictionary<string, object?> { ["file"] = dialog.FileName, ["project"] = check.Project });
+            Process.Start(new ProcessStartInfo(dialog.FileName) { UseShellExecute = true });
+            return Result.Succeeded;
+        }
+        catch (Exception x)
+        {
+            Trial.Log("export_excel", new Dictionary<string, object?> { ["error"] = $"{x.GetType().Name}: {x.Message}" });
+            message = $"The workbook couldn't be saved: {x.Message}";
+            return Result.Failed;
+        }
     }
 }

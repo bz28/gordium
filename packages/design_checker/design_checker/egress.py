@@ -35,25 +35,31 @@ rulebook is building_code_rulebook's. A state folder is never checked on its own
 Design: docs/decisions/2026-11-12_building_code_text.md (item 6), docs/interior/interior_measurements.md.
 """
 
+import copy
 import hashlib
 import json
 import math
+import re
 from pathlib import Path
 
 from model_measurement.interior import measure as measure_interior
 from model_measurement.interior.read import FORMAT as INTERIOR_FORMAT
 from model_measurement.interior.stops import Stop as InteriorStop
+from model_measurement.interior import has_none
+from model_measurement.interior.windows import COMPLETE_PART, measure_windows
+from model_measurement.interior.work_area import ADDITION_KIND as ADDITION_ROOM, KIND as WORK_AREA_ROOM, \
+    OCCUPANCY_KIND as OCCUPANCY_ROOM, WINDOW_AS, addition_rooms, occupancy_rooms, work_area_rooms
 import model_measurement.interior as interior_landing
 from model_measurement.routes import measure as measure_routes
-from model_measurement.routes import stair_rooms
+from model_measurement.routes import outdoor, stair_rooms, work_area
 from rule_format import parts as part_rules
 from rule_format.formula import names as formula_names
 from rule_format.labels import load_pieces
 from rule_format.place import place as place_of
 from rule_format.published import frozen, unreadable as _unreadable   # the validation, frozen (published.py)
-from rule_format.rulebook import REPO, STATE_SETTINGS, joined_rulebook, load
+from rule_format.rulebook import REPO, STATE_SETTINGS, cited_folders, generated_name, joined_rulebook, load
 
-from design_checker import code_scope, each_part, escape_openings, existing_work, occupant_load, present
+from design_checker import code_scope, each_part, escape_openings, existing_work, occupant_load, present, setup_facts
 
 WAITING = "waiting"                                 # a law's section state while no interior is read
 WAITING_REASON = "no rooms drawn yet"              # why a law waits: its waiting item's own `waiting` (the headline's words)
@@ -99,7 +105,8 @@ HAS_NONE_READING_NAME = "{words}: not applicable if this reading is confirmed"
 HAS_NONE_READING_WHY = ("Confirm: {said}, a reading to confirm ({source}). If it is right, these rules don't apply: "
                         "{rules}")
 HAS_NONE_NO_RULES = "none of the rules checked turns on it"
-ORDER = {present.FAILS: 0, present.REVIEW: 1, present.NOT_CHECKED: 2, present.COMPLIES: 3, present.NOT_APPLICABLE: 4}
+ORDER = {present.FAILS: 0, present.REVIEW: 1, present.NOT_CHECKED: 2, present.MET: 3, present.COMPLIES: 4,
+         present.NOT_APPLICABLE: 5}
 
 
 def refuse_state_alone(jurisdiction) -> None:
@@ -217,16 +224,47 @@ def _title(folder: Path) -> str:
 
 def _sections(folder: Path):
     """section(file, page, line): the code section a cited line is in ("R319.2.3"), from the state's sections
-    files; "" for a line in none."""
+    files; "" for a line in none. A line of a law this one cites (state.yaml `cites`) is named with its book's short
+    name first ("BCNYS 1020.5"), so an architect never reads another book's section as this one's."""
     spans = {}
-    for path in sorted((folder / "2_extracted_text").glob("*.sections.jsonl")):
-        header, pieces = load_pieces(path)
-        spans[header["file"]] = [(pg, a, b, pid.partition(":")[0]) for pid, piece in pieces.items()
-                                 for pg, a, b in piece["lines"]]
+    for top, short in [(folder, "")] + [(c, None) for _, c in cited_folders(folder)]:
+        # each book of the folder's own sources.yaml, by its own sections file, as rulebook._load_documents reads it:
+        # never a stray copy of another law's (review round 3), never a hidden name the certificate leaves out
+        for name in _documents(top):
+            path = top / "2_extracted_text" / f"{Path(name).stem}.sections.jsonl"
+            if name in spans or generated_name(path.name) or not path.is_file():
+                continue                         # a file name two laws share is never cited (rulebook._load_cited)
+            header, pieces = load_pieces(path)
+            if header.get("file") != name:
+                continue
+            first = short if short is not None else _book_short(top, header["file"]) + " "
+            spans[header["file"]] = [(pg, a, b, first + pid.partition(":")[0]) for pid, piece in pieces.items()
+                                     for pg, a, b in piece["lines"]]
 
     def section(file, page, line):
         return next((pid for pg, a, b, pid in spans.get(file, ()) if pg == page and a <= line <= b), "")
     return section
+
+
+def _documents(folder: Path) -> list[str]:
+    """The file names a law folder's sources.yaml lists, in its order ([] where it can't be read)."""
+    try:
+        return [d["file"] for d in load(folder / "1_source_documents/sources.yaml")["documents"]
+                if isinstance(d, dict) and isinstance(d.get("file"), str)]
+    except Exception:
+        return []
+
+
+def _book_short(folder: Path, file: str) -> str:
+    """A book's short name, the letters its sources.yaml title ends with in brackets ("2025 Building Code of New York
+    State (BCNYS)": BCNYS), else its file name: never its law's results heading ("Egress (...)")."""
+    try:
+        entry = next((d for d in load(folder / "1_source_documents/sources.yaml")["documents"]
+                      if isinstance(d, dict) and d.get("file") == file), {})
+    except Exception:
+        entry = {}
+    found = re.search(r"\(([A-Z][A-Za-z]*)\)\s*$", str(entry.get("title") or ""))
+    return found.group(1) if found else file
 
 
 def _no_rooms(interior) -> bool:
@@ -252,16 +290,17 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
     waiting = _no_rooms(interior)
     building = interior.get("building") if isinstance(interior, dict) else None
     # the place's own uses as they are (an empty set: it lists none, so every use needs review) and its own names
-    scope = code_scope.decide(values, building, (allowed or {}).get("use"), found.get("folder")) if any(
+    scope = code_scope.decide(values, building, (allowed or {}).get("use"), found.get("folder"), interior) if any(
         law.get("scope") for law in found["laws"]) else None
     run = [law for law in found["laws"]
            if (scope is None or law.get("scope") is None or scope["code"] in (None, law["scope"]))
            and existing_work.runs(law, building, values, scope)]
     undecided = scope is not None and scope["code"] is None
     sections, items, rows, results, ids, readings = [], [], [], {}, set(), {}
+    settle = None                       # the Setup facts that can still settle a row (setup_facts.py), or None: all
     for law in run:
         measured = None if waiting else _measured(law, interior, readings, ground, values)
-        law_values, law_allowed = _law_values(law, values, allowed, building, interior)
+        law_values, law_allowed = _law_values(law, values, allowed, building, interior, measured)
         # rules that can't be used are said whether or not rooms are drawn: never hidden behind "waiting"
         block = {**{k: values[k] for k in code_scope.FACTS if k in values},
                  **(building if isinstance(building, dict) else {})}
@@ -271,13 +310,21 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
         if not waiting and not law["problems"]:   # rules refused: none was used (BAD_RULES says so); waiting stays
             mine += _not_yet_items(law)           # waiting, its row lists them (_waiting_item)
         if not waiting and not law["problems"]:   # work on an existing building: the Building Code's answers guarded
+            by_id = {r["id"]: r for r in law["rules"] if isinstance(r, dict) and isinstance(r.get("id"), str)}
             mine = existing_work.apply(law, mine, rows, results, building,
-                                       lambda i, n, s, r, law=law: _own_item(law, i, n, s, r), values)
+                                       lambda i, n, s, r, law=law: _own_item(law, i, n, s, r), values, interior,
+                                       lambda i, law=law, by_id=by_id: _decorated(i, law, by_id.get(i["rule"])),
+                                       parts=(measured or {}).get("parts"))
         if scope is not None and law.get("scope"):
             mine += _scope_items(law, scope)
         if law.get("runs_for") and not waiting:   # the stated alteration level against the work area drawn
             mine += existing_work.level_items(law, building, interior,
                                               lambda i, n, s, r, law=law: _own_item(law, i, n, s, r), values)
+        if (law.get("scope") == code_scope.BUILDING or law.get("runs_for")) and not waiting and not law["problems"]:
+            decide = (lambda facts: code_scope.decide(values, facts, (allowed or {}).get("use"),
+                                                      found.get("folder"))["code"]) if scope is not None else None
+            settle = (settle or set()) | setup_facts.settling(law, measured, law_values, law_allowed, block, interior,
+                                                              decide)
         mine.sort(key=lambda i: ORDER[i["status"]])          # what fails first, then needs review (stable)
         for i in mine:                                       # one id per item, across laws too (hosts refuse twins)
             if i["id"] in ids:
@@ -294,7 +341,9 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
     return {"sections": sections, "items": items, "rows": rows, "results": results, "waiting": waiting,
             "interior": None if measured is None else {k: measured[k] for k in ("parts", "problems", "not_checked",
                                                                                 "has_none")},
-            "interior_sha256": fingerprint(interior), **({"code_scope": scope} if scope is not None else {})}
+            "interior_sha256": fingerprint(interior), **({"code_scope": scope} if scope is not None else {}),
+            # the Building Code's facts a Setup answer can still settle a row with (words only: what the form asks)
+            "setup_facts": None if settle is None else sorted(settle)}
 
 
 def which_code(got: dict) -> dict | None:
@@ -391,7 +440,9 @@ def _stairs_and_guards(interior, stated_stories=None) -> dict:
 # the interior measuring's sleeping rooms and escape openings the Building Code reads (section group 8a: 1031,
 # emergency escape and rescue openings), from the description's own rooms and openings alone, no house claims
 BUILDING_ESCAPE_KINDS = ("sleeping_room", "emergency_escape_opening")
-READS_ESCAPE = ("sleeping_room", "emergency_escape_opening", "basement")
+# and every window of the openings (section group 7f: 1015.8, window openings), measured on its own
+# (model_measurement/interior/windows.py), read with them
+READS_ESCAPE = ("sleeping_room", "emergency_escape_opening", "basement", "window")
 ESCAPE = "escape openings"
 
 
@@ -401,7 +452,7 @@ def _reads_escape(law: dict) -> bool:
                for r in law.get("rules") or [])
 
 
-def _escape_openings(interior) -> dict:
+def _escape_openings(interior, stated_stories=None) -> dict:
     """The interior measuring of the description's rooms and escape openings alone (BUILDING_ESCAPE_KINDS): run on
     the description with its doors given as none, its stairs and guards left out, and no `has_none` (a house's
     claims, never a building's), so its only parts and problems are the sleeping rooms' and openings' own (the
@@ -411,8 +462,12 @@ def _escape_openings(interior) -> dict:
     stated `sleeping: true` (or an enclosed space with no room drawn in it, a `maybe` whose every row needs review):
     never a room said not to be one."""
     left_out = ()
+    whole = interior                                  # the windows read its stairs and openings_complete too
     if isinstance(interior, dict):
-        keep = {k: interior[k] for k in ("format", "units", "rooms", "openings", "unknown_spaces") if k in interior}
+        # its levels too: a story listed with nothing read on it may hold a sleeping room (interior._unread_stories)
+        keep = {k: interior[k] for k in ("format", "units", "rooms", "openings", "unknown_spaces", "levels",
+                                         "all_levels", "rooms_not_read")
+                if k in interior}
         interior = {**keep, "doors": []}
         left_out = tuple(InteriorStop("not_read", what=k, key=k).reason for k in ("stairs", "guards"))
     got = measure_interior(interior)
@@ -427,7 +482,52 @@ def _escape_openings(interior) -> dict:
                 part["id"] = f"{part['id']} ({words})"
                 if isinstance(part.get("within"), str):
                     part["within"] = f"{part['within']} (sleeping room)"
-    return {"parts": parts, "problems": got["problems"]}
+    windows = measure_windows(whole, stated_stories)        # 1015.8: every window, its own kind (review round 4)
+    for part in windows["parts"] or []:
+        if isinstance(part, dict) and isinstance(part.get("id"), str):     # a window with no id keeps none (its rows
+            part.setdefault("more", {})["described_id"] = part["id"]        # say so), as the openings' loop above
+            part["id"] = f"{part['id']} (window)"
+    parts["window"] = windows["parts"]
+    return {"parts": parts, "problems": got["problems"] + [p for p in windows["problems"] if p not in got["problems"]]}
+
+
+WINDOW = "window"
+# the kinds a house says it has none of that leave no walking surface but its floors and stairs under a window
+# (model_measurement/interior/windows.py stair_points: a ramp, alternating tread device or ship's ladder in a room puts
+# the floor below its window above the room's floor)
+NO_WALKING = ("ramp", "alternating_tread_device", "ships_ladder")
+
+
+def _house_windows(interior, stated_stories=None) -> dict:
+    """The house law's windows (model_measurement/interior/windows.py, as the Building Code's 1015.8 reads them), for
+    R321.2.1's fall protection: every window of the description's openings, each part named WINDOW_AS from its
+    opening's id (a part id is one part across every kind, and the opening's id is its escape opening's too), its
+    description id kept in `more`. A house's trusted `has_none` claims of no ramps, alternating tread devices or ship's
+    ladders (not a reading to confirm) stand for those lists, empty, as the windows' stair reading needs them, never
+    over a list the description gives."""
+    whole = interior
+    if isinstance(interior, dict):
+        claims, _ = has_none.read(interior)
+        lists = {has_none.KINDS[k]["list"]: [] for k in NO_WALKING
+                 if k in claims and not claims[k]["reading"] and has_none.KINDS[k]["list"] not in interior}
+        whole = {**interior, **lists}
+    got = measure_windows(whole, stated_stories)
+    for part in got["parts"] or []:
+        if isinstance(part, dict) and isinstance(part.get("id"), str) and part["id"] != COMPLETE_PART:
+            part.setdefault("more", {})["described_id"] = part["id"]
+            part["id"] = WINDOW_AS.format(id=part["id"])
+    return got
+
+
+def _route_facts(interior, values) -> dict:
+    """The building's facts the routes read where a stair discharges through the level of exit discharge (BCNYS
+    1028.2, model_measurement routes/discharge_level.py): its sprinkler systems as they count
+    (code_scope.building_measures: an NFPA 13R one only where 903.3.1.2's limits are known to hold) and the stated
+    construction (the level separated from below, the vestibule's fire partition), from the check's values and the
+    description's building block, as _law_values merges them; a fact not stated is left out (not known)."""
+    block = interior.get("building") if isinstance(interior, dict) else None
+    given = {k: v for k, v in (values or {}).items() if k in code_scope.FACTS}
+    return code_scope.building_measures({**given, **(block if isinstance(block, dict) else {})}, interior)
 
 
 def _measured(law: dict, interior, readings: dict, ground: dict | None = None, values: dict | None = None) -> dict:
@@ -446,19 +546,36 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
         kind = f"{kind} and the interior's {ESCAPE}"          # its own readings key (section group 8a)
     if kind not in readings:
         if kind.startswith(ROUTES):
-            got = measure_routes(interior, ground=ground, stated_stories=_routes_stories(interior, values))
-            factors = Path(law["folder"]) / OCCUPANT_LOAD_FACTORS
-            if factors.exists() and isinstance(interior, dict):      # 1004.5: each room's function's load
+            got = measure_routes(interior, ground=ground, stated_stories=_routes_stories(interior, values),
+                                 facts=_route_facts(interior, values))
+            # 1004.5: each room's function's load, from the law's own Table 1004.5, or the one of a law it cites (the
+            # Existing Building Code has none: its occupant loads are the Building Code's, cross-law citation)
+            factors = next((f for f in [Path(law["folder"]) / OCCUPANT_LOAD_FACTORS]
+                            + [c / OCCUPANT_LOAD_FACTORS for _, c in cited_folders(Path(law["folder"]))]
+                            if f.exists()), Path(law["folder"]) / OCCUPANT_LOAD_FACTORS)
+            if factors.exists() and isinstance(interior, dict):
                 block = interior.get("building")
                 stated = {**{k: v for k, v in (values or {}).items() if k in code_scope.FACTS},
                           **(block if isinstance(block, dict) else {})}       # as _law_values merges them
-                occupant_load.apply(got["parts"], interior, occupant_load.factors_of(factors), block, stated)
+                load_factors = occupant_load.factors_of(factors)
+                routes_parts = copy.deepcopy(got["parts"])       # as measured, for setup_facts' loads again
+                # the rooms the routes read: an outdoor room (a porch, balcony, deck or terrace) holds no load
+                occupant_load.apply(got["parts"], outdoor.indoors(interior)[0], load_factors, block, stated)
+                # the most occupants any story can hold, a building measure (1007.1.2's flag: three exits from 501)
+                most = occupant_load.greatest_story_load(got["parts"], got.get("building"), stated)
+                lv = got.setdefault("building", {"measures": {}, "not_measured": {}, "more": {}})
+                for k in ("measures", "not_measured", "more"):
+                    lv.setdefault(k, {}).update(most[k])
+            work_area.corridor_story_figures(got["parts"])   # the story's load, once worked out (EBCNYS 804.8)
             inside = [_stairs_and_guards(interior, _stated_stories(interior, values))] if stairs else []
             if stairs:
                 # each flight's room (in an exit stair enclosure, so no dwelling-unit exception reaches it) and its
                 # risers, for the Building Code's stair rules alone (section group 7c)
-                stair_rooms.apply(inside[0]["parts"].get("stair"), interior, got["parts"].get("space"))
-            inside += [_escape_openings(interior)] if escape else []
+                # (a room read as outdoors is no space of the routes, and never an exit enclosure: review round 2)
+                spaces = list(got["parts"].get("space") or []) + [
+                    {"id": rid, "measures": {"space_is_exit": False}} for rid in sorted(outdoor.outdoor_ids(interior))]
+                stair_rooms.apply(inside[0]["parts"].get("stair"), interior, spaces)
+            inside += [_escape_openings(interior, _routes_stories(interior, values))] if escape else []
             problems = [str(p) for p in got["problems"]]
             parts = dict(got["parts"])
             refused = {}
@@ -473,13 +590,32 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
                 # 8d: the law's limits, which comply; 1007.1.1's separation with the law's own kinds (Chapter 9)
                 escape_openings.link(parts, interior, law.get("rules"), law.get("kinds"), facts)
             readings[kind] = {"parts": parts, "problems": problems, "not_checked": [], "has_none": {},
-                              "refused": refused}
+                              "refused": refused, "building": got.get("building")}
+            if factors.exists() and isinstance(interior, dict):
+                readings[kind].update(routes_parts=routes_parts, load_factors=load_factors)
         else:
             readings[kind] = measure_interior(interior, stated_stories=_stated_stories(interior, values))
+            # the house law's rooms in the work area of work on an existing house (R313.1.2, BO105.9: the finished
+            # basement bedroom), read here, never by the interior measuring every host's conformance compares
+            readings[kind]["parts"][WORK_AREA_ROOM] = work_area_rooms(interior)
+            # and the rooms of an addition to it (R313.1 by BO106.1: the rear addition)
+            readings[kind]["parts"][ADDITION_ROOM] = addition_rooms(interior)
+            # and, where the work is stated a change of occupancy (read as the house guard reads it), every room but an
+            # addition's (BO107.2.3: the change of occupancy); none where it isn't stated so
+            block = interior.get("building") if isinstance(interior, dict) else None
+            change = existing_work.change_of_occupancy(block, values)[0]
+            readings[kind]["parts"][OCCUPANCY_ROOM] = occupancy_rooms(interior) if change is True else []
+            # and every window, for its fall protection (R321.2.1; BO102.6.3 for a replacement window: window
+            # replacement), only where a rule of the law reads windows
+            if any(isinstance(r, dict) and r.get("for_each") == WINDOW for r in law.get("rules") or []):
+                windows = _house_windows(interior, _stated_stories(interior, values))
+                readings[kind]["parts"][WINDOW] = windows["parts"]
+                readings[kind]["problems"] = list(readings[kind]["problems"]) + [
+                    p for p in windows["problems"] if p not in readings[kind]["problems"]]
     return readings[kind]
 
 
-def _law_values(law: dict, values: dict, allowed: dict, building, interior=None) -> tuple[dict, dict]:
+def _law_values(law: dict, values: dict, allowed: dict, building, interior=None, measured=None) -> tuple[dict, dict]:
     """The building values and allowed values a law's rules read: the check's own, and for the Building Code the
     building block's measures (code_scope.building_measures: occupancy group, sprinkler system...). A proposed
     measure's kind (the law's drafted/records/proposed_measures.yaml) is added only for one given a value, so a law
@@ -487,7 +623,9 @@ def _law_values(law: dict, values: dict, allowed: dict, building, interior=None)
     hasn't stated is an unknown its rules read as their worked examples do (rule_format: three-valued, "True or
     unknown is True"), never a whole formula unread: a travel distance within every limit isn't held for an
     unstated balcony increase it doesn't need (2026-11-23). `interior`, the description checked, gives the rooms'
-    functions (code_scope.assembly_spaces_from_rooms: section group 9h)."""
+    functions (code_scope.assembly_spaces_from_rooms: section group 9h). `measured`, the law's parts as _measured gives
+    them: the routes' building measures from the model's levels (model_measurement.routes.story_place.building: the
+    most stories the building can have, nothing below its level of exit discharge), each only where measured."""
     is_bc = law.get("scope") == code_scope.BUILDING or bool(law.get("runs_for"))   # the EBCNYS reads the same facts
     if is_bc:
         if law.get("runs_for") and existing_work.level_contradiction(building, interior, values):
@@ -499,10 +637,37 @@ def _law_values(law: dict, values: dict, allowed: dict, building, interior=None)
             building = {k: v for k, v in building.items() if k not in split}       # stated two ways: neither read
             values = {k: v for k, v in values.items() if k not in split}
         given = {k: values[k] for k in code_scope.FACTS if k in values}
-        values = {**values, **code_scope.building_measures({**given, **(building if isinstance(building, dict) else {})},
-                                                           interior)}
+        stated = code_scope.building_measures({**given, **(building if isinstance(building, dict) else {})}, interior)
+        values = {**values, **stated, **_stated_over_measured(_measured_building(measured)["measures"], stated)}
+        if values.get("use") in code_scope.CARE_LOT_USES:   # a day care use shows care, whatever is stated
+            values["care_facility"] = True
     kinds = {k: v for k, v in (law.get("kinds") or {}).items() if (is_bc or k in values) and k not in allowed}
     return values, ({**allowed, **kinds} if kinds else allowed)
+
+
+# what the architect states that the model's levels can't show, over the levels' facts: a floor more than 30 ft below
+# the level of exit discharge (405.1: underground_building), a floor more than 75 ft up (202: high_rise_building)
+STATED_OVER = {"underground_building": ("stories_above_lowest_at_most", "no_level_below_exit_discharge",
+                                        "no_intermediate_level", "story_occupant_loads_at_most"),
+               "high_rise_building": ("stories_above_lowest_at_most", "no_level_below_exit_discharge",
+                                      "no_intermediate_level", "story_occupant_loads_at_most")}
+
+
+def _stated_over_measured(measures: dict, stated: dict) -> dict:
+    """The routes' building measures but those a stated fact says the model doesn't hold every floor for: a stated
+    underground building has floors below its level of exit discharge, a stated high-rise more stories than a model of
+    a few levels holds, so the levels' facts are left out (unknown: their flags stay a person's check)."""
+    drop = {m for fact, ms in STATED_OVER.items() if stated.get(fact) is True for m in ms}
+    return {k: v for k, v in measures.items() if k not in drop}
+
+
+def _measured_building(measured) -> dict:
+    """The routes' building measures (story_place.building's {measures, not_measured, more}), or none where the law
+    isn't measured from the routes (the house code's interior measuring gives none)."""
+    got = (measured or {}).get("building") if isinstance(measured, dict) else None
+    if not isinstance(got, dict) or not isinstance(got.get("measures"), dict):
+        return {"measures": {}, "not_measured": {}, "more": {}}
+    return got
 
 
 def _scope_items(law: dict, scope: dict) -> list[dict]:
@@ -570,7 +735,8 @@ def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()
     # a rule not written for each part is never dropped in silence: its own needs-review row and answer
     for n, rule in enumerate(law["rules"], 1):
         if isinstance(rule, dict) and not part_rules.is_part_rule(rule) and rule.get("kind") == "flag":
-            out.append(_flag_item(law, rule, each_part._key(rule, n), values, allowed, results, stated))
+            out.append(_flag_item(law, rule, each_part._key(rule, n), values, allowed, results, stated,
+                                  _measured_building(measured)))
         elif isinstance(rule, dict) and not part_rules.is_part_rule(rule):
             key = each_part._key(rule, n)
             results[key] = part_rules.rule_result([{"outcome": "needs_review"}] + ([{"outcome": results[key]}]
@@ -593,14 +759,40 @@ def _law_items(law, measured, values, allowed, rows, results, stated=frozenset()
 
 FLAG_WHY = "A person checks this (Gordium doesn't decide it): {note}"
 FLAG_NOT_APPLICABLE = "Not applicable: {when} is not so, as stated ({names})"
+# a flag whose requirement a fact the architect states meets (its met_when: docs/decisions/2026-11-30_met_as_stated.md):
+# never "complies" (Gordium didn't verify it), never "not applicable" (it applies, and is met as the architect says)
+FLAG_MET = present.MET_WHY
+# a flag set aside on what the model's levels show: the levels' own words, never the formula or "as stated"
+FLAG_MEASURED = "Not applicable, as the model's levels show: {how}"
+# a flag the model's levels couldn't settle: why, after the person's check
+FLAG_UNMEASURED = " Gordium couldn't settle whether this applies from the model's levels: {why}."
+# each measured building fact's words, and the words of the facts it stands on (story_place.building's `more`)
+MEASURED_WORDS = {"stories_above_lowest_at_most": ("count_words",), "no_level_below_exit_discharge": ("below_words",),
+                  "no_intermediate_level": ("count_words", "below_words", "intermediate_words"),
+                  "story_occupant_loads_at_most": ("greatest_words",)}
+
+
+def _measured_words(names, measured_building) -> str:
+    """How the routes measured the building measures among `names` (story_place.building's words, then Gordium's
+    reading of the levels), or "" where none is read."""
+    more = (measured_building or {}).get("more") or {}
+    measures = (measured_building or {}).get("measures") or {}
+    said = list(dict.fromkeys(more[k] for n in sorted(names) if n in MEASURED_WORDS and n in measures
+                              for k in MEASURED_WORDS[n] if isinstance(more.get(k), str)))
+    if not said:
+        return ""
+    return "; ".join(said) + ". " + str(more.get("levels_reading") or "").rstrip(".") + "."
 
 
 def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, results: dict,
-               stated=frozenset()) -> dict:
+               stated=frozenset(), measured_building: dict | None = None) -> dict:
     """A flag written for the whole building (no for_each: the Building Code's classification and allowances): its
     own line, needs review with the rule's words for what to check, or not applicable where its applies_when is
-    stated false (outcome() over the building's values, as a zoning flag). Never a pass."""
-    from rule_format.rulebook import _outcome
+    stated false (outcome() over the building's values, as a zoning flag), or met as stated where its met_when holds
+    on the facts the architect states (present.MET, quoting the statement). Never a pass. Where its applies_when reads
+    a building measure the routes measured from the model's levels (`measured_building`, _measured_building's), its
+    words say how it was measured, Gordium's reading of the levels with them."""
+    from rule_format.rulebook import MET, _outcome
     answer = _outcome(rule, values, allowed)
     results[key] = part_rules.rule_result([{"outcome": answer}] + ([{"outcome": results[key]}] if key in results
                                                                       else []))
@@ -610,12 +802,28 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
         when = str(rule.get("applies_when"))
         status, why = present.NOT_APPLICABLE, FLAG_NOT_APPLICABLE.format(
             when=when, names=", ".join(f"{n}: {values[n]}" for n in sorted(formula_names(when)) if n in values))
+        how = _measured_words(formula_names(when), measured_building)
+        if how:
+            why = FLAG_MEASURED.format(how=how)
+    elif answer == MET:
+        stated = code_scope.stated_words(formula_names(rule["met_when"]), values)
+        status, why = (present.MET, FLAG_MET.format(stated="; ".join(stated))) if stated else \
+            (present.REVIEW, FLAG_WHY.format(note=" ".join(str(note).split())))   # never met without its statement
     else:
         status, why = present.REVIEW, FLAG_WHY.format(note=" ".join(str(note).split()))
+        when = rule.get("applies_when")
+        unsettled = dict.fromkeys((measured_building or {}).get("not_measured", {}).get(n)
+                                  for n in (sorted(formula_names(when)) if isinstance(when, str) and when.strip() else [])
+                                  if n in MEASURED_WORDS and n not in values)
+        unsettled.pop(None, None)
+        if unsettled:
+            why += FLAG_UNMEASURED.format(why="; ".join(unsettled))
     item = _own_item(law, f"{law['short'].lower()}.{key}", law["short"], status, why)
     waiting = _waiting_facts(rule, values, allowed, stated) if status == present.REVIEW else []
+    met = {"met_as_stated": {"stated": code_scope.stated_words(formula_names(rule["met_when"]), values)}} \
+        if status == present.MET else {}
     return {**_decorated({**item, "rule": key}, law, rule), "reason": why,
-            **({"waiting_facts": waiting} if waiting else {})}
+            **({"waiting_facts": waiting} if waiting else {}), **met}
 
 
 def _waiting_facts(rule: dict, values: dict, allowed: dict, stated=frozenset()) -> list[str]:
@@ -631,8 +839,8 @@ def _waiting_facts(rule: dict, values: dict, allowed: dict, stated=frozenset()) 
     fact whose blank is itself an answer (code_scope.BLANK_IS_AN_ANSWER: a standpipe or fire alarm system in part of
     the building): the row keeps its person's check (review rounds 1 and 2)."""
     from rule_format.formula import EvaluationError, FormulaError, MissingMeasure, evaluate
-    from rule_format.rulebook import _kinds
-    when = rule.get("applies_when")
+    from rule_format.rulebook import _kinds, set_aside_when
+    when = set_aside_when(rule)              # its applies_when, and not its met_when: a fact either reads may settle it
     if not isinstance(when, str):
         return []
     try:

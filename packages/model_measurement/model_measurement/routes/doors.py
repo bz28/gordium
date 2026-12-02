@@ -56,8 +56,10 @@ HARDWARE = {"panic": (True, True, False), "panic_electric": (True, True, True), 
 HARDWARE_MEASURES = ("moe_door_latched", "moe_door_panic_hardware", "moe_door_electric_lock")
 
 
-def door_parts(description, floor, toward=None) -> list | None:
-    """Every door's part, in the description's order; None where the doors (or the description) can't be read."""
+def door_parts(description, floor, toward=None, serves=None) -> list | None:
+    """Every door's part, in the description's order; None where the doors (or the description) can't be read.
+    `toward`: each door's egress side (routes/__init__ _egress_sides); `serves`: whose egress passes through it
+    (routes/serves.py), for the checker to add their occupant loads up (design_checker/occupant_load.py)."""
     if not isinstance(description, dict):
         return None
     doors = description.get("doors")
@@ -89,6 +91,7 @@ def door_parts(description, floor, toward=None) -> list | None:
         _sides(part, item, rooms, read, unknown)
         _operation(part, item)
         _swing(part, item, (toward or {}).get(did) if isinstance(did, str) else None)
+        _serves(part, (serves or {}).get(did) if isinstance(did, str) else None)
         _hardware(part, item)
         _fire_rating(part, item)
         _wall_rating(part, item)
@@ -317,6 +320,23 @@ def _swing(part, item, toward) -> None:
     else:
         part["more"]["egress_into"] = toward
         m["moe_door_swings_with_egress"] = into == toward
+
+
+def _serves(part, got) -> None:
+    """Whose egress passes through the door (routes/serves.py), for `moe_door_occupant_load`: `more["egress_through"]`
+    {"may": room ids, "must": room ids}, which design_checker/occupant_load.py adds the rooms' loads of; or why it
+    isn't known (not measured). Another story's occupants may pass through it: not worked out from this story's
+    rooms (1004.2.3, 1005.4)."""
+    name = part["name"]
+    if got is None:
+        part["not_measured"]["moe_door_occupant_load"] = Stop("door_load_not_on_routes", name=name).reason
+    elif isinstance(got, Stop):
+        part["not_measured"]["moe_door_occupant_load"] = got.reason
+    elif got.other_levels:
+        part["not_measured"]["moe_door_occupant_load"] = Stop("door_load_other_levels", name=name,
+                                                               rooms=", ".join(got.other_levels)).reason
+    else:
+        part["more"]["egress_through"] = {"may": list(got.may), "must": list(got.must), "outside": list(got.outside)}
 
 
 def _hardware(part, item) -> None:

@@ -1,6 +1,6 @@
 """The Building Code eval's marks file (test_data/test_sites/new_york/ithaca_city/four_unit_apartment/eval_marks.yaml)
 says exactly what apartment.yaml says, for the rooms and doors the build data places: so the model checked in Revit
-is the interior the Python eval checks (design_checker/tests/test_four_unit_apartment.py)."""
+is the interior the Python eval checks (design_checker/tests/four_unit_apartment/)."""
 
 from __future__ import annotations
 
@@ -75,7 +75,10 @@ def test_the_real_workers_answer_compares_as_worked_out(tmp_path):
 
     site = json.loads((REPO / "test_data/host_conformance/expected/01_box_house.site.json").read_text(encoding="utf-8"))
     facts = {"jurisdiction": "regulations/jurisdictions/new_york/ithaca_city", "zone": "R-3a",
-             "use": "multiple_family", "lot_surveyed": False, "street_line": [[[0, 0], [60, 0]]]}
+             "use": "multiple_family", "lot_surveyed": False, "street_line": [[[0, 0], [60, 0]]],
+             # the eval's ground (apartment.yaml: flat at 0), as the architect's Setup states it: each stair's door
+             # out is derived from the model (#357), never marked by hand (merge train 2)
+             "ground_is_flat": True, "grade_elevation": 0}
     got = answer({"id": 1, "cmd": "check_site", "protocol": "1.3", "site": site, "facts": facts,
                   "interior": build.interior_of()})
     assert got["ok"], got.get("error")

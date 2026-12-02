@@ -145,6 +145,9 @@ public sealed class RealWorkerTests(RealWorker worker) : IClassFixture<RealWorke
         Assert.True(int.Parse(Client.About.Protocol.Split('.')[1]) >= Protocol.InteriorMinor, Client.About.Protocol);
         var c = SceneCase.All.Single(x => x.Scene == "01_box_house");
         var ranch = Interior("1_ranch_compliant");
+        // stated a new house, as Setup asks every project: where the work isn't stated, the house guard (PR #358)
+        // holds a pass Appendix BO can make stricter at needs review, R319.2.3's sill among them (BO108.4)
+        ranch["building"] = Json.Obj("""{"existing_building_work": false}""");
         var result = await Client.CheckSiteAsync(c.Site, c.Facts, interior: ranch);
         var sections = result.Raw.GetProperty("sections");
         Assert.NotEqual("waiting", sections[1].GetProperty("state").GetString());
@@ -221,6 +224,15 @@ public sealed class RealWorkerTests(RealWorker worker) : IClassFixture<RealWorke
         Assert.Contains("multiple_family", options.BuildingCodeUses);
         Assert.DoesNotContain("one_family_detached", options.BuildingCodeUses);
         Assert.All(options.BuildingCodeUses, u => Assert.Contains(options.Uses, x => x.Id == u));
+        // the codes in force at the place's addresses (GOD-6's Codes view: design_checker codes_in_force): the city's
+        // zoning first, it and the three New York books Gordium checks in part, and every other book of the law not yet
+        Assert.Null(options.CodesProblem);
+        var codes = options.Codes!;
+        Assert.Equal("City of Ithaca Code, Chapter 325 Zoning", codes[0].Title);
+        Assert.Equal(["City of Ithaca Code, Chapter 325 Zoning", "2025 Residential Code of New York State (RCNYS)",
+                      "2025 Building Code of New York State (BCNYS)", "2025 Existing Building Code of New York State (EBCNYS)"],
+                     codes.Where(c => c.Gordium == "checks_part").Select(c => c.Title));
+        Assert.Contains(codes, c => c.Title == "2025 Fire Code of New York State (FCNYS)" && !c.Checks && c.Part == "19 NYCRR Part 1225");
         Assert.False(Client.IsStopped);
         Assert.Equal(Client.About.Protocol, (await Client.HelloAsync()).Protocol);
     }

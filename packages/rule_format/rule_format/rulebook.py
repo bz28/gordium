@@ -2,9 +2,12 @@
 
 Outcome order (never a false pass):
   1. applies_when false            -> not_applicable
-  2. kind is "flag"                -> needs_review (an architect must judge it)
-  3. any review_when true          -> needs_review
-  4. check true / false            -> pass / fail
+  2. met_when true (a flag)        -> met_as_stated (a flag whose requirement a fact the architect states meets:
+                                      "Met (as you stated)", never a pass; docs/decisions/2026-11-30_met_as_stated.md)
+  3. kind is "flag"                -> needs_review (an architect must judge it)
+  4. any review_when true          -> needs_review
+  5. check true / false            -> pass / fail (a part's pass that the facts the architect states settle alone, and
+                                      the model doesn't prove on its own, is shown met as stated: each_part._met)
 A missing or unusable measurement, or a value the formula can't evaluate -> needs_review
 """
 
@@ -31,12 +34,14 @@ MEASURES_FILE = Path(__file__).with_name("measures.yaml")
 VOCABULARY_FILE = REPO / "regulations/document_extraction_guide/vocabulary.yaml"
 REVIEWERS_FILE = REPO / "regulations/reviewers.yaml"
 
-OUTCOMES = ("pass", "fail", "needs_review", "not_applicable")
+MET = "met_as_stated"
+CHECKED = ("pass", "fail", "needs_review", "not_applicable")   # what a check can give: never met as stated
+OUTCOMES = (*CHECKED, MET)
 KINDS = ("rule", "flag")  # rule: code checks it; flag: an architect must judge it
 STATUSES = ("draft", "approved")
 # A rule has a short `title`, not a plain-English retelling: the city's words are in `sources`, the
 # meaning is the `check` and its `examples`. (Retellings kept dropping or adding words.)
-RULE_FIELDS = {"id", "kind", "topic", "title", "applies_when", "check", "review_when", "sources", "examples",
+RULE_FIELDS = {"id", "kind", "topic", "title", "applies_when", "met_when", "check", "review_when", "sources", "examples",
                "notes", "open_questions", "research", "findings", "answers", "drafted_by", "status", "approved_by", "approved_on",
                "approved_hash", "revised", *parts.PART_FIELDS}
 # A drafted rule changed after the AI's draft says so, oldest first, as a label does (labels.py): one entry per
@@ -46,19 +51,42 @@ REVISED_FIELDS = (RULE_FIELDS - {"id", "revised", "drafted_by", "status", "appro
                                  "approved_hash"}) | {"rule"}
 TEXT_FIELDS = ("id", "kind", "topic", "title", "drafted_by", "status", "approved_by")
 TITLE_MAX = 80                                    # a label, one line: long enough to name, too short to retell
-ITEM_FIELDS = {"review_when": {"when", "reason"}, "sources": {"file", "page", "lines", "quote", "cell", "not_limits"},
+ITEM_FIELDS = {"review_when": {"when", "reason"}, "sources": {"law", "file", "page", "lines", "quote", "cell", "not_limits"},
                "examples": {"given", "expect", "note", "drafted_check", *parts.EXAMPLE_FIELDS}}
 CELL_FIELDS = {"section", "row", "column"}   # a chart cell source: {file, page, cell: {section, row, column}}
 APPROVED_FIELDS = ("id", "kind", "topic", "title", "applies_when", "check", "review_when", "sources", "findings",
                    "answers")
 UNIT_KINDS = {"text": "text", "yes_no": "boolean"}       # every other unit (ft, sf, count) is a number
-MEASURE_KINDS = {name: UNIT_KINDS.get(m["unit"], "number") for name, m in yaml.safe_load(MEASURES_FILE.read_text(encoding="utf-8")).items()}
+_MEASURE_RECORDS = yaml.safe_load(MEASURES_FILE.read_text(encoding="utf-8"))
+MEASURE_KINDS = {name: UNIT_KINDS.get(m["unit"], "number") for name, m in _MEASURE_RECORDS.items()}
+# the measures the architect states and Gordium never measures (`stated: true`): the only ones a met_when may read
+STATED_MEASURES = frozenset(n for n, m in _MEASURE_RECORDS.items() if isinstance(m, dict) and m.get("stated") is True)
+PROVIDED_MEASURES = frozenset(n for n in STATED_MEASURES if _MEASURE_RECORDS[n].get("fact") == "provided")
 # Measures a draft asked for that aren't in measures.yaml yet: listed for engineers, never used silently.
 PROPOSED_MEASURES = "drafted/records/proposed_measures.yaml"   # under the folder's rulebooks (rules_folder)
 
 
+FACT_KINDS = ("provided", "classification")
+
+
+def stated_problems(proposed: Path) -> list[str]:
+    """Each fact the architect states (`stated: true`) says which kind it is (`fact:` provided or classification), and
+    only a stated fact says one: what makes a pass "Met (as you stated)" (provided) and what never does
+    (classification) is written down, never guessed."""
+    out = []
+    for name, m in (load(proposed) or {}).items():
+        if not isinstance(m, dict):
+            continue
+        if m.get("stated") is True and m.get("fact") not in FACT_KINDS:
+            out.append(f"{name}: a stated fact says which kind it is, fact: one of {FACT_KINDS}")
+        if "fact" in m and m.get("stated") is not True:
+            out.append(f"{name}: only a stated fact (stated: true) says which kind it is")
+    return out
+
+
 def needed_by_problems(proposed: Path, rulebooks: list) -> list[str]:
-    """A proposed measure's `needed_by` must name exactly the rules whose applies_when, check or review_when read it
+    """A proposed measure's `needed_by` must name exactly the rules whose applies_when, met_when, check or review_when
+    read it
     (worked out from their formulas), so the list can't drift from the rules (review round 2, 2026-11-23)."""
     listed = load(proposed) or {}
     reads: dict[str, set] = {}
@@ -66,8 +94,8 @@ def needed_by_problems(proposed: Path, rulebooks: list) -> list[str]:
         for r in (load(path) or {}).get("rules") or []:
             if not isinstance(r, dict):
                 continue
-            texts = [r.get("applies_when"), r.get("check")] + [w.get("when") for w in r.get("review_when") or []
-                                                                if isinstance(w, dict)]
+            texts = [r.get("applies_when"), r.get("met_when"), r.get("check")] + [
+                w.get("when") for w in r.get("review_when") or [] if isinstance(w, dict)]
             for t in texts:
                 if isinstance(t, str):
                     try:
@@ -117,8 +145,19 @@ def _outcome(rule: dict, values: dict, allowed: dict[str, set], extra: dict | No
     `extra` describing the part's own measures."""
     kinds = _kinds(allowed, extra)
     try:
-        if "applies_when" in rule and not _condition(rule["applies_when"], values, kinds):
-            return "not_applicable"
+        if "applies_when" in rule:
+            try:
+                applies = _condition(rule["applies_when"], values, kinds)
+            except MissingMeasure:
+                # not known to apply, but met as stated: "applies and not met" is false whatever the unknown is, so
+                # the stated fact settles it either way (set_aside_when)
+                if rule.get("kind") == "flag" and met(rule, values, kinds):
+                    return MET
+                raise
+            if not applies:
+                return "not_applicable"
+        if rule["kind"] == "flag" and met(rule, values, kinds):
+            return MET
         if rule["kind"] == "flag":
             return "needs_review"
         if any(_condition(r["when"], values, kinds) for r in rule.get("review_when", [])):
@@ -126,6 +165,26 @@ def _outcome(rule: dict, values: dict, allowed: dict[str, set], extra: dict | No
         return "pass" if _condition(rule["check"], values, kinds) else "fail"
     except (MissingMeasure, EvaluationError, FormulaError, ArithmeticError):
         return "needs_review"         # a formula that can't be read (never frozen so) is never a crash
+
+
+def met(rule: dict, values: dict, kinds: dict) -> bool:
+    """Whether a rule's met_when holds on the facts as the architect states them: true only when it is worked out
+    true. A fact not stated, or a formula that can't be read, is not met (the flag then needs review)."""
+    if not isinstance(rule.get("met_when"), str):
+        return False
+    try:
+        return _condition(rule["met_when"], values, kinds) is True
+    except (MissingMeasure, EvaluationError, FormulaError, ArithmeticError):
+        return False
+
+
+def set_aside_when(rule: dict) -> str | None:
+    """The condition under which a rule applies and isn't met as stated: its applies_when and not its met_when (what
+    code asking "which facts would settle this row" reads), or None where it has neither."""
+    when, met_when = rule.get("applies_when"), rule.get("met_when")
+    if not isinstance(met_when, str):
+        return when if isinstance(when, str) else None
+    return f"({when}) and not ({met_when})" if isinstance(when, str) else f"not ({met_when})"
 
 
 def unknown_settings(rule: dict, unknown: list[str], kinds: dict) -> list[dict] | None:
@@ -532,6 +591,24 @@ class Context:
     # id: its entry}, "lines": {piece id: [[page, first, last], ...]}}; a rule citing it uses only those numbers
     # (code_numbers.py)
     verification: dict[str, dict] = field(default_factory=dict)
+    # cross-law citation (docs/decisions/2026-11-29_cross_law_citation.md): the law folders this one may cite
+    # (state.yaml `cites`, each <state>/<name>), and each cited document's law and its sources.yaml entry. A cited
+    # book's text (pages), problems and second reading (verification) are loaded beside this law's own, by file name
+    cites: list[str] = field(default_factory=list)
+    cited: dict[str, str] = field(default_factory=dict)              # file -> the law folder it is cited from
+    cited_sources: dict[str, dict] = field(default_factory=dict)     # file -> its law's sources.yaml entry
+
+    def provided(self) -> set[str]:
+        """The stated facts that say what the building has (a system, a feature, a rating: their record's `fact:
+        provided`): the only ones that can meet a requirement. The others stated are classifications (what kind of
+        building it is), which decide whether a rule reaches it, never that it is met."""
+        return {n for n in self.stated() if n in PROVIDED_MEASURES or (self.proposed.get(n) or {}).get("fact") == "provided"}
+
+    def stated(self) -> set[str]:
+        """The measures the architect states and Gordium never measures nor works out from the model (their record's
+        `stated: true`, in measures.yaml or the proposed measures): the only ones a met_when may read."""
+        return {n for n in self.measures if n in STATED_MEASURES} | {
+            n for n, m in self.proposed.items() if isinstance(m, dict) and m.get("stated") is True}
 
     def kinds(self) -> dict:
         """Every usable measure's kind: "number", "text" or "boolean" (this context's measures, plus the
@@ -574,53 +651,93 @@ class Context:
         for name, entry in listed.items():
             for problem in _source_entry_problems(entry):
                 ctx._problem(name, problem)
+        ctx._load_documents(j, listed, use_cache)
+        ctx.verification = _verification(j)
+        ctx._load_cited(j, use_cache)
+        proposed = rules_folder(j) / PROPOSED_MEASURES
+        if proposed.exists():
+            listed_measures = load(proposed) or {}
+            ctx.proposed = {n: m for n, m in listed_measures.items() if isinstance(m, dict) and n not in ctx.measures}
+        return ctx
+
+    def _load_documents(self, j: Path, listed: dict, use_cache: bool, pieces: set | None = None,
+                        cells: bool = True) -> None:
+        """Each of a law folder's documents: checked against its sources.yaml entry, its text loaded where it can be
+        trusted, its pieces (into `pieces`, this law's own set by default) and, unless `cells` is false (a cited
+        law's books: their cells can't be quoted, their districts are their law's), its chart cells."""
+        pieces = self.pieces if pieces is None else pieces
+        load_cells = cells
         for name, entry in listed.items():
             outside = entry.get("kept_outside_repo") is True
             pdf = cached(entry) if outside else j / "1_source_documents" / name
             extracted = cached_text(entry) if outside else j / "2_extracted_text" / f"{Path(name).stem}.jsonl"
             sha = entry.get("sha256")
             if outside and (j / "1_source_documents" / name).exists():
-                ctx._problem(name, "is kept outside the repo (kept_outside_repo), but a copy is in 1_source_documents")
+                self._problem(name, "is kept outside the repo (kept_outside_repo), but a copy is in 1_source_documents")
             elif outside and (j / "2_extracted_text" / f"{Path(name).stem}.jsonl").exists():
-                ctx._problem(name, "is kept outside the repo (kept_outside_repo), but its text is in 2_extracted_text")
+                self._problem(name, "is kept outside the repo (kept_outside_repo), but its text is in 2_extracted_text")
             elif not sha:
-                ctx._problem(name, "no sha256 in sources.yaml")
+                self._problem(name, "no sha256 in sources.yaml")
             elif outside and not use_cache:         # a design's check: the same on every machine (skipped, as below)
-                ctx.uncached[name] = "kept outside the repo; its quotes are checked by python -m rule_format where " \
+                self.uncached[name] = "kept outside the repo; its quotes are checked by python -m rule_format where " \
                                      "the code cache exists, never at a design's check"
             elif outside and not pdf.exists():      # skipped, never passed: every quote of it is listed as not checked
-                ctx.uncached[name] = (f"kept outside the repo, and not in the code cache here ({_shown_cache(pdf)}); "
+                self.uncached[name] = (f"kept outside the repo, and not in the code cache here ({_shown_cache(pdf)}); "
                                       "checked where the cache exists")
             elif not pdf.exists():
-                ctx._problem(name, "listed in sources.yaml but missing")
+                self._problem(name, "listed in sources.yaml but missing")
             elif hashlib.sha256(pdf.read_bytes()).hexdigest() != sha:
-                ctx._problem(name, "fingerprint does not match sources.yaml")
+                self._problem(name, "fingerprint does not match sources.yaml")
             elif outside and not extracted.exists():
-                ctx._problem(name, f"its extracted text isn't in the code cache for this extractor version "
+                self._problem(name, f"its extracted text isn't in the code cache for this extractor version "
                                    f"({_shown_cache(extracted)}): run python -m document_extraction (it needs "
                                    "pdfplumber; the version is book_text.extractor_key)")
             # Text is only trusted for a document whose own checks all passed. With use_cache=False (a design's
             # check) a kept-outside book's text is never read from the code cache, even where the cache has it, so
             # the check gives the same answer on every machine (docs/decisions/2026-11-23_laws_validation_speed.md)
-            if extracted.exists() and name not in ctx.file_problems and not (outside and not use_cache):
-                ctx._load_extracted(name, sha, extracted, brought_in_pages(entry) if outside else None,
+            if extracted.exists() and name not in self.file_problems and not (outside and not use_cache):
+                self._load_extracted(name, sha, extracted, brought_in_pages(entry) if outside else None,
                                     _misreads(entry) if outside else None)
                 # (an outside book with no brought_in.pages has a problem, so is never loaded whole)
             cut = j / "2_extracted_text" / f"{Path(name).stem}.sections.jsonl"
             if cut.exists():
-                ctx.pieces |= {row["id"] for row in read_jsonl(cut)[1:]}
-            if outside and cut.exists() and name in ctx.pages:
+                pieces |= {row["id"] for row in read_jsonl(cut)[1:]}
+            if outside and cut.exists() and name in self.pages:
                 for problem in _stale_cache_problems(extracted, cut, _misreads(entry)):
-                    ctx._problem(name, problem)
-            cells = j / "2_extracted_text" / f"{Path(name).stem}.cells.jsonl"
-            if entry.get("chart_pages") and cells.exists() and name not in ctx.file_problems:
-                ctx._load_cells(name, sha, cells, j)
-        ctx.verification = _verification(j)
-        proposed = rules_folder(j) / PROPOSED_MEASURES
-        if proposed.exists():
-            listed_measures = load(proposed) or {}
-            ctx.proposed = {n: m for n, m in listed_measures.items() if isinstance(m, dict) and n not in ctx.measures}
-        return ctx
+                    self._problem(name, problem)
+            cell_file = j / "2_extracted_text" / f"{Path(name).stem}.cells.jsonl"
+            if load_cells and entry.get("chart_pages") and cell_file.exists() and name not in self.file_problems:
+                self._load_cells(name, sha, cell_file, j)
+
+    def _load_cited(self, j: Path, use_cache: bool) -> None:
+        """The laws this one cites (state.yaml `cites`): each cited folder's documents loaded as this law's are (their
+        text, under use_cache as this law's), their second reading added by file, each file's law recorded. A cites
+        list that can't be used is state_law.state_settings_problems' to say; here only folders that are state law
+        folders are read, and a file name two laws share is a problem (a quote must name one book)."""
+        for key, folder in cited_folders(j):
+            self.cites.append(key)
+            documents = (load(folder / "1_source_documents/sources.yaml") or {}).get("documents") or []
+            listed = {d["file"]: d for d in documents if isinstance(d, dict) and isinstance(d.get("file"), str)}
+            counts = Counter(d["file"] for d in documents if isinstance(d, dict) and isinstance(d.get("file"), str))
+            for name, entry in listed.items():
+                if name in self.sources or name in self.cited:
+                    self._problem(name, f"is a document of {self.cited.get(name, 'this law')} and of {key}: a "
+                                        "quote must name one book")
+                    continue
+                self.cited[name], self.cited_sources[name] = key, entry
+                # its entry checked as this law's own are (a cited law's own validation says so too, but this
+                # law's certificate must never stand on a book its law's checks would refuse)
+                if counts[name] > 1:
+                    self._problem(name, f"listed more than once in {key}'s sources.yaml")
+                for problem in _source_entry_problems(entry):
+                    self._problem(name, f"(of {key}) {problem}")
+                # only the cited law's own second reading counts for its book, never one this law keeps for it
+                self.verification.pop(name, None)
+            self._load_documents(folder, {n: e for n, e in listed.items() if self.cited.get(n) == key}, use_cache,
+                                 pieces=set(), cells=False)
+            for name, book in _verification(folder).items():
+                if self.cited.get(name) == key:
+                    self.verification[name] = book
 
     def _load_cells(self, name, sha, path, j):
         """Chart cells read by the chart reader (document_extraction/charts.py). Only cells it read with
@@ -649,6 +766,28 @@ class Context:
             self._problem(name, f"{path.name} was extracted from a different version; re-extract")
             return
         self.pages[name] = found
+
+
+LAW_KEY = re.compile(r"[a-z0-9_]+/[a-z0-9_]+")      # a state law folder from regulations/jurisdictions
+
+
+def cited_folders(j) -> list[tuple[str, Path]]:
+    """[(<state>/<name>, its folder)] of the state law folders a law's state.yaml `cites` names (cross-law
+    citation), each once, in its order; a name that is no other state law folder is left out (state_law.cites_problems
+    says why). Empty for a place, or a law that cites none."""
+    j = Path(j)
+    try:
+        cites = (load(j / STATE_SETTINGS) or {}).get("cites") if (j / STATE_SETTINGS).is_file() else None
+    except Exception:
+        return []
+    out, root = [], j.parents[1]
+    for key in cites if isinstance(cites, list) else []:
+        if not (isinstance(key, str) and LAW_KEY.fullmatch(key) and key not in [k for k, _ in out]):
+            continue
+        folder = root / key
+        if (folder / STATE_SETTINGS).is_file() and folder.resolve() != j.resolve():
+            out.append((key, folder))
+    return out
 
 
 def _verification(j: Path) -> dict[str, dict]:
@@ -1033,9 +1172,10 @@ def approval_hash(entry: dict, ctx: "Context", fields: tuple[str, ...] = APPROVE
     cited = sorted({s["file"] for s in sources if isinstance(s, dict) and isinstance(s.get("file"), str)}
                    if isinstance(sources, list) else [])
     approved = {k: entry.get(k) for k in fields} | {
-        "source_fingerprints": {f: ctx.sources.get(f, {}).get("sha256") for f in cited}}
-    # a rule's per-part fields (parts.py) only when it has them: every fingerprint made before them is unchanged
-    approved |= {k: entry[k] for k in parts.PART_FIELDS if k in entry}
+        "source_fingerprints": {f: source_entry(f, ctx).get("sha256") for f in cited}}
+    # a rule's per-part fields (parts.py) and its met_when only when it has them: every fingerprint made before them
+    # is unchanged
+    approved |= {k: entry[k] for k in (*parts.PART_FIELDS, "met_when") if k in entry}
     return hashlib.sha256(json.dumps(_canonical(approved)).encode()).hexdigest()
 
 
@@ -1125,7 +1265,8 @@ def _rule_problems(rule: dict, district: str, ctx: Context) -> list[str]:
         own, foreign = {}, set()
         p.append(f"rule_format/parts.yaml can't be read, so part measures can't be told apart: {e}")
     kinds = ctx.kinds() | own
-    conditions = [rule[k] for k in ("applies_when", "check") if k in rule]
+    conditions = [rule[k] for k in ("applies_when", "met_when", "check") if k in rule]
+    p += _met_when_problems(rule, ctx)
     for r in review_when or []:
         if not (isinstance(r.get("reason"), str) and r["reason"].strip()):
             p.append("each review_when needs a 'reason' (text)")
@@ -1157,8 +1298,22 @@ def _rule_problems(rule: dict, district: str, ctx: Context) -> list[str]:
     p += _unused_number_problems(rule, sources or [], ctx)
 
     expects = {ex.get("expect") for ex in examples or [] if isinstance(ex.get("expect"), str)}
-    if rule.get("kind") == "rule" and not {"pass", "fail"} <= expects:
+    if rule.get("kind") == "rule" and parts.never_fails(rule) and parts.is_part_rule(rule):
+        # a rule whose every way of not complying is a person's check (each exception only loosens its limit, and
+        # the model can't settle any: BCNYS 1003.2) has no fail to show: its examples pass and need review instead,
+        # a part whose measures fail its check among them (parts.examples_problems). Only a rule for each part: a
+        # whole-building rule has no such proof here, so it still needs a fail (review round 2: an always-true check
+        # with a review_when "not (<its check>)" was kept on a pass and a needs review from a missing measure)
+        if not {"pass", "needs_review"} <= expects:
+            p.append("a 'rule' that never fails (a review_when 'not (<its check>)') needs worked examples that pass "
+                     "and that need review, so its check is really exercised")
+        if "fail" in expects and rule.get("when_none") != "fail":     # (a "none" row fails by its when_none alone)
+            p.append("a 'rule' that never fails (a review_when 'not (<its check>)') can't have an example that fails")
+    elif rule.get("kind") == "rule" and not {"pass", "fail"} <= expects:
         p.append("a 'rule' needs worked examples that pass and that fail, so its check is really exercised")
+    if "met_when" in rule and not {MET, "needs_review"} <= expects:
+        p.append("a flag with a met_when needs worked examples met as stated and needing review, so its met_when is "
+                 "really exercised")
     # a rule for each part: each example is a small design, its building's measures in `given` and its parts' in
     # `parts`, checked by the rows the checker gives (parts.examples_problems); a whole-building rule has no parts
     per_part = parts.is_part_rule(rule)
@@ -1195,6 +1350,57 @@ def _rule_problems(rule: dict, district: str, ctx: Context) -> list[str]:
     return p
 
 
+def _met_when_problems(rule: dict, ctx: "Context") -> list[str]:
+    """A met_when ("Met (as you stated)": docs/decisions/2026-11-30_met_as_stated.md) goes only on a flag written for
+    the whole building: never on a rule (its check decides it from the model), a flag keeping a drafted check, or a
+    rule for each part (a part's measures come from the model). It reads only facts the architect states: measures
+    whose record says `stated: true` (Gordium never measures them nor works them out from the model). Its formula is
+    checked with the rule's others."""
+    if "met_when" not in rule:
+        return []
+    p = []
+    if rule.get("kind") != "flag" or "check" in rule:
+        p.append("met_when goes only on a flag without a check (a check decides from the model; a drafted check is "
+                 "no statement)")
+    if parts.is_part_rule(rule):
+        p.append("met_when goes only on a flag for the whole building, never one for each part (for_each)")
+    if not isinstance(rule["met_when"], str):
+        return p                                        # said with the rule's other formulas
+    try:
+        names = formula.names(rule["met_when"])
+    except FormulaError:
+        return p                                        # said with the rule's other formulas
+    p += [f"met_when reads '{n}', which isn't a fact the architect states (its measure's record has no 'stated: "
+          f"true'): a met result is never decided by what Gordium measures" for n in sorted(names - ctx.stated())]
+    if not names & ctx.provided():
+        p.append("met_when reads no provided fact (a system, a feature or a rating the architect states: `fact: "
+                 "provided`): a classification (what kind of building it is) decides whether a rule reaches the "
+                 "building, never that it is met")
+    elif (held := _met_by_classification(rule["met_when"], names - ctx.provided(), ctx)) is not None:
+        p.append(f"met_when holds on a classification alone ({held}, every provided fact unknown): only a provided "
+                 "fact meets a requirement")
+    return p
+
+
+def _met_by_classification(met_when: str, classifications: set, ctx: "Context") -> dict | None:
+    """A setting of the classifications a met_when reads (each its listed values, or not stated) under which it holds
+    with every provided fact unknown, or None: a met_when the groups alone could make true is refused."""
+    allowed = ctx.allowed()
+    kinds = _kinds(allowed)
+    choices = []
+    for n in sorted(classifications):
+        values = allowed.get(n)
+        choices.append([None, *sorted(values)] if isinstance(values, (set, frozenset)) else [None, True, False])
+    for combo in itertools.islice(itertools.product(*choices), 4096):
+        values = {n: v for n, v in zip(sorted(classifications), combo) if v is not None}
+        try:
+            if formula.evaluate(met_when, values, kinds) is True:
+                return values
+        except (MissingMeasure, EvaluationError, FormulaError, ArithmeticError):
+            continue
+    return None
+
+
 def _cites_unverified(rule: dict, ctx: Context) -> bool:
     """Whether a rule cites a book whose numbers were never read a second time (text_verification not_verified)."""
     sources = rule.get("sources")
@@ -1217,8 +1423,8 @@ def _drafted_check_problems(rule: dict, examples: list, ctx: Context, run: bool)
     as_rule = dict(rule, kind="rule")
     for n, ex in given:
         want = ex["drafted_check"]
-        if want not in OUTCOMES:
-            p.append(f"example {n}: drafted_check must be one of {OUTCOMES}")
+        if want not in CHECKED:
+            p.append(f"example {n}: drafted_check must be one of {CHECKED}")
             continue
         seen.add(want)
         if not run:
@@ -1536,10 +1742,20 @@ def _source_problems(sources: list[dict], ctx: Context, district: str | None = N
     p = []
     for s in sources:
         name, page, lines, quote = s.get("file"), s.get("page"), s.get("lines"), s.get("quote")
-        if not isinstance(name, str) or name not in ctx.sources:
-            p.append(f"source file {name!r} is not in sources.yaml")
-        elif reason := not_quotable(ctx.sources[name]):
+        if problem := _law_problem(s, ctx):
+            p.append(problem)
+        elif reason := not_quotable(source_entry(name, ctx)):
             p.append(f"source {name} {reason}")
+        # a cited book's quote: its shape and its piece (from the cited law's pieces and second reading, in the
+        # repo) checked before anything is skipped for want of the code cache, so they hold in every compile
+        elif name in ctx.cited and "cell" in s:
+            p.append(f"source {name}: a chart cell of {ctx.cited[name]} can't be cited from another law; quote its lines")
+        elif name in ctx.cited and not (type(page) is int and isinstance(quote, str) and tokenize(quote)
+                                        and _is_line_range(lines)):
+            p.append(f"source {name}: needs 'page' (number), 'lines' ([first, last]) and 'quote' (text)")
+        elif name in ctx.cited and not _in_read_piece(s, ctx):
+            p.append(f"source {name} p.{page} lines {lines[0]}-{lines[1]}: not in a piece {ctx.cited[name]} brought "
+                     "in and read a second time (its text_verification.yaml): a law may quote another's only there")
         elif name in ctx.uncached:          # skipped, never passed: listed so the run says what it didn't check
             ctx.skipped.append(f"{name} p.{page} lines {lines}: quote not checked here ({ctx.uncached[name]})")
         elif name in ctx.file_problems:
@@ -1564,6 +1780,35 @@ def _source_problems(sources: list[dict], ctx: Context, district: str | None = N
                 p.append(f"source {name} p.{page}: quote isn't at lines {lines[0]}-{lines[1]}"
                          f"{f'; it is at lines {at}' if found else '; not on this page'}: {quote!r}")
     return p
+
+
+def source_entry(name, ctx: Context) -> dict:
+    """A cited file's sources.yaml entry: this law's own, or (cross-law citation) the cited law's."""
+    return ctx.sources.get(name) or ctx.cited_sources.get(name) or {}
+
+
+def _law_problem(s: dict, ctx: Context) -> str | None:
+    """Why a source's file and law don't fit, or None. A file of this law's sources.yaml names no law; a file of a law
+    this one cites (state.yaml `cites`) names that law in `law`, so a reader sees which book it quotes."""
+    name, law = s.get("file"), s.get("law")
+    if "law" in s and not (isinstance(law, str) and law in ctx.cites):
+        return (f"source law {law!r} isn't a law this one cites (state.yaml cites: "
+                f"{', '.join(ctx.cites) or 'none'})")
+    if not isinstance(name, str) or (name not in ctx.sources and name not in ctx.cited):
+        return (f"source file {name!r} is not in sources.yaml"
+                + (f" of {law}" if isinstance(law, str) and law in ctx.cites else ""))
+    if name in ctx.cited and law != ctx.cited[name]:
+        return f"source {name} is a document of {ctx.cited[name]}: say so, law: {ctx.cited[name]}"
+    if name in ctx.sources and "law" in s:
+        return f"source {name} is this law's own document: it names no law"
+    return None
+
+
+def _in_read_piece(s: dict, ctx: Context) -> bool:
+    """Whether a cited law's quote sits wholly in one piece its law brought in and read a second time."""
+    from .code_numbers import pieces_of
+    book = ctx.verification.get(s.get("file"))
+    return bool(book) and not book.get("not_verified") and any(pid in book["pieces"] for pid in pieces_of(s, book))
 
 
 # ---- one file's checks, shared by `python -m rule_format` and everything that uses a rulebook -----------
@@ -1686,10 +1931,11 @@ _repo_file_names: set[str] | None = None
 # an open model (review round 2) are no more the repo's than a Python cache. Except a name Python can import: a
 # compiled module (.pyd, .pyc) beside a validator's .py is imported in its place, so it must change the listing
 # (review round 3); Python's own caches are in __pycache__, left out whole.
-# The Revit pane's apartment answer is made before the C# tests (apps/revit_addin/tools/evals/make_apartment_answer.py,
-# gitignored) in a folder Maine's compile walks: made after a publish, it would otherwise make that certificate stale.
+# The Revit pane's apartment answers are made before the C# tests and the pane renders (apps/revit_addin/tools/evals/
+# make_apartment_answer.py, gitignored) in a folder Maine's compile walks: made after a publish, either would otherwise
+# make that certificate stale.
 GENERATED_NAMES = ("__pycache__", "bin", "obj", "TestResults", "7_published_rulebooks", "venv", "dist", "build",
-                   "four_unit_apartment_check_answer.json")
+                   "four_unit_apartment_check_answer.json", "twelve_unit_apartment_check_answer.json")
 PUBLISHED_SUFFIX = ".published.json"
 GENERATED_SUFFIXES = (".egg-info", PUBLISHED_SUFFIX, ".rhl", ".3dmbak")
 

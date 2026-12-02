@@ -268,7 +268,12 @@ public sealed class CheckProjectCommand : IExternalCommand
             return new Ran(prepared, null, null, null);
         }
         var sw = Stopwatch.StartNew();
-        var result = Task.Run(async () => await ProjectCheck.SendAsync(await Trial.WorkerAsync().ConfigureAwait(false), request).ConfigureAwait(false))
+        // timed as the pane's Check is (CheckFlow): stopped only when the checker says nothing for the first silence, its
+        // progress lines and heartbeats keeping it going, up to the ceiling; a fixed 60 s for the whole answer stopped
+        // the twelve-unit building's check once its stair rooms were read and its three stories' routes measured (about
+        // 3 minutes on the trial laptop under load, every silence 15 s)
+        var result = Task.Run(async () => await ProjectCheck.SendAsync(await Trial.WorkerAsync().ConfigureAwait(false), request,
+                                                                       silence: CheckFailures.FirstSilence).ConfigureAwait(false))
                          .GetAwaiter().GetResult();
         log["check_s"] = sw.Elapsed.TotalSeconds;
         var run = Answer(doc, prepared, result, log);
@@ -399,10 +404,13 @@ public sealed class CheckProjectCommand : IExternalCommand
             files = $"Logged to {Trial.LogPath()}";
         // the project's facts as the Setup form's fields: what the questions card asks with, and what What changed says
         // the architect changed since the check before (UI polish change 40)
+        // what the Setup form asks from now on (setup_facts); a check gone stale while it ran keeps nothing
+        SetupRun.Checked(doc, run.Model is not null && !stale ? run.Model.SetupFacts : null);
         var questions = model?.Views is not null ? SetupRun.Questions(doc) : null;
         ResultsPane.Show(ui, doc, new PanelContent(doc.Title, when, model,
                                                    StreetEdges.MissingAsShown(run.Prepared.Missing, ask), marksAdded, labels, files,
                                                    ClearWords: clear, Ids: ids, Key: DocKeys.Of(doc), Questions: questions,
+                                                   Sets: model?.Views?.Sets is not null ? CheckSetsMark.Read(doc) : null,
                                                    NotStated: run.Prepared.NotStated.Select(m => SetupWords.SentWithout(m, SetupWords.Noun(
                                                        run.Prepared.Request?.Facts["use"]?.GetValue<string>()), LengthUnits.Of(doc.GetUnits()
                                                        .GetFormatOptions(SpecTypeId.Length).GetUnitTypeId().TypeId).Symbol,

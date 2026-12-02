@@ -13,7 +13,7 @@
 # single-exit tables' notes c and d; skeptic 2 found that a repair keeps the existing level of protection, 401.2 and
 # 404.1, and an alteration the existing safety, 701.2 and 704.1, under every method, so for work on an existing
 # building no Building Code pass stands at all: existing_work.py). Drafts: approval is deferred.
-# Walk of the 90 measured BCNYS rules (905.3.1 since the marks line, #298's three fire ratings since) against the
+# Walk of the 96 measured BCNYS rules (905.3.1 since the marks line, #298's three fire ratings since, section group 7f's four guard and window rules since, 1003.2's two ceiling height rules since, none stricter) against the
 # 2025 EBCNYS (all compliance methods, all work types): 42 stricter.
 # stricter = a design that passes the BCNYS rule could still fail an EBCNYS provision on the same subject.
 # Quotes are the book's own words (its text in the code cache); a quote spanning a printed line break is joined with one space (a word
@@ -612,6 +612,20 @@ rules:
   quote: New construction elements, components, systems and spaces shall comply with the requirements of the Building
     Code of New York State. (801.4)
   why: No EBCNYS door-height provision; new doors follow the BCNYS 80 in.
+- id: general.bc_1003_2_ceiling_height
+  verdict: not_stricter
+  ebcnys: []
+  quote: 4. The minimum ceiling height of the newly created habitable and occupiable spaces and corridors shall be 7 feet
+    (2134 mm). (801.4)
+  why: The EBCNYS's only ceiling height (801.4 exception 4, Level 2 alterations' new spaces and corridors) is 7 ft,
+    looser than the BCNYS 7 ft 6 in each room's 1003.2 rule passes at; no provision asks more (walked 2026-12-01).
+- id: general.bc_1003_2_ceiling_height_corridors
+  verdict: not_stricter
+  ebcnys: []
+  quote: 4. The minimum ceiling height of the newly created habitable and occupiable spaces and corridors shall be 7 feet
+    (2134 mm). (801.4)
+  why: The EBCNYS's only ceiling height (801.4 exception 4, Level 2 alterations' new spaces and corridors) is 7 ft,
+    looser than the BCNYS 7 ft 6 in each corridor's 1003.2 rule passes at; no provision asks more (walked 2026-12-01).
 - id: general.bc_1010_1_2_1_direction_of_swing
   verdict: stricter
   ebcnys:
@@ -683,6 +697,38 @@ rules:
     with a required egress width of more than 66 inches (1676 mm) shall have handrails on both sides. (804.13.1)
   why: The EBCNYS asks existing stairs for one handrail (both sides only above 66 in), looser than the rule's handrail
     on each side; 1203.9 relaxes further.
+- id: general.bc_1015_3_guard_height
+  verdict: not_stricter
+  ebcnys: []
+  quote: Guards required in accordance with Section 804.14.1 shall be designed and installed in accordance with the Building
+    Code of New York State. (804.14.2; 802.5.2 the same for every work area)
+  why: The EBCNYS sends new and replaced guards to the BCNYS (802.5.2, 804.14.2), so its height is the rule's; its one
+    exception (804.14.2, Group I-1 and I-2 occupiable roofs) only allows a taller guard, and existing guards it doesn't
+    reach stay as they are (looser).
+- id: general.bc_1015_4_guard_openings
+  verdict: not_stricter
+  ebcnys: []
+  quote: Guards required in accordance with Section 804.14.1 shall be designed and installed in accordance with the Building
+    Code of New York State. (804.14.2)
+  why: 'As 1015.3''s rule: the EBCNYS sends a guard''s design to the BCNYS, openings included; no provision of its own asks
+    a smaller opening.'
+- id: general.bc_1015_4_guard_stair_triangle
+  verdict: not_stricter
+  ebcnys: []
+  quote: Guards required in accordance with Section 804.14.1 shall be designed and installed in accordance with the Building
+    Code of New York State. (804.14.2)
+  why: 'As 1015.3''s rule: the stair guard''s triangle is the BCNYS''s 1015.4 exception 2, which the EBCNYS sends guards to.'
+- id: general.bc_1015_8_window_openings
+  verdict: not_stricter
+  ebcnys: []
+  quote: window opening control devices or other window fall prevention devices complying with ASTM F2090 shall be installed
+    where an existing window is replaced (702.4; 505.2 the same)
+  why: 'For a replacement window the EBCNYS asks an ASTM F2090 device only where the window would pass a 4 inch sphere
+    (item 4), its sill is under 36 inches above the floor and over 72 inches above the grade (items 3.1 and 5), and
+    allows an ASTM F2006 device above 75 feet (its exception): each way the rule passes (an F2090 fall prevention device,
+    a sphere limit, F2006 at 75 feet or more) meets it. One edge: the EBCNYS allows F2006 only "more than 75
+    feet" up, the rule at 75 feet or more, but the rule never sees a window exactly 75 feet up (its least drop is given
+    only under 75 feet), so no pass it gives is stricter there.'
 - id: general.bc_1031_2_escape_opening_where_required
   verdict: stricter
   ebcnys:

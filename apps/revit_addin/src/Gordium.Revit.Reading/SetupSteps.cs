@@ -29,6 +29,9 @@ public static class SetupSteps
     public const string Building = "THE BUILDING";
     public const string InModel = "IN THE MODEL";
 
+    /// <summary>The sleeping rooms' checklist line (its tab ticks them).</summary>
+    public const string SleepingRoomsKey = "sleeping_room";
+
     /// <summary>The fold that holds every optional fact.</summary>
     public const string MoreTitle = "More facts (optional)";
 
@@ -83,7 +86,8 @@ public static class SetupSteps
 
     /// <summary>A step's title: the architect's name for the fact.</summary>
     public static string Title(MarkDefinition m, string fallback) =>
-        m == Marks.Zone ? "Zoning district"
+        m == Marks.Address ? "Address"
+        : m == Marks.Zone ? "Zoning district"
         : m == Marks.Use ? "Use"
         : m == Marks.LotSurveyed ? "Property line drawn from"
         : m == Marks.StreetEdge ? "Street edge"
@@ -106,6 +110,8 @@ public static class SetupSteps
     public static string? Help(SetupField f, string? shown)
     {
         ArgumentNullException.ThrowIfNull(f);
+        if (f.Mark == Marks.Address)
+            return "Look it up: the maps suggest the district and more.";
         if (f.Mark == Marks.Zone)
             return "As the City's zoning map shows it.";
         if (f.Mark == Marks.Use)
@@ -113,18 +119,18 @@ public static class SetupSteps
         if (f.Mark == Marks.LotSurveyed)
             return shown switch
             {
-                "No" => "Tax map lines are ±2 ft, so lot area and coverage will need review.",
-                "Yes" => "Lot area and coverage are measured from the surveyed line.",
+                "No" => "Lot area and coverage will need review (±2 ft).",
+                "Yes" => "Lot area and coverage measured from the survey.",
                 _ => "A survey, or traced from the tax map?",
             };
         if (f.Mark == Marks.StreetEdge)
             return "Click the lot edge along the street in a plan.";
         if (f.Mark == Marks.OccupancyGroups)
-            return "As the Building Code's Chapter 3 classifies the building.";
+            return "As the Building Code's Chapter 3 classifies it.";
         if (f.Mark == Marks.SprinklerSystem)
             return "The system the whole building is equipped with.";
         if (f.Mark == Marks.ProjectWork)
-            return "An addition, renovation or change of use is existing work.";
+            return "Alteration, addition, change of use: existing work.";
         return null;
     }
 
@@ -146,13 +152,17 @@ public static class SetupSteps
     {
         ArgumentNullException.ThrowIfNull(screen);
         var steps = new List<SetupTask>();
-        foreach (var f in screen.Fields.Where(f => f.Required || f.Problem is not null)
+        // the address is no step (the gate never waits for it): it is the form's first input, above the steps
+        foreach (var f in screen.Fields.Where(f => (f.Required || f.Problem is not null) && f.Mark != Marks.Address)
                                        .OrderBy(f => BuildingCodeFacts.Contains(f.Mark) || f.Mark.Feeds.StartsWith("building.", StringComparison.Ordinal)))
             steps.Add(new(f.Mark.Name, Title(f.Mark, f.Label),
                           BuildingCodeFacts.Contains(f.Mark) || f.Mark.Feeds.StartsWith("building.", StringComparison.Ordinal) ? Building : Lot,
                           f, null, Done(f, draft)));
         foreach (var l in screen.Lines.Where(l => l.Needed && !NothingDrawn(l) && !l.Done))
-            steps.Add(new(l.Key, Title(l), InModel, null, l, l.Done));
+            // the sleeping rooms are set once Save would leave no room blank (each ticked, unticked by the architect, or
+            // stated not a sleeping room in its tab)
+            steps.Add(new(l.Key, Title(l), InModel, null, l, l.Key == SleepingRoomsKey && draft?.RoomsSeen == true
+                                                             && SleepingRooms.LeftBlank(screen.Rooms, draft).Count == 0));
         return steps;
     }
 
@@ -200,7 +210,7 @@ public static class SetupSteps
     public static IReadOnlyList<SetupField> MoreFields(SetupScreen screen)
     {
         ArgumentNullException.ThrowIfNull(screen);
-        return screen.Fields.Where(f => !f.Required && f.Problem is null).ToList();
+        return screen.Fields.Where(f => !f.Required && f.Problem is null && f.Mark != Marks.Address).ToList();
     }
 
     /// <summary>The facts inside the building the check doesn't need first (operation, clear opening, the escape

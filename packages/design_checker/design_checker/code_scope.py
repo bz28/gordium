@@ -2,7 +2,10 @@
 or the 2025 Building Code of New York State (BCNYS). Plain code over stated facts, no AI; decided
 2026-11-22 (docs/decisions/2026-11-22_which_ny_code.md).
 
-    decide(values, building) -> {"code": "residential_code" | "building_code" | None, "why": words, "cites": [...]}
+    decide(values, building, uses, place, interior) -> {"code": "residential_code" | "building_code" | None,
+                                                        "why": words, "cites": [...]}
+
+(`interior`: the description checked, read for its rooms of care: care_rooms.)
 
 The law (both books say the same, in their own words):
 
@@ -81,6 +84,12 @@ FACTS = {
     # above it; the lowest story's floor 30 ft or less below it), which the model can't show: the architect's
     # statement, without which a stated NFPA 13R system isn't known to count (building_measures)
     "nfpa_13r_heights_within": "yes_no",
+    # BCNYS 1028.2 exceptions 1.2 and 2.1: the level of exit discharge separated from the areas below by construction
+    # of the interior exit stairway's fire-resistance rating; 2.3: the vestibule a stair discharges through separated
+    # from the rest of that level by a fire partition (708). Construction the architect provides: read where a stair
+    # discharges through the level (model_measurement routes/discharge_level.py), asked only where it would change a row
+    "discharge_level_separated_below": "yes_no",
+    "discharge_vestibule_fire_partition": "yes_no",
     # Chapter 4 part f: the building has a stage, a platform or a technical production area (202; 410.5, and Table
     # 1006.2.1's 125 ft rows held to 410.5.3.3's 100 ft common path); and it is or holds an aircraft-related occupancy
     # (Section 412: an airport traffic control tower, an aircraft hangar, an aircraft paint hangar, an aircraft
@@ -116,6 +125,12 @@ FACTS = {
     "alteration_level": "level",
     "change_of_occupancy": "yes_no",
     "shared_exits_or_corridors": "yes_no",
+    # window replacement (docs/decisions/2026-12-01_window_replacement.md): the house is, or the work makes it, an R202
+    # bed and breakfast dwelling (Appendix BO's Section BO108). A classification (what the house is), never a provided
+    # fact: it decides whether BO108.4 reaches the house's escape openings and never meets a requirement, so no pass
+    # resting on it is "met as stated" (docs/decisions/2026-11-30_met_as_stated.md); read by the house guard only
+    # (design_checker/existing_work.py), never by which code governs
+    "bed_and_breakfast": "yes_no",
     # the lot facts a host had but couldn't send (the Revit add-in's Check now anyway: a count under its least), so
     # the decision reads each as stated and unread, never as not stated (review round 5)
     "facts_not_sent": "names",
@@ -129,7 +144,7 @@ METHODS = ("prescriptive", "work_area", "performance")   # the Existing Building
 # which book governs: decide leaves them out, so one that can't be read is said by the guard's own line, never "can't
 # tell which code covers this building" on every project, a house's too (review round 1 of part b)
 NOT_FOR_DECIDING = ("existing_building_work", "existing_building_method", "alteration_level", "change_of_occupancy",
-                    "shared_exits_or_corridors")
+                    "shared_exits_or_corridors", "bed_and_breakfast")
 LEVELS = ("level_1", "level_2", "level_3")              # the Existing Building Code's 602 to 604
 MIXED = "mixed"                     # occupancy_group's value for a building of two or more groups
 # facts whose blank the architect is told to give as an answer (the Revit marks' words: a standpipe system in part of
@@ -233,10 +248,86 @@ MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stor
         "standpipe_system": "Gordium: Standpipe system",
         # 903.3.1.2 items 2 and 3: an NFPA 13R system's heights (building_measures)
         "nfpa_13r_heights_within": "Gordium: 13R heights within limits",
+        "discharge_level_separated_below": "Gordium: Discharge level separated from below",
+        "discharge_vestibule_fire_partition": "Gordium: Discharge vestibule fire partition",
         # work on an existing building (the Existing Building Code: design_checker/existing_work.py)
         "existing_building_work": "Gordium: Project work", "existing_building_method": "Gordium: Existing building method",
         "alteration_level": "Gordium: Alteration level", "change_of_occupancy": "Gordium: Change of occupancy",
-        "shared_exits_or_corridors": "Gordium: Shared exits or corridors"}
+        "shared_exits_or_corridors": "Gordium: Shared exits or corridors",
+        # window replacement: whether the house is a bed and breakfast dwelling (Appendix BO's BO108)
+        "bed_and_breakfast": "Gordium: Bed and breakfast"}
+# "Met (as you stated)" quotes what the architect stated (docs/decisions/2026-11-30_met_as_stated.md): each fact a
+# met_when may read (its measure's `stated: true`), as the architect gave it, in the mark's own words. A building
+# measure worked out from a fact is said as that fact (sprinklered_903_3_1_1 true: Sprinkler system = NFPA 13)
+STATED_WORDS = {
+    "manual_fire_alarm_system": {True: "Yes", False: "No"},
+    "emergency_voice_alarm_system": {True: "Yes", False: "No"},
+    "smokeproof_enclosures": {True: "All", False: "None"},       # Revit's SmokeproofWords: All / None (Some: unstated)
+    "sprinklered_903_3_1_1": {True: "NFPA 13"},                  # only ever true from sprinkler_system nfpa_13
+    "sprinklered_903_3_1_2": {True: "NFPA 13R"},                 # true only from nfpa_13r, its limits stated within
+    "sprinklered_903_3_1_3": {True: "NFPA 13D"},
+    "standpipe_class_i": {True: "Class I"},                      # Revit's StandpipeWords
+    "standpipe_class_iii": {True: "Class III"},
+}
+
+
+def _stated_fact(name: str) -> str:
+    """The fact the architect states for a measure: its own name, or the fact it is worked out from (DERIVED)."""
+    return DERIVED[name][0] if name in DERIVED else name
+
+
+def stated_words(names, values: dict) -> list[str]:
+    """What the architect stated for these measures, in the marks' words ("Manual fire alarm system = Yes"), in the
+    marks' order, each fact once; a measure with no value, or a value with no words, is left out (the caller never
+    shows a met result without its statement)."""
+    out = {}
+    for n in sorted(names, key=lambda n: list(MARK).index(_stated_fact(n)) if _stated_fact(n) in MARK else len(MARK)):
+        fact, value = _stated_fact(n), values.get(n)
+        if fact not in MARK or value is None:
+            continue
+        if n == "occupancy_group":
+            word = "two or more groups" if value == MIXED else value if isinstance(value, str) else None
+        else:
+            word = (STATED_WORDS.get(n) or {}).get(value) if isinstance(value, bool) else None
+        if word is not None:
+            out.setdefault(fact, f"{MARK[fact].removeprefix('Gordium: ')} = {word}")
+    if "sprinklered_903_3_1_2" in names and values.get("sprinklered_903_3_1_2") is True:
+        # an NFPA 13R system counts only within 903.3.1.2's limits, as stated: those statements are quoted too
+        stories, within = values.get("stories_above_grade_plane"), values.get("nfpa_13r_heights_within")
+        if type(stories) in (int, float):
+            out.setdefault("stories_above_grade_plane", f"{MARK['stories_above_grade_plane'].removeprefix('Gordium: ')} = "
+                                                        f"{int(stories) if stories == int(stories) else stories}")
+        if within is True:
+            out.setdefault("nfpa_13r_heights_within", f"{MARK['nfpa_13r_heights_within'].removeprefix('Gordium: ')} = Yes")
+    return list(out.values())
+
+
+def _stated_measures() -> frozenset:
+    """The measures the architect states and Gordium never measures nor works out from the model (`stated: true` in
+    measures.yaml or the Building Code's proposed measures): what a part's pass may rest on alone to be met as stated
+    (each_part._met). The same list the rule format reads (rulebook.Context.stated; a test keeps them one)."""
+    from rule_format.rulebook import PROPOSED_MEASURES, REPO, STATED_MEASURES, load
+    records = load(REPO / "regulations/jurisdictions/new_york/new_york_state_building/5_building_code_rules" /
+                   PROPOSED_MEASURES) or {}
+    return frozenset(STATED_MEASURES) | frozenset(n for n, m in records.items() if isinstance(m, dict)
+                                                  and m.get("stated") is True)
+
+
+def _provided_measures() -> frozenset:
+    """The stated facts that say what the building has (`fact: provided`: a system, a feature, a rating), the only
+    ones that can make a pass met as stated; the others are classifications (its groups), which decide whether a rule
+    reaches the building and never meet it (the coordinator's decision, 2026-11-30)."""
+    from rule_format.rulebook import PROPOSED_MEASURES, PROVIDED_MEASURES, REPO, load
+    records = load(REPO / "regulations/jurisdictions/new_york/new_york_state_building/5_building_code_rules" /
+                   PROPOSED_MEASURES) or {}
+    return frozenset(PROVIDED_MEASURES) | frozenset(n for n, m in records.items() if isinstance(m, dict)
+                                                    and m.get("stated") is True and m.get("fact") == "provided")
+
+
+STATED = _stated_measures()
+PROVIDED = _provided_measures()
+
+
 # Gordium's reading for a house where these aren't stated (strong common practice, shown as a reading to confirm:
 # docs/decisions/2026-11-22_which_ny_code.md decision 2a): none, so the use's own dwelling decides. Each: the fact,
 # what is assumed, and how the architect says otherwise
@@ -409,7 +500,10 @@ def building_measures(building: dict | None, interior=None) -> dict:
     may be an assembly use (assembly_spaces_from_rooms); and assembly_fixed_seating is true wherever a room states Table
     1004.5's "Assembly with fixed seats" (review round 1 of section group 9h); stages_or_platforms and
     aircraft_related_occupancy are true wherever a room states Table 1004.5's "Stages and platforms" or "Aircraft
-    hangars", and special_egress_spaces wherever one states its mall buildings (ROOM_SHOWS), whatever the block says."""
+    hangars", and special_egress_spaces wherever one states its mall buildings (ROOM_SHOWS), whatever the block says;
+    and care_facility is true wherever a room states a function of care (CARE_FUNCTIONS: Table 1004.5's day care,
+    inpatient treatment, outpatient and institutional sleeping areas) or the day care use (CARE_USES), or the groups
+    stated include one of care (CARE_GROUPS: I-1, I-2, R-4), whatever the block says."""
     facts, _ = _given(building)
     out = {m: worked(facts[fact]) for m, (fact, worked) in DERIVED.items() if fact in facts}
     if out.get("work_area_method") is False and not method_rules_out_work_area(facts):
@@ -427,11 +521,105 @@ def building_measures(building: dict | None, interior=None) -> dict:
     for function, fact in ROOM_SHOWS.items():       # a stage or a hangar the rooms show: never a stated no over it
         if function in functions:
             out[fact] = True
+    if rooms_show_care(interior) or \
+            set(facts.get("occupancy_groups") or []) & set(CARE_GROUPS):
+        out["care_facility"] = True                 # care the rooms show: never a stated no over it (round 2 of the audit's PR)
     if seen == ASSEMBLY_YES:
         out["assembly_spaces"] = True
     elif seen == ASSEMBLY_MAYBE and out.get("assembly_spaces") is False:
         del out["assembly_spaces"]
+    connected = stories_connected_most(facts, interior)
+    if connected is not None:
+        out["stories_connected_most"] = connected
+    elif isinstance(interior, dict) and interior.get("has_none") and (ask := stories_connected_ask(interior)):
+        out["stories_connected_ask"] = ask        # one tick stated, the other not: the panel asks the one left
     return out
+
+
+def stories_connected_most(facts: dict, interior) -> int | None:
+    """The most stories an interior exit stairway or ramp can connect (1023.2: "The number of stories connected by the
+    interior exit stairways or ramps shall include any basements, but not any mezzanines"), the fewer of two bounds,
+    each sound: the model's own (`levels_with_rooms`: where the model lists every level, each holding rooms or marked
+    not a story, the levels holding rooms, a mezzanine's too, and one more for a story that may stand under the
+    lowest with no level of its own); and the architect's (the stated stories above grade
+    plane, only where the building also states it has no basement, a cellar counting as one, and no habitable attic,
+    which RCNYS R316.3 may leave out of the stories above grade plane yet the Building Code counts as a story: Revit's
+    Gordium: This house has no basements and Gordium: This house has no habitable attics). None (not known) where
+    neither holds: never 1023.2's four-story line taken as not reached on a count that may leave a story out."""
+    bounds = [n for n in (levels_with_rooms(interior), _stated_stories_connected(facts, interior)) if n is not None]
+    return min(bounds) if bounds else None
+
+
+def levels_with_rooms(interior) -> int | None:
+    """The levels holding rooms, where the description lists every level of the model (`all_levels`) and each holds a
+    room or is marked not a story (Gordium: Not a story); else None (a level with nothing drawn may be a story)."""
+    if not isinstance(interior, dict) or not isinstance(interior.get("all_levels"), list):
+        return None
+    rooms = interior.get("rooms")
+    if not isinstance(rooms, list) or not rooms or interior.get("unknown_spaces"):
+        return None                              # an enclosed space with no room drawn may be a story's
+    from model_measurement.interior.read import Reader
+    from model_measurement.interior.rooms import floor_elevation
+    floors = {}
+    try:
+        reader = Reader(interior["units"])
+        for lv in interior["all_levels"]:               # each level's own height in its range, as story_place reads it
+            if not isinstance(lv, dict) or not isinstance(lv.get("id"), str):
+                return None
+            floors[lv["id"]] = [reader.length(lv["elevation"], "a level's elevation")]
+        held = set()
+        for r in rooms:
+            if not isinstance(r, dict) or not isinstance(r.get("level"), str) or r["level"] not in floors:
+                return None                      # a room on no listed level: the levels aren't the whole of it
+            floors[r["level"]].append(floor_elevation(r, reader))   # a floor not read: not known (story_place's)
+            held.add(r["level"])
+    except Exception:
+        return None
+    if any(max(z) - min(z) > 48.0 for k, z in floors.items() if k in held):
+        return None                              # one level's floors more than 4 ft apart: two stories, maybe
+    floors = {k: z for k, z in floors.items() if k in held}
+    # a story with no level of its own may stand under the lowest (an undercroft, parking on stilts: story_place's
+    # place_under_lowest, which needs the ground this count doesn't read): one more, always
+    count = 0
+    for lv in interior["all_levels"]:
+        if not isinstance(lv, dict) or not isinstance(lv.get("id"), str):
+            return None
+        if lv["id"] in floors:
+            count += 1
+        elif lv.get("not_a_story") is not True:
+            return None
+    return count + 1 if count else None
+
+
+def _stated_stories_connected(facts: dict, interior) -> int | None:
+    stories = facts.get("stories_above_grade_plane")
+    if isinstance(stories, bool) or not isinstance(stories, (int, float)) or stories != stories or stories < 1:
+        return None
+    if not float(stories).is_integer() or not isinstance(interior, dict):
+        return None
+    if stories_connected_ask(interior) is not None:
+        return None
+    return int(stories)
+
+
+def stories_connected_ask(interior) -> str | None:
+    """The has-none claim the stated count still waits on ("has_none: basement", then "has_none: habitable_attic"), or
+    None where both are stated."""
+    from model_measurement.interior.has_none import read as has_none
+    try:
+        claims, _ = has_none(interior) if isinstance(interior, dict) else ({}, [])
+    except (TypeError, AttributeError, KeyError, ValueError):
+        claims = {}
+    stated = {e.get("kind") for e in (interior.get("has_none") or [] if isinstance(interior, dict) else [])
+              if isinstance(e, dict)}
+    for kind in ("basement", "habitable_attic"):
+        claim = claims.get(kind)
+        if not claim or claim.get("reading") is not False:
+            return REFUSED if kind in stated else f"has_none: {kind}"   # ticked but not taken: no tick to ask
+    return None
+
+
+REFUSED = "refused"           # stories_connected_ask: a tick stated but not taken (has_none's reason): none to ask
 
 
 # 903.3.1.2 item 1 (p.274 line 17): "Four stories or fewer above grade plane"
@@ -499,6 +687,46 @@ FIXED_SEATS = "assembly_fixed_seats"
 # flags aside)
 ROOM_SHOWS = {"stage_platform": "stages_or_platforms", "aircraft_hangar": "aircraft_related_occupancy",
               "mall": "special_egress_spaces"}
+# the room functions (Table 1004.5's day care, inpatient treatment, outpatient and institutional sleeping areas) and
+# the room use (rooms[].use day_care) at which people outside the household receive care: a room stating one shows
+# care, so a stated No care facility never sets 308.5's flags aside beside it (review round 2 of the needs-review
+# audit's stated-facts PR: a day care room beside a stated No set all five aside)
+CARE_FUNCTIONS = ("day_care", "inpatient_treatment", "outpatient", "institutional_sleeping")
+CARE_USES = ("day_care",)
+# the groups whose occupants receive care (308.2 Group I-1 custodial care, 308.3 Group I-2 medical care, 310.5 Group
+# R-4 custodial care): stated, the building shows care whatever the care facility fact says (review round 3)
+CARE_GROUPS = ("I-1", "I-2", "R-4")
+# the place's building uses of care (Ithaca's uses.yaml: a nursery school or child day care center, an adult day care
+# home or facility, 308.5's child and adult day care; a nursing home and a hospital, whose occupants receive care as
+# a stated Group I-2's do): stated, the building shows care whatever the care facility fact says (egress._law_values,
+# review round 4 and its check)
+CARE_LOT_USES = ("nursery_school_or_child_day_care", "adult_day_care_home", "adult_day_care_facility", "nursing_home",
+                 "hospital_or_sanitarium")
+
+
+def care_rooms(interior) -> list[str]:
+    """The rooms of the description stating a function or use of care (CARE_FUNCTIONS, CARE_USES), each by its name
+    (else its id), in the description's order."""
+    rooms = interior.get("rooms") if isinstance(interior, dict) else None
+    if not isinstance(rooms, list):
+        return []
+    return [str(r.get("name") or r.get("id") or "unnamed") for r in rooms if isinstance(r, dict)
+            and (r.get("function") in CARE_FUNCTIONS or r.get("use") in CARE_USES)]
+
+
+def rooms_show_care(interior) -> bool:
+    """Whether a room of the description states a function or use of care (CARE_FUNCTIONS, CARE_USES): people
+    outside the household receive care there, whatever the care facility fact says (the code choice and 308.5's flags
+    read it alike)."""
+    return bool(room_functions(interior) & set(CARE_FUNCTIONS) or room_uses(interior) & set(CARE_USES))
+
+
+def room_uses(interior) -> set:
+    """The route uses the description's rooms state (rooms[].use)."""
+    rooms = interior.get("rooms") if isinstance(interior, dict) else None
+    if not isinstance(rooms, list):
+        return set()
+    return {r["use"] for r in rooms if isinstance(r, dict) and isinstance(r.get("use"), str)}
 
 
 def assembly_spaces_from_rooms(interior) -> str | None:
@@ -538,6 +766,9 @@ DERIVED = {
     "emergency_escape_openings_1031": ("emergency_escape_openings_1031", lambda v: v),
     "occupied_outdoor_areas": ("occupied_outdoor_areas", lambda v: v),
     "ambulatory_care_facility": ("ambulatory_care_facility", lambda v: v),
+    # people other than the household receive care or day care here (the code choice's fact too): stated no, with the
+    # building not Group I-4, sets 308.5's classification flags aside (the needs-review audit, 2026-11-29)
+    "care_facility": ("care_facility", lambda v: v),
     "corridors_within_dwelling_units": ("corridors_within_dwelling_units", lambda v: v),
     "emergency_voice_alarm_system": ("emergency_voice_alarm_system", lambda v: v),
     # Chapter 9 part a (docs/decisions/2026-11-27_ny_building_chapter_9.md): the groups 903.2 requires a sprinkler
@@ -559,6 +790,8 @@ DERIVED = {
     "underground_building": ("underground_building", lambda v: v),
     # read by no rule: in the values so field_of can ask for it where a 13R system's count waits on it
     "nfpa_13r_heights_within": ("nfpa_13r_heights_within", lambda v: v),
+    "discharge_level_separated_below": ("discharge_level_separated_below", lambda v: v),
+    "discharge_vestibule_fire_partition": ("discharge_vestibule_fire_partition", lambda v: v),
     "stages_or_platforms": ("stages_or_platforms", lambda v: v),
     "aircraft_related_occupancy": ("aircraft_related_occupancy", lambda v: v),
     "service_corridors": ("service_corridors", lambda v: v),
@@ -614,6 +847,11 @@ def field_of(measure: str, values: dict | None = None) -> str | None:
         if values["group_r_alone"] is not True or values.get("high_rise_building") is True:
             return None
         return next((f"building.{f}" for f in NFPA_13R_LIMIT_FACTS[1:] if f not in values), None)
+    if measure == "stories_connected_most":          # 1023.2: the stories, then no basement (and no habitable attic:
+        if not isinstance(values, dict) or values.get("stories_above_grade_plane") is None:     # the ask's words say)
+            return "building.stories_above_grade_plane"
+        ask = values.get("stories_connected_ask") or "has_none: basement"
+        return None if ask == REFUSED else ask
     return f"building.{DERIVED[measure][0]}" if measure in DERIVED else None
 
 
@@ -699,12 +937,14 @@ def stories_bound(values: dict, facts: dict) -> tuple[int | None, str]:
     return None, "not known"
 
 
-def decide(values: dict, building: dict | None, uses=None, place=None) -> dict:
+def decide(values: dict, building: dict | None, uses=None, place=None, interior=None) -> dict:
     """Which book governs the building's egress (module docstring), with why and the sections behind it. `uses`: the
     place's listed uses (its allowed values), as they are: an empty one is a place that lists none, where every use
     needs review; None (a direct caller giving no list) is every place's (use_names). A use not among them is one
     Gordium can't place (a typo, a use it doesn't know): needs review, never a code (principle 4). `place`: the
-    checked place's folder, whose own names (uses.yaml) say each use."""
+    checked place's folder, whose own names (uses.yaml) say each use. `interior`, the description checked: a room
+    stating a function or use of care (rooms_show_care) is care here, whatever the care facility fact says, so never
+    the Residential Code on an assumed or stated "no one receives care" beside it."""
     names = use_names(place)
     values = values or {}
     # the building block's facts, and any the check's values carry (a host with no interior description may state
@@ -768,10 +1008,18 @@ def decide(values: dict, building: dict | None, uses=None, place=None) -> dict:
         return _answer(BUILDING, f"its use ({use_words(use, names)}) is none of the dwellings R101.2 lists (101.2: every "
                        "other building)", ["R101.2", "101.2"], used)
     # a dwelling R101.2 can cover: each condition it sets, and how many dwelling units the building holds
-    if values.get("care_facility") is True or facts.get("care_facility") is True:
-        used["care_facility"] = True
-        return _answer(None, "people outside the household receive care here: five or fewer may stay under the "
-                       "Residential Code only as 308.2.4 or 310.4.1 allow (with a sprinkler system), more are a "
+    stated_care = values.get("care_facility") is True or facts.get("care_facility") is True
+    rooms = care_rooms(interior)
+    if stated_care or rooms:
+        if stated_care:
+            used["care_facility"] = True
+        where = ""
+        if rooms and not stated_care:      # the rooms say it, not the fact: named, so a mislabelled room is found
+            used["care_rooms"] = rooms
+            where = (f" (the room{'s' if len(rooms) > 1 else ''} {', '.join(rooms)} state{'' if len(rooms) > 1 else 's'} "
+                     "a function or use of care, Gordium: Function or Use: correct it if it isn't care)")
+        return _answer(None, "people outside the household receive care here" + where + ": five or fewer may stay under "
+                       "the Residential Code only as 308.2.4 or 310.4.1 allow (with a sprinkler system), more are a "
                        "Building Code occupancy", ["308.2.4", "310.4.1"], used, by_hand)
     if values.get("home_occupation") is True:
         used["home_occupation"] = True

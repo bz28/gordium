@@ -82,7 +82,7 @@ public sealed class PanelThemeTests(ITestOutputHelper output)
     public void Every_status_has_its_own_glyph_and_its_own_word()
     {
         var all = StatusLook.All;
-        Assert.Equal(6, all.Count);   // not checked yet joined (UI polish PR 3: a dashed circle)
+        Assert.Equal(7, all.Count);   // not checked yet joined (UI polish PR 3: a dashed circle); met as stated (a ticked box)
         Assert.Equal(all.Count, all.Select(StatusLook.Word).Distinct(StringComparer.OrdinalIgnoreCase).Count());
         // a glyph is its outline and its mark together: no two alike, and none empty
         Assert.Equal(all.Count, all.Select(s => StatusLook.GlyphOf(s).Outline + "|" + StatusLook.GlyphOf(s).Mark).Distinct().Count());
@@ -94,7 +94,7 @@ public sealed class PanelThemeTests(ITestOutputHelper output)
             Assert.False(string.IsNullOrWhiteSpace(StatusLook.GlyphOf(s).Mark));
             Assert.False(string.IsNullOrWhiteSpace(StatusLook.Word(s)));
         }
-        // the three verdict hues each their own outline: octagon, triangle, circle
+        // the three verdict hues each their own outline: a triangle (!), a diamond (?), a circle (✓)
         Assert.Equal(3, new[] { PanelStatus.Fails, PanelStatus.Review, PanelStatus.Complies }.Select(s => StatusLook.GlyphOf(s).Outline).Distinct().Count());
     }
 
@@ -105,7 +105,7 @@ public sealed class PanelThemeTests(ITestOutputHelper output)
         var c = PanelTokens.Colours(theme);
         // the three verdict hues and not applicable's grey each their own; stale is muted text's grey (told from not
         // applicable by its clock), and the pass green is no other status's colour, nor any text's
-        var verdicts = new[] { PanelStatus.Fails, PanelStatus.Review, PanelStatus.Complies, PanelStatus.NotApplicable }
+        var verdicts = new[] { PanelStatus.Fails, PanelStatus.Review, PanelStatus.Complies, PanelStatus.MetAsStated, PanelStatus.NotApplicable }
             .Select(s => c[StatusLook.Colour(s)]).ToList();
         Assert.Equal(verdicts.Count, verdicts.Distinct().Count());
         Assert.Equal(c[PanelTokens.TextMuted], c[StatusLook.Colour(PanelStatus.Stale)]);
@@ -157,7 +157,7 @@ public sealed class PanelThemeTests(ITestOutputHelper output)
     {
         // every colour in the panel comes from the token dictionaries (so it follows Revit's theme): none written
         // into the view itself
-        foreach (var file in new[] { "ResultsView.cs", "ResultsList.cs", "DetailView.cs", "CauseCardsView.cs" })   // the panel, its list's entries (PR 3), the detail (PR 4), the cause cards (PR 6)
+        foreach (var file in new[] { "ResultsView.cs", "ResultsList.cs", "DetailView.cs", "CauseCardsView.cs", "ChaptersView.cs" })   // the panel, its list's entries (PR 3), the detail (PR 4), the cause cards (PR 6), the chapters (GOD-5)
         {
             var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", file));
             foreach (var fixedColour in new[] { "Color.FromRgb", "Color.FromArgb", "Brushes.", "SystemColors.", "ColorOf", "Opacity =" })

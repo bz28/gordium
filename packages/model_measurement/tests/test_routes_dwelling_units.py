@@ -144,14 +144,14 @@ def test_the_four_unit_apartment_two_units_a_story_with_the_reading_beside_them(
     interior["stairs"] = [{"id": f"flight {x}", "nosings": [[[x, 13, 0], [x, 17, 0]]]} for x in (4.5, 55.5)]
     interior["has_none"] = [{"kind": k, "source": "the eval building: none drawn"}
                             for k in ("ramp", "alternating_tread_device", "ships_ladder")]
-    for s in measure(interior)["parts"]["story"]:
+    for s in measure(interior, ground={"flat": 0.0})["parts"]["story"]:   # the eval's stated ground
         assert s["measures"][UNITS_FACT] == 2, s["name"]
         assert s["rests_on"][UNITS_FACT] == RESTS_ON
     assert "1016.2.1 (p.341)" in RESTS_ON and QUOTE_1016_2_1 in RESTS_ON
     for r in interior["rooms"]:                          # each apartment marked with its unit (Gordium: Unit)
         if r.get("function") == "residential":
             r["unit"] = r["name"]
-    for s in measure(interior)["parts"]["story"]:
+    for s in measure(interior, ground={"flat": 0.0})["parts"]["story"]:   # the eval's stated ground
         assert s["measures"][UNITS_FACT] == 2, s["name"]
         assert s["architect_stated"][UNITS_FACT] == MARKED and UNITS_FACT not in s.get("rests_on", {})
     for s in measure(json.loads(APARTMENT.read_text(encoding="utf-8"))["interior"])["parts"]["story"]:
@@ -222,7 +222,8 @@ def test_the_listed_other_uses_are_table_1004_5_but_residential_and_sleeping():
     record = REPO / ("regulations/jurisdictions/new_york/new_york_state_building/5_building_code_rules/drafted/"
                      "records/occupant_load_factors.yaml")
     table = set(yaml.safe_load(record.read_text(encoding="utf-8"))["functions"])
-    assert NOT_DWELLING == table - {"residential", "dormitory", "institutional_sleeping"}
+    assert NOT_DWELLING == table - {"residential", "dormitory", "institutional_sleeping"} | {"vestibule"}   # and a
+    # vestibule (Gordium: Function Vestibule, none of the table's: a way out only, no dwelling)
 
 
 # --- review round 2 (PR 3) -----------------------------------------------------------------------------------------

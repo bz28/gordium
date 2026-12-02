@@ -16,7 +16,7 @@ Each chapter's plan keeps a list of facts the model can't show, so its rules can
 
 ## Where each fact comes from, and what it settles on the four-unit apartment
 
-Source: **Revit data** (a parameter Revit already holds, read as stated), **mark** (a Gordium parameter, where Revit has nothing reliable), or **question** (asked in the pane only). "Apartment lines" counts the four-unit apartment's results that move from needs review when the fact is stated as shown, on the apartment `test_four_unit_apartment.py` checks (Group R-2 stated, no mall stated); each is pinned there once built. (The pane's saved answer states no group, so there a stated No on assembly spaces sets none of Section 1030's flags aside, and a manual fire alarm system Yes sets aside six of 907.2's flags, every group's but Group A's.)
+Source: **Revit data** (a parameter Revit already holds, read as stated), **mark** (a Gordium parameter, where Revit has nothing reliable), or **question** (asked in the pane only). "Apartment lines" counts the four-unit apartment's results that move from needs review when the fact is stated as shown, on the apartment `packages/design_checker/tests/four_unit_apartment/test_four_unit_apartment_stated_marks.py` checks (Group R-2 stated, no mall stated); each is pinned there once built. (The pane's saved answer states no group, so there a stated No on assembly spaces sets none of Section 1030's flags aside, and a manual fire alarm system Yes sets aside six of 907.2's flags, every group's but Group A's.)
 
 | Fact | Source | Why that source | Apartment lines |
 |---|---|---|---|
@@ -80,7 +80,7 @@ Planned in outline; its own PR settles the details against the law, as Chapter 7
 
 - **Smoke alarms (907.2.11) and an automatic smoke detection system (907.2.x).** The law asks where each one is (each sleeping room, outside each sleeping area, each story, corridors, habitable spaces). A building-wide Yes can't say where, and devices in the model (Fire Alarm Devices, often in a linked MEP model) never prove a required place has one, nor their absence that it hasn't. The flags stay a person's check; devices may later be shown as a hint on them.
 - **A story's exterior wall openings (903.2.11.1).** The openings' sizes and places, their walls and the ground outside each are in the model (the window and door readers, `GroundReader`), so it is measuring code, not a mark.
-- **The stories an exit enclosure connects (1023.2, 713.4).** Read from the levels where the model holds every floor (`2026-11-25_story_facts_from_the_model.md`); never typed.
+- **The stories an exit enclosure connects (1023.2, 713.4).** Read from the levels where the model holds every floor (`2026-11-25_story_facts_from_the_model.md`); never typed. Built 2026-11-29 (`code_scope.stories_connected_most`): the levels holding rooms where every level holds rooms or is marked Gordium: Not a story; and, where a level isn't so (a roof level nothing is drawn on, not marked), the stated stories above grade plane with the building's "no basements" and "no habitable attics" ticks, which bound it too (no new mark: both are Gordium: This house has no ... ticks). The fewer of the two.
 - **Whether a Class I standpipe is automatic wet (905.3.2), and whether occupant notification activates on sprinkler water flow (907.2's exceptions).** Each loosens one flag only; the flag stays a person's check.
 - **The high-rise and underground marks, the emergency voice/alarm system** are already marks (Chapter 4's marks PR; section group 5a).
 

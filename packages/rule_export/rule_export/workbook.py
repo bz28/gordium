@@ -264,6 +264,8 @@ COLUMNS = {
              Col("Part's own limit (formula)", 36, "limit", _get("limit"), every=False),
              Col("Check (formula)", 40, "check", _get("check"), every=False),
              Col("Applies when", 26, "applies_when", _get("applies_when"), every=False),
+             # a flag a fact the architect states meets: shown "Met (as you stated)", never a pass
+             Col("Met as stated when", 26, "met_when", _get("met_when"), every=False),
              Col("Needs review when", 34, "review_when", _get("review_when", lambda v: _bullets(
                  f"{r.get('when')}: {r.get('reason')}" for r in v or [])), every=False),
              Col("Worked examples", 40, "examples", _get("examples", _examples), every=False),

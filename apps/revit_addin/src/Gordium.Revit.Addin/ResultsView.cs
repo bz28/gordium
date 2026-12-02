@@ -28,11 +28,13 @@ internal sealed record CardRequest(CauseCard Card, CardAction Action, IReadOnlyL
 /// check is compared with and its ticks carried by; null for the Setup form (UI changes 13-15, review round 2).</param>
 /// <param name="Questions">The project's facts as the Setup form's fields (SetupRun.Questions), read when the answer was
 /// shown: what "Answer N questions about the project" asks with (UI polish changes 22, 23); null when not read.</param>
+/// <param name="Sets">The check sets chosen, as Project Information keeps them (Gordium: Check sets), read with the
+/// check; null when not read (every set on).</param>
 internal sealed record PanelContent(string Project, DateTime When, ResultModel? Model, IReadOnlyList<string> Missing,
                                     int MarksAdded, IReadOnlyDictionary<string, string> Labels, string Files,
                                     string ClearWords, IReadOnlyDictionary<string, long>? Ids = null,
                                     IReadOnlyList<string>? NotStated = null, string? Key = null,
-                                    IReadOnlyList<SetupField>? Questions = null);
+                                    IReadOnlyList<SetupField>? Questions = null, CheckSetChoice? Sets = null);
 
 /// <summary>
 /// The results panel itself (a WPF view in Revit's dockable pane, beside Properties), matching the agreed mockup
@@ -58,6 +60,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private readonly Action _setUp;
     private readonly Action<IReadOnlyList<MarkWrite>> _saveAnswers;
     private readonly Action _moreTime;                        // "Try again with more time" (UI polish change 15)
+    /// <summary>Keeps the check sets chosen on Project Information (their words), on Revit's thread; nothing by default.</summary>
+    internal Action<string> SaveSets { get; init; } = _ => { };
     // UI polish changes 22, 23: the answers chosen in the questions card, not saved yet (each new check starts afresh)
     private SetupDraft _answers = new();
     private readonly C.TextBlock _sub = Small("");
@@ -104,6 +108,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private ResultsViewKind _view = ResultsViewKind.WhatToFix;
     private static readonly ViewChoices Views = new(ViewChoices.DefaultFile);      // per project, across sessions
     private readonly HashSet<string> _openView = new(StringComparer.Ordinal);
+    private bool _openFiltered;                               // a new check whose first opened groups follow the check sets
+    // the check sets chosen, per project (by the document's identity): what Project Information said at the last check,
+    // or what was chosen here since
+    private readonly Dictionary<string, CheckSetChoice> _chosen = new(StringComparer.Ordinal);
     private string? _detailId;                                // the row whose detail is shown, or null for the list
     private double _listOffset;                               // where the list was scrolled when the detail opened
     private bool _quiet;                                      // a selection the panel makes itself: never sent to Revit
@@ -442,6 +450,14 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     internal void Show(PanelContent content)
     {
         NewCheck(content);
+        content = WithSets(content);
+        if (_openFiltered && content.Model?.Views is { Sets: not null } filtered)
+        {
+            // a new check: what opens at first is what the check sets list (the first group of work, what fails)
+            _openView.Clear();
+            _openView.UnionWith(ResultViewList.OpenAtFirst(filtered));
+        }
+        _openFiltered = false;
         _content = content;
         _failed = false;
         _again.Visibility = W.Visibility.Visible;
@@ -508,7 +524,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _openView.Clear();
         if (content.Model?.Views is { } views)
             _openView.UnionWith(ResultViewList.OpenAtFirst(views));
-        _view = content.Key is { } k ? Views.Of(k) : ResultsViewKind.WhatToFix;
+        _openFiltered = true;                                    // Show opens them again from the check sets' views
+        _view = content.Key is { } k ? Views.Of(k) : ResultsViewKind.Chapters;       // the chapters, unless the project was left in another
         _allCards = false;
         _groups = null;
         if (content.Model is not { } model)
@@ -604,7 +621,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     // the headline as the questions card stands (said again when an answer chosen there changes it)
                     _headline = Typed(new C.TextBlock
                     {
-                        Text = model.Views is { } v ? ResultViews.HeadlineOf(v, _content?.Questions, _answers) : PaneWords.StartHere(fails, Groups.Count),
+                        Text = model.Views is { } v ? ResultViews.InView(ResultViews.HeadlineOf(v, _content?.Questions, _answers), _view) : PaneWords.StartHere(fails, Groups.Count),
                         TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 2, 0, 2),
                     }, Body);
                     summary.Children.Add(_headline);
@@ -934,13 +951,16 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         else if (ShowsSetup)
         {
             // the form hidden behind the progress (change 12: one thing on screen while waiting); it comes back as it
-            // was when the check ends (cancelled, or a fact still missing)
+            // was when the check ends (cancelled, or a fact still missing). The Codes tab stays under the progress: after
+            // Save it lists the codes in force at the address while they are checked (GOD-6)
             var card = Progressing();
             card.Margin = new W.Thickness(12, 8, 12, 12);
             _setupFoot.Child = card;
             C.DockPanel.SetDock(_setupFoot, C.Dock.Top);
-            if (_setupScroll is not null)
+            if (_setupScroll is not null && _setup?.ShowsCodes != true)
                 _setupScroll.Visibility = W.Visibility.Collapsed;
+            if (_setup is not null)
+                _setup.IsEnabled = false;                    // read only while checked: its tabs and fields wait
             Say("");
         }
         _ticks?.Stop();
@@ -974,6 +994,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         C.DockPanel.SetDock(_setupFoot, C.Dock.Bottom);
         if (_setupScroll is not null)
             _setupScroll.Visibility = W.Visibility.Visible;     // the form back as it was
+        if (_setup is not null)
+            _setup.IsEnabled = true;
         if (ShowsSetup && _setup is not null)
             _setupFoot.Child = _setup.Footer;                   // the form's own foot back
         if (_content is null && _sub.Text == CheckingNoResults)
@@ -1087,7 +1109,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             return;
         var offset = _setupScroll.VerticalOffset;
         var anchor = SetupAnchor(_setup, _setupScroll);
-        _setup = new SetupView(screen, draft, handlers, notice, open);
+        _setup = new SetupView(screen, draft, handlers, notice, open) { IsEnabled = !_checkAgainState.IsRunning };
         _setupScroll.Content = _setup;
         if (!_checkAgainState.IsRunning)                        // while a check runs, its progress holds the foot
             _setupFoot.Child = _setup.Footer;
@@ -1186,15 +1208,27 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _chips.Children.Clear();
         if (_content?.Model?.Views is not null)
         {
-            // change 17: one switch, What to fix (the default) · By code; filters go (change 20), Search stays
+            // the code menu (Ben, 2026-12-01): every code that applies is checked, and the menu filters what is listed
+            // by the check sets (All codes, each phase, each set), never a starting choice
+            if (_content.Model.Views.Sets is { } sets)
+            {
+                _chips.Children.Add(CodeMenuBox(sets));
+                _chips.Children.Add(new C.Border { Width = 4000, Height = 0 });     // the views' switch on a line of its own
+            }
+            // the switch: the chapters (the default), What to fix, By code; filters go (change 20), Search stays
             _filter = ListFilter.All;
-            foreach (var view in new[] { ResultsViewKind.WhatToFix, ResultsViewKind.ByCode })
+            foreach (var view in ResultViewList.Switch)
             {
                 var b = new C.Primitives.ToggleButton
                 {
                     Content = Typed(new C.TextBlock { Text = ResultViewList.Words(view) }, Caption), IsChecked = view == _view,
                     Padding = new W.Thickness(9, 2, 9, 2), Margin = new W.Thickness(0, 0, 0, 4),
-                    ToolTip = view == ResultsViewKind.WhatToFix ? "The results grouped by what you can do next" : "The results in the order of the code's own chapters and sections",
+                    ToolTip = view switch
+                    {
+                        ResultsViewKind.Chapters => "The results by the code's chapters and clauses, in the code's order",
+                        ResultsViewKind.WhatToFix => "The results grouped by what you can do next",
+                        _ => "Every part of the code, checked or not, in its order",
+                    },
                 };
                 W.Automation.AutomationProperties.SetName(b, ResultViewList.Words(view));
                 b.Click += (_, _) => UseView(view);
@@ -1313,6 +1347,42 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 case AnswerFootEntry f:
                     items.Add(new AnswerFootItem(this, f));
                     break;
+                case CheckSetsEntry s:
+                    items.Add(new CheckSetsItem(this, s));
+                    break;
+                case SetToggleEntry s:
+                    items.Add(new SetToggleItem(this, s));
+                    break;
+                case PhaseNamesEntry n:
+                    items.Add(new PhaseNamesItem(this, n));
+                    break;
+                case OffFailsEntry f:
+                    items.Add(new OffFailsItem(this, f));
+                    break;
+                case CodeBookEntry b:
+                    items.Add(new CodeBookItem(this, b));
+                    break;
+                case ChapterEntry c:
+                    items.Add(new ChapterItem(this, c));
+                    break;
+                case ClauseEntry c:
+                    items.Add(new ClauseItem(this, c));
+                    break;
+                case ClauseDetailEntry d:
+                    items.Add(new ClauseDetailItem(this, d));
+                    break;
+                case ClauseMoreEntry m:
+                    items.Add(new ClauseMoreItem(this, m));
+                    break;
+                case ChapterEndEntry end:
+                    items.Add(new ChapterEndItem(this, end));
+                    break;
+                case NotCheckedEntry n:
+                    items.Add(new NotCheckedItem(this, n));
+                    break;
+                case LogoEntry:
+                    items.Add(new LogoItem(this));
+                    break;
                 case ListRowEntry r:
                     var row = new RowItem(this, r.Row);
                     if (r.Row.Row.Id == _selectedId)
@@ -1351,7 +1421,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (_list.SelectedItem is not RowItem row)
         {
             // a heading is never the selection; an opener of the two views is (the keyboard is on it), sent to Revit never
-            if (!_quiet && _list.SelectedItem is not null and not (FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem))
+            if (!_quiet && _list.SelectedItem is not null and not (FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem)
+                && _list.SelectedItem is not (CheckSetsItem or SetToggleItem or OffFailsItem)
+                && _list.SelectedItem is not (ChapterItem or ClauseItem or ClauseMoreItem or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem))
                 _list.SelectedItem = null;
             return;
         }
@@ -1408,7 +1480,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 }
             }
         }
-        if (!ResultList.ListTakesKey(onRow: on is RowItem or FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem,
+        if (!ResultList.ListTakesKey(onRow: on is RowItem or FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem
+                                            or CheckSetsItem or SetToggleItem or OffFailsItem or ChapterItem or ClauseItem or ClauseMoreItem
+                                            or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem,
                                      onList: ReferenceEquals(e.OriginalSource, _list)))
             return;
         // a key in a question's own control (its dropdown, its box, its Yes / No) is the control's: never the list's
@@ -1430,6 +1504,17 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (!ctrl && at >= 0 && at < _entries.Count && ResultViewList.Saves(_entries[at], e.Key.ToString()) && _entries[at] is AnswerFootEntry foot)
         {
             SaveAnswers(foot.Questions);
+            e.Handled = true;
+            return;
+        }
+        // a set's line: Enter or Space turns it on or off, as a click on its box does, the keyboard kept on it
+        if (!ctrl && at >= 0 && at < _entries.Count && _entries[at] is SetToggleEntry toggle && e.Key is I.Key.Enter or I.Key.Space
+            && Sets is { } shownSets)
+        {
+            PickSets(shownSets.Choice.Toggle(toggle.Count.Set.Key, !toggle.Count.On, shownSets.Catalog));
+            var again = _items.FindIndex(i => i is SetToggleItem x && x.Entry.Key == toggle.Key);
+            if (again >= 0)
+                FocusEntry(again);
             e.Handled = true;
             return;
         }
@@ -1733,7 +1818,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             var after = ResultViewList.Layout(views, _placed, _view, _openView, _search.Text, _content.Labels, _content.Model.Stale is not null,
                                               _content.Questions, _answers);
             if (_headline is not null && _content.Model.Stale is null)
-                _headline.Text = ResultViews.HeadlineOf(views, _content.Questions, _answers);
+                _headline.Text = ResultViews.InView(ResultViews.HeadlineOf(views, _content.Questions, _answers), _view);
             if (ResultViewList.QuestionsDiffer(_entries, after))
             {
                 var on = Within<C.ListBoxItem>(I.Keyboard.FocusedElement as W.DependencyObject)?.DataContext is QuestionItem q ? q.Entry.Key : null;
@@ -1771,6 +1856,124 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     }
 
     public void OpenProjectInformation() => _projectInformation();
+
+    // ---- check sets (docs/decisions/2026-11-29_check_sets.md; IListHost) --------------------------------------
+
+    /// <summary>The check's views for the check sets chosen: the choice the project keeps, read with this check (a
+    /// teammate's change too: a choice made here is written before the next check reads it, as the two are queued in
+    /// order); none read, the one chosen here for this project; none at all, every set.</summary>
+    private PanelContent WithSets(PanelContent content)
+    {
+        var key = content.Key ?? content.Project;
+        if (content.Sets is { } stored)
+            _chosen[key] = stored;
+        return content.Model?.Views is { } all && _chosen.TryGetValue(key, out var choice)
+            ? content with { Model = content.Model with { Views = ResultViews.Filtered(all, choice) } }
+            : content;
+    }
+
+    /// <summary>The code menu's tag (the renders find it by it).</summary>
+    internal const string CodeMenuTag = "pane.code_menu";
+
+    /// <summary>The code menu: All codes, each phase, each check set (CodeMenu), the choice shown selected (the
+    /// architect's own mix of sets, from What to fix's toggles, said as its title); a pick filters the Chapters and What to
+    /// fix lists (By code always shows the whole code).</summary>
+    private C.ComboBox CodeMenuBox(CheckSetsShown sets)
+    {
+        var items = CodeMenu.Items(sets);
+        var menu = new C.ComboBox
+        {
+            MinWidth = 200, MaxDropDownHeight = 420, Margin = new W.Thickness(0, 0, 0, 4), Tag = CodeMenuTag,
+            ToolTip = "Codes shown. Gordium checks every code that applies; this only filters the Chapters and What to fix " +
+                      "lists (By code always shows the whole code). Every fail is still shown wherever it is, and the " +
+                      "headline counts what is left out.",
+        };
+        W.Automation.AutomationProperties.SetName(menu, "Codes shown");
+        string? group = null;
+        foreach (var item in items)
+        {
+            if (item.Group != group && item.Group != "all")
+                menu.Items.Add(new C.ComboBoxItem
+                {
+                    Content = Typed(new C.TextBlock { Text = item.Group == "phase" ? "PHASES" : "CHECK SETS" }, "type.overline"),
+                    IsEnabled = false, Focusable = false,
+                });
+            group = item.Group;
+            menu.Items.Add(new C.ComboBoxItem { Content = item.Words, Tag = item.Choice });
+        }
+        var at = CodeMenu.Selected(items, sets);
+        if (at >= 0)
+            menu.SelectedItem = menu.Items.OfType<C.ComboBoxItem>().First(i => ReferenceEquals(i.Tag, items[at].Choice));
+        else
+        {
+            // the architect's own mix: its title, shown and not pickable
+            var mix = new C.ComboBoxItem { Content = sets.Choice.Title(sets.Catalog), IsEnabled = false };
+            menu.Items.Insert(0, mix);
+            menu.SelectedItem = mix;
+        }
+        // a pick is applied once, when the list closes on it (a click, or Enter), never on each line Up and Down pass: on
+        // the closed menu they open the list instead (review round 1: each line passed rebuilt the pane and wrote the
+        // choice to Project Information); the keyboard stays on the new menu
+        // review round 2: every key that would change the closed menu (Up, Down, Home, End, Page Up, Page Down; typed
+        // letters with text search off) opens the list instead, so what the menu shows is always what is applied
+        menu.IsTextSearchEnabled = false;
+        menu.PreviewKeyDown += (_, e) =>
+        {
+            if (!menu.IsDropDownOpen && e.Key is I.Key.Up or I.Key.Down or I.Key.Home or I.Key.End or I.Key.PageUp or I.Key.PageDown)
+            {
+                menu.IsDropDownOpen = true;
+                e.Handled = true;
+            }
+        };
+        var applied = false;
+        void Apply()
+        {
+            if (applied || menu.SelectedItem is not C.ComboBoxItem { Tag: CheckSetChoice choice } || CodeMenu.SameSets(choice, sets))
+                return;
+            applied = true;
+            var keyboard = menu.IsKeyboardFocusWithin;
+            // after the menu's own closing is done (PickSets draws a new menu in its place)
+            Dispatcher.InvokeAsync(() =>
+            {
+                PickSets(choice);
+                if (keyboard)
+                    _chips.Children.OfType<C.ComboBox>().FirstOrDefault(c => Equals(c.Tag, CodeMenuTag))?.Focus();
+            });
+        }
+        menu.DropDownClosed += (_, _) => Apply();
+        // and a selection made any other way with the list closed is applied too (never shown and not applied)
+        menu.SelectionChanged += (_, _) =>
+        {
+            if (!menu.IsDropDownOpen)
+                Apply();
+        };
+        return menu;
+    }
+
+    public CheckSetsShown? Sets => _content?.Model?.Views?.Sets;
+
+    /// <summary>The chapters the pane lists for the check sets chosen (the code menu's pick).</summary>
+    internal IReadOnlyList<CodeBook> Chapters => _content?.Model?.Views?.Chapters ?? [];
+
+    /// <summary>The check sets chosen: the views made again from the same answer (nothing checked again: the checker
+    /// ran every rule), the chips and the list redrawn, and the choice kept on Project Information for the team.</summary>
+    public void PickSets(CheckSetChoice choice)
+    {
+        ArgumentNullException.ThrowIfNull(choice);
+        if (_content?.Model?.Views is not { } views)
+            return;
+        _chosen[_content.Key ?? _content.Project] = choice;
+        // the choice is the content's own from here (a stale redraw or a restore shows it again, never the one read
+        // with the check)
+        _content = _content with { Sets = choice, Model = _content.Model with { Views = ResultViews.Filtered(views, choice) } };
+        if (_headline is not null && _content.Model.Stale is null)
+            _headline.Text = ResultViews.InView(ResultViews.HeadlineOf(_content.Model.Views!, _content.Questions, _answers), _view);
+        var model = _content.Model;
+        _summary = () => Summary(model, ResultRows.Layout(model), model.Stale is not null);
+        Chips(Stale);
+        Relayout();
+        SaveSets(choice.Words());
+    }
 
     private static T? Find<T>(W.DependencyObject root) where T : W.DependencyObject
     {
@@ -1871,7 +2074,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _filter = ListFilter.All;
             _opened.Add(ListSection.Complies);
             if (_content?.Model?.Views is { } views)
-                _openView.UnionWith(ResultViewList.PathTo(views, _view, id, _content?.Questions, _answers));
+            {
+                // a result What to fix doesn't list (in a check set turned off) opens in By code, which lists every one
+                var (to, keys) = ResultViewList.WayTo(views, _view, id, _content?.Questions, _answers);
+                _view = to;
+                _openView.UnionWith(keys);
+            }
             _search.Text = "";
             Chips(_content?.Model?.Stale is not null);
             Relayout();

@@ -616,7 +616,7 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         // the flow's send: the worker and the check_site under the check's token, on a pool thread
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "CheckFlow.cs"));
         Assert.Contains("var client = await worker.WaitAsync(cancel).ConfigureAwait(false);", flow, StringComparison.Ordinal);
-        Assert.Contains("return await ProjectCheck.SendAsync(client, request, cancel, silence, step).ConfigureAwait(false);", flow, StringComparison.Ordinal);
+        Assert.Contains("return await ProjectCheck.SendAsync(client, request, cancel, silence, step, report).ConfigureAwait(false);", flow, StringComparison.Ordinal);
         // and the command no longer waits for the worker on Revit's thread
         var check = Addin("CheckProject.cs");
         var readAndSend = Between(check, "    internal static void ReadAndSend(", "\n    }\n");

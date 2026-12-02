@@ -16,10 +16,12 @@ machine:
   of its files' path and sha256 in order (`rule_files`); `code_version`: each source's file and sha256 (sources.yaml);
 - `inputs`: {path: sha256, or null for a file the compile tried to open that wasn't there}: every file the compile
   opened (recorded by an "open" audit hook in the fresh process, never a list kept by hand), with every file of the
-  law folder (place_files, so a file that appears is caught) and the shared files every check reads (shared_files);
+  law folder (place_files, so a file that appears is caught), every file of each law folder its state.yaml `cites`
+  (cross-law citation: docs/decisions/2026-11-29_cross_law_citation.md; the cited rulebook's chapter files too) and
+  the shared files every check reads (shared_files); `code_version` names each cited source too;
 - `listed`: {folder: sha256 of its entry names} of every repo folder the compile listed (the same audit hook's
   os.scandir and os.listdir), the walk of the repo's names left out (`repo_names` below), and every folder of the law
-  folder and of the shared files whatever the compile lists (it also asks whether a file exists, which no audit event
+  folder, of each law it cites and of the shared files whatever the compile lists (it also asks whether a file exists, which no audit event
   shows): a name that appears or goes in any of them makes the certificate stale. Names tools make as they run, and
   what publish writes, are left out (rulebook.generated_name, the same rule the repo walk follows);
 - `repo_names`: {name: whether a repo file has it} for each file name the compile asked about (a rule's notes may
@@ -46,7 +48,8 @@ import tempfile
 import time
 from pathlib import Path
 
-from .rulebook import (PUBLISHED_SUFFIX, REPO, STATE_SETTINGS, Context, building_code_rulebook, generated_name,
+from .rulebook import (PUBLISHED_SUFFIX, REPO, STATE_SETTINGS, Context, building_code_rulebook, cited_folders,
+                       generated_name,
                        law_folders, load, read_rulebook, repo_file_names, rulebook_file_problems, rulebook_for, rulebook_paths,
                        rules_folder, term_file_problems)
 from .state_law import state_settings_problems
@@ -76,7 +79,8 @@ def compile_law(folder: Path, book: Path) -> dict:
     try:          # never a crash (zoning's answer goes with it), never a rule used unchecked
         ctx = Context.for_jurisdiction(folder, use_cache=False)   # the same answer on every machine
         out["problems"] = ctx.problems + state_settings_problems(folder, ctx) + rulebook_file_problems(book, ctx)
-        out["documents"] = ctx.sources
+        # and each document of a law it cites (state.yaml `cites`), marked with that law: how a quote of it is shown
+        out["documents"] = ctx.sources | {n: {**e, "cited_from": ctx.cited[n]} for n, e in ctx.cited_sources.items()}
         out["kinds"] = {k: v for k, v in ctx.allowed().items() if k not in ("use", "district")}
     except Exception as e:
         out["problems"] = [unreadable(e)]
@@ -113,9 +117,11 @@ def compiled(folder: Path, book: Path) -> dict:
 
 def place_files(folder: Path) -> list[Path]:
     """Every file of a place's folder a check can read: its settings, rules, definitions, labels, extracted text,
-    what isn't checked yet; of its source documents only sources.yaml (their fingerprints), not the PDFs."""
+    what isn't checked yet; of its source documents only sources.yaml (their fingerprints), not the PDFs; of the forms
+    applicants fill in (forms/, which no check reads: the Excel export copies their layout) only forms.yaml."""
     return [f for f in Path(folder).rglob("*") if f.is_file() and not f.name.startswith(".")
-            and (f.parent.name != "1_source_documents" or f.name == "sources.yaml")]
+            and (f.parent.name != "1_source_documents" or f.name == "sources.yaml")
+            and (f.parent.name != "forms" or f.name == "forms.yaml")]
 
 
 def shared_files(repo: Path = REPO) -> list[Path]:
@@ -129,8 +135,12 @@ def shared_files(repo: Path = REPO) -> list[Path]:
 
 
 def _folder_inputs(folder: Path, repo: Path) -> set[str]:
-    """The law folder's files (its certificates left out: they are the output) and the shared ones, from the repo."""
-    own = [f for f in place_files(folder) if PUBLISHED not in f.relative_to(folder).parts]
+    """The law folder's files (its certificates left out: they are the output), every file of each law folder it
+    cites (state.yaml `cites`: its sources, text, pieces, labels, second reading and every rule file, its chapter files
+    too, whatever the compile happens to open: a cited law edited makes this certificate stale) and the shared ones,
+    from the repo."""
+    own = [f for top in [Path(folder)] + [c for _, c in cited_folders(folder)]
+           for f in place_files(top) if PUBLISHED not in f.relative_to(top).parts]
     return {_rel(f, repo) for f in own + shared_files(repo)}
 
 
@@ -178,7 +188,7 @@ def _always_listed(folder: Path, repo: Path) -> set[str]:
     compile lists it: the compile also asks whether a file exists (a stat, which no audit event shows: a copy of a
     book kept outside the repo in 1_source_documents is a problem), so a name that appears or goes anywhere there
     must make the certificate stale."""
-    tops = [Path(folder), Path(repo) / "docs/research"]
+    tops = [Path(folder), *(c for _, c in cited_folders(folder)), Path(repo) / "docs/research"]   # and each cited law
     regulations = Path(repo) / "regulations"
     # and where the fresh process imports from (fresh(): every folder of packages/ on its path, before Python's own):
     # a package folder that appears could hold a module the compile imports in place of Python's (review round 4)
@@ -450,7 +460,8 @@ def _shared(folder: Path, seen: list, modules: list[Path], when_read: dict | Non
         return hashlib.sha256("/".join(kept).encode("utf-8")).hexdigest()
     when_read = when_read or {}
     validator = {_rel(m, REPO): _hashed(m, when_read) for m in modules if m.is_relative_to(packages)}
-    sources = load(folder / SOURCES).get("documents") or []
+    sources = [d for top in [folder] + [c for _, c in cited_folders(folder)]      # and each cited law's books
+               for d in load(top / SOURCES).get("documents") or []]
     return {
         "format": FORMAT,
         "law": _rel(folder, REPO),

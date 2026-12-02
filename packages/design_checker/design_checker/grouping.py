@@ -32,8 +32,11 @@ TITLES = {FAILS_T: "Does not comply", REVIEW_T: "Needs review", BY_HAND_T: "Chec
           COMPLIES_T: "Complies"}
 FOLDED = {COMPLIES_T}                    # shown folded; every other tier open
 NOT_APPLICABLE = "not_applicable"        # an absent part's rows (the description says the house has none): folded
-# the complies tier's heading by what it holds (tier_title): a not-applicable row is never under "Complies" alone
+# the complies tier's heading by what it holds (tier_title): a not-applicable row is never under "Complies" alone,
+# nor one met as the architect states it (present.MET)
 NOT_APPLICABLE_T, BOTH_T = "Not applicable", "Complies or not applicable"
+SETTLED_NAMES = ((present.COMPLIES, "Complies"), (present.MET, "Met (as you stated)"),
+                 (NOT_APPLICABLE, "Not applicable"))
 NOT_READ, NOT_MEASURED, SECTIONS = "not_read", "not_measured", "sections"      # each_part.unsettled, egress
 # plain names for a part kind, as an architect says them (wording only; any other kind: its own words)
 KIND_WORDS = {"sleeping_room": ("bedroom", "bedrooms"), "emergency_escape_opening": ("escape window", "escape windows"),
@@ -53,15 +56,19 @@ MORE = 2                                  # a line names this many causes of a k
 
 
 def tier_title(t: str, statuses) -> str:
-    """A tier's heading, from the statuses of the items in it: the complies tier says "Not applicable" when nothing in
-    it complies and "Complies or not applicable" when it holds both, so its heading (and the count beside it, every
-    item in it) never reads as a pass for a rule the description set aside. Any other tier: its own title."""
+    """A tier's heading, from the statuses of the items in it: the complies tier names what it holds, "Not
+    applicable" when nothing in it complies, "Complies or not applicable" when it holds both, "Complies, met (as you
+    stated) or not applicable" with a result met as stated too, so its heading (and the count beside it, every item in
+    it) never reads as a pass for a rule the description set aside or the architect's statement settles. Any other
+    tier: its own title."""
     if t != COMPLIES_T:
         return TITLES[t]
     got = set(statuses)
-    if NOT_APPLICABLE not in got:
-        return TITLES[t]
-    return BOTH_T if present.COMPLIES in got else NOT_APPLICABLE_T
+    names = [name for st, name in SETTLED_NAMES if st in got] or [TITLES[t]]
+    if len(names) == 1:
+        return names[0]
+    return ", ".join([names[0]] + [n[:1].lower() + n[1:] for n in names[1:-1]]) + " or " + \
+        names[-1][:1].lower() + names[-1][1:]
 
 
 def _plural(n: int, one: str, many: str) -> str:
@@ -83,7 +90,7 @@ def tier(item: dict) -> str:
         return FAILS_T
     if item.get("waiting"):
         return WAITING_T
-    if st in (present.COMPLIES, NOT_APPLICABLE):
+    if st in (present.COMPLIES, present.MET, NOT_APPLICABLE):
         return COMPLIES_T
     gap = (item.get("open") or {}).get("gordium")
     if st == present.REVIEW and gap in (NOT_READ, NOT_MEASURED, SECTIONS):
@@ -189,8 +196,10 @@ def _complies_title(mine: list[dict]) -> str:
     if mine[0].get("element") is None:
         return "; ".join(_own_title(i) for i in mine)
     ok = sum(1 for i in mine if i["status"] == present.COMPLIES)
-    na = len(mine) - ok
+    met = sum(1 for i in mine if i["status"] == present.MET)
+    na = len(mine) - ok - met
     words = [w for w in (_plural(ok, "complies", "comply") if ok else "",
+                         f"{met} {present.WORDS[present.MET][0]}" if met else "",
                          _plural(na, "doesn't apply", "don't apply") if na else "") if w]
     return f"{mine[0]['element']}: " + " · ".join(words)
 
@@ -288,7 +297,8 @@ def lines(items: list[dict]) -> dict:
     return out
 
 
-CAUTION = [present.FAILS, present.REVIEW, present.NOT_CHECKED, present.COMPLIES, NOT_APPLICABLE]
+# met as stated is settled by the architect's word alone: shown before what Gordium checked complies, never kinder
+CAUTION = [present.FAILS, present.REVIEW, present.NOT_CHECKED, present.MET, present.COMPLIES, NOT_APPLICABLE]
 
 
 def _caution(status) -> int:
@@ -314,6 +324,7 @@ def counts(items: list[dict]) -> dict:
     return {"fails": sum(1 for i in items if i.get("status") == present.FAILS),
             "review": len(got[REVIEW_T]),
             "complies": sum(1 for i in items if i.get("status") == present.COMPLIES),
+            "met": sum(1 for i in items if i.get("status") == present.MET),
             "not_applicable": sum(1 for i in items if i.get("status") == NOT_APPLICABLE),
             "not_read": sum(len(ln["causes"]) for ln in by_hand),
             "sections": n_sections, "sections_unknown": unknown}
@@ -332,6 +343,8 @@ def summary(items: list[dict]) -> str:
         parts.append(f"{c['review']} to review")
     if c["complies"]:
         parts.append(_plural(c["complies"], "complies", "comply"))
+    if c["met"]:
+        parts.append(f"{c['met']} {present.WORDS[present.MET][0]}")
     if c["not_read"]:
         parts.append(_plural(c["not_read"], "part", "parts") + " not read yet")
     if c["sections"]:

@@ -335,6 +335,36 @@ area need review.
    decidable on any floor: per sample, its route to each exit (decision 2), and per pair of exits a walk back along
    the two routes to their last shared point. One exit on the story: the
    common path is the travel distance.
+   **A dead end is one path** (amended 2026-11-29). The last point two shortest routes share is not where the law
+   ends the common path when they part inside a dead end: 202 (BCNYS 2025, the IBC's wording) runs it "to that point
+   where the occupants have separate and distinct access to two exits", and in a dead end no second way is available
+   however the two routes fan out across its width (one fire in it blocks both). Found on Gordium's twelve-unit test
+   building (PR #311, its README finding 10): a unit whose entry opens into the dead end east of a stair door, across
+   the corridor from it, had its routes to the two stairs part a few degrees apart just inside the corridor, giving
+   34.7 ft where the law's runs on to the stair door, about 45 ft; a unit across a long dead end near Table
+   1006.2.1's limit would have passed. So, for each pair of exits: where both routes come into one dead end (decision
+   6's, its defined reading, "without" the door of open question 7) from its closed side (they start in it, or come in
+   through a door in its walls, never across where it opens on nor only through an exit door's own opening), the
+   common path runs on to the farther of the two points where they leave it (or reach their exit), never past the
+   shorter route's exit; the least over the pairs as before. A dead end's floor is the corridors' floor its centre
+   lines reach (across a door between two corridors, round turns and jogs, every recess and branch on its closed
+   side) cut off where it ends: across the last leg (12 in beyond its walls where it ends inside the leg's own
+   stretch; where it ends at point C in a crossing corridor, across the leg's width and along its walls carried on
+   to it, so the crossing corridor's floor beside it is never the dead end's), and across any door between corridors
+   its centre lines cross there; with its exit doors' halves (`dead_ends.DeadEnd.floor`). Leaving across the cut,
+   1/8 in is added back (the cut's own 1/16 in and the chords an arc is read by): never short by it for a route
+   crossing the cut more steeply than about 15 degrees, and the story's figure adds 3 in besides (decision 3). One
+   the cut doesn't close off is unknown. A pair whose dead ends aren't known stops the point only where no settled
+   pair is at or under what its routes share (round 3: a room's own exit settles it at 0 whatever the corridor). Where both routes go on along one group of joined corridors (by passages or doors between corridors)
+   holding a corridor whose dead ends aren't worked out (decision 6's reasons, "unbounded" among them: a corridor
+   none of whose points has routes along it in two directions to two exits, which the dead-end rule itself leaves
+   to a person), or a dead end that can't be cut off, the common path needs review: whether they are still in one
+   dead end isn't known (review round 2: taken as one dead end, two wings of one exit each joined by a lobby gave a
+   unit's routes going opposite ways the shorter route). The bound still holds: the law's figure at a point in a dead end is at most the walk out of it,
+   which each route's figure here is at least. *Rejected:* the nearer of the two leaving points (the law's own figure
+   in a straight dead end, but short of the hand-worked "to the stair door" by the corridor's width, and short where
+   the two leave it far apart); a reading per open question 7 (twice the work for a rare case: the defined reading
+   is the longer, so never a false pass).
 6. **Dead end: from the corridor's shape.** A corridor (a room marked `corridor`) is split into its straight legs
    (each a stretch between parallel walls; recesses shallower than 12 in, such as a door's, ignored); the centre line
    runs midway between each leg's walls and legs meet where their centre lines cross. Only corridors count here
@@ -343,8 +373,13 @@ area need review.
    that is end-only, never counts (test 16). A point on the centre line is in a dead end when, cut
    there, one side reaches no exit. The dead end runs along the centre line from the closed end wall to the first
    point from which **routes in two different directions each reach a distinct exit** (by `exit_id`), without coming
-   back: a crossing whose two ways both lead to exits, or an exit door in the corridor itself. A crossing whose other
-   ways are closed doesn't end it (test 11). A door into a room with another way out never ends it (that room would
+   back and without meeting (two routes that share no point; amended 2026-11-29, below), a crossing whose two ways
+   both so lead to exits, or an exit door in the corridor itself. A crossing whose other
+   ways are closed doesn't end it (test 11). **Amended 2026-11-29 (review round 2 of EBCNYS 804.8, the
+   "lollipop"):** routes round a loop of corridors that both leave it by one stretch are one way, not two, so
+   a loop reached by one corridor is a dead end with that corridor, from its farthest point along the centre lines
+   (a closed end beyond it, or the middle of the loop) to point C; before, every point of the loop counted as two
+   ways and the dead end was read as none (`routes/dead_ends.py` `_apart`, `_farthest_points`). A door into a room with another way out never ends it (that room would
    be an intervening room, 1014.2 item 1 and 7.5.1.6). Where such a door would end it sooner, the length is given
    as two named readings for open question 7 (without the door, the defined value; with it), the way the checker
    already takes readings (`design_checker/check.py`, `readings_of` and `named_result`): the row complies only if it
@@ -363,7 +398,26 @@ area need review.
    find the legs, never moves it); any recess the closed end runs into is part of the dead end (walls only: an
    obstruction never shortens it). A dead end's least width is one figure: the narrowest cross-section of the clear
    floor (the real floor less every obstruction and hole) across its legs' whole width, over its own stretches and
-   any recess at its closed end, each slice's clear pieces added; a sliver under 1/16 in is no floor. A corridor that isn't made of straight legs
+   any recess at its closed end, each slice's clear pieces added; a sliver under 1/16 in is no floor. **Amended
+   2026-11-29:** the floor of a corner or a crossing the dead end passes through is its own too (casework standing in
+   a corner or at a junction narrowed it unseen: a false pass under exception 3), never the crossing beyond its mouth
+   (point C's: the mouth is where its walk last leaves a corridor's own stretch, and there is none where point C lies
+   in one, such as an exit door in a corridor's wall, the whole run then its own). There a cut across the leg would
+   end in open floor, so each corner, crossing or opening it passes through, and its mouth, counts by its true gap,
+   and so does each of its own stretches beside its cut across (review round 3: casework staggered on its two walls
+   leaves a diagonal gap narrower than either cut): the shortest chain of free gaps from the walls on one side of the
+   walk to the walls on the other, through the obstructions near it, the gaps added as a straight cut's clear pieces
+   are (so a table in a crossing it passes straight through narrows it only by what it leaves between the walls,
+   casework at a corner's inner corner by its gap to the outer walls, and an opening narrower than the dead end, such
+   as a room offset from the corridor it opens onto, by the opening's width). Where the two sides can't be told apart
+   (a branch behind its closed end near the place, its walk along a wall line or through a wall's corner), the cut
+   across the leg alone is kept, as before the gap was measured. A door between corridors it passes through, or by
+   which alone it is left at its end, counts by its clear width (Gordium's reading, the stricter one, until the
+   architects answer docs/questions_for_architects.md 4.8: ICC interpretation 68-23 divides a dead end only at a door
+   that doesn't swing with egress travel and has no exit sign, which the model doesn't show); two side by side
+   between the same places, or at its end, by the narrower. Where it leaves its floor by such a door, its walk runs
+   on along the door's line to the wall's face and the door's wall and the next corridor are cut away there, as at a
+   mouth. A corridor that isn't made of straight legs
    meeting at right angles (at any rotation) needs review in this first version.
    **Corridors that jog, widen, step or have alcoves** (amended 2026-11-22; until then each needed review, the
    Children's Odyssey corridor among them). *What the books and practice say* (read 2026-11-22). NFPA 101 2012
@@ -507,12 +561,74 @@ area need review.
 | `egress_travel_distance_occupied`, `common_path_of_travel_occupied` | the same, over the rooms not marked `not_occupied` (decision 1b: NFPA 7.6.1(1), A.3.3.47), the rooms left out said beside each (`architect_stated`); the same numbers as the two above when none is marked |
 | `egress_travel_from_room_door` | from each **exit access door** of a room not marked `not_occupied` (decision 1b) (a door from which a permitted route reaches an exit without coming back into the room: the doors `space_exit_count` counts; never one into a closet or toilet) to the nearest exit, the greatest |
 | `egress_travel_in_sleeping_room` | from each point of a `sleeping` room to the nearest of that room's exit access doors (as above, never a closet or toilet door); a sleeping room with none needs review; 0 with no sleeping room on the story |
-| `story_exit_count`, `space_exit_count` | distinct `exit_id`s on the story; a space's doors and passages from which a permitted route reaches an exit without coming back into it, each counted once |
+| `story_exit_count`, `space_exit_count` | distinct exits on the story: those traced to a shared door-out room are one (see "Exits that join before discharge" below), and none counted while a stair isn't traced to a door out; a space's doors and passages from which a permitted route reaches an exit without coming back into it, each counted once |
 | `space_common_path` | decision 5 over the space's own points |
 | `exit_remoteness_ratio` | decision 7 |
 | `story_building_area`, `story_accessory_area`, `story_day_care_net_area` | decision 8 |
 | `corridor_width`, `corridor_dead_end_length`, `corridor_dead_end_least_width` | decision 6; the width is the least distance between the corridor's walls and obstructions (needs review where its walls step, widen or jog: decision 6 as amended 2026-11-22); a door swinging into it isn't in the description, so a rule needing the width with doors open needs review |
+| `space_least_ceiling_height`, `corridor_least_ceiling_height` | (2026-12-01, BCNYS 1003.2) the room's least height from its finished floor to whatever is over it, over the whole room, in inches, read from the room exactly as the house code's rooms read it (`interior/rooms.least_ceiling`: a flat `ceiling_height`, or the ceiling pieces, which must cover the floor); not measured, with its reason, where no ceiling is given, both are, or the pieces can't be read or leave a gap; a dead end's own corridor part carries its corridor's |
 | `story_occupant_load`, `space_occupant_load`, `corridor_occupant_load`, `corridor_fire_rating_hours`, `corridor_walls_smoke_partitions` | stated by the architect (a mark), as the branch defines them; the computed day-care load (decision 8) is shown beside a stated one |
+
+**Exits that join before discharge are one exit, on every story above (2026-11-30).** Two stairs whose enclosures
+open into one exit passageway, or into each other, on a story below, with one door out, are one exit on every story
+they serve. Answered by the law: BCNYS 1006.3.3 (p.316), "The required number of exits, or exit access stairways or
+ramps providing access to exits, from any story or occupiable roof shall be maintained until arrival at the exit
+discharge or a public way"; an exit passageway is itself an exit component (1024.1, p.348: "Exit passageways serving
+as an exit component in a means of egress system"), so stairs meeting in one before the exit discharge no longer
+keep their number. 1023.3's exception (p.346) lets a combination of stairways, ramps and passageways forming a
+continuous protected enclosure extend one stairway to the discharge, not keep two as two; 1005.6 (p.314, egress
+convergence) speaks of the capacity where stories above and below meet, never the number. Searched: 1006.3 to
+1006.3.4, 1005.4, 1005.6, 1023.3 and 1023.3.1, 1024.1 and 1024.2. Measured by the trace (routes `_discharging`): each
+exit's door-out rooms; exits sharing one are one (`_distinct_exits`, the sleeping rooms' reach, the remoteness).
+
+**A stair discharging through the level of exit discharge (2026-11-30).** BCNYS 1028.2 (p.352): "Exits shall
+discharge directly to the exterior of the building", with exception 1 ("Not more than 50 percent of the number and
+minimum width or required capacity of interior exit stairways and ramps is permitted to egress through areas ... on
+the level of discharge", conditions 1.1 to 1.4) and exception 2 (through a vestibule, 2.1 to 2.4), "The combined use
+of Exceptions 1 and 2 shall not exceed 50 percent". A stair at the ground with no door out of its own whose room opens
+into the level is traced (an exit on the stories above) only where each condition is known (routes
+`discharge_level.py`); on its own level it is no exit (it leads only back into the level). How each is known:
+
+| Condition | From |
+| --- | --- |
+| 1.1 a free and unobstructed path to an exterior exit door | the model: corridors and lobbies a route may cross (decision 1a), none locked or end-only (never a dwelling unit's room, 1016.2.1), to a door marked an exterior exit door at the level of exit discharge |
+| 1.1 "readily visible and identifiable from the point of termination of the enclosure" | Gordium's reading, shown with every figure resting on it: from each door and opening of the stair onto the level (each is a point where the enclosure ends; every one must open into the level's common way), a straight line from just past it to just inside an exterior exit door, inside those rooms and the openings between them, never through a door between them, nor within 18 in (half a 36 in clear width) of a column, a chase or anything drawn in the way; and the free path itself 36 in clear from each door of the stair to the door out it sees (an opening, a neck of the rooms' own walls or a slot narrower than that is none) (identifiable, its signs, is 1013's) |
+| 1.2 and 2.1 the level separated from areas below at the enclosure's rating | a fact the architect states (`discharge_level_separated_below`) |
+| 1.3 the egress path sprinklered | the stated system: NFPA 13 (903.3.1.1), or NFPA 13R where it counts as 903.3.1.2 (code_scope.nfpa_13r_counts) |
+| 1.4 an exit access stair ending on the level at least 30 ft, or a quarter of the greatest diagonal, from the discharge door | the model: a stair run outside every exit room whose lowest nosing is within 24 in above the level, anywhere on it, its last tread's nearest point (between its two lowest nosings) to the door's opening, against the building's greatest diagonal over every story; none drawn, none applies, but only where every flight's treads are drawn and the model's ramps are read (an empty list, or a has_none claim the format takes): otherwise not known |
+| 2.2 at most 10 ft deep and 30 ft long | the model: the vestibule's farthest corner from the wall its door out stands in, and the greater of its least rectangle's longest side and its run along that wall |
+| 2.3 a fire partition from the rest of the level | a fact the architect states (`discharge_vestibule_fire_partition`) |
+| 2.4 used only for means of egress, exiting directly outside | the model: its use corridor or lobby with no function stated, or Gordium: Function Vestibule on a room of no other use (#371); no unit's, never a sleeping room or one that locks, opening only into the stair, the level's corridors and lobbies, and outside, by a door marked an exterior exit door of its own, nothing drawn on its floor (a chase, a column, casework: a clear way through isn't shown) and a way 36 in clear across it from the stair's door to its door out (Gordium's reading) |
+| 50 percent of the number and width | exceptions 1 and 2 never used together (their combined use is of the required exits: a person's check); otherwise the model, on each story the stairs serve: its exits counted as exits (stairs traced to one door-out room, a scissor pair, are one); each one's width from its nosings on every story it is traced through, which may overstate the clear width by two handrails (9 in, 1014.8): known within only where it holds with the credited stairs at their nosings and the others 9 in narrower (the coordinator: near 50 percent, needs review). Gordium's reading: the half is of the exits drawn, not the number required; where at least as many discharge directly as through the level and the drawn exits meet the required number, at least half the required discharge directly |
+
+A fact not stated is named by its mark in the reason, so it is asked only where it would change a row, on that
+fact's own card (its headline, as other building facts ask). Stairs joined at the foot by a door or an opening are
+one enclosure (1006.3): each that opens onto the level must qualify itself, or none is credited; so are stair feet
+joined above (one room over both): a foot opening onto the level uncredited withdraws the credit. A stair that opens
+into a room some other exit door names (a horizontal exit's) isn't credited (that door isn't checked). Several stair
+rooms of a story traced to one credited discharge, or flights side by side in one room, aren't credited: their
+capacity together isn't added up for the 50 percent. A credit withdrawn is withdrawn whole: the trace runs again
+without it, so nothing it seeded (through stairs a wall apart) survives. On the level itself
+no stair traced only to a credited one is an exit, whether joined at the foot or traced down from a room above both
+(a scissor drawn as one room): it leads only back into the level. On the level, each stair with no door out of its
+own keeps only the ways it has with no credit at all, and the level's own rows say such a stair is no exit there
+whether or not it is credited (so no fact is asked of them).
+
+The credit was shipped switched off in #368, both exceptions (the coordinator, 2026-12-01, under Ben's standing autonomy: review rounds on each exception kept finding false passes, and the merge train waited on it). #374 adds Gordium: Function Vestibule and four rounds' fixes, and still ships it off: its fourth round found one more false pass (fixed), and by the coordinator's rule the credit turns on only after a round finds none. fix/1028-credit-on switches it on in its branch and runs that review loop (its round 1 found five more, each fixed and pinned: a vestibule with something drawn across its floor, an unmarked lobby's reading unsaid on exception 2, a second stair door that sees no door out, a stair joined at the foot with a failing door of its own, a stair traced from above back into the level); its
+round 2 found four more, each fixed and pinned (feet joined above, what a withdrawn credit seeded, two stairways
+into one discharge read as one flight's width, a stair door into a room a horizontal exit names, a slot through
+casework read as a free path), with the facts asked only where they change a row; its round 3 found three more
+(a room joined at the foot opening into a room a horizontal exit names, narrow openings and necks of the rooms' own
+walls on exception 1's path, a vestibule pinched by its own walls), each fixed and pinned, and its asks tightened: a
+fact is named only on the stories the stair's stack reaches and only where the trace's later checks would keep the
+credit; 1.3's sprinkler condition asks its own fact (the sprinkler system, or a stated 13R system's first limit not
+stated); a stair the trace already takes to a door out of its own (a walk-out level's) is never credited through it.
+An empty datum level drawn below the level of exit discharge still turns the credit off (cautious, as #357 derives no
+door out there); whether to read the lowest drawn level instead is an open question. Its round 4 found one more
+false pass: exceptions 1 and 2 used together were counted within half of the exits drawn, a reading never said, though
+1028.2 limits their combined use to half of the required exits (a remoteness passed on it); now a building using both
+together isn't credited (a person's check). With a false pass in each of its four rounds, the review loop's cap, the
+credit ships off again (CREDIT = False), every fix and its test in, the tests run with it on. A lobby with no unit mark is crossed only where the level's own rooms are marked by their units and those marks settle (a reading, said on the row: mark a unit's foyer if it isn't).
 
 ## How we will know it is right
 
@@ -665,7 +781,9 @@ these hand figures as written in the test file, never taken from the code under 
     it): the common path is **9.75 ft**. Worked two ways: by these lengths, and by the coordinates (each leg a straight
     line between two given points). From (58, 5) in the corridor the two part at the start: **0**. Fails on revert:
     the listing found the one route to A once for every set of the 20 tangent points it could be split at, and
-    stopped past 64.
+    stopped past 64. *Amended 2026-11-29* (decision 5, a dead end is one path): both exits are in the west wall, so
+    the corridor east of them is all one dead end and both routes are in it until A's exit: the common path is the
+    shorter route, **70.25 ft** (from (58, 5): **58.25**); 9.75 is still where the two routes' unions part.
 22. **Many tied routes** (the same). A room 0 to 10 by 0 to 10 (`day_care`); from it, through door centres at x =
     10.25 + 6m (m = 0 to 14; walls 6 in thick), fourteen rooms 5.5 ft long and 10 ft wide (`corridor`), then a room
     94.5 to 114.5 by 0 to 10 (`corridor`) with exit A centred at (114.75, 7.5) and exit B at (114.75, 2.5) in its east
@@ -728,6 +846,26 @@ these hand figures as written in the test file, never taken from the code under 
     both ends; a branch x 25 to 40 to y 10, 25 to 38 to y 16, 24 to 38 to y 30, 23 to 37 to y 40, closed: from (30,
     40), 10 + 1 + 14 + 0.5 + 6 + 1 + 7 = **39.5 ft** (|30 - 32.5| + |40 - 3|). Before: 10 ft. And an error inside the
     dead ends' working is the corridor's needs review, never a crash.
+26. **The common path through a dead end** (decision 5, amended 2026-11-29; no clearance, so every figure is
+    straight lines between given points). (a) A corridor 0 to 60 by 0 to 5, exit A in its west wall (centre (-0.25,
+    2.5)), exit B in its north wall (centre (20, 5.25)); a room 30 to 50 by -20.5 to -0.5 whose door (centre (40,
+    -0.25)) opens into the dead end east of B. From (50, -20.5): to the door sqrt(10^2 + 20.25^2) = 22.585, where the
+    two routes part (Gordium's figure before); on to B's door centre sqrt(20^2 + 5.5^2) = 20.743: **43.327 ft**. (b)
+    The room's door at x 10 instead, west of B: they part at the door for good, **22.585**. (c) From the dead end's
+    corner (60, 0): **40.343** (sqrt(40^2 + 5.25^2), before 0). (d) Test 3's branch with a room beyond its end wall
+    (door centre (24, 24.25)): from (20, 34.5), 11.003 to the door and 16.735 down the branch to its corner on the
+    crossing corridor: **27.738** (before 11.003). (e) A corridor whose only exit along it is A, the other reached
+    through a room off it (its dead end unbounded): needs review. (f) Round an
+    island (its dead ends need review): needs review. (g) **Near the limit:** a room 30 to 40 by -115.5 to -0.5 off
+    (a)'s dead end (corridor 0 to 40): the routes part at its door, 115.358, and Table 1006.2.1's R-2 row (125 ft,
+    a 13R system) passed; on to B's door, **131.335**, and it fails. (h) Review round 1: a dead end through a door
+    between two corridors, **32.633** (before 25.200); round an L's outer corner, the route to A (before 20.349);
+    two one-exit wings joined by a lobby, each held apart, **0** from the lobby. (i) Review round 2: (a) turned
+    17, 30, 45, 137 and 251 degrees, **43.327** each (a stretch of no length once matched itself); (d) turned 17 and
+    30 degrees, cut off (a sliver at the wall's corner once leaked); a dead end ending where its corridor widens is
+    never cut at a door behind it, **21.446** (before 12.925); one ending at a door into a side corridor is cut
+    across it; two corridors round islands joined by a lobby are held apart, **0** from the lobby. Each but (b)
+    fails on revert; (b) guards against running on too far (`tests/test_routes_common_path.py`).
 
 21. **A space marked not occupied** (decision 1b). A corridor 0 to 40 by 0 to 6, its exit in the south wall centred
     at (20, -0.25); north of it an office (`other`, not crossable) 15 to 25 by 6.5 to 16.5, its door to the corridor

@@ -3,6 +3,7 @@ polish design, 2026-11-23): each pinned so it fails when its change is reverted.
 fields is a status, and the goldens prove no status, verdict or figure changed (docs/revit/checker_ui_data.md)."""
 
 import json
+import re
 
 import pytest
 
@@ -43,9 +44,12 @@ def test_a_building_measure_is_answered_by_the_fact_it_is_worked_out_from():
                                           "standpipe_system": "class_iii",
                                           "nfpa_13r_heights_within": True,                   # 903.3.1.2's heights
                                           "smokeproof_enclosures": False,                    # the marks' PR C
+                                          "discharge_level_separated_below": True,           # 1028.2's (routes)
+                                          "discharge_vestibule_fire_partition": False,
                                           # the Existing Building Code's part c2: the work's facts
                                           "existing_building_method": "work_area", "alteration_level": "level_2",
-                                          "change_of_occupancy": False, "shared_exits_or_corridors": True})
+                                          "change_of_occupancy": False, "shared_exits_or_corridors": True,
+                                          "care_facility": False})                           # 308.5's (the audit)
     assert set(given) == set(code_scope.DERIVED)
     assert given["occupancy_group_i4"] is False and given["other_occupancy_present"] is True
     assert given["sprinklered_903_3_1_1"] is True and given["sprinklered_903_3_1_2"] is False
@@ -447,6 +451,33 @@ def test_the_apartments_occupancy_and_sprinkler_asks_name_their_project_fields(a
     assert "facts.occupancy_group_i4" in old
 
 
+def test_the_same_model_fix_on_several_doors_or_rooms_is_one_card(apartment):
+    """Needs-review audit of 2026-12-01: the apartment's door type gives no Fire Rating, so each of its doors' rows
+    asked "Fix the model" on a card of its own (101 such cards; 51 with the same fix one card). An ask's key leaves
+    the part's own name out (panel_data.same_fix): one card per fix, naming every door or room it is about, each row's
+    why still naming its own part whole; the cause keeps its own key."""
+    # each model-fix ask with the cause it came from: the one whose words are its why (a row may have fewer asks than
+    # causes, so never paired by position: review round 2)
+    asks = []
+    for i in apartment["view"]["items"]:
+        for a in i.get("asks") or []:
+            if a["kind"] == ui_data.FIX_MODEL and a["key"].startswith("model:"):
+                c, = [c for c in i.get("causes") or [] if c["key"].startswith("model:") and c["words"] == a["why"]]
+                asks.append((i["id"], a, c))
+    doors = [(rid, a, c) for rid, a, c in asks if a["key"].startswith("model:means_of_egress_door:moe_door_fire_rating_hours:")]
+    assert len(doors) >= 8 and len({a["key"] for _, a, _ in doors}) == 1, sorted({a["key"] for _, a, _ in doors})
+    assert len({e for _, a, _ in doors for e in a["elements"]}) == len(doors)       # one card, every door named
+    assert len({a["why"] for _, a, _ in doors}) == len(doors)                       # each why its own door's
+    assert len({c["key"] for _, _, c in doors}) == len(doors)                       # the causes keep their own keys
+    shared = {a["key"] for _, a, _ in asks if panel_data.PART in a["key"]}
+    assert shared and len({a["key"] for _, a, _ in asks}) < len({c["key"] for _, _, c in asks})
+    for key in shared:     # every why on a shared card is the card's reason with its own part's name in it
+        said = re.escape(key.split(":", 3)[3]).replace(re.escape(panel_data.PART), "(.+)")
+        for rid, a, _ in asks:
+            if a["key"] == key:
+                assert re.fullmatch(r".+ not measured: " + said, a["why"], re.S), (rid, a["why"], key)
+
+
 def test_the_open_walls_are_named_by_id(apartment):
     request = json.loads(APARTMENT.read_text(encoding="utf-8"))
     ids = {b["id"] for b in request["site"]["buildings"]}
@@ -492,6 +523,53 @@ def test_every_rule_row_has_its_place_in_its_document(apartment):
         ("II", "Zoning Districts", "325-8")
 
 
+def test_every_rule_row_has_its_check_set_and_the_view_lists_them(apartment):
+    """Each row of a rule carries the check set its rule is in, the same placement `python -m rule_format` validates
+    (rule_format/check_sets.py), and the view carries the sets and presets; a row of no rule has none (the pane always
+    shows it). Words only: no status is read from it (docs/decisions/2026-11-29_check_sets.md)."""
+    _check_sets_hold(apartment)
+    two = next(i for i in apartment["view"]["items"] if i.get("rule") == "general.bc_1006_2_1_two_exits")
+    assert two["check_set"] == "occupant_load_and_exits"
+    assert [p["key"] for p in apartment["view"]["check_sets"]["presets"]] == [
+        "schematic_design", "design_development", "construction_documents"]
+
+
+# the twelve-unit test building's rows carry their check sets too: test_twelve_unit_eval.py's
+# test_the_rows_have_their_check_sets, on that module's one check of it (merge train 2026-11-30: since its stair rooms
+# are read, a check of its own here took 219 s on CI)
+
+
+def _check_sets_hold(result):
+    from rule_format import check_sets
+    rows, problems = check_sets.placements()
+    assert problems == []
+    placed = {(r["folder"], r["id"]): r["set"] for r in rows}
+    items = result["view"]["items"]
+    ruled = [i for i in items if i.get("rule")]
+    assert ruled and all(i.get("check_set") for i in ruled), [i["id"] for i in ruled if not i.get("check_set")][:5]
+    for i in ruled:
+        folder = "new_york/ithaca_city" if i.get("group") != present.LAW_GROUP else i["law_key"]
+        assert i["check_set"] == placed[(folder, i["rule"])], i["id"]
+    assert all("check_set" not in i for i in items if not i.get("rule"))
+    assert {i["check_set"] for i in ruled if i.get("group") != present.LAW_GROUP} == {"zoning"}
+    assert result["view"]["check_sets"] == check_sets.catalog()
+
+
+def test_a_check_set_is_never_a_status(apartment):
+    """The same answer with every check_set taken out is the answer as before: the field is beside the others,
+    never read for a verdict (the goldens prove it on every case: their only difference is the new fields)."""
+    from design_checker.__main__ import answer
+    again = answer(json.loads(APARTMENT.read_text(encoding="utf-8")))["result"]
+    for i in again["view"]["items"]:
+        i.pop("check_set", None)
+    again["view"].pop("check_sets", None)
+    before = json.loads(json.dumps(apartment))
+    for i in before["view"]["items"]:
+        i.pop("check_set", None)
+    before["view"].pop("check_sets", None)
+    assert again == before
+
+
 def test_the_contents_list_every_chapter_and_never_hide_a_rows_section(apartment):
     books = {b["key"]: b for b in apartment["view"]["contents"]}
     assert list(books)[0] == "zoning"
@@ -499,12 +577,13 @@ def test_the_contents_list_every_chapter_and_never_hide_a_rows_section(apartment
     chapters = [c for c in bc["chapters"] if c["kind"] == "chapter"]
     assert [c["number"] for c in chapters] == [str(n) for n in range(1, 36)]
     egress = next(c for c in chapters if c["number"] == "10")
-    assert egress["coverage"] == "rules" and egress["counts"]["not_brought_in"] == 4   # section group 7c: 1011 (in parts); 9a: 1003 and 1012 brought in (20 before); 9b: 1008 and 1013; 9c: 1009; 9d: 1019 (1018 left the count with 1018.4, round 1 of 2026-11-23); 9e: 1021, 1022 and 1023; 9f: 1024 and 1025; 9g: 1026 to 1029
+    assert egress["coverage"] == "rules" and egress["counts"]["not_brought_in"] == 2   # section group 7f: 1014 and 1015; 7c: 1011 (in parts); 9a: 1003 and 1012 brought in (20 before); 9b: 1008 and 1013; 9c: 1009; 9d: 1019 (1018 left the count with 1018.4, round 1 of 2026-11-23); 9e: 1021, 1022 and 1023; 9f: 1024 and 1025; 9g: 1026 to 1029
     sections = {s["number"]: s for s in egress["sections"]}
     assert sections["1018"]["whole"] is True and sections["1019"]["whole"] is True   # group 9d review round 1
     assert all(sections[s]["whole"] is True for s in ("1021", "1022", "1023", "1024", "1025", "1026", "1027", "1028", "1029"))   # groups 9e to 9g
     assert sections["1006"]["coverage"] == "rules" and sections["1006"]["whole"] is False
-    assert sections["1017"]["whole"] is True and sections["1014"]["coverage"] == "not_brought_in"   # handrails (1011: 7c's; 1012: 9a's)
+    assert sections["1017"]["whole"] is True and sections["1014"]["coverage"] == "flag"   # handrails: 7f's flags
+    assert sections["1015"]["whole"] is True and sections["1015"]["coverage"] == "rules"   # guards, windows: 7f's
     assert sections["1011"]["coverage"] == "rules" and sections["1011"]["whole"] is False          # group 7c's stairs
     assert sections["1010"]["coverage"] == "rules" and sections["1010"]["whole"] is False   # group 6a: 1010.1, 1010.1.1
     # every row's section is in its book's contents, never as not brought in

@@ -165,6 +165,13 @@ def test_the_evaluation_table_is_current(found, name):
     # of the rules it is cautious about, those the house meets (the rest don't apply to it)
     meets = sum(t == "complies" and got["results"][r] != "pass" for r, t in truth.items())
     assert f"{cautious_rules} rules: {meets} the house meets and {cautious_rules - meets} that don't apply" in text
+    # the rules the hand-check settles (complies or not applicable) and how many the checker agrees on (review round 1
+    # of the rear addition: a rule added left the headline's 53 and 35 behind the table's)
+    settled = [r for r, t in truth.items() if t in ("complies", "not_applicable")]
+    agrees = sum(CHECKER[got["results"][r]] == TRUTH[truth[r]] for r in settled)
+    sure = sum(truth[r] == "complies" for r in settled)
+    assert (f"could settle {len(settled)} rules: {sure} the house meets and {len(settled) - sure} that don't apply to "
+            f"it. The checker now agrees on {agrees} of them") in text
     answers = list(got["results"].values())
     assert totals == [(len(answers), answers.count("pass"), answers.count("fail"), answers.count("needs_review"),
                        answers.count("not_applicable"))]

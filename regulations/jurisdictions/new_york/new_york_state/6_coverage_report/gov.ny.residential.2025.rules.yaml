@@ -16,6 +16,97 @@ pieces:
     label: flag
     heading: Existing structures › Change in use or occupancy
     rules: []
+  R302.3:
+    label: flag
+    heading: Two-family dwellings
+    rules: []
+  R302.3.1:
+    label: flag
+    heading: Two-family dwellings › Dwelling unit separation
+    rules: []
+  R302.3.2:
+    label: flag
+    heading: Two-family dwellings › Fire-resistance rating
+    rules: []
+  R302.3.3:
+    label: flag
+    heading: Two-family dwellings › Continuity
+    rules: []
+  R302.3.3.1:
+    label: flag
+    heading: Continuity › Horizontal assemblies
+    rules: []
+  R302.3.3.2:
+    label: flag
+    heading: Continuity › Vertical assemblies
+    rules: []
+  R302.3.4:
+    label: flag
+    heading: Two-family dwellings › Supporting construction
+    rules: []
+  R302.3.5:
+    label: flag
+    heading: Two-family dwellings › Vertically stacked dwelling units
+    rules: []
+  R302.3.6:
+    label: flag
+    heading: Two-family dwellings › Shared accessory rooms
+    rules: []
+  R302.3.6.1:
+    label: flag
+    heading: Shared accessory rooms › Opening protection
+    rules: []
+  R302.3.6.2:
+    label: flag
+    heading: Shared accessory rooms › Duct penetration
+    rules: []
+  R302.3.6.3:
+    label: flag
+    heading: Shared accessory rooms › Other penetrations
+    rules: []
+  R302.3.7:
+    label: flag
+    heading: Two-family dwellings › Opening Protectives
+    rules: []
+  R310.2.2:
+    label: flag
+    heading: Alterations, repairs and additions
+    rules: []
+  R310.3:
+    label: flag
+    heading: Location
+    rules:
+    - general.r310_3_smoke_alarms
+  R310.3.1:
+    label: flag
+    heading: Location › Installation near cooking appliances
+    rules: []
+  R310.4:
+    label: flag
+    heading: Interconnection
+    rules: []
+  R310.6:
+    label: flag
+    heading: Power source
+    rules: []
+  R311.1:
+    label: flag
+    heading: General
+    rules:
+    - general.r311_1_carbon_monoxide_alarms
+  R313.1:
+    label: rule
+    heading: Ceiling height › Minimum height
+    rules: []
+  R313.1.1:
+    label: rule
+    heading: Minimum height › Basements
+    rules: []
+  R313.1.2:
+    label: rule
+    heading: Minimum height › Habitable attics and basements in existing buildings
+    rules:
+    - general.r313_1_2_work_area_room_ceiling_height
   R314.2:
     label: rule
     heading: Mezzanines › Mezzanines
@@ -433,7 +524,8 @@ pieces:
   R321.2.1:
     label: rule
     heading: Window fall protection › Window opening height
-    rules: []
+    rules:
+    - general.r321_2_1_window_fall_protection
   R321.2.2:
     label: rule
     heading: Window fall protection › Emergency escape and rescue openings
@@ -504,13 +596,17 @@ pieces:
     label: flag
     heading: General › Nonconforming features
     rules: []
+  BO102.4:
+    label: flag
+    heading: Smoke alarms
+    rules: []
+  BO102.5:
+    label: flag
+    heading: Carbon monoxide alarms
+    rules: []
   BO102.6:
     label: flag
     heading: Replacement windows
-    rules: []
-  BO102.6.3:
-    label: rule
-    heading: Replacement windows › Window fall protection
     rules: []
   BO104.1:
     label: flag
@@ -552,6 +648,10 @@ pieces:
     label: flag
     heading: Means of egress
     rules: []
+  BO105.9:
+    label: rule
+    heading: Ceiling height
+    rules: []
   BO105.10.1:
     label: flag
     heading: Stairs, handrails and guards › Stair width
@@ -584,6 +684,10 @@ pieces:
     label: rule
     heading: Emergency escape and rescue openings
     rules: []
+  BO105.12:
+    label: flag
+    heading: New or relocated fuel-burning appliance
+    rules: []
   BO105.13:
     label: flag
     heading: Habitable attics
@@ -591,7 +695,8 @@ pieces:
   BO106.1:
     label: flag
     heading: General
-    rules: []
+    rules:
+    - general.bo106_1_addition_room_ceiling_height
   BO106.1.1:
     label: flag
     heading: General › Creation or extension of nonconformity
@@ -600,9 +705,17 @@ pieces:
     label: flag
     heading: General › Other work
     rules: []
+  BO106.6:
+    label: flag
+    heading: New fuel-burning appliance or motor vehicle related occupancy
+    rules: []
   BO106.7:
     label: flag
     heading: Automatic sprinkler systems
+    rules: []
+  BO106.7.1:
+    label: flag
+    heading: Automatic sprinkler systems › Automatic sprinkler systems in townhouse units
     rules: []
   BO107.1:
     label: flag
@@ -619,6 +732,15 @@ pieces:
   BO107.2.2:
     label: flag
     heading: Compliance › Existing stairs
+    rules: []
+  BO107.2.3:
+    label: rule
+    heading: Compliance › Ceiling heights
+    rules:
+    - general.bo107_2_3_occupancy_room_ceiling_height
+  BO107.2.6:
+    label: flag
+    heading: Compliance › Automatic fire sprinkler system
     rules: []
   BO108.2:
     label: rule
@@ -652,6 +774,25 @@ not_checked_yet:
 - R102.6
 - R102.6.1
 - R102.6.2
+- R302.3
+- R302.3.1
+- R302.3.2
+- R302.3.3
+- R302.3.3.1
+- R302.3.3.2
+- R302.3.4
+- R302.3.5
+- R302.3.6
+- R302.3.6.1
+- R302.3.6.2
+- R302.3.6.3
+- R302.3.7
+- R310.2.2
+- R310.3.1
+- R310.4
+- R310.6
+- R313.1
+- R313.1.1
 - R314.2
 - R314.3
 - R314.5
@@ -682,7 +823,6 @@ not_checked_yet:
 - R319.7
 - R320.7
 - R321.1.4
-- R321.2.1
 - R321.2.2
 - R325.6
 - R325.7
@@ -699,8 +839,9 @@ not_checked_yet:
 - BO101.1
 - BO102.1
 - BO102.1.2
+- BO102.4
+- BO102.5
 - BO102.6
-- BO102.6.3
 - BO104.1
 - BO104.1.1
 - BO105.1
@@ -711,6 +852,7 @@ not_checked_yet:
 - BO105.2.3
 - BO105.3
 - BO105.8
+- BO105.9
 - BO105.10.1
 - BO105.10.2
 - BO105.10.3
@@ -719,15 +861,18 @@ not_checked_yet:
 - BO105.10.6
 - BO105.10.7
 - BO105.11
+- BO105.12
 - BO105.13
-- BO106.1
 - BO106.1.1
 - BO106.1.2
+- BO106.6
 - BO106.7
+- BO106.7.1
 - BO107.1
 - BO107.2
 - BO107.2.1
 - BO107.2.2
+- BO107.2.6
 - BO108.2
 - BO108.3
 - BO108.4

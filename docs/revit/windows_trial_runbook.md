@@ -85,8 +85,8 @@ If a day's question is answered early, move on; if a go / no-go question is answ
 
 The trial's test tools (**Check box house**, **Record scenes**, **Read inside**, **Record houses**) are in the Gordium
 tab's **Trial** pull-down (on the Help panel), hidden by default (Ben, 2026-11-23: the add-in is demoed to architects).
-`apps/revit_addin/install_trial_addin.ps1` installs the build an architect gets, which shows only Check project, Set
-up, Results, Summary and About. To turn the developer tools back on, install with `-Dev` (a trial build: the Trial
+`apps/revit_addin/install_trial_addin.ps1` installs the build an architect gets, which shows only Set up, Check
+project, Results, Summary, Export to Excel and About. To turn the developer tools back on, install with `-Dev` (a trial build: the Trial
 pull-down always there), or set `GORDIUM_TRIAL=1` in the environment Revit starts in (any build; for example `$env:GORDIUM_TRIAL = "1"`
 in PowerShell, then start Revit from that window). The request files (`run_request.json`,
 `check_project_request.json` and the others, read while Revit is idle) need no button: they work in either build.
@@ -292,6 +292,21 @@ These are proposed numbers for Ben to confirm or change before day 1. They are l
    them before a check that reads swing. The build now reads each door's drawn swing back and flips it until what it
    reads is the data, and its log says what was read, never what was meant (a door whose swing can't be read back is a
    failure, never "swings as the data").
+7. **Reader gap: stair rooms' floors and a stair's door out (2026-11-30).** The twelve-unit model as Revit sent it
+   (`test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/revit_check_site_request.json`) gave each
+   stair room (STAIR 1 and STAIR 2, every level) no floor outline, and Stair 1's door straight outside (D22) no sides
+   (`sides: []`). (Merge train 2: the request re-recorded with the stair rooms read, in merge train 1, sends both: the
+   rooms' floors, and D22's sides, STAIR 1 and the outside. Stair 1 still isn't traced there: D22 isn't marked an
+   exterior exit door, and #357 derives a door out only with the ground stated within 1/2 in of the stair room's
+   floor, while the request states no ground and the real ground is 6 in lower. Marking D22 Gordium: Exit traces it.)
+   So the stairs can't be traced story by story to a door out: since fix/untraced-stair-exits, a stair
+   not traced counts as no exit, and the upper stories' exit count, travel, remoteness, common path and the
+   corridors' dead ends need review (the eval's "stair rooms read" tests say so, `test_twelve_unit_eval.py`
+   `UNTRACED_NOTE`). What the C# reader should send: each stair room's floor outline (as for any room; the stair's
+   own geometry may need the room's boundary taken from its enclosure's walls), and each door's two sides wherever
+   one is a room (D22: STAIR 1 (S1-1) and outside). With those, Stair 1's door out is derived without a mark
+   (fix/derive-stair-door-out); Stair 2, which empties into corridor C-1, waits on crediting 1028.1 exception 1.
+   Live checks wait while Smart App Control blocks fresh builds on the trial laptop.
 
 **Checks the trial itself settles** (nothing in the repo answers them today):
 
@@ -317,6 +332,23 @@ These are proposed numbers for Ben to confirm or change before day 1. They are l
   carry an interior description.
 - Which survey coordinates the description carries (scene 10), and what each Rhino layer becomes in Revit: the
   [reading design note](revit_reading_design.md) proposes both, and lists the rest of its "to check" items.
+- **Is an existing stair altered? Read it from Revit's phases** (the finished basement bedroom, PR #361; question
+  4.10 of [questions_for_architects.md](../questions_for_architects.md)). Appendix BO's BO105.10.2 to BO105.10.4 reach
+  a stair "being altered or modified", whatever the work area marks say, so Gordium's stair lift is off. Revit can
+  settle it without asking: each element's Phase Created and Phase Demolished show whether the stair, its runs,
+  landings and risers, or anything over the flight (a new soffit, beam or duct lowering its headroom) is new or
+  demolished in this project's last phase. A stair with no new or demolished element on or over it isn't altered.
+  Needs a C# reader change (send, for each flight, whether any element on it or over it is created or demolished in
+  the phase checked; `NearbyElement` already carries `PhaseDemolished`), verified in live Revit on a phased copy of a
+  model. It waits on the Smart App Control decision (no local C# builds until then).
+- **A textbook vestibule's stair door: read which room it enters** (#374). A vestibule with only the stair's door and its own door out has every door either to outside or marked Gordium: Exit, Exit stair enclosure, so `RouteReader.ExitId`'s rule (`Only`) finds both rooms candidates and leaves the door's `exit_id` unread, with the note "both rooms it joins have only doors marked ...". Gordium's Python side now settles it where one of the two rooms is marked Gordium: Function Vestibule (use none or lobby): the door enters the other room (`floor._into_beside_vestibule`). The C# note stays and reads as a problem in the panel's notes. Change `ExitId` the same way (a room whose Gordium: Function is Vestibule is never the enclosure entered), so the door is sent with its `exit_id` and no note, and verify in live Revit on a model with such a vestibule. It waits on the Smart App Control decision.
+- **A room a stair stands in: read its ceiling** (#382, BCNYS 1003.2). The reader leaves out every ceiling of a room a
+  stair stands in, or one a stair passes up through (`InteriorReader`: "a stair stands in it: its flights and
+  landings over the floor aren't read as the room's ceiling"), so such a room has no least ceiling height and 1003.2's
+  rule for it needs review, never a pass: on a real model with stairs, every stair room (and a room an open stair rises
+  through) reads needs review. Needs a C# reader change: send the room's own ceilings and leave out only the stair's
+  flights and landings (and what is over the opening), verified in live Revit on a model whose stair rooms have
+  ceilings, against hand-measured heights. Until then it is safe (needs review), not a pass.
 
 **Where the facts above come from.** Checked on 2026-11-05 on Autodesk's pages and the projects' own documents:
 Autodesk recommends 32 GB of RAM for Revit 2027; Revit has

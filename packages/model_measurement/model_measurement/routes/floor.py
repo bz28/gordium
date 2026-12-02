@@ -13,7 +13,7 @@ Lengths are inches (the interior reader turns the description's units into inche
 """
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from shapely.geometry import LineString, Point, Polygon
 from shapely.geometry.polygon import orient
@@ -49,10 +49,13 @@ class Room:
     crossable: bool                  # decision 1a: a route may pass through it
     end_only_why: str = ""           # why it isn't crossable (shown with the routes)
     use: str | None = None           # the room's `use`, as given (None: not given)
+    function: str | None = None      # its Table 1004.5 `function`, as given (vestibule: a way out only, behind an exit)
     lockable: bool | None = None     # as given (None: not given)
     not_occupied: bool = False       # decision 1b: the architect states nobody occupies it (left out or false: occupied)
     end_only_stated: bool = False    # end-only by what is stated (sleeping, an end-only use, lockable, or pass_through
                                      # false), never by a fact left out: no route of anyone's may cross it (section group 6b)
+    unconfirmed: object = None       # shapely (Multi)Polygon: the part of its floor no slab top was found under (an
+                                     # opening, a floor not read), slivers under 1/16 in dropped; None: none
 
 
 @dataclass
@@ -115,6 +118,11 @@ class Story:
     outer: Polygon | None = None                     # the exterior walls' outside faces
     inner: Polygon | None = None                     # and their inside faces
     outline_stop: str | None = None                  # why those aren't read (the diagonal and areas need review)
+    exit_alias: dict = field(default_factory=dict)   # exit id -> the id of the one exit it is part of (joined exit
+                                                     # rooms: counted and compared as one, _same_exit)
+    exit_areas: list = field(default_factory=list)   # the story's areas, each the rooms joined without passing
+                                                     # through an exit room (vestibules apart): each reaches its own
+                                                     # exits (BCNYS 1006.3.3, "all spaces ... shall have access")
 
     def exits(self) -> list:
         return [d for d in self.doors.values() if d.exit_kind]
@@ -127,7 +135,10 @@ class Floor:
 
 
 def read(description) -> Floor:
-    """Every story's floor from an interior description (`gordium.interior/1` with the route additions)."""
+    """Every story's floor from an interior description (`gordium.interior/1` with the route additions). A room's
+    floor with no slab under it (`floor_unconfirmed`, less its holes and obstructions: floor no route walks already)
+    is a stop of its story: it may be an opening, or floor not read, or any part of it either, so no route figure of
+    the story is worked out over it (never walked as floor)."""
     try:
         reader = _reader(description)
     except Stop as s:
@@ -191,7 +202,7 @@ def read(description) -> Floor:
         if story is None:
             continue
         try:
-            door = _door(item, reader, story, unknown_ids, stories)
+            door = _door(item, reader, story, unknown_ids, stories, (doors, description.get("passages")))
         except Stop as s:
             story.stops.append(s.reason)
             continue
@@ -205,15 +216,234 @@ def read(description) -> Floor:
     outlines = description.get("story_outlines")
     _outlines(outlines, reader, stories)
 
+    # floor on no slab where a route may walk: the story's routes aren't measured (review round 1: measuring again
+    # with it taken out isn't enough, since any part of it may be floor and the rest an opening, and the farthest route
+    # isn't bounded by the two ends)
+    for story in stories.values():
+        names = sorted(r.name for r in story.rooms.values() if r is not None and r.unconfirmed is not None)
+        if names:
+            story.stops.append(Stop("floor_unconfirmed", rooms=", ".join(names)).reason)
+
+    # a story with no room drawn on it (a level something else stands on: a door, a stair): its routes, and every figure
+    # counted from its rooms (its dwelling units, its rooms' ways outside), aren't known, never 0 or none
+    for level_id, story in stories.items():
+        if not story.rooms and not any(isinstance(s, dict) and s.get("level") == level_id for s in spaces or []):
+            story.stops.append(Stop("story_no_rooms", name=story.name).reason)
+
     if stops:
         return _finish(stops, stories)
     for story in stories.values():
+        _same_exit(story)
         _coincident_doors(story)
         _zones(story)
         _served(story)
         if not story.exits():
             story.stops.append(Stop("no_exit").reason)
     return _finish(stops, stories)
+
+
+def _same_exit(story) -> None:
+    """One exit, one id. A stair's or exit passageway's own door straight outside, marked an exterior exit door at
+    the level of exit discharge, is that exit's discharge, the same exit as its enclosure (BCNYS 1016.1: the exit is
+    entered at "an entrance to a vertical exit enclosure"), never a second one: it takes the exit id the enclosure's
+    doors give (the room's). Read with its own id (the Revit reader gives the door's), a two-stair story counted 4
+    exits (a false pass for the three- and four-exit rules, on main). And (each a false pass on main, the same count):
+    exit rooms joined to each other by a door or an opening (a stair into a passageway, or into another stair) are one
+    exit, by the lowest of their ids; a door out of a vestibule that opens only into one exit's room is that exit's."""
+    entered = {d.exit_id for d in story.doors.values()
+               if d.exit_kind in ("exit_enclosure", "exit_passageway") and d.exit_id in d.sides}
+    group = {e: e for e in entered}
+
+    def top(e):
+        while group[e] != e:
+            e = group[e]
+        return e
+    links = [tuple(d.sides) for d in story.doors.values()] + [(a, b) for a, b, _ in story.passages]
+    for x, y in links:
+        if x in entered and y in entered and top(x) != top(y):
+            a_, b_ = sorted((top(x), top(y)))
+            group[b_] = a_
+    vestibule, joined, areas = _vestibules(story, entered, top)
+    story.exit_areas = areas    # round 2 and 3 (skeptics): rooms behind exit rooms (a
+    for core in joined:                                # vestibule, several in a row, one with a closet, one beside a
+        for x in core:                                 # stair with its own door out): their doors out each their
+            if top(x) != top(min(core)):               # exit's; exits discharging through one, one
+                a_, b_ = sorted((top(x), top(min(core))))
+                group[b_] = a_
+    story.exit_alias = {e: top(e) for e in entered if top(e) != e}   # (each entry door keeps its own room's id)
+    for k, d in list(story.doors.items()):
+        if d.exit_kind == "exterior_at_discharge" and OUTSIDE in d.sides:
+            inner = next((s for s in d.sides if s != OUTSIDE), None)
+            room = inner if inner in entered else vestibule.get(inner)
+            if room is None:
+                continue
+            mine = top(room)
+            others = {x.exit_id for kk, x in story.doors.items() if kk != k and x.exit_kind}
+            if d.exit_id != mine and d.exit_id != room:
+                if d.exit_id in others and (d.exit_id not in group or top(d.exit_id) != mine):     # marked as another exit's (an exit room's, or
+                    # another door's, the front door's: a skeptic): the
+                    story.stops.append(Stop("exit_door_other_exit", name=d.name,              # drawing and the mark
+                                            room=story.rooms[room].name, exit=d.exit_id).reason)   # disagree, never
+                    continue                                                                    # one taken over
+            story.doors[k] = replace(d, exit_id=room)
+
+
+VESTIBULE = "vestibule"   # the function (Gordium: Function Vestibule) of a room only a way out, behind an exit
+VESTIBULE_USES = ("corridor", "lobby", "closet")   # the uses a room behind an exit may have: a way through, or a closet
+
+
+def _into_beside_vestibule(story, sides, door=None, doors=(), passages=()):
+    """The room a door marked into an exit stair or passageway enters where its exit isn't given: in the textbook
+    vestibule only (#374: Revit's reader leaves it unread there, both rooms qualifying), where one of its two rooms is
+    marked Gordium: Function Vestibule (use none or lobby, never a sleeping room) and every other door of that room is
+    marked an exterior exit door to outside (one at least: never a door out derived from the model, the coordinator),
+    and every door of the other room is marked the same kind of exit or opens to outside, neither joined to any room
+    by an opening (a skeptic: where neither room qualified, Revit's refusal stands). The other room; None otherwise."""
+    if not isinstance(sides, list) or len(sides) != 2 or not all(isinstance(s, str) for s in sides):
+        return None
+    rooms = [story.rooms.get(s) for s in sides]
+    if any(r is None for r in rooms):
+        return None
+    marked = [r.function == VESTIBULE and r.use in (None, "lobby") and r.end_only_why != "a sleeping room"
+              for r in rooms]
+    if marked.count(True) != 1:
+        return None
+    v, x = sides[marked.index(True)], sides[1 - marked.index(True)]
+    kind = door.get("exit_kind") if isinstance(door, dict) else None
+    others = [d for d in (doors if isinstance(doors, list) else []) if isinstance(d, dict) and d is not door
+              and isinstance(d.get("sides"), list) and all(isinstance(s, str) for s in d["sides"])]
+    of_v = [d for d in others if v in d["sides"]]
+    of_x = [d for d in others if x in d["sides"]]
+    if not of_v or not all(OUTSIDE in d["sides"] and d.get("exit_kind") == "exterior_at_discharge" for d in of_v):
+        return None
+    if not all(OUTSIDE in d["sides"] or d.get("exit_kind") == kind for d in of_x):
+        return None
+    if passages is not None and not isinstance(passages, list):   # (round 3, skeptic B: never a crash on a
+        return None                                              # passages list that isn't one: the door unread)
+    for q in passages or []:
+        rooms_ = q.get("rooms") if isinstance(q, dict) else None
+        if not isinstance(rooms_, list) or not all(isinstance(s, str) for s in rooms_) or {v, x} & set(rooms_):
+            return None
+    return x
+
+
+def _vestibules(story, entered, top=lambda e: e) -> tuple:
+    """The rooms behind exit rooms, each with the exit room its doors out belong to, and the exit rooms read as one.
+    The story's other rooms fall into groups joined by doors and openings, never through an exit room or outside. A
+    group is behind its exit rooms where every room of it is a way through or a closet (use corridor, lobby or
+    closet: no room anyone occupies) and the story's other rooms reach one of those exit rooms too: its outside door
+    is reached from the rest of the story only through those exit rooms, so it is no second exit (BCNYS 1006.3.3: the
+    number is kept until arrival at the exit discharge), it is theirs. Exit rooms with no door out of their own that
+    discharge through one such group with a door out meet before the discharge: one exit. With no door out, such a
+    group between exit rooms one of which is an exit passageway (a stair through a vestibule into one) joins them.
+    Never read from the doors' marks (round 4, a skeptic: the format marks every door into a stair, the vestibule's
+    too). Returns ({room: exit room}, [exit rooms as one])."""
+    near = {}
+    for d in story.doors.values():
+        a, b = (tuple(d.sides) + (None, None))[:2]
+        if a and b:
+            near.setdefault(a, set()).add(b)
+            near.setdefault(b, set()).add(a)
+    for a, b, _ in story.passages:
+        near.setdefault(a, set()).add(b)
+        near.setdefault(b, set()).add(a)
+    passageways = {d.exit_id for d in story.doors.values() if d.exit_kind == "exit_passageway"}
+
+    def outs(r):
+        return [d for d in story.doors.values() if set(d.sides) == {r, OUTSIDE}]
+
+    def free(r):
+        return r not in entered and r != OUTSIDE and story.rooms.get(r) is not None
+
+    groups, seen = [], set()
+    for start in sorted(r for r in near if free(r)):
+        if start in seen:
+            continue
+        rooms, todo = set(), [start]
+        while todo:
+            r = todo.pop()
+            if r in rooms:
+                continue
+            rooms.add(r)
+            todo += [q for q in near.get(r, ()) if free(q) and q not in rooms]
+        seen |= rooms
+        groups.append((rooms, {q for r in rooms for q in near.get(r, ()) if q in entered}))
+    found, joined = {}, []
+    for i, (rooms, exits_) in enumerate(groups):
+        if not exits_ or any(q != OUTSIDE and q not in entered and story.rooms.get(q) is None
+                             for r in rooms for q in near.get(r, ())):
+            continue                                     # a room not read beside it: not known
+        if any((story.rooms[r].use not in VESTIBULE_USES and not (story.rooms[r].function == VESTIBULE
+                                                                    and story.rooms[r].use in (None, "lobby")))
+               or story.rooms[r].end_only_why == "a sleeping room"
+               for r in rooms):
+            continue                                     # a room someone may occupy: an area of the story's own
+        if any(outs(r) for r in rooms):
+            mine = {top(e) for e in exits_}              # (the confirming skeptic: exit rooms already joined, a
+            if not any(mine & {top(e) for e in other} for j, (_, other) in enumerate(groups) if j != i):   # stair
+                continue                                 # into a passageway, are one); no other rooms reach its
+                                                         # exits: it is the story's own way
+            own = sorted(e for e in exits_ if any(d.exit_kind == "exterior_at_discharge" for d in outs(e)))
+            target = own[0] if own else min(exits_)      # (skeptic B, round 4: an unmarked door out of a stair is
+            for r in rooms:                              # no discharge of its own)
+                found[r] = target
+            through = {e for e in exits_ if e not in own} | {target}   # the exits discharging through it, one with
+            if len(through) >= 2:                        # the exit its doors out go to (a stair through a vestibule
+                joined.append(frozenset(through))        # into a passageway with doors out of both)
+        elif len(exits_) >= 2 and exits_ & passageways:
+            joined.append(frozenset(exits_))
+    areas = _areas(story, entered, near, set(found))
+    return found, joined, areas
+
+
+def _areas(story, entered, near, behind) -> list:
+    """The story's areas: rooms joined through rooms a route may cross (decision 1a), never through an exit room, a
+    vestibule behind one, or outside (a skeptic: a bedroom with its own door out joined the corridor's area, its door
+    counted the corridor's). Rooms no route crosses, alone or in a chain (an en-suite bath behind a bedroom, a bedroom
+    in a unit drawn as one room), are ends of the area they open toward, their own doors out none of its; a chain
+    touching no crossable room is an area of its own, its doors out its exits. Every room of the story counts (one
+    with no door at all is an area reaching nothing); closets and rooms nobody occupies are no area of their own.
+    Returns [(rooms, ends)]: each area's rooms routes cross (or the chain), and its end rooms."""
+    def own(r):
+        return story.rooms.get(r) is not None and r not in entered and r not in behind
+
+    every = {r for r in story.rooms if own(r)}
+    crossable = {r for r in every if story.rooms[r].crossable}
+
+    def flood(start, inside):
+        rooms, todo = set(), [start]
+        while todo:
+            r = todo.pop()
+            if r in rooms:
+                continue
+            rooms.add(r)
+            todo += [q for q in near.get(r, ()) if q in inside and q not in rooms]
+        return rooms
+
+    out, seen = [], set()
+    ends_of = {}
+    for start in sorted(crossable):
+        if start in seen:
+            continue
+        rooms = flood(start, crossable)
+        seen |= rooms
+        ends = set()
+        for r in rooms:                                  # the end rooms beside it, and those behind them
+            for q in near.get(r, ()):
+                if q in every and q not in crossable and q not in ends:
+                    ends |= flood(q, every - crossable)
+        out.append((rooms, ends))
+        for q in ends:
+            ends_of.setdefault(q, []).append(len(out) - 1)
+    for r in sorted(every - crossable - set(ends_of)):
+        if r in seen:
+            continue
+        chain = flood(r, every - crossable)
+        seen |= chain
+        if all(story.rooms[q].not_occupied or story.rooms[q].use == "closet" for q in chain):
+            continue
+        out.append((chain, set()))
+    return out
 
 
 def _finish(stops, stories) -> Floor:
@@ -327,6 +557,9 @@ def _room(item, reader, level) -> Room:
         lockable, through = _flag(item, "lockable"), _flag(item, "pass_through")
         not_occupied = _flag(item, "not_occupied") is True       # decision 1b: only true leaves it out
         holes = _outlines_of(item, "holes", reader, "a hole")
+        if item.get("floor_unconfirmed") is None:
+            raise InteriorStop("missing", what="where its floor has no slab under it (an empty list for nowhere)")
+        on_no_slab = _outlines_of(item, "floor_unconfirmed", reader, "a part of its floor on no slab")
         obstructions = []
         got = item.get("obstructions")
         if got is None:
@@ -339,6 +572,7 @@ def _room(item, reader, level) -> Room:
             obstructions.append(reader.outline(ob.get("outline"), f"obstruction #{n}'s outline"))
             choice(ob.get("kind"), OBSTRUCTION_KINDS, f"obstruction #{n}'s kind")
             yes_no(ob, "fixed", f"obstruction #{n}", "it is fixed", required=True)
+        unconfirmed = _unconfirmed(on_no_slab, outline, holes + obstructions)
     except InteriorStop as s:
         raise Stop("room_not_read", name=name, reason=s.reason) from None
     # decision 1b: a room whose own use is occupancy (sleeping, the day care's rooms) is never one nobody occupies
@@ -358,8 +592,25 @@ def _room(item, reader, level) -> Room:
                         if not (use == "corridor" or through)
                         else ""))
     stated = bool(end_only) or (use is not None and use != "corridor" and lockable is not None and through is False)
+    fn = item.get("function")
     return Room(item["id"], name, level, outline, holes, obstructions, crossable=not why, end_only_why=why, use=use,
-                lockable=lockable, not_occupied=not_occupied, end_only_stated=stated)
+                function=fn.strip().lower() if isinstance(fn, str) else None,
+                lockable=lockable, not_occupied=not_occupied, end_only_stated=stated, unconfirmed=unconfirmed)
+
+
+def _unconfirmed(parts, outline, cut):
+    """The room's floor on no slab: its parts joined, within its outline and outside its holes and obstructions (`cut`:
+    a column's footprint, a stairwell sent as an obstruction, is walked by no route already), opened by 1/32 in (a sliver under 1/16 in wide, where a slab's edge and the room's
+    boundary differ by a hair, is nobody's footing to lose); None when nothing is left. Its polygons' holes (a slab
+    island inside an opening) are filled: the more taken out, the more figures checked, never fewer."""
+    if not parts:
+        return None
+    got = unary_union(parts).intersection(outline)
+    if cut:
+        got = got.difference(unary_union(cut))
+    got = got.buffer(-SAME / 2, join_style=2).buffer(SAME / 2, join_style=2)
+    polys = [Polygon(p.exterior) for p in getattr(got, "geoms", [got]) if p.geom_type == "Polygon" and p.area > 0]
+    return unary_union(polys) if polys else None
 
 
 def _outlines_of(item, key, reader, what) -> list:
@@ -371,7 +622,7 @@ def _outlines_of(item, key, reader, what) -> list:
     return [reader.outline(h, f"{what} #{n}") for n, h in enumerate(got, 1)]
 
 
-def _door(item, reader, story, unknown_ids, stories) -> Door:
+def _door(item, reader, story, unknown_ids, stories, raw=((), ())) -> Door:
     name = name_of(item)
     plan, sides = item.get("plan"), item.get("sides")
     try:
@@ -398,7 +649,9 @@ def _door(item, reader, story, unknown_ids, stories) -> Door:
         kind, exit_id = item.get("exit_kind"), item.get("exit_id")
         if kind is not None:
             choice(kind, EXIT_KINDS, "the kind of exit the door is")
-            if not isinstance(exit_id, str) or not exit_id.strip():
+            if (not isinstance(exit_id, str) or not exit_id.strip()) and kind in ("exit_enclosure", "exit_passageway"):
+                exit_id = _into_beside_vestibule(story, sides, item, *raw)   # (#374: Revit's reader can't tell a textbook
+            if not isinstance(exit_id, str) or not exit_id.strip():   # vestibule from its stair; the mark can)
                 raise InteriorStop("missing", what="which exit the exit door leads into")
         elif exit_id is not None:
             raise InteriorStop("missing", what="the kind of exit the door is (it says which exit it leads into)")

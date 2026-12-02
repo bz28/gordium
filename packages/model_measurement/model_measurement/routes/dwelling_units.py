@@ -78,7 +78,8 @@ NOT_DWELLING = frozenset({
     "concentrated_business", "courtroom", "day_care", "exercise_room", "exhibit_gallery_museum", "gaming_floor",
     "h5_fabrication", "industrial", "information_technology", "inpatient_treatment", "library_reading_room",
     "library_stack", "locker_room", "mall", "mercantile", "outpatient", "parking_garage", "pool_deck", "rink_pool",
-    "stage_platform", "storage_stock_shipping", "vocational_shop", "warehouse"})
+    "stage_platform", "storage_stock_shipping", "vocational_shop", "warehouse",
+    "vestibule"})                 # a way out only (Gordium: Function Vestibule), no dwelling
 QUOTE_1016_2_1 = ("each tenant space, dwelling unit and sleeping unit shall be provided with access to the required "
                   "exits without passing through adjacent tenant spaces, dwelling units and sleeping units")
 # said with every row reading the count (parts.yaml `rests_on`): the reading it stands on, and the rule that must hold

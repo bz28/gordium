@@ -55,6 +55,9 @@ STOPS = {
                             "occupancy: the mark is refused and the room isn't read",
     "none_occupied": "every room on the story is marked not occupied by the architect: no point subject to "
                      "occupancy to measure from (NFPA 101 7.6.1(1))",
+    # floor on no slab where a route may walk (floor.read: every room's `floor_unconfirmed`)
+    "floor_unconfirmed": "no slab top was found under part of the floor of {rooms} (an opening in the floor, or a "
+                         "floor not read), where a route may walk: no route is worked out over it",
     "rooms_overlap": "the rooms {a} and {b} overlap ({area} sq in): which floor is which is unclear",
     "unknown_space": "the enclosed space {name} has no room drawn in it: it may hold the most remote point or a "
                      "route (open question 4)",
@@ -82,6 +85,10 @@ STOPS = {
     "outline_not_read": "the story's outline isn't read: {reason}",
     # paths (one route, or the story's routes)
     "story_not_measured": "the story's routes aren't measured: {reasons}",
+    # BCNYS 1003.2 (routes._withhold_ceilings): a room that can't be read or placed is no part, so no row of its own
+    "ceiling_rooms_unread": "a room of the model can't be read or placed on a story ({reasons}): its ceiling isn't "
+                            "measured, and the means of egress may pass through it, so the ceiling height isn't "
+                            "settled here",
     "not_on_floor": "a point measured from isn't on the story's floor (in no room, or in a hole or an obstruction)",
     "no_route": "part of the floor has no route to {exits} (a path 12 in clear of every corner, through door "
                 "centres and rooms it may cross)",
@@ -115,8 +122,38 @@ STOPS = {
     "corridor_end_only": "the corridor {name} can't be crossed ({why}, decision 1a): routes along it never count, so "
                          "its dead ends aren't worked out",
     "door_off_legs": "the door {name} isn't on any of the corridor's legs: where it meets the centre line isn't known",
+    "exit_door_other_exit": "the door {name} leads straight outside from {room}, an exit's room, but is marked as "
+                            "another exit's ({exit}): the drawing and the mark disagree, so the story's exits aren't "
+                            "worked out",
+    "exits_not_traced": "the stairs or exit passageways {names} on this story aren't traced (their rooms overlapping "
+                        "story to story) to an exterior exit door at the level of exit discharge of their own, so they "
+                        "may not be exits: how many exits the story has, and how far its routes run to them, isn't "
+                        "known (a stair's unmarked door straight outside at its foot is read where flat ground is "
+                        "stated)",
+    "exits_merge_below": "two of the story's exits are traced to one door out below (they merge before discharge, "
+                         "1006.3.3), so which of them are separate exits, and how far apart, isn't worked out",
+    "exits_by_area_count": "the story's areas reach different exits ({rooms} reach {n}, through no other room's): "
+                           "whether each space reaches enough is a person's check (BCNYS 1006.3.3, all spaces; "
+                           "1006.2.1's spaces with one exit), so the story's exit count isn't worked out",
+    "exits_end_room_unknown": "{rooms}: rooms holding an exit door beside the story's corridors, or between two of "
+                              "its areas, whether a route may cross them not stated (pass_through, lockable or use): "
+                              "which exits the story's areas reach isn't known",
+    "exits_by_area": "the story's areas reach different exits (a room with a door out of its own opening inside only "
+                     "into an exit, two tenants sharing a stair): how far apart each area's exits are isn't worked "
+                     "out",
+    "exits_joined": "the exit rooms {names} are joined to another (one exit), which the common path's and the dead "
+                    "ends' pairs of exits don't read yet: they aren't worked out",
     "dead_end_unbounded": "from one of its closed ends no point of the corridors has routes along them to two "
-                          "distinct exits: where its dead end ends isn't defined",
+                          "distinct exits (a way out through a room off them, a lobby say, never counts along "
+                          "them): where its dead end ends isn't defined",
+    "dead_end_open_room": "the corridor {via} opens onto {name} with no wall or door between (a room separation "
+                          "line) where a dead end runs: how far the dead end reaches through that room isn't "
+                          "worked out, so its length isn't known (a wall or door drawn there, if there is one, lets "
+                          "it be measured)",
+    # the common path through a dead end (common_path.py, decision 5 amended 2026-11-29)
+    "common_path_dead_ends_unknown": "the routes to two exits from a point both go on along {name}, whose dead ends "
+                                     "aren't worked out ({why}): whether they are still in one dead end, and so not "
+                                     "yet two separate ways out, isn't known",
     # remoteness and the diagonal (straight.py)
     "too_few_exits": "the story has {count} distinct exit(s) (counted by the exit each exit door leads into): "
                      "remoteness needs two",
@@ -136,6 +173,35 @@ STOPS = {
                 "complies only if it complies under both, fails only if it fails under both, else needs review",
     "room_not_measured": "the room {name} isn't read: {reason}",
     "maybe_kind": "the enclosed space {name} has no room drawn in it: it may be a {kind}",
+    # rooms the model has, or may have, that aren't read (routes.unread_parts): every rule over the building's spaces
+    # or corridors needs review with these words, never "not applicable" for want of a space (no_rooms_needs_review)
+    "story_no_rooms": "no indoor room is drawn on {name}",
+    "unread_model": "no room is read from this model ({reason}), so its spaces and corridors aren't known",
+    "unread_story": "no indoor room is drawn on {name}, so its spaces and corridors aren't known (draw its rooms, or mark its level Gordium: No rooms on this level)",
+    "unread_room": "the room {name} isn't on any story read ({reason}), so it isn't checked",
+    # the rooms a space's routes pass through (intervening.py: 1016.2)
+    "passed_unread": "the room {name} isn't read, so the rooms its egress passes through aren't known",
+    "passed_no_exit_access": "no route from {name} reaches an exit without crossing a room a route may not cross, so the "
+                             "rooms its egress passes through aren't known",
+    "passed_served_through": "{name}'s egress runs through {room}, the room it serves (Gordium's reading): the rooms it "
+                             "passes through are that room's, not measured here",
+    "passed_door_elsewhere": "{door} of {name} opens into {room}, through which no route reaches an exit: its egress "
+                             "may also run that way, so the rooms it passes through aren't known",
+    "passed_exit_unclear": "the door {door}, on {name}'s way out, is marked an exit but isn't where its kind says (an "
+                           "exit entered as a room that is neither side of it, or an exterior exit with no outside "
+                           "side), so its way out isn't known",
+    "passed_exit_behind": "an exit is reached from {name}'s way out only through {room}, a room no route crosses (a "
+                          "store room, a kitchen, a room that can be locked): the rooms its egress passes through "
+                          "aren't known",
+    "passed_function_on_the_way": "a room on {name}'s way out states the function of a kitchen, store room or bedroom "
+                                  "({rooms}): which it is isn't known",
+    "passed_unit_inside": "{name} may be a dwelling or sleeping unit drawn as one room (its function is residential, "
+                          "dormitory or institutional sleeping, or isn't stated as one that is no dwelling's): its "
+                          "bedrooms, bathrooms and closets aren't drawn, so what its egress passes through isn't known",
+    "passed_passage_elsewhere": "{name} is joined with no door to a room through which no route reaches an exit: its "
+                                "egress may also run that way, so the rooms it passes through aren't known",
+    "passed_lobby": "{name}'s egress may pass through the lobby {lobbies}: whether it is an elevator lobby whose exit "
+                    "access door is electrically locked (1016.2 item 4) isn't read",
     "exit_access_unclear": "the room {name} is joined by passages to other rooms a route may cross: which of its doors "
                            "lead out without coming back into it isn't worked out",
     "passage_in_ring": "the passage from the room {name} has its middle within 12 in of a corner: whether a route "
@@ -146,6 +212,7 @@ STOPS = {
                          "joins: whether the room is the exit (a stair enclosure) or a space it serves isn't known",
     # areas (areas.py)
     "area_room_not_read": "the room {name} isn't read, so what it adds to the story's areas isn't known",
+    "area_no_rooms": "no indoor room is drawn on {name}, so the areas its rooms count in aren't known",
     "area_no_use": "the room {name} has no use given: which of the story's areas it counts in isn't known",
     "area_unknown_space": "the story has an enclosed space with no room drawn in it ({name}): which area it counts in "
                           "isn't known",
@@ -196,7 +263,52 @@ STOPS = {
                                    "room drawn in it, are on it: which is right isn't known",
     "place_too_many_levels": "{count} levels have no rooms: whether each is a story nobody drew rooms on is tried both "
                              "ways only up to 8",
-    "ground_buildings_apart": "the stories' outlines come apart in {count} pieces (separate buildings?): which spot "
+    # the building's levels (story_place.building: the most stories it can have, nothing below its exit discharge)
+    "levels_fewer_than_stated": "the model has {count} level(s) that may be stories, but {said}: the model may not "
+                                "hold every floor",
+    "levels_stair_not_read": "flight {n} of the stairs can't be read (its foot or its nosings' heights), so whether it "
+                             "goes below the lowest level or above the highest isn't known",
+    "levels_stair_below": "a flight of stairs goes down below {lowest}, the lowest level: a floor with no level of its "
+                          "own may be down there",
+    "levels_stair_above": "a flight of stairs goes up above {highest}, the highest level: a floor with no level of its "
+                          "own may be up there",
+    "levels_lowest_no_rooms": "the lowest level, {name}, has no rooms drawn: it may be a story nobody drew rooms on, "
+                              "below the others",
+    "levels_room_below": "a room on {name} has its floor below the lowest level (a sunken room, or a lower floor "
+                         "drawn from this level): something lies below the lowest story",
+    "levels_doors_not_read": "the model's doors aren't read, so whether a door leads outside from an upper story "
+                             "isn't known",
+    "levels_door_not_read": "the door {name} isn't read (its level, or the two sides it joins: each the outside or a "
+                            "room of the model): whether it leads outside, and from which story, isn't known",
+    "levels_door_outside_above": "the door {name} leads outside from {level}, above the lowest story: that story may "
+                                 "be a level of exit discharge too (a hillside) or the door a balcony's, so the "
+                                 "stories below it can't be ruled out",
+    "levels_door_room_raised": "the door {name} leads outside from a room whose floor isn't at the lowest level's "
+                               "height (a raised or sunken entry, or a floor not given): the level of exit discharge "
+                               "may be between two stories",
+    "levels_passage_outside": "an opening with no door joins a room to the outside: which story it leaves from isn't "
+                              "read",
+    "levels_no_door_outside": "no door leads outside from the model: its level of exit discharge isn't known",
+    "levels_under_ground": "the highest level is {gap} below the highest ground stated: stories with no level of "
+                           "their own may stand above it (the model may hold only a basement)",
+    "levels_stairs_not_read": "a stair, ramp or ladder may be anywhere (the stairs aren't read, or none is drawn "
+                              "beside two or more levels, or the ramps, alternating tread devices or ship's ladders "
+                              "aren't said none), so whether one goes below the lowest level or above the highest "
+                              "isn't known",
+    "levels_door_raised": "the door {name} leads outside, but its bottom isn't at the lowest level's floor (a split "
+                          "entry between two stories), or isn't read: the level of exit discharge may be between two "
+                          "stories",
+    "levels_stories_unread": "a story count given for the building can't be read (not a number): the model may not "
+                             "hold every floor",
+    "levels_lowest_under_ground": "the lowest level is {gap} below the highest ground stated (a basement): the stories "
+                                  "above grade plane can't be told from the levels, and its door out may be an "
+                                  "areaway's",
+    "levels_upper_at_ground": "{name} is within 6 ft of the highest ground stated (a hillside): it may open onto the "
+                              "ground, a level of exit discharge above the lowest, so the stories below it can't be "
+                              "ruled out",
+    "levels_intermediate": "the model has {n} levels that may be stories: one may have stories both above and below "
+                           "it",
+    "ground_buildings_apart":"the stories' outlines come apart in {count} pieces (separate buildings?): which spot "
                               "grades are each building's ground isn't known",
     # whether the story's rooms exit directly outside (BCNYS 1006.3.4 item 2: __init__.rooms_exit_outside)
     "outside_no_rooms": "the story has no room besides its exits",
@@ -287,6 +399,18 @@ STOPS = {
     "door_swing_not_read": "the door {name} says it swings into {got}, not one of the two sides it joins",
     "door_not_on_routes": "the door {name} isn't one the routes read (its story's routes need review, or it isn't "
                           "placed): which way egress travel goes through it isn't known",
+    # the occupant load a door serves (routes/serves.py; design_checker/occupant_load.py adds the rooms' loads)
+    "door_load_not_on_routes": "the door {name} isn't one the routes read (its story's routes need review, or it "
+                               "isn't placed): whose egress passes through it isn't known",
+    "door_load_rooms_unread": "a room on the story isn't read ({names}): whose egress passes through each door isn't "
+                              "known",
+    "door_load_unknown_space": "the story has an enclosed space with no room drawn in it ({names}): what it holds and "
+                               "which doors its occupants pass isn't known",
+    "door_load_no_way_out": "the door {name} joins rooms with no way out at all ({names}): whose egress passes through "
+                            "it isn't known",
+    "door_load_other_levels": "another story's occupants may pass through the door {name} (a stair, ramp or other way "
+                              "between stories may stand in {rooms}, or an exit stair may discharge through it: "
+                              "1004.2.3, 1005.4, 1005.6), so its story's rooms alone don't give its occupant load",
     "door_operation_not_given": "the door {name} doesn't say how it operates (side-hinged, sliding, folding, pocket)",
     "door_operation_other": "the door {name}'s operation is given as other: whether it is a pivoted or balanced door "
                             "(swinging) or another kind isn't known",

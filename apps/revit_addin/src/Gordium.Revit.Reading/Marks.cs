@@ -265,6 +265,15 @@ public static class Marks
     // ---- the lot facts "Check my project" sends (reading design note, section 9): on Project Information, typed by
     // the architect (the street edge picked by Gordium). Unset is not stated: a required one unset and nothing is sent.
 
+    /// <summary>The lot's street address, as the architect types it (GOD-6: the Setup form's first input). Never sent to
+    /// the checker: the form looks it up (design_checker.lookup_box, site_lookup) and shows what the City's and State's
+    /// maps say (the zoning district, the tax parcel, the lot's area); each is only a suggestion until the architect
+    /// chooses it. Kept here so it isn't asked again.</summary>
+    public static readonly MarkDefinition Address = new(
+        "Gordium: Address", new("df263bab-51d2-4591-89b4-d65d06452ff7"), MarkValueKind.Text, MarkBinding.Instance,
+        [ProjectInformation], "",
+        "The lot's street address (106 Ithaca Rd). Gordium's Setup looks it up on the City's and State's maps and shows what they say: the zoning district, the tax parcel and the lot's area, each a suggestion you choose or not. Never sent to the checker.");
+
     /// <summary>The zoning district, as the architect confirms it (never an address lookup's suggestion).</summary>
     public static readonly MarkDefinition Zone = new(
         "Gordium: Zone", new("7c0c478b-5959-44fd-bf53-ca89d9302bf0"), MarkValueKind.Text, MarkBinding.Instance,
@@ -322,9 +331,12 @@ public static class Marks
     public static readonly MarkDefinition RoomFunction = new(
         "Gordium: Function", new("de595662-5386-4cab-9245-600eefb9462d"), MarkValueKind.Text, MarkBinding.Instance,
         [Rooms], "rooms[].function",
-        "The room's function as the 2025 Building Code of New York State's Table 1004.5 lists them (its occupant load factor is read from it), one of: " +
+        "The room's function as the 2025 Building Code of New York State's Table 1004.5 lists them (its occupant load factor is read from it), " +
+        "or Porch, Balcony, Deck or Terrace for a room that is outdoors (its area is then no indoor floor area, and a door into it a door to the outside), " +
+        "or Vestibule for a room that is only a way out behind an exit stair (no occupant load of its own; its door out is the stair's), one of: " +
         RoomFunctions.Listed + ". Leave it blank on an exit stair enclosure or exit passageway and on a room whose Gordium: Use is Corridor, Closet or Toilet. " +
-        "Blank on any other room, or a word not in the list (sent as typed, and said): the room's occupant load and its story's need review.");
+        "Blank on any other room, or a word not in the list (sent as typed, and said): the room's occupant load and its story's need review " +
+        "(a room named just Porch, Balcony, Deck or Terrace is read as outdoors; one whose name only holds such a word leaves its story's escape routes at review).");
 
     /// <summary>The dwelling unit a room belongs to (<c>rooms[].unit</c>), the architect's name for it ("1A", "Apt 2"):
     /// where any room of a story has one, the story's dwelling units (BCNYS Table 1006.3.4(1)) are counted from the
@@ -411,7 +423,7 @@ public static class Marks
     public static readonly MarkDefinition CareFacility = new(
         "Gordium: Care facility", new("58d76f42-7618-4c1c-8765-3af6c45b31d2"), MarkValueKind.YesNo,
         MarkBinding.Instance, [ProjectInformation], "building.care_facility",
-        "Yes when people outside the household receive custodial, medical or personal care, or day care, in the building (BCNYS 308.2.4, 310.4.1: five or fewer in a dwelling may stay under the Residential Code with a sprinkler system). Yes: which code governs needs review. Blank or No: none.");
+        "Yes when people outside the household receive custodial, medical or personal care, or day care, in the building (BCNYS 308.2.4, 310.4.1: five or fewer in a dwelling may stay under the Residential Code with a sprinkler system). Yes: which code governs needs review, and 308.5's day care classification is a person's check. No (the building not Group I-4, I-1, I-2 or R-4, its Gordium: Use no day care, nursing home or hospital use, and no room's Gordium: Function or Use a day care, inpatient, outpatient or institutional sleeping area): 308.5's classification flags set aside. Blank: they stay a person's check.");
 
     /// <summary>The building's occupancy groups (BCNYS Chapter 3), comma separated (<c>building.occupancy_groups</c>).</summary>
     public static readonly MarkDefinition OccupancyGroups = new(
@@ -621,7 +633,7 @@ public static class Marks
         "Gordium: Manual fire alarm system", new("3c5000c1-8c14-497b-bea7-94c8f5397204"), MarkValueKind.YesNo,
         MarkBinding.Instance, [ProjectInformation], "building.manual_fire_alarm_system",
         "Yes when the building is equipped throughout with a manual fire alarm system that activates the occupant notification system in accordance with BCNYS Section 907.5 (manual fire alarm boxes, to NFPA 72). " +
-        "Yes: the sections that require only that system are met and set aside: Group A (907.2.1, in a building stated as one group: with two or more, Group E's assembly portions have Group E's system, a person's check), Group B (907.2.2), Group F (907.2.4), Group M (907.2.7.1), Group R-1 (907.2.8.1), Group R-2 (907.2.9.1) and Group S public and self-storage (907.2.10.1). " +
+        "Yes: the sections that require only that system show as Met (as you stated): Group A (907.2.1, in a building stated as one group: with two or more, Group E's assembly portions have Group E's system, a person's check), Group B (907.2.2), Group F (907.2.4), Group M (907.2.7.1), Group R-1 (907.2.8.1), Group R-2 (907.2.9.1) and Group S public and self-storage (907.2.10.1). " +
         "Groups E, H and I's sections ask more (a voice/alarm system, smoke detection) and stay a person's check. A system in only part of the building, or one whose boxes an exception leaves out: leave it blank. " +
         "No: there is none; each of those sections is a person's check (where it applies turns on floors, loads and units the model may not hold). Blank: as for No.");
 
@@ -647,6 +659,26 @@ public static class Marks
         "The model can't show where fire trucks reach the building, so Gordium never decides it. " +
         "Yes, with Group R alone and the stories above grade plane stated four or fewer, and not a Group R-2 high-rise: the 13R system counts as one per 903.3.1.2 (Chapter 10's sprinklered allowances). No, in a building of Group R alone (and in a Group R-2 high-rise, whatever this mark says): it doesn't, so no allowance counts it and 903.2.8 fails it. Blank, or a building of Group R beside another group, Group I-1, or a high-rise of a Group R other than R-2: whether it counts isn't known, so every rule resting on it needs review.");
 
+    /// <summary>Whether the level of exit discharge is separated from the areas below at the interior exit stairway's
+    /// fire-resistance rating (<c>building.discharge_level_separated_below</c>, BCNYS 1028.2 exceptions 1.2 and 2.1):
+    /// construction the architect provides, read where a stair discharges through that level
+    /// (model_measurement routes/discharge_level.py).</summary>
+    public static readonly MarkDefinition DischargeLevelSeparatedBelow = new(
+        "Gordium: Discharge level separated from below", new("3f6b2c1e-8d47-4a95-b0c2-5e9d1a7f4c38"), MarkValueKind.YesNo,
+        MarkBinding.Instance, [ProjectInformation], "building.discharge_level_separated_below",
+        "Yes when the entire area of the level of exit discharge is separated from the areas below by construction conforming to the fire-resistance rating of the interior exit stairway enclosure (BCNYS 1028.2 exceptions 1.2 and 2.1). " +
+        "Read only where a stair empties into that level (its lobby, corridor or a vestibule) instead of straight outside: with the other conditions the model shows, Yes lets it count as an exit on the stories above. " +
+        "No or blank: it doesn't count, and those stories need review, saying so.");
+
+    /// <summary>Whether the vestibule a stair discharges through is separated from the rest of the level of exit
+    /// discharge by a fire partition (<c>building.discharge_vestibule_fire_partition</c>, BCNYS 1028.2 exception 2.3).</summary>
+    public static readonly MarkDefinition DischargeVestibuleFirePartition = new(
+        "Gordium: Discharge vestibule fire partition", new("9a2e7d4b-1c63-4f8a-a5d0-6b3e8f2c7d91"), MarkValueKind.YesNo,
+        MarkBinding.Instance, [ProjectInformation], "building.discharge_vestibule_fire_partition",
+        "Yes when every vestibule an interior exit stairway discharges through is separated from the remainder of the level of exit discharge by a fire partition constructed in accordance with BCNYS Section 708 (1028.2 exception 2.3). " +
+        "Read only where a stair empties into such a vestibule: with its other conditions (at most 10 ft deep and 30 ft long, used only for egress, its own exterior exit door), Yes lets the stair count as an exit on the stories above. " +
+        "No or blank: it doesn't.");
+
     /// <summary>Which interior exit stairways and ramps are smokeproof enclosures per BCNYS 909.20 and 1023.12, one of
     /// <see cref="SmokeproofWords"/> (<c>building.smokeproof_enclosures</c>: All true, None false, Some nothing; the
     /// building facts' marks, PR C): which stairs are smokeproof isn't read from the model's rooms, so the architect
@@ -656,7 +688,7 @@ public static class Marks
         "Gordium: Smokeproof enclosures", new("6a1d8f3e-2b47-4c59-9e0a-7d3c5b81f2a4"), MarkValueKind.Text,
         MarkBinding.Instance, [ProjectInformation], "building.smokeproof_enclosures",
         "Which of the building's interior exit stairways and ramps are smokeproof enclosures in accordance with BCNYS Sections 909.20 and 1023.12 (a vestibule or an open exterior balcony, or the pressurization alternative of 909.20.4), one of: " + SmokeproofWords.Table.Listed + ". " +
-        "All: the requirement that interior exit stairways and ramps be smokeproof enclosures is met as stated and set aside (1023.12; 403.5.4 in a high-rise); 909.20's details, 1023.12.1's termination and 1023.12.2's access stay a person's check, and so do 405.7.2 (it asks every required stairway, not only interior exit ones) and 412.2.2.1 (it also asks Section 1011). " +
+        "All: the requirement that interior exit stairways and ramps be smokeproof enclosures shows as Met (as you stated) (1023.12; 403.5.4 in a high-rise); 909.20's details, 1023.12.1's termination and 1023.12.2's access stay a person's check, and so do 405.7.2 (it asks every required stairway, not only interior exit ones) and 412.2.2.1 (it also asks Section 1011). " +
         "None: 1023.12.1's termination and 1023.12.2's access, a smokeproof enclosure's own, are set aside where no section can require one: the building stated not an underground building, not a high-rise and not an aircraft-related occupancy (405.7.2, 403.5.4 and 412.2.2.1 hold their stairways to 1023.12's requirements), while 909.20's checks all stay (909.6.3 holds every pressurized stairway to them, smokeproof or not) and so do the requirements to provide them (1023.12, 403.5.4, 405.7.2, 412.2.2.1). " +
         "Some: every check shows. Blank: every check shows.");
 
@@ -673,7 +705,8 @@ public static class Marks
     public static readonly MarkDefinition ChangeOfOccupancy = new(
         "Gordium: Change of occupancy", new("dadab7e3-2136-4a80-b9f7-6de81693476b"), MarkValueKind.YesNo,
         MarkBinding.Instance, [ProjectInformation], "building.change_of_occupancy",
-        "For work on an existing building: Yes when the work is or includes a change of occupancy (EBCNYS 202, 605): a change in the occupancy classification, a change in the purpose of or the level of activity within the building, or a change of use, where the current Building Code requires a greater degree of safety, accessibility, structural strength, fire protection, means of egress, ventilation or sanitation than the building has. No when it doesn't. Blank: the checks a change of occupancy brings show.");
+        "For work on an existing building: Yes when the work is or includes a change of occupancy (EBCNYS 202, 605): a change in the occupancy classification, a change in the purpose of or the level of activity within the building, or a change of use, where the current Building Code requires a greater degree of safety, accessibility, structural strength, fire protection, means of egress, ventilation or sanitation than the building has. No when it doesn't. Blank: the checks a change of occupancy brings show. " +
+        "A house checked under the Residential Code: Yes when the work changes the house's use so that other requirements of that code apply (RCNYS R202 CHANGE OF OCCUPANCY), a one-family house made two-family among them. Appendix BO's BO107 then holds the whole house to the code for new construction except where it relaxes it: Gordium checks every room's ceiling height against 6 ft 8 in (BO107.2.3), and an existing escape window's or existing stair's fail that BO107.2.1 or BO107.2.2 may spare needs review instead (never a pass); a person checks the fire separation between the units (R302.3). No: those checks don't apply. Blank, for a house stated existing building work: the ceiling row needs review and asks this.");
 
     /// <summary>Whether the work area includes exits or corridors more than one tenant shares
     /// (<c>building.shared_exits_or_corridors</c>, EBCNYS 804.1).</summary>
@@ -683,11 +716,35 @@ public static class Marks
         "For work on an existing building: Yes when the work area includes exits or corridors shared by more than one tenant (EBCNYS 804.1: Section 804's means of egress requirements then apply to a Level 2 alteration). No when it doesn't. Blank: Section 804's checks show.");
 
     /// <summary>Whether a room is in the work area (<c>rooms[].in_work_area</c>, EBCNYS 202 WORK AREA: the reconfigured
-    /// spaces as the construction documents show them).</summary>
+    /// spaces as the construction documents show them; for a house, RCNYS BO103.1 WORK AREA: any alteration work).</summary>
     public static readonly MarkDefinition WorkArea = new(
         "Gordium: Work area", new("60ce0c5a-e111-4ad4-b309-94a62f96161c"), MarkValueKind.YesNo, MarkBinding.Instance,
         [Rooms], "rooms[].in_work_area",
-        "For work on an existing building: Yes when this room is in the work area, a space reconfigured as the construction documents show (EBCNYS 202). No when it isn't. Gordium measures the work area's share of the floor area drawn against the stated alteration level. Blank: not known.");
+        "For work on an existing building: Yes when this room is in the work area, a space reconfigured as the construction documents show (EBCNYS 202). For a house, Yes when any alteration work is done in this room, a stair standing in it or rising from it included (Appendix BO, BO103.1). A room of an addition is new construction, not alteration work: mark it Gordium: Addition, and leave this blank or No. No when it isn't. Gordium measures the work area's share of the floor area drawn against the stated alteration level; for a house, it checks the ceiling height of each room marked Yes, and an existing bedroom's missing escape window on a story whose rooms are all marked No needs review, not a fail. Blank: not known.");
+
+    /// <summary>Whether a room is in an addition to an existing house (<c>rooms[].in_addition</c>, RCNYS R202 ADDITION; an
+    /// addition is new construction, BO106.1): the rear addition (docs/decisions/2026-12-01_rear_addition.md).</summary>
+    public static readonly MarkDefinition Addition = new(
+        "Gordium: Addition", new("2bedb113-5f32-4aa7-b5da-32737dfc39ef"), MarkValueKind.YesNo, MarkBinding.Instance,
+        [Rooms], "rooms[].in_addition",
+        "For work on an existing house: Yes when this room is floor area an addition makes (RCNYS R202 ADDITION: \"An extension or increase in floor area, number of stories or height of a building or structure.\"), everything in it built new. An addition is new construction (Appendix BO, BO106.1): Gordium holds each room marked Yes to R313.1's ceiling heights (7 ft for habitable space and hallways), and a stair whose rooms are all marked Yes, under it, at its foot and head and over it, is a new stair, whose passes stand where Gordium: Project work states existing building work (blank, they need review until it is stated). No for a room of the existing house, and for one that keeps any part of it: an existing stair, steps or landing the addition encloses, or an attic made habitable under its existing roof (mark that one Gordium: Work area). Where any room is marked, mark every room Yes or No. Blank: not known.");
+
+    /// <summary>Whether a window is an existing window being replaced (<c>openings[].replacement</c>, RCNYS BO102.6: "Where
+    /// an existing window, including the sash and glazed portion ... is replaced"): window replacement
+    /// (docs/decisions/2026-12-01_window_replacement.md). Revit's phases would show it; they aren't read yet.</summary>
+    public static readonly MarkDefinition ReplacementWindow = new(
+        "Gordium: Replacement window", new("4a29ae58-8908-4db3-b0f1-6b50dbfff0bc"), MarkValueKind.YesNo, MarkBinding.Instance,
+        [Windows], "openings[].replacement",
+        "For work on an existing house: Yes when this window replaces an existing window, its sash and glazed portion (RCNYS BO102.6). Where Gordium: Project work states existing building work, a replaced escape window that falls short of R319 needs review instead of failing: R319.5 exempts it from R319.2 if it is the maker's largest standard size that fits the existing frame or rough opening and isn't part of a change of occupancy, BO105.2.3 spares one that conforms to the code in effect when the house was built, and BO105.2.2 allows minor reductions from different materials (a person checks which holds; never a pass). Its window fall protection (R321.2.1) is checked, as BO102.6.3 asks. No for a new window, and for an existing one the work leaves in place: unless its room is marked Gordium: Addition, its fall protection fail then needs review (a person checks whether the work replaces or newly builds it, or it was installed against the code of its day: Appendix BO asks fall protection of a replaced or newly built window, not of an existing one lawfully installed). Blank: read as No.");
+
+    /// <summary>Whether the house is, or the work makes it, a bed and breakfast dwelling (<c>building.bed_and_breakfast</c>,
+    /// RCNYS R202 BED AND BREAKFAST DWELLING; Appendix BO's Section BO108): window replacement
+    /// (docs/decisions/2026-12-01_window_replacement.md). A classification of the house, never a fact that meets a
+    /// requirement.</summary>
+    public static readonly MarkDefinition BedAndBreakfast = new(
+        "Gordium: Bed and breakfast", new("d521d2c8-16cb-4aa8-91d1-1b5bb65019d4"), MarkValueKind.YesNo,
+        MarkBinding.Instance, [ProjectInformation], "building.bed_and_breakfast",
+        "For work on an existing house: Yes when the house is, or the work makes it, a bed and breakfast dwelling (RCNYS R202: \"An owner-occupied residence resulting from a conversion of a one-family dwelling, used for providing overnight accommodations and a morning meal to not more than ten transient lodgers, and containing not more than five bedrooms for such lodgers.\"). Appendix BO then asks more of its guest bedrooms' escape openings (BO108.4): Gordium holds each escape window's sill row (R319.2.3) and each sleeping room's and loft's escape-opening row (R319.1) for a person's check. No when it isn't: those passes stand, resting on this statement. Blank: for a house stated existing building work, those rows need review and ask this. Yes beside Gordium: Project work = New building says two things at once (a bed and breakfast dwelling is a converted one-family house): neither is read.");
 
     /// <summary>Whether the project is a new building or work on an existing building (<c>building.existing_building_work</c>,
     /// the 2025 Existing Building Code of New York State, 19 NYCRR Part 1227): one of <see cref="ProjectWorkWords"/>.</summary>
@@ -697,7 +754,7 @@ public static class Marks
         "One of: " + ProjectWorkWords.Table.Listed + ". Work on an existing building (an alteration, a change of use, an addition, a repair or a relocation) is governed by the 2025 Existing Building Code of New York State (19 NYCRR Part 1227: their repair, alteration, change of occupancy, addition and relocation comply with it), whose egress limits can be stricter than the Building Code's on some subjects. " +
         "An addition, a renovation or a change of use is existing building work, even where the new part is new construction. " +
         "New building: the Building Code's answers stand. Existing building work: every Building Code pass and fail needs review (a person checks it against the Existing Building Code). Blank: every pass needs review; fails stand. " +
-        "A house checked under the Residential Code: its answers don't change yet (a later plan).");
+        "A house checked under the Residential Code: its work is governed by the Residential Code's Appendix BO; stated existing building work, the rows Appendix BO can make stricter (stair headroom, landings and risers, a guard the building official may require, a bed and breakfast's escape openings, a loft's ceiling) need review, except a stair whose rooms are all marked Gordium: Addition (new construction) and a bed and breakfast's escape-opening rows (R319.2.3's sill, R319.1's escape opening in a sleeping room or a loft's room) where Gordium: Bed and breakfast is No; blank, they all need review but those escape-opening rows where Gordium: Bed and breakfast is No; stated new, its answers stand.");
 
     /// <summary>The Existing Building Code's compliance method the applicant selects (<c>building.existing_building_method</c>,
     /// EBCNYS 301.3): one of <see cref="ExistingMethodWords"/>.</summary>
@@ -898,7 +955,7 @@ public static class Marks
     /// No: its enclosed areas with no Room are each sent so, and every sleeping-room rule needs review.</summary>
     public static readonly MarkDefinition NoRoomsOnLevel = new(
         "Gordium: No rooms on this level", new("c8cc09e8-00ce-4e4b-a27a-4c2d23410a02"), MarkValueKind.YesNo, MarkBinding.Instance,
-        [Levels], "unknown_spaces (an enclosed area with no Room on a level ticked Yes isn't one)",
+        [Levels], "unknown_spaces (an enclosed area with no Room on a level ticked Yes isn't one) and all_levels[].no_rooms",
         "Yes for a level with no rooms at all (a roof, the top of a turret). Its enclosed areas with no Room are then not treated as rooms nobody drew; a Room drawn on it is listed as a conflict. Blank or No: each enclosed area with no Room on it keeps every sleeping-room rule needing review.");
 
     /// <summary>A level the architect says is no story (<c>all_levels[].not_a_story</c>): a reference or datum level, a
@@ -1007,6 +1064,19 @@ public static class Marks
         "floor's word (Gordium: Site slab is), not read here. Blank: one standing apart from the house keeps the yards " +
         "needing review.");
 
+    /// <summary>The check sets the team chose to see first (docs/decisions/2026-11-29_check_sets.md): the words of
+    /// <see cref="CheckSetChoice.Words"/>, kept on Project Information so everyone on the project sees the same view.
+    /// Never a fact: it is not in <see cref="All"/>, never sent to the checker, and never changes what is checked; the
+    /// pane adds it the first time a choice is saved.</summary>
+    public static readonly MarkDefinition CheckSets = new(
+        "Gordium: Check sets", new("546e4846-6ba7-4e65-9db3-4d009ba8c09e"), MarkValueKind.Text,
+        MarkBinding.Instance, [ProjectInformation], "",
+        "What Gordium's pane lists first, as chosen in the pane: preset=schematic_design, design_development, construction_documents or all; " +
+        "or off= the sets turned off, by key (off=zoning,travel_distance); then names= your firm's names for the phases " +
+        "(names=schematic_design:SD,design_development:DD). Gordium still checks every rule: a set turned off is only left out of the list, every " +
+        "fail is still shown, and the pane's headline and the printed summary never say complies unless every set is on (a summary of part of " +
+        "the check is stamped Partial check; the state at the top of the pane is the whole check's). Blank, or words Gordium can't read: every set is on.");
+
     /// <summary>Every mark, in the design note's order.</summary>
     public static readonly IReadOnlyList<MarkDefinition> All =
     [
@@ -1020,8 +1090,8 @@ public static class Marks
         EscapeOpenings1031, Atrium, OccupiedOutdoorAreas, OccupantLoadIncreased, OtherLevelsReachCorridors,
         AmbulatoryCareFacility, CorridorsWithinDwellingUnits, EmergencyVoiceAlarm, Mezzanines, LoadsNotByArea, HighRiseBuilding, UndergroundBuilding,
         StagesOrPlatforms, AircraftRelatedOccupancy, ServiceCorridors, AssemblySpaces, ManualFireAlarmSystem, SmokeproofEnclosures, StandpipeSystem,
-        NfpaThirteenRHeights, ProjectWork, ExistingBuildingMethod, AlterationLevel, ChangeOfOccupancy, SharedExitsOrCorridors,
-        WorkArea,
+        NfpaThirteenRHeights, DischargeLevelSeparatedBelow, DischargeVestibuleFirePartition, ProjectWork, ExistingBuildingMethod, AlterationLevel, ChangeOfOccupancy, SharedExitsOrCorridors,
+        WorkArea, Addition, ReplacementWindow, BedAndBreakfast,
         DwellingUnits, UnitsInAttachedBuilding, HomeOccupation, RoomsLetForProfit, AccessoryDwellingUnit,
         AduDetached, AdusOnParcel,
         StreamNearLot, StreamDistance, UnrelatedPersons, OwnerOccupied, FunctionalFamilyUnit, GarageCars, PrivateGarages,
@@ -1031,6 +1101,7 @@ public static class Marks
         ToposolidFinished, BelowGrade, WellArea, WellWidth, WellProjection, WellDepth, WellLadder, WellLadderWidth, WellRungProjection,
         WellRungSpacing, WellStepTread, WellStepRiser, WellLadderFullHeight, WellLadderEncroachment, WellOtherEncroachment,
         CorridorFireRating, SmokePartitionWalls,
+        Address,
     ];
 
     /// <summary>What a number typed in a mark means, said before it is typed, true wherever it is read: "count" for a
@@ -1154,7 +1225,10 @@ public static class RoomUses
 
 /// <summary>A room's function (<c>Gordium: Function</c> on a Room) → <c>rooms[].function</c>: BCNYS Table 1004.5's rows
 /// in its order (the BCNYS rulebook's records/occupant_load_factors.yaml <c>functions</c>, each with its factor), each
-/// in words close to the table's own.</summary>
+/// in words close to the table's own, then the four words for a room that is outdoors (<see cref="Outdoor"/>: a porch,
+/// a balcony, a deck or a terrace drawn as a room, no indoor floor area and no indoor route room:
+/// model_measurement/routes/outdoor.py), then Vestibule (a room only a way out behind an exit stair: no occupant load of
+/// its own, its door out the stair's: model_measurement/routes/floor.py).</summary>
 public static class RoomFunctions
 {
     public static WordTable Table { get; } = new(
@@ -1175,7 +1249,13 @@ public static class RoomFunctions
         ("Library stack area", "library_stack"), ("Locker room", "locker_room"), ("Mall building (covered or open)", "mall"),
         ("Mercantile", "mercantile"), ("Storage, stock or shipping area", "storage_stock_shipping"),
         ("Parking garage", "parking_garage"), ("Residential", "residential"), ("Rink or pool", "rink_pool"),
-        ("Rink or pool deck", "pool_deck"), ("Stage or platform", "stage_platform"), ("Warehouse", "warehouse"));
+        ("Rink or pool deck", "pool_deck"), ("Stage or platform", "stage_platform"), ("Warehouse", "warehouse"),
+        ("Porch", "porch"), ("Balcony", "balcony"), ("Deck", "deck"), ("Terrace", "terrace"),
+        ("Vestibule", "vestibule"));
+
+    /// <summary>The words for a room that is outdoors, none of Table 1004.5's rows: such a room holds no occupant load
+    /// of the table's and is read as the outside (the coordinator's decision, 2026-11-29).</summary>
+    public static IReadOnlyList<string> Outdoor { get; } = ["porch", "balcony", "deck", "terrace"];
 
     public static IReadOnlyList<string> Words => Table.Words;
 

@@ -18,6 +18,7 @@ public sealed class ResultListTests
             Verdict.Complies => "complies",
             Verdict.NotChecked => "not checked",
             Verdict.NotApplicable => "not applicable",
+            Verdict.MetAsStated => "met (as you stated)",
             _ => "needs review",
         }, ResultRows.ToneOf(v, Verdicts.Word(v)), null, howFar, null, section, [], elements ?? []);
 
@@ -81,13 +82,13 @@ public sealed class ResultListTests
         // places come in order, and every needs review or not checked is above every pass
         Assert.Equal(placed.Select(p => p.Section).Order(), placed.Select(p => p.Section));
         var lastOpen = placed.ToList().FindLastIndex(p => p.Row.Verdict is Verdict.NeedsReview or Verdict.NotChecked);
-        var firstPass = placed.ToList().FindIndex(p => p.Row.Verdict is Verdict.Complies or Verdict.NotApplicable);
+        var firstPass = placed.ToList().FindIndex(p => p.Row.Verdict is Verdict.Complies or Verdict.MetAsStated or Verdict.NotApplicable);
         Assert.True(lastOpen < firstPass);
         // folded by default: the complies place alone, and it holds nothing but passes and not applicable
         var layout = ResultList.Layout(placed, ListFilter.All, null, null, stale: false);
         var folded = Assert.Single(layout.OfType<ListHeading>(), h => h.Folded);
         Assert.Equal(ListSection.Complies, folded.Section);
-        Assert.All(placed.Where(p => p.Section == ListSection.Complies), p => Assert.Contains(p.Row.Verdict, new[] { Verdict.Complies, Verdict.NotApplicable }));
+        Assert.All(placed.Where(p => p.Section == ListSection.Complies), p => Assert.Contains(p.Row.Verdict, new[] { Verdict.Complies, Verdict.MetAsStated, Verdict.NotApplicable }));
         // the failures can't be folded, even if asked
         // review round 1: no place but complies can be folded, by a click or by anything kept from an earlier check
         // (grouping.py: needs review and check by hand are lines that are shown, never a fold)
@@ -114,7 +115,7 @@ public sealed class ResultListTests
                 Assert.Equal(v switch
                 {
                     Verdict.DoesNotComply => ListSection.Fails,
-                    Verdict.Complies or Verdict.NotApplicable => ListSection.Complies,
+                    Verdict.Complies or Verdict.MetAsStated or Verdict.NotApplicable => ListSection.Complies,
                     Verdict.NotChecked => ListSection.ByHand,
                     _ => byHand ? ListSection.ByHand : ListSection.Review,
                 }, s);
@@ -198,7 +199,7 @@ public sealed class ResultListTests
                 ListFilter.All => true,
                 ListFilter.Fails => p.Row.Verdict == Verdict.DoesNotComply,
                 ListFilter.Review => p.Row.Verdict is Verdict.NeedsReview or Verdict.NotChecked,
-                ListFilter.Complies => p.Row.Verdict is Verdict.Complies or Verdict.NotApplicable,
+                ListFilter.Complies => p.Row.Verdict is Verdict.Complies or Verdict.MetAsStated or Verdict.NotApplicable,
                 _ => false,
             }).Select(p => p.Row.Id).ToList();
             var layout = ResultList.Layout(placed, f, null, null, false, opened: f == ListFilter.All ? Everything : null);
@@ -341,7 +342,9 @@ public sealed class ResultListTests
         // a row, or an opener of the two results views (UI polish PR 3 review round 1: the keyboard opens what a click does);
         // never a fold after the rows
         Assert.Contains("var on = Within<C.ListBoxItem>(e.OriginalSource)?.DataContext;\n", keys, StringComparison.Ordinal);
-        Assert.Contains("        if (!ResultList.ListTakesKey(onRow: on is RowItem or FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem,\n" +
+        Assert.Contains("        if (!ResultList.ListTakesKey(onRow: on is RowItem or FixGroupItem or FixCardItem or CodeNodeItem or QuestionItem or MoreQuestionsItem or AnswerFootItem\n" +
+                        "                                            or CheckSetsItem or SetToggleItem or OffFailsItem or ChapterItem or ClauseItem or ClauseMoreItem\n" +
+                        "                                            or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem,\n" +
                         "                                     onList: ReferenceEquals(e.OriginalSource, _list)))\n            return;", keys, StringComparison.Ordinal);
         Assert.DoesNotContain("FoldItem", keys[..keys.IndexOf("return;", StringComparison.Ordinal)], StringComparison.Ordinal);
         // the add-in half of the keyboard fix (review round 2): an opener is focusable and drawn where the keyboard is,

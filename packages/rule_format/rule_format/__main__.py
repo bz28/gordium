@@ -7,23 +7,25 @@
     python -m rule_format publish [folder ...]      # freezes each rulebook's checks (rule_format/published.py)
     python -m rule_format publish --check [folder]  # a fresh compile must give the same certificate, byte for byte
     python -m rule_format split <rulebook>          # a one-file rulebook into one file per chapter (split.py)
+    python -m rule_format sets                      # how many rules each check set holds (check_sets.py)
 
 For each place and each state law folder (a state's own law, e.g. New York's Residential Code, with a state.yaml
 instead of a jurisdiction.yaml; its text_verification.yaml too): its settings file (jurisdiction.yaml, read by the registry in place.py), its source documents (fingerprints, extracted text), its definitions and
 uses (4_term_definitions/), its section labels (3_section_labels/<document>.yaml, against the pieces in
 2_extracted_text/<document>.sections.jsonl), then every rule file in 5_zoning_rules/ (a state folder: 5_building_code_rules/) and in its
-test_data/answer_keys/ folder. Then that the plugin's copy of its place's settings (place.json) is current.
+test_data/answer_keys/ folder. Then that every rule is in a check set (check_sets.yaml: check_sets.py), and that the
+plugin's copy of its place's settings (place.json) is current.
 """
 
 import argparse
 import sys
 from pathlib import Path
 
-from . import parts
+from . import check_sets, parts
 from . import place as places
 from .labels import load_pieces, validate_labels
 from .rulebook import (PROPOSED_MEASURES, REPO, STATE_SETTINGS, Context, finding_conflicts, law_folders, load, locate,
-                       needed_by_problems, not_quotable, research_entries, rulebook_file_problems, rulebook_paths,
+                       needed_by_problems, stated_problems, not_quotable, research_entries, rulebook_file_problems, rulebook_paths,
                        rules_folder, term_file_problems, utf8_console)
 from .state_law import VERIFICATION, state_settings_problems, verification_problems
 
@@ -91,7 +93,8 @@ def main() -> int:
         proposed = rules_folder(jurisdiction) / PROPOSED_MEASURES
         if proposed.exists():
             checked += 1
-            problems = needed_by_problems(proposed, list(rulebook_paths(rules_folder(jurisdiction))))
+            problems = needed_by_problems(proposed, list(rulebook_paths(rules_folder(jurisdiction)))) + \
+                stated_problems(proposed)
             print(f"{'✗' if problems else '✓'} {proposed.relative_to(REPO)}" + "".join(f"\n    {p}" for p in problems))
             failed += bool(problems)
         if state:
@@ -114,6 +117,12 @@ def main() -> int:
         for problem in conflicts:
             print(f"✗ {place}: {problem}")
         failed += bool(conflicts)
+    checked += 1                                          # every rule in one check set (check_sets.py)
+    sets_problems, placed = check_sets.problems(REPO)     # the law folders walked above
+    shown_sets = check_sets.SETS_FILE.relative_to(check_sets.SETS_FILE.parents[3])   # the code's own repository
+    print(f"{'✗' if sets_problems else '✓'} {shown_sets}: {len(placed)} rules placed"
+          + "".join(f"\n    {p}" for p in sets_problems))
+    failed += bool(sets_problems)
     checked += 1
     try:
         current = places.PLUGIN_FILE.is_file() and places.PLUGIN_FILE.read_text(encoding="utf-8") == places.plugin_file_text()
@@ -169,6 +178,8 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["publish"]:                     # compile, then freeze: published.py
         from . import published
         sys.exit(published.main(sys.argv[2:]))
+    if sys.argv[1:2] == ["sets"]:                        # each check set's rules: check_sets.py
+        sys.exit(check_sets.main(sys.argv[2:]))
     if sys.argv[1:2] == ["split"]:                       # a rulebook into one file per chapter: split.py
         from . import split
         sys.exit(split.main(sys.argv[2:]))

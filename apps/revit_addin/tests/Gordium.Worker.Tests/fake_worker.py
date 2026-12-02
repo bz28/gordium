@@ -45,6 +45,12 @@ LAW = {"group": "law", "law_key": "irc", "law": "Residential Code of New York St
 NA_ITEM = {**LAW, "id": "irc.has_none.ramp", "name": "Ramps: not applicable", "status": "not_applicable", "part": None,
            "reason": "Not applicable: the description says the house has no ramps (A-2). The rules this sets aside: "
                      "Ramp slope (R318.8.1)"}
+# a requirement a fact the architect states meets (docs/decisions/2026-11-30_met_as_stated.md): its own row, quoting the
+# statement, folded with what complies and counted toward nothing (present.state)
+MET_ITEM = {**LAW, "id": "bc.907_2_9_1", "name": "NY Building Code · Group R-2's manual fire alarm system (BCNYS 907.2.9.1)",
+            "status": "met_as_stated", "part": None,
+            "reason": "Met (as you stated). You stated: Manual fire alarm system = Yes. Gordium doesn't check this; it rests "
+                      "on your statement."}
 STAIR_ITEM = {**LAW, "id": "irc.stair_width#s1", "name": "Stair 1 · Stair width", "status": "complies",
               "reason": "Stair 1: Stair width: complies", "element": "Stair 1",
               "part": {"part": "stair", "id": "s1", "name": "Stair 1", "within": None}}
@@ -98,6 +104,13 @@ SECOND = {
     "unknown_status_in_review": lambda i: ok(i, egress_view(na=dict(NA_ITEM, status="set_aside"), state="needs_review", line_status="set_aside")),
     "complies_beside_an_unknown_status": lambda i: ok(i, egress_view(na=dict(NA_ITEM, status="set_aside"))),
     "state_not_applicable": lambda i: ok(i, egress_view(state="not_applicable")),
+    # ---- met as stated ----
+    "met_as_stated": lambda i: ok(i, egress_view(na=MET_ITEM)),
+    "met_without_reason": lambda i: ok(i, egress_view(na=dict(MET_ITEM, reason=" "), state="needs_review")),
+    "complies_with_only_met": lambda i: ok(i, {"view": {"items": [dict(ITEM, group="not_covered", status="needs_review"), MET_ITEM],
+                                                        "summary": "", "state": "complies"}, "report_error": None}),
+    "complies_beside_met_without_reason": lambda i: ok(i, egress_view(na=dict(MET_ITEM, reason=None))),
+    "state_met_as_stated": lambda i: ok(i, egress_view(na=MET_ITEM, state="met_as_stated")),
     # ---- the groups: every row in exactly one group, and in a group with lines in exactly one line ----
     "missing_groups": lambda i: ok(i, regroup(CHECK, "-")),
     "groups_not_a_list": lambda i: ok(i, regroup(CHECK, {"rows": [ITEM["id"]]})),

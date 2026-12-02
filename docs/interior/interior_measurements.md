@@ -29,6 +29,36 @@ The input is the [interior description](interior_description_format.md); the che
 
 Why no area under a low ceiling: R312.3 leaves out "Portions of a room with a sloping ceiling measuring less than 5 feet (1524 mm) or a furred ceiling measuring less than 7 feet (2134 mm)" (p.74). Which parts those are (sloping or furred, and where the 5 ft line falls) isn't measured yet; giving the whole drawn area would overstate it. A sleeping loft counts its area differently again (R315.3, under 3 ft), so a loft with a low ceiling also gets no value.
 
+## Rooms in the work area of an existing house (`work_area_room`)
+
+Measured by `model_measurement/interior/work_area.py` for the Residential Code's law only (`design_checker/egress.py`), one part per room marked `in_work_area: true` (a mark that isn't true, false or left out, or a mark left out where another room is marked, gives a part marked `maybe`: every row about it needs review). Why, and the rule that reads them (R313.1.2, BO105.9): [the finished basement bedroom](../decisions/2026-11-30_finished_basement_bedroom.md).
+
+| Measure | How | Serves |
+|---|---|---|
+| `work_area_room_ceiling_height` (in) | The least height from the finished floor to whatever is over the room, over the whole room, as `least_ceiling_height` (a flat `ceiling_height`, or the ceiling pieces, which must cover the room; the Revit reader sends every downward face over the room, beams, ducts and soffits included) | R313.1.2, BO105.9 "ceiling height shall not be less than 6 feet 8 inches (2032 mm)" (pp.97, 970) |
+| `work_area_room_ceiling_flat` (yes/no) | Yes where what is over the room, seen from its floor, is one height: a flat `ceiling_height`, or the ceiling pieces at the least height (within 1/16 in, each wholly at it) covering the whole floor; the pieces above them (the slab, floors and roof the Revit reader also sends) are hidden. A slope, or a beam, duct or soffit lower than the rest, is no | R313.1.2's exceptions 1 (sloped ceilings) and 2 (beams, girders, ducts or other obstructions): only a ceiling that is one height can fail outright |
+| `work_area_room_sleeping` (yes/no) | The room's own `sleeping` mark | R202 HABITABLE SPACE: a sleeping room is habitable space, held to 6 ft 8 in; any other room may be a bathroom, toilet or laundry room (6 ft 4 in) or no habitable space at all |
+
+## Rooms in an addition to an existing house (`addition_room`)
+
+Measured by `model_measurement/interior/work_area.py` for the Residential Code's law only (`design_checker/egress.py`), one part per room marked `in_addition: true`, exactly as a `work_area_room` is (a mark that isn't true, false or left out, or one left out where another room is marked, gives a part marked `maybe`). Why, and the rule that reads them (R313.1 by BO106.1): [the rear addition](../decisions/2026-12-01_rear_addition.md).
+
+| Measure | How | Serves |
+|---|---|---|
+| `addition_room_ceiling_height` (in) | As `work_area_room_ceiling_height` | R313.1 "Habitable space, hallways and portions of basements containing these spaces shall have a ceiling height of not less than 7 feet (2134 mm)" (p.97) |
+| `addition_room_ceiling_flat` (yes/no) | As `work_area_room_ceiling_flat` | R313.1's exceptions (sloped ceilings, fixtures, beams and obstructions): only a ceiling that is one height can fail outright |
+| `addition_room_sleeping` (yes/no) | The room's own `sleeping` mark | R202 HABITABLE SPACE: a sleeping room is held to 7 ft; any other room may be a bathroom (6 ft 8 in) or no habitable space at all |
+
+## Every room of an existing house in a change of occupancy (`occupancy_room`)
+
+Measured by `model_measurement/interior/work_area.py` for the Residential Code's law only (`design_checker/egress.py`), and only where the work is stated a change of occupancy (`building.change_of_occupancy` true, read as the house guard reads it): one part per room not marked `in_addition: true` (an addition's rooms are new construction, held to R313.1 as `addition_room`s), exactly as a `work_area_room` is; an enclosed space with no room drawn in it (`unknown_spaces`) gives a part marked `maybe`. Why, and the rule that reads them (BO107.2.3): [the change of occupancy](../decisions/2026-12-01_change_of_occupancy.md).
+
+| Measure | How | Serves |
+|---|---|---|
+| `occupancy_room_ceiling_height` (in) | As `work_area_room_ceiling_height` | BO107.2.3 "Where a habitable attic or habitable space exists or is created in an existing building, ceiling heights shall be not less than 6 feet 8 inches (2032 mm)" (p.972) |
+| `occupancy_room_ceiling_flat` (yes/no) | As `work_area_room_ceiling_flat` | BO107.2.3's exceptions 1 (sloped ceilings) and 2 (beams, girders, ducts or other obstructions): only a ceiling that is one height can fail outright |
+| `occupancy_room_sleeping` (yes/no) | The room's own `sleeping` mark | R202 HABITABLE SPACE: a sleeping room is held to 6 ft 8 in; any other room may be a bathroom, toilet room or laundry room (6 ft 4 in) or no habitable space at all |
+
 ## Emergency escape and rescue openings (`emergency_escape_opening`)
 
 **The clear opening.** R319.2.2: "The net clear opening dimensions shall be the result of normal operation of the opening" (p.79). Gordium measures it seen straight on, perpendicular to the wall (what a person climbing straight out passes through), in the opening's own elevation:
@@ -94,6 +124,24 @@ Guard is not a part kind in `rule_format/parts.yaml` yet: these are measured so 
 
 Not measured yet: a stair guard's openings (R321.1.3 Exceptions 1 and 2: the 6 in triangle at each step, the 4 3/8 in sphere): no value. Whether a guard is required (more than 30 in above the floor below, R321.1.1) is the rule's question, not a measure here.
 
+## Windows (`window`, the Building Code's 1015.8)
+
+Every opening the description gives whose operation isn't a door's (`side_hinged_door` and `sliding_door` are doors; fixed, pivot, tilt-turn and `other` may be windows, so they are measured as windows: more windows, never fewer), for 2025 BCNYS 1015.8 (window openings), read by the Building Code check, and by the Residential Code's for R321.2.1's window fall protection (each part named `<opening id> (window)`; a house's trusted "no ramps", "no alternating tread devices" and "no ship's ladders" claims stand for those lists: `design_checker/egress.py` `_house_windows`; [window replacement](../decisions/2026-12-01_window_replacement.md)) (`model_measurement/interior/windows.py`). The clear opening is the escape openings' own (above), each figure taken the way that brings 1015.8 in, since it asks the most of a low sill high above the ground.
+
+| Measure | How | Serves |
+|---|---|---|
+| `window_operable` (yes/no) | Its operation isn't `fixed`; an operation that can't be read, or one marked `fixed` whose maker's clear opening opens: no value | 1015.8 "operable window" |
+| `window_marked_escape` (yes/no) | The opening's `escape` mark; not given: no value | 1015.8 item 1.1 "provided that the opening is not required for emergency escape or rescue": only a window marked no escape opening, in a room stated no sleeping room and known not to be in a basement, is surely not required |
+| `window_sill_above_floor` (in) | The lowest bottom the clear opening could have (the drawn one and the maker's, where both are given and agree within 1/16 in) less its room's finished floor; a bottom more than 1/16 in below the floor, or a stair standing in the room (a nosing within its floor, the stairs not given, "no stairs" said beside floors at different heights, or the ramps not said to be none: the window may be over a landing or a ramp; Gordium's reading, the 36 inches is from the walking surface below), no value | 1015.8 "less than 36 inches (914 mm) above the finished floor" |
+| `window_sill_above_grade` (in) | The highest bottom less the lowest `ground_outside` given (or the floor of an `area_well` drawn there, where lower). A roof, deck or balcony below the window standing higher than the ground makes the true drop smaller, never larger | 1015.8 "more than 72 inches (1829 mm) above the finished grade or other surface below on the exterior" (whether it reaches the window: on sloping ground, more than 72 inches at any point, Gordium's cautious reading, as 1015.2's "at any point") |
+| `window_sill_above_grade_least` (in) | The lowest bottom less the highest `ground_outside` given (on sloping ground, the uphill side), given only where under 75 ft: a roof, deck or balcony between can only lower it, so 75 ft or more isn't known (review round 2) | 1015.8 item 2's "75 feet (22,860 mm) or more": only a window 75 ft up at every point leaves item 1 (review round 1) |
+| `window_room_basement` (yes/no) | Not worked out yet: no value | 1015.8 item 1.1: 1031.2 asks basements an escape opening |
+| `window_room_sleeping` (yes/no) | Its room's `sleeping` flag; a room not given, given twice or with no flag: no value | 1015.8 item 1.1: a sleeping room's window may be its required escape opening, so item 1.1 passes only a window marked no escape opening in a room stated no sleeping room |
+| `window_admits_4_in_sphere` (yes/no) | Yes where the clear opening is 4 in or more both ways; no where nothing opens, where a sliding window's opening (its frame less its sashes, exactly as drawn, no maker's opening given) is under 4 in either way, or where the frame itself is; otherwise no value (a hinged or maker's opening is seen straight on, and a sphere may pass at a slant) | 1015.8 items 1.1 and 2.2 "a 4-inch-diameter (102 mm) sphere" |
+| `window_fall_prevention_device_f2090`, `window_opening_control_device_f2090`, `window_fall_prevention_device_f2006` (yes/no) | The opening's `fall_prevention`, the architect's statement: the one it names is yes and the others no; `none`, all no; not given, or a word Gordium doesn't know: no value | 1015.8 items 1.2, 1.3, 2.1 and 2.3 |
+
+Unless the description states `openings_complete: true`, one more window part, nothing measured, stands for the windows the model may leave out, so 1015.8 never settles the building on the windows sent alone (review round 2).
+
 ## The exit door (`egress_door`)
 
 | Measure | How | Serves |
@@ -132,6 +180,8 @@ From `interior/stops.py`, word for word (a blank in braces is filled in with the
 | `flag_not_yes_no` | {what} gives whether {question} as {got}, not as a yes/no value |
 | `unknown_spaces_entry` | enclosed space #{n} with no room drawn in it can't be read (it has no id): the rooms aren't read |
 | `unknown_space` | an enclosed space with no room drawn in it: its use isn't known, so it may be a sleeping room (draw a room in it and say whether it is a sleeping room) |
+| `unread_story` | no indoor room is drawn on {name}, so whether {what} is on it isn't known (draw its rooms, or mark its level Gordium: No rooms on this level) |
+| `unread_model` | no room is read from this model ({reason}), so whether it has {what} isn't known |
 | `has_none_not_a_list` | what the model says the house has none of can't be read (it isn't a list, each entry a kind and its source): it isn't read |
 | `has_none_entry` | entry #{n} of what the house has none of isn't a kind with its source: it isn't read |
 | `has_none_listed` | the model says the house has no {kind}, but {key} have a list of their own in the model: say there are none with an empty list of {key}, not as something the house has none of |

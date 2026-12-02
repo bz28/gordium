@@ -161,6 +161,34 @@ public sealed class RouteTests
             "import json; from model_measurement.routes import story_place as s; print(json.dumps(s.NOT_A_STORY))"))!.GetValue<string>());
     }
 
+    /// <summary>A level ticked Gordium: No rooms on this level is sent with <c>no_rooms</c> true, so the checker looks for
+    /// no room nobody drew there (the no-rooms fix, review round 2: a garage or roof level with a door on it kept every
+    /// space rule needing review against the architect's word); No or blank is left out, and the route code reads it.</summary>
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(0, false)]
+    [InlineData(null, false)]
+    public void A_level_marked_no_rooms_is_sent_so_and_only_yes(int? tick, bool sent)
+    {
+        var floor = new FakeFloor();
+        floor.Levels!.Add(new LevelRecord("level-roof", "Roof", floor.Fake.Place(0, 0, 30).Z));
+        floor.Marked.Add(new MarkedElement
+        {
+            UniqueId = "level-roof", BuiltInCategory = Marks.Levels, Name = "Roof",
+            Instance = tick is { } v ? new Dictionary<Guid, MarkValue> { [Marks.NoRoomsOnLevel.Guid] = new(true, v) } : [],
+        });
+        var all = InteriorReader.Read(floor.Model()).Interior["all_levels"]!.AsArray();
+        var roof = all.Single(l => l!["id"]!.GetValue<string>() == "level-roof")!;
+        Assert.Equal(sent, roof["no_rooms"] is not null);
+        if (sent)
+            Assert.True(roof["no_rooms"]!.GetValue<bool>());
+        Assert.Null(all.Single(l => l!["id"]!.GetValue<string>() == FakeFloor.Level)!["no_rooms"]);
+        Assert.Contains("all_levels[].no_rooms", Marks.NoRoomsOnLevel.Feeds);
+        Assert.Equal("[\"level-roof\"]", Env.RunCode(
+            "import json; from model_measurement.routes import stated_roomless; " +
+            "print(json.dumps(sorted(stated_roomless({'all_levels': [{'id': 'level-roof', 'no_rooms': True}, {'id': 'x'}]}))))").Trim());
+    }
+
     /// <summary>Review round 1 (PR 2): a level ticked Not a story with Rooms on it disagrees with the mark, so no story is
     /// placed; the reader lists it first among the level conflicts (as for No rooms on this level), and the tooltip names
     /// an enclosed area with no Room too.</summary>
@@ -194,6 +222,24 @@ public sealed class RouteTests
         Assert.Single(Room(read, "A")["obstructions"]!.AsArray());
         Assert.Equal(0.0, read.Interior["levels"]![0]!["elevation"]!.GetValue<double>(), 9);   // shared: the level at 0
         Assert.Equal([], StoryStops(Routes(read)));
+    }
+
+    /// <summary>Each door's bottom, its level's elevation and its Sill Height in shared coordinates (which story a door
+    /// to the outside leaves from: story_place.building), under turned and moved coordinates too; left out where its
+    /// Sill Height isn't read.</summary>
+    [Fact]
+    public void A_doors_sill_elevation_is_its_levels_elevation_and_its_sill_height_in_shared_coordinates()
+    {
+        var turn = Transform3.TurnThenMove(Math.PI / 6, new Xyz(875_000.25, -12_345.5, 400.0));
+        var floor = new FakeFloor(turn);
+        var i = floor.Openings.FindIndex(o => o.UniqueId == U("dE"));
+        floor.Openings[i] = floor.Openings[i] with { SillHeight = 1.5 };
+        var j = floor.Openings.FindIndex(o => o.UniqueId == U("dB"));
+        floor.Openings[j] = floor.Openings[j] with { SillHeight = null };
+        var read = InteriorReader.Read(floor.Model());
+        Assert.Equal(0.0, Door(read, "dA")["sill_elevation"]!.GetValue<double>(), 9);   // the level at 0, sill 0
+        Assert.Equal(1.5, Door(read, "dE")["sill_elevation"]!.GetValue<double>(), 9);
+        Assert.Null(Door(read, "dB")["sill_elevation"]);
     }
 
     // ---- a room's marks: the architect's word alone, unset is left out -----------------------------------------
@@ -234,6 +280,23 @@ public sealed class RouteTests
         Assert.False(Room(read, "B")["in_work_area"]!.GetValue<bool>());
         Assert.Null(Room(read, "C")["in_work_area"]);
         Assert.Null(Room(read, "L")["in_work_area"]);
+    }
+
+    /// <summary>A room in an addition (Gordium: Addition, the rear addition): sent as marked, Yes as true and No as
+    /// false; never set is left out (not known), so no stair's passes rest on it and no room's ceiling is read as an
+    /// addition's.</summary>
+    [Fact]
+    public void A_rooms_addition_mark_is_sent_only_as_marked()
+    {
+        var floor = new FakeFloor();
+        floor.SetMark("A", Marks.Addition, new(true, 1));
+        floor.SetMark("B", Marks.Addition, new(true, 0));
+        floor.SetMark("C", Marks.Addition, new(false, 0));                     // never set (Revit reads 0)
+        var read = InteriorReader.Read(floor.Model());
+        Assert.True(Room(read, "A")["in_addition"]!.GetValue<bool>());
+        Assert.False(Room(read, "B")["in_addition"]!.GetValue<bool>());
+        Assert.Null(Room(read, "C")["in_addition"]);
+        Assert.Null(Room(read, "L")["in_addition"]);
     }
 
     /// <summary>The architect's "nobody occupies this room" (Gordium: Not occupied, route note decision 1b): sent as
@@ -425,6 +488,12 @@ public sealed class RouteTests
         Assert.Null(Door(read, "dB")["sides"]);
         Assert.Null(Door(read, "dS2")["sides"]);
         Assert.Contains("no room on either side", FakeFloor.Note(read, "dS2", "doors.sides"));
+        Assert.Contains("another phase or design option", FakeFloor.Note(read, "dA", "doors.sides"));
+
+        // no room read at all: never said to be another phase's (the live eval, 422 Auburn)
+        var door = new OpeningRecord { UniqueId = "d1", FromRoom = "r1", ToRoom = "r2" };
+        Assert.Null(RouteReader.Sides(door, null, [], [], [], out var why));
+        Assert.Equal("Revit gives a room on one side (r1), but no room is read from the model", why);
     }
 
     [Fact]
@@ -498,6 +567,47 @@ public sealed class RouteTests
         var i = floor.RoomIndex("A");
         floor.Rooms[i] = floor.Rooms[i] with { Inside = [new NearbyElement("chair", "OST_Furniture", "Chair")] };
         Assert.Contains("Chair", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
+    }
+
+    [Fact]
+    public void Each_rooms_floor_on_no_slab_is_sent_so_no_route_walks_over_it()
+    {
+        static double Area(JsonObject room) => room["floor_unconfirmed"]!.AsArray()
+            .Sum(o => PlanGeometry.Area(o!.AsArray().Select(p => new P2(p![0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList()));
+        // the slab under the whole story: none of any room's floor
+        var floor = new FakeFloor();
+        var read = InteriorReader.Read(floor.Model());
+        foreach (var id in new[] { "A", "B", "C", "L", "S" })
+            Assert.Empty(Room(read, id)["floor_unconfirmed"]!.AsArray());
+
+        // an opening in the slab under office A (x 5 to 8, y 2 to 4): its 6 sq ft is sent, the floor elevation not
+        floor = new FakeFloor();
+        var i = floor.RoomIndex("A");
+        SurfaceRecord Holed(double z, int up)
+        {
+            List<(double X, double Y)> outer = [(-1, -1), (41, -1), (41, 27), (-1, 27)], hole = [(5, 2), (8, 2), (8, 4), (5, 4)];
+            LoopCurve L((double X, double Y) q) => new(floor.Fake.Place(q.X, q.Y, z), true);
+            return new SurfaceRecord(true, floor.Fake.Place(0, 0, up) - floor.Fake.Place(0, 0, 0),
+                [outer.Select(L).ToList(), Enumerable.Reverse(hole).Select(L).ToList()],
+                [.. outer.Select(q => floor.Fake.Place(q.X, q.Y, z)), .. hole.Select(q => floor.Fake.Place(q.X, q.Y, z))]);
+        }
+        floor.Rooms[i] = floor.Rooms[i] with { Under = [new NearbyElement("slab", "OST_Floors", "Floor", Faces: [Holed(0, 1), Holed(-1, -1)])] };
+        read = InteriorReader.Read(floor.Model());
+        Assert.Equal(6.0, Area(Room(read, "A")), 6);
+        Assert.Contains("no one slab top covers the whole room", FakeFloor.Note(read, "A", "floor_elevation"));
+        var xs = Room(read, "A")["floor_unconfirmed"]!.AsArray().SelectMany(o => o!.AsArray()).Select(p => p![0]!.GetValue<double>()).ToList();
+        Assert.True(xs.Min() >= 5 - 1e-9 && xs.Max() <= 8 + 1e-9);
+
+        // no slab found under it, or one whose geometry can't be read: the whole floor
+        floor = new FakeFloor();
+        floor.Rooms[i] = floor.Rooms[i] with { Under = [] };
+        read = InteriorReader.Read(floor.Model());
+        Assert.Equal(PlanGeometry.Area(Room(read, "A")["floor"]!.AsArray().Select(p => new P2(p![0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList()),
+                     Area(Room(read, "A")), 6);
+        floor = new FakeFloor();
+        floor.Rooms[i] = floor.Rooms[i] with { Under = [new NearbyElement("slab", "OST_Floors", "Floor", GeometryFailed: true)] };
+        read = InteriorReader.Read(floor.Model());
+        Assert.Single(Room(read, "A")["floor_unconfirmed"]!.AsArray());
     }
 
     [Fact]

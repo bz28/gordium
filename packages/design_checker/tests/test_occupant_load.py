@@ -33,7 +33,7 @@ _MEASURED = {}
 def _routes(desc):
     """The apartment's routes measured once (a room's function changes no geometry, and measuring takes a minute)."""
     if "routes" not in _MEASURED:
-        _MEASURED["routes"] = measure(desc)
+        _MEASURED["routes"] = measure(desc, ground={"flat": 0.0})   # the eval's stated ground: its doors out derived
     return copy.deepcopy(_MEASURED["routes"])
 
 
@@ -407,7 +407,7 @@ def test_a_walk_over_group_3s_facts_never_passes_where_a_reading_or_a_load_not_w
     def run(desc, how=None):
         monkeypatch.setattr(occupant_load, "apply",
                             applied if how is None else lambda *a: _collapse(applied(*a), how))
-        return egress.check(laws, desc, values, ALLOWED)
+        return egress.check(laws, desc, values, ALLOWED, ground={"flat": 0.0})
 
     assert len(rules) >= 20
     for case in range(WALK_CASES):
@@ -571,13 +571,16 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
         "NOT_GIVEN": (ol.NOT_GIVEN, function), "NO_LOAD": (ol.NO_LOAD.format(use="closet"), by_hand),
         "THROUGH": (ol.THROUGH, by_hand), "SERVED": (ol.SERVED.format(names="st", es="es", their="its"), by_hand),
         "ELSEWHERE": (ol.ELSEWHERE.format(f="mall", where="402.8.2"), by_hand), "IS_EXIT": (ol.IS_EXIT, by_hand),
-        "STORY_NONE": (ol.STORY_NONE, by_hand),
+        "STORY_NONE": (ol.STORY_NONE, by_hand), "STORY_EMPTY": (ol.STORY_EMPTY, by_hand), "VESTIBULE_LOAD": (ol.VESTIBULE_LOAD, by_hand),
+        "VESTIBULE_CLASH": (ol.VESTIBULE_CLASH.format(name="v", why="its use is kitchen"), model),
         "STORY_OPEN": (ol.STORY_OPEN.format(names="k"), model),                   # its rooms' floor areas, say
         "UNKNOWN": (ol.UNKNOWN.format(f="apartment"), model),
         "EXIT_FUNCTION": (ol.EXIT_FUNCTION.format(name="s", f="business"), model),
         "CORRIDOR_FUNCTION": (ol.CORRIDOR_FUNCTION.format(name="c", f="business"), model),
         "GROSS_NOT_MEASURED": (ol.GROSS_NOT_MEASURED, model), "AREAS_OVER": (ol.AREAS_OVER, model),
         "UNREAD_ROOMS": (ol.UNREAD_ROOMS, model),                   # a room of the description that can't be read
+        "DOOR_ROOMS_OPEN": (ol.DOOR_ROOMS_OPEN.format(names="k"), model),     # a door's, as a story's (its rooms')
+        "DOOR_MEZZANINE": (ol.DOOR_MEZZANINE, by_hand), "DOOR_OUTDOOR": (ol.DOOR_OUTDOOR.format(names="k"), by_hand),
         # section group 4: a corridor's (asked on the corridor, below: _asked_corridor)
         "CORRIDOR_NOT_RULED_OUT": (ol.CORRIDOR_NOT_RULED_OUT, "mark"),    # Gordium: Other levels reach corridors
         "CORRIDOR_OTHER_LEVELS": (ol.CORRIDOR_OTHER_LEVELS, by_hand),
@@ -588,10 +591,13 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
     fragments = {"QUESTION", "LOWER", "UPPER", "FUNCTION_STATED", "FUNCTION_FIELD", "FUNCTION_ROOMS", "LOAD_STATED",
                  "STORY_STATED", "STORY_FUNCTION", "OTHER_LEVELS", "OTHER_LEVELS_FIELD", "CORRIDOR_QUESTION", "CORRIDOR_NONE", "CORRIDOR_STORY", "CORRIDOR_BY_HAND",
                  "CORRIDOR_READINGS", "FUNCTIONS_ONLY",     # the readings' own words: a load given, never asked
+                 "DOOR_QUESTION", "DOOR_MUST", "DOOR_MAY", "DOOR_READINGS",     # a door's two readings' (the same)
                  # the ceiling's (a load bounded, never a reason a load isn't given; BOUND_FACT_WHY is a fact's ask)
                  "NOT_BY_AREA", "OUTDOOR", "MEZZANINES", "BOUND", "IF_STATED",
                  "BOUND_WHY", "BOUND_FACT_WHY",
-                 "SEATING_STORY", "SEATING_SPACE"}        # the assembly seating measures' names (1030.7), never a reason
+                 "SEATING_STORY", "SEATING_SPACE",       # the assembly seating measures' names (1030.7), never a reason
+                 # the building's greatest story load (a building measure's name and words, never a part's reason)
+                 "GREATEST", "GREATEST_WORDS"}
     defined = {k for k, v in vars(ol).items() if k.isupper() and isinstance(v, str)} - fragments
     assert defined == set(reasons), defined ^ set(reasons)
     corridor = {k: reasons[k] for k in ("CORRIDOR_NOT_RULED_OUT", "CORRIDOR_OTHER_LEVELS", "CORRIDOR_NO_STORY",
@@ -617,6 +623,8 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
         ("the room's floor area isn't measured", model),
         (ol.STORY_OPEN.format(names="k") + ol.STORY_FUNCTION, function),            # a room with no function
         (ol.STORY_OPEN.format(names="k") + ": " + ol.STORY_STATED, by_hand),       # one sent elsewhere
+        (ol.DOOR_ROOMS_OPEN.format(names="k") + ol.STORY_FUNCTION, function),      # a door's room with no function
+        (ol.DOOR_ROOMS_OPEN.format(names="k") + ": " + ol.LOAD_STATED, by_hand),   # one sent elsewhere
         # round 8: a name or value a reason quotes never reads as a mark ("Supermarket", a function "market")
         (ol.STORY_OPEN.format(names="Supermarket"), model), (ol.UNKNOWN.format(f="market"), model),
         (ol.CORRIDOR_FUNCTION.format(name="Landmark hall", f="business"), model),
@@ -994,3 +1002,320 @@ def test_an_exit_stating_a_function_may_seat_people(fn):
     occupant_load.assembly_seating(parts2, desc, FACTORS)
     assert parts2["story"][0]["measures"][occupant_load.SEATING_STORY] is False
 
+
+
+def test_a_porch_is_no_room_of_the_loads_so_it_never_hides_a_room_unseen():
+    """Rooms that are outdoors (model_measurement/routes/outdoor.py): the loads read the rooms the routes read, so a
+    porch drawn as a room is neither a room with a load nor a room left unplaced, which made every story's seating
+    possible (a room unseen may seat people) and its travel rows need review. The living room's load is its own."""
+    rooms = [room("liv", rect(0, 0, 20, 20), use="other", function="business", name="Living room"),
+             room("e", rect(20.5, 0, 28.5, 20), use="other", name="Porch")]
+    doors = [door("front", (-0.25, 10), (0, 1), ("liv", "outside"), exit_id="A"),
+             door("in", (20.25, 10), (0, 1), ("liv", "e"))]
+    law = {"scope": code_scope.BUILDING, "folder": str(NY), "rules": []}
+    desc = description(rooms, doors)
+    desc["story_outlines"] = [{"level": "L1", "outer": rect(-0.5, -0.5, 20.5, 20.5), "inner": rect(0, 0, 20, 20)}]
+    got = egress._measured(law, desc, {})
+    story = got["parts"]["story"][0]
+    assert story["measures"][occupant_load.SEATING_STORY] is False
+    assert [p["id"] for p in got["parts"]["space"]] == ["liv"]
+    assert _values(got["parts"]["space"][0], "space_occupant_load") == pytest.approx([400 / 150, 400 / 7])
+    assert _values(story, "story_occupant_load") == pytest.approx([400 / 150, 400 / 7])
+
+
+def test_a_porch_is_never_an_exit_enclosure_for_the_stairs_on_it(monkeypatch):
+    """Review round 2: a flight standing on a porch read its room's exit enclosure as not worked out (the porch is no
+    space of the routes); a room read as outdoors is handed to the stairs as no exit."""
+    seen = {}
+    monkeypatch.setattr(egress.stair_rooms, "apply", lambda stairs, interior, spaces: seen.update(spaces=spaces))
+    rooms = [room("liv", rect(0, 0, 20, 20), use="other", function="business", name="Living room"),
+             room("e", rect(20.5, 0, 28.5, 20), use="other", name="Porch")]
+    doors = [door("front", (-0.25, 10), (0, 1), ("liv", "outside"), exit_id="A"),
+             door("in", (20.25, 10), (0, 1), ("liv", "e"))]
+    law = {"scope": code_scope.BUILDING, "folder": str(NY), "rules": [{"id": "t.stair", "for_each": "stair"}]}
+    egress._measured(law, {**description(rooms, doors), "stairs": [], "guards": []}, {})
+    assert {"id": "e", "measures": {"space_is_exit": False}} in seen["spaces"]
+
+
+# ---- the occupant load each door serves (1004.2, 1010.1.2.1): the rooms whose egress passes through it ------------
+
+def _door_floor(k1_fn="classroom", k2_fn="classroom", k1_size=20, second_exit=False):
+    """model_measurement's test_routes_doors._floor (one story, no stair, ramp or ladder): k1 0 to 20 by 6.5 to
+    6.5 + k1_size (classroom, 20 net per occupant), k2 20.5 to 40 by 6.5 to 26.5, a closet off k1, the exit in the
+    corridor's south wall; a second exit B at its east end where asked."""
+    import test_routes_doors as doors
+    desc = doors._floor()
+    desc["rooms"][1]["floor"] = [list(p) for p in rect(0, 6.5, 20, 6.5 + k1_size)]
+    desc["rooms"][3]["floor"] = [list(p) for p in rect(0, 7 + k1_size, 4, 10 + k1_size)]
+    desc["doors"][3]["plan"]["centre"] = [2, 6.75 + k1_size]
+    for r, fn in ((desc["rooms"][1], k1_fn), (desc["rooms"][2], k2_fn)):
+        if fn is not None:
+            r["function"] = fn
+    if second_exit:
+        desc["doors"].append(door("y", (40.25, 3), (0, 1), ("c", "outside"), exit_id="B"))
+    return desc
+
+
+NO_MEZZANINE_OR_OUTDOORS = {"occupant_load_increased": False, "mezzanines": False, "occupied_outdoor_areas": False}
+
+
+def _door_loads(desc, building=None):
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, NO_MEZZANINE_OR_OUTDOORS if building is None else building)
+    return {d["id"]: d for d in parts["means_of_egress_door"]}
+
+
+def test_each_doors_load_is_the_rooms_whose_egress_passes_through_it():
+    """By hand (classroom, 20 sq ft net each): k1 400 / 20 = 20, with the closet it serves (no load of its own);
+    k2 390 / 20 = 19.5; the exit door both, 39.5; the closet's door none."""
+    got = _door_loads(_door_floor())
+    assert _values(got["d1"], "moe_door_occupant_load") == pytest.approx([20])
+    assert _values(got["d2"], "moe_door_occupant_load") == pytest.approx([19.5])
+    assert _values(got["x"], "moe_door_occupant_load") == pytest.approx([39.5])
+    assert _values(got["dc"], "moe_door_occupant_load") == pytest.approx([0])
+
+
+def test_with_two_exits_a_door_is_two_readings_the_least_and_the_most_it_serves():
+    """Exit B at the corridor's east end: no room must leave by A's door, every room may: 0 and 39.5."""
+    x = _door_loads(_door_floor(second_exit=True))["x"]
+    assert _values(x, "moe_door_occupant_load") == pytest.approx([0, 39.5])
+    assert x["not_measured"]["moe_door_occupant_load"].startswith("given as two readings (0.0, the rooms")
+
+
+def test_a_room_whose_load_isnt_worked_out_leaves_every_door_it_may_pass_unmeasured():
+    """k2 with no function: its door's load and the exit door's aren't worked out (never 20 alone); k1's is."""
+    got = _door_loads(_door_floor(k2_fn=None))
+    for k in ("d2", "x"):
+        assert not _values(got[k], "moe_door_occupant_load"), k
+        assert got[k]["not_measured"]["moe_door_occupant_load"] == (occupant_load.DOOR_ROOMS_OPEN.format(names="k2")
+                                                                    + occupant_load.STORY_FUNCTION)
+    assert _values(got["d1"], "moe_door_occupant_load") == pytest.approx([20])
+
+
+def test_1010_1_2_1_passes_a_door_swinging_against_egress_under_50_and_fails_it_at_50_or_more():
+    """k1's door swinging into k1 (against egress travel, which goes into the corridor): at 20 it may (1010.1.2.1
+    asks the swing only at 50 or more); k1 55 ft deep, 1,100 / 20 = 55: it must, and it fails."""
+    from rule_format import parts as rule_parts
+    from rule_format.place import place
+    from rule_format.published import frozen
+    from rule_format.rulebook import joined_rulebook
+    ithaca = REPO / "regulations/jurisdictions/new_york/ithaca_city"
+    folder, book = next((f, b) for f, b in place(ithaca).inherited_rulebooks() if f.name == "new_york_state_building")
+    published = frozen(folder, book)
+    rule = next(r for r in joined_rulebook(book, published["book"])["rules"]
+                if r["id"] == "general.bc_1010_1_2_1_direction_of_swing")
+    allowed = {**ALLOWED, **published["kinds"]}
+    building = {"occupancy_group": "B", "occupied_outdoor_areas": False}
+    for size, want in ((20, "pass"), (55, "fail")):
+        desc = _door_floor(k1_size=size)
+        desc["doors"][1].update(swings_into="k1", operation="side_hinged")
+        d1 = _door_loads(desc)["d1"]
+        assert d1["measures"]["moe_door_swings_with_egress"] is False and d1["measures"]["moe_door_swinging"] is True
+        load = _values(d1, "moe_door_occupant_load")
+        assert load == pytest.approx([size * 20 / 20])
+        values = {**building, **d1["measures"], "moe_door_occupant_load": float(load[0])}
+        assert rule_parts.part_outcome(rule, values, allowed) == want, size
+
+
+def test_a_mezzanine_or_an_outdoor_area_not_ruled_out_leaves_a_doors_load_unmeasured():
+    """Review round 1 (PR #329): a mezzanine's occupants add to the room below (1004.2.2), an occupied outdoor area's
+    to the egress it comes in through (1004.7, a door to outside that isn't an exit): unless the building states it
+    has neither, a door's load isn't the rooms' alone."""
+    got = _door_loads(_door_floor(), {"occupant_load_increased": False})
+    assert all(d["not_measured"]["moe_door_occupant_load"] == occupant_load.DOOR_MEZZANINE for d in got.values())
+    desc = _door_floor()
+    desc["doors"].append(door("bal", (40.25, 16), (0, 1), ("k2", "outside")))
+    got = _door_loads(desc, {"occupant_load_increased": False, "mezzanines": False})
+    for k in ("d2", "x"):
+        assert got[k]["not_measured"]["moe_door_occupant_load"] == occupant_load.DOOR_OUTDOOR.format(names="k2"), k
+    assert _values(got["d1"], "moe_door_occupant_load") == pytest.approx([20])
+    got = _door_loads(desc)                         # none occupied: the door out a way out, the corridor's may cross k2
+    assert _values(got["d2"], "moe_door_occupant_load") == pytest.approx([0, 39.5])
+
+
+def test_a_doors_most_takes_the_storys_area_outside_its_rooms_where_it_leaves_a_gross_room_out():
+    """Review round 2 (PR #329): a corridor c 0 to 100 by 0 to 45 (4,500 sq ft) with the exit x; k1 3,000 sq ft of
+    business (150 gross) opening into it; k2 2,970 sq ft of business with its own exit, no door to c; the story's
+    gross 10,550 (its outline). The corridor's and walls' area (10,550 - 3,000 - 2,970 - 4,500 = 80 beside the
+    corridor, and the corridor's 4,500: what no room's function holds) may all be k1's share: the exit's most at
+    least (3,000 + 4,500 + 80) / 150 = 50.5, never the 35.3 a share spread over k2 too gave."""
+    desc = description(
+        [room("c", rect(0, 0, 100, 45)), room("k1", rect(0, 45.5, 60, 95.5), use="other", lockable=False,
+                                              function="business"),
+         room("k2", rect(60.5, 45.5, 100, 120.69), use="other", lockable=False, function="business")],
+        [door("x", (50, -0.25), (1, 0), ("c", "outside"), exit_id="A"),
+         door("d1", (30, 45.25), (1, 0), ("k1", "c")),
+         door("y", (100.25, 80), (0, 1), ("k2", "outside"), exit_id="B")])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[],
+                building={"stories_above_grade_plane": 1})
+    desc["story_outlines"] = [{"level": "L1", "outer": [[-0.5, -0.5], [100.5, -0.5], [100.5, 121.19], [-0.5, 121.19]],
+                               "inner": [[0, 0], [100, 0], [100, 120.69], [0, 120.69]]}]
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, NO_MEZZANINE_OR_OUTDOORS)
+    x = next(d for d in parts["means_of_egress_door"] if d["id"] == "x")
+    got = _values(x, "moe_door_occupant_load")
+    assert got and max(got) >= 50.5 - 0.5, (got, x["not_measured"].get("moe_door_occupant_load"))
+
+
+def test_a_doors_most_takes_the_rest_of_the_story_at_its_smallest_gross_factor_whatever_it_serves():
+    """Review round 3 (PR #329): the round-2 layout with k2 a warehouse (500 gross) opening into the corridor instead
+    of its own exit: the exit serves every room, yet the story's area outside the rooms may all be k1's (150): its
+    most never under k1's own door's, and at least (3,000 + the rest) / 150 + 2,970 / 500."""
+    desc = description(
+        [room("c", rect(0, 0, 100, 45)), room("k1", rect(0, 45.5, 60, 95.5), use="other", lockable=False,
+                                              function="business"),
+         room("k2", rect(60.5, 45.5, 100, 120.69), use="other", lockable=False, function="warehouse")],
+        [door("x", (50, -0.25), (1, 0), ("c", "outside"), exit_id="A"),
+         door("d1", (30, 45.25), (1, 0), ("k1", "c")),
+         door("d2", (80, 45.25), (1, 0), ("k2", "c"))])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[],
+                building={"stories_above_grade_plane": 1})
+    desc["story_outlines"] = [{"level": "L1", "outer": [[-0.5, -0.5], [100.5, -0.5], [100.5, 121.19], [-0.5, 121.19]],
+                               "inner": [[0, 0], [100, 0], [100, 120.69], [0, 120.69]]}]
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, NO_MEZZANINE_OR_OUTDOORS)
+    doors = {d["id"]: d for d in parts["means_of_egress_door"]}
+    most = {k: max(_values(doors[k], "moe_door_occupant_load") or [0]) for k in ("x", "d1")}
+    gross = parts["story"][0]["measures"]["story_gross_floor_area"]
+    k2 = 39.5 * 75.19
+    rest = gross - 3000 - k2 - 4500                  # the area outside every room
+    assert most["x"] >= most["d1"] - 1e-9, most
+    assert most["x"] >= (3000 + 4500 + rest) / 150 + k2 / 500 - 0.5, (most, gross)
+
+
+
+def _vestibule_story(**marks):
+    """A corridor with its exit, a library room, and a stair S off the corridor whose foot opens into a 75 sq ft
+    vestibule v marked Gordium: Function Vestibule, with an exterior exit door of its own."""
+    s = room("S", rect(10, 6.5, 20, 12), use="other", lockable=True)
+    v = room("v", rect(10, 12.5, 20, 20), use="lobby", lockable=False, function="vestibule")
+    v.update(marks)
+    k = room("k", rect(20.5, 6.5, 30, 16.5), use="other", lockable=False, function="library_reading_room")
+    return description([CORRIDOR, s, v, k], [
+        EXIT, door("sc", (15, 6.25), (1, 0), ("c", "S"), exit_id="S", kind="exit_enclosure"),
+        door("sv", (15, 12.25), (1, 0), ("S", "v"), exit_id="S", kind="exit_enclosure"),
+        door("vo", (15, 20.25), (1, 0), ("v", "outside"), exit_id="vo"),
+        door("kc", (25, 6.25), (1, 0), ("k", "c"))])
+
+
+def test_a_vestibule_holds_no_load_of_its_own():
+    """The coordinator (after #360): a room whose function is vestibule (Gordium: Function Vestibule) is a way out
+    only, holding no occupant load of its own, as a corridor holds none; never an unknown function leaving the story's
+    load not worked out."""
+    desc = _vestibule_story()
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, None)
+    assert "a vestibule" in _space(parts, "v")["not_measured"]["space_occupant_load"]
+    (story,) = parts["story"]                     # the story's load worked out (the kitchen's), never left open
+    assert story["measures"].get("story_occupant_load") is not None or story.get("readings", {}).get(
+        "story_occupant_load"), story["not_measured"].get("story_occupant_load")
+
+
+def test_a_vestibule_neither_seats_nor_lifts_the_storys_ceiling():
+    """The vestibule function's skeptic: a vestibule is none of Table 1004.5's functions, yet it is a way out only
+    (as a corridor or a closet with no function): it rules no seating in (a room beside it stating a residential
+    function rules it out as before) and leaves the story's floor-area ceiling proven, never dropping it."""
+    for room_ in ({"function": "vestibule"}, {"function": "vestibule", "use": "lobby"}):
+        assert occupant_load._may_seat(room_, FACTORS["functions"], vestibule=True) is False, room_
+        assert occupant_load._may_seat(room_, FACTORS["functions"]) is True, room_   # not shown one: may seat
+    parts, desc = _story(functions=(None, "vestibule"))
+    occupant_load.apply(parts, desc, FACTORS, STATED)
+    assert _ceilings(parts)[0].get(occupant_load.BOUND) == 360
+
+
+def test_a_room_marked_vestibule_whose_other_marks_clash_holds_its_load_unknown():
+    """A skeptic (the coordinator: before train 4): Function Vestibule zeroed the load of a kitchen, a sleeping room
+    and a unit's room marked so, so a net-factor story's load read low (Table 1006.3.4(2)'s one exit at 49). A room
+    marked vestibule whose use, sleeping, unit, lock or pass-through mark says otherwise is a clash: the story's load
+    isn't worked out, saying so, and the room may seat people; only a clean vestibule holds none (a closet marked
+    vestibule too: which it is isn't known)."""
+    for marks in ({"use": "kitchen"}, {"use": "other"}, {"use": "closet"}, {"use": None, "sleeping": True},
+                  {"use": None, "unit": "1A"}, {"use": "lobby", "unit": "2B"}, {"lockable": True}):
+        v = room("v", rect(10, 6.5, 40, 36), use="lobby", lockable=False, function="vestibule")
+        v.update(marks)
+        k = room("k", rect(40.5, 6.5, 50, 16.5), use="other", lockable=False, function="library_reading_room")
+        desc = description([CORRIDOR, v, k], [EXIT, door("vc", (15, 6.25), (1, 0), ("v", "c")),
+                                              door("kc", (45, 6.25), (1, 0), ("k", "c"))])
+        parts = measure(desc)["parts"]
+        occupant_load.apply(parts, desc, FACTORS, None)
+        (story,) = parts["story"]
+        assert "story_occupant_load" not in story["measures"], marks
+        assert not story.get("readings", {}).get("story_occupant_load"), marks
+        assert "states the function vestibule" in story["not_measured"]["story_occupant_load"], marks
+        assert occupant_load._may_seat(v, FACTORS["functions"]) is True, marks
+
+
+
+def test_a_clean_vestibule_holds_no_load_only_behind_an_exit_within_its_size():
+    """A skeptic (#371's occupant-load round): a 2,085 sq ft lobby marked vestibule, off a corridor and behind no
+    exit, held no load, so a net-factor story read 45 against Table 1006.3.4(2)'s 49. A room marked vestibule holds
+    none only with an exterior exit door of its own, a door from an exit stair into it, and at most 300 sq ft; else
+    the story's load isn't worked out, saying why."""
+    desc = _vestibule_story()
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, None)
+    (story,) = parts["story"]
+    assert story["measures"].get("story_occupant_load") is not None or story.get("readings", {}).get(
+        "story_occupant_load"), story["not_measured"].get("story_occupant_load")
+    for change, why in (("no door out", "no exterior exit door of its own"),
+                        ("no stair door", "no door from an exit stair"), ("big", "at most 300 sq ft")):
+        desc = _vestibule_story()
+        if change == "no door out":
+            desc["doors"] = [d for d in desc["doors"] if d["id"] != "vo"]
+        elif change == "no stair door":
+            for d in desc["doors"]:
+                if d["id"] == "sv":
+                    d.pop("exit_kind"), d.pop("exit_id")
+        else:
+            for r in desc["rooms"]:
+                if r["id"] == "v":
+                    r["floor"] = [list(p) for p in rect(10, 12.5, 40, 25)]
+            for d in desc["doors"]:
+                if d["id"] == "vo":
+                    d["plan"]["centre"] = [15, 25.25]
+        parts = measure(desc)["parts"]
+        occupant_load.apply(parts, desc, FACTORS, None)
+        (story,) = parts["story"]
+        assert "story_occupant_load" not in story["measures"], change
+        assert not story.get("readings", {}).get("story_occupant_load"), change
+        assert why in story["not_measured"]["story_occupant_load"], (change, story["not_measured"])
+
+
+
+def test_a_textbook_vestibule_as_revit_sends_it_holds_no_load():
+    """#374 round 2 (skeptic B): Revit sends a textbook vestibule's stair door with no exit_id; the vestibule is
+    still one (its only other door its marked door out), holding none; a door with no exit_id into a vestibule that
+    has another door doesn't show it."""
+    desc = _vestibule_story()
+    for d in desc["doors"]:
+        if d["id"] == "sv":
+            d.pop("exit_id")
+    assert occupant_load._vestibule_clash(next(r for r in desc["rooms"] if r["id"] == "v"), "v", desc, 75) == ""
+    desc["doors"].append(door("vk", (20, 16), (0, 1), ("v", "k")))
+    assert occupant_load._vestibule_clash(next(r for r in desc["rooms"] if r["id"] == "v"), "v", desc, 75)
+
+
+def test_a_vestibule_beside_doors_that_arent_a_list_never_crashes():
+    """#374 round 3 (skeptic B): the vestibule's check iterated a doors value that isn't a list and crashed; it is
+    a clash instead (no door out shown)."""
+    desc = _vestibule_story()
+    v = next(r for r in desc["rooms"] if r["id"] == "v")
+    for doors in (5, 5.0, True, {"a": 1}, [{"sides": [{"x": 1}, "v"]}]):
+        desc["doors"] = doors
+        assert occupant_load._vestibule_clash(v, "v", desc, 75)
+
+
+def test_a_vestibule_whose_door_out_isnt_marked_holds_its_load_unknown():
+    """Merge train 4 (#371 with #367's doors out derived from the model, round 6): a room marked vestibule holds no load
+    only with an exterior exit door of its own marked so; a door straight outside left unmarked (which the routes may
+    take as a stair's door out, derived from the model) is no such door, so the story's load isn't worked out."""
+    desc = _vestibule_story()
+    for d in desc["doors"]:
+        if d["id"] == "vo":
+            d.pop("exit_kind", None), d.pop("exit_id", None)
+    parts = measure(desc, ground={"flat": 0})["parts"]
+    occupant_load.apply(parts, desc, FACTORS, None)
+    (story,) = parts["story"]
+    assert "story_occupant_load" not in story["measures"]
+    assert not story.get("readings", {}).get("story_occupant_load")
+    assert "no exterior exit door of its own" in story["not_measured"]["story_occupant_load"], story["not_measured"]

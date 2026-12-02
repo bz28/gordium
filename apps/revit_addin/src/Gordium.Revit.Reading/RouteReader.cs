@@ -62,6 +62,10 @@ public static class RouteReader
     /// 10): the format has no wall kind, so it is sent as a fixed fixture, its footprint taken out of the floor.</summary>
     public static readonly (string Kind, bool Fixed) StandingWall = ("fixture", true);
 
+    /// <summary>A Revit stair standing in the room, or a railing on one (a stair enclosure holds its stair), and an
+    /// opening in a room's floor a stair passes through: sent as a fixed fixture, as a standing wall is.</summary>
+    public static readonly (string Kind, bool Fixed) StandingStair = ("fixture", true);
+
     // ---- a room's marks ---------------------------------------------------------------------------------------
 
     /// <summary>A room's use, lock and pass-through marks: each sent only as the architect set it (a word through
@@ -91,6 +95,10 @@ public static class RouteReader
         // work on an existing building reads it (design_checker/existing_work.py work_area_share)
         if (r.WorkArea is { } workArea)
             room["in_work_area"] = workArea;
+        // in an addition to an existing house (Gordium: Addition, RCNYS R202 ADDITION): sent as marked, blank left out
+        // (not known), no note: only work on an existing house reads it (model_measurement/interior/work_area.py)
+        if (r.Addition is { } addition)
+            room["in_addition"] = addition;
         // its Table 1004.5 function (the Building Code's occupant loads): one of Gordium's words as the table's row; a
         // word not in the list is sent as typed, so the checker says it and leaves the room's load, and its story's, not
         // worked out (the format's rule) and still sees a function stated on a corridor or an exit: never dropped, which
@@ -409,6 +417,8 @@ public static class RouteReader
                 continue;
             }
             room["holes"] = new JsonArray(plan.Holes.Select(Outline).ToArray());
+            // where no slab top was found under its floor: never walked as floor (any of it left where a route may walk stops its story's routes)
+            room["floor_unconfirmed"] = new JsonArray((plan.Unconfirmed ?? [plan.Outer]).Select(Outline).ToArray());
             if (Obstructions(model, plan, out var why) is { } obstructions)
                 room["obstructions"] = obstructions;
             else
@@ -462,6 +472,9 @@ public static class RouteReader
         // a level the architect ticks "not a story" (a datum, a roof) is sent so, never tried as a story; blank or No is
         // left out (tried both ways)
         var notStories = MarkReading.LevelsMarkedNotAStory(model).Select(e => e.UniqueId).ToHashSet(StringComparer.Ordinal);
+        // a level ticked "no rooms on this level" is sent so (`no_rooms`): the checker then looks for no room nobody drew
+        // there (a garage or roof level with a door on it), the architect's statement; blank or No is left out
+        var noRooms = MarkReading.LevelsMarkedNoRooms(model).Select(e => e.UniqueId).ToHashSet(StringComparer.Ordinal);
         if (levels is not null && used.Count > 0)
             interior["all_levels"] = new JsonArray(levels.Values.Select(l =>
             {
@@ -471,6 +484,8 @@ public static class RouteReader
                 };
                 if (notStories.Contains(l.UniqueId))
                     level["not_a_story"] = true;
+                if (noRooms.Contains(l.UniqueId))
+                    level["no_rooms"] = true;
                 return (JsonNode)level;
             }).ToArray());
         if (levels is not null && used.Count > 0)
@@ -664,6 +679,18 @@ public static class RouteReader
             why = "what stands in it couldn't be looked for";
             return null;
         }
+        // a stair stands in it: its floor is confirmed by the slab under it, with any opening a stair passes through
+        // worked out (the opening is never walked across), or its routes aren't read
+        if (plan.StandingStairs is not null && !plan.FloorConfirmed)
+        {
+            why = "a stair stands in it and its floor isn't confirmed by the slab under it, so an opening in that floor (a stairwell) can't be told";
+            return null;
+        }
+        // the stairs standing in it, their parts and the railings on them: only these are its stairs' footprints
+        var owners = InteriorReader.StairOwners(model);
+        // (whatever of a stair Revit's solid test listed standing, a run or a rail alone: its whole stair stands there)
+        var standing = (plan.StandingStairs ?? []).SelectMany(x => owners.TryGetValue(x, out var of) ? of : [x]).ToHashSet(StringComparer.Ordinal);
+        var stairElements = owners.Where(o => o.Value.Overlaps(standing)).Select(o => o.Key).ToHashSet(StringComparer.Ordinal);
         var origin = plan.Outer[0];
         var outer = PlanGeometry.Local(plan.Outer, origin);
         var holes = plan.Holes.Select(h => PlanGeometry.Local(h, origin)).ToList();
@@ -681,6 +708,8 @@ public static class RouteReader
         }
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var list = new JsonArray();
+        var others = new List<List<P2>>();
+        var stairPieces = new List<List<P2>>();
         var looked = new HashSet<string>(StringComparer.Ordinal);
         foreach (var e in over.Where(e => InteriorReader.InDesign(model, e)))
         {
@@ -691,6 +720,8 @@ public static class RouteReader
             var known = ObstructionKinds.TryGetValue(e.BuiltInCategory, out var kind);
             if (plan.StandingWalls?.Contains(e.UniqueId) == true)
                 (known, kind) = (true, StandingWall);        // a wall standing in it: its footprint stands in the way
+            else if (stairElements.Contains(e.UniqueId))
+                (known, kind) = (true, StandingStair);       // a stair, or a railing on one: its footprint too
             // no 3D faces, and the band's cut agrees nothing is there (round 5: an open shell or a failed cut is never
             // passed over as nothing drawn)
             if (e is { GeometryFailed: false, Faces.Count: 0, BandFailed: false, OpenShells: 0 })
@@ -817,15 +848,41 @@ public static class RouteReader
             }
             foreach (var shape in shapes)
                 if (seen.Add(string.Join(";", shape.Select(p => $"{p.X.ToString("R", CultureInfo.InvariantCulture)},{p.Y.ToString("R", CultureInfo.InvariantCulture)}").Order(StringComparer.Ordinal))))
-                    list.Add(new JsonObject { ["outline"] = Outline(shape), ["kind"] = kind.Kind, ["fixed"] = kind.Fixed });
+                {
+                    if (stairElements.Contains(e.UniqueId))
+                        stairPieces.Add(shape);                 // sent below, less any lying wholly within another
+                    else
+                    {
+                        others.Add(shape);
+                        list.Add(new JsonObject { ["outline"] = Outline(shape), ["kind"] = kind.Kind, ["fixed"] = kind.Fixed });
+                    }
+                }
         }
         // what the solid test found standing in the room must have been looked at above: never skipped unseen
-        if (inside.Where(e => InteriorReader.InDesign(model, e) && (ObstructionKinds.ContainsKey(e.BuiltInCategory) || plan.StandingWalls?.Contains(e.UniqueId) == true)
+        if (inside.Where(e => InteriorReader.InDesign(model, e) && (ObstructionKinds.ContainsKey(e.BuiltInCategory) || plan.StandingWalls?.Contains(e.UniqueId) == true
+                                                                   || plan.StandingStairs?.Contains(e.UniqueId) == true)
                               && !looked.Contains(e.UniqueId))
                   .Select(InteriorReader.Named).FirstOrDefault() is { } missed)
         {
             why = $"{missed} stands in it, but its geometry wasn't read";
             return null;
+        }
+        // each opening in its floor a stair passes through (a stairwell): nobody walks there; and each piece of a stair's
+        // footprint but those lying wholly within another piece sent (a baluster on a tread, a rail over a flight, the
+        // stair's own geometry beside its runs': the same floor taken out, exactly, with far fewer corners for the route
+        // code to walk round: the twelve-unit building's stair rooms held 144 to 180 pieces each)
+        var pieces = (plan.Voids ?? []).Concat(stairPieces).ToList();
+        var dropped = new HashSet<int>();
+        bool Dropped(int j) => dropped.Contains(j);
+        for (var k = 0; k < pieces.Count; k++)
+        {
+            var area = PlanGeometry.Area(pieces[k]);
+            var within = k >= (plan.Voids?.Count ?? 0) && others.Concat(pieces.Where((_, j) => j != k && !Dropped(j)))
+                .Any(o => PlanGeometry.Area(o) >= area && PlanGeometry.OverlapArea(pieces[k], o) is { } shared && shared >= area * (1 - 1e-9));
+            if (within)
+                dropped.Add(k);
+            else
+                list.Add(new JsonObject { ["outline"] = Outline(pieces[k]), ["kind"] = StandingStair.Kind, ["fixed"] = StandingStair.Fixed });
         }
         return list;
     }
@@ -873,6 +930,11 @@ public static class RouteReader
                 Out("plan", "the Revit layer gave nothing for this door");
                 continue;
             }
+            // the door's bottom (its level's elevation and its Sill Height, in shared coordinates): which story a door
+            // to the outside leaves from, a split entry's door between two floors told from a door at its floor
+            // (story_place.building); left out where either isn't read (the door's height not known)
+            if (rec.LevelElevation is { } at && rec.SillHeight is { } sill)
+                door["sill_elevation"] = model.InternalToShared.Apply(new Xyz(0, 0, at + sill)).Z;
             var width = (door["stated_clear"] as JsonObject)?["width"]?.GetValue<double>();
             var place = Place(model, rec, out var whyNot, width);
             evidence[id] = place is { } q
@@ -1275,7 +1337,11 @@ public static class RouteReader
         }
         if (new[] { from, to }.OfType<string>().FirstOrDefault(r => !sent.Contains(r)) is { } other)
         {
-            why = $"Revit gives a room on one side ({other}) that isn't one of the rooms read (another phase or design option)";
+            // no room read at all (none drawn, or one not on the plan stopping every room: InteriorReader.RoomsNotRead):
+            // never said to be another phase's (the live eval, 422 Auburn: the rooms simply weren't read)
+            why = sent.Count == 0
+                ? $"Revit gives a room on one side ({other}), but no room is read from the model"
+                : $"Revit gives a room on one side ({other}) that isn't one of the rooms read (another phase or design option)";
             return null;
         }
         if (from is not null && to is not null)

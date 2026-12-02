@@ -32,7 +32,15 @@ New fields on an item:
   limit_words (C9) on a row whose limit isn't worked out yet ("—"): "Limit depends on dwelling units", naming the
               facts or measures the limit reads that the row has no value for.
 
-New field on the view:
+  check_set   on a row of a rule: the check set it is in (rule_format/check_sets.py: a zoning rule's "zoning", a
+              state law's by where its first quote is in its book), a key of the view's check_sets. Left out for a
+              row of no rule, which the pane always shows. Words only: the pane filters what it lists first by it;
+              nothing reads it for a verdict (docs/decisions/2026-11-29_check_sets.md).
+
+New fields on the view:
+
+  check_sets  the sets and phase presets, in the pane's order: {sets: [{key, name, covers}], presets: [{key, name,
+              sets}]} (rule_format/check_sets.yaml; "All" is every set).
 
   contents    (C7) one entry per law in the answer (zoning first): {key, document, file, title, chapters: [{number,
               title, coverage, sections: [{number, title, coverage, pieces: [{id, title, coverage, rules}]}]}]}, every
@@ -45,7 +53,7 @@ New field on the view:
 import ast
 import re
 
-from rule_format import formula
+from rule_format import check_sets, formula
 
 from design_checker import code_scope, occupant_load, panel_data, present
 
@@ -56,6 +64,8 @@ KINDS = (MARK, FIX_MODEL, SURVEY, DECIDE, MEASURE, OPEN_QUESTION, CONFIRM)
 # the headline of a project question, by the field that answers it
 HIGH_RISE_FIELD = "building.high_rise_building"      # the fact the model's figure hints at (high_rise_hint.py)
 FIELD_HEADLINES = {
+    "has_none: basement": "Tick “This building has no basements” if it has none (a cellar counts as one)",
+    "has_none: habitable_attic": "Tick “This building has no habitable attics” if it has none",
     "building.occupancy_groups": "Set the occupancy group",
     "building.sprinkler_system": "Set the sprinkler system",
     "building.egress_balcony_increase_taken": "Say whether the design takes the egress balcony travel increase",
@@ -66,6 +76,7 @@ FIELD_HEADLINES = {
     "building.r2_sleeping_units": "Say whether the Group R-2 units are all sleeping units, all dwelling units, or both",
     "building.emergency_escape_openings_1031": "Say whether every sleeping room has an emergency escape opening (1031)",
     "building.occupied_outdoor_areas": "Say whether the occupants use outdoor areas (yards, patios, roofs: 1004.7)",
+    "building.care_facility": "Say whether anyone outside the household receives care or day care here (308.5)",
     "building.ambulatory_care_facility": "Say whether the building is or holds an ambulatory care facility (Section 422)",
     "building.corridors_within_dwelling_units": "Say whether any corridor is inside a dwelling or sleeping unit",
     "building.emergency_voice_alarm_system": "Say whether the whole building has an emergency voice/alarm communication system (907.5.2.2)",
@@ -78,8 +89,9 @@ FIELD_HEADLINES = {
     "building.existing_building_work": "Say whether this is a new building or work on an existing one (an addition, a renovation…)",
     "building.existing_building_method": "Say which Existing Building Code method the work follows (301.3)",
     "building.alteration_level": "Say the work's alteration level (Level 1, 2 or 3: 602 to 604)",
-    "building.change_of_occupancy": "Say whether the work is or includes a change of occupancy (605)",
+    "building.change_of_occupancy": "Say whether the work is or includes a change of occupancy (605; a house's, BO107)",
     "building.shared_exits_or_corridors": "Say whether the work area includes exits or corridors more than one tenant shares (804.1)",
+    "building.bed_and_breakfast": "Say whether the house is, or the work makes it, a bed and breakfast dwelling (R202, Appendix BO's BO108)",
     "building.standpipe_system": "Set the standpipe: None if none anywhere, else its class throughout; blank if partial or mixed (905)",
     "building.smokeproof_enclosures": "Say whether all of the interior exit stairways and ramps are smokeproof enclosures, none is, or some are (909.20, 1023.12)",
     "building.manual_fire_alarm_system": "Say whether the whole building has a manual fire alarm system that activates occupant notification (907.2, 907.5)",
@@ -112,6 +124,8 @@ FIELD_HEADLINES = {
     "building.separate_means_of_egress": "Does each unit have a separate means of egress?",
     "building.townhouse_units": "Are the units townhouse units?",
     "building.stories_above_grade_plane": "Set the stories above grade plane",
+    "building.discharge_level_separated_below": "Say whether the level of exit discharge is separated from the areas below at the exit stairway enclosure's fire-resistance rating (1028.2 exception 1.2, 2.1)",
+    "building.discharge_vestibule_fire_partition": "Say whether every vestibule a stair discharges through is separated from the rest of the level by a fire partition (1028.2 exception 2.3)",
     "building.nfpa_13r_heights_within": "Say whether the NFPA 13R system is within 903.3.1.2's heights of fire department access (roof to its highest eave or parapet, top floor, lowest floor)",
     "facts.use": "Set the building's use",
     "facts.abuts_r1_district": "Does the lot abut R-1a or R-1b land? (§325-19E)",
@@ -244,7 +258,11 @@ def _from_cause(c: dict, rule_kind: str | None) -> dict:
     field that answers it (C1: a building measure by the fact it is worked out from)."""
     from model_measurement.routes.stops import STOPS
     key, words = str(c.get("key") or ""), str(c.get("words") or "")
-    base = {"key": key, "why": words, "elements": list(c.get("elements") or [])}
+    # the pane's card for it: the cause's own key, or the one it shares with the same fix on other parts (a model
+    # fix's, panel_data.same_fix)
+    shared = c.get(panel_data.ASK_KEY)
+    base = {"key": shared if isinstance(shared, str) and shared.startswith("model:") and key.startswith("model:") else key,
+            "why": words, "elements": list(c.get("elements") or [])}
     for k in ("rooms", "questions", "measure"):
         if k in c:
             base[k] = c[k]
@@ -255,7 +273,8 @@ def _from_cause(c: dict, rule_kind: str | None) -> dict:
     kind = c.get("kind")
     if kind == "mark":
         if key.startswith("fact:") and isinstance(measure, str):
-            given = c.get("field") if isinstance(c.get("field"), str) and c["field"].startswith("building.") else None
+            given = c.get("field") if isinstance(c.get("field"), str) and c["field"].startswith(("building.", "has_none:")) \
+                else None
             field = given or code_scope.field_of(measure) or c.get("field")     # the cause's own: on its values
             name = _measure_name(measure, rule_kind)
             return {**base, "kind": MARK, "key": f"field:{field}", "field": field,
@@ -588,6 +607,17 @@ def limit_words(item: dict, rule: dict | None, values: dict) -> str | None:
     return "Limit depends on " + (said[0] if len(said) == 1 else ", ".join(said[:-1]) + " and " + said[-1])
 
 
+def _check_set(item: dict, rule, law: bool, folders: dict, data) -> str | None:
+    """The check set of a row's rule: zoning for a place's rule, a state law's by where its first quote is in its
+    book (its folder's sections files); None for a row of no rule or a rule nothing places."""
+    if data is None or not item.get("rule") or not isinstance(rule, dict):
+        return None
+    if not law:
+        return check_sets.set_of(rule, True, data=data)
+    folder = folders.get(item.get("law_key"))
+    return check_sets.set_of(rule, False, check_sets.Locator.kept(folder), data) if folder else None
+
+
 # ---- adding them to the view ----------------------------------------------------------------------------------
 
 def add(view: dict, *, rules_by_id: dict, laws: list[dict], site: dict | None, values: dict, place=None,
@@ -609,6 +639,11 @@ def add(view: dict, *, rules_by_id: dict, laws: list[dict], site: dict | None, v
         books = contents_mod.books(laws, place_folder, documents)
     except Exception:
         books = {}
+    folders = {law["key"]: law.get("folder") for law in laws}
+    try:
+        sets_data = check_sets.mapping()
+    except Exception:
+        sets_data = None
     for item in view.get("items") or []:
         law = item.get("group") == present.LAW_GROUP
         rule = law_rules.get((item.get("law_key"), item.get("rule"))) if law else rules_by_id.get(item.get("rule"))
@@ -650,6 +685,17 @@ def add(view: dict, *, rules_by_id: dict, laws: list[dict], site: dict | None, v
             pass
         if where:
             item["in_code"] = where
+        try:                         # the check set the pane sorts it by (never a verdict)
+            got_set = _check_set(item, rule, law, folders, sets_data)
+            if got_set:
+                item["check_set"] = got_set
+        except Exception:
+            pass
+    try:
+        if sets_data is not None:
+            view["check_sets"] = check_sets.catalog(sets_data)
+    except Exception:
+        pass
     by_law = {law["key"]: law.get("rules") or [] for law in laws}
     try:
         view["contents"] = contents_mod.listing(

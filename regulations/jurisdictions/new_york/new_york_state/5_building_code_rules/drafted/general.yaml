@@ -11016,3 +11016,832 @@ rules:
       The AI failed a handrail outside Type I''s or Type II''s dimensions, which may still provide equivalent graspability
       (a judgment). Each is now a flag on a handrail outside its dimensions, for a person. Cause r320_6_equivalent_graspability,
       resolutions.yaml.'
+- id: general.r313_1_2_work_area_room_ceiling_height
+  kind: rule
+  topic: existing_buildings
+  title: 'Existing house, room in the work area: ceiling height (R313.1.2, BO105.9)'
+  check: work_area_room_ceiling_height >= 84
+  review_when:
+  - when: not (work_area_room_ceiling_height >= 84) and work_area_room_ceiling_height >= 80
+    reason: '6 ft 8 in applies only if this work creates the room as habitable space (R313.1.2, BO105.9): a room
+      already habitable whose ceiling the work lowers, or one in an addition, needs 7 ft (R313.1). Confirm this work
+      creates it, or raise the ceiling to 7 ft.'
+  - when: not (work_area_room_ceiling_height >= 80) and not work_area_room_ceiling_flat
+    reason: 'Under 6 ft 8 in somewhere, but what is over the room isn''t one height: a sloped ceiling needs 5 ft over
+      the room''s required floor area and 6 ft 8 in over half of it (exception 1), and beams, girders, ducts or other
+      obstructions may come down to 6 ft 4 in (exception 2). Which parts are which isn''t in the model: a person checks.'
+  - when: not (work_area_room_ceiling_height >= 84) and not work_area_room_sleeping
+    reason: 'Under 7 ft, and the room isn''t marked a sleeping room: habitable space created needs 6 ft 8 in, a bathroom,
+      toilet room or laundry room 6 ft 4 in, and a hallway, as new work, 7 ft (R313.1); a closet or storage room isn''t
+      habitable space. What the room is isn''t in the model: a person checks.'
+  for_each: work_area_room
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.residential.2025.pdf
+    page: 97
+    lines:
+    - 26
+    - 28
+    quote: R313.1.2 Habitable attics and basements in existing buildings. Where a habitable attic or habitable space in a
+      basement is created in an existing building, ceiling height shall not be less than 6 feet 8 inches (2032 mm). Bathrooms,
+      toilet rooms and laundry rooms shall have a ceiling height of not less than 6 feet 4 inches (1930 mm).
+  - file: gov.ny.residential.2025.pdf
+    page: 970
+    lines:
+    - 21
+    - 23
+    quote: '[NY] BO105.9 Ceiling height. Where a habitable attic or habitable space is created in an existing building, ceiling
+      heights shall be not less than 6 feet 8 inches (2032 mm). Bathrooms, toilet rooms, and laundry rooms shall have a ceiling
+      height of not less than 6 feet 4 inches (1930 mm).'
+  - file: gov.ny.residential.2025.pdf
+    page: 97
+    lines:
+    - 29
+    - 34
+    quote: 'Exceptions: 1. For rooms with sloped ceilings, the required floor area of the room shall have a ceiling height
+      of not less than 5 feet (1524 mm) and not less than 50 percent of the required floor area shall have a ceiling height
+      of not less than 6 feet 8 inches (2032 mm). 2. At beams, girders, ducts or other obstructions, the ceiling height shall
+      be not less than 6 feet 4 inches (1930 mm) from the finished floor.'
+  - file: gov.ny.residential.2025.pdf
+    page: 97
+    lines:
+    - 9
+    - 11
+    quote: R313.1 Minimum height. Habitable space, hallways and portions of basements containing these spaces shall have
+      a ceiling height of not less than 7 feet (2134 mm). Bathrooms, toilet rooms and laundry rooms shall have a ceiling
+      height of not less than 6 feet 8 inches (2032 mm).
+  examples:
+  - given: {}
+    parts:
+      work_area_room:
+      - id: den
+        name: Basement den
+        measures:
+          work_area_room_ceiling_height: 82
+          work_area_room_ceiling_flat: false
+          work_area_room_sleeping: false
+    rows:
+    - part: den
+      outcome: needs_review
+    expect: needs_review
+    note: 'A room that isn''t a bedroom, a beam at 6 ft 10 in under a higher ceiling: at least 6 ft 8 in everywhere, but
+      a hallway needs 7 ft; which the room is isn''t in the model.'
+  - given: {}
+    parts:
+      work_area_room:
+      - id: hall
+        name: Basement hall
+        measures:
+          work_area_room_ceiling_height: 81
+          work_area_room_ceiling_flat: true
+          work_area_room_sleeping: false
+    rows:
+    - part: hall
+      outcome: needs_review
+    expect: needs_review
+    note: 'A room that isn''t a bedroom at 6 ft 9 in: a hallway, as new work, needs 7 ft (R313.1); a family room created
+      needs 6 ft 8 in. Which it is isn''t in the model.'
+  - given: {}
+    parts:
+      work_area_room:
+      - id: bed
+        name: Basement bedroom
+        measures:
+          work_area_room_ceiling_height: 82
+          work_area_room_ceiling_flat: true
+          work_area_room_sleeping: true
+    rows:
+    - part: bed
+      outcome: needs_review
+    expect: needs_review
+    note: 'A bedroom in an existing basement, its ceiling 6 ft 10 in everywhere: at least 6 ft 8 in, which holds only if
+      the work creates the bedroom (a reading to confirm): needs review.'
+  - given: {}
+    parts:
+      work_area_room:
+      - id: bed
+        name: Basement bedroom
+        measures:
+          work_area_room_ceiling_height: 84
+          work_area_room_ceiling_flat: true
+          work_area_room_sleeping: true
+    rows:
+    - part: bed
+      outcome: pass
+    expect: pass
+    note: 'A bedroom at 7 ft everywhere: every limit met, whether the work creates it or not.'
+  - given: {}
+    parts:
+      work_area_room:
+      - id: bed
+        name: Basement bedroom
+        measures:
+          work_area_room_ceiling_height: 78
+          work_area_room_ceiling_flat: true
+          work_area_room_sleeping: true
+    rows:
+    - part: bed
+      outcome: fail
+    expect: fail
+    note: 'A flat ceiling at 6 ft 6 in over a bedroom: under 6 ft 8 in, and no exception reaches a ceiling that is one height.'
+  - given: {}
+    parts:
+      work_area_room:
+      - id: bed
+        name: Basement bedroom
+        measures:
+          work_area_room_ceiling_height: 77
+          work_area_room_ceiling_flat: false
+          work_area_room_sleeping: true
+    rows:
+    - part: bed
+      outcome: needs_review
+    expect: needs_review
+    note: 'A beam at 6 ft 5 in under a higher ceiling: exception 2 lets it come down to 6 ft 4 in, if it is a beam.'
+  - given: {}
+    parts:
+      work_area_room:
+      - id: bath
+        name: Basement bathroom
+        measures:
+          work_area_room_ceiling_height: 77
+          work_area_room_ceiling_flat: true
+          work_area_room_sleeping: false
+    rows:
+    - part: bath
+      outcome: needs_review
+    expect: needs_review
+    note: 'A room that isn''t a bedroom at 6 ft 5 in: a bathroom needs only 6 ft 4 in.'
+  - given: {}
+    parts:
+      work_area_room:
+      - id: rec
+        name: Recreation room
+        measures:
+          work_area_room_ceiling_height: 90
+          work_area_room_ceiling_flat: false
+          work_area_room_sleeping: false
+    rows:
+    - part: rec
+      outcome: pass
+    expect: pass
+    note: 'Everything over the room at least 7 ft, whatever the room is: every limit R313.1.2 and R313.1 set is met (a hallway''s included).'
+  - given: {}
+    parts:
+      work_area_room: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: No room is marked in the work area.
+  notes: 'Appendix BO''s own limit, for habitable space created in an existing house: R313.1.2 for a basement or a habitable
+    attic, BO105.9 for any habitable space (the same heights). Read over each room the architect marks in the work area (Gordium:
+    Work area): Gordium''s reading is that a room marked in the work area of an existing house is space the work creates or
+    reconfigures (BO103.1 RECONFIGURATION OF SPACE: "a change of a space from nonhabitable to habitable or from non-sleeping
+    to sleeping"), a reading to confirm. Its answers stand only for a house stated existing (design_checker/existing_work.py;
+    the walk''s verdict appendix_bo): a new house is held to R313.1''s 7 ft, so not stated, a pass needs review. A room already
+    habitable whose ceiling the work lowers, and a room in an addition (new construction, R313.1), are the house''s Appendix
+    BO line''s person''s check. BO105.9''s exception 1 prints "6 feet 8 inches (2134 mm)": 6 feet 8 inches governs (its label''s
+    notes). Hand-drafted in a Claude Code session (2026-11-30): docs/decisions/2026-11-30_finished_basement_bedroom.md.'
+  revised:
+  - field: rule
+    by: claude_code/claude-opus-5-5
+    date: 2026-11-30
+    why: 'Added whole by hand after the AI''s draft (the finished basement bedroom: Appendix BO''s ceiling height for a room in an existing house''s work area): docs/decisions/2026-11-30_finished_basement_bedroom.md.'
+  drafted_by: claude_code/claude-opus-5-5 (for Ben, after the AI's draft)
+  status: draft
+- id: general.bo106_1_addition_room_ceiling_height
+  kind: rule
+  topic: existing_buildings
+  title: 'Existing house, room in an addition: ceiling height (BO106.1, R313.1)'
+  check: addition_room_ceiling_height >= 84
+  review_when:
+  - when: not (addition_room_ceiling_height >= 84) and not addition_room_ceiling_flat
+    reason: 'Under 7 ft somewhere, but what is over the room isn''t one height: a sloped ceiling needs 5 ft over the
+      room''s required floor area and 7 ft over half of it (exception 1); over a bathroom''s or toilet room''s fixtures the
+      height need only let them be used, with 6 ft 8 in over a shower (exception 2); beams, girders, ducts or other
+      obstructions in a basement with habitable space may come down to 6 ft 4 in (exception 3), and beams and girders at
+      least 36 in apart to 78 in (exception 4). Which parts are which isn''t in the model: a person checks.'
+  - when: not (addition_room_ceiling_height >= 84) and not addition_room_sleeping
+    reason: 'Under 7 ft, and the room isn''t marked a sleeping room: habitable space and hallways need 7 ft, a bathroom,
+      toilet room or laundry room 6 ft 8 in (R313.1), and a closet or storage room isn''t habitable space. What the room
+      is isn''t in the model: a person checks.'
+  for_each: addition_room
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.residential.2025.pdf
+    page: 971
+    lines:
+    - 9
+    - 11
+    quote: '[NY] BO106.1 General. Where existing buildings with the addition are within the scope of this code, additions
+      shall comply with this section and other applicable provisions of this code for new construction or as permitted by
+      this appendix. Engineered design in accordance with Section R301.1.3 shall be permitted to meet the requirements of
+      this section.'
+  - file: gov.ny.residential.2025.pdf
+    page: 97
+    lines:
+    - 9
+    - 11
+    quote: R313.1 Minimum height. Habitable space, hallways and portions of basements containing these spaces shall have
+      a ceiling height of not less than 7 feet (2134 mm). Bathrooms, toilet rooms and laundry rooms shall have a ceiling
+      height of not less than 6 feet 8 inches (2032 mm).
+  - file: gov.ny.residential.2025.pdf
+    page: 97
+    lines:
+    - 12
+    - 21
+    quote: 'Exceptions: 1. For rooms with sloped ceilings, the required floor area of the room shall have a ceiling height
+      of not less than 5 feet (1524 mm) and not less than 50 percent of the required floor area shall have a ceiling height
+      of not less than 7 feet (2134 mm). 2. The ceiling height above bathroom and toilet room fixtures shall be such that
+      the fixture is capable of being used for its intended purpose. A shower or tub equipped with a showerhead shall have
+      a ceiling height of not less than 6 feet 8 inches (2032 mm) above an area of not less than 30 inches (762 mm) by 30
+      inches (762 mm) at the showerhead. 3. Beams, girders, ducts or other obstructions in basements containing habitable
+      space shall be permitted to project to within 6 feet 4 inches (1931 mm) of the finished floor. 4. Beams and girders
+      spaced apart not less than 36 inches (914 mm) in clear finished width shall project not more than 78 inches (1981
+      mm) from the finished floor.'
+  examples:
+  - given: {}
+    parts:
+      addition_room:
+      - id: bed
+        name: Addition bedroom
+        measures:
+          addition_room_ceiling_height: 96
+          addition_room_ceiling_flat: true
+          addition_room_sleeping: true
+    rows:
+    - part: bed
+      outcome: pass
+    expect: pass
+    note: 'A bedroom in the addition at 8 ft everywhere: R313.1''s 7 ft is met.'
+  - given: {}
+    parts:
+      addition_room:
+      - id: bed
+        name: Addition bedroom
+        measures:
+          addition_room_ceiling_height: 84
+          addition_room_ceiling_flat: true
+          addition_room_sleeping: true
+    rows:
+    - part: bed
+      outcome: pass
+    expect: pass
+    note: Exactly 7 ft everywhere meets "not less than 7 feet".
+  - given: {}
+    parts:
+      addition_room:
+      - id: bed
+        name: Addition bedroom
+        measures:
+          addition_room_ceiling_height: 82
+          addition_room_ceiling_flat: true
+          addition_room_sleeping: true
+    rows:
+    - part: bed
+      outcome: fail
+    expect: fail
+    note: 'A flat ceiling at 6 ft 10 in over a new bedroom: under 7 ft, and no exception reaches a ceiling that is one height
+      over a sleeping room (the addition is new construction: Appendix BO''s 6 ft 8 in for created space, BO105.9, is for
+      alterations).'
+  - given: {}
+    parts:
+      addition_room:
+      - id: bed
+        name: Addition bedroom
+        measures:
+          addition_room_ceiling_height: 60
+          addition_room_ceiling_flat: false
+          addition_room_sleeping: true
+    rows:
+    - part: bed
+      outcome: needs_review
+    expect: needs_review
+    note: 'A bedroom under a roof sloping down to 5 ft: exception 1 asks 7 ft over half its required floor area, which isn''t
+      measured.'
+  - given: {}
+    parts:
+      addition_room:
+      - id: bath
+        name: Addition bathroom
+        measures:
+          addition_room_ceiling_height: 80
+          addition_room_ceiling_flat: true
+          addition_room_sleeping: false
+    rows:
+    - part: bath
+      outcome: needs_review
+    expect: needs_review
+    note: 'A room that isn''t a bedroom at 6 ft 8 in: enough for a bathroom, not for a hallway or a family room. Which it is
+      isn''t in the model.'
+  - given: {}
+    parts:
+      addition_room:
+      - id: fam
+        name: Family room
+        measures:
+          addition_room_ceiling_height: 90
+          addition_room_ceiling_flat: false
+          addition_room_sleeping: false
+    rows:
+    - part: fam
+      outcome: pass
+    expect: pass
+    note: 'Everything over the room at least 7 ft, whatever the room is: every limit R313.1 sets is met.'
+  - given: {}
+    parts:
+      addition_room: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: No room is marked in an addition.
+  notes: 'An addition is new construction: it complies "with this section and other applicable provisions of this code
+    for new construction" (BO106.1), so a room in it is held to R313.1''s ceiling heights, not Appendix BO''s 6 ft 8 in
+    for habitable space created in an existing building (BO105.9 and R313.1.2 are for alterations: BO106.1.2 sends
+    alteration work within the existing building to BO105). Read over each room the architect marks in the addition
+    (Gordium: Addition). Its pass meets every limit R313.1 sets, so it stands whether the house is stated new, existing or
+    neither (the walk''s verdict not_stricter: Appendix BO asks no more of an addition''s ceiling). R313.1 stays listed as
+    not checked yet for a new house''s rooms. Hand-drafted in a Claude Code session (2026-12-01):
+    docs/decisions/2026-12-01_rear_addition.md.'
+  revised:
+  - field: rule
+    by: claude_code/claude-opus-5-5
+    date: 2026-12-01
+    why: 'Added whole by hand after the AI''s draft (the rear addition: R313.1''s ceiling height for a room in an addition to
+      an existing house, BO106.1): docs/decisions/2026-12-01_rear_addition.md.'
+  drafted_by: claude_code/claude-opus-5-5 (for Ben, after the AI's draft)
+  status: draft
+- id: general.bo107_2_3_occupancy_room_ceiling_height
+  kind: rule
+  topic: existing_buildings
+  title: 'Existing house, change of occupancy: each room''s ceiling height (BO107.2.3)'
+  check: occupancy_room_ceiling_height >= 80
+  review_when:
+  - when: not (occupancy_room_ceiling_height >= 80) and not occupancy_room_ceiling_flat
+    reason: 'Under 6 ft 8 in somewhere, but what is over the room isn''t one height: a sloped ceiling needs 5 ft over the
+      room''s required floor area and 6 ft 8 in over half of it (exception 1), and beams, girders, ducts or other
+      obstructions may come down to 6 ft 4 in (exception 2). Which parts are which isn''t in the model: a person checks.'
+  - when: not (occupancy_room_ceiling_height >= 80) and not occupancy_room_sleeping
+    reason: 'Under 6 ft 8 in, and the room isn''t marked a sleeping room: habitable space (a living room, a kitchen, a
+      dining room) needs 6 ft 8 in, a bathroom, toilet room or laundry room 6 ft 4 in, and a hallway, closet or storage room
+      isn''t habitable space, which BO107.2.3 sets no height for. What the room is isn''t in the model: a person checks.'
+  for_each: occupancy_room
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.residential.2025.pdf
+    page: 972
+    lines:
+    - 49
+    - 51
+    quote: '[NY] BO107.2.3 Ceiling heights. Where a habitable attic or habitable space exists or is created in an existing
+      building, ceiling heights shall be not less than 6 feet 8 inches (2032 mm). Bathrooms, toilet rooms, and laundry rooms
+      shall have an existing ceiling height of not less than 6 feet 4 inches (1930 mm).'
+  - file: gov.ny.residential.2025.pdf
+    page: 972
+    lines:
+    - 52
+    - 57
+    quote: 'Exceptions: 1. For rooms with sloped ceilings, the required floor area of the room shall have a ceiling height
+      of not less than 5 feet (1524 mm), and not less than 50 percent of the required floor area shall have a ceiling height
+      of not less than 6 feet 8 inches (2134 mm). 2. At beams, girders, ducts or other obstructions, the ceiling height shall
+      be not less than 6 feet 4 inches (1930 mm) from the finished floor.'
+  - file: gov.ny.residential.2025.pdf
+    page: 972
+    lines:
+    - 30
+    - 31
+    quote: '[NY] BO107.1 General. Where the character or use of an existing building is changed to a one or two-family dwelling
+      or multiple single-family dwelling (townhouse) not more than three stories above grade plane in height with a separate
+      means of egress, or where'
+  examples:
+  - given: {}
+    parts:
+      occupancy_room:
+      - id: bed
+        name: Attic bedroom
+        measures:
+          occupancy_room_ceiling_height: 81
+          occupancy_room_ceiling_flat: true
+          occupancy_room_sleeping: true
+    rows:
+    - part: bed
+      outcome: pass
+    expect: pass
+    note: 'An existing bedroom at 6 ft 9 in everywhere: BO107.2.3''s 6 ft 8 in is met, for a room that exists or is created.'
+  - given: {}
+    parts:
+      occupancy_room:
+      - id: bed
+        name: Attic bedroom
+        measures:
+          occupancy_room_ceiling_height: 80
+          occupancy_room_ceiling_flat: true
+          occupancy_room_sleeping: true
+    rows:
+    - part: bed
+      outcome: pass
+    expect: pass
+    note: Exactly 6 ft 8 in everywhere meets "not less than 6 feet 8 inches".
+  - given: {}
+    parts:
+      occupancy_room:
+      - id: bed
+        name: Attic bedroom
+        measures:
+          occupancy_room_ceiling_height: 74
+          occupancy_room_ceiling_flat: true
+          occupancy_room_sleeping: true
+    rows:
+    - part: bed
+      outcome: fail
+    expect: fail
+    note: 'An existing attic bedroom whose ceiling is a flat 6 ft 2 in: under 6 ft 8 in, and no exception reaches a ceiling
+      that is one height over a sleeping room.'
+  - given: {}
+    parts:
+      occupancy_room:
+      - id: bed
+        name: Attic bedroom
+        measures:
+          occupancy_room_ceiling_height: 60
+          occupancy_room_ceiling_flat: false
+          occupancy_room_sleeping: true
+    rows:
+    - part: bed
+      outcome: needs_review
+    expect: needs_review
+    note: 'A bedroom under a roof sloping down to 5 ft: exception 1 asks 5 ft over its required floor area and 6 ft 8 in over
+      half of it, which isn''t measured.'
+  - given: {}
+    parts:
+      occupancy_room:
+      - id: bath
+        name: Bathroom
+        measures:
+          occupancy_room_ceiling_height: 78
+          occupancy_room_ceiling_flat: true
+          occupancy_room_sleeping: false
+    rows:
+    - part: bath
+      outcome: needs_review
+    expect: needs_review
+    note: 'A room that isn''t a bedroom at 6 ft 6 in: enough for a bathroom (6 ft 4 in), not for a kitchen or living room.
+      Which it is isn''t in the model.'
+  - given: {}
+    parts:
+      occupancy_room:
+      - id: kit
+        name: Kitchen
+        measures:
+          occupancy_room_ceiling_height: 96
+          occupancy_room_ceiling_flat: false
+          occupancy_room_sleeping: false
+    rows:
+    - part: kit
+      outcome: pass
+    expect: pass
+    note: 'Everything over the room at least 6 ft 8 in, whatever the room is: every limit BO107.2.3 sets is met.'
+  - given: {}
+    parts:
+      occupancy_room: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: 'The house isn''t stated a change of occupancy (Gordium: Change of occupancy), so no room is read.'
+  notes: 'Appendix BO''s own limit for a change of occupancy (BO107.1: an existing building whose use is changed to a one-
+    or two-family dwelling or a townhouse, a one-family house made two-family among them): every habitable attic and
+    habitable space that exists or is created, not only the work area''s. Read over every room of a house stated work on an
+    existing house (Gordium: Project work) whose work is stated a change of occupancy (Gordium: Change of occupancy), but
+    the rooms marked in an addition (Gordium: Addition: new construction, held to R313.1''s 7 ft by
+    general.bo106_1_addition_room_ceiling_height, BO106.1); an enclosed space with no room drawn in it needs review. Its
+    answers stand only for a house stated existing (design_checker/existing_work.py; the walk''s verdict appendix_bo): a
+    new house is held to R313.1''s 7 ft, so not stated, a pass needs review. A fail where the stated dwelling units are not
+    two or more needs review: BO107.2''s exception spares a change from a two-family dwelling to a one-family dwelling.
+    Exception 1 prints "6 feet 8 inches (2134 mm)": 6 feet 8 inches governs (its label''s notes). Hand-drafted in a Claude
+    Code session (2026-12-01): docs/decisions/2026-12-01_change_of_occupancy.md.'
+  revised:
+  - field: rule
+    by: claude_code/claude-opus-5-5
+    date: 2026-12-01
+    why: 'Added whole by hand after the AI''s draft (the change of occupancy: Appendix BO''s ceiling height for every room
+      of an existing house whose use changes, BO107.2.3): docs/decisions/2026-12-01_change_of_occupancy.md.'
+  drafted_by: claude_code/claude-opus-5-5 (for Ben, after the AI's draft)
+  status: draft
+- id: general.r310_3_smoke_alarms
+  kind: flag
+  topic: alarms
+  title: 'Smoke alarms: bedrooms, sleeping areas, each story (R310.3, BO102.4)'
+  sources:
+  - file: gov.ny.residential.2025.pdf
+    page: 95
+    lines:
+    - 40
+    - 44
+    quote: '[NY] R310.3 Location. Smoke alarms shall be installed in the following locations: 1. In each sleeping room. 2.
+      Outside each separate sleeping area in the immediate vicinity of the bedrooms. 3. On each additional story of the dwelling
+      unit, including basements and habitable attics and not including crawl spaces and uninhabitable attics. In dwelling
+      units with split levels and without an intervening door between the adjacent levels, a'
+  - file: gov.ny.residential.2025.pdf
+    page: 95
+    lines:
+    - 29
+    - 30
+    quote: R310.2.2 Alterations, repairs and additions. Where alterations, repairs or additions requiring a permit occur,
+      the individual dwelling unit shall be equipped with smoke alarms located as required for new dwellings.
+  - file: gov.ny.residential.2025.pdf
+    page: 96
+    lines:
+    - 8
+    - 9
+    quote: R310.3.1 Installation near cooking appliances. Smoke alarms shall be installed not less than 10 feet (3048 mm)
+      horizontally from a permanently installed cooking appliance.
+  - file: gov.ny.residential.2025.pdf
+    page: 96
+    lines:
+    - 12
+    - 13
+    quote: '[NY] R310.4 Interconnection. Where more than one smoke alarm is required to be installed within an individual
+      dwelling unit in accordance with Section R310.3, the alarm devices shall be interconnected in such a manner that the
+      actuation of one alarm will acti-'
+  - file: gov.ny.residential.2025.pdf
+    page: 96
+    lines:
+    - 24
+    - 26
+    quote: '[NY] R310.6 Power source. Smoke alarms and heat detection shall receive their primary power from the building
+      wiring where such wiring is served from a commercial source and, where primary power is interrupted, shall receive power
+      from a battery. Wiring shall be permanent and without a disconnecting switch other than those required for overcurrent
+      protection.'
+  - file: gov.ny.residential.2025.pdf
+    page: 96
+    lines:
+    - 30
+    - 31
+    quote: 2. Smoke alarms and heat detection installed in accordance with Section R310.2.2 shall be permitted to be battery
+      powered.
+  - file: gov.ny.residential.2025.pdf
+    page: 964
+    lines:
+    - 39
+    - 43
+    quote: '[NY] BO102.4 Smoke alarms. Smoke alarms shall be provided where required by Section R310.2.2. Exceptions: 1. In
+      other than bed and breakfast dwellings, smoke alarms in existing areas shall not be required to be interconnected and
+      hard wired where interior wall or ceiling finishes are not removed to expose the structure. 2. Smoke alarms shall not
+      be required to be interconnected where battery-operated alarms are permitted.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: Smoke alarms aren't read from the model yet. A person checks one in each sleeping room, one outside each separate
+      sleeping area near the bedrooms, and one on each story, the basement included (R310.3), each at least 10 ft from a permanently
+      installed cooking appliance (R310.3.1), interconnected where more than one is required (R310.4), on the building wiring
+      with a battery backup (R310.6). For work on an existing house that needs a permit, the whole dwelling unit gets them,
+      not only the work area (R310.2.2, BO102.4); they may be battery powered (R310.6 exception 2), and existing ones in areas
+      whose finishes stay needn't be interconnected or hard-wired (BO102.4 exception 1).
+  notes: 'Every house needs smoke alarms where R310.3 places them; R310.2.2 and BO102.4 bring a whole existing dwelling unit
+    up to them when work needing a permit is done. A flag until the Revit add-in reads Fire Alarm Devices (then each room
+    and story can be counted). Hand-drafted in a Claude Code session (2026-11-30): docs/decisions/2026-11-30_finished_basement_bedroom.md.'
+  revised:
+  - field: rule
+    by: claude_code/claude-opus-5-5
+    date: 2026-11-30
+    why: 'Added whole by hand after the AI''s draft (the finished basement bedroom: smoke alarms, a person''s check until the add-in reads them): docs/decisions/2026-11-30_finished_basement_bedroom.md.'
+  drafted_by: claude_code/claude-opus-5-5 (for Ben, after the AI's draft)
+  status: draft
+- id: general.r311_1_carbon_monoxide_alarms
+  kind: flag
+  topic: alarms
+  title: Carbon monoxide alarms (R311.1, BO102.5, BO105.12)
+  sources:
+  - file: gov.ny.residential.2025.pdf
+    page: 96
+    lines:
+    - 53
+    - 53
+    quote: '[NY] R311.1 General. Carbon monoxide alarms shall be provided in accordance with Section 915 of the Fire Code
+      of New York State.'
+  - file: gov.ny.residential.2025.pdf
+    page: 964
+    lines:
+    - 44
+    - 49
+    quote: '[NY] BO102.5 Carbon monoxide alarms. Carbon monoxide alarms shall be provided where required by Section R311.1.
+      Exceptions: 1. In other than bed and breakfast dwellings, carbon monoxide alarms shall be permitted to be battery-operated
+      when installed in buildings without commercial power or an on-site electrical power system, or in buildings where existing
+      inte- rior wall or ceiling finishes are not removed to expose the structure. 2. Carbon monoxide alarms shall not be
+      required to be interconnected where battery-operated alarms are permitted.'
+  - file: gov.ny.residential.2025.pdf
+    page: 970
+    lines:
+    - 52
+    - 56
+    quote: '[NY] BO105.12 New or relocated fuel-burning appliance. When a new fuel-burning appliance is added to, installed
+      in, or attached to an existing dwelling unit, or when an existing fuel-burning appliance is relocated to a different
+      room or space in an existing dwell- ing unit, the dwelling unit shall be provided with additional carbon monoxide alarms
+      to accommodate the new or relocated fuel- burning appliance. The selection, design, and location of the additional carbon
+      monoxide alarms shall comply with the requirements of Section R311.'
+  examples:
+  - given: {}
+    expect: needs_review
+    note: 'Carbon monoxide alarms aren''t read from the model, and their rules are another code''s: R311.1 sends them to Section
+      915 of the Fire Code of New York State, which Gordium doesn''t hold. A person checks them. For work on an existing house,
+      BO102.5 asks them where R311.1 does (battery ones allowed where the existing finishes stay, then not interconnected),
+      and a new or relocated fuel-burning appliance (a gas range, a furnace, a water heater) brings more (BO105.12).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-30): docs/decisions/2026-11-30_finished_basement_bedroom.md.'
+  revised:
+  - field: rule
+    by: claude_code/claude-opus-5-5
+    date: 2026-11-30
+    why: 'Added whole by hand after the AI''s draft (the finished basement bedroom: carbon monoxide alarms, a person''s check (the Fire Code''s 915)): docs/decisions/2026-11-30_finished_basement_bedroom.md.'
+  drafted_by: claude_code/claude-opus-5-5 (for Ben, after the AI's draft)
+  status: draft
+- id: general.r321_2_1_window_fall_protection
+  kind: rule
+  topic: means_of_egress
+  title: Window fall protection at sills under 24 inches (R321.2.1, BO102.6.3)
+  applies_when: window_operable and window_sill_above_floor < 24 and window_sill_above_grade > 72
+  check: not window_admits_4_in_sphere or window_opening_control_device_f2090 or window_fall_prevention_device_f2090
+  for_each: window
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.residential.2025.pdf
+    page: 104
+    lines:
+    - 56
+    - 58
+    quote: 'R321.2.1 Window opening height. In dwelling units, where the bottom of the clear opening of an operable window
+      opening is located less than 24 inches (610 mm) above the finished floor and greater than 72 inches (1829 mm) above
+      the finished grade or other surface below on the exterior of the building, the operable window shall comply with
+      one of the following:'
+  - file: gov.ny.residential.2025.pdf
+    page: 105
+    lines:
+    - 3
+    - 6
+    quote: 1. Operable window openings will not allow a 4-inch-diameter (102 mm) sphere to pass through where the openings
+      are in their largest opened position. 2. Operable windows are provided with window opening control devices or fall
+      prevention devices that comply with ASTM F2090.
+  - file: gov.ny.residential.2025.pdf
+    page: 964
+    lines:
+    - 50
+    - 51
+    quote: BO102.6 Replacement windows. Where an existing window, including the sash and glazed portion, or safety glazing
+      is replaced, the replacement window or safety glazing shall comply with the requirements of Sections BO102.6.1 through
+      BO102.6.3, as applicable.
+  - file: gov.ny.residential.2025.pdf
+    page: 965
+    lines:
+    - 5
+    - 5
+    quote: BO102.6.3 Window fall protection. Window fall protection shall be installed in accordance with Section R321.2.
+  examples:
+  - given: {}
+    parts:
+      window:
+      - id: w1
+        name: Bedroom window
+        measures:
+          window_operable: true
+          window_sill_above_floor: 18
+          window_sill_above_grade: 140
+          window_admits_4_in_sphere: true
+          window_opening_control_device_f2090: true
+          window_fall_prevention_device_f2090: false
+    rows:
+    - part: w1
+      outcome: pass
+    expect: pass
+    note: 'A sill 18 in above the floor and 140 in above the ground, its opening fitted with an ASTM F2090 window opening
+      control device: item 2.'
+  - given: {}
+    parts:
+      window:
+      - id: w1
+        name: Bedroom window
+        measures:
+          window_operable: true
+          window_sill_above_floor: 18
+          window_sill_above_grade: 140
+          window_admits_4_in_sphere: false
+    rows:
+    - part: w1
+      outcome: pass
+    expect: pass
+    note: 'Its opening, fully open, stops a 4 in sphere: item 1, whatever its devices.'
+  - given: {}
+    parts:
+      window:
+      - id: w1
+        name: Bedroom window
+        measures:
+          window_operable: true
+          window_sill_above_floor: 16
+          window_sill_above_grade: 140
+          window_admits_4_in_sphere: true
+          window_opening_control_device_f2090: false
+          window_fall_prevention_device_f2090: false
+    rows:
+    - part: w1
+      outcome: fail
+    expect: fail
+    note: 'A sill 16 in above the floor, 140 in above the ground, a 4 in sphere passes and no device is fitted (stated
+      none): neither item holds.'
+  - given: {}
+    parts:
+      window:
+      - id: w1
+        name: Bedroom window
+        measures:
+          window_operable: true
+          window_sill_above_floor: 16
+          window_sill_above_grade: 140
+          window_admits_4_in_sphere: true
+    rows:
+    - part: w1
+      outcome: needs_review
+    expect: needs_review
+    note: 'A 4 in sphere passes, and whether a device is fitted isn''t stated: a person checks.'
+  - given: {}
+    parts:
+      window:
+      - id: w1
+        name: Bedroom window
+        measures:
+          window_operable: true
+          window_sill_above_floor: 24
+          window_sill_above_grade: 140
+          window_admits_4_in_sphere: true
+    rows:
+    - part: w1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'A sill exactly 24 in above the floor is not "less than 24 inches": R321.2.1 doesn''t reach it.'
+  - given: {}
+    parts:
+      window:
+      - id: w1
+        name: Bedroom window
+        measures:
+          window_operable: true
+          window_sill_above_floor: 16
+          window_sill_above_grade: 72
+          window_admits_4_in_sphere: true
+    rows:
+    - part: w1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'A sill exactly 72 in above the ground outside is not "greater than 72 inches": R321.2.1 doesn''t reach it.'
+  - given: {}
+    parts:
+      window:
+      - id: w1
+        name: Living room window
+        measures:
+          window_operable: false
+          window_admits_4_in_sphere: false
+    rows:
+    - part: w1
+      outcome: not_applicable
+    expect: not_applicable
+    note: Fixed glass is no operable window.
+  - given: {}
+    parts:
+      window:
+      - id: w1
+        name: Stair window
+        measures:
+          window_operable: true
+          window_sill_above_grade: 140
+          window_admits_4_in_sphere: true
+    rows:
+    - part: w1
+      outcome: needs_review
+    expect: needs_review
+    note: 'How high its sill stands above the floor isn''t known (a stair in the room: the floor below it may be a landing),
+      and the window is high above the ground: whether R321.2.1 reaches it is a person''s check.'
+  - given: {}
+    parts:
+      window: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: No windows.
+  notes: 'R321.2.1 for every operable window of a house, read from the windows the Building Code''s 1015.8 reads
+    (model_measurement/interior/windows.py, the same measures, taken the cautious way: the lowest the sill could be above
+    the floor, the highest above the ground, so a window it may reach is never left out). R321.2.1''s 24 in is the
+    Residential Code''s own (the Building Code''s 1015.8 says 36 in); its item 2 names ASTM F2090 devices only (an ASTM
+    F2006 device meets neither item). For work on an existing house, Appendix BO asks it of a replacement window (BO102.6
+    and BO102.6.3) and of newly built work (BO105.2, BO106.1); a fail on a window neither marked a replacement nor in a
+    room of an addition needs review (design_checker/existing_work.py: an existing window the work leaves in place may
+    stay). R321.2.2 (a device on an escape opening, released, keeps R319.2''s opening) is not checked yet. No host sends a
+    window''s fall prevention yet (the description''s fall_prevention), so a window it reaches whose opening passes a 4 in
+    sphere needs review until one does. Hand-drafted in a Claude Code session (2026-12-01):
+    docs/decisions/2026-12-01_window_replacement.md.'
+  revised:
+  - field: rule
+    by: claude_code/claude-opus-5-5
+    date: 2026-12-01
+    why: 'Added whole by hand after the AI''s draft (window replacement: R321.2.1''s window fall protection, which BO102.6.3
+      applies to replacement windows): docs/decisions/2026-12-01_window_replacement.md.'
+  drafted_by: claude_code/claude-opus-5-5 (for Ben, after the AI's draft)
+  status: draft
