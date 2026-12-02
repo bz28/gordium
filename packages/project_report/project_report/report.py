@@ -222,12 +222,15 @@ def limit_and_proposed(check: str, values: dict, kinds: dict, use_names: dict) -
                 # both to within the checker's equality, so the two read equal wherever they are shown
                 got, said = figures.failing(p, v, SYMBOL[type(op)])
                 if got == said:
-                    return f"{SYMBOL[type(op)]} {figures.exact(v)}", v, _unit(m)
+                    # both columns one number (the workbook re-rounds each from its text: two numbers could part)
+                    shown = figures.exact(v)
+                    return f"{SYMBOL[type(op)]} {shown}", float(shown.replace(",", "")), _unit(m)
                 return f"{SYMBOL[type(op)]} {said}", p, _unit(m)
             if holds is True and isinstance(op, (ast.GtE, ast.LtE)) and figures.equal(p, v):
                 # equal to the checker, and it complies: both as the limit, written to within its equality (skeptic
                 # rounds 5, 6: 24.99999999 ft read 24'-11 7/8" against ≥ 25'-0"; 2.0040005 read 2.004 beside "≤ 2")
-                return f"{SYMBOL[type(op)]} {figures.exact(v)}", p if p == v else v, _unit(m)
+                shown = figures.exact(v)             # both columns one number (skeptics: the workbook parted them)
+                return f"{SYMBOL[type(op)]} {shown}", p if p == v else float(shown.replace(",", "")), _unit(m)
             return f"{SYMBOL[type(op)]} {figures.apart(p, v)[1]}", p, _unit(m)
     limit = " or ".join("; ".join(show(m, op, e, named or m != main) for m, op, e in alt) for alt in alternatives)
     shown_subjects = [m for m in subjects if m == main or named]

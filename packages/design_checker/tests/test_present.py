@@ -2221,3 +2221,12 @@ def test_a_pass_never_reads_as_missing_its_limit():
     assert present._display(2100.35, 2100.36, 0.01, "sf", "≤", holds=True)[:2] == ("2,100.35 sf", "2,100.36 sf")
     assert present._display(25.5, 25, 0.5, "ft", "≥", holds=True)[:2] == ("25'-6\"", "25'-0\"")          # as before
     assert present._display(15.014, 15.015, -0.001, "ft", "≥", holds=False)[:2] == ("15'-0 1/8\"", "15'-0 1/4\"")
+
+
+def test_a_pass_in_sq_ft_and_percent_reads_as_met_by_the_cells_own_rounding():
+    """Skeptics, 2026-12-02: an 800.000001 sf ADU against at most 800 sf read "801 sf proposed ≤ 800 sf"; a
+    coverage of 1,629.637037 sf on 5,432.123455 sf read "30.01% ≤ 30%": the check used another rounding than the
+    cells' own."""
+    assert present._display(800.000001, 800, 0.0, "sf", "≤", holds=True)[:2] == ("800 sf", "800 sf")
+    assert present._display(701.000001, 701.04, 0.04, "sf", "≤", holds=True)[:2] == ("701.01 sf", "701.04 sf")
+    assert present._display(1629.637037 / 5432.123455 * 100, 30.0, 0.0, "%", "≤", holds=True)[:2] == ("30%", "30%")

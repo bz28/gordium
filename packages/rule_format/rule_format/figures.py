@@ -108,6 +108,19 @@ def meeting(value, limit, sign: str, steps, rounder=None) -> tuple | None:
     return None
 
 
+def meeting_decimals(value, limit, sign: str) -> tuple[str, str]:
+    """For a comparison the checker says HOLDS that no grid of its unit reads as met: decimals, each rounded the
+    cautious way still (never kinder: skeptics, the nearest rounding of `apart` could be), the fewest that read it as
+    met; within a billionth (the checker's float limit and its exact one can part there), both as the limit."""
+    for places in range(PLACES, MOST + 1):
+        step = 10 ** -places
+        v, l = rounded(float(value), step, TOWARD_FAILING[sign]), rounded(float(limit), step, TOWARD_STRICT[sign])
+        if meets(v, l, sign):
+            return number(v, places), number(l, places)
+    said = number(float(limit), MOST)
+    return said, said
+
+
 def apart(value, limit) -> tuple[str, str]:
     """(value, limit) as written beside each other: to 2 decimals, or to as many more as it takes for them to read
     apart whenever they differ (0.332 against 1/3: "0.332" and "0.333"). Numbers the checker counts as equal (within

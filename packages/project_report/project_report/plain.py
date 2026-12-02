@@ -113,14 +113,17 @@ def _plan(limit_text, value, unit: str) -> dict:
     for name, (v, u) in given.items():
         steps = [(1 / 96 if u == "ft" else 1.0) / (2 ** k if u == "ft" else 10 ** k) for k in range(GRIDS)]
         grid, as_limit = 0, None
-        for op, limit_number in compares.get(name, []):
+        mine = compares.get(name, [])
+        misses = any(op in figures.TOWARD_FAILING and not figures.meets(v, n, op) for op, n in mine)
+        for op, limit_number in mine:
             if op not in figures.TOWARD_FAILING or not figures.meets(v, limit_number, op):
                 continue                             # a fail: rounded the cautious way, as ever
             got = figures.meeting(v, limit_number, op, steps, _rounded)
             if got is None:
                 grid = -1                            # no grid reads it as met: the exact decimals
             elif got[0] == got[1] and (v == limit_number or figures.equal(v, limit_number)):
-                as_limit = _direction(op, False)     # equal: as the limit is rounded
+                if not misses:                       # equal: as the limit is rounded (never where the value
+                    as_limit = _direction(op, False) # misses another limit: that one must still read missed)
             elif grid >= 0:
                 grid = max(grid, steps.index(got[2]))
         plan[name] = (grid, as_limit)

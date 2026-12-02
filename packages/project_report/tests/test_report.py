@@ -480,3 +480,14 @@ def test_the_workbook_reads_a_pass_as_met_and_a_fail_as_missed():
     lim, value = "front_yard ≥ 26.01 or building_height ≤ 35", "front_yard = 26.01; building_height = 36.01"
     assert plain.limit(lim, "ft", None, value).startswith("Front yard ≥ 26'-0 1/8\"")
     assert plain.proposed(value, "ft", lim).startswith("Front yard = 26'-0 1/8\"")
+
+
+def test_an_equal_pair_is_one_number_in_both_columns_of_the_workbook():
+    """Skeptics, 2026-12-02: R-1a's rear yard 30.552716 on a 122.210863 ft lot (a pass, equal to the checker) read
+    "≥ 30'-6 3/4"" beside "30'-6 5/8"": the limit text and the value were two numbers the workbook re-rounded apart."""
+    from project_report import plain
+    from rule_format.rulebook import MEASURE_KINDS
+    check = "rear_yard >= max(min(0.25 * lot_depth, 50), 20)"
+    limit, proposed, _ = report.limit_and_proposed(check, {"rear_yard": 30.552716, "lot_depth": 122.210863}, MEASURE_KINDS, {})
+    assert limit == f"≥ {proposed}"
+    assert plain.limit(limit, "ft", None, proposed)[2:] == plain.proposed(proposed, "ft", limit)

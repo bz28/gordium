@@ -956,17 +956,31 @@ def _meeting_cells(proposed, required, unit: str, sign: str, places: int = 1) ->
     steps = _steps(unit, places)
     if steps is None or not isinstance(proposed, (int, float)) or not isinstance(required, (int, float))             or sign not in figures.TOWARD_FAILING:
         return None
-    base = (figures.rounded(float(proposed), steps[0], figures.TOWARD_FAILING[sign]),
-            figures.rounded(float(required), steps[0], figures.TOWARD_STRICT[sign]))
+    rnd = _writer_rounding(unit)                     # the cells' own rounding (skeptics: _area has no snap, _pct 1e-9)
+    base = (rnd(float(proposed), steps[0], figures.TOWARD_FAILING[sign]),
+            rnd(float(required), steps[0], figures.TOWARD_STRICT[sign]))
     if figures.meets(*base, sign):
         return None                                  # reads as met already: the cells as they are
-    got = figures.meeting(proposed, required, sign, steps)
-    if got is None:
-        v, l = figures.apart(proposed, required)
-        unit_words = {"ft": " ft", "sf": " sf", "%": "%"}[unit]
-        return v + unit_words, l + unit_words
-    v, l, step = got
-    return _on_grid(v, unit, step), _on_grid(l, unit, step)
+    got = figures.meeting(proposed, required, sign, steps, rnd)
+    if got is not None:
+        v, l, step = got
+        return _on_grid(v, unit, step), _on_grid(l, unit, step)
+    unit_words = {"ft": " ft", "sf": " sf", "%": "%"}[unit]
+    v, l = figures.meeting_decimals(proposed, required, sign)     # still never kinder; else as the limit
+    return v + unit_words, l + unit_words
+
+
+def _writer_rounding(unit: str):
+    """x on a grid, rounded as the cells are written: feet as _eighths (a millionth of a step snaps), sq ft as _area
+    (none), % as _pct (1e-9)."""
+    snap = {"ft": 1e-6, "sf": 0.0, "%": 1e-9}[unit]     # in steps
+
+    def rnd(x: float, step: float, direction: str) -> float:
+        q = x / step
+        if abs(q - round(q)) < snap:
+            return round(q) * step
+        return (math.floor(q) if direction == "down" else math.ceil(q) if direction == "up" else round(q)) * step
+    return rnd
 
 
 def _on_grid(x: float, unit: str, step: float) -> str:
@@ -1163,8 +1177,11 @@ def _tightest(item: dict, rs: list[dict], unit: str) -> None:
     if not isinstance(r.get("value"), (int, float)) or not isinstance(r.get("limit"), (int, float)):
         return
     sign = item.get("sign") or ""
-    item["cells"] = {"proposed": value_text(r["value"], unit, sign) + VARIES,
-                     "required": value_text(r["limit"], unit, sign, for_proposed=False) + VARIES}
+    # that reading's own pair: a pass with the precision that reads it as met (its margin, worked out exactly)
+    meets_it = r["margin"] > 0 or (r["margin"] == 0 and sign in ("≥", "≤"))
+    cells = _meeting_cells(r["value"], r["limit"], unit, sign) if meets_it else None
+    p_text, r_text = cells or (value_text(r["value"], unit, sign), value_text(r["limit"], unit, sign, for_proposed=False))
+    item["cells"] = {"proposed": p_text + VARIES, "required": r_text + VARIES}
 
 
 def _worst_case(expr: str, values: dict, names: set, measured: dict, facts: dict) -> dict | None:
@@ -2119,7 +2136,8 @@ def _raise_yards(items, measured, values, facts):
             for t in items:
                 if t is i or t.get("measure") != m or t["status"] == FAILS:
                     continue
-                t["required"], t["margin"], t["hint"] = value_text(req, unit, sign, False), margin_text(margin, unit), None
+                shown = _display(v, req, margin, unit, sign, holds=_evaluate(expr, values))
+                t["proposed"], t["required"], t["margin"], t["hint"] = shown[0], shown[1], margin_text(margin, unit), None
                 t["_node"] = c                           # its Delta and colours are the raised minimum's
                 if unit == "ft":                         # the plan's faint required line too (review round 1, F1)
                     t["limit_ft"] = req

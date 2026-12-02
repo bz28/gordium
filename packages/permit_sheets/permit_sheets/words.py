@@ -104,7 +104,7 @@ def _meeting_texts(v: float, limit: float, unit: str, op) -> tuple | None:
         return None
     got = figures.meeting(v, limit, sign, steps, lambda x, step, d: _on_grid(x, unit, step, d))
     if got is None:
-        a, b = figures.apart(v, limit)
+        a, b = figures.meeting_decimals(v, limit, sign)       # still never kinder; else as the limit
         word = '"' if unit == "in" else " sq ft"
         return a + word, b + word
     gv, gl, step = got
