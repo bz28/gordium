@@ -567,3 +567,15 @@ def test_a_story_with_nothing_drawn_still_bounds_its_flights():
     for missing in (None, []):
         bare = {**interior, "all_levels": missing} if missing is not None else             {k: v for k, v in interior.items() if k != "all_levels"}
         assert stair_rooms(bare) == {}, missing
+
+
+def test_a_room_marked_with_its_group_before_a_change_is_a_sign_of_existing_work():
+    """Merge train 6's review: the building's groups before a change of occupancy were a sign the work is on an
+    existing building, a room's weren't, so Project work New beside a room marked Gordium: Previous occupancy group
+    kept every pass. Now either is."""
+    new = {"existing_building_work": False}
+    marked = {"rooms": [{"id": "R1", "previous_occupancy_group": "B"}]}
+    why = existing_work.new_but_existing(new, new, {}, marked)
+    assert why and "a room is marked with its group before a change of occupancy" in why
+    assert existing_work.new_but_existing(new, new, {}, {"rooms": [{"id": "R1"}]}) is None
+    assert existing_work.new_but_existing({"existing_building_work": True}, {}, {}, marked) is None   # not said new

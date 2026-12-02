@@ -705,6 +705,25 @@ def test_a_bed_and_breakfast_r202_doesnt_plainly_cover_needs_review(building, va
     assert c is None, got["why"]
 
 
+@pytest.mark.parametrize("before, decided", [(["A-2", "B"], False), (["B"], False), ("restaurant", False),
+                                             (["R-3"], True), (["B", "R-3"], True), (None, True)])
+def test_a_bed_and_breakfast_dwelling_beside_groups_before_with_no_one_family_dwelling_needs_review(before, decided):
+    """Merge train 6's review: R202's bed and breakfast dwelling results "from a conversion of a one-family dwelling"
+    (Group R-3), so stated groups before the change of occupancy (Gordium: Previous occupancy groups) with no R-3, or
+    that can't be read, aren't read as one: a person's check, naming the fact. Before, a former restaurant and office
+    stated a bed and breakfast dwelling got the Residential Code."""
+    building = {"bed_and_breakfast": True, "existing_building_work": True, "change_of_occupancy": True,
+                "occupancy_groups": ["R-3"], "separate_means_of_egress": True}
+    if before is not None:
+        building["previous_occupancy_groups"] = before
+    c, cites, got = code(BNB, building)
+    if decided:
+        assert c == code_scope.RESIDENTIAL, got["why"]
+        return
+    assert c is None and "RCNYS R202 BED AND BREAKFAST DWELLING" in cites, got["why"]
+    assert "Gordium: Previous occupancy groups" in got["ask"] and "previous_occupancy_groups" in got["ask_facts"]
+
+
 def test_the_ask_names_the_fact_that_conflicts_with_a_bed_and_breakfast_dwelling():
     """Review round 2: stated no conversion, the ask names Gordium: Conversion, never Project work stated existing."""
     _, _, got = code({**BNB, "conversion": False}, {"bed_and_breakfast": True, "existing_building_work": True})

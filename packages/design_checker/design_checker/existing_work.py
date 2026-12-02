@@ -826,6 +826,11 @@ def new_but_existing(given: dict, building, values, interior=None) -> str | None
         signs.append("a room is marked in the work area (Gordium: Work area)")
     if isinstance(rooms, list) and any(isinstance(r, dict) and r.get(ADDITION) is True for r in rooms):
         signs.append("a room is marked in an addition (Gordium: Addition)")
+    # a room's group before a change of occupancy, as the building's groups before are (merge train 6's review: only
+    # the building's counted, so a room marked with its old group beside Project work New kept every pass)
+    if isinstance(rooms, list) and any(isinstance(r, dict) and r.get("previous_occupancy_group") not in (None, "")
+                                       for r in rooms):
+        signs.append("a room is marked with its group before a change of occupancy (Gordium: Previous occupancy group)")
     openings = interior.get("openings") if isinstance(interior, dict) else None
     if isinstance(openings, list) and any(isinstance(o, dict) and o.get(REPLACEMENT) is True for o in openings):
         signs.append("a window is marked a replacement (Gordium: Replacement window)")

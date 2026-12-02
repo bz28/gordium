@@ -334,6 +334,25 @@ def test_marks_that_cant_be_read_never_let_a_no_stand(interior, fact):
                                                         "rooms": [{"id": "C1", "walls_smoke_partitions": False}]})[fact] is False
 
 
+@pytest.mark.parametrize("fact, rid", [("smoke_partitions", "general.bc_710_3_smoke_partition_rating"),
+                                       ("special_rooms_or_uses", None)])
+def test_a_model_whose_rooms_arent_read_never_lets_a_no_on_what_rooms_show_stand(fact, rid):
+    """Merge train 6's review: the no-rooms fix leaves `rooms` out and says why (`rooms_not_read`). Those rooms may show
+    the feature as rooms that can't be read do, so a stated No isn't taken: before, it set 710's smoke partition rows
+    aside as stated while one unreadable room kept them in review."""
+    unread = {"rooms_not_read": ["No room is in the phase Gordium checks, \"New Construction\" (the last)"]}
+    building = {"occupancy_groups": ["R-2"], fact: False}
+    values = code_scope.building_measures(building, unread)
+    assert fact not in values and "can't be read" in values[code_scope.FEATURE_CLASHES][fact]
+    blank = code_scope.building_measures({"occupancy_groups": ["R-2"]}, unread)
+    assert fact not in blank and fact in blank[code_scope.FEATURE_UNREAD]          # may: never a Yes, never asked
+    if rid:
+        assert _item(_law(), rid, building, unread)["status"] == present.REVIEW
+        assert _item(_law(), rid, building, {"rooms": []})["status"] == present.NOT_APPLICABLE
+    # rooms read that show nothing leave the No standing
+    assert code_scope.building_measures(building, {"rooms": []})[fact] is False
+
+
 @pytest.mark.parametrize("interior, fact, rid", [
     ({"features_drawn": {"shaft": "Shaft Opening 7"}}, "shafts_or_floor_openings", "general.bc_712_1_9_two_story_openings"),
     ({"ramps": "a ramp"}, code_scope.RAMPS, "general.bc_1012_2_slope"),

@@ -676,6 +676,14 @@ def features_shown(interior) -> dict:
         elif isinstance(r, dict) and r.get("walls_smoke_partitions") not in (None, False):
             add("smoke_partitions", False, f"room {_named(r)}'s smoke partition walls mark can't be read, so its walls "
                                            "may be smoke partitions")
+    if rooms is None and interior.get("rooms_not_read"):
+        # the host read no room and says why (rooms_not_read, the no-rooms fix): its rooms may be any of them, as rooms
+        # that can't be read are, so a stated No isn't taken (merge train 6's review: with every room unread the No set
+        # 710's smoke partition rows aside, with one room unreadable it didn't)
+        add("smoke_partitions", False, "the model's rooms can't be read (no room is read from it), so their walls may "
+                                       "be smoke partitions")
+        add("special_rooms_or_uses", False, "the model's rooms can't be read (no room is read from it), so one may be "
+                                            f"one of {MARK['special_rooms_or_uses']}'s")
     if FEATURES_DRAWN in interior:
         drawn = interior[FEATURES_DRAWN]
         for key, (fact, what) in DRAWN_SHOWS.items():
@@ -1347,12 +1355,21 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
         # read (review round 1 of the bed and breakfast PR)
         new = stated_yes_no(building, values, "existing_building_work") is False
         unconverted = values.get("conversion") is False
-        if new or unconverted:
-            said = " and ".join(w for w, on in (("the building is stated new", new),
-                                                 (f"the use is stated no conversion ({MARK['conversion']})", unconverted))
-                                if on)
+        # nor beside groups before a change of occupancy (Gordium: Previous occupancy groups) that hold no Group R-3, a
+        # one-family dwelling's, or can't be read: what was converted may not have been a one-family dwelling (merge
+        # train 6's review: a former restaurant and office stated, the Residential Code was decided all the same)
+        before = [d["previous_occupancy_groups"] for d in (building, values)
+                  if isinstance(d, dict) and d.get("previous_occupancy_groups") not in (None, "", [])]
+        not_one_family = any(not (isinstance(b, list) and "R-3" in b) for b in before)
+        if new or unconverted or not_one_family:
+            said = " and ".join(w for w, on in (
+                ("the building is stated new", new),
+                (f"the use is stated no conversion ({MARK['conversion']})", unconverted),
+                (f"the groups before the change of occupancy ({MARK['previous_occupancy_groups']}) don't include "
+                 "Group R-3, a one-family dwelling's, or can't be read", not_one_family)) if on)
             fix = " or ".join([MARK["bed_and_breakfast"]] + ([MARK["existing_building_work"]] if new else [])
-                              + ([MARK["conversion"]] if unconverted else []))
+                              + ([MARK["conversion"]] if unconverted else [])
+                              + ([MARK["previous_occupancy_groups"]] if not_one_family else []))
             return _answer(None, "stated an R202 bed and breakfast dwelling, which results \"from a conversion of a "
                            f"one-family dwelling\", but {said}", ["R202 BED AND BREAKFAST DWELLING", "R101.2 item 4",
                                                                   "R101.2 item 6"], used, f"correct {fix}")
