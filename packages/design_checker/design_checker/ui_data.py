@@ -285,6 +285,12 @@ def _from_cause(c: dict, rule_kind: str | None) -> dict:
                 **({"topic": c["topic"]} if isinstance(c.get("topic"), str) and c["topic"].strip() else {})}
     measure = c.get("measure")
     kind = c.get("kind")
+    if key.startswith("unread:"):        # a where-provided feature Gordium can't tell: the model's to fix, or a person's
+        fact = key.split(":", 1)[1]
+        mark = code_scope.RAMPS_TICK if fact == code_scope.RAMPS else code_scope.MARK.get(fact, "the feature")
+        if kind == FIX_MODEL:
+            return {**base, "kind": FIX_MODEL, "headline": f"Fix the model so Gordium can read it ({mark})"}
+        return {**base, "kind": DECIDE, "headline": f"A person checks whether it is one of {mark}'s"}
     if kind == "mark":
         if key.startswith("fact:") and isinstance(measure, str):
             given = c.get("field") if isinstance(c.get("field"), str) and c["field"].startswith(("building.", "has_none:")) \

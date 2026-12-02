@@ -81,7 +81,13 @@ Each is one row or a reading, not worth a question yet.
   egress balcony), Group I-3 (a correctional occupancy) or R-1 (a hotel), a hotel, motel or bed-and-breakfast use, or
   rooms let for profit (a lodging house); a room whose function is a commercial kitchen or a parking garage, or a mark
   that can't be read, may show one, so a No beside it isn't read either. A feature the model may show but can't be
-  read, left blank, is never asked (no answer would settle it): its rows ask to fix the model.
+  read, left blank, is never asked (no answer would settle it): its rows ask to fix the model. A lot use that may be a
+  special use (a parking garage, a restaurant, a dormitory or fraternity house, motor vehicle sales), like a room's
+  function, is a person's check: a No beside it isn't read, and the question isn't asked (review round 2).
+- Still to do (the next PR, the Revit reader): the reader sends `features_drawn` (drawn elevators, shaft openings
+  that aren't an exit stair's), and a door's exit or hardware mark it can't read (today dropped with a note, so read as
+  no mark) goes to the worker as typed, so a No beside it isn't read; a room function outside Table 1004.5's list is
+  read as one that may be a special use.
 - Every rule reading a feature fact has a Yes and a No worked example (the rule checks run them), and
   `packages/design_checker/tests/test_where_provided_features.py` pins the mapping, the words, the clashes and that
   no answer to these facts ever turns a row into a pass.

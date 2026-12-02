@@ -550,6 +550,17 @@ HARDWARE_READ = ("latch", "none", *HARDWARE_SHOWS)
 # {fact: (test, words)}: a hotel, motel or bed-and-breakfast inn, or a house with rooms let, is a hotel, motel or
 # lodging house (BCNYS 202; 907.2.11.8, one of the special rooms or uses) (review round 1)
 LODGING_USES = ("hotel_motel", "bed_and_breakfast_inn")
+# the lot's uses that may be one of the special rooms or uses (a parking garage's commercial vehicles or mechanical
+# access, 903.2.10.1, 903.2.10.2; a restaurant's commercial kitchen hood, 903.2.11.5; college housing, 907.2.9.3;
+# commercial motor vehicles at a dealer's, 903.2.10.1): a stated No isn't read beside one, the twins of
+# ROOM_FUNCTION_MAY_SHOW (review round 2)
+SPECIAL_USE_MAY = {"parking_garage": "a parking garage", "restaurant_or_tavern": "a restaurant or tavern (its kitchen)",
+                   "dormitory": "a dormitory (college housing?)", "fraternity_sorority_group_house": "a fraternity or "
+                   "sorority house (college housing?)", "motor_vehicle_sales_and_service": "motor vehicle sales and "
+                   "service (commercial vehicles?)"}
+# the words every "can't be read" showing carries: such a row's card asks to fix the model; a showing that only may be
+# the feature (a room's function, a lot's use) is a person's check (egress._feature_clashes)
+UNREADABLE = "can't be read"
 # what building_measures (and egress._law_values) records of a feature the description may show, though it can't be
 # read, where the fact isn't stated: no answer to it would settle its rows, so it is never asked; its rows say why
 FEATURE_UNREAD = "feature_unread"
@@ -564,16 +575,21 @@ GROUPS_SHOW = {"I-3": "a correctional or detention occupancy (308.4)", "R-1": "a
 
 
 def lot_shows(values: dict) -> dict:
-    """{fact: words} the check's own lot facts show (LODGING_USES, rooms let for profit): never a "none"."""
+    """{fact: (sure, words)} the check's own lot facts show (LODGING_USES and rooms let for profit, surely; the uses
+    of SPECIAL_USE_MAY, maybe): never a "none"."""
     values = values if isinstance(values, dict) else {}
     out = {}
-    if values.get("use") in LODGING_USES:
-        out["special_rooms_or_uses"] = (f"the building's use is stated {use_words(values['use'])}, a hotel, motel or "
-                                        "lodging house (907.2.11.8)")
+    use = values.get("use")
+    if use in LODGING_USES:
+        out["special_rooms_or_uses"] = (True, f"the building's stated use, {use_words(use)}, is a hotel, motel or "
+                                              "lodging house (907.2.11.8)")
     let = values.get("rooms_let_for_profit")
     if type(let) is int and let >= 1:
-        out.setdefault("special_rooms_or_uses", f"{MARK['rooms_let_for_profit']} is {let}: a dwelling with rooms let "
-                                                "is a lodging house (BCNYS 202; 907.2.11.8)")
+        out.setdefault("special_rooms_or_uses", (True, f"{MARK['rooms_let_for_profit']} is {let}: a dwelling with rooms "
+                                                       "let is a lodging house (BCNYS 202; 907.2.11.8)"))
+    if isinstance(use, str) and use in SPECIAL_USE_MAY:
+        out.setdefault("special_rooms_or_uses", (False, f"the building's stated use is {SPECIAL_USE_MAY[use]}, which may "
+                                                        f"be one of {MARK['special_rooms_or_uses']}'s"))
     return out
 # what the model draws of a feature no mark states (`features_drawn`: in Revit, its Vertical Circulation elements and
 # its Shaft Openings that aren't an exit stair's), by the description's key
@@ -619,7 +635,13 @@ def features_shown(interior) -> dict:
             add("special_door_hardware", False, f"door {_named(d)}'s hardware mark can't be read, so it may be panic "
                                                 "hardware")
     rooms = interior.get("rooms")
-    for r in rooms if isinstance(rooms, list) else []:
+    if rooms is not None and not isinstance(rooms, list):       # rooms that can't be read may be any of them
+        rooms = ["(the rooms can't be read)"]
+    for r in rooms or []:
+        if not isinstance(r, dict):
+            add("smoke_partitions", False, "a room can't be read, so its walls may be smoke partitions")
+            add("special_rooms_or_uses", False, f"a room can't be read, so it may be one of {MARK['special_rooms_or_uses']}'s")
+            continue
         if isinstance(r, dict) and r.get("function") in ROOM_FUNCTION_MAY_SHOW:
             fact, what = ROOM_FUNCTION_MAY_SHOW[r["function"]]
             add(fact, False, f"room {_named(r)}'s function is {what}, which may be one of {MARK[fact]}'s")
@@ -758,7 +780,7 @@ def building_measures(building: dict | None, interior=None) -> dict:
     elif ramps is None and isinstance(interior, dict) and isinstance(interior.get("has_none"), list) and any(
             isinstance(e, dict) and e.get("kind") == "ramp" for e in interior["has_none"]):
         # ticked, but the tick isn't taken (given twice, without a source, resting on a reading): said, never "not stated"
-        unread[RAMPS] = (f"{RAMPS_TICK} is ticked, but the tick can't be taken (given twice, without a source, or resting "
+        unread[RAMPS] = (f"{RAMPS_TICK} is ticked, but the tick can't be read (given twice, without a source, or resting "
                          "on a reading)")
     if clashes:
         out[FEATURE_CLASHES] = clashes

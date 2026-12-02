@@ -172,7 +172,7 @@ def test_a_no_the_model_contradicts_isnt_read_and_the_row_says_what_it_shows(int
     values = code_scope.building_measures(building, interior)
     assert fact not in values and fact in values[code_scope.FEATURE_CLASHES]
     item = _item(law, rid, building, interior)
-    assert item["status"] == present.REVIEW and "The model contradicts what you stated" in item["reason"]
+    assert item["status"] == present.REVIEW and "This contradicts what you stated" in item["reason"]
     assert "waiting_facts" not in item                       # answered: the card asks to correct it, never to answer
     causes = present.law_causes(item)
     assert [c["key"] for c in causes] == [f"clash:{fact}"] and causes[0]["field"] == f"building.{fact}"
@@ -272,7 +272,7 @@ def test_a_no_sent_in_the_checks_values_is_set_aside_by_a_clash_too():
     assert "elevators" not in values and "elevators" in values[code_scope.FEATURE_CLASHES]
     rid = "general.bc_1003_7_elevators_escalators_moving_walks"
     item = egress._flag_item(law, _flag(law, rid), rid, values, allowed, {}, {"elevators", "occupancy_groups"})
-    assert item["status"] == present.REVIEW and "The model contradicts what you stated" in item["reason"]
+    assert item["status"] == present.REVIEW and "This contradicts what you stated" in item["reason"]
 
 
 def test_the_ramps_clash_card_says_the_tick_is_ticked():
@@ -310,7 +310,7 @@ def test_what_the_architect_states_or_the_rooms_show_of_a_special_use_never_lets
     got, allowed = egress._law_values(law, values, {}, {**building, "special_rooms_or_uses": False}, interior)
     assert "special_rooms_or_uses" not in got and "special_rooms_or_uses" in got[code_scope.FEATURE_CLASHES]
     item = egress._flag_item(law, _flag(law, rid), rid, got, allowed, {}, {"special_rooms_or_uses"})
-    assert item["status"] == present.REVIEW and "The model contradicts what you stated" in item["reason"]
+    assert item["status"] == present.REVIEW and "This contradicts what you stated" in item["reason"]
     assert present.law_causes(item)[0]["key"] == "clash:special_rooms_or_uses"
 
 
@@ -365,3 +365,45 @@ def test_a_clash_cards_headline_names_the_mark_whole():
         cause = present.law_causes(_item(law, rid, building, interior))[0]
         headline = ui_data._from_cause(cause, None)["headline"]
         assert headline == f"Correct {mark} or the model: they disagree", headline
+
+
+# ---- review round 2 ------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("use, rid", [("parking_garage", "general.bc_903_2_10_2_mechanical_access_garages"),
+                                      ("restaurant_or_tavern", "general.bc_903_2_11_5_commercial_cooking"),
+                                      ("dormitory", "general.bc_907_2_9_3_group_r2_college_detection")])
+def test_a_lot_use_that_may_be_a_special_use_never_lets_a_no_stand_and_isnt_asked(use, rid):
+    law = _law()
+    got, allowed = egress._law_values(law, {"use": use}, {}, {"occupancy_groups": ["R-2"], "special_rooms_or_uses": False})
+    assert "special_rooms_or_uses" in got[code_scope.FEATURE_CLASHES]
+    item = egress._flag_item(law, _flag(law, rid), rid, got, allowed, {}, {"special_rooms_or_uses"})
+    assert item["status"] == present.REVIEW and "This contradicts what you stated" in item["reason"]
+    blank, allowed = egress._law_values(law, {"use": use}, {}, {"occupancy_groups": ["R-2"]})
+    assert "special_rooms_or_uses" not in blank and "special_rooms_or_uses" in blank[code_scope.FEATURE_UNREAD]
+    row = egress._flag_item(law, _flag(law, rid), rid, blank, allowed, {}, set())
+    assert "waiting_facts" not in row
+    cause = present.law_causes(row)[0]
+    assert cause["kind"] == "decide" and "a person checks whether it is" in cause["words"]
+    assert ui_data._from_cause(cause, None)["headline"] == "A person checks whether it is one of Gordium: Special rooms or uses's"
+
+
+def test_a_shafts_no_the_model_contradicts_is_said_while_elevators_is_blank():
+    law = _law()
+    item = _item(law, "general.bc_713_2_shaft_construction", {"occupancy_groups": ["R-2"], "shafts_or_floor_openings": False},
+                 {"features_drawn": {"shaft": ["S1"]}})
+    assert "the model draws a shaft opening (S1)" in item["reason"]
+    assert "clash:shafts_or_floor_openings" in [c["key"] for c in present.law_causes(item)]
+
+
+def test_an_unreadable_cards_headline_names_the_mark_whole():
+    law = _law()
+    row = _item(law, "general.bc_1012_2_slope", {"occupancy_groups": ["R-2"]}, {"has_none": [RAMP_TICK, RAMP_TICK]})
+    cause = present.law_causes(row)[0]
+    assert cause["kind"] == "fix_model"
+    assert ui_data._from_cause(cause, None)["headline"] == "Fix the model so Gordium can read it (Gordium: This house has no ramps)"
+
+
+def test_rooms_that_cant_be_read_never_let_a_no_stand():
+    for rooms in (["x"], "rooms"):
+        values = code_scope.building_measures({"smoke_partitions": False, "special_rooms_or_uses": False}, {"rooms": rooms})
+        assert {"smoke_partitions", "special_rooms_or_uses"} <= set(values[code_scope.FEATURE_CLASHES])

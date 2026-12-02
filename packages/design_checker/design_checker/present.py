@@ -2475,7 +2475,7 @@ def law_causes(item: dict) -> list[dict]:
                                                      for c in clashes):
         # a where-provided feature stated No that the model contradicts (egress._feature_clashes): its answer, or the
         # model, is the architect's to correct, one card for every row it holds (the person's check comes after)
-        return [{"kind": panel_data.FIX_MODEL if c.get("unread") else panel_data.MARK,
+        return [{"kind": {"model": panel_data.FIX_MODEL, "decide": panel_data.DECIDE}.get(c.get("unread"), panel_data.MARK),
                  "key": f"{'unread' if c.get('unread') else 'clash'}:{c.get('key')}", "words": c["words"],
                  "elements": elements, **({"field": c["field"]} if isinstance(c.get("field"), str) else {})}
                 for c in clashes]

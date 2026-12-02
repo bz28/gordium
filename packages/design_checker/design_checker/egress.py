@@ -598,12 +598,14 @@ def _law_values(law: dict, values: dict, allowed: dict, building, interior=None,
         features = set(code_scope.WHERE_PROVIDED) | {code_scope.RAMPS}
         values = {**{k: v for k, v in values.items() if k not in features}, **stated,
                   **_stated_over_measured(_measured_building(measured)["measures"], stated)}
-        for fact, words in code_scope.lot_shows(values).items():   # a hotel use, rooms let: a special use
+        for fact, (sure, words) in code_scope.lot_shows(values).items():   # a hotel use, rooms let: a special use
             if values.get(fact) is False:
                 del values[fact]
                 values[code_scope.FEATURE_CLASHES] = {**(values.get(code_scope.FEATURE_CLASHES) or {}), fact: words}
-            elif fact not in values:
+            elif fact not in values and sure:
                 values[fact] = True
+            elif fact not in values:          # may: no answer would settle it (Yes keeps it, No isn't read): not asked
+                values[code_scope.FEATURE_UNREAD] = {**(values.get(code_scope.FEATURE_UNREAD) or {}), fact: words}
         if values.get("use") in code_scope.CARE_LOT_USES:   # a day care use shows care, whatever is stated
             values["care_facility"] = True
     kinds = {k: v for k, v in (law.get("kinds") or {}).items() if (is_bc or k in values) and k not in allowed}
@@ -731,13 +733,14 @@ FLAG_FEATURE_NONE = ("Not applicable, as you stated: the building has {none}. Th
 FEATURE_SAID = "{none} ({mark}: No)"
 RAMPS_SAID = "{none} ({tick}, ticked)"
 # a flag in review because the model contradicts a where-provided feature stated No (code_scope.FEATURE_CLASHES)
-FLAG_FEATURE_CLASH = (" The model contradicts what you stated: {what}. Gordium doesn't take the statement, so this "
-                      "stays a person's check: correct the answer or the model.")
+FLAG_FEATURE_CLASH = (" This contradicts what you stated: {what}. Gordium doesn't take the statement, so this stays a "
+                      "person's check: correct the answer or the model.")
 FEATURE_CLASH_WHY = "{what}: correct {mark} (it says No) or the model"
 RAMPS_CLASH_WHY = "{what}: untick {mark} or correct the model"
 # a flag in review whose feature the model may show, though what it sends can't be read (code_scope.FEATURE_UNREAD)
-FLAG_FEATURE_UNREAD = " What the model sends can't be read: {what}. No answer settles this until it can."
+FLAG_FEATURE_UNREAD = " Gordium can't tell whether the building has it: {what}. No answer settles this, so it isn't asked."
 FEATURE_UNREAD_WHY = "{what}: correct it in the model"
+FEATURE_MAY_WHY = "{what}: a person checks whether it is"
 # a flag whose requirement a fact the architect states meets (its met_when: docs/decisions/2026-11-30_met_as_stated.md):
 # never "complies" (Gordium didn't verify it), never "not applicable" (it applies, and is met as the architect says)
 FLAG_MET = present.MET_WHY
@@ -810,8 +813,9 @@ def _flag_item(law: dict, rule: dict, key: str, values: dict, allowed: dict, res
         if status == present.MET else {}
     return {**_decorated({**item, "rule": key}, law, rule), "reason": why,
             **({"waiting_facts": waiting} if waiting else {}), **met,
-            **({"clashes": [{"key": c["key"], "field": c["field"], "words": c["words"], **({"unread": True} if c.get("unread")
-                                                                                     else {})} for c in clashes]}
+            **({"clashes": [{"key": c["key"], "field": c["field"], "words": c["words"], **({"unread": c["unread"]}
+                                                                                     if c.get("unread") else {})}
+                    for c in clashes]}
                if clashes else {})}
 
 
@@ -853,7 +857,10 @@ def _feature_clashes(rule: dict, values: dict, allowed: dict | None = None) -> l
     named = set(formula_names(when))
     # only where the answer could have set the row aside: with them all No, the row wouldn't apply (713.2 with an
     # elevator stated applies whatever the shafts answer: no card to correct it, review round 1)
-    back = {n: False for n in named if n in found or n in unread}
+    # (every other feature it reads that is blank answered No too: a shafts No beside a blank elevators answer could
+    # set 713's rows aside once that is answered, review round 2)
+    back = {n: False for n in named if n in found or n in unread or
+            ((n in code_scope.WHERE_PROVIDED or n == code_scope.RAMPS) and values.get(n) is None)}
     if back and _outcome(rule, {**values, **back}, allowed or {}) != "not_applicable":
         return []
     out = []
@@ -866,8 +873,10 @@ def _feature_clashes(rule: dict, values: dict, allowed: dict | None = None) -> l
         elif n in unread and isinstance(unread[n], str) and values.get(n) is None:
             # the model may show it, but what it sends can't be read: the model is the architect's to fix (no answer
             # settles the row meanwhile, so none is asked: _waiting_facts, setup_facts)
-            out.append({"key": n, "field": None, "what": unread[n], "unread": True,
-                        "words": FEATURE_UNREAD_WHY.format(what=unread[n][:1].upper() + unread[n][1:])})
+            fix = code_scope.UNREADABLE in unread[n]          # the model's to fix; else a person's check of what it is
+            out.append({"key": n, "field": None, "what": unread[n], "unread": "model" if fix else "decide",
+                        "words": (FEATURE_UNREAD_WHY if fix else FEATURE_MAY_WHY).format(
+                            what=unread[n][:1].upper() + unread[n][1:])})
     return out
 
 

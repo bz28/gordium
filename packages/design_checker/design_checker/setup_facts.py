@@ -122,7 +122,7 @@ def settling(law: dict, measured: dict | None, values: dict, allowed: dict, stat
     base_code = decide(stated) if decide else None
     # a where-provided fact the lot's own facts show (a hotel use: a special use) is read as Yes, and one the model may
     # show, though it can't be read, settles nothing either way: neither is asked (review round 1)
-    shown = set(code_scope.lot_shows(values)) | set(values.get(code_scope.FEATURE_UNREAD) or {})
+    shown = set(code_scope.lot_shows(values)) | set(values.get(code_scope.FEATURE_UNREAD) or {})   # sure or may
     blank = [f for f in candidates(stated) if f not in shown]
     out = set()
     for fact in blank:
