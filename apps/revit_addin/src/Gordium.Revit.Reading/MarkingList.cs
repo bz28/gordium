@@ -20,7 +20,7 @@ public sealed record RoomMarks(string Id, string? Name, bool? Sleeping, string? 
 
 /// <summary>A window's or door's marks as an opening: null when not stated (an operation word not in the list, or a
 /// door's word that isn't a door's, is not stated).</summary>
-public sealed record OpeningMarks(string Id, MarkedKind Kind, bool? Escape, string? Operation);
+public sealed record OpeningMarks(string Id, MarkedKind Kind, bool? Escape, string? Operation, bool? Replacement = null);
 
 /// <summary>A door's marks as a door. <see cref="ExitKind"/> is the description's word (null when not set, or for a
 /// word not in <see cref="ExitKinds"/>), <see cref="ExitWord"/> what the architect typed; <see cref="Hardware"/> likewise
@@ -90,7 +90,8 @@ public static class MarkReading
         InDesign(model).Where(e => KindOf(e) is MarkedKind.Window or MarkedKind.Door)
             .Select(e => new OpeningMarks(e.UniqueId, KindOf(e)!.Value, Marks.YesNo(Get(e, Marks.EscapeOpening)),
                                           Operations.ForOpening(Marks.Text(Get(e, Marks.Operation)),
-                                                                isDoor: KindOf(e) == MarkedKind.Door))).ToList();
+                                                                isDoor: KindOf(e) == MarkedKind.Door),
+                                          KindOf(e) == MarkedKind.Window ? Marks.YesNo(Get(e, Marks.ReplacementWindow)) : null)).ToList();
 
     public static IReadOnlyList<DoorMarks> Doors(RevitModel model) =>
         InDesign(model).Where(e => KindOf(e) == MarkedKind.Door)
@@ -239,7 +240,8 @@ public static class MarkingList
         var unknownAreas = InteriorReader.UnknownAreas(model);
         var summary = Summary(rows, placement, others.Count, unknownAreas.Count,
                               roomsSent: read?.Interior["rooms"] is not null,
-                              placeless: unknownAreas.Count(a => a.PointInside is null));
+                              placeless: unknownAreas.Count(a => a.PointInside is null),
+                              otherPhases: InteriorReader.RoomsInOtherPhases(model));
         // the floors outside the house (SiteSlabs): what each is decides lot coverage and the yards
         if (slabs.Count > 0)
         {
@@ -584,7 +586,7 @@ public static class MarkingList
     }
 
     private static List<string> Summary(List<MarkingRow> rows, int placement, int others, int unknown, bool roomsSent,
-                                        int placeless = 0)
+                                        int placeless = 0, string? otherPhases = null)
     {
         var lines = new List<string>();
         var blockers = placement + others;
@@ -617,7 +619,10 @@ public static class MarkingList
                 : $"{m.Name}: {unset} of {cells.Count} {plural} not marked, so {consequence} until each says Yes or No.");
         }
         if (blockers == 0 && !rows.Any(r => r.Kind == MarkedKind.Room))
-            lines.Add(MarkingListResult.NoRooms + ": egress waits until the house's Rooms are placed.");
+            // Rooms only in an earlier phase: said so, never "none drawn" (the live eval, Europa; review round 2)
+            lines.Add(otherPhases is { } phases
+                ? phases + ": egress needs review until the Rooms are in the phase checked."
+                : MarkingListResult.NoRooms + ": egress waits until the house's Rooms are placed.");
         Flag([MarkedKind.Room], Marks.SleepingRoom, "rooms", "no room is read for egress");
         Flag([MarkedKind.Window, MarkedKind.Door], Marks.EscapeOpening, "windows and doors", "no escape opening is read");
         Flag([MarkedKind.Door], Marks.ExitDoor, "doors", "no door is read");

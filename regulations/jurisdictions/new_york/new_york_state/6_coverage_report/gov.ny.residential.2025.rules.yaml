@@ -16,6 +16,58 @@ pieces:
     label: flag
     heading: Existing structures › Change in use or occupancy
     rules: []
+  R302.3:
+    label: flag
+    heading: Two-family dwellings
+    rules: []
+  R302.3.1:
+    label: flag
+    heading: Two-family dwellings › Dwelling unit separation
+    rules: []
+  R302.3.2:
+    label: flag
+    heading: Two-family dwellings › Fire-resistance rating
+    rules: []
+  R302.3.3:
+    label: flag
+    heading: Two-family dwellings › Continuity
+    rules: []
+  R302.3.3.1:
+    label: flag
+    heading: Continuity › Horizontal assemblies
+    rules: []
+  R302.3.3.2:
+    label: flag
+    heading: Continuity › Vertical assemblies
+    rules: []
+  R302.3.4:
+    label: flag
+    heading: Two-family dwellings › Supporting construction
+    rules: []
+  R302.3.5:
+    label: flag
+    heading: Two-family dwellings › Vertically stacked dwelling units
+    rules: []
+  R302.3.6:
+    label: flag
+    heading: Two-family dwellings › Shared accessory rooms
+    rules: []
+  R302.3.6.1:
+    label: flag
+    heading: Shared accessory rooms › Opening protection
+    rules: []
+  R302.3.6.2:
+    label: flag
+    heading: Shared accessory rooms › Duct penetration
+    rules: []
+  R302.3.6.3:
+    label: flag
+    heading: Shared accessory rooms › Other penetrations
+    rules: []
+  R302.3.7:
+    label: flag
+    heading: Two-family dwellings › Opening Protectives
+    rules: []
   R310.2.2:
     label: flag
     heading: Alterations, repairs and additions
@@ -472,7 +524,8 @@ pieces:
   R321.2.1:
     label: rule
     heading: Window fall protection › Window opening height
-    rules: []
+    rules:
+    - general.r321_2_1_window_fall_protection
   R321.2.2:
     label: rule
     heading: Window fall protection › Emergency escape and rescue openings
@@ -554,10 +607,6 @@ pieces:
   BO102.6:
     label: flag
     heading: Replacement windows
-    rules: []
-  BO102.6.3:
-    label: rule
-    heading: Replacement windows › Window fall protection
     rules: []
   BO104.1:
     label: flag
@@ -684,6 +733,15 @@ pieces:
     label: flag
     heading: Compliance › Existing stairs
     rules: []
+  BO107.2.3:
+    label: rule
+    heading: Compliance › Ceiling heights
+    rules:
+    - general.bo107_2_3_occupancy_room_ceiling_height
+  BO107.2.6:
+    label: flag
+    heading: Compliance › Automatic fire sprinkler system
+    rules: []
   BO108.2:
     label: rule
     heading: Bed and breakfast dwellings › Occupancy
@@ -716,6 +774,19 @@ not_checked_yet:
 - R102.6
 - R102.6.1
 - R102.6.2
+- R302.3
+- R302.3.1
+- R302.3.2
+- R302.3.3
+- R302.3.3.1
+- R302.3.3.2
+- R302.3.4
+- R302.3.5
+- R302.3.6
+- R302.3.6.1
+- R302.3.6.2
+- R302.3.6.3
+- R302.3.7
 - R310.2.2
 - R310.3.1
 - R310.4
@@ -752,7 +823,6 @@ not_checked_yet:
 - R319.7
 - R320.7
 - R321.1.4
-- R321.2.1
 - R321.2.2
 - R325.6
 - R325.7
@@ -772,7 +842,6 @@ not_checked_yet:
 - BO102.4
 - BO102.5
 - BO102.6
-- BO102.6.3
 - BO104.1
 - BO104.1.1
 - BO105.1
@@ -803,6 +872,7 @@ not_checked_yet:
 - BO107.2
 - BO107.2.1
 - BO107.2.2
+- BO107.2.6
 - BO108.2
 - BO108.3
 - BO108.4

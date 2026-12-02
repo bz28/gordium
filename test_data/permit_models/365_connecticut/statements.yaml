@@ -1,0 +1,127 @@
+# The architect's own code statements in "Europa Restaurant.rvt" (see ../README.md). Read-only once committed.
+model:
+  file: Europa Restaurant.rvt
+  revit: "2011 (build 20100326_1700)"
+  project_name: 365 Connecticut (the name "Europa" appears only in the file's name and its folder's)
+  project_issue_date: >-
+    6 January 2014, most likely the latest (the model holds four copies of its project information, dated 22 November
+    2013, 9 December 2013, 20 December 2013 and 6 January 2014, in parts Partitions/3049, 3052, 3053 and 3057)
+  project_address: not filled in (Revit's "Enter address here")
+  project_number: a placeholder ("XXX"), no real number
+place:
+  state: New York
+  city: likely Buffalo, to confirm
+  evidence: >-
+    the project name gives Connecticut; the only city in the model is "Buffalo, NY 14203", in the title-block border's
+    address of a consulting engineers' office, not the site; no site address is given anywhere in the model
+code_edition: >-
+  2010 Building Code and Existing Building Code of New York State, and the Fire Code of New York State (cited as
+  "BCNYS", "EBCNYS" and "NYSFC", no year; the codes in force in 2013 and 2014)
+statements:
+- id: buildings
+  topic: construction type
+  words: "3 story brick building type 3B / 2 story frame building type 5B"
+  where: {text: two labels, sheet: to confirm at the Revit read, in_file: "Partitions/3049 at 17959442, 17959760"}
+- id: sprinklers
+  topic: sprinklers
+  words: >-
+    1. An automated sprinkler system is not required for the work area per EBCNYS (Existing Building Code of New York
+    State) 704.2.2 and BCNYS 903.2.1.2 (A-2), BCNYS 903.2.3 (F-1) and BCNYS 903.2.9 (S-2)
+  where: {text: "numbered note 1 (the model also holds a \"Life Safety General Notes\" title)",
+          sheet: "likely A100-LS (\"A100-LS - Life safety\" is in the model's drawing list); to confirm at the Revit read",
+          in_file: "Partitions/3049 at 17919791, 17920171"}
+- id: extinguishers
+  topic: fire extinguishers
+  words: >-
+    2. Portable fire extinguishers to be provided per NYSFC 906 (New York State Fire Code), 1 extinguisher rated class
+    K within 30 feet of commercial cooking equipment.
+  where: {text: numbered note 2, sheet: likely A100-LS; to confirm at the Revit read,
+          in_file: "Partitions/3049 at 17920237"}
+- id: fire_alarm
+  topic: fire alarm
+  words: >-
+    3. An approved manual fire alarm system, automatic fire detection system or automatic heat detection system shall
+    be installed in accordance with the provisions of this code and NFPA 72 in the existing restaurant space and new
+    dining addition (BCNYS 907.2.1). Fire alarm systems required by this chapter or the Fire Code of New York State
+    shall be monitored by an approved supervising station in accordance with NFPA 72. The automatic fire detectors
+    shall be smoke detectors.
+  where: {text: numbered note 3, sheet: likely A100-LS; to confirm at the Revit read,
+          in_file: "Partitions/3049 at 17920577"}
+- id: exits
+  topic: means of egress
+  words: >-
+    4. Means of Egress: - (2) exits required per BCNYS 1019.1. - (2) provided - Provide constant (when occupied) means
+    of egress illumination in exit enclosures of min. 1 foot-candle at the walking surface level. - Provide emergency
+    illumination power as indicated on drawings.
+  where: {text: numbered note 4 (four lines), sheet: likely A100-LS; to confirm at the Revit read,
+          in_file: "Partitions/3049 at 17921575 to 17922019"}
+- id: travel_distance
+  topic: means of egress
+  words: 114'-0" exit   access travel distance (200'-0" allowed)
+  where: {text: a label on a plan, sheet: to confirm at the Revit read, in_file: "Partitions/3049 at 17951315"}
+- id: exit_enclosure
+  topic: means of egress
+  words: 1 hr vertical exit enclosure per BCNYS 1020.1 - provide required illumination and emergency power
+  where: {text: a label on a plan, sheet: to confirm at the Revit read, in_file: "Partitions/3049 at 17952965"}
+- id: occupant_load_first_floor
+  topic: occupant load
+  words: >-
+    Occupant load first floor: 1. Restaurant : - tables and chairs (dining): 665sf x 1occupant/15sf net = 45
+    occupants - tables and chairs (bar area): 105sf x 1 occupant/15sf net = 7 occupants - standing space (bar area):
+    127sf x 1occupant/5sf net = 26 occupants 2. Commercial kitchen: -  657sf gross x 1 occupant/200sf gross = 4
+    occupants total occupant load: 82
+  where: {text: "a note headed \"Occupant load first floor:\"", sheet: to confirm at the Revit read,
+          in_file: "Partitions/3049 at 15750380 to 15751094"}
+- id: occupant_load_first_floor_other_version
+  topic: occupant load
+  words: >-
+    seating :  330 sf + 340 sf + 118 sf =  788 sf / 15 sf net=  53 occupants standing: 159 sf / 5 sf net = 32
+    occupants commercial kitchen : 657 sf / 200 sf gross = 4 occupants total : 89 occupants
+  where: {text: "a note in the view named \"1st floor occupant load\"", sheet: "the view \"1st floor occupant load\"
+          (also listed as \"1st floor - occupant load\"); its sheet to confirm at the Revit read",
+          in_file: "Partitions/3054 at 4513 to 4885 (the view's name at 1462)"}
+  note: >-
+    a second working of the same floor that disagrees with the one above (89 against 82); it is in a part saved later
+    (Partitions/3054) than the 82 working (3049), but both may still be in the model, and the file doesn't say which
+    one the permit set used
+- id: occupant_load_second_floor
+  topic: occupant load
+  words: >-
+    Occupant load second floor: 1. Restaurant : - tables and chairs (banquet): 595sf x 1occupant/15sf net = 40
+    occupants total occupant load: 40
+  where: {text: "a note headed \"Occupant load second floor:\"", sheet: to confirm at the Revit read,
+          in_file: "Partitions/3049 at 15751392 to 15751664"}
+- id: wall_rating
+  topic: fire separation
+  words: 2 hr wall rating per BCNYS 601
+  where: {text: a label, sheet: to confirm at the Revit read, in_file: "Partitions/3049 at 18903362"}
+- id: roof_rating
+  topic: fire separation
+  words: 1 hr rated roof construction per BCNYS 704.10 Exc. 3
+  where: {text: a label, sheet: to confirm at the Revit read, in_file: "Partitions/3049 at 18891294"}
+- id: roof_openings
+  topic: fire separation
+  words: BCNYS 705.6 Exc.4
+  where: {text: "the start of a longer label (it goes on: no openings in roof, roof covering min. class b, ...)",
+          sheet: to confirm at the Revit read, in_file: "Partitions/3049 at 18891759"}
+- id: parapet
+  topic: fire separation
+  words: no parapet required per BCNYS 704.11 Exc.2
+  where: {text: a label, sheet: to confirm at the Revit read, in_file: "Partitions/3049 at 18893668"}
+- id: separation_line
+  topic: fire separation
+  words: '"separation line " per BCNYS 704.3'
+  where: {text: a label, sheet: to confirm at the Revit read, in_file: "Partitions/3049 at 18895568"}
+- id: fire_barrier
+  topic: fire separation
+  words: 2 hr fire barrier per BCNYS 707.3.9
+  where: {text: a label, sheet: to confirm at the Revit read, in_file: "Partitions/3049 at 18898054"}
+- id: fire_wall
+  topic: fire separation
+  words: 3 hr noncombustable fire wall per BCNYS 705.1 and 705.4
+  where: {text: a label, sheet: to confirm at the Revit read, in_file: "Partitions/3049 at 18901917"}
+not_stated:
+- the city (see place)
+- the site's street number and street type beyond "365 Connecticut"
+- which of the two first-floor occupant loads (82 or 89) the permit set used
+- exit widths

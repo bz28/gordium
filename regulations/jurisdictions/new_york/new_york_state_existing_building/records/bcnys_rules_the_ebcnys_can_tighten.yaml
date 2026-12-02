@@ -13,7 +13,7 @@
 # single-exit tables' notes c and d; skeptic 2 found that a repair keeps the existing level of protection, 401.2 and
 # 404.1, and an alteration the existing safety, 701.2 and 704.1, under every method, so for work on an existing
 # building no Building Code pass stands at all: existing_work.py). Drafts: approval is deferred.
-# Walk of the 94 measured BCNYS rules (905.3.1 since the marks line, #298's three fire ratings since, section group 7f's four guard and window rules since, none stricter) against the
+# Walk of the 96 measured BCNYS rules (905.3.1 since the marks line, #298's three fire ratings since, section group 7f's four guard and window rules since, 1003.2's two ceiling height rules since, none stricter) against the
 # 2025 EBCNYS (all compliance methods, all work types): 42 stricter.
 # stricter = a design that passes the BCNYS rule could still fail an EBCNYS provision on the same subject.
 # Quotes are the book's own words (its text in the code cache); a quote spanning a printed line break is joined with one space (a word
@@ -612,6 +612,20 @@ rules:
   quote: New construction elements, components, systems and spaces shall comply with the requirements of the Building
     Code of New York State. (801.4)
   why: No EBCNYS door-height provision; new doors follow the BCNYS 80 in.
+- id: general.bc_1003_2_ceiling_height
+  verdict: not_stricter
+  ebcnys: []
+  quote: 4. The minimum ceiling height of the newly created habitable and occupiable spaces and corridors shall be 7 feet
+    (2134 mm). (801.4)
+  why: The EBCNYS's only ceiling height (801.4 exception 4, Level 2 alterations' new spaces and corridors) is 7 ft,
+    looser than the BCNYS 7 ft 6 in each room's 1003.2 rule passes at; no provision asks more (walked 2026-12-01).
+- id: general.bc_1003_2_ceiling_height_corridors
+  verdict: not_stricter
+  ebcnys: []
+  quote: 4. The minimum ceiling height of the newly created habitable and occupiable spaces and corridors shall be 7 feet
+    (2134 mm). (801.4)
+  why: The EBCNYS's only ceiling height (801.4 exception 4, Level 2 alterations' new spaces and corridors) is 7 ft,
+    looser than the BCNYS 7 ft 6 in each corridor's 1003.2 rule passes at; no provision asks more (walked 2026-12-01).
 - id: general.bc_1010_1_2_1_direction_of_swing
   verdict: stricter
   ebcnys:

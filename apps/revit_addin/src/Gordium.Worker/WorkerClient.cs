@@ -199,7 +199,9 @@ public sealed class WorkerClient : IDisposable
     public async Task<PlaceOptions> OptionsAsync(string jurisdiction, CancellationToken cancel = default)
     {
         ArgumentNullException.ThrowIfNull(jurisdiction);
-        var result = await ExchangeAsync("options", new JsonObject { ["jurisdiction"] = jurisdiction }, _options.RequestTimeout,
+        // "codes": the codes in force at the place's addresses too (the Setup form's Codes view); a worker before it
+        // ignores the field and sends none (PlaceOptions.Codes null)
+        var result = await ExchangeAsync("options", new JsonObject { ["jurisdiction"] = jurisdiction, ["codes"] = true }, _options.RequestTimeout,
                                          cancel, legacy: true).ConfigureAwait(false);
         return Guard(() => PlaceOptions.Parse(result.Result));
     }

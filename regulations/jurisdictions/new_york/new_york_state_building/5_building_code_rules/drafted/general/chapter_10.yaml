@@ -24004,9 +24004,22 @@ rules:
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1003_2_ceiling_height
-  kind: flag
+  kind: rule
   topic: means_of_egress
-  title: Ceiling height of the means of egress (BCNYS 1003.2)
+  title: Ceiling height of the means of egress, each room or space (BCNYS 1003.2)
+  check: space_least_ceiling_height >= 90
+  review_when:
+  - when: not (space_least_ceiling_height >= 90)
+    reason: 'Somewhere over this room the ceiling, or a beam, duct or soffit drawn under it, is lower than 7 feet 6 inches
+      (90 inches) above the finished floor. Each of 1003.2''s exceptions allows less, and which one applies here isn''t in
+      the model: a sloped ceiling, or a ceiling of a dwelling unit or sleeping unit in a residential occupancy (each in
+      accordance with 1208.2); a protruding object with at least 80 inches of headroom kept (1003.3); stair headroom
+      (1011.3); door height (1010.1.1); ramp headroom (1012.5.2); the traffic areas of a parking garage (406.2.2); or an
+      area above or below a mezzanine (505.2). A room that is no occupied portion and that no one''s way out passes through
+      (a crawl space, an attic) is no part of the means of egress (202: it runs from any occupied portion to a public
+      way). A person checks; never a fail, since each exception only loosens the 7 feet 6 inches.'
+  for_each: space
+  when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
     page: 310
@@ -24018,19 +24031,219 @@ rules:
       units and sleeping units within residential occupancies in accordance with Section 1208.2. 3. Allowable projections
       in accordance with Section 1003.3. 4. Stair headroom in accordance with Section 1011.3. 5. Door height in accordance
       with Section 1010.1.1. 6. Ramp headroom in accordance with Section 1012.5.2. 7. The clear height of floor levels in
-      vehicular and pedestrian traffic areas of public and private parking garages in accor- dance with Section 406.2.2. 8.
-      Areas above and below mezzanine floors in accordance with Section 505.2.'
+      vehicular and pedestrian traffic areas of public and private parking garages in accor- dance with Section 406.2.2.
+      8. Areas above and below mezzanine floors in accordance with Section 505.2.'
+  - file: gov.ny.building.2025.pdf
+    page: 53
+    lines:
+    - 40
+    - 42
+    quote: '[BE] MEANS OF EGRESS. A continuous and unobstructed path of vertical and horizontal egress travel from any occupied
+      portion of a building or structure to a public way. A means of egress consists of three separate and distinct parts:
+      the exit access, the exit and the exit discharge.'
+  - file: gov.ny.building.2025.pdf
+    page: 42
+    lines:
+    - 57
+    - 57
+    quote: '[BE] EXIT ACCESS. That portion of a means of egress system that leads from any occupied portion of a building
+      or structure to an exit.'
+  examples:
+  - given: {}
+    parts:
+      space:
+      - id: p1
+        name: Office, 8 ft ceiling
+        measures:
+          space_least_ceiling_height: 96
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'The least height over the whole room is 96 inches (8 feet), at least 7 feet 6 inches: passes.'
+  - given: {}
+    parts:
+      space:
+      - id: p2
+        name: Office, 90 in ceiling
+        measures:
+          space_least_ceiling_height: 90
+    rows:
+    - part: p2
+      outcome: pass
+    expect: pass
+    note: 'Exactly 7 feet 6 inches (90 inches): not less than the limit, passes.'
+  - given: {}
+    parts:
+      space:
+      - id: p3
+        name: Office with a 7 ft soffit
+        measures:
+          space_least_ceiling_height: 84
+    rows:
+    - part: p3
+      outcome: needs_review
+    expect: needs_review
+    note: 'A soffit 84 inches (7 feet) above the floor: under 7 feet 6 inches, but an exception may allow it (a sloped ceiling,
+      a dwelling unit''s ceiling per 1208.2, a protruding object over 80 inches of headroom...), which the model can''t
+      tell: a person checks, never a fail.'
+  - given: {}
+    parts:
+      space:
+      - id: p4
+        name: Room with no ceiling given
+        measures: {}
+    rows:
+    - part: p4
+      outcome: needs_review
+    expect: needs_review
+    note: 'The room''s ceiling isn''t given, so its height isn''t measured: needs review, never a pass.'
+  - given: {}
+    parts:
+      space: []
+    rows:
+    - outcome: needs_review
+    expect: needs_review
+    note: 'No room or space read: the means of egress can''t be checked, so a person checks.'
+  notes: 'Measured (2026-12-01): each room''s least ceiling height over its whole floor, read as the house code''s rooms
+    read it (a flat ceiling height, or the ceiling pieces the model sends, every beam, duct and soffit drawn under the
+    ceiling included). At or over 90 inches it complies; under it, each of the eight exceptions only loosens the 7 feet
+    6 inches and the model can''t settle any of them, so it needs review, never a fail. 1208.2, 406.2.2 and 505.2 aren''t
+    brought in. Every room is checked, those marked not occupied too: the means of egress runs from any occupied portion
+    (202 MEANS OF EGRESS, EXIT ACCESS), and a room no one occupies may still be one others'' way out passes through, which
+    isn''t settled here, so it stays a person''s check (1006.2.1 exception 3 frees unoccupied mechanical rooms from the
+    common path only). Corridors: the rule after this one; the exterior means of egress (porches, balconies, the exit
+    discharge): the flag after that. Hand-drafted in a Claude Code session (2026-11-26, section group
+    9a, a flag); made a rule 2026-12-01.'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1003_2_ceiling_height_corridors
+  kind: rule
+  topic: means_of_egress
+  title: Ceiling height of the means of egress, each corridor (BCNYS 1003.2)
+  check: corridor_least_ceiling_height >= 90
+  review_when:
+  - when: not (corridor_least_ceiling_height >= 90)
+    reason: 'Somewhere over this corridor the ceiling, or a beam, duct or soffit drawn under it, is lower than 7 feet 6
+      inches (90 inches) above the finished floor. Each of 1003.2''s exceptions allows less, and which one applies here
+      isn''t in the model: a sloped ceiling, or a ceiling of a dwelling unit or sleeping unit in a residential occupancy
+      (each in accordance with 1208.2); a protruding object with at least 80 inches of headroom kept (1003.3); stair
+      headroom (1011.3); door height (1010.1.1); ramp headroom (1012.5.2); the traffic areas of a parking garage (406.2.2);
+      or an area above or below a mezzanine (505.2). A person checks; never a fail, since each exception only loosens the
+      7 feet 6 inches.'
+  for_each: corridor
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 310
+    lines:
+    - 35
+    - 46
+    quote: '1003.2 Ceiling height. The means of egress shall have a ceiling height of not less than 7 feet 6 inches (2286
+      mm) above the finished floor. Exceptions: 1. Sloped ceilings in accordance with Section 1208.2. 2. Ceilings of dwelling
+      units and sleeping units within residential occupancies in accordance with Section 1208.2. 3. Allowable projections
+      in accordance with Section 1003.3. 4. Stair headroom in accordance with Section 1011.3. 5. Door height in accordance
+      with Section 1010.1.1. 6. Ramp headroom in accordance with Section 1012.5.2. 7. The clear height of floor levels in
+      vehicular and pedestrian traffic areas of public and private parking garages in accor- dance with Section 406.2.2.
+      8. Areas above and below mezzanine floors in accordance with Section 505.2.'
+  examples:
+  - given: {}
+    parts:
+      corridor:
+      - id: c1
+        name: Corridor, 8 ft ceiling
+        measures:
+          corridor_least_ceiling_height: 96
+    rows:
+    - part: c1
+      outcome: pass
+    expect: pass
+    note: 'The least height over the whole corridor is 96 inches (8 feet), at least 7 feet 6 inches: passes.'
+  - given: {}
+    parts:
+      corridor:
+      - id: c2
+        name: Corridor under a 7 ft duct
+        measures:
+          corridor_least_ceiling_height: 84
+    rows:
+    - part: c2
+      outcome: needs_review
+    expect: needs_review
+    note: 'A duct 84 inches (7 feet) above the floor: under 7 feet 6 inches, but an exception may allow it (a protruding
+      object over 80 inches of headroom, a corridor in a dwelling unit per 1208.2...), which the model can''t tell: a person
+      checks, never a fail.'
+  - given: {}
+    parts:
+      corridor:
+      - id: c3
+        name: Corridor with no ceiling given
+        measures: {}
+    rows:
+    - part: c3
+      outcome: needs_review
+    expect: needs_review
+    note: 'The corridor''s ceiling isn''t given, so its height isn''t measured: needs review, never a pass.'
+  - given: {}
+    parts:
+      corridor: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: 'No corridor: with none, the rule doesn''t apply (each room and space is the rule before this one).'
+  notes: 'Measured (2026-12-01) as the rule before this one is, for each corridor (a dead end''s own corridor part carries
+    its corridor''s height). 1208.2 sets corridors at 7 feet 6 inches too, and corridors within a dwelling unit or sleeping
+    unit in Group R at 7 feet (its exception 4): 1003.2''s exception 2, a person''s check. Hand-drafted in a Claude Code
+    session (2026-12-01).'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1003_2_ceiling_height_exterior
+  kind: flag
+  topic: means_of_egress
+  title: Ceiling height of the exterior means of egress (BCNYS 1003.2)
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 310
+    lines:
+    - 35
+    - 46
+    quote: '1003.2 Ceiling height. The means of egress shall have a ceiling height of not less than 7 feet 6 inches (2286
+      mm) above the finished floor. Exceptions: 1. Sloped ceilings in accordance with Section 1208.2. 2. Ceilings of dwelling
+      units and sleeping units within residential occupancies in accordance with Section 1208.2. 3. Allowable projections
+      in accordance with Section 1003.3. 4. Stair headroom in accordance with Section 1011.3. 5. Door height in accordance
+      with Section 1010.1.1. 6. Ramp headroom in accordance with Section 1012.5.2. 7. The clear height of floor levels in
+      vehicular and pedestrian traffic areas of public and private parking garages in accor- dance with Section 406.2.2.
+      8. Areas above and below mezzanine floors in accordance with Section 505.2.'
+  - file: gov.ny.building.2025.pdf
+    page: 310
+    lines:
+    - 32
+    - 34
+    quote: 1003.1 Applicability. The general requirements specified in Sections 1003 through 1015 shall apply to all three
+      elements of the means of egress system, in addition to those specific requirements for the exit access, the exit and
+      the exit discharge detailed else- where in this chapter.
+  - file: gov.ny.building.2025.pdf
+    page: 43
+    lines:
+    - 7
+    - 7
+    quote: '[BE] EXIT DISCHARGE. That portion of a means of egress system between the termination of an exit and a public
+      way.'
   examples:
   - given: {}
     expect: needs_review
-    note: 'The means of egress has a ceiling at least 7 feet 6 inches above the finished floor, except sloped ceilings and
-      the ceilings of dwelling and sleeping units in residential occupancies (each per 1208.2), projections 1003.3 allows,
-      stair headroom (1011.3), door height (1010.1.1), ramp headroom (1012.5.2), the clear height of parking garages'' traffic
-      areas (406.2.2) and areas above and below mezzanines (505.2): ceiling heights along the means of egress aren''t measured,
-      so a person''s check.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9a. The routes measure plan lengths and widths
-    only; a room''s ceiling height is read for the house code''s sleeping rooms, never along a building''s means of egress.
-    1208.2, 406.2.2 and 505.2 aren''t brought in (1011.3 is, section group 7c''s rule): each exception only loosens the 7 ft 6 in, and the flag never passes.'
+    note: 'The parts of the means of egress outside the building''s rooms and corridors, each at least 7 feet 6 inches under
+      any roof, canopy or beam over it (but as 1003.2''s exceptions allow): a porch, balcony, deck or terrace drawn as a
+      room (read as the outside, so no room of the checks above), an egress balcony (1021.1: headroom as for corridors),
+      the exit discharge from each exit door to the public way, and exterior stairs and ramps; their ceilings aren''t
+      measured, so a person''s check.'
+  notes: 'Hand-drafted in a Claude Code session (2026-12-01, review round 1 of the PR that measured 1003.2): the rooms and
+    corridors are measured by the two rules before this one, but 1003.1 applies 1003.2 to all three elements of the means
+    of egress, the exit discharge too (202 EXIT DISCHARGE), and a porch, balcony, deck or terrace drawn as a room is read
+    as the outside (no space or corridor of those rules), while an exterior walk, canopy or stair isn''t drawn as a room
+    at all: without this flag a 6 ft 6 in porch roof outside an exit door went unchecked while the rooms passed.
+    1208.2, 406.2.2 and 505.2 aren''t brought in: each exception only loosens the 7 feet 6 inches, and the flag never
+    passes.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1003_3_1_headroom

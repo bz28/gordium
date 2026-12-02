@@ -128,9 +128,27 @@ public sealed record CheckSetChoice(string? Preset, IReadOnlySet<string> Off, IR
         Names.TryGetValue(preset, out var n) && n.Length > 0 ? n
         : preset == CheckSetCatalog.All ? "All sets" : catalog.Preset(preset)?.Name ?? preset;
 
-    /// <summary>What the choice is, in words: a preset's name, or "Your own mix (9 of 15 sets)".</summary>
-    public string Title(CheckSetCatalog catalog) =>
-        PresetShown(catalog) is { } p ? NameOf(p, catalog) : $"Your own mix ({On(catalog).Count} of {catalog.Sets.Count} sets)";
+    /// <summary>What the choice is, in words: a preset's name, one set alone ("Zoning only": the code menu's pick of
+    /// one set), or "Your own mix (9 of 15 sets)".</summary>
+    public string Title(CheckSetCatalog catalog)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        if (PresetShown(catalog) is { } p)
+            return NameOf(p, catalog);
+        var on = On(catalog);
+        return on.Count == 1 && catalog.Sets.Count > 1 ? $"{catalog.Set(on[0])!.Name} only" : $"Your own mix ({on.Count} of {catalog.Sets.Count} sets)";
+    }
+
+    /// <summary>One set alone on (the code menu's pick of a set), the names kept; a set the catalog doesn't have is All
+    /// (never a choice that hides everything).</summary>
+    public CheckSetChoice Only(string set, CheckSetCatalog catalog)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        if (catalog.Set(set) is null)
+            return Pick(CheckSetCatalog.All);
+        var only = this with { Preset = null, Off = catalog.Sets.Select(s => s.Key).Where(k => k != set).ToHashSet(StringComparer.Ordinal) };
+        return only.PresetShown(catalog) is { } p ? only with { Preset = p, Off = new HashSet<string>(StringComparer.Ordinal) } : only;
+    }
 
     /// <summary>A preset picked (or All), the names kept.</summary>
     public CheckSetChoice Pick(string preset) => this with { Preset = preset, Off = new HashSet<string>(StringComparer.Ordinal) };
@@ -225,5 +243,53 @@ public sealed record CheckSetChoice(string? Preset, IReadOnlySet<string> Off, IR
         if (!ok || (preset is null && off is null))
             return All with { Names = names };
         return new CheckSetChoice(preset, off ?? new HashSet<string>(StringComparer.Ordinal), names);
+    }
+}
+
+/// <summary>One line of the code menu (the results' filter, at the top of the pane): its words and the choice it makes.</summary>
+/// <param name="Words">"All codes", a phase's name, a set's name.</param>
+/// <param name="Choice">The check sets it turns on.</param>
+/// <param name="Group">What it is: "all", "phase" or "set".</param>
+public sealed record CodeMenuItem(string Words, CheckSetChoice Choice, string Group);
+
+/// <summary>The code menu (Ben, 2026-12-01: every code that applies is checked; a menu at the top filters the results,
+/// never a starting choice): All codes, then the phases, then each check set alone, the existing check sets as its
+/// options. A pick only filters what the pane lists, with every check-set safety rule (ResultViews.Build): the checker
+/// still checks every rule, every fail is shown wherever it is, and the headline counts what is left out.</summary>
+public static class CodeMenu
+{
+    /// <summary>The words of the menu's first line, every set on.</summary>
+    public const string AllWords = "All codes";
+
+    /// <summary>The menu's lines for the sets shown: All codes, each phase (the team's names), each set.</summary>
+    public static IReadOnlyList<CodeMenuItem> Items(CheckSetsShown sets)
+    {
+        ArgumentNullException.ThrowIfNull(sets);
+        var c = sets.Choice;
+        var items = new List<CodeMenuItem> { new(AllWords, c.Pick(CheckSetCatalog.All), "all") };
+        items.AddRange(sets.Catalog.Presets.Select(p => new CodeMenuItem(c.NameOf(p.Key, sets.Catalog), c.Pick(p.Key), "phase")));
+        items.AddRange(sets.Catalog.Sets.Select(s => new CodeMenuItem(s.Name, c.Only(s.Key, sets.Catalog), "set")));
+        return items;
+    }
+
+    /// <summary>Whether a choice turns on the same sets as the one shown (picking it changes nothing).</summary>
+    public static bool SameSets(CheckSetChoice choice, CheckSetsShown sets)
+    {
+        ArgumentNullException.ThrowIfNull(choice);
+        ArgumentNullException.ThrowIfNull(sets);
+        return choice.On(sets.Catalog).ToHashSet(StringComparer.Ordinal).SetEquals(sets.Choice.On(sets.Catalog));
+    }
+
+    /// <summary>The line the choice shown is (the same sets on), or -1 for the architect's own mix (the menu then
+    /// says the choice's own title).</summary>
+    public static int Selected(IReadOnlyList<CodeMenuItem> items, CheckSetsShown sets)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(sets);
+        var on = sets.Choice.On(sets.Catalog).ToHashSet(StringComparer.Ordinal);
+        for (var i = 0; i < items.Count; i++)
+            if (items[i].Choice.On(sets.Catalog).ToHashSet(StringComparer.Ordinal).SetEquals(on))
+                return i;
+        return -1;
     }
 }

@@ -11,8 +11,9 @@ namespace Gordium.Revit.Reading;
 // group or node of its own, said so); every count is a count of the checker's rows; nothing here works out a verdict;
 // a group or chapter is never green while anything in it fails, needs review or isn't checked yet.
 
-/// <summary>The two views (change 17), the first the default.</summary>
-public enum ResultsViewKind { WhatToFix, ByCode }
+/// <summary>The results views: What to fix and By code (change 17), and the chapters (Ben's GOD-5 and GOD-6,
+/// 2026-12-01), the pane's default since (added last, so a view remembered by name keeps its meaning).</summary>
+public enum ResultsViewKind { WhatToFix, ByCode, Chapters }
 
 /// <summary>What the architect can do about a group of results, in the order the groups are shown (change 21): what
 /// fails first; then what needs review, by the kind of work: what needs something from the architect (in Revit, by
@@ -137,6 +138,10 @@ public sealed record ResultViewsModel(string Summary, string Headline, IReadOnly
 
     /// <summary>The answer the views were made from, kept so the views can be made again for another choice.</summary>
     internal CheckResult? Source { get; init; }
+
+    /// <summary>The results by chapter (<see cref="ChapterView"/>; Ben's GOD-5 and GOD-6): each code with results, its
+    /// chapters in its order, each chapter's clauses; the rows the check sets list, every fail included.</summary>
+    public IReadOnlyList<CodeBook> Chapters { get; init; } = [];
 
     /// <summary>What to fix's groups of every result, whatever the check sets (a result's detail asks what its own asks
     /// are, wherever it is listed: <see cref="ResultViews.CardsOf"/>), or null when it is <see cref="Fix"/>.</summary>
@@ -352,6 +357,8 @@ public static class ResultViews
             Sets = sets,
             Source = result,
             WholeFix = wholeFix,
+            // the rows the check sets list and every fail, wherever it is (a fail is never filtered), each once
+            Chapters = ChapterView.Build(result.Raw, said, rows),
         };
         return model with { Headline = WithSets(model.Headline, sets, fix.Any(g => g.Kind == FixKind.Answer)) };
     }
@@ -404,6 +411,18 @@ public static class ResultViews
         return WithSets(Headline(model.HeadlineRows, model.OnQuestions,
                                  model.Fix.Where(g => g.Kind == FixKind.Answer).Sum(g => ProjectQuestions.Of(g, fields, draft).Count), model.FromYou),
                         model.Sets, model.Fix.Any(g => g.Kind == FixKind.Answer));
+    }
+
+    /// <summary>The headline as a view other than What to fix says it: the questions it points to are in What to fix
+    /// ("the questions in What to fix", never "below", where none are); What to fix's own words unchanged.</summary>
+    public static string InView(string headline, ResultsViewKind view)
+    {
+        ArgumentNullException.ThrowIfNull(headline);
+        return view == ResultsViewKind.WhatToFix ? headline
+            : headline.Replace("the questions below", "the questions in What to fix", StringComparison.Ordinal)
+                      .Replace("the question below", "the question in What to fix", StringComparison.Ordinal)
+                      .Replace("says below what it needs", "says what it needs where it is listed", StringComparison.Ordinal)
+                      .Replace("Only the questions about the project are listed:", "Only the questions about the project, in What to fix, are listed:", StringComparison.Ordinal);
     }
 
     // ---- the scope note (change 24) ---------------------------------------------------------------------------
@@ -543,7 +562,7 @@ public static class ResultViews
 
     /// <summary>The headline's words, with check sets turned off, when nothing shown fails, needs review or isn't
     /// checked: never "complies", since the sets off weren't looked at here.</summary>
-    public const string ShownSettled = "Nothing in the sets turned on fails or needs review. That isn't the whole check: turn on All sets before relying on it.";
+    public const string ShownSettled = "Nothing in the sets turned on fails or needs review. That isn't the whole check: choose All codes before relying on it.";
 
     // ---- "What to fix" ------------------------------------------------------------------------------------------
 
@@ -766,15 +785,15 @@ public static class ResultViews
 
     /// <summary>A section as the contents list it: its coverage, whether all of it was brought in, and its pieces
     /// Gordium has no rules for yet (<c>not_checked_yet</c>, <c>not_brought_in</c>).</summary>
-    private sealed record ContentsSection(string Number, string Title, string Coverage, bool Whole, List<(string Id, string Title)> Unchecked);
+    internal sealed record ContentsSection(string Number, string Title, string Coverage, bool Whole, List<(string Id, string Title)> Unchecked);
 
-    private sealed record ContentsChapter(string Number, string Kind, string Title, List<ContentsSection> Sections);
+    internal sealed record ContentsChapter(string Number, string Kind, string Title, List<ContentsSection> Sections);
 
-    private sealed record Contents(string Document, List<ContentsChapter> Chapters);
+    internal sealed record Contents(string Document, List<ContentsChapter> Chapters);
 
     private static readonly HashSet<string> UncheckedCoverage = new(StringComparer.Ordinal) { "not_checked_yet", "not_brought_in" };
 
-    private static List<Contents> ContentsOf(JsonElement result)
+    internal static List<Contents> ContentsOf(JsonElement result)
     {
         var list = new List<Contents>();
         if (result.ValueKind != JsonValueKind.Object || !result.TryGetProperty("view", out var view) || view.ValueKind != JsonValueKind.Object
@@ -811,7 +830,7 @@ public static class ResultViews
     }
 
     /// <summary>The governing code's title and why (<c>which_code</c>), or nulls.</summary>
-    private static (string? Title, string? Why) WhichCode(JsonElement result) =>
+    internal static (string? Title, string? Why) WhichCodeOf(JsonElement result) =>
         result.ValueKind == JsonValueKind.Object && result.TryGetProperty("which_code", out var w) && w.ValueKind == JsonValueKind.Object
             ? (Str(w, "title"), Str(w, "why"))
             : (null, null);
@@ -821,7 +840,7 @@ public static class ResultViews
         var placed = rows.Select(r => (r.Row, In: InCodeOf(r.Item.Raw), Rule: Str(r.Item.Raw, "rule") ?? r.Row.Id,
                                        RuleName: Str(r.Item.Raw, "rule_name") ?? r.Row.Name)).ToList();
         var contents = ContentsOf(result.Raw);
-        var (governs, why) = WhichCode(result.Raw);
+        var (governs, why) = WhichCodeOf(result.Raw);
         var used = new HashSet<ResultRow>();
         var docs = new List<CodeNode>();
         foreach (var doc in contents)
@@ -888,7 +907,7 @@ public static class ResultViews
     /// <summary>Whether a section holds nothing to check: the contents say so (definitions, references), all of it
     /// was brought in, and no piece of it is waiting for rules (review round 2: a definitions section only partly
     /// brought in is not checked yet, never "nothing to check").</summary>
-    private static bool NothingIn(ContentsSection sec) =>
+    internal static bool NothingIn(ContentsSection sec) =>
         sec.Coverage == "not_for_checking" && sec.Whole && sec.Unchecked.Count == 0;
 
     /// <summary>A chapter or section with no row: greyed; "nothing to check" only where nothing in it is to check

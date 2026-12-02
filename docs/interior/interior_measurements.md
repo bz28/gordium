@@ -49,6 +49,16 @@ Measured by `model_measurement/interior/work_area.py` for the Residential Code's
 | `addition_room_ceiling_flat` (yes/no) | As `work_area_room_ceiling_flat` | R313.1's exceptions (sloped ceilings, fixtures, beams and obstructions): only a ceiling that is one height can fail outright |
 | `addition_room_sleeping` (yes/no) | The room's own `sleeping` mark | R202 HABITABLE SPACE: a sleeping room is held to 7 ft; any other room may be a bathroom (6 ft 8 in) or no habitable space at all |
 
+## Every room of an existing house in a change of occupancy (`occupancy_room`)
+
+Measured by `model_measurement/interior/work_area.py` for the Residential Code's law only (`design_checker/egress.py`), and only where the work is stated a change of occupancy (`building.change_of_occupancy` true, read as the house guard reads it): one part per room not marked `in_addition: true` (an addition's rooms are new construction, held to R313.1 as `addition_room`s), exactly as a `work_area_room` is; an enclosed space with no room drawn in it (`unknown_spaces`) gives a part marked `maybe`. Why, and the rule that reads them (BO107.2.3): [the change of occupancy](../decisions/2026-12-01_change_of_occupancy.md).
+
+| Measure | How | Serves |
+|---|---|---|
+| `occupancy_room_ceiling_height` (in) | As `work_area_room_ceiling_height` | BO107.2.3 "Where a habitable attic or habitable space exists or is created in an existing building, ceiling heights shall be not less than 6 feet 8 inches (2032 mm)" (p.972) |
+| `occupancy_room_ceiling_flat` (yes/no) | As `work_area_room_ceiling_flat` | BO107.2.3's exceptions 1 (sloped ceilings) and 2 (beams, girders, ducts or other obstructions): only a ceiling that is one height can fail outright |
+| `occupancy_room_sleeping` (yes/no) | The room's own `sleeping` mark | R202 HABITABLE SPACE: a sleeping room is held to 6 ft 8 in; any other room may be a bathroom, toilet room or laundry room (6 ft 4 in) or no habitable space at all |
+
 ## Emergency escape and rescue openings (`emergency_escape_opening`)
 
 **The clear opening.** R319.2.2: "The net clear opening dimensions shall be the result of normal operation of the opening" (p.79). Gordium measures it seen straight on, perpendicular to the wall (what a person climbing straight out passes through), in the opening's own elevation:
@@ -116,7 +126,7 @@ Not measured yet: a stair guard's openings (R321.1.3 Exceptions 1 and 2: the 6 i
 
 ## Windows (`window`, the Building Code's 1015.8)
 
-Every opening the description gives whose operation isn't a door's (`side_hinged_door` and `sliding_door` are doors; fixed, pivot, tilt-turn and `other` may be windows, so they are measured as windows: more windows, never fewer), for 2025 BCNYS 1015.8 (window openings), read by the Building Code check alone (`model_measurement/interior/windows.py`). The clear opening is the escape openings' own (above), each figure taken the way that brings 1015.8 in, since it asks the most of a low sill high above the ground.
+Every opening the description gives whose operation isn't a door's (`side_hinged_door` and `sliding_door` are doors; fixed, pivot, tilt-turn and `other` may be windows, so they are measured as windows: more windows, never fewer), for 2025 BCNYS 1015.8 (window openings), read by the Building Code check, and by the Residential Code's for R321.2.1's window fall protection (each part named `<opening id> (window)`; a house's trusted "no ramps", "no alternating tread devices" and "no ship's ladders" claims stand for those lists: `design_checker/egress.py` `_house_windows`; [window replacement](../decisions/2026-12-01_window_replacement.md)) (`model_measurement/interior/windows.py`). The clear opening is the escape openings' own (above), each figure taken the way that brings 1015.8 in, since it asks the most of a low sill high above the ground.
 
 | Measure | How | Serves |
 |---|---|---|
@@ -170,6 +180,8 @@ From `interior/stops.py`, word for word (a blank in braces is filled in with the
 | `flag_not_yes_no` | {what} gives whether {question} as {got}, not as a yes/no value |
 | `unknown_spaces_entry` | enclosed space #{n} with no room drawn in it can't be read (it has no id): the rooms aren't read |
 | `unknown_space` | an enclosed space with no room drawn in it: its use isn't known, so it may be a sleeping room (draw a room in it and say whether it is a sleeping room) |
+| `unread_story` | no indoor room is drawn on {name}, so whether {what} is on it isn't known (draw its rooms, or mark its level Gordium: No rooms on this level) |
+| `unread_model` | no room is read from this model ({reason}), so whether it has {what} isn't known |
 | `has_none_not_a_list` | what the model says the house has none of can't be read (it isn't a list, each entry a kind and its source): it isn't read |
 | `has_none_entry` | entry #{n} of what the house has none of isn't a kind with its source: it isn't read |
 | `has_none_listed` | the model says the house has no {kind}, but {key} have a list of their own in the model: say there are none with an empty list of {key}, not as something the house has none of |

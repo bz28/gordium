@@ -147,6 +147,12 @@ FACTS = {
     "alteration_level": "level",
     "change_of_occupancy": "yes_no",
     "shared_exits_or_corridors": "yes_no",
+    # window replacement (docs/decisions/2026-12-01_window_replacement.md): the house is, or the work makes it, an R202
+    # bed and breakfast dwelling (Appendix BO's Section BO108). A classification (what the house is), never a provided
+    # fact: it decides whether BO108.4 reaches the house's escape openings and never meets a requirement, so no pass
+    # resting on it is "met as stated" (docs/decisions/2026-11-30_met_as_stated.md); read by the house guard only
+    # (design_checker/existing_work.py), never by which code governs
+    "bed_and_breakfast": "yes_no",
     # the lot facts a host had but couldn't send (the Revit add-in's Check now anyway: a count under its least), so
     # the decision reads each as stated and unread, never as not stated (review round 5)
     "facts_not_sent": "names",
@@ -160,7 +166,7 @@ METHODS = ("prescriptive", "work_area", "performance")   # the Existing Building
 # which book governs: decide leaves them out, so one that can't be read is said by the guard's own line, never "can't
 # tell which code covers this building" on every project, a house's too (review round 1 of part b)
 NOT_FOR_DECIDING = ("existing_building_work", "existing_building_method", "alteration_level", "change_of_occupancy",
-                    "shared_exits_or_corridors")
+                    "shared_exits_or_corridors", "bed_and_breakfast")
 LEVELS = ("level_1", "level_2", "level_3")              # the Existing Building Code's 602 to 604
 MIXED = "mixed"                     # occupancy_group's value for a building of two or more groups
 # facts whose blank the architect is told to give as an answer (the Revit marks' words: a standpipe system in part of
@@ -283,7 +289,9 @@ MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stor
         # work on an existing building (the Existing Building Code: design_checker/existing_work.py)
         "existing_building_work": "Gordium: Project work", "existing_building_method": "Gordium: Existing building method",
         "alteration_level": "Gordium: Alteration level", "change_of_occupancy": "Gordium: Change of occupancy",
-        "shared_exits_or_corridors": "Gordium: Shared exits or corridors"}
+        "shared_exits_or_corridors": "Gordium: Shared exits or corridors",
+        # window replacement: whether the house is a bed and breakfast dwelling (Appendix BO's BO108)
+        "bed_and_breakfast": "Gordium: Bed and breakfast"}
 # "Met (as you stated)" quotes what the architect stated (docs/decisions/2026-11-30_met_as_stated.md): each fact a
 # met_when may read (its measure's `stated: true`), as the architect gave it, in the mark's own words. A building
 # measure worked out from a fact is said as that fact (sprinklered_903_3_1_1 true: Sprinkler system = NFPA 13)

@@ -137,10 +137,12 @@ public static class InteriorReader
             }
         }
         if (roomsNotRead.Count == 0 && rooms.Count == 0)
-            roomsNotRead = [MarkingListResult.NoRooms + ": no room is read for egress (never read as a house with none)"];
+            roomsNotRead = [RoomsInOtherPhases(model) ?? NoRoomsRead];
         var unknown = roomsNotRead.Count == 0 ? UnknownAreas(model) : [];
         if (roomsNotRead.Count == 0)
             interior["rooms"] = rooms;
+        else    // why, in words: the checker's reason on every rule over the building's spaces (never "no spaces")
+            interior["rooms_not_read"] = new JsonArray(roomsNotRead.Select(w => (JsonNode?)(w == NoRoomsRead ? NoRoomsSent : w)).ToArray());
         // an enclosed area with no Room doesn't stop the rooms drawn being read: each is sent as a space whose use
         // isn't known, a sleeping room that may not be one (every rule about it needs review, never a pass)
         if (unknown.Count > 0)
@@ -271,6 +273,35 @@ public static class InteriorReader
         }
         why.AddRange(OtherRoomBlockers(model));
         return why;
+    }
+
+    /// <summary>Why no room is read where none is drawn, as the marking list and the pane say it.</summary>
+    public const string NoRoomsRead = MarkingListResult.NoRooms + ": no room is read for egress (never read as a house with none)";
+
+    /// <summary>The same, as the checker says it inside its reason on every rule over the building's spaces.</summary>
+    public const string NoRoomsSent = "no Rooms are drawn in the model";
+
+    /// <summary>Where no Room is in the phase checked (the last) but the model has Rooms in another phase, why in words:
+    /// "No room is in the phase Gordium checks, \"New Construction\" (the last): the model's 12 Rooms are in
+    /// \"Existing\"" (Europa, the live eval: an architect reads "no rooms are drawn" as wrong); null otherwise. Only the
+    /// Rooms in the design checked otherwise (the main model and the options checked, not demolished).</summary>
+    public static string? RoomsInOtherPhases(RevitModel model)
+    {
+        if (model.Phases.Count < 2)
+            return null;
+        var elsewhere = model.Marked
+            .Where(e => MarkReading.KindOf(e) == MarkedKind.Room && e.PhaseCreated is { } p && p != model.Phases[^1]
+                        && model.Phases.Contains(p) && SiteReader.InDesignChecked(model, e.PhaseDemolished, e.DesignOption))
+            .GroupBy(e => e.PhaseCreated!, StringComparer.Ordinal).ToList();
+        if (elsewhere.Count == 0)
+            return null;
+        string Name(string id) => model.Phases.ToList().IndexOf(id) is var i && i >= 0 && i < model.PhaseNames.Count
+            ? model.PhaseNames[i] : id;
+        var count = elsewhere.Sum(g => g.Count());
+        var where = string.Join(", ", elsewhere.OrderBy(g => model.Phases.ToList().IndexOf(g.Key))
+                                               .Select(g => $"\"{Name(g.Key)}\"" + (elsewhere.Count > 1 ? $" ({g.Count()})" : "")));
+        return $"No room is in the phase Gordium checks, \"{Name(model.Phases[^1])}\" (the last): the model's " +
+               (count == 1 ? "1 Room is" : $"{count} Rooms are") + $" in {where}";
     }
 
     /// <summary>What stops every room being read besides a Room not on the plan (the marking list lists those itself):
@@ -1035,6 +1066,10 @@ public static class InteriorReader
             opening["operation"] = operation;
         else
             Out("operation", Marks.Operation.Name + " is not set on its type, or isn't a word Gordium reads");
+        // a window replacing an existing one (Gordium: Replacement window, RCNYS BO102.6): sent as marked, blank left out
+        // (no replacement), no note: only the house guard reads it, for work on an existing house (existing_work.py)
+        if (o.Replacement is { } replacement)
+            opening["replacement"] = replacement;
         if (o.Kind == MarkedKind.Window && rec is not null)
         {
             if (StatedClear(model, e, rec, evidence, out var why) is { } clear)

@@ -25,7 +25,18 @@ The rear addition (docs/decisions/2026-12-01_rear_addition.md) reads a second ma
   where another room is marked, giving a part marked `maybe`, as `work_area_rooms` does. A room marked in the
   addition is no alteration work (BO103.1 WORK AREA), so leaving its work-area mark out is no gap in that mark.
 - `stairs_in_addition`: the flights every room of which (as `stairs_out_of_work_area` finds them) is marked in the
-  addition: new construction, which Appendix BO's rules for an existing stair (BO105.10.2 to BO105.10.4) don't reach."""
+  addition: new construction, which Appendix BO's rules for an existing stair (BO105.10.2 to BO105.10.4) don't reach.
+
+Window replacement (docs/decisions/2026-12-01_window_replacement.md) reads a mark on the openings, openings[].replacement
+(Revit's Gordium: Replacement window: an existing window, its sash and glazed portion, being replaced, BO102.6):
+- `replacement_openings`: the openings marked true (each id given once): their R319 fails need review for a house stated
+  existing (R319.5, BO105.2.2, BO105.2.3), and their R321.2.1 fails stand (BO102.6.3).
+- `window_openings`: each window part (`WINDOW_AS`) with its opening and its room, for R321.2.1's rows.
+
+The change of occupancy (docs/decisions/2026-12-01_change_of_occupancy.md), for a house whose work is stated one:
+- `occupancy_rooms`: every room not marked in an addition, measured as a work-area room is: the `occupancy_room` parts
+  BO107.2.3's ceiling-height rule repeats over; an enclosed space with no room drawn in it a part marked `maybe`.
+- `openings_in_addition`: the openings in a room marked in an addition, which BO107.2.1 never relieves (new work)."""
 
 from shapely.geometry import Point
 
@@ -99,7 +110,7 @@ def work_area_rooms(description) -> list | None:
             measures, more, stopped = measure_work_area_room(r, reader)
             parts.append({"id": part_id(r), "name": name_of(r), "measures": measures, "not_measured": stopped,
                           "more": more})
-    return parts
+    return parts + _unread_stories(description, KIND)
 
 
 def addition_rooms(description) -> list | None:
@@ -131,7 +142,18 @@ def addition_rooms(description) -> list | None:
             parts.append({"id": part_id(r, ADDITION_KIND), "name": name_of(r),
                           "measures": {names[k]: v for k, v in measures.items()},
                           "not_measured": {names[k]: v for k, v in stopped.items()}, "more": more})
-    return parts
+    return parts + _unread_stories(description, ADDITION_KIND)
+
+
+def _unread_stories(description, kind) -> list:
+    """A room of the work area (or of the addition) that may be on each story listed with nothing read on it
+    (interior._unread_stories): its rules need review there, never "no work area rooms" (review round 2 of the
+    no-rooms fix: R313.1.2 read not applicable with the basement's rooms not drawn). On a house stated new too: the
+    house guard decides whether "new" is read (a room marked in the work area or the addition, or the check's values
+    saying otherwise, unsettle it), and a shortcut here let BO106.1 pass on the rooms drawn (review round 4)."""
+    from model_measurement.interior import _unread_stories as unread
+    what = "a room of the addition" if kind == ADDITION_KIND else "a room in the work area"
+    return [{**p, "id": part_id(p, kind)} for p in unread(description, what)]
 
 
 def _covering(rooms, reader, x, y, z, low):
@@ -303,3 +325,102 @@ def story_out_of_work_area(description, room_id) -> bool:
         return False
     here = [r for r in rooms if r.get("level") == level]
     return bool(here) and all(r.get(WORK) is False for r in here)
+
+
+# ---- window replacement (docs/decisions/2026-12-01_window_replacement.md) -----------------------------------------
+# A window marked a replacement (openings[].replacement, Revit's Gordium: Replacement window: an existing window, its
+# sash and glazed portion, being replaced, BO102.6), read the same way: only true counts, and only for an opening whose
+# id is given once (which opening a row is about must be known). Each window part of the house law is named by its
+# opening's id (WINDOW_AS: a part id is one part across every kind, and the opening's id is its escape opening's too).
+REPLACEMENT = "replacement"
+WINDOW_AS = "{id} (window)"
+
+
+def _openings_once(description) -> dict[str, dict]:
+    """{id: opening} for every opening given as a mapping whose id is text and given once."""
+    openings = description.get("openings") if isinstance(description, dict) else None
+    if not isinstance(openings, list):
+        return {}
+    ids = [o.get("id") for o in openings if isinstance(o, dict)]
+    return {o["id"]: o for o in openings
+            if isinstance(o, dict) and isinstance(o.get("id"), str) and ids.count(o["id"]) == 1}
+
+
+def openings_once(description) -> dict[str, dict]:
+    """{id: opening} for every opening given as a mapping whose id is text and given once."""
+    return _openings_once(description)
+
+
+def replacement_openings(description) -> set[str]:
+    """The ids of the windows marked replacements (openings[].replacement true): a mark not true (false, left out, or
+    one that can't be read) is no replacement, which leaves R319's rows about the opening as the code for new work gives
+    them (a fail stands: never a false pass); R321.2.1's fail on an existing house is read apart (`window_openings`).
+    A door marked one is none: R319.5 and BO105.2.3 relieve replacement windows only (review round 1 of window
+    replacement; Revit's mark is a window's alone)."""
+    from model_measurement.interior.openings import IS_DOOR
+    return {i for i, o in _openings_once(description).items()
+            if o.get(REPLACEMENT) is True and not (isinstance(o.get("operation"), str)
+                                                   and IS_DOOR.get(o["operation"]) is True)}
+
+
+def window_openings(description) -> dict[str, tuple[dict, dict | None]]:
+    """{window part id (WINDOW_AS): (its opening, the room it opens from, or None where that room isn't found once)}:
+    what R321.2.1's rows are about, for the house guard (a replacement, or a room of an addition)."""
+    rooms = _rooms(description) or []
+    ids = [r.get("id") for r in rooms]
+    out = {}
+    for i, o in _openings_once(description).items():
+        room = o.get("room")
+        found = next((r for r in rooms if r.get("id") == room), None) if ids.count(room) == 1 else None
+        out[WINDOW_AS.format(id=i)] = (o, found)
+    return out
+
+
+# ---- the change of occupancy (docs/decisions/2026-12-01_change_of_occupancy.md) -------------------------------------
+# BO107.2.3: "Where a habitable attic or habitable space exists or is created in an existing building, ceiling heights
+# shall be not less than 6 feet 8 inches": every room of a house whose use changes (a one-family made two-family), not
+# only the work area's. A room marked in an addition is new construction, held to R313.1 by the addition's own rule
+# (BO106.1), so it is no part here; one whose addition mark can't be read is (the stricter reading, never left out).
+OCCUPANCY_KIND = "occupancy_room"
+OCCUPANCY_AS = "{id} (change of occupancy)"
+OCCUPANCY_NAMES = {"work_area_room_ceiling_height": "occupancy_room_ceiling_height",
+                   "work_area_room_ceiling_flat": "occupancy_room_ceiling_flat",
+                   "work_area_room_sleeping": "occupancy_room_sleeping"}
+# an enclosed space with no room drawn in it may be habitable space (a bedroom nobody drew): never left out
+OCCUPANCY_UNKNOWN = ("an enclosed space with no room drawn in it: whether it is habitable space, and how high its "
+                     "ceiling is, aren't known")
+
+
+def occupancy_rooms(description) -> list | None:
+    """The occupancy_room parts, for a house whose use the work changes (the caller reads that fact): one per room not
+    marked in an addition (rooms[].in_addition true), measured as the work-area rooms are (rooms.measure_work_area_room:
+    the least ceiling height, whether it is one height, whether it is a sleeping room), under its own names; one marked
+    `maybe` per enclosed space with no room drawn in it (unknown_spaces). None where the rooms aren't read."""
+    reader, rooms = _reader(description), _rooms(description)
+    if reader is None or rooms is None:
+        return None
+    parts = []
+    for r in rooms:
+        if r.get(ADDITION) is True:
+            continue
+        measures, more, stopped = measure_work_area_room(r, reader)
+        parts.append({"id": OCCUPANCY_AS.format(id=r["id"]) if isinstance(r.get("id"), str) else r.get("id"),
+                      "name": name_of(r), "measures": {OCCUPANCY_NAMES[k]: v for k, v in measures.items()},
+                      "not_measured": {OCCUPANCY_NAMES[k]: v for k, v in stopped.items()}, "more": more})
+    spaces = description.get("unknown_spaces")
+    for s in spaces if isinstance(spaces, list) else []:
+        if isinstance(s, dict) and isinstance(s.get("id"), str):
+            parts.append({"id": OCCUPANCY_AS.format(id=s["id"]), "name": name_of(s), "measures": {},
+                          "not_measured": {n: OCCUPANCY_UNKNOWN for n in OCCUPANCY_NAMES.values()}, "more": {},
+                          "maybe": OCCUPANCY_UNKNOWN})
+    return parts
+
+
+def openings_in_addition(description) -> set[str]:
+    """The ids of the openings (each given once) whose room (given once) is marked in an addition: new construction
+    (BO106.1), which BO107.2.1's relief for an existing escape opening never reaches."""
+    rooms = _rooms(description) or []
+    ids = [r.get("id") for r in rooms]
+    added = {r["id"] for r in rooms if r.get(ADDITION) is True and isinstance(r.get("id"), str)
+             and ids.count(r["id"]) == 1}
+    return {i for i, o in _openings_once(description).items() if o.get("room") in added}

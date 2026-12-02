@@ -1,0 +1,175 @@
+# A made-up existing two-story one-family house (not a real house) being made a two-family house: the fourth Appendix BO
+# job, a change of occupancy (docs/decisions/2026-12-01_change_of_occupancy.md). Unit 1 keeps the main floor (living room,
+# kitchen, Bedroom 1) and its own front door; Unit 2 takes the second floor (hall, kitchen, Bedroom 2, Bedroom 3), reached
+# by the existing stair from a stair hall on the main floor with its own front door. The existing stair has 8 1/2 in
+# risers on 9 in treads: over R318.7.5.1's 8 1/4 in, within BO107.2.2's limits for an existing stair that may remain
+# (riser times tread 76.5 sq in, between 70 and 80; risers at most 9 in, all the same; headroom 96 in; 36 in wide).
+# Bedroom 2's existing escape casement is smaller than R319.2.1's 5.7 sq ft (5.3125); Bedroom 3's ceiling is a flat 6 ft
+# 10 in (82 in), under a new house's 7 ft and over BO107.2.3's 6 ft 8 in. The work: a kitchen made upstairs from a
+# bedroom, and the stair hall walled off from the living room (both rooms marked in the work area); the rest marked not.
+# No addition. Every other ceiling a flat 8 ft. Stated work on an existing house (Gordium: Project work), a change of
+# occupancy (Gordium: Change of occupancy), not a bed and breakfast dwelling, each unit with a separate means of egress.
+# Checked with two dwelling units stated. Its variants (a flat 6 ft 6 in bedroom ceiling, 10 in treads, the change of
+# occupancy not stated or stated No, the work not stated or stated new, one dwelling unit, a bedroom without its window)
+# are made from it in packages/design_checker/tests/test_change_of_occupancy_house.py.
+format: gordium.interior/1
+units: in
+building:
+  existing_building_work: true
+  change_of_occupancy: true
+  bed_and_breakfast: false
+  separate_means_of_egress: true
+openings_complete: true          # every window of the house is in `openings`
+has_none:                        # what the house has none of (model_measurement/interior/has_none.py)
+  - kind: basement
+    source: "none drawn: the house stands on a slab; the main floor is the lowest"
+  - kind: sleeping_loft
+    source: "none drawn: the main and second floors hold only the rooms listed"
+  - kind: habitable_attic
+    source: "none drawn: no attic room is drawn over the second floor"
+  - kind: ramp
+    source: "none drawn: the floors are joined by the one stair"
+  - kind: alternating_tread_device
+    source: "none drawn: the stair is a flight of risers and treads"
+  - kind: ships_ladder
+    source: "none drawn: the stair is a flight of risers and treads"
+levels:
+  - {id: main, name: Main floor, elevation: 0}
+  - {id: second, name: Second floor, elevation: 102}
+rooms:
+  - id: stairhall
+    name: Stair hall (Unit 2)
+    level: main
+    sleeping: false
+    in_work_area: true
+    floor: [[0, 0], [144, 0], [144, 120], [0, 120]]
+    floor_elevation: 0
+    ceiling_height: 96
+  - id: living
+    name: Living room (Unit 1)
+    level: main
+    sleeping: false
+    in_work_area: false
+    floor: [[144, 0], [288, 0], [288, 120], [144, 120]]
+    floor_elevation: 0
+    ceiling_height: 96
+  - id: kitchen1
+    name: Kitchen (Unit 1)
+    level: main
+    sleeping: false
+    in_work_area: false
+    floor: [[0, 120], [144, 120], [144, 240], [0, 240]]
+    floor_elevation: 0
+    ceiling_height: 96
+  - id: bed1
+    name: Bedroom 1 (Unit 1)
+    level: main
+    sleeping: true
+    in_work_area: false
+    floor: [[144, 120], [288, 120], [288, 240], [144, 240]]
+    floor_elevation: 0
+    ceiling_height: 96
+  - id: uphall
+    name: Upstairs hall (Unit 2)
+    level: second
+    sleeping: false
+    in_work_area: false
+    floor: [[0, 0], [144, 0], [144, 120], [0, 120]]
+    floor_elevation: 102
+    ceiling_height: 96
+  - id: bed2
+    name: Bedroom 2 (Unit 2)
+    level: second
+    sleeping: true
+    in_work_area: false
+    floor: [[144, 0], [288, 0], [288, 120], [144, 120]]
+    floor_elevation: 102
+    ceiling_height: 96
+  - id: kitchen2
+    name: Kitchen (Unit 2)
+    level: second
+    sleeping: false
+    in_work_area: true
+    floor: [[0, 120], [144, 120], [144, 240], [0, 240]]
+    floor_elevation: 102
+    ceiling_height: 96
+  - id: bed3
+    name: Bedroom 3 (Unit 2)
+    level: second
+    sleeping: true
+    in_work_area: false
+    floor: [[144, 120], [288, 120], [288, 240], [144, 240]]
+    floor_elevation: 102
+    ceiling_height: 82
+openings:
+  - id: w1
+    name: Bedroom 1 window
+    room: bed1
+    escape: true
+    operation: casement
+    frame: {left: 0, right: 26, bottom: 30, top: 66}
+    hinged: {side: left, open_angle: 90, sash_width: 26, sash_thickness: 1.5, hinge_offset: 0}
+    ground_outside: -20
+  - id: w2
+    name: Bedroom 2 window (existing, small)
+    room: bed2
+    escape: true
+    operation: casement
+    frame: {left: 0, right: 24, bottom: 126, top: 160}
+    hinged: {side: left, open_angle: 90, sash_width: 24, sash_thickness: 1.5, hinge_offset: 0}
+    ground_outside: -20
+  - id: w3
+    name: Bedroom 3 window
+    room: bed3
+    escape: true
+    operation: casement
+    frame: {left: 0, right: 26, bottom: 126, top: 162}
+    hinged: {side: left, open_angle: 90, sash_width: 26, sash_thickness: 1.5, hinge_offset: 0}
+    ground_outside: -20
+stairs:
+  - id: ms
+    name: Existing stair (Unit 2)
+    bottom_elevation: 0
+    spiral: false                # a straight flight (R202: a spiral's treads radiate from a column)
+    nosings:                     # leading edge of each tread, bottom to top, the second floor's nosing last
+      - [[20, 60, 8.5], [20, 96, 8.5]]
+      - [[29, 60, 17], [29, 96, 17]]
+      - [[38, 60, 25.5], [38, 96, 25.5]]
+      - [[47, 60, 34], [47, 96, 34]]
+      - [[56, 60, 42.5], [56, 96, 42.5]]
+      - [[65, 60, 51], [65, 96, 51]]
+      - [[74, 60, 59.5], [74, 96, 59.5]]
+      - [[83, 60, 68], [83, 96, 68]]
+      - [[92, 60, 76.5], [92, 96, 76.5]]
+      - [[101, 60, 85], [101, 96, 85]]
+      - [[110, 60, 93.5], [110, 96, 93.5]]
+      - [[119, 60, 102], [119, 96, 102]]
+    sides:
+      left: [[0, 96], [144, 96]]
+      right: [[0, 60], [144, 60]]
+    handrails:
+      - {side: right, inner_edge: [[20, 63.5], [119, 63.5]]}
+    overhead:
+      - [[10, 56, 198], [130, 56, 198], [130, 100, 198], [10, 100, 198]]  # the upstairs hall's ceiling over the stairwell
+doors:
+  - id: d1
+    name: Front door (Unit 2)
+    exit: true
+    operation: side_hinged
+    hinge_side: left
+    stops: {hinge: 0, latch: 34.25}
+    hinge_pin: [0.25, 1.75]          # u along the wall, n toward the side it swings into
+    leaf_closed: [[0.25, 0], [36.25, 1.75]]   # two opposite corners of the leaf, closed (1 3/4 in thick)
+    threshold_top: 0.5
+    head_stop_bottom: 80.5
+  - id: d2
+    name: Front door (Unit 1)
+    exit: true
+    operation: side_hinged
+    hinge_side: left
+    stops: {hinge: 0, latch: 34.25}
+    hinge_pin: [0.25, 1.75]
+    leaf_closed: [[0.25, 0], [36.25, 1.75]]
+    threshold_top: 0.5
+    head_stop_bottom: 80.5
+guards: []

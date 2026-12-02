@@ -85,6 +85,10 @@ STOPS = {
     "outline_not_read": "the story's outline isn't read: {reason}",
     # paths (one route, or the story's routes)
     "story_not_measured": "the story's routes aren't measured: {reasons}",
+    # BCNYS 1003.2 (routes._withhold_ceilings): a room that can't be read or placed is no part, so no row of its own
+    "ceiling_rooms_unread": "a room of the model can't be read or placed on a story ({reasons}): its ceiling isn't "
+                            "measured, and the means of egress may pass through it, so the ceiling height isn't "
+                            "settled here",
     "not_on_floor": "a point measured from isn't on the story's floor (in no room, or in a hole or an obstruction)",
     "no_route": "part of the floor has no route to {exits} (a path 12 in clear of every corner, through door "
                 "centres and rooms it may cross)",
@@ -169,6 +173,12 @@ STOPS = {
                 "complies only if it complies under both, fails only if it fails under both, else needs review",
     "room_not_measured": "the room {name} isn't read: {reason}",
     "maybe_kind": "the enclosed space {name} has no room drawn in it: it may be a {kind}",
+    # rooms the model has, or may have, that aren't read (routes.unread_parts): every rule over the building's spaces
+    # or corridors needs review with these words, never "not applicable" for want of a space (no_rooms_needs_review)
+    "story_no_rooms": "no indoor room is drawn on {name}",
+    "unread_model": "no room is read from this model ({reason}), so its spaces and corridors aren't known",
+    "unread_story": "no indoor room is drawn on {name}, so its spaces and corridors aren't known (draw its rooms, or mark its level Gordium: No rooms on this level)",
+    "unread_room": "the room {name} isn't on any story read ({reason}), so it isn't checked",
     # the rooms a space's routes pass through (intervening.py: 1016.2)
     "passed_unread": "the room {name} isn't read, so the rooms its egress passes through aren't known",
     "passed_no_exit_access": "no route from {name} reaches an exit without crossing a room a route may not cross, so the "
@@ -202,6 +212,7 @@ STOPS = {
                          "joins: whether the room is the exit (a stair enclosure) or a space it serves isn't known",
     # areas (areas.py)
     "area_room_not_read": "the room {name} isn't read, so what it adds to the story's areas isn't known",
+    "area_no_rooms": "no indoor room is drawn on {name}, so the areas its rooms count in aren't known",
     "area_no_use": "the room {name} has no use given: which of the story's areas it counts in isn't known",
     "area_unknown_space": "the story has an enclosed space with no room drawn in it ({name}): which area it counts in "
                           "isn't known",

@@ -46,6 +46,20 @@ internal static class Program
         var houseAfter = Load(Path.Combine(answers, "ithaca_106_house_after_check_answer.json"));
         var childcare = Load(Path.Combine(answers, "children_odyssey_check_answer.json"));
         var apartment = Load(Path.Combine(answers, "four_unit_apartment_check_answer.json"));
+        // the twelve-unit test building's answer (made, never committed: make_apartment_answer.py twelve_unit; CI's pane
+        // renders make it first), drawn when it is there
+        var twelvePath = Path.Combine(answers, "twelve_unit_apartment_check_answer.json");
+        var twelve = File.Exists(twelvePath) ? Load(twelvePath) : null;
+        if (twelve is null)
+        {
+            const string missing = "no twelve-unit answer, so its renders are left out (make it from the repository folder: " +
+                                   "python apps/revit_addin/tools/evals/make_apartment_answer.py twelve_unit)";
+            // on CI (.github/workflows/pane_renders.yml) its pictures are wanted: a missing answer fails, never passes quietly
+            if (Environment.GetEnvironmentVariable("GORDIUM_PANE_RENDERS_CI") == "1")
+                Check(false, missing);
+            else
+                Console.WriteLine(missing);
+        }
         // the same answer with three Chapter 10 results (one of them a question's) saying their rules are drafted
         // for Group I-4 only (since #182 no real result says it): what the scope note looks like where it shows
         var apartmentScoped = LoadSaying(Path.Combine(answers, "four_unit_apartment_check_answer.json"));
@@ -116,6 +130,174 @@ internal static class Program
                               "picking ended: the form back, the card gone");
                     });
                 }
+                // GOD-6's Setup: the address first, looked up (the real lookup of 106 Ithaca Rd, recorded, and of an
+                // address in the Town of Ithaca); the Sleeping rooms tab, each tick with why; the Codes tab from the
+                // real worker's list, and left in view under a check's progress after Save; the slim Save button
+                {
+                    var (_, hm, hs) = Fixture(Path.Combine(fix, "setup_ithaca106.json"));
+                    const string title = "106 Ithaca Rd";
+                    var god = God6.Made.Value;
+                    var real = god.Options ?? options;
+                    if (god.House is { } house106)
+                    {
+                        var typed = new SetupDraft();
+                        typed.Choose(Marks.Address, "106 Ithaca Rd");
+                        var found = SetupScreen.Build(hm, hs, real, typed, lookup: new AddressLookupState("106 Ithaca Rd", null, house106));
+                        Step(make(theme, []), "02d_setup_address_found_house", 740, dark, p =>
+                        {
+                            p.Setup(title, found, typed);
+                            Settle(p.View);
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(said.Contains("The City's zoning map shows R-1b."), "02d: the lookup's district said as the map's");
+                            var use = FindAll<Button>(p.View).Where(b => b.IsVisible).Select(b => b.Content as string).ToList();
+                            Check(use.Contains("Use R-1b and not a corner lot"), $"02d: the district offered, chosen only by a click ({string.Join(" | ", use)})");
+                            Check(found.Steps.Single(st => st.Field?.Mark == Marks.Zone).Done == false, "02d: found, the zoning district is still not set (never taken unchosen)");
+                            var box = FindAll<TextBox>(p.View).Single(t => Equals(t.Tag, SetupView.AddressTag));
+                            Check(box.Text == "106 Ithaca Rd", "02d: the address is the form's first input, as typed");
+                            Check(box.TranslatePoint(new Point(0, 0), p.View).Y < FindAll<DockPanel>(p.View).First(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)).TranslatePoint(new Point(0, 0), p.View).Y,
+                                  "02d: the address above the first numbered step");
+                        });
+                        var used = new SetupDraft();
+                        used.Choose(Marks.Address, "106 Ithaca Rd");
+                        foreach (var (m, v, _) in house106.Offers(real.Zones))
+                            used.Choose(m, v);                      // as the Use button chooses them
+                        var chosen = SetupScreen.Build(hm, hs, real, used, lookup: new AddressLookupState("106 Ithaca Rd", null, house106));
+                        Step(make(theme, []), "02e_setup_address_used_house", 740, dark, p =>
+                        {
+                            p.Setup(title, chosen, used);
+                            Settle(p.View);
+                            Check(chosen.Steps.Single(st => st.Field?.Mark == Marks.Zone).Done, "02e: Use chose R-1b (written on Save)");
+                            Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && (b.Content as string ?? "").StartsWith("Use ", StringComparison.Ordinal)),
+                                  "02e: nothing left to use");
+                            var save = FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag));
+                            Check((save.Content as string) == "Save 3 and check", $"02e: Save writes the address, the district and the corner lot ({save.Content})");
+                        });
+                    }
+                    // the address changed after the lookup: what was found is said as another address's, nothing offered
+                    // (review round 2: Save could write a new address with the old one's district)
+                    if (god.House is { } before)
+                    {
+                        var moved = new SetupDraft();
+                        moved.Choose(Marks.Address, "110 Ithaca Rd");
+                        var stale = SetupScreen.Build(hm, hs, real, moved, lookup: new AddressLookupState("106 Ithaca Rd", null, before));
+                        Step(make(theme, []), "02h_setup_address_changed_house", 740, dark, p =>
+                        {
+                            p.Setup(title, stale, moved);
+                            Settle(p.View);
+                            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "Found for 106 Ithaca Rd, not the address above: Look up again."),
+                                  "02h: a lookup of another address is said as such");
+                            Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && (b.Content as string ?? "").StartsWith("Use ", StringComparison.Ordinal)),
+                                  "02h: nothing offered from another address's lookup");
+                        });
+                    }
+                    if (god.Outside is { } town)
+                    {
+                        var typed = new SetupDraft();
+                        typed.Choose(Marks.Address, "953 Danby Rd");
+                        var outside = SetupScreen.Build(hm, hs, real, typed, lookup: new AddressLookupState("953 Danby Rd", null, town));
+                        Step(make(theme, []), "02f_setup_address_outside_house", 740, dark, p =>
+                        {
+                            p.Setup(title, outside, typed);
+                            Settle(p.View);
+                            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("Town of Ithaca", StringComparison.Ordinal)),
+                                  "02f: an address outside the City says so, in the lookup's words");
+                            Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && (b.Content as string ?? "").StartsWith("Use ", StringComparison.Ordinal)),
+                                  "02f: nothing offered from an address outside the City");
+                        });
+                    }
+                    // the Sleeping rooms tab: a two-storey house's rooms, ticked from their names and a bed, each with why;
+                    // Save writes the ticks Yes and leaves the rest blank until the architect says they aren't (never a No
+                    // of Gordium's)
+                    {
+                        var rooms = God6Data.RoomsModel();
+                        var seen = new SetupDraft();
+                        seen.SeeRooms(SleepingRooms.Rows(rooms, seen));
+                        var screen = SetupScreen.Build(rooms, [], real, seen);
+                        Step(make(theme, []), "05_setup_sleeping_rooms_house", 900, dark, p =>
+                        {
+                            p.Setup(title, screen, seen, [SetupView.RoomsTab]);
+                            Settle(p.View);
+                            var rows = FindAll<StackPanel>(p.View).Count(s => s.IsVisible && Equals(s.Tag, SetupView.RoomTag));
+                            Check(rows == screen.Rooms.Count && rows == 9, $"05: every room drawn has its row ({rows})");
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            foreach (var why in new[] { "Ticked because its name says Bedroom", "Ticked because its name says BR", "Ticked because its name says Nursery",
+                                                        "Ticked because a bed is drawn in it (Bunk Bed: Twin)", "Not ticked: its name says Bedroom, but also closet",
+                                                        "Marked not a sleeping room" })
+                                Check(said.Contains(why), $"05: \"{why}\" said beside its room");
+                            Check(said.Any(t => t.Contains("Marks 4 rooms as sleeping rooms.", StringComparison.Ordinal)),
+                                  "05: the foot says Save marks the ticked rooms only");
+                            Check(said.Any(t => t.StartsWith("Left blank after Save:", StringComparison.Ordinal)),
+                                  "05: the rooms left unticked are said to stay blank (egress waits on them), never written No");
+                            Check(FindAll<CheckBox>(p.View).Any(c => c.IsVisible && Equals(c.Tag, SetupView.OthersTag) && c.IsChecked != true),
+                                  "05: the statement that the others aren't sleeping rooms is the architect's tick, not made");
+                        });
+                        var stated = new SetupDraft();
+                        stated.SeeRooms(SleepingRooms.Rows(rooms, stated));
+                        stated.StateNotSleeping(SleepingRooms.Uncovered(SleepingRooms.Rows(rooms, stated), stated));   // as the tick does
+                        var both = SetupScreen.Build(rooms, [], real, stated);
+                        Step(make(theme, []), "05c_setup_sleeping_rooms_stated_house", 900, dark, p =>
+                        {
+                            p.Setup(title, both, stated, [SetupView.RoomsTab]);
+                            Settle(p.View);
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(said.Any(t => t.Contains("Marks 4 rooms as sleeping rooms and 3 as not.", StringComparison.Ordinal)),
+                                  "05c: with the architect's statement, Save marks the others not sleeping rooms");
+                            Check(said.Any(t => t.StartsWith("Left blank after Save: Bedroom 1 closet (203)", StringComparison.Ordinal)),
+                                  "05c: a room named for a bedroom (its closet) is never in the statement: it needs its own untick");
+                        });
+                        var ticked = new SetupDraft();
+                        ticked.SeeRooms(SleepingRooms.Rows(rooms, ticked));
+                        ticked.TickRoom("den", false);
+                        ticked.TickRoom("office", true);
+                        var changed = SetupScreen.Build(rooms, [], real, ticked);
+                        Step(make(theme, []), "05b_setup_sleeping_rooms_changed_house", 900, dark, p =>
+                        {
+                            p.Setup(title, changed, ticked, [SetupView.RoomsTab]);
+                            Settle(p.View);
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(said.Contains("Ticked by you") && said.Contains("Unticked by you"), "05b: the architect's own ticks say so");
+                        });
+                    }
+                    // the Codes tab: every code in force at the address, Gordium's own and the ones it doesn't check yet
+                    {
+                        var typed = new SetupDraft();
+                        typed.Choose(Marks.Address, "106 Ithaca Rd");
+                        var codes = SetupScreen.Build(hm, hs, real, typed);
+                        Check(god.Options?.Codes is { Count: > 0 }, $"06: the real worker gives the codes ({god.Problem ?? "no problem"})");
+                        Step(make(theme, []), "06_setup_codes_house", 900, dark, p =>
+                        {
+                            p.Setup(title, codes, typed, [SetupView.CodesTab]);
+                            Settle(p.View);
+                            var rows = FindAll<StackPanel>(p.View).Count(s => s.IsVisible && Equals(s.Tag, SetupView.CodeTag));
+                            Check(rows == (codes.Codes?.Count ?? -1), $"06: every code in the worker's list has its row ({rows} of {codes.Codes?.Count})");
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(said.Contains("2025 Fire Code of New York State (FCNYS)") && said.Contains("Not checked by Gordium yet"),
+                                  "06: a code Gordium doesn't check yet is named, as not checked");
+                            Check(said.Contains("Gordium checks: Egress (NY State Residential Code 2025)"), "06: what Gordium checks of a code is said");
+                            Check(said.Contains("Codes in force in City of Ithaca"), "06: with no lookup of the address, the list is the place's, never said to be the address's");
+                        });
+                        Step(make(theme, []), "07_setup_codes_while_checking_house", 740, dark, p =>
+                        {
+                            p.Setup(title, codes, typed, [SetupView.CodesTab]);
+                            p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-6));
+                            Settle(p.View);
+                            Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ResultsView.ProgressTag)), "07: the check's progress shows");
+                            Check(FindAll<StackPanel>(p.View).Any(s => s.IsVisible && Equals(s.Tag, SetupView.CodeTag)), "07: the codes stay in view under it, after Save");
+                        });
+                    }
+                    // the slim Save button (GOD-6: "a lot smaller in vertical size"), measured
+                    Step(make(theme, []), "02g_setup_footer_house", 740, dark, p =>
+                    {
+                        var blank = SetupScreen.Build(hm, hs, real, new SetupDraft());
+                        p.Setup(title, blank, new SetupDraft());
+                        Settle(p.View);
+                        var save = FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag));
+                        var foot = FindAll<Border>(p.View).Single(b => b.IsVisible && Equals(b.Tag, SetupView.FootTag));
+                        Console.WriteLine($"02g: Save button {save.ActualHeight:0} px tall, the foot {foot.ActualHeight:0} px");
+                        Check(save.ActualHeight <= 22, $"02g: the Save button is slim ({save.ActualHeight:0} px)");
+                        Check(foot.ActualHeight <= 70, $"02g: the foot is at most 70 px ({foot.ActualHeight:0} px)");
+                    });
+                }
                 // the results as two views (UI polish PR 3): the four-unit apartment's real answer (Ben's 2026-11-23
                 // request), What to fix (the default) and By code, light and dark; stale By code never green
                 {
@@ -124,7 +306,7 @@ internal static class Program
                     var rows = ResultRows.Build(apartment, "New Construction", [], null);
                     var views = rows.Views!;
                     Check(views.Fix.Count > 0 && views.Code.Count > 0, "apartment: both views have entries");
-                    Step(make(theme, []), "13_what_to_fix_apartment", 900, dark, p => p.Show(title, when, rows, Labels(apartment)));
+                    Step(make(theme, []), "13_what_to_fix_apartment", 900, dark, p => p.Show(title, when, rows, Labels(apartment), view: ResultsViewKind.WhatToFix));
                     // check sets and phase presets (docs/decisions/2026-11-29_check_sets.md): schematic design chosen
                     // (the headline counts what is off), the sets' fold open (each set's toggle and counts), and a
                     // fail in a set turned off (this answer has none: one Chapter 8 result made to fail here, so the
@@ -134,18 +316,21 @@ internal static class Program
                         var sd = CheckSetChoice.All.Pick("schematic_design");
                         Step(make(theme, []), "13c_sets_schematic_design_apartment", 900, dark, p =>
                         {
-                            p.Show(title, when, rows, Labels(apartment));
+                            p.Show(title, when, rows, Labels(apartment), view: ResultsViewKind.WhatToFix);
                             p.Sets(sd);
                             Settle(p.View);
                             var shown = p.ShownSets!;
                             Check(shown.Off > 0 && FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).Contains("more results are in sets you haven't turned on", StringComparison.Ordinal)),
                                   "13c: the headline counts what is off");
-                            Check(FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Count(b => Equals(b.Tag, ResultsView.PhaseTag)) == 1 + shown.Catalog.Presets.Count,
-                                  "13c: a chip for All and one per phase");
+                            var menu = FindAll<ComboBox>(p.View).Single(c => Equals(c.Tag, ResultsView.CodeMenuTag));
+                            Check(menu.Items.OfType<ComboBoxItem>().Count(i => i.Tag is CheckSetChoice) == 1 + shown.Catalog.Presets.Count + shown.Catalog.Sets.Count,
+                                  "13c: the code menu has All codes, each phase and each set");
+                            Check(menu.SelectedItem is ComboBoxItem { Content: string picked } && picked == shown.Choice.Title(shown.Catalog),
+                                  "13c: the code menu shows the phase picked");
                         });
                         Step(make(theme, []), "13d_sets_open_apartment", 1100, dark, p =>
                         {
-                            p.Show(title, when, rows, Labels(apartment));
+                            p.Show(title, when, rows, Labels(apartment), view: ResultsViewKind.WhatToFix);
                             p.Sets(sd);
                             p.Toggle(ResultViewList.SetsKey);
                             Settle(p.View);
@@ -156,7 +341,7 @@ internal static class Program
                         var failRows = ResultRows.Build(failing, "New Construction", [], null);
                         Step(make(theme, []), "13e_sets_fail_in_a_set_off_apartment", 900, dark, p =>
                         {
-                            p.Show(title, when, failRows, Labels(failing));
+                            p.Show(title, when, failRows, Labels(failing), view: ResultsViewKind.WhatToFix);
                             p.Sets(sd);
                             Settle(p.View);
                             Check(p.ShownSets!.OffFails.Count == 1, "13e: the one fail made is in a set turned off");
@@ -167,14 +352,14 @@ internal static class Program
                         });
                         Step(make(theme, []), "13f_sets_fail_shown_apartment", 900, dark, p =>
                         {
-                            p.Show(title, when, failRows, Labels(failing));
+                            p.Show(title, when, failRows, Labels(failing), view: ResultsViewKind.WhatToFix);
                             p.Sets(sd);
                             p.Toggle(ResultViewList.OffFailsKey);
                         });
                     }
                     Step(make(theme, []), "13b_what_to_fix_card_open_apartment", 900, dark, p =>
                     {
-                        p.Show(title, when, rows, Labels(apartment));
+                        p.Show(title, when, rows, Labels(apartment), view: ResultsViewKind.WhatToFix);
                         p.Toggle(ResultViewList.CardKey(views.Fix.First(g => g.Kind == FixKind.Answer).Cards[0]));
                     });
                     Step(make(theme, []), "14_by_code_apartment", 900, dark, p =>
@@ -201,7 +386,7 @@ internal static class Program
                     var answerGroup = views.Fix.First(g => g.Kind == FixKind.Answer);
                     Step(make(theme, []), "16_questions_apartment", 1100, dark, p =>
                     {
-                        p.Show(title, when, rows, Labels(apartment), questions);
+                        p.Show(title, when, rows, Labels(apartment), questions, view: ResultsViewKind.WhatToFix);
                         Settle(p.View);
                         var combos = FindAll<ComboBox>(p.View).Count(c => c.IsVisible);
                         var yesNo = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Count(t => t.IsVisible && (t.Content as string) is "Yes" or "No");
@@ -253,7 +438,7 @@ internal static class Program
                     });
                     Step(make(theme, []), "16s_questions_scope_note_apartment", 1100, dark, p =>
                     {
-                        p.Show(title, when, scopedRows, Labels(apartmentScoped), questions);
+                        p.Show(title, when, scopedRows, Labels(apartmentScoped), questions, view: ResultsViewKind.WhatToFix);
                         Settle(p.View);
                         Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, EntryView.ScopeTag)), "16s: the scope note in the card, for its own result");
                     });
@@ -355,6 +540,123 @@ internal static class Program
                         NoComplies(p.View, "15 By code stale");
                     });
                 }
+                // the twelve-unit test building (test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment), its
+                // Revit request checked by today's checker: What to fix, By code with the Building Code's Chapter 10 open,
+                // and the detail of its first result that doesn't comply (a planted mistake), light and dark
+                if (twelve is not null)
+                {
+                    const string title = "Twelve-unit apartment";
+                    var when = new DateTime(2026, 11, 29, 10, 0, 0);
+                    var rows = ResultRows.Build(twelve, "New Construction", [], null);
+                    var views = rows.Views!;
+                    Check(views.Fix.Count > 0 && views.Code.Count > 0, "twelve-unit: both views have entries");
+                    Step(make(theme, []), "30_what_to_fix_twelve_unit", 900, dark, p => p.Show(title, when, rows, Labels(twelve), view: ResultsViewKind.WhatToFix));
+                    Step(make(theme, []), "31_by_code_twelve_unit", 900, dark, p =>
+                    {
+                        p.Show(title, when, rows, Labels(twelve));
+                        p.UseView(ResultsViewKind.ByCode);
+                        var bc = views.Code.Select((d, i) => (d, i)).FirstOrDefault(x => x.d.Title.StartsWith("2025 Building Code", StringComparison.Ordinal));
+                        var ch10 = bc.d?.Children.Select((c, i) => (c, i)).FirstOrDefault(x => x.c.Number == "10");
+                        Check(ch10 is { c: not null }, "twelve-unit By code: the Building Code's Chapter 10 is there to open");
+                        if (ch10 is { c: not null } open)
+                            p.Toggle($"/{bc.i}/{open.i}");
+                    });
+                    var fails = rows.Groups.SelectMany(g => g.AllRows).FirstOrDefault(r => r.Verdict == Verdict.DoesNotComply);
+                    if (fails is not null)
+                        Step(make(theme, []), "32_detail_fails_twelve_unit", 900, dark, p =>
+                        {
+                            p.Show(title, when, rows, Labels(twelve));
+                            p.OpenResult(fails.Id);
+                        });
+                    else
+                        Console.WriteLine("twelve-unit: no result fails, so no detail of one is drawn");
+                }
+                // the results by chapter (Ben's GOD-5 and GOD-6, the pane's first view since 2026-12-01), the four-unit and
+                // twelve-unit buildings: the first screen, a chapter open, a clause open, the code menu's pick of one set,
+                // stale, and the foot (the chapters not checked, the logo)
+                foreach (var (tag, title, answer) in new[] { ("apartment", "Four-unit apartment", (CheckResult?)apartment), ("twelve_unit", "Twelve-unit apartment", twelve) })
+                {
+                    if (answer is null)
+                        continue;
+                    var when = new DateTime(2026, 12, 1, 9, 30, 0);
+                    var rows = ResultRows.Build(answer, "New Construction", [], null);
+                    var views = rows.Views!;
+                    var labels = Labels(answer);
+                    var books = views.Chapters;
+                    var inClauses = books.SelectMany(b => b.Chapters).SelectMany(c => c.Clauses).SelectMany(c => c.Rows).Select(r => r.Id).ToList();
+                    Check(books.Count > 0 && inClauses.Count == inClauses.Distinct().Count() && inClauses.Count == rows.Groups.SelectMany(g => g.AllRows).Count(),
+                          $"{tag} chapters: every result in exactly one clause ({inClauses.Count})");
+                    var firstOpen = ResultViewList.OpenAtFirst(views).ToHashSet();
+                    // the chapter with the most clauses that fail, then in review; its first clause that fails, else
+                    // the first in review the code's words are quoted for, else its first
+                    var chapter = books.SelectMany(b => b.Chapters).OrderByDescending(c => c.Fails).ThenByDescending(c => c.Review).First();
+                    var clause = chapter.Clauses.FirstOrDefault(c => c.State == ClauseState.Fails)
+                                 ?? chapter.Clauses.FirstOrDefault(c => c.State == ClauseState.Review && c.Quotes.Count > 0) ?? chapter.Clauses[0];
+                    void OpenChapter(Pane pane)
+                    {
+                        if (!firstOpen.Contains(chapter.Key))
+                            pane.Toggle(chapter.Key);
+                    }
+                    Step(make(theme, []), $"40_chapters_{tag}", 900, dark, p =>
+                    {
+                        p.Show(title, when, rows, labels);
+                        Settle(p.View);
+                        Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ChapterEntries.ChapterTag)), $"40 {tag}: the chapters are the first view");
+                        Check(FindAll<ComboBox>(p.View).Any(c => c.IsVisible && Equals(c.Tag, ResultsView.CodeMenuTag)), $"40 {tag}: the code menu at the top");
+                        ClausesSayTheirState(p.View, $"40 {tag}");
+                    });
+                    Step(make(theme, []), $"41_chapter_open_{tag}", 900, dark, p =>
+                    {
+                        p.Show(title, when, rows, labels);
+                        OpenChapter(p);
+                        ScrollToItem(p.View, i => i is ChapterItem c && c.Entry.Key == chapter.Key);
+                        Check(FindAll<FrameworkElement>(p.View).Count(e => e.IsVisible && Equals(e.Tag, ChapterEntries.ClauseTag)) > 0, $"41 {tag}: {chapter.Name}'s clauses listed");
+                        ClausesSayTheirState(p.View, $"41 {tag}");
+                    });
+                    Step(make(theme, []), $"42_clause_open_{tag}", 900, dark, p =>
+                    {
+                        p.Show(title, when, rows, labels);
+                        OpenChapter(p);
+                        p.Toggle(clause.Key);
+                        ScrollToItem(p.View, i => i is ClauseItem c && c.Entry.Key == clause.Key);
+                        Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ChapterEntries.ClauseDetailTag)), $"42 {tag}: {clause.Title} open to its detail");
+                        Check(clause.Quotes.Count == 0 || FindAll<TextBlock>(p.View).Any(x => x.IsVisible && TextOf(x).StartsWith("“", StringComparison.Ordinal)),
+                              $"42 {tag}: the code's own words quoted");
+                        ClausesSayTheirState(p.View, $"42 {tag}");
+                    });
+                    if (views.Sets is { } menuSets && menuSets.Catalog.Set("zoning") is not null)
+                        Step(make(theme, []), $"43_code_menu_zoning_{tag}", 900, dark, p =>
+                        {
+                            p.Show(title, when, rows, labels);
+                            p.Sets(menuSets.Choice.Only("zoning", menuSets.Catalog));
+                            Settle(p.View);
+                            var menu = FindAll<ComboBox>(p.View).Single(c => Equals(c.Tag, ResultsView.CodeMenuTag));
+                            Check(menu.SelectedItem is ComboBoxItem { Content: "Zoning" }, $"43 {tag}: the code menu shows Zoning");
+                            var shownRows = p.ShownChapters.SelectMany(b => b.Chapters).SelectMany(c => c.Clauses).SelectMany(c => c.Rows).ToList();
+                            var fails = rows.Groups.SelectMany(g => g.AllRows).Count(r => r.Verdict == Gordium.Worker.Verdict.DoesNotComply);
+                            Check(shownRows.Count(r => r.Verdict == Gordium.Worker.Verdict.DoesNotComply) == fails, $"43 {tag}: every fail still listed, in whatever set ({fails})");
+                        });
+                    Step(make(theme, []), $"44_chapters_stale_{tag}", 900, dark, p =>
+                    {
+                        p.Show(title, when, rows, labels);
+                        OpenChapter(p);
+                        p.Toggle(clause.Key);
+                        p.Stale();
+                        NoComplies(p.View, $"44 {tag} chapters stale");
+                    });
+                    Step(make(theme, []), $"45_chapters_foot_{tag}", 900, dark, p =>
+                    {
+                        p.Show(title, when, rows, labels);
+                        Settle(p.View);
+                        var list = FindAll<ListBox>(p.View).First();
+                        FindAll<ScrollViewer>(list).First().ScrollToBottom();
+                        Settle(p.View);
+                        Check(FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, ChapterEntries.LogoTag)), $"45 {tag}: the logo at the foot");
+                        var named = FindAll<TextBlock>(p.View).Where(x => x.IsVisible && Equals(x.Tag, ChapterEntries.NotCheckedTag)).Select(TextOf).ToList();
+                        var last = books.LastOrDefault(b => b.NotChecked is not null)?.NotChecked;
+                        Check(last is null || named.Contains(last), $"45 {tag}: the chapters not checked are named ({last})");
+                    });
+                }
                 foreach (var (tag, title, setupFile, answer) in new[] { ("house", "106 Ithaca Rd", "setup_ithaca106.json", house), ("childcare", "Children's Odyssey", "setup_childcare.json", childcare) })
                 {
                     if (dark && tag == "childcare")
@@ -440,7 +742,7 @@ internal static class Program
                     Step(make(theme, []), $"07_detail_{tag}", 900, dark, p =>
                     {
                         p.Show(title, when, rows, labels);
-                        p.OpenRow(p.FirstFixRows[0]);
+                        p.OpenResult(p.FirstFixRows[0]);
                     });
                     if (tag != "house")
                         continue;
@@ -481,7 +783,7 @@ internal static class Program
         File.WriteAllText(Path.Combine(_out, "numbers.tsv"), Numbers.ToString());
         Console.WriteLine(Numbers.ToString());
         Console.WriteLine(Failures == 0 ? "ALL CHECKS OK" : $"{Failures} CHECKS FAILED");
-        return Failures;
+        return Failures == 0 ? 0 : 1;                  // never a count a shell cuts to 8 bits (256 fails read as 0)
     }
 
     /// <summary>The form as an architect fills it in: the facts a check needs chosen (nothing written: a draft).</summary>
@@ -572,13 +874,50 @@ internal static class Program
     {
         Settle(view);
         var pass = ((SolidColorBrush)view.FindResource(PanelTokens.StatusPass)).Color;
-        bool Green(Brush? b) => b is SolidColorBrush c && c.Color == pass;
-        var green = FindAll<System.Windows.Shapes.Shape>(view).Count(s => s.IsVisible && (Green(s.Fill) || Green(s.Stroke)))
-                    + FindAll<TextBlock>(view).Count(t => t.IsVisible && Green(t.Foreground));
+        var passGlyph = ((SolidColorBrush)view.FindResource(PanelTokens.StatusPassGlyph)).Color;      // the complies glyph's own ink
+        bool Green(Brush? b) => b is SolidColorBrush c && (c.Color == pass || c.Color == passGlyph);
+        // the logo's slate is the brand's, never a verdict's
+        static bool InLogo(DependencyObject d)
+        {
+            for (DependencyObject? x = d; x is not null; x = VisualTreeHelper.GetParent(x))
+                if (x is FrameworkElement { Tag: ChapterEntries.LogoTag })
+                    return true;
+            return false;
+        }
+        var green = FindAll<System.Windows.Shapes.Shape>(view).Count(s => s.IsVisible && !InLogo(s) && (Green(s.Fill) || Green(s.Stroke)))
+                    + FindAll<TextBlock>(view).Count(t => t.IsVisible && !InLogo(t) && Green(t.Foreground));
         Check(green == 0, $"{what}: nothing in a complies colour ({green})");
     }
 
     internal static int Failures;
+
+    /// <summary>Each clause drawn says its own state with one glyph (never two), and a clause that fails or needs
+    /// review never wears the complies glyph (never a false pass).</summary>
+    private static void ClausesSayTheirState(FrameworkElement view, string what)
+    {
+        Settle(view);
+        var lines = FindAll<FrameworkElement>(view).Where(e => e.IsVisible && Equals(e.Tag, ChapterEntries.ClauseTag)).ToList();
+        var two = lines.Count(l => FindAll<Viewbox>(l).Count() != 1);
+        var kinder = lines.Count(l => l.DataContext is ClauseItem c && c.Entry.Clause.State is ClauseState.Fails or ClauseState.Review
+                                      && FindAll<Viewbox>(l).Any(g => System.Windows.Automation.AutomationProperties.GetName(g) == StatusLook.Word(PanelStatus.Complies)));
+        Check(two == 0 && kinder == 0, $"{what}: {lines.Count} clauses, each one glyph ({two} not), none that fails or needs review drawn as complying ({kinder})");
+    }
+
+    /// <summary>Scrolls the pane's list so the first item <paramref name="which"/> picks is at the top.</summary>
+    private static void ScrollToItem(FrameworkElement view, Func<object, bool> which)
+    {
+        Settle(view);
+        var list = FindAll<ListBox>(view).First();
+        var at = Enumerable.Range(0, list.Items.Count).FirstOrDefault(i => which(list.Items[i]), -1);
+        if (at < 0)
+            return;
+        var sv = FindAll<ScrollViewer>(list).First();
+        list.ScrollIntoView(list.Items[at]);
+        list.UpdateLayout();
+        if (list.ItemContainerGenerator.ContainerFromIndex(at) is FrameworkElement box)
+            sv.ScrollToVerticalOffset(sv.VerticalOffset + box.TranslatePoint(new Point(0, 0), sv).Y - 8);
+        Settle(view);
+    }
 
     internal static void Check(bool ok, string what)
     {
