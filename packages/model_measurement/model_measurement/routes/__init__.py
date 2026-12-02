@@ -2406,21 +2406,64 @@ def _withhold_ceilings(parts: dict, floor, description) -> None:
                 p["not_measured"][m] = why
 
 
+ROUTES_NOT_MEASURED = "routes_not_measured"   # a space's `more`: why its story's routes (whose egress passes through
+                                              # it, 1004.2) aren't known; design_checker.occupant_load reads it
+
+
+def _floor_area(p: dict, name: str, item, reader) -> None:
+    """`space_floor_area` in sq ft (BCNYS 1004.5, Table 1004.5: the area a room's occupant load is worked out from),
+    measured whether or not the story's routes are: the room's outline at its finished wall faces, its outer loop only
+    (a column or chase inside it, `holes`, isn't taken off, nor anything standing inside it: the area is never less
+    than the floor its occupants have). Read from `floor`, the routes' own outline, where the host gives it (the same
+    polygon the routes walk, so the occupant load and every area counted from the story's rooms agree), else from
+    `area_outline`, the same outline the host gives for the area alone where it leaves `floor` out (something stands
+    inside the room without bounding it, a linked model reaches over it, a sleeping room with a column in it:
+    docs/interior/interior_description_format.md). A room off the plan (not enclosed, redundant, unplaced), one with
+    neither outline (a curved boundary, never its chord) or one whose outline can't be read: not measured, with why,
+    never 0.
+
+    Only the occupant load reads this measure (design_checker.occupant_load) and the rules over it (903.2.1's fire
+    area, where more area is never kinder); a minimum floor area (a habitable room, a sleeping room, an efficiency
+    unit) is read from `floor` alone by the house measuring (interior/rooms.py), never from this or `area_outline`
+    (an outline that may hold a column or a wall standing in it overstates the area a minimum asks)."""
+    if not isinstance(item, dict):
+        p["not_measured"]["space_floor_area"] = Stop("area_no_outline", name=name).reason
+        return
+    if item.get("on_plan") is False:
+        p["not_measured"]["space_floor_area"] = Stop("area_off_plan", name=name).reason
+        return
+    key = "floor" if item.get("floor") is not None else "area_outline" if item.get("area_outline") is not None else None
+    if key is None:
+        p["not_measured"]["space_floor_area"] = Stop("area_no_outline", name=name).reason
+        return
+    if reader is None:                          # called without the description's units: nothing measured
+        p["not_measured"]["space_floor_area"] = Stop("not_measured_yet").reason
+        return
+    try:
+        outline = reader.outline(item[key], "the room's floor outline" if key == "floor" else "the room's area outline")
+    except InteriorStop as s:
+        p["not_measured"]["space_floor_area"] = Stop("area_not_read", name=name, reason=s.reason).reason
+        return
+    p["measures"]["space_floor_area"] = outline.area / SF
+
+
 def _space_part(rid, name, story, routes, room, access, figures, why_not, uses=None, items=None, reader=None) -> dict:
     p = _part(rid, name, story.level)
     _least_ceiling(p, "space_least_ceiling_height", (items or {}).get(rid), reader)
     p["not_measured"]["space_occupant_load"] = Stop("stated_not_given", what=STATED["space_occupant_load"]).reason
+    _floor_area(p, name, (items or {}).get(rid), reader)          # whatever its routes (section group 3)
     if room is None:
         why = Stop("room_not_measured", name=name, reason="its story's routes need review").reason
         for m in ("space_exit_count", "space_common_path", *intervening.MEASURES):
             p["not_measured"][m] = why
+        p["more"][ROUTES_NOT_MEASURED] = Stop("story_not_measured", reasons="; ".join(story.stops)).reason
         return p
     if routes is None:
         why = Stop("story_not_measured", reasons="; ".join(story.stops)).reason
         for m in ("space_exit_count", "space_common_path", *intervening.MEASURES):
             p["not_measured"][m] = why
+        p["more"][ROUTES_NOT_MEASURED] = why
         return p
-    p["measures"]["space_floor_area"] = room.outline.area / SF        # inside its walls (section group 3)
     try:
         p["measures"]["space_is_exit"] = _is_exit(story, rid)
     except Stop as s:

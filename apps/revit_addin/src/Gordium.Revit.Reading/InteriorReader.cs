@@ -137,7 +137,7 @@ public static class InteriorReader
                 else if (rec is null)
                     notes.Add(new(r.Id, "floor", "the Revit layer gave nothing for this room"));
                 else
-                    ReadRoom(model, records, rec, room, notes, r.Sleeping, plans);
+                    ReadRoom(model, records, rec, room, notes, r.Sleeping, plans, routeNotes);
                 RouteReader.RoomMarks(r, room, routeNotes);
                 if (rec is not null && marked[r.Id].Placement is RoomPlacement.Placed)
                     RouteReader.BoundaryRatings(exitDoors, records, rec, room, routeNotes, evidence);
@@ -621,12 +621,64 @@ public static class InteriorReader
         return owners;
     }
 
+    /// <summary>The room's floor area outline (<c>area_outline</c>): the outer loop of its boundary at the finished wall
+    /// faces (<see cref="RoomRecord.Boundary"/>, which Revit gives at <c>SpatialElementBoundaryLocation.Finish</c>
+    /// whatever the project's Area and Volume Computations setting), in shared coordinates. The loop with the largest
+    /// area is the outline; every other loop (a column, a chase) must lie within it, so the outline holds the whole room
+    /// (its area isn't taken off: the measuring never counts less floor than the room has). Null, with why, where Revit
+    /// gives no boundary, a segment is curved (never its chord, which would cut the floor area short), or a loop isn't a
+    /// simple outline or lies partly outside the outline.</summary>
+    internal static List<P2>? AreaOutline(RoomRecord rec, Transform3 t, out string? why)
+    {
+        why = null;
+        if (rec.Boundary is not { Count: > 0 } loops || loops.Any(l => l.Count == 0))
+        {
+            why = "Revit gives no boundary for this room, so its floor area isn't measured";
+            return null;
+        }
+        if (loops.Any(l => l.Any(s => !s.IsLine)))
+        {
+            why = "its boundary has a curved segment, never read as its chord (which would cut its floor area short), so its floor area isn't measured";
+            return null;
+        }
+        // each segment ends where the next starts (the outline is read from their starts: a gap would drop floor)
+        static bool Joined(Xyz a, Xyz b) => Math.Abs(a.X - b.X) <= Sixteenth && Math.Abs(a.Y - b.Y) <= Sixteenth;
+        var cleaned = loops.Select(l => l.Select((s, i) => Joined(s.End, l[(i + 1) % l.Count].Start)).All(x => x)
+            ? PlanGeometry.Clean(l.Select(s => t.Apply(s.Start)).Select(p => new P2(p.X, p.Y)).ToList()) : null).ToList();
+        if (cleaned.Any(c => c is null || !PlanGeometry.IsSimple(c)))
+        {
+            why = "its boundary isn't a simple outline, so its floor area isn't measured";
+            return null;
+        }
+        var outer = cleaned.OrderByDescending(c => PlanGeometry.Area(c!)).First()!;
+        foreach (var inner in cleaned.Where(c => !ReferenceEquals(c, outer)))
+        {
+            // within the outline, touching it allowed (a column against a wall): its area all overlaps the outline's
+            var overlap = PlanGeometry.OverlapArea(PlanGeometry.Local(inner!, outer[0]), PlanGeometry.Local(outer, outer[0]));
+            if (overlap is not { } a || PlanGeometry.Area(inner!) - a > 1e-9 * PlanGeometry.Area(outer) + 1e-9)
+            {
+                why = "an inner boundary loop lies partly outside its outline (the room may be more than one area), so its floor area isn't measured";
+                return null;
+            }
+        }
+        return outer;
+    }
+
     private static void ReadRoom(RevitModel model, InteriorRecords records, RoomRecord rec, JsonObject room,
-                                 List<InteriorNote> notes, bool? sleeping, Dictionary<string, RoomPlan> plans)
+                                 List<InteriorNote> notes, bool? sleeping, Dictionary<string, RoomPlan> plans,
+                                 List<InteriorNote> routeNotes)
     {
         var id = rec.UniqueId;
         var t = model.InternalToShared;
         void Out(string field, string why) => notes.Add(new(id, field, why));
+
+        // the floor area's outline (`area_outline`: the area the room's occupant load is worked out from, BCNYS 1004.5),
+        // sent even where `floor` isn't (something stands inside it, a link reaches over it, a sleeping room with a
+        // column): the measuring reads it for the floor area alone, never for routes or a minimum area
+        if (AreaOutline(rec, t, out var areaWhy) is { } areaOutline)
+            room["area_outline"] = new JsonArray(areaOutline.Select(p => (JsonNode)new JsonArray(p.X, p.Y)).ToArray());
+        else                            // the Building Code's (occupant load), never a house's value left out
+            routeNotes.Add(new(id, "area_outline", areaWhy!));
 
         // the floor's outline: loops of straight segments at the finished faces, nothing inside it unbounded; a loop
         // inside the outline is a hole (a column, a chase), sent as one for any room but one marked a sleeping room: the
