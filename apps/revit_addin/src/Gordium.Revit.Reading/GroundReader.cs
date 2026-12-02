@@ -168,6 +168,7 @@ public static class GroundReader
             return null;
         bool In(InteriorReader.RoomPlan r, P2 q) => RouteReader.StrictlyInside(q, r.Outer) && !r.Holes.Any(h => RouteReader.StrictlyInside(q, h));
         var reach = p.Thickness / 2 + Adjoin;
+        var offPlan = InteriorReader.OffPlanLevels(model);      // read once (review round 2)
         P2 Probe(int s) => new(p.Centre.X + s * reach * p.Normal.X, p.Centre.Y + s * reach * p.Normal.Y);
         var sides = new[] { 1, -1 }.Where(s => In(mine, Probe(s))).ToList();
         if (sides.Count != 1)
@@ -232,7 +233,7 @@ public static class GroundReader
                 }
                 // a Room on its level not read there (not enclosed or redundant) may be there: never outside (review
                 // round 1 of the unplaced Rooms PR)
-                if (InteriorReader.OffPlanLevels(model).Any(l => l is null || l == level))
+                if (offPlan.Any(l => l is null || l == level))
                 {
                     why = $"a Room on its level isn't read there (not enclosed or redundant) and may be {where}, so the ground there isn't read";
                     return null;

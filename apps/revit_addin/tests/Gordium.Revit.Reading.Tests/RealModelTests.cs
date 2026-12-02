@@ -348,6 +348,7 @@ public sealed class RealModelTests
         var after = read.Interior["rooms"]!.AsArray().ToDictionary(r => r!["id"]!.GetValue<string>(), r => r!);
         Assert.Equal(before.Keys.Order(), after.Keys.Order());
         Assert.Null(after[id]["floor"]);
+        Assert.False(after[id]["on_plan"]!.GetValue<bool>());
         Assert.Null(after[id]["floor_elevation"]);
         Assert.Contains(read.Notes, n => n.Part == id && n.Field == "floor" && n.Why.StartsWith("the Room isn't enclosed", StringComparison.Ordinal));
         foreach (var (k, json) in before.Where(p => p.Key != id))

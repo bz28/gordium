@@ -68,6 +68,12 @@ def asked_field(problem: str) -> str | None:
     return None
 
 
+def off_plan(room) -> bool:
+    """A room the host says isn't on the plan where it can be read (`on_plan: false`: in Revit, a Room not enclosed,
+    redundant, or unplaced and marked or named a sleeping room): sent so a person checks it, never measured."""
+    return isinstance(room, dict) and room.get("on_plan") is False
+
+
 def _given(description: dict, kind: str, problems: list):
     """The description's list for a kind, every entry a mapping carrying its flag; None (with a problem) if not."""
     key, words, flag, question = KINDS[kind]
@@ -82,6 +88,8 @@ def _given(description: dict, kind: str, problems: list):
         if not isinstance(item, dict):
             problems.append(Stop("not_a_mapping", what=key[:-1], n=n).reason)
             return None
+        if key == "rooms" and off_plan(item):
+            continue                       # a Room the host says isn't on the plan: whether it sleeps may be unsaid
         if flag:
             try:
                 yes_no(item, flag, f"{key[:-1]} {name_of(item)}", f"it is {question}", required=True)
@@ -289,6 +297,17 @@ def _unread_stories(description: dict, what: str = "a sleeping room") -> list[di
     return out
 
 
+def _off_plan(room: dict) -> dict:
+    """A room the host says isn't on the plan (off_plan), as a sleeping room that may not be one (`maybe`): every row
+    about it, and about an opening in it, needs review, never a pass or a fail (review round 2 of the unplaced Rooms
+    PR: sent with no floor and no opening, it failed R319.1 on "no escape opening"). One marked not a sleeping room
+    is none."""
+    from rule_format.parts import measure_kinds
+    why = Stop("room_off_plan", name=name_of(room)).reason
+    return {"id": room["id"], "name": name_of(room), "measures": {},
+            "not_measured": {m: why for m in measure_kinds("sleeping_room")}, "more": {}, "maybe": why}
+
+
 def _unknown(space: dict) -> dict:
     """An enclosed space whose use isn't known, as a sleeping room that may not be one (`maybe`, rule_format.parts:
     every row about it needs review, never a pass or a fail): nothing of it is measured."""
@@ -355,7 +374,8 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING)
                                    "more": {}, UNREAD: why}]
     spaces = _unknown_spaces(description, problems) if rooms is not None else None
     if rooms is not None and spaces is not None:
-        parts["sleeping_room"] = [_part(r, measure_room(r, reader)) for r in rooms if r["sleeping"]] \
+        parts["sleeping_room"] = [_off_plan(r) if off_plan(r) else _part(r, measure_room(r, reader)) for r in rooms
+                                  if (r.get("sleeping") is not False if off_plan(r) else r["sleeping"])] \
             + [_unknown(s) for s in spaces] + _unread_stories(description)
     every_room = description.get("rooms") if isinstance(description.get("rooms"), list) else None
 
@@ -378,7 +398,7 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING)
     def sleeping(room_id):
         """False only when the room is known, once, and said not to be a sleeping room."""
         same = same_id(room_id)
-        return not (rooms is not None and len(same) == 1 and same[0]["sleeping"] is False)
+        return not (rooms is not None and len(same) == 1 and same[0].get("sleeping") is False)
 
     openings = _given(description, "emergency_escape_opening", problems)
     if openings is not None:

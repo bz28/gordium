@@ -104,7 +104,9 @@ exactly:
   schedule's) is left out, nowhere on the plan, unless it is marked or named a sleeping room, when it is sent with no
   floor and no level (every sleeping-room rule needs review: an open loft has no enclosed area to stand for it); every
   Room still holds back a "no basements, attics or lofts" tick. Closed worksets, unloaded links and enclosed areas that
-  can't be read still leave `rooms` out. Rejected: keeping the house-wide block (no real permit model was read).
+  can't be read still leave `rooms` out. Each Room sent so carries `on_plan: false`: the checker reads it as a sleeping
+  room that may not be one (every row about it needs review, never a pass or a fail), and its story's routes as not
+  measured. Rejected: keeping the house-wide block (no real permit model was read).
   Rejected (before): keeping the house-wide block (no real model is ever read); dropping
   small areas (an area under 70 sq ft that is a bedroom is a failing one, R304.1: dropping it would hide a fail);
   sending the area as `sleeping: true` (says what isn't known, and fails a closet). Two ways the architect clears

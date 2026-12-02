@@ -245,7 +245,10 @@ public static class MarkingList
         var problems = (setup ?? []).Where(s => s.Action == MarkSetupAction.Conflict)
             .Select(s => $"{s.Mark.Name}: {s.Words}").ToList();
         var blockers = MarkReading.RoomBlockers(model).Select(Blocker).OrderBy(b => b, StringComparer.OrdinalIgnoreCase).ToList();
-        var placement = blockers.Count;
+        // an unplaced Room marked or named a sleeping room is sent, and holds every sleeping-room rule at review: listed
+        // first too, so the headline never says all is marked beside it (review round 2 of the unplaced Rooms PR)
+        blockers.AddRange(MarkReading.UnplacedMaybeSleeping(model).Select(Blocker).OrderBy(b => b, StringComparer.OrdinalIgnoreCase));
+        var placement = MarkReading.RoomBlockers(model).Count;
         // with the model's inside read (step 3): enclosed areas that couldn't be read, each closed workset and each link
         // that could hold a room stop every room being read too, so they are listed first (design note, section 2); an
         // enclosed area with no Room doesn't (it is sent as a space whose use isn't known: UnknownAreas below)
@@ -367,6 +370,8 @@ public static class MarkingList
         (string.Join(" ", new[] { e.Name, e.Number }.Where(s => !string.IsNullOrWhiteSpace(s))) is { Length: > 0 } label
             ? $"Room \"{label}\"" : "A room with no name or number") + ": " + (e.Placement switch
     {
+        RoomPlacement.Unplaced => "not placed, but marked or named a sleeping room, so every sleeping-room rule needs review: " +
+                                  "place it in its area, mark it Sleeping room No if no one sleeps there, or delete it",
         RoomPlacement.NotEnclosed => "not enclosed: close its walls or room separation lines, or delete it",
         RoomPlacement.Redundant => "redundant (another room is in the same area): delete one",
         _ => "its placement couldn't be read",
@@ -612,7 +617,7 @@ public static class MarkingList
         if (placement > 0)
             lines.Add((placement == 1 ? "1 Room is" : $"{placement} Rooms are") + " on the plan but not read there (listed " +
                       "above, each with its fix): " + (placement == 1 ? "it is" : "each is") + " read with no floor, so " +
-                      "every rule about " + (placement == 1 ? "it" : "them") + " and its story's escape routes need review " +
+                      "every rule about " + (placement == 1 ? "it and its story's" : "them and their stories'") + " escape routes need review " +
                       "until fixed" + (others == 0 && roomsSent ? "; the other rooms are read." : "."));
         if (unplaced > 0)
             lines.Add((unplaced == 1 ? "1 Room is" : $"{unplaced} Rooms are") + " not placed (in a schedule only, nowhere on " +

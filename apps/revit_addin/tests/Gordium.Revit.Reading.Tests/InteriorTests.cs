@@ -150,7 +150,7 @@ public sealed class InteriorTests
         read = InteriorReader.Read(house.Model());
         var sent = read.Interior["rooms"]!.AsArray().Single(r => r!["id"]!.GetValue<string>() == id)!;
         Assert.Null(sent["floor"]);
-        Assert.Null(sent["level"]);
+        Assert.False(sent["on_plan"]!.GetValue<bool>());
         Assert.Contains(read.Notes, n => n.Part == id && n.Field == "floor" && n.Why.StartsWith("the Room isn't placed", StringComparison.Ordinal));
 
         house = FakeHouse.Draw("1_ranch_compliant");

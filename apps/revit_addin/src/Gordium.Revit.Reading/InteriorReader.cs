@@ -127,9 +127,13 @@ public static class InteriorReader
                     notes.Add(new(r.Id, "sleeping", Marks.SleepingRoom.Name + " is not set"));
                 var rec = records.Rooms.FirstOrDefault(x => x.UniqueId == r.Id);
                 if (marked[r.Id].Placement is not RoomPlacement.Placed)
-                    // on the plan but not readable there (not enclosed, redundant): sent with no floor, so every rule
-                    // about it needs review while the other rooms are read (the live eval: one stopped them all)
+                {
+                    // on the plan but not readable there (not enclosed, redundant), or unplaced and maybe a bedroom: sent
+                    // with no floor and `on_plan: false`, so every rule about it needs review, never a pass or a fail
+                    // (review round 2: with no opening linked it failed R319.1), while the other rooms are read
+                    room["on_plan"] = false;
                     notes.Add(new(r.Id, "floor", NotOnPlanWhy(marked[r.Id].Placement)));
+                }
                 else if (rec is null)
                     notes.Add(new(r.Id, "floor", "the Revit layer gave nothing for this room"));
                 else
@@ -296,7 +300,7 @@ public static class InteriorReader
     public static string NotOnPlanWhy(RoomPlacement? placement) => placement switch
     {
         RoomPlacement.Unplaced => "the Room isn't placed (in a schedule only, nowhere on the plan), but it is marked or named " +
-                                  "a sleeping room, so its floor and level aren't read",
+                                  "a sleeping room, so its floor isn't read",
         RoomPlacement.NotEnclosed => "the Room isn't enclosed (its walls or room separation lines don't close round it), " +
                                      "so its floor isn't read",
         RoomPlacement.Redundant => "the Room is redundant (another Room is in the same area), so its floor isn't read",
