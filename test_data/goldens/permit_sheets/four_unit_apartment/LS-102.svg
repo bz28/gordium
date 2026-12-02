@@ -17,17 +17,17 @@
 <text x="180.7" y="240.6" font-size="7" font-weight="bold" text-anchor="middle" fill="#000000" xml:space="preserve">STAIR WEST L2</text>
 <text x="180.7" y="249.6" font-size="6" font-weight="bold" text-anchor="middle" fill="#1a1a1a" xml:space="preserve">OL 0</text>
 <polygon points="223.45,238.6 218.45,247.6 228.45,247.6" fill="#1e6b34"/>
-<polygon points="231.45,240.1 307.47,240.1 307.47,250.1 231.45,250.1" fill="none" stroke="#1a1a1a" stroke-width="0.7"/>
-<text x="235.45" y="247.6" font-size="6" font-weight="bold" text-anchor="start" fill="#1a1a1a" xml:space="preserve">EXIT Stair West door L2</text>
 <polygon points="596.95,238.6 591.95,247.6 601.95,247.6" fill="#1e6b34"/>
-<polygon points="514.6,240.1 588.95,240.1 588.95,250.1 514.6,250.1" fill="none" stroke="#1a1a1a" stroke-width="0.7"/>
-<text x="518.6" y="247.6" font-size="6" font-weight="bold" text-anchor="start" fill="#1a1a1a" xml:space="preserve">EXIT Stair East door L2</text>
 <polygon points="144.2,379.6 143.03,382.43 140.2,383.6 137.37,382.43 136.2,379.6 137.37,376.77 140.2,375.6 143.03,376.77" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="0.6"/>
-<polygon points="147.2,375.1 292.17,375.1 292.17,385.1 147.2,385.1" fill="none" stroke="#1a1a1a" stroke-width="0.7"/>
-<text x="151.2" y="382.6" font-size="6" font-weight="bold" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Most remote point: travel 53'-11 1/2&quot; (measured)</text>
 <polygon points="140.2,104.6 145.2,109.6 140.2,114.6 135.2,109.6" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.8"/>
-<polygon points="147.2,105.1 257.49,105.1 257.49,115.1 147.2,115.1" fill="none" stroke="#1a1a1a" stroke-width="0.7"/>
-<text x="151.2" y="112.6" font-size="6" font-weight="bold" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Common path 32'-6 1/2&quot; (measured)</text>
+<polygon points="231.45,240.1 307.47,240.1 307.47,250.1 231.45,250.1" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.7"/>
+<text x="235.45" y="247.6" font-size="6" font-weight="bold" text-anchor="start" fill="#1a1a1a" xml:space="preserve">EXIT Stair West door L2</text>
+<polygon points="514.6,240.1 588.95,240.1 588.95,250.1 514.6,250.1" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.7"/>
+<text x="518.6" y="247.6" font-size="6" font-weight="bold" text-anchor="start" fill="#1a1a1a" xml:space="preserve">EXIT Stair East door L2</text>
+<polygon points="148.2,386.1 293.17,386.1 293.17,396.1 148.2,396.1" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.7"/>
+<text x="152.2" y="393.6" font-size="6" font-weight="bold" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Most remote point: travel 53'-11 1/2&quot; (measured)</text>
+<polygon points="148.2,116.1 258.49,116.1 258.49,126.1 148.2,126.1" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.7"/>
+<text x="152.2" y="123.6" font-size="6" font-weight="bold" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Common path 32'-6 1/2&quot; (measured)</text>
 <text x="68" y="746.4" font-size="7" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">SCALE: 1/8&quot; = 1'-0&quot;</text>
 <polygon points="268,743.4 304,743.4 304,746.4 268,746.4" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="0.5"/>
 <polygon points="304,743.4 340,743.4 340,746.4 304,746.4" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.5"/>
@@ -96,8 +96,8 @@
 <text x="1016" y="310.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">89</text>
 <line x1="1008" y1="320.1" x2="1202.4" y2="320.1" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="328.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">GORDIUM CODE FINGERPRINT AT CHECK</text>
-<text x="1016" y="337.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">f491faa1622f200bba70a47b488549ace02301bd8bfedcd2c4faed8ebd02d</text>
-<text x="1016" y="345.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">5c7</text>
+<text x="1016" y="337.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">6d47bad2784b859712307c2ee3052f6a03bd32520aa6228db9dc24bca3c</text>
+<text x="1016" y="345.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">1a90f</text>
 <line x1="1008" y1="355.1" x2="1202.4" y2="355.1" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="363.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">INTERIOR DRAWING CHECKED</text>
 <text x="1016" y="372.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">fingerprint</text>

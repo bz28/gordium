@@ -483,10 +483,18 @@ def _synthetic_level():
                       "sleeping": True, "tags": [], "sub": "OL 2", "sub_status": None})
     rooms.append({"id": "v", "name": "VESTIBULE (2)", "poly": box(768, 0, 888, 144), "sleeping": False, "tags": [],
                   "sub": "OL ?", "sub_status": present.REVIEW})
-    return {"id": "L", "name": "Level 1", "elevation": 0, "rooms": rooms, "unknown": [], "stairs": [], "apart": False,
-            "building": True,
+    for i in range(2):                                  # narrow sleeping rooms: SLEEPING ROOM is wider than they are
+        rooms.append({"id": f"n{i}", "name": f"BR ({20 + i})", "poly": box(i * 30, 200, i * 30 + 30, 320),
+                      "sleeping": True, "tags": [], "sub": "OL 1", "sub_status": None})
+    stair = {"id": "s", "name": "Stair East", "status": present.REVIEW, "way": "UP",
+             "nosings": [[(400 + 11 * j, 200, 7 * j), (400 + 11 * j, 236, 7 * j)] for j in range(12)]}
+    return {"id": "L", "name": "Level 1", "elevation": 0, "rooms": rooms, "unknown": [], "stairs": [stair],
+            "apart": False, "building": True,
             "exits": [{"id": "d", "name": "Door 1", "full": "Door 1", "at": (888, 72), "width": ""},
-                      {"id": "d2", "name": "Door 2", "full": "Door 2", "at": (420, 140), "width": ""}],
+                      {"id": "d2", "name": "Door 2", "full": "Door 2", "at": (420, 140), "width": ""},
+                      {"id": "d3", "name": "Door 3", "full": "Door 3", "at": (460, 218), "width": ""}]
+            + [{"id": f"t{i}", "name": f"Door {10 + i}", "full": "", "at": (100 + 14 * i, 320), "width": ""}
+               for i in range(8)],                  # eight exits close together on the top wall
             "markers": [{"kind": "travel", "at": (380, 60), "text": "Most remote point: travel 53'-11 1/2\" (measured)",
                          "status": None},
                         {"kind": "common", "at": (30, 50), "text": "Common path 32'-6 1/2\" (measured)",
@@ -509,7 +517,16 @@ def test_no_tag_or_load_on_a_plan_covers_another_word():
     for i, (a, ax, ay, aw, ah) in enumerate(boxes):
         for b, bx, by, bw, bh in boxes[i + 1:]:
             assert not (ax < bx + bw and bx < ax + aw and ay < by + bh and by < ay + ah), (a, b)
-    assert level["key"] and all(k.split(": ")[1].startswith("WC (") for k, _ in level["key"])    # the WCs by number
+    keyed = [k for k, _ in level["key"]]
+    assert any(k.startswith("0: WC (0)") for k in keyed)                       # the WCs by number
+    assert any(k.startswith("20: BR (20), sleeping room") for k in keyed)      # a room too narrow for SLEEPING ROOM
+    y0, y1 = 130, p.h - sheets.EDGE - 40
+    tags = [geo for kind, geo, st in p.marks if kind == "text" and st["s"].startswith("EXIT ")]
+    assert len(tags) == 11 and all(y0 <= y - 7.5 and y + 2.5 <= y1 for _, y in tags)    # never above or below the plan
+    # every tag on a building's plan is drawn on white: no wall or line runs through its words (round 4)
+    for n, (kind, geo, st) in enumerate(p.marks):
+        if kind == "text" and (st["s"].startswith("EXIT ") or st["s"].endswith("(measured)")):
+            assert p.marks[n - 1][0] == "shape" and p.marks[n - 1][2]["fill"], st["s"]
 
 
 def test_a_split_note_names_the_note_it_continues():

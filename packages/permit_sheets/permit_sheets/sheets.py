@@ -439,9 +439,11 @@ def _legend_box(page, x, y, wd, title, items):
     return y + 6
 
 
-def _tag(page, x, y, text, status):
+def _tag(page, x, y, text, status, blank=None):
+    """A boxed tag; `blank`: the fill of a tag with no result's colour (a building plan's: white, so no wall or line
+    runs through its words)."""
     wd = width(text, 6, True) + 8
-    page.rect(x, y - 7.5, wd, 10, stroke=LOOK[status][0], fill=LOOK[status][1], lw=0.7)
+    page.rect(x, y - 7.5, wd, 10, stroke=LOOK[status][0], fill=LOOK[status][1] or blank, lw=0.7)
     page.text(x + 4, y, text, size=6, bold=True, fill=LOOK[status][0])
     return wd
 
@@ -557,17 +559,21 @@ def _grid(rooms, aspect: float, gap: float = 60.0) -> list:
     return out
 
 
-def _place(p, text, spots, boxes, x0, x1, status):
-    """A tag at the first of `spots` (each kept inside the plan) that covers no label or tag already drawn, else
-    further out from the first (up to 6 steps each way), else the first; the box it takes is recorded."""
+def _place(p, text, spots, boxes, x0, x1, status, y0=None, y1=None):
+    """A tag at the first of `spots` (each kept inside the plan, left to right and top to bottom) that covers no label,
+    tag or symbol already drawn, else further out from the first (up to 6 steps each way), else the first; drawn on
+    white, and the box it takes is recorded."""
     tw = width(text, 6, True) + 8
     (fx, fy) = spots[0]
     tries = list(spots) + [(fx, fy + 12 * i * s) for i in range(1, 7) for s in (1, -1)]
-    for sx, sy in tries + [spots[0]]:
+    tries = [(sx, sy) for sx, sy in tries if (y0 is None or sy - 7.5 >= y0) and (y1 is None or sy + 2.5 <= y1)]
+    first = (spots[0][0], min(max(spots[0][1], (y0 if y0 is not None else -1e9) + 7.5),
+                              (y1 if y1 is not None else 1e9) - 2.5))
+    for sx, sy in tries + [first]:
         sx = _inside(sx, text, x0, x1)
         if not any(sx < bx + bw and bx < sx + tw and sy - 7.5 < by + bh and by < sy + 2.5 for bx, by, bw, bh in boxes):
             break
-    _tag(p, sx, sy, text, status)
+    _tag(p, sx, sy, text, status, blank="#ffffff")
     boxes.append((sx, sy - 7.5, tw, 10))
 
 
@@ -618,35 +624,42 @@ def _draw_level(p, level, x0, y0, x1, y1):
     def at(px, py):                     # the model's y runs up (north), the paper's down
         return left + (px - minx) * k, top + (maxy - py) * k
 
+    boxes = []                                      # what is drawn on the plan: a tag is placed clear of all of it
     for u in level.get("unknown") or []:           # an enclosed area with no Room: grey, dashed, never a room
         pts = [at(px, py) for px, py in u["poly"].exterior.coords[:-1]]
         p.shape(pts, stroke=GRID, fill="#f2f2f2", lw=0.5, dash=(2, 2))
         if (u.get("area") or 0) >= 40:
             c = u["poly"].representative_point()
-            p.text(*at(c.x, c.y), "NO ROOM ?", size=5.5, anchor="middle", fill=LOOK[present.REVIEW][0])
-    boxes = []                                      # the room labels drawn: an exit's tag is placed clear of them
+            ux, uy = at(c.x, c.y)
+            p.text(ux, uy, "NO ROOM ?", size=5.5, anchor="middle", fill=LOOK[present.REVIEW][0])
+            boxes.append((ux - width("NO ROOM ?", 5.5) / 2, uy - 5.5, width("NO ROOM ?", 5.5), 7))
     for r, dx, dy in placed:
         pts = [at(px + dx, py + dy) for px, py in r["poly"].exterior.coords[:-1]]
         p.shape(pts, stroke=INK, fill="#eef3fb" if r["sleeping"] else None, lw=1.6 if r["sleeping"] else 0.8,
                 dash=(4, 2) if r.get("dashed") else None)
         c = r["poly"].representative_point()
         cx, cy = at(c.x + dx, c.y + dy)
-        size, name, sub = 7, r["name"].upper(), r.get("sub")
+        size, name, sub, small = 7, r["name"].upper(), r.get("sub"), False
         if sub:                                     # a building's room: its name sized to its room (never under 4.5 pt)
             rw = max(xx for xx, _ in pts) - min(xx for xx, _ in pts)
             size = max(4.5, min(7.0, 7.0 * (rw - 4) / max(width(name, 7, True), 1)))
             number = re.search(r"\((\w+)\)\s*$", r["name"])
-            if number and (width(name, size, True) > rw - 2 or width(sub, min(6, size), True) > rw - 2):
-                # too small for its name or its load: its number, both keyed in a note
+            if number and (width(name, size, True) > rw - 2 or width(sub, min(6, size), True) > rw - 2
+                           or (r["sleeping"] and width("SLEEPING ROOM", 5.5) > rw - 2)):
+                # too small for its name, its load or SLEEPING ROOM: its number, all of them keyed in a note
                 name, size = number.group(1), max(4.5, min(6.0, size))
-                level.setdefault("key", []).append((f"{name}: {r['name']}, {sub}", r.get("sub_status")))
-                sub = None
+                level.setdefault("key", []).append((f"{name}: {r['name']}" + (", sleeping room" if r["sleeping"]
+                                                                               else "") + f", {sub}",
+                                                    r.get("sub_status")))
+                sub, small = None, True
             # the label's whole box (name, SLEEPING ROOM, load), so no tag is placed over any of it
-            lines = [(name, size, cy - 4)] + ([("SLEEPING ROOM", 5.5, cy + 5)] if r["sleeping"] else []) +                 ([(sub, min(6, size), cy + (14 if r["sleeping"] else 5))] if sub else [])
+            lines = ([(name, size, cy - 4)]
+                     + ([("SLEEPING ROOM", 5.5, cy + 5)] if r["sleeping"] and not small else [])
+                     + ([(sub, min(6, size), cy + (14 if r["sleeping"] else 5))] if sub else []))
             wmax = max(width(s_, z, True) for s_, z, _ in lines)
             boxes.append((cx - wmax / 2 - 1, cy - 4 - size - 1, wmax + 2, lines[-1][2] - (cy - 4 - size) + 3))
         p.text(cx, cy - 4, name, size=size, bold=True, anchor="middle")
-        if r["sleeping"]:
+        if r["sleeping"] and not small:
             p.text(cx, cy + 5, "SLEEPING ROOM", size=5.5, anchor="middle", fill=MUTED)
         if sub:                                     # a building's room: its occupant load, or why it isn't known
             p.text(cx, cy + (14 if r["sleeping"] else 5), sub, size=min(6, size), bold=True, anchor="middle",
@@ -675,16 +688,20 @@ def _draw_level(p, level, x0, y0, x1, y1):
         p.shape(head, stroke=None, fill=INK)
         p.text(start[0], start[1] + 9, s["way"], size=6, bold=True, anchor="middle")
         words = f"{s['name']}: {result_words(s['status'])}"
-        _tag(p, (m0[0] + m1[0]) / 2 - (width(words, 6, True) + 8) / 2, (m0[1] + m1[1]) / 2 - 8, words, s["status"])
+        sx_ = (m0[0] + m1[0]) / 2 - (width(words, 6, True) + 8) / 2
+        _tag(p, sx_, (m0[1] + m1[1]) / 2 - 8, words, s["status"])
+        boxes += [(sx_, (m0[1] + m1[1]) / 2 - 15.5, width(words, 6, True) + 8, 10), (start[0] - 6, start[1] + 3, 12, 8)]
+    tags = []                                       # the symbols first (each one's box kept), then every tag
     for e in level.get("exits") or []:             # an exit door at its place: a filled triangle, EXIT and its name
         if not e.get("at"):
             continue
         ex, ey = at(*e["at"])
         p.shape([(ex, ey - 6), (ex - 5, ey + 3), (ex + 5, ey + 3)], stroke=None, fill="#1e6b34")
+        boxes.append((ex - 5, ey - 6, 10, 9))
         words_ = f"EXIT {e['name']}"             # its width is in the side list: a short tag over less of the plan
         tw = width(words_, 6, True) + 8
-        _place(p, words_, [(ex - tw / 2, ey + 14), (ex - tw / 2, ey - 9), (ex + 8, ey + 3), (ex - 8 - tw, ey + 3)],
-               boxes, x0, x1, None)
+        tags.append((words_, [(ex - tw / 2, ey + 14), (ex - tw / 2, ey - 9), (ex + 8, ey + 3), (ex - 8 - tw, ey + 3)],
+                     None))
     for mk in level.get("markers") or []:          # a route's figure where measured: at its point, with its length
         mx, my = at(*mk["at"])
         ring = [(mx + 4 * math.cos(a * math.pi / 4), my + 4 * math.sin(a * math.pi / 4)) for a in range(8)]
@@ -692,9 +709,12 @@ def _draw_level(p, level, x0, y0, x1, y1):
             p.shape(ring, stroke=INK, fill=INK, lw=0.6)
         else:
             p.shape([(mx, my - 5), (mx + 5, my), (mx, my + 5), (mx - 5, my)], stroke=INK, fill="#ffffff", lw=0.8)
+        boxes.append((mx - 5, my - 5, 10, 10))
         tw = width(mk["text"], 6, True) + 8
-        _place(p, mk["text"], [(mx + 7, my + 3), (mx - 7 - tw, my + 3), (mx - tw / 2, my + 15),
-                               (mx - tw / 2, my - 9)], boxes, x0, x1, mk.get("status"))
+        tags.append((mk["text"], [(mx + 8, my + 14), (mx - 8 - tw, my + 14), (mx + 8, my - 8), (mx - 8 - tw, my - 8)],
+                     mk.get("status")))
+    for text, spots, status in tags:
+        _place(p, text, spots, boxes, x0, x1, status, y0, y1)
     p.text(x0, y1 + 16, f"SCALE: {label}" + ("  (each room; positions not to scale)" if level["apart"] else ""),
            size=7, bold=True)
     # a north-less scale bar: 0, 4, 8 ft

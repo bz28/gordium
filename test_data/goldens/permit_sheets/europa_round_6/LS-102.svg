@@ -57,10 +57,10 @@
 <polygon points="496.24,130.64 472.15,130.64 472.15,163.64 496.24,163.64" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>
 <text x="484.19" y="143.14" font-size="4.5" font-weight="bold" text-anchor="middle" fill="#000000" xml:space="preserve">35</text>
 <polygon points="486.4,123.65 481.4,132.65 491.4,132.65" fill="#1e6b34"/>
-<polygon points="465.39,113.15 507.4,113.15 507.4,123.15 465.39,123.15" fill="none" stroke="#1a1a1a" stroke-width="0.7"/>
-<text x="469.39" y="120.65" font-size="6" font-weight="bold" text-anchor="start" fill="#1a1a1a" xml:space="preserve">EXIT Door 3</text>
 <polygon points="389.52,463.71 384.52,472.71 394.52,472.71" fill="#1e6b34"/>
-<polygon points="366.85,453.21 412.19,453.21 412.19,463.21 366.85,463.21" fill="none" stroke="#1a1a1a" stroke-width="0.7"/>
+<polygon points="465.39,113.15 507.4,113.15 507.4,123.15 465.39,123.15" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.7"/>
+<text x="469.39" y="120.65" font-size="6" font-weight="bold" text-anchor="start" fill="#1a1a1a" xml:space="preserve">EXIT Door 3</text>
+<polygon points="366.85,453.21 412.19,453.21 412.19,463.21 366.85,463.21" fill="#ffffff" stroke="#1a1a1a" stroke-width="0.7"/>
 <text x="370.85" y="460.71" font-size="6" font-weight="bold" text-anchor="start" fill="#1a1a1a" xml:space="preserve">EXIT Door 26</text>
 <text x="68" y="746.4" font-size="7" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">SCALE: 1/16&quot; = 1'-0&quot;</text>
 <polygon points="268,743.4 286,743.4 286,746.4 268,746.4" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="0.5"/>
@@ -144,8 +144,8 @@
 <text x="1016" y="362.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">89</text>
 <line x1="1008" y1="372.1" x2="1202.4" y2="372.1" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="380.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">GORDIUM CODE FINGERPRINT AT CHECK</text>
-<text x="1016" y="389.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">f491faa1622f200bba70a47b488549ace02301bd8bfedcd2c4faed8ebd02d</text>
-<text x="1016" y="397.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">5c7</text>
+<text x="1016" y="389.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">6d47bad2784b859712307c2ee3052f6a03bd32520aa6228db9dc24bca3c</text>
+<text x="1016" y="397.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">1a90f</text>
 <line x1="1008" y1="407.1" x2="1202.4" y2="407.1" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="415.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">INTERIOR DRAWING CHECKED</text>
 <text x="1016" y="424.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">fingerprint</text>
