@@ -1,0 +1,63 @@
+"""Whether a section of a law was brought in whole (contents._whole): by its own number, or part by part to its end,
+never more than was read. The pane says "the rest of 1020" is not checked only where some of 1020 really was left out
+(2026-12-02: Section 1020 of the Building Code, brought in as 1020.1 to 1020.7, was said partly left out)."""
+
+from design_checker import contents
+
+
+def _book(pieces, outside, pages, sections=("1019",)):
+    """A book brought in by `sections`, with its sections file: pieces {id: [[page, first, last]]}, the parts left out
+    [[page, first, last, id]] and the pages read."""
+    return {"brought_in": {"sections": list(sections)},
+            "pieces": {pid: {"id": pid, "lines": lines} for pid, lines in pieces.items()},
+            "sections_header": {"outside": outside, "line_counts": {str(p): 60 for p in pages}}}
+
+
+# Section 1020 as the Building Code prints it on pp.343-345: its heading left out, every part brought in, 1021 after
+WHOLE = dict(
+    pieces={"1020.1": [[343, 38, 39]], "1020.2": [[343, 40, 53]], "Table 1020.2": [[344, 3, 18]],
+            "1020.2.1": [[344, 19, 20]], "1020.7": [[344, 21, 30], [345, 3, 23]], "1021": [[345, 24, 24]]},
+    outside=[[343, 37, 37, "1020"]],
+    pages=(343, 344, 345),
+)
+
+
+def test_a_section_brought_in_part_by_part_to_its_end_is_whole():
+    assert contents._whole(_book(**WHOLE), "1020") is True
+
+
+def test_a_section_brought_in_by_its_own_number_is_whole_and_a_book_read_whole_is_too():
+    assert contents._whole(_book({}, [], (), sections=("1020",)), "1020") is True
+    assert contents._whole({"brought_in": {}, "pieces": {}}, "1020") is True
+
+
+def test_a_part_left_out_makes_it_partly_brought_in():
+    book = _book(**{**WHOLE, "outside": WHOLE["outside"] + [[344, 31, 34, "1020.3"]]})
+    assert contents._whole(book, "1020") is False
+
+
+def test_a_table_of_it_left_out_makes_it_partly_brought_in():
+    book = _book(**{**WHOLE, "outside": WHOLE["outside"] + [[346, 3, 20, "Table 1020.3"]]})
+    assert contents._whole(book, "1020") is False
+
+
+def test_a_page_not_read_inside_it_makes_it_partly_brought_in():
+    assert contents._whole(_book(**{**WHOLE, "pages": (343, 345)}), "1020") is False
+
+
+def test_its_start_or_its_end_not_read_makes_it_partly_brought_in():
+    # no heading read: it may start on a page before
+    assert contents._whole(_book(**{**WHOLE, "outside": []}), "1020") is False
+    # nothing read after its last part: it may run on
+    pieces = {k: v for k, v in WHOLE["pieces"].items() if k != "1021"}
+    assert contents._whole(_book(**{**WHOLE, "pieces": pieces}), "1020") is False
+
+
+def test_more_than_a_heading_left_out_under_its_number_makes_it_partly_brought_in():
+    assert contents._whole(_book(**{**WHOLE, "outside": [[343, 35, 37, "1020"]]}), "1020") is False
+
+
+def test_a_book_without_the_lists_of_what_was_read_is_never_said_whole():
+    book = _book(**WHOLE)
+    book["sections_header"] = {}
+    assert contents._whole(book, "1020") is False
