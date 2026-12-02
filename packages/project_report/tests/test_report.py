@@ -517,3 +517,13 @@ def test_several_limits_keep_the_law_s_limit_and_round_the_value_the_cautious_wa
     limit, proposed, _ = report.limit_and_proposed("rear_yard >= 0.25 * lot_depth", {"rear_yard": 30.0, "lot_depth": 122.0070116},
                                                    MEASURE_KINDS, {})
     assert limit == "≥ 30.501753", limit
+
+
+def test_a_limit_from_a_fraction_reads_exactly_in_feet_and_inches():
+    """The coordinator, 2026-12-02: 2/3 of 52 ft, written 34.666667 to within the checker's equality, reads 34'-8" in
+    the workbook (never 34'-8 1/8"); a limit 0.5e-6 ft off an eighth stays cautious."""
+    from project_report import plain
+    assert plain.limit("≥ 34.666667", "ft", None, 30.0) == "≥ 34'-8\""
+    assert plain.limit("front_yard_eaves ≥ 34.666667", "ft", None, "front_yard_eaves = 30") == "Front yard eaves ≥ 34'-8\""
+    assert plain.proposed(34.6666, "ft", "≥ 34.666667") == "34'-7 7/8\""          # a fail still reads short
+    assert plain.limit("≥ 34.6666685", "ft", None, 30.0) == "≥ 34'-8 1/8\""        # not within: rounded up, as ever

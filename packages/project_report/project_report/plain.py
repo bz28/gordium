@@ -59,6 +59,20 @@ def _value(text: str) -> float:
     return float(text.replace(",", ""))
 
 
+def _limit_value(text: str, unit: str) -> float:
+    """A limit's number, a length on an eighth of an inch when it is within 0.45 millionths of a foot of one: a limit
+    from a fraction (2/3 of 52 ft) is written to within half the checker's equality (34.666667: figures.exact), and
+    the eighth within 0.45e-6 of that is the law's limit to within the checker's equality still, so it reads 34'-8",
+    never 34'-8 1/8" (the coordinator, 2026-12-02: exactly, in the architect's units). Never kinder: equal to the
+    checker."""
+    v = _value(text)
+    if unit == "ft":
+        n = round(v * 96)
+        if abs(n / 96 - v) <= 0.45e-6:
+            return n / 96
+    return v
+
+
 def _unit(name: str) -> str:
     return MEASURES.get(name, {}).get("unit", "")
 
@@ -108,11 +122,11 @@ def _plan(limit_text, value, unit: str) -> dict:
     lim = limit_text if isinstance(limit_text, str) else ""
     single = re.fullmatch(_SINGLE, lim)
     if single and type(value) in (int, float) and type(value) is not bool and unit in ("ft", "sf"):
-        compares, given = {"": [(single.group(1), _value(single.group(2)))]}, {"": (float(value), unit)}
+        compares, given = {"": [(single.group(1), _limit_value(single.group(2), unit))]}, {"": (float(value), unit)}
     elif isinstance(value, str):
         compares = {}
         for name, op, raw in re.findall(_COMPARE, lim):
-            compares.setdefault(name, []).append((op, _value(raw)))
+            compares.setdefault(name, []).append((op, _limit_value(raw, _unit(name))))
         given = {n: (_value(raw), _unit(n)) for n, raw in re.findall(_GIVEN, value) if _unit(n) in ("ft", "sf")}
     else:
         return {}
@@ -148,12 +162,12 @@ def limit(text, unit: str, use_names=None, value=None) -> str:
     single = re.fullmatch(_SINGLE, text)
     if single and unit in ("ft", "sf"):
         grid = plan.get("", (0, None))[0]
-        return f"{single.group(1)} {number(_value(single.group(2)), unit, _direction(single.group(1), False), grid)}"
+        return f"{single.group(1)} {number(_limit_value(single.group(2), unit), unit, _direction(single.group(1), False), grid)}"
 
     def each(m):
         name, op, value = m.group(1), m.group(2), m.group(3)
         grid = plan.get(name, (0, None))[0]
-        return f"{name} {op} {number(_value(value), _unit(name), _direction(op, False), grid)}" \
+        return f"{name} {op} {number(_limit_value(value, _unit(name)), _unit(name), _direction(op, False), grid)}" \
             if _unit(name) in ("ft", "sf") else m.group(0)
     text = re.sub(_COMPARE, each, text)
     return names(text, use_names)
