@@ -56,8 +56,8 @@ from shapely.geometry import LineString, Point
 from shapely.ops import unary_union
 
 from model_measurement.interior.openings import IS_DOOR
-from model_measurement.interior.read import Reader, name_of
-from model_measurement.interior.rooms import floor_elevation
+from model_measurement.interior.read import Reader, name_of, tidy
+from model_measurement.interior.rooms import floor_elevation, least_ceiling
 from model_measurement.interior.stops import Stop as InteriorStop
 from model_measurement.routes import areas, dead_ends, dwelling_units, intervening, spaces, story_place, straight
 from model_measurement.routes.common_path import _TravelOnly, at_point, corridors_of, story_figure
@@ -110,7 +110,8 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     isn't taken (_stair_points). `facts`: the building's stated facts (design_checker's code_scope.building_measures:
     its sprinkler systems, the level of exit discharge separated from below...), read where a stair discharges through
     the level of exit discharge (discharge_level.py, BCNYS 1028.2 exceptions 1 and 2); None: none."""
-    out = {"format": MEASURED_FORMAT, "units": {"travel": "ft", "corridor_width": "in", "area": "sf"},
+    out = {"format": MEASURED_FORMAT, "units": {"travel": "ft", "corridor_width": "in", "ceiling_height": "in",
+                                              "area": "sf"},
            "parts": {k: None for k in KINDS}, "problems": []}
     whole = description                 # the stairs and levels are read from it whole (a deck's stair is a stair)
     description, beyond = outdoor.indoors(whole)        # a porch, balcony, deck or terrace room: the outside
@@ -159,7 +160,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         uses = {rid: (items.get(rid) or {}).get("use") for rid in story.rooms}
         here = [u for u in unknown if u.get("level") == level]
         access = _story_parts(story, uses, items, here, parts, clearance, description.get("building"), stairs,
-                              _links_listed(description), discharging)
+                              _links_listed(description), discharging, Reader(description["units"]))
         toward.update(_egress_sides(story, access, getattr(discharging, "derived_doors", frozenset()), via,
                                     _untraced(story, discharging)))
         anywhere = any(not st.get("points") for st in stairs)
@@ -226,6 +227,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     # the work area of work on an existing building (EBCNYS), read from every room marked: a porch marked in it is in
     # it, its door too (review round 2: read without the outdoor rooms, a porch's door read as no door of it)
     work_area.annotate(parts, whole)
+    _withhold_ceilings(parts, floor, description)
     _not_measured_yet(parts)
     out["parts"] = parts
     return out
@@ -369,7 +371,7 @@ def _readings(part, name, readings, words) -> None:
     part["not_measured"][name] = Stop("readings", question=question, words=words).reason
 
 
-def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed=(), discharging=None):
+def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed=(), discharging=None, reader=None):
     """The story's parts; returns its rooms' exit access ({room id: {door id: ...}} or a Stop), None where its routes
     aren't measured."""
     sp = _part(story.level, story.name)
@@ -417,10 +419,10 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
         use, item = uses.get(rid), items.get(rid) or {}
         name = room.name if room is not None else name_of(item)
         if use == "corridor":
-            parts["corridor"] += _corridor_parts(rid, name, story, found.get(rid), room, item)
+            parts["corridor"] += _corridor_parts(rid, name, story, found.get(rid), room, item, reader)
             continue
         parts["space"].append(_space_part(rid, name, story, routes, room, access.get(rid), figures,
-                                          sp["not_measured"].get("common_path_of_travel"), uses, items))
+                                          sp["not_measured"].get("common_path_of_travel"), uses, items, reader))
         _enclosure_rating(parts["space"][-1], item)
         if routes is not None and rid in story.served_by:
             words = READING.format(rooms=f"{name} through {story.rooms[story.served_by[rid]].name}")
@@ -2232,8 +2234,55 @@ def _is_exit(story, rid) -> bool:
     return False
 
 
-def _space_part(rid, name, story, routes, room, access, figures, why_not, uses=None, items=None) -> dict:
+def _least_ceiling(p: dict, measure: str, item, reader) -> None:
+    """The room's least ceiling height (BCNYS 1003.2, the means of egress's ceiling height) in inches, read from the
+    room's own description exactly as the house code's rooms read it (interior/rooms.least_ceiling: a flat
+    `ceiling_height`, or the ceiling pieces, which must cover the whole floor; the least over the whole room, a beam,
+    duct or soffit drawn under the ceiling included). Not read (no ceiling given, both given, a piece or the floor that
+    can't be read, a gap in the pieces): not measured, with its reason, never a figure."""
+    if reader is None:                          # called without the description's units: nothing measured
+        p["not_measured"][measure] = Stop("not_measured_yet").reason
+        return
+    try:
+        if not isinstance(item, dict):
+            raise InteriorStop("no_ceiling")
+        floor = reader.outline(item.get("floor"), "the room's floor outline")
+        p["measures"][measure] = tidy(least_ceiling(item, reader, floor))
+    except InteriorStop as s:
+        p["not_measured"][measure] = s.reason
+
+
+def _withhold_ceilings(parts: dict, floor, description) -> None:
+    """BCNYS 1003.2 (review round 3): a room the floor's reading can't place on a story (no level, a level the model
+    doesn't list, an entry it can't read) or one a door or passage names that isn't given is no part, so its ceiling
+    is no row: the rooms read could all pass while it is 6 ft. Every room's and corridor's least ceiling height is
+    withheld then, naming the rooms, never a pass over the rooms read alone. (An outdoor room is the outside here:
+    the exterior flag's.)"""
+    placed = {rid for story in floor.stories.values() for rid in story.rooms}
+    unread = []
+    for n, r in enumerate(_listed(description, "rooms"), 1):
+        rid = r.get("id") if isinstance(r, dict) else None
+        if not isinstance(rid, str) or rid not in placed:
+            unread.append(name_of(r) if isinstance(r, dict) and rid is not None else f"room #{n}")
+    for key in ("doors", "passages"):
+        for d in _listed(description, key):
+            sides = (d.get("sides") if key == "doors" else d.get("rooms")) if isinstance(d, dict) else None
+            for side in sides if isinstance(sides, list) else []:
+                if isinstance(side, str) and side != OUTSIDE and side not in placed:
+                    unread.append(f"{side} (named by a {key[:-1]} but not given)")
+    if not unread:
+        return
+    why = Stop("ceiling_rooms_unread", reasons=", ".join(sorted(set(unread)))).reason
+    for kind, m in (("space", "space_least_ceiling_height"), ("corridor", "corridor_least_ceiling_height")):
+        for p in parts.get(kind) or []:
+            if m in p["measures"]:
+                del p["measures"][m]
+                p["not_measured"][m] = why
+
+
+def _space_part(rid, name, story, routes, room, access, figures, why_not, uses=None, items=None, reader=None) -> dict:
     p = _part(rid, name, story.level)
+    _least_ceiling(p, "space_least_ceiling_height", (items or {}).get(rid), reader)
     p["not_measured"]["space_occupant_load"] = Stop("stated_not_given", what=STATED["space_occupant_load"]).reason
     if room is None:
         why = Stop("room_not_measured", name=name, reason="its story's routes need review").reason
@@ -2335,7 +2384,7 @@ def _corridor_stated(p: dict, item: dict) -> None:
                                         kind="yes or no" if kind == "yes_no" else "a number of hours, 0 or more").reason
 
 
-def _corridor_parts(rid, name, story, found, room, item=None) -> list:
+def _corridor_parts(rid, name, story, found, room, item=None, reader=None) -> list:
     """The corridor's part, and one more for each further dead end in it (decision 6: each dead end is its own pair,
     its length with its own least width, never one's length with another's width): the first part holds the
     longest dead end, each further part (id "<corridor> (dead end n)") the corridor's other measures again with
@@ -2343,6 +2392,7 @@ def _corridor_parts(rid, name, story, found, room, item=None) -> list:
     p = _part(rid, name, story.level)
     p["not_measured"]["corridor_occupant_load"] = Stop("stated_not_given", what=STATED["corridor_occupant_load"]).reason
     _corridor_stated(p, item)
+    _least_ceiling(p, "corridor_least_ceiling_height", item, reader)   # before each dead end's part copies it
     if room is None or found is None:
         why = Stop("room_not_measured", name=name, reason="its story's routes need review").reason
         for m in ("corridor_width", "corridor_dead_end_length", "corridor_dead_end_least_width",

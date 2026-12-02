@@ -85,6 +85,10 @@ STOPS = {
     "outline_not_read": "the story's outline isn't read: {reason}",
     # paths (one route, or the story's routes)
     "story_not_measured": "the story's routes aren't measured: {reasons}",
+    # BCNYS 1003.2 (routes._withhold_ceilings): a room that can't be read or placed is no part, so no row of its own
+    "ceiling_rooms_unread": "a room of the model can't be read or placed on a story ({reasons}): its ceiling isn't "
+                            "measured, and the means of egress may pass through it, so the ceiling height isn't "
+                            "settled here",
     "not_on_floor": "a point measured from isn't on the story's floor (in no room, or in a hole or an obstruction)",
     "no_route": "part of the floor has no route to {exits} (a path 12 in clear of every corner, through door "
                 "centres and rooms it may cross)",

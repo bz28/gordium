@@ -27,7 +27,10 @@ to the exact code and rules that gave it.
 
 **The older commands** `check`, `start`, `facts`, `options` and `sample_site` are the only ones answered without
 `protocol`, and their answers are exactly what they were before the protocol, to the last character (the golden
-answers and the recorded session's replay prove it).
+answers and the recorded session's replay prove it). One addition only when asked: `options` with `"codes": true` (the
+Revit Setup form's Codes view) also gives `codes`, every code in force at the place's addresses and whether Gordium
+checks it (`design_checker/codes_in_force.py`), or `codes: null` with `codes_problem` (why the list couldn't be made);
+without it the answer is as before.
 
 ## `hello` and the model commands
 

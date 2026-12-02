@@ -180,7 +180,9 @@ public static class BuildingFacts
                      (Marks.DischargeLevelSeparatedBelow, "discharge_level_separated_below"),
                      (Marks.DischargeVestibuleFirePartition, "discharge_vestibule_fire_partition"),
                      // the Existing Building Code's part c2: a change of occupancy (605), 804.1's shared exits or corridors
-                     (Marks.ChangeOfOccupancy, "change_of_occupancy"), (Marks.SharedExitsOrCorridors, "shared_exits_or_corridors") })
+                     (Marks.ChangeOfOccupancy, "change_of_occupancy"), (Marks.SharedExitsOrCorridors, "shared_exits_or_corridors"),
+                     // window replacement: whether the house is a bed and breakfast dwelling (RCNYS R202; Appendix BO's BO108)
+                     (Marks.BedAndBreakfast, "bed_and_breakfast") })
         {
             var v = Get(mark);
             if (Marks.YesNo(v) is { } yes)

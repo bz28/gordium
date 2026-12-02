@@ -368,8 +368,12 @@ results:
   general.bc_1031_5_2_2_area_well_steps: needs_review
   general.bc_1031_5_3_area_well_drainage: needs_review
   general.bc_1031_6_bars_grilles_covers_screens: needs_review
-  # section group 9a: 1003's general means of egress and 1012's ramps, each a person's check (ceiling heights, protruding objects, floor surfaces and levels, and ramps aren't in the model)
-  general.bc_1003_2_ceiling_height: needs_review
+  # 1003.2 (2026-12-01): every room's ceiling is the eval's 9 ft (story height 10 ft less 1, make_ny_build_data.py),
+  # 9 x 12 = 108 in over each apartment, each stair enclosure and the corridor, on both stories: at least 90 in, passes
+  general.bc_1003_2_ceiling_height: pass
+  general.bc_1003_2_ceiling_height_corridors: pass
+  general.bc_1003_2_ceiling_height_exterior: needs_review   # the exit discharge outside each stair's door: not measured
+  # section group 9a: the rest of 1003's general means of egress and 1012's ramps, each a person's check (protruding objects, floor surfaces and levels, and ramps aren't in the model)
   general.bc_1003_3_1_headroom: needs_review
   general.bc_1003_3_2_post_mounted_objects: needs_review
   general.bc_1003_3_3_horizontal_projections: needs_review

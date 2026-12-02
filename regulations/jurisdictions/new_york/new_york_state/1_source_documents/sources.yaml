@@ -57,13 +57,17 @@ documents:
       # The rear addition (2026-12-01, docs/decisions/2026-12-01_rear_addition.md): BO106.6 (carbon monoxide alarms for
       # a fuel-burning appliance or motor vehicle related occupancy an addition adds) and BO106.7.1 (sprinklers in a
       # townhouse unit an addition adds or grows by half), both on pages already read.
-      pages: 24-26, 34-58, 95-105, 109-110, 204-206, 898, 964-974
-      sections: [R101.2.1, R102.6, R201, R310.2.2, R310.3, R310.6, R311.1, R313, R314, R315, R316, R318, R319, R320,
+      # The change of occupancy (2026-12-01, docs/decisions/2026-12-01_change_of_occupancy.md): R302.3 whole (the fire
+      # separation between a two-family dwelling's units, pp.79-80) and Appendix BO's BO107.2.3 (ceiling heights in a
+      # change of occupancy) and BO107.2.6 (its sprinkler system, sent to R309).
+      pages: 24-26, 34-58, 79-80, 95-105, 109-110, 204-206, 898, 964-974
+      sections: [R101.2.1, R102.6, R201, R302.3, R310.2.2, R310.3, R310.6, R311.1, R313, R314, R315, R316, R318, R319, R320,
                  R321, R325.6, R325.7, R507.10,
                  BF101, BF102, BF103,
                  BO101, BO102.1.2, BO102.4, BO102.5, BO102.6.3, BO104.1, BO105.1, BO105.2.2, BO105.2.3, BO105.3, BO105.8, BO105.9,
                  BO105.10, BO105.11, BO105.12, BO105.13,
-                 BO106.1, BO106.6, BO106.7.1, BO107.1, BO107.2.1, BO107.2.2, BO108, BO109.1, BO109.8.1, BO109.8.5, BO109.8.6]
+                 BO106.1, BO106.6, BO106.7.1, BO107.1, BO107.2.1, BO107.2.2, BO107.2.3, BO107.2.6, BO108, BO109.1, BO109.8.1,
+                 BO109.8.5, BO109.8.6]
       alone: [R310.4, BO102.1, BO102.6, BO106.7, BO107.2, BO109.8]   # brought in without the parts under them (only some of those are egress or alarms)
       printed_out_of_order:   # where the book's own numbering is out of order: what it prints there, cut where printed,
                               # each with why (a line that prints anything else is a problem)

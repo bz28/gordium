@@ -1,3 +1,4 @@
+using System.IO;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using Gordium.Revit.Reading;
@@ -41,6 +42,7 @@ internal static class SetupRun
         {
             _doc = doc;
             _sides = null;
+            _lookup = null;
             Draft.Clear();
             Open.Clear();
         }
@@ -57,7 +59,11 @@ internal static class SetupRun
     private static bool? _streetOnLot;
 
     private static SetupScreen Screen() => SetupScreen.Build(_model!, _sides, _options, Draft, _streetWords, _streetOnLot,
-                                                             _doc is null ? null : Settled(_doc));
+                                                             _doc is null ? null : Settled(_doc), _lookup);
+
+    /// <summary>The address lookup of the project shown: none, running, or what it found (kept until another project
+    /// is shown or another address is looked up).</summary>
+    private static AddressLookupState? _lookup;
 
     /// <summary>The building facts each project's last check said can still settle a row (its answer's setup_facts),
     /// by project: the form asks only those, its always-asked facts and what is set. None kept: every fact.</summary>
@@ -115,6 +121,8 @@ internal static class SetupRun
     {
         screen ??= Read(doc);
         _noticeFor = screen.Needed;                         // a new notice (or none): made for the facts missing now
+        ShowTab("");                                        // opened afresh: the project's facts first (the tabs are kept
+                                                            // only while it stays open)
         ShowKept(ui, doc, screen, notice);
     }
 
@@ -122,6 +130,7 @@ internal static class SetupRun
     /// (SetupNotice.Keep: after a Save or an edit that set one, it goes).</summary>
     private static void ShowKept(UIApplication ui, Document doc, SetupScreen screen, string? notice)
     {
+        screen = SeenRooms(screen, onScreen: true);          // about to be shown
         _notice = SetupNotice.Keep(notice, _noticeFor, screen);
         notice = _notice;
         _shown = screen;
@@ -135,7 +144,7 @@ internal static class SetupRun
     {
         if (_model is null || _doc is null || !_doc.IsValidObject)
             return;
-        _shown = Screen();
+        _shown = SeenRooms(Screen(), ResultsPane.ShowsSetup());
         _notice = SetupNotice.Keep(_notice, _noticeFor, _shown);   // only while the facts it names are still needed
         ResultsPane.RedrawSetup(_shown, Draft, Handlers, _notice, Open);
     }
@@ -214,6 +223,10 @@ internal static class SetupRun
         Choose: (mark, value) =>
         {
             Draft.Choose(mark, value);
+            // after "New building or existing" (its last step), the rooms to tick next (GOD-6: "After 'new building',
+            // leads to a new tab to select sleeping rooms"), once, and only when rooms are drawn
+            if (mark == Marks.ProjectWork && !Draft.RoomsSeen && _shown is { Rooms.Count: > 0 })
+                ShowTab(SetupView.RoomsTab);
             Redraw();
         },
         // a box typed in: the draft only (no redraw while typing); emptied, nothing chosen
@@ -228,16 +241,25 @@ internal static class SetupRun
         // rules need review, never a pass: UI polish change 7)
         Save: () => Write("Save the project facts", SetupWrites.FactsTransaction, () =>
         {
-            var (writes, problems) = Draft.Writes(Screen().Fields);
+            // the model read now (Revit's thread): a room renamed or drawn since the form last read it is never written
+            // under what the tab showed (SleepingRooms.Writes keeps only rooms shown under the names they have now)
+            if (_doc is { IsValidObject: true } now)
+                _model = RevitMarks.Model(now);
+            var screen = Screen();
+            var (writes, problems) = Draft.Writes(screen.Fields);
             foreach (var w in writes)
                 Draft.Forget(w.Mark);
             if (writes.Any(w => w.Mark == Marks.StreetEdge))
                 Draft.PickedWords = null;
-            return (writes, problems);
+            // the Sleeping rooms tab's ticks, for the rooms it showed: in the same one undo (forgotten once written)
+            var rooms = SleepingRooms.Writes(screen.Rooms, Draft);
+            return (writes.Concat(rooms).ToList(), problems);
         }, checkAfter: true),
+        // back to the project's facts: the Sleeping rooms tab shown again would take its rooms as seen at once
         Discard: () =>
         {
             Draft.Clear();
+            ShowTab("");
             Redraw();
         },
         Accept: accepted => Write("Accept suggestions", SetupWrites.SuggestionsTransaction,
@@ -253,7 +275,124 @@ internal static class SetupRun
                 ResultsPane.Say(refused);
         }),
         ProjectInformation: ResultsPane.OpenProjectInformation,
-        Redraw: Redraw);
+        Redraw: Redraw)
+    {
+        Tab = tab =>
+        {
+            ShowTab(tab);
+            Redraw();
+        },
+        TickRoom = (room, ticked) =>
+        {
+            Draft.TickRoom(room, ticked);
+            Redraw();
+        },
+        LookUp = LookUpAddress,
+        // the statement covers exactly the rooms the tab shows unticked now (never one drawn or renamed later)
+        OthersNotSleeping = others =>
+        {
+            if (others && _shown is { } shown)
+                Draft.StateNotSleeping(SleepingRooms.Uncovered(shown.Rooms, Draft));
+            else if (!others)
+                Draft.TakeBackNotSleeping();                 // the whole statement, every room it covered
+            Redraw();
+        },
+        // what the lookup found, chosen only while it is the address the form holds (an address changed since: nothing)
+        ChooseAll = chosen =>
+        {
+            // the address the box shows (SetupView.Address: chosen, kept, or Revit's Project Address)
+            var address = Draft.Chosen(Marks.Address) ?? (_model is null ? null : Marks.Text(SetupFacts.Value(_model, Marks.Address)))
+                          ?? _shown?.ProjectAddress;
+            if (_lookup is { Finding: not null } done && AddressLookupRun.Sendable(address) == done.Address)
+                foreach (var (mark, value) in chosen)
+                    Draft.Choose(mark, value);
+            Redraw();
+        },
+    };
+
+    /// <summary>Shows a tab of the form (kept with the folds open): "" Project, or the rooms or the codes. Showing the
+    /// rooms notes the rooms drawn in it as shown when it is drawn (SeenRooms).</summary>
+    private static void ShowTab(string tab)
+    {
+        Open.Remove(SetupView.RoomsTab);
+        Open.Remove(SetupView.CodesTab);
+        if (tab.Length > 0)
+            Open.Add(tab);
+    }
+
+    /// <summary>The rooms the Sleeping rooms tab shows now, noted as shown (only they can be written on Save), when it
+    /// is the tab drawn; the screen made again after it (its footer counts what Save writes).</summary>
+    private static SetupScreen SeenRooms(SetupScreen screen, bool onScreen)
+    {
+        if (!onScreen || !Open.Contains(SetupView.RoomsTab) || _model is null)
+            return screen;                                   // only what the architect has on screen is seen
+        Draft.SeeRooms(screen.Rooms);
+        return Screen();
+    }
+
+    /// <summary>Looks the address up (GOD-6: the address first; site_lookup fills what it can): the architect's click
+    /// chooses the address (written on Save), the lookup runs off Revit's thread as its own Python
+    /// (AddressLookupRun: never the worker), and the form shows what it found. Nothing it finds is written: each fact
+    /// is a suggestion the architect chooses (Use ...), and the zoning district is never taken from it unchosen.</summary>
+    private static void LookUpAddress(string address)
+    {
+        if (_lookup is { Running: true } || AddressLookupRun.Sendable(address) is not { } sent)
+            return;
+        var held = _model is null ? null : Marks.Text(SetupFacts.Value(_model, Marks.Address));
+        if (held != sent)
+            Draft.Choose(Marks.Address, sent);
+        else
+            Draft.Forget(Marks.Address);
+        _lookup = new AddressLookupState(sent, null, null);
+        Redraw();
+        WorkerOptions python;
+        try
+        {
+            python = Trial.Options(Trial.Clone());
+        }
+        catch (Exception e) when (e is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            _lookup = new AddressLookupState(sent, null, AddressFinding.Failed("The lookup can't start: " + e.Message + " Set the facts by hand."));
+            Redraw();
+            return;
+        }
+        var doc = _doc;
+        Task.Run(() =>
+        {
+            var found = AddressFinding.Failed("The lookup failed: set the facts by hand.");
+            try
+            {
+                found = AddressFinding.Read(AddressLookupRun.Run(python, sent));
+                Log(new() { ["lookup_status"] = found.Status, ["lookup_zone"] = found.Zone });
+            }
+            catch (Exception e)                              // whatever went wrong, the form says so: never "Looking up…" for ever
+            {
+                if (e is TimeoutException)
+                    found = AddressFinding.Failed($"The maps didn't answer within {AddressLookupRun.Limit.TotalSeconds:0} s. Try again, or set the facts by hand.");
+                Log(new() { ["lookup"] = $"{e.GetType().Name}: {e.Message}" });
+            }
+            finally
+            {
+                ResultsPane.Ui(() =>
+                {
+                    if (!ReferenceEquals(doc, _doc) || _lookup?.Address != sent)
+                        return;                              // another project, or another address looked up since
+                    _lookup = new AddressLookupState(sent, null, found);
+                    Redraw();
+                });
+            }
+        });
+    }
+
+    /// <summary>The lookup's line in the log, never throwing (a log that can't be written loses only the line).</summary>
+    private static void Log(Dictionary<string, object?> fields)
+    {
+        try
+        {
+            Trial.Log("setup", fields);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
 
     /// <summary>One write (Revit's thread): the writes made from what is chosen now, in one transaction; then the
     /// form read again, and the check run by itself when nothing needed is left.</summary>
@@ -268,6 +407,8 @@ internal static class SetupRun
             }
             var (writes, problems) = make();
             var (applied, refused, status) = RevitMarks.Write(doc, transaction, writes);
+            if (transaction == SetupWrites.FactsTransaction && status == "Committed" && refused.Count == 0)
+                Draft.ForgetRooms();                         // the room ticks written: kept until then (a refused Save keeps them)
             Trial.Log("setup", new Dictionary<string, object?>
             {
                 ["document"] = doc.Title, ["transaction"] = transaction, ["status"] = status,
@@ -285,6 +426,10 @@ internal static class SetupRun
                 ResultsPane.Say(said);
                 if (!screen.Ready)
                     Anyway[Key(doc)] = [.. screen.Needed];
+                // after Save, the codes in force at the address (GOD-6: "After you click save, it should show all the
+                // relevant code books"), left in view under the check's progress until its results come
+                ShowTab(SetupView.CodesTab);
+                ResultsPane.RedrawSetup(screen, Draft, Handlers, null, Open);
                 if (CheckRun.Start(ui, doc, anyway: !screen.Ready) is { } refusedCheck)
                     ResultsPane.Say(refusedCheck);
                 return;

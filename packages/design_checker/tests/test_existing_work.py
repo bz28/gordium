@@ -182,8 +182,10 @@ def test_the_house_walk_covers_every_residential_code_rule_once():
         assert r["verdict"] in ("stricter", "not_stricter", existing_work.HOUSE_OWN), r["id"]
         assert r["why"].strip() and r["quote"].strip(), r["id"]
         assert bool(r["bo"]) == (r["verdict"] in ("stricter", existing_work.HOUSE_OWN)), r["id"]
-    # Appendix BO's own: the finished basement bedroom's ceiling height (R313.1.2, BO105.9), nothing else yet
-    assert existing_work.house_own() == {"general.r313_1_2_work_area_room_ceiling_height": ["BO105.9"]}
+    # Appendix BO's own: the finished basement bedroom's ceiling height (R313.1.2, BO105.9) and the change of
+    # occupancy's, every room's (BO107.2.3), nothing else yet
+    assert existing_work.house_own() == {"general.r313_1_2_work_area_room_ceiling_height": ["BO105.9"],
+                                         existing_work.COO_CEILING: ["BO107.2.3"]}
     found = {s for v in existing_work.house_tightened().values() for s in v}
     assert found == {"BO105.9", "BO105.10.2", "BO105.10.3", "BO105.10.4", "BO105.10.7", "BO107.2.3", "BO108.4"}
     stairs = {"general.r318_7_2_stair_headroom", "general.r318_7_5_1_stair_riser_height_max",
