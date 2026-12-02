@@ -456,3 +456,15 @@ def test_a_row_of_several_limits_on_one_measure_reads_its_fail_by_the_checkers_v
     limit, proposed, _ = report.limit_and_proposed(check, values, MEASURE_KINDS, {})
     quarter = float(limit.split("; ≤ ")[1])
     assert float(proposed) > quarter, (limit, proposed)           # reads over the limit it fails
+
+
+def test_a_pass_at_a_worked_out_limit_reads_equal_in_feet_and_counts():
+    """Skeptic round 6: 22.5175 ft against ≥ 0.25 x 90.07 (exactly the limit) read 22'-6 1/8" beside ≥ 22'-6 1/4",
+    and 2.0040005 spaces against ≤ 2.004 read 2.004 beside "≤ 2": passes read as fails."""
+    from project_report import plain
+    from rule_format.rulebook import MEASURE_KINDS
+    limit, proposed, _ = report.limit_and_proposed("rear_yard >= max(min(0.25 * lot_depth, 50), 20)",
+                                                   {"rear_yard": 22.5175, "lot_depth": 90.07}, MEASURE_KINDS, {})
+    assert plain.limit(limit, "ft")[2:] == plain.proposed(proposed, "ft", limit), (limit, proposed)
+    limit, proposed, _ = report.limit_and_proposed("parking_spaces <= 2.004", {"parking_spaces": 2.0040005}, MEASURE_KINDS, {})
+    assert (limit, proposed) == ("≤ 2.004", 2.004), (limit, proposed)

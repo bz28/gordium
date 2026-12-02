@@ -97,6 +97,11 @@ def proposed(value, unit: str, limit_text, use_names=None):
     lim = limit_text if isinstance(limit_text, str) else ""
     if type(value) in (int, float) and unit in ("ft", "sf"):
         op = lim[:1]
+        single = re.fullmatch(r"([≥≤<>=≠]) (" + _NUMBER + r")", lim)
+        if single and op in "≥≤" and _value(single.group(2)) == value:
+            # exactly the limit beside it (it complies): rounded as the limit is, so the two read equal, never a pass
+            # read as a fail (skeptic round 6: 22.5175 ft read 22'-6 1/8" beside ≥ 22'-6 1/4")
+            return number(value, unit, _direction(op, False))
         return number(value, unit, _direction(op, True))
     if not isinstance(value, str):
         return value
