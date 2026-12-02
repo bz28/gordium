@@ -78,8 +78,8 @@ def test_two_figures_written_alone_that_read_alike_are_equal_to_the_checker():
 
 
 @pytest.mark.parametrize("value, limit, sign, said", [
-    (0.3333323333333333, 1 / 3, "≥", ("0.333332", "0.333333")),     # a fail at ≥: apart, under it
-    (7.004, 7, "≤", ("7.004", "7")),
+    (0.3333323333333333, 1 / 3, "≥", ("0.333332", "0.333334")),     # a fail at ≥: apart, under it
+    (7.004, 7, "≤", ("7.01", "7")),
     (6.9999995, 7, "<", ("7", "7")),                                  # a strict fail by equality: equal
     (17636684.160493825, 123456789 / 7, ">", ("17,636,684.14", "17,636,684.14")),   # on the passing side: the limit
     (4756.265079837461, 0.35 * 13589.328813124932, "≥", None),
@@ -132,3 +132,22 @@ def test_a_pass_reads_as_met_on_the_coarsest_grid_that_says_so_never_kinder():
             assert figures.meets(v, l, sign), (value, limit, sign, got)
             # never kinder: the figure on the failing side of itself, the limit on the strict side
             assert (v <= value + 1e-9 if sign in ("≥", ">") else v >= value - 1e-9) or figures.equal(value, limit)
+
+
+def test_a_fail_s_figure_rounds_toward_the_fail_side_and_its_shortfall_reads_at_least_as_large():
+    """The coordinator, 2026-12-02: "Rear yard 19.99 ft, needs ≥ 20 ft (0.01 ft short)" for 19.9851 read kinder than
+    it is: the figure rounds toward the fail side (a yard down, a height up), the limit toward strict."""
+    assert figures.failing(19.9851, 20, "≥") == ("19.98", "20")
+    assert figures.failing(35.004, 35, "≤") == ("35.01", "35")
+    assert figures.failing(15.0, 15.000001, "≥") == ("15", "15.000001")          # never "14.99, needs ≥ 15.01"
+    rng = random.Random(5)
+    for _ in range(20000):
+        limit = rng.choice([20, 35, 1 / 3, 0.25 * rng.uniform(80, 200), 7.75])
+        sign = rng.choice(["≥", ">", "≤", "<"])
+        gap = rng.choice([2e-6, 1e-5, 4e-3, 0.0149, 0.3])
+        value = limit - gap if sign in ("≥", ">") else limit + gap
+        v, l = figures.failing(value, limit, sign)
+        a, b = float(v.replace(",", "")), float(l.replace(",", ""))
+        assert (a <= value + 1e-12 and b >= limit - 1e-12) if sign in ("≥", ">") else \
+            (a >= value - 1e-12 and b <= limit + 1e-12), (value, limit, sign, v, l)
+        assert abs(a - b) >= gap - 1e-9, (value, limit, sign, v, l)

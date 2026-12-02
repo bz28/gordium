@@ -60,13 +60,19 @@ def failing(value, limit, sign: str) -> tuple[str, str]:
         return apart(value, limit)
     if passing_side or value == limit:
         return l, l
-    for places in range(PLACES + 1, MOST + 1):
+    # the figure rounded toward the fail side (a yard down, a height up: the coordinator, 2026-12-02) and the limit
+    # toward strict, to as many decimals as it takes to say the limit to within the checker's equality (exact), or
+    # more until they part: the shortfall between them reads at least as large as it is ("19.98 ft, needs ≥ 20 ft
+    # (0.02 ft short)" for 19.9851, never "19.99"; 15 beside 15.000001, never "14.99, needs ≥ 15.01")
+    said = exact(float(limit))
+    shown = len(said.split(".")[1]) if "." in said else 0
+    for places in range(max(PLACES, shown), MOST + 1):
+        step = 10 ** -places
+        v = number(rounded(float(value), step, TOWARD_FAILING[sign]), places)
+        l = number(rounded(float(limit), step, TOWARD_STRICT[sign]), places)
         if v != l:
-            break
-        v, l = number(float(value), places), number(float(limit), places)
-    if v == l:                                   # past MOST decimals, still alike: said as the limit, never kinder
-        return l, l
-    return v, l
+            return v, l
+    return l, l                                  # past MOST decimals, still alike: said as the limit, never kinder
 
 
 TOWARD_FAILING = {"≥": "down", ">": "down", "≤": "up", "<": "up"}     # a figure against its limit: never kinder

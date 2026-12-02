@@ -504,9 +504,9 @@ def test_a_choice_a_design_yes_no_keeps_open_names_no_one_limit(check, values):
 def test_a_riser_just_over_the_limit_never_reads_as_meeting_it():
     """2026-12-02: a 7.004 in riser read "riser height 7 in, needs ≤ 7 in"; the figure and its limit read apart."""
     values = {"stair_riser_height": 7.004, "stair_riser_variation": 0.0, "occupancy_group": "R-2"}
-    assert each_part._choice_failing(RISERS, values, GROUPS) == "riser height 7.004 in, needs ≤ 7 in"
+    assert each_part._choice_failing(RISERS, values, GROUPS) == "riser height 7.01 in, needs ≤ 7 in"   # up: a maximum
     simple = {"kind": "rule", "id": "x", "for_each": "stair", "review_when": [], "check": "stair_riser_height <= 7"}
-    assert each_part._first_failing(simple, {"stair_riser_height": 7.004}, {"use": set()}) == "riser height 7.004 in, needs ≤ 7 in"
+    assert each_part._first_failing(simple, {"stair_riser_height": 7.004}, {"use": set()}) == "riser height 7.01 in, needs ≤ 7 in"
 
 
 
@@ -520,4 +520,5 @@ def test_an_amount_at_the_checkers_limit_says_so_and_the_line_uses_the_real_limi
     measured = {"rear_yard": {"value": 14.9999998}, "lot_depth": {"value": 100.000006}}
     row = {"Table limit": "≥ 15", "Proposed": 14.9999998, "Units": "ft", "Requirement": "Rear yard"}
     said = check._amount(row, rule, measured)
-    assert said.startswith("Rear yard 15 ft, needs ≥ 15.000001 ft"), said            # the real limit, read apart
+    # the real limit, read apart; the figure toward the fail side, so the shortfall reads at least as large as it is
+    assert said == "Rear yard 14.999999 ft, needs ≥ 15.000001 ft (0.000002 ft short)", said
