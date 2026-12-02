@@ -887,7 +887,8 @@ def _first_failing(rule: dict, values: dict, allowed: dict, if_it_applies: bool 
         name, need = left.id, _value(ast.unparse(right), values, rule, allowed)
         if need is None:
             continue
-        got, limit = figures.failing(values.get(name), need, SIGNS[op])   # never "7 in, needs ≤ 7 in" for 7.004 in
+        got, limit = figures.failing(values.get(name), need, SIGNS[op],   # never "7 in, needs ≤ 7 in" for 7.004 in
+                                     figures.law_written(right))
         return f"{_words(rule, name)} {got}{_unit(rule, name)}, needs {SIGNS[op]} {limit}{_unit(rule, name)}"
     return None
 
@@ -940,14 +941,14 @@ def _choice_failing(rule: dict, values: dict, allowed: dict) -> str | None:
                 return None
             upper = op in (ast.LtE, ast.Lt)
             if best is None:
-                best = (left.id, op, need)
+                best = (left.id, op, need, right)
             elif best[0] != left.id or (best[1] in (ast.LtE, ast.Lt)) != upper:
                 return None
             elif (need > best[2]) if upper else (need < best[2]):
-                best = (left.id, op, need)
+                best = (left.id, op, need, right)
         if best is not None:
-            name, op, need = best
-            got, limit = figures.failing(values.get(name), need, SIGNS[op])
+            name, op, need, right = best
+            got, limit = figures.failing(values.get(name), need, SIGNS[op], figures.law_written(right))
             return f"{_words(rule, name)} {got}{_unit(rule, name)}, needs {SIGNS[op]} {limit}{_unit(rule, name)}"
     return None
 

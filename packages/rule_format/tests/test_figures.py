@@ -215,3 +215,18 @@ def test_a_strict_limit_failed_a_hair_past_reads_as_the_limit():
     ("0.000000001 over"); a worked-out 34.6645 read "34.66, needs > 34.66", kinder than the table's "> 34.6645"."""
     assert figures.failing(70.00000000001, 70, "<") == ("70", "70")
     assert figures.failing(34.6645003, 34.6645000001, ">") == ("34.6645", "34.6645")
+
+
+def test_a_fraction_the_law_writes_is_printed_as_the_law_writes_it():
+    """The coordinator, 2026-12-02: exit_remoteness_ratio ≥ 1/3 read "needs ≥ 0.34" (a limit with no measure in it is the
+    law's own number). A limit worked out from a measure, or a short decimal, is not a fraction to print."""
+    import ast
+    third = ast.parse("1 / 3", mode="eval").body
+    assert figures.law_written(third) == "1/3"
+    assert figures.law_written(ast.parse("0.25 * lot_depth", mode="eval").body) is None
+    assert figures.law_written(ast.parse("7.75", mode="eval").body) is None
+    assert figures.law_written(ast.parse("3 / 8", mode="eval").body) is None       # 0.375: the decimal says it
+    assert figures.failing(0.3, 1 / 3, "≥", "1/3") == ("0.3", "1/3")
+    assert figures.failing(0.333, 1 / 3, "≥", "1/3") == ("0.333", "1/3")
+    v, l = figures.failing(0.3333323, 1 / 3, "≥", "1/3")
+    assert l == "1/3" and float(v) < 1 / 3, (v, l)

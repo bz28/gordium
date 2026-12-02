@@ -556,3 +556,10 @@ def test_a_whole_number_shortfall_reads_whole():
     row = {"Table limit": "≥ 25", "Proposed": 15, "Units": "ft", "Requirement": "Front yard"}
     said = check._amount(row, {"id": "x", "check": "front_yard >= 25"}, {"front_yard": {"value": 15}})
     assert said == "Front yard 15 ft, needs ≥ 25 ft (10 ft short)", said
+
+
+def test_a_fraction_limit_reads_as_the_law_writes_it_on_a_fail_line():
+    """The coordinator, 2026-12-02: 1/3 in a rule's formula is the law's own number: "needs ≥ 1/3", never "≥ 0.34"."""
+    rule = {"kind": "rule", "id": "x", "for_each": "story", "review_when": [], "check": "exit_remoteness_ratio >= 1 / 3"}
+    said = each_part._first_failing(rule, {"exit_remoteness_ratio": 0.3}, {"use": set()})
+    assert said is not None and said.endswith("needs ≥ 1/3"), said

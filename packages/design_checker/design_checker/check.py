@@ -88,7 +88,8 @@ def _first_failing(rule: dict, measured: dict) -> str | None:
         if holds is False:
             unit = m.get("unit") or ""
             unit = "" if unit == "count" else " " + unit
-            got, limit = figures.failing(m["value"], need, signs[type(node.ops[0])])   # never "35 ft, needs ≤ 35 ft" for 35.004
+            got, limit = figures.failing(m["value"], need, signs[type(node.ops[0])],   # never "35 ft, needs ≤ 35 ft" for 35.004
+                                         figures.law_written(node.comparators[0]))
             return f"{plain_name(name).capitalize()} {got}{unit}, needs {signs[type(node.ops[0])]} {limit}{unit}"
     return None
 
@@ -101,14 +102,14 @@ def _amount(row: dict, rule: dict | None = None, measured: dict | None = None) -
     if m and isinstance(proposed, (int, float)):
         # the limit the checker compared against when it can be worked out (never the table's text read back: written
         # apart from the proposed value, it is still rounded); else the text's number
-        need, holds = _real_need(rule, measured, proposed)
+        need, holds, written = _real_need(rule, measured, proposed)
         real = need is not None
         if need is None:
             need = float(m.group(2).replace(",", ""))
         sign = m.group(1)
         fails = real and holds is False                           # the checker's own verdict on this comparison
         # a failing comparison never reads on its passing side; the table's rounded text is never trusted for that
-        got, said = figures.failing(proposed, need, sign) if fails else figures.apart(proposed, need)
+        got, said = figures.failing(proposed, need, sign, written) if fails else figures.apart(proposed, need)
         how = figures.nonzero(abs(proposed - need))
         if fails and got != said and type(proposed) is not bool:
             # how far, as the two figures written read it: both rounded the cautious way, so never less than it is
@@ -124,11 +125,12 @@ def _amount(row: dict, rule: dict | None = None, measured: dict | None = None) -
 
 
 def _real_need(rule: dict | None, measured: dict | None, proposed) -> tuple:
-    """(limit, holds) of a rule's one comparison whose measure is `proposed`: the limit worked out as the checker does,
+    """(limit, holds, the limit as the law writes it where no decimal says it: figures.law_written) of a rule's one
+    comparison whose measure is `proposed`: the limit worked out as the checker does,
     and the checker's own verdict on the comparison (compared exactly: the float limit can differ from it at the
     tolerance's edge); (None, None) when the rule has no one such comparison or it can't be worked out."""
     if not rule or not measured or not isinstance(rule.get("check"), str):
-        return None, None
+        return None, None, None
     values = {k: m["value"] for k, m in measured.items() if isinstance(m, dict) and "value" in m}
     kinds = {**MEASURE_KINDS, **{k: "text" for k, v in values.items() if isinstance(v, str)}}
     found = []
@@ -141,11 +143,11 @@ def _real_need(rule: dict | None, measured: dict | None, proposed) -> tuple:
                 need = formula.evaluate(ast.unparse(node.comparators[0]), values, kinds)
                 holds = formula.evaluate(ast.unparse(node), values, kinds)
             except (formula.EvaluationError, formula.MissingMeasure, ArithmeticError):
-                return None, None
+                return None, None, None
             if type(need) not in (int, float):
-                return None, None
-            found.append((need, holds))
-    return found[0] if len(found) == 1 else (None, None)
+                return None, None, None
+            found.append((need, holds, figures.law_written(node.comparators[0])))
+    return found[0] if len(found) == 1 else (None, None, None)
 
 
 def _n(x) -> str:

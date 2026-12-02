@@ -51,11 +51,13 @@ def exact(x, grouping: bool = True) -> str:
     return text
 
 
-def failing(value, limit, sign: str) -> tuple[str, str]:
+def failing(value, limit, sign: str, written: str | None = None) -> tuple[str, str]:
     """(value, limit) for a comparison the checker says FAILS (sign "≤", "≥", "<" or ">"): never on the passing side,
     whatever the float gap between a limit and the exact one the checker compared against (skeptic round 3: 0.3333323
     against 1/3, a fail at "≥", read "0.33, needs ≥ 0.33"). A value on the failing side reads apart from it, the right
-    way round; one on the passing side or equal (a strict limit failed by equality) reads as the limit itself."""
+    way round; one on the passing side or equal (a strict limit failed by equality) reads as the limit itself.
+    `written`: the limit as the law writes it where no decimal says it (a fraction in the rule's formula, "1/3":
+    law_written), printed so in place of any decimal; only the figure moves."""
     v, l = number(value), number(limit)
     if not _numeric(value) or not _numeric(limit):
         return v, l
@@ -66,7 +68,7 @@ def failing(value, limit, sign: str) -> tuple[str, str]:
         # a strict limit failed by equality (a hair past it counts too): both as the limit, to within the checker's
         # equality, as the workbook writes it (round 4: "70.000000001, needs < 70"; "34.66, needs > 34.66" for 34.6645).
         # An at-least or at-most fail is never equal to the checker, so it never reads equal here
-        said = exact(float(limit))
+        said = written or exact(float(limit))
         return said, said
     # the figure rounded toward the fail side (a yard down, a height up: the coordinator, 2026-12-02), so the shortfall
     # reads at least as large as it is ("19.98 ft, needs ≥ 20 ft (0.02 ft short)" for 19.9851, never "19.99"), to 2
@@ -83,13 +85,31 @@ def failing(value, limit, sign: str) -> tuple[str, str]:
         if step > gap and places < MOST:
             continue
         v = number(rounded(_snapped(float(value), step), step, TOWARD_FAILING[sign]), places)
-        l = said if law else number(rounded(_snapped(float(limit), step), step, TOWARD_STRICT[sign]), places)
+        l = written or (said if law else number(rounded(_snapped(float(limit), step), step, TOWARD_STRICT[sign]), places))
         if v != l:
             return v, l
     return l, l                                  # past MOST decimals, still alike: said as the limit, never kinder
 
 
 LAW_PLACES = 4      # a limit written to at most this many decimals is a number the law writes (5/16 in: 0.3125)
+def law_written(node) -> str | None:
+    """A limit the law writes as a fraction, as it writes it ("1/3"): a rule formula's limit with no measure in it,
+    whose number no short decimal says (the coordinator, 2026-12-02: the law's own number is printed as the law writes
+    it, never "0.34"); None for anything else (a measure in it: worked out, rounded toward strict; a short decimal: the
+    law's number, printed as itself)."""
+    import ast
+    if node is None or any(isinstance(n, ast.Name) for n in ast.walk(node)):
+        return None
+    try:
+        value = float(eval(compile(ast.Expression(node), "<limit>", "eval"), {"__builtins__": {}}, {}))
+    except Exception:
+        return None
+    said = exact(value)
+    if float(said.replace(",", "")) == value and (len(said.split(".")[1]) <= LAW_PLACES if "." in said else True):
+        return None
+    return ast.unparse(node).replace(" / ", "/")
+
+
 TOWARD_FAILING = {"≥": "down", ">": "down", "≤": "up", "<": "up"}     # a figure against its limit: never kinder
 TOWARD_STRICT = {"≥": "up", ">": "up", "≤": "down", "<": "down"}       # the limit itself: stricter
 
