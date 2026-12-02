@@ -520,4 +520,5 @@ def test_an_amount_at_the_checkers_limit_says_so_and_the_line_uses_the_real_limi
     measured = {"rear_yard": {"value": 14.9999998}, "lot_depth": {"value": 100.000006}}
     row = {"Table limit": "≥ 15", "Proposed": 14.9999998, "Units": "ft", "Requirement": "Rear yard"}
     said = check._amount(row, rule, measured)
-    assert said.startswith("Rear yard 15 ft, needs ≥ 15.000001 ft"), said            # the real limit, read apart
+    # the real limit, read apart; the figure toward the fail side, so the shortfall reads at least as large as it is
+    assert said == "Rear yard 14.999999 ft, needs ≥ 15.000001 ft (0.000002 ft short)", said

@@ -394,7 +394,7 @@ def test_a_limit_worked_out_from_the_lot_is_written_apart_from_the_proposed_valu
     from rule_format.rulebook import MEASURE_KINDS
     limit, proposed, units = report.limit_and_proposed("rear_yard >= max(min(0.15 * lot_depth, 20), 10)",
                                                        {"rear_yard": 15.004, "lot_depth": 100.03}, MEASURE_KINDS, {})
-    assert (limit, proposed) == ("≥ 15.005", 15.004)       # read apart from 15.004, never "≥ 15"
+    assert (limit, proposed) == ("≥ 15.0045", 15.004)      # the limit to within the checker's equality, never "≥ 15"
     row = {"Table limit": limit, "Proposed": proposed, "Units": "ft", "Requirement": "Rear yard"}
     said = check._amount(row)
     # the figure and the limit read apart, the right way round, and the shortfall is never 0
@@ -410,7 +410,7 @@ def test_a_value_set_against_two_limits_is_written_apart_from_both():
     limit, proposed, _ = report.limit_and_proposed("front_yard >= 5.0050003 and front_yard >= 5.006",
                                                    {"front_yard": 5.0049998}, MEASURE_KINDS, {})
     # equal to the first (to the checker: it meets it) reads equal; the second, which it fails, reads apart and under
-    assert (limit, proposed) == ("≥ 5; ≥ 5.01", "5"), (limit, proposed)
+    assert (limit, proposed) == ("≥ 5.005; ≥ 5.006", "5.005"), (limit, proposed)
 
 
 def test_a_strict_limit_equal_to_the_value_reads_equal_beside_it():
@@ -430,11 +430,12 @@ def test_a_strict_limit_worked_out_from_the_lot_and_failed_by_equality_reads_at_
     from rule_format.rulebook import MEASURE_KINDS
     values = {"rear_yard": 41.6165003, "lot_depth": 166.466}
     limit, proposed, units = report.limit_and_proposed("rear_yard < 0.25 * lot_depth", values, MEASURE_KINDS, {})
-    assert (limit, proposed) == ("< 41.6165", 41.6165003)
+    # failed by equality: both one number (skeptic round 4: written apart, "> 11.009239" beside 11.00923919 read met)
+    assert (limit, proposed) == ("< 41.6165", 41.6165)
     row = {"Table limit": limit, "Proposed": proposed, "Units": "ft", "Requirement": "Rear yard"}
     rule = {"id": "x", "check": "rear_yard < 0.25 * lot_depth"}
     said = check._amount(row, rule, {k: {"value": v} for k, v in values.items()})
-    assert said == "Rear yard 41.6165003 ft, needs < 41.6165 ft (0.0000003 ft over)", said     # over, as it is
+    assert said == "Rear yard 41.62 ft, needs < 41.62 ft (at the limit)", said     # at a strict limit: a fail
 
 
 
@@ -468,3 +469,172 @@ def test_a_pass_at_a_worked_out_limit_reads_equal_in_feet_and_counts():
     assert plain.limit(limit, "ft")[2:] == plain.proposed(proposed, "ft", limit), (limit, proposed)
     limit, proposed, _ = report.limit_and_proposed("parking_spaces <= 2.004", {"parking_spaces": 2.0040005}, MEASURE_KINDS, {})
     assert (limit, proposed) == ("≤ 2.004", 2.004), (limit, proposed)
+
+
+def test_the_workbook_reads_a_pass_as_met_and_a_fail_as_missed():
+    """2026-12-02, the coordinator: no pass may read as a fail, and no fail as a pass."""
+    from project_report import plain
+    for lim, value, unit, both in [("≥ 15.015", 15.016, "ft", ("≥ 15'-0 3/16\"", "15'-0 3/16\"")),
+                                   ("≤ 2100.36", 2100.35, "sf", ("≤ 2,100.36 sf", "2,100.35 sf")),
+                                   ("≥ 15.015", 15.014, "ft", ("≥ 15'-0 1/4\"", "15'-0 1/8\""))]:
+        assert (plain.limit(lim, unit, None, value), plain.proposed(value, unit, lim)) == both
+    lim, value = "front_yard ≥ 26.01 or building_height ≤ 35", "front_yard = 26.01; building_height = 36.01"
+    assert plain.limit(lim, "ft", None, value).startswith("Front yard ≥ 26'-0 1/8\"")
+    assert plain.proposed(value, "ft", lim).startswith("Front yard = 26'-0 1/8\"")
+
+
+def test_an_equal_pair_is_one_number_in_both_columns_of_the_workbook():
+    """Skeptics, 2026-12-02: R-1a's rear yard 30.552716 on a 122.210863 ft lot (a pass, equal to the checker) read
+    "≥ 30'-6 3/4"" beside "30'-6 5/8"": the limit text and the value were two numbers the workbook re-rounded apart."""
+    from project_report import plain
+    from rule_format.rulebook import MEASURE_KINDS
+    check = "rear_yard >= max(min(0.25 * lot_depth, 50), 20)"
+    limit, proposed, _ = report.limit_and_proposed(check, {"rear_yard": 30.552716, "lot_depth": 122.210863}, MEASURE_KINDS, {})
+    assert limit == f"≥ {proposed}"
+    assert plain.limit(limit, "ft", None, proposed)[2:] == plain.proposed(proposed, "ft", limit)
+
+
+def test_an_exactly_equal_pass_and_one_equal_to_a_limit_it_also_misses_read_true():
+    """Skeptic round 2: a rear yard exactly at 0.25 x 134.3807873141586 read "≥ 33'-7 1/4"" beside "33'-7 1/8"";
+    a front yard of 15.0045 against "≥ 15.0046 or (lot width ≥ 50 and ≥ 15.0045)" read both ways as missed."""
+    from project_report import plain
+    from rule_format.rulebook import MEASURE_KINDS
+    depth = 134.3807873141586
+    check = "rear_yard >= max(min(0.25 * lot_depth, 50), 20)"
+    limit, proposed, _ = report.limit_and_proposed(check, {"rear_yard": 0.25 * depth, "lot_depth": depth}, MEASURE_KINDS, {})
+    assert plain.limit(limit, "ft", None, proposed)[2:] == plain.proposed(proposed, "ft", limit)
+    lim, value = "front_yard ≥ 15.0046 or lot_width ≥ 50; front_yard ≥ 15.0045", "front_yard = 15.0045; lot_width = 60"
+    said = plain.proposed(value, "ft", lim)
+    assert "Front yard = 15.0045 ft" in said and "≥ 15.0045 ft" in plain.limit(lim, "ft", None, value), (said, plain.limit(lim, "ft", None, value))
+
+
+def test_several_limits_keep_the_law_s_limit_and_round_the_value_the_cautious_way():
+    """Skeptic round 3: R-1b's height-bonus row at 34.994 ft read "building_height ≤ 34.99" (the value's text for the
+    law's 35) and a fail's limit, 30.5017529 ft, read "≥ 30'-6"" in the workbook (from a nearest 2 decimals)."""
+    from rule_format.rulebook import MEASURE_KINDS
+    limit, proposed, _ = report.limit_and_proposed("building_height <= 35 or front_yard >= 30",
+                                                   {"building_height": 34.994, "front_yard": 31.0}, MEASURE_KINDS, {})
+    assert "building_height ≤ 35" in limit and "building_height = 34.994" in proposed, (limit, proposed)   # never 35
+    limit, proposed, _ = report.limit_and_proposed("rear_yard >= 0.25 * lot_depth", {"rear_yard": 30.0, "lot_depth": 122.0070116},
+                                                   MEASURE_KINDS, {})
+    assert limit == "≥ 30.501753", limit
+
+
+def test_a_limit_from_a_fraction_reads_exactly_in_feet_and_inches():
+    """The coordinator, 2026-12-02: 2/3 of 52 ft, written 34.666667 to within the checker's equality, reads 34'-8" in
+    the workbook (never 34'-8 1/8"); a limit 0.5e-6 ft off an eighth stays cautious."""
+    from project_report import plain
+    assert plain.limit("≥ 34.666667", "ft", None, 30.0) == "≥ 34'-8\""
+    assert plain.limit("front_yard_eaves ≥ 34.666667", "ft", None, "front_yard_eaves = 30") == "Front yard eaves ≥ 34'-8\""
+    assert plain.proposed(34.6666, "ft", "≥ 34.666667") == "34'-7 7/8\""          # a fail still reads short
+    assert plain.limit("≥ 34.6666685", "ft", None, 30.0) == "≥ 34'-8 1/8\""        # not within: rounded up, as ever
+
+
+def test_a_pass_near_but_not_at_its_limit_is_never_written_as_the_limit():
+    """Skeptic round 3: R-1a's height row, a front yard of 25.371302 ft against a raised minimum of 25.37, read both
+    "25.37" and then "Front yard = 25'-4 1/2"" beside "≥ 25'-4 1/2"" (the cautious figure is below 25'-4 1/2")."""
+    from project_report import plain
+    from rule_format.rulebook import MEASURE_KINDS
+    limit, proposed, _ = report.limit_and_proposed("front_yard >= 25.37 and building_height <= 35",
+                                                   {"front_yard": 25.371302, "building_height": 30.0}, MEASURE_KINDS, {})
+    assert "front_yard ≥ 25.37;" in limit + ";" and "front_yard = 25.371;" in proposed, (limit, proposed)
+    assert "Front yard = 25'-4 1/2\"" not in plain.proposed(proposed, "ft", limit), plain.proposed(proposed, "ft", limit)
+
+
+def test_round_4_a_snapped_limit_a_strict_equal_fail_and_a_range_each_read_the_right_way_round():
+    """Skeptic round 4: (1) a rear yard exactly at a quarter of a 100'-1" lot read "≥ 25'-0 1/4"" beside "25'-0 1/8""
+    (the limit snapped onto an eighth, the value not); (2) "> 11.009239" beside 11.00923919, a strict fail equal to the
+    checker, read as met; (3) 8.0025 against ≤ 8.00305 and ≥ 8.003 read "8.003", a fail read as met."""
+    from project_report import plain
+    from rule_format.rulebook import MEASURE_KINDS
+    depth = 1201 / 12
+    limit, proposed, _ = report.limit_and_proposed("rear_yard >= max(min(0.25 * lot_depth, 50), 20)",
+                                                   {"rear_yard": 0.25 * depth, "lot_depth": depth}, MEASURE_KINDS, {})
+    assert plain.limit(limit, "ft", None, proposed)[2:] == plain.proposed(proposed, "ft", limit), (limit, proposed)
+    limit, proposed, _ = report.limit_and_proposed("rear_yard < 40 / 3", {"rear_yard": 13.333333}, MEASURE_KINDS, {})
+    assert plain.limit(limit, "ft", None, proposed)[2:] == plain.proposed(proposed, "ft", limit), (limit, proposed)
+    limit, proposed, _ = report.limit_and_proposed("rear_yard > 11.0092394", {"rear_yard": 11.00923919}, MEASURE_KINDS, {})
+    assert limit[2:] == str(proposed), (limit, proposed)
+    limit, proposed, _ = report.limit_and_proposed("front_yard <= 8.00305 and front_yard >= 8.003",
+                                                   {"front_yard": 8.0025}, MEASURE_KINDS, {})
+    assert float(proposed) < 8.003, (limit, proposed)
+
+
+def test_round_5_a_fail_within_a_millionth_of_its_limit_never_reads_as_met_in_the_workbook():
+    """Skeptic round 5: plain._plan read "equal" from a tolerance on the texts, so a fail within the equality band of
+    the texts (not of the checker) was written as the limit: side_yard_larger 9.9999988 against ≥ 10 read "≥ 10'-0"" /
+    "= 10'-0""; a rear yard of 22.4999992 against 0.25 × 90.0000016 read "≥ 22'-6"" / "22'-6"."""
+    from project_report import plain
+    from rule_format.rulebook import MEASURE_KINDS
+    from rule_format import formula
+    cases = [("side_yard_smaller >= 5 and side_yard_larger >= 10", {"side_yard_smaller": 6.0, "side_yard_larger": 9.9999988}),
+             ("lot_area >= 20000 and lot_width >= 100", {"lot_area": 30000.0, "lot_width": 99.9999986}),
+             ("rear_yard >= max(min(0.25 * lot_depth, 50), 20)", {"rear_yard": 22.4999992, "lot_depth": 90.0000016})]
+    for check, values in cases:
+        assert formula.evaluate(check, values, MEASURE_KINDS) is False
+        limit, proposed, unit = report.limit_and_proposed(check, values, MEASURE_KINDS, {})
+        said_limit, said = plain.limit(limit, "ft", None, proposed), plain.proposed(proposed, "ft", limit)
+        assert "10'-0\"" not in str(said) and "100'-0\"" not in str(said) and "22'-6\"" != str(said), (said_limit, said)
+
+
+def test_round_5_a_pass_a_hair_apart_from_its_limit_reads_as_met():
+    """Skeptic A round 5: 42.4251699 against ≥ 42.42516875 (apart to the checker) took figures.meeting's tolerance
+    shortcut: "42'-5"" beside "≥ 42'-5 1/8"", a pass read as a fail."""
+    from project_report import plain
+    from rule_format.rulebook import MEASURE_KINDS
+    limit, proposed, _ = report.limit_and_proposed("rear_yard >= 42.42516875", {"rear_yard": 42.4251699}, MEASURE_KINDS, {})
+    said, need = plain.proposed(proposed, "ft", limit), plain.limit(limit, "ft", None, proposed)
+    assert (need, said) == ("≥ 42.425169 ft", "42.4251699 ft"), (need, said)      # was 42'-5" beside ≥ 42'-5 1/8"
+
+
+def test_round_6_equal_to_the_checker_is_decided_by_the_checker_never_the_float_limit():
+    """Skeptic B round 6: 0.25 × 100.04166226666666 has more digits than a float holds; a rear yard exactly a millionth
+    under the exact limit (equal to the checker: a pass) read "≥ 25.010416" beside 25.010414566666665, and one just
+    over a millionth above another limit (not equal) was written as the limit, rounded up 1/20 in."""
+    from project_report import plain
+    from rule_format.rulebook import MEASURE_KINDS
+    check = "rear_yard >= max(min(0.25 * lot_depth, 50), 20)"
+    limit, proposed, _ = report.limit_and_proposed(check, {"lot_depth": 100.04166226666666,
+                                                           "rear_yard": 25.010414566666665}, MEASURE_KINDS, {})
+    assert limit[2:] == str(proposed), (limit, proposed)                         # equal: one number
+    assert plain.limit(limit, "ft", None, proposed)[2:] == plain.proposed(proposed, "ft", limit)
+    check = "rear_yard >= max(min(0.15 * lot_depth, 20), 10)"
+    limit, proposed, _ = report.limit_and_proposed(check, {"lot_depth": 67.95833423333333, "rear_yard": 10.193751135},
+                                                   MEASURE_KINDS, {})
+    assert proposed == 10.193751135, (limit, proposed)                            # apart: the value as it is
+
+
+def test_round_6_a_value_equal_to_one_limit_beside_a_strict_one_prints_both_unsnapped():
+    """Skeptic B round 6: ≥ a limit it equals and > one a hair under, in exact decimals: the value printed as the limit
+    snapped onto an eighth (19.791666667) beside the limit's own text (19.791667), a pass read as a fail."""
+    from project_report import plain
+    limit = "front_yard ≥ 19.791667; front_yard > 19.7916657; side_yard_larger ≥ 10"
+    value = "front_yard = 19.791667; side_yard_larger = 12"
+    need, said = plain.limit(limit, "ft", None, value), plain.proposed(value, "ft", limit)
+    assert "Front yard ≥ 19.791667 ft" in need and "Front yard = 19.791667 ft" in said, (need, said)
+
+
+def test_round_6_a_value_equal_to_a_snapped_limit_beside_a_strict_one_reads_met():
+    """Skeptic A round 6: equal to 2/3 × 52 (snapped onto 34'-8") and > 34.666, in exact decimals, the value printed as
+    the snapped 34.666666667 beside the limit's 34.666667: a pass read as a fail. Mirrored for at-most."""
+    from project_report import plain
+    from rule_format.rulebook import MEASURE_KINDS
+    for check, values, said in [
+            ("front_yard >= 2 / 3 * lot_width and front_yard > 34.666 and building_height <= 35",
+             {"front_yard": 34.6666668, "lot_width": 52.0, "building_height": 30.0}, "Front yard = 34.666667 ft"),
+            ("building_height <= 0.5 * lot_width and building_height < 30.021 and front_yard >= 5",
+             {"building_height": 30.0208332, "lot_width": 60.0416664, "front_yard": 30.0}, "Building height = 30.020833 ft")]:
+        limit, proposed, _ = report.limit_and_proposed(check, values, MEASURE_KINDS, {})
+        assert said in plain.proposed(proposed, "ft", limit), (plain.limit(limit, "ft", None, proposed),
+                                                              plain.proposed(proposed, "ft", limit))
+
+
+def test_round_7_a_pass_the_checker_tells_apart_is_never_written_as_one_number():
+    """Skeptic B round 7: a rear yard 1.0000000025e-6 under 0.25 × 138.66666626666665 (a pass, not equal to the checker)
+    took the float shortcut in meeting_decimals and was written as one number, then 34'-7 7/8" beside ≤ 34'-7 7/8"."""
+    from project_report import plain
+    from rule_format.rulebook import MEASURE_KINDS
+    values = {"lot_depth": 138.66666626666665, "rear_yard": 34.66666556666666, "front_yard": 12.0}
+    limit, proposed, _ = report.limit_and_proposed("rear_yard <= 0.25 * lot_depth and front_yard >= 10", values,
+                                                   MEASURE_KINDS, {})
+    assert "Rear yard = 34'-7 7/8\"" not in plain.proposed(proposed, "ft", limit), (limit, proposed)

@@ -697,7 +697,7 @@ def test_a_failing_figure_outside_inches_and_sq_ft_never_reads_on_its_passing_si
     """Skeptic round 4: the sheet compared a float limit; a fail is now written from the checker's own verdict."""
     from permit_sheets import words
     need, have = words.required_and_proposed({"check": "stair_riser_count <= 2", "for_each": "stair"}, {"stair_riser_count": 2.0000011})
-    assert (need, have) == ("2 max", "2.000001"), (need, have)
+    assert (need, have) == ("2 max", "2.000002"), (need, have)             # toward the fail side: at least as far over
     need, have = words.required_and_proposed({"check": "stair_riser_count > 3", "for_each": "stair"}, {"stair_riser_count": 3.0000004})
     assert (need, have) == ("more than 3", "3"), (need, have)
 
@@ -709,3 +709,28 @@ def test_a_figure_equal_to_its_limit_that_complies_reads_as_the_limit():
     from permit_sheets import words
     assert words.required_and_proposed({"check": "stair_riser_count <= 3", "for_each": "stair"},
                                        {"stair_riser_count": 3.0000008}) == ("3 max", "3")
+
+
+def test_a_pass_in_inches_never_reads_as_missing_its_limit():
+    """2026-12-02, the coordinator: 7.7500008 in risers against at most 7 3/4 in comply (equal to the checker) but
+    printed 7 7/8" beside 7 3/4" max."""
+    from permit_sheets import words
+    assert words.required_and_proposed({"check": "stair_riser_height <= 7.75", "for_each": "stair"},
+                                       {"stair_riser_height": 7.7500008}) == ("7 3/4\" max", "7 3/4\"")
+    assert words.required_and_proposed({"check": "stair_tread_depth >= 10", "for_each": "stair"},
+                                       {"stair_tread_depth": 9.9999992}) == ("10\" min", "10\"")
+    assert words.required_and_proposed({"check": "stair_riser_height <= 7.75", "for_each": "stair"},
+                                       {"stair_riser_height": 8.0}) == ("7 3/4\" max", "8\"")              # a fail, as ever
+
+
+def test_the_escape_window_schedule_never_prints_a_pass_as_missing_its_limit():
+    """Skeptic round 3: on A-601, a net clear width of 19.9999994 in (equal to the checker: complies) printed 1'-7 7/8"
+    beside "1'-8" min · Complies"; the code analysis printed 1'-8". A fail still prints the cautious rounding."""
+    from permit_sheets import tables
+    from design_checker import present
+    m = "opening_net_clear_width"
+    def xs(v, status):
+        return [{"rule": {"check": f"{m} >= 20", "for_each": "emergency_escape_opening"},
+                 "row": {"values": {m: v}}, "status": status, "item": {"rule": "r"}}]
+    assert tables._cell(xs(19.9999994, present.COMPLIES), m)[:2] == ("1'-8\"", "1'-8\" min")
+    assert tables._cell(xs(19.95, present.FAILS), m)[0] == "1'-7 7/8\""
