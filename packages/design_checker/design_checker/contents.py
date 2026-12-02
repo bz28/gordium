@@ -198,8 +198,10 @@ def _read_to_its_end(book: dict, section: str) -> bool:
     heading (a title of at most HEADING_LINES lines: no law is printed in it), its heading is read (where it starts),
     something after its last part is read (where it ends: the next section's heading), and every page from its heading
     to there was read (no part of it on a page skipped). Anything else, or a sections file without those lists, is not
-    whole (never more than was read). A table of it printed on a page not read would be missed here as it is for a
-    section brought in by its own number: the extraction names every table on the pages read."""
+    whole (never more than was read). A table of it printed elsewhere is missed here as it would be for a section
+    brought in by its own number: the Building Code's style names every table on the pages read (a piece of its own),
+    but the Residential Code's tables run in with the text around them, so one printed after the next section's
+    heading is counted in that section (none of the sections this makes whole has one: R311 is three lines)."""
     header = book.get("sections_header") or {}
     outside, counts = header.get("outside"), header.get("line_counts")
     if not isinstance(outside, list) or not isinstance(counts, dict):
