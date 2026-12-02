@@ -122,6 +122,27 @@ public sealed class SleepingRoomsTests
         Assert.True(draft.RoomsSeen);
     }
 
+    /// <summary>Once Save marks some rooms, the footer names the rooms it leaves blank as "the rooms not ticked", never
+    /// "Sleeping rooms still need marking" beside "Marks 2 rooms as sleeping rooms" (2026-12-02: read as a
+    /// contradiction); a line is many elements, so "their rules", never "its".</summary>
+    [Fact]
+    public void The_footer_names_the_rooms_left_blank_as_the_rooms_not_ticked()
+    {
+        var model = Model([new BedInRoom("den", "Bed", "Queen")], Room("bed1", "Bedroom 1"), Room("den", "Den"), Room("living", "Living"));
+        var draft = new SetupDraft();
+        var before = PaneWords.SetupFooter(SetupScreen.Build(model, [], null, draft), draft);
+        Assert.DoesNotContain(PaneWords.RoomsNotTicked, before, StringComparison.OrdinalIgnoreCase);    // nothing ticked yet
+        draft.SeeRooms(SleepingRooms.Rows(model, draft));
+        var screen = SetupScreen.Build(model, [], null, draft);
+        Assert.Contains(SetupSteps.Of(screen, draft), s => s.Key == SetupSteps.SleepingRoomsKey && !s.Done);   // "living" is blank
+        var footer = PaneWords.SetupFooter(screen, draft);
+        Assert.Contains("Marks 2 rooms as sleeping rooms.", footer, StringComparison.Ordinal);
+        Assert.Contains("The rooms not ticked still need marking: their rules will need review.", footer, StringComparison.Ordinal);
+        Assert.DoesNotContain("Sleeping rooms still need marking", footer, StringComparison.Ordinal);
+        Assert.Equal("Saves 1 fact to Project Information (one undo). Sleeping rooms still need marking: their rules will need review.",
+                     PaneWords.SetupFooter(1, [], ["sleeping rooms"]));
+    }
+
     /// <summary>Save writes nothing for a room the tab didn't show (a room drawn after it was shown included); for one it
     /// showed, a tick is written Yes, and a room left unticked is written No only by the architect's own untick or their
     /// statement that every other room is not a sleeping room, never by Gordium (a No could hide a bedroom).</summary>
