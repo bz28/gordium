@@ -490,7 +490,9 @@ the jurisdiction is the City of Ithaca). Why each choice:
   is missing (above), reads both on Revit's thread, sends off it, opens the **results panel** and writes every row to
   `check_project_result.txt` and the request and answer to the log. `check_project_request.json`
   (`{"model": "<.rvt>", "marks": {...}}`) runs it with no clicks and never uses the panel (and waits on Revit's
-  thread: no one is working in Revit then).
+  thread: no one is working in Revit then); `"anyway": true` sends it as the Setup form's **Check now anyway** does
+  (each fact not set left out and logged in `not_stated`; never without the zone), for a model with no street edge
+  picked, as the real permit models (`test_data/permit_models/EVAL.md`).
 - **A check that doesn't freeze Revit** (`CheckRun.cs`; every decision in `Gordium.Revit.Reading/CheckFlow.cs`;
   design pass PR 8). Revit's API can be called only on Revit's own thread, so the read stays there and Revit waits
   for it; everything after it doesn't. In order: the panel comes up saying *Reading the model... Revit waits until

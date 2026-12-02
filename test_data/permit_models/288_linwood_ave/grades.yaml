@@ -1,0 +1,84 @@
+# Each of the architect's statements (statements.yaml) against Gordium's answer after Setup
+# (gordium_result_after_setup.yaml, the pane's rows in revit_request_after_setup.json replayed). See ../EVAL.md.
+# agree: yes / no / input (a statement the Setup facts were taken from: what Gordium was told, not a test of it).
+# label: match, real_finding (Gordium right, the design differs), code_changed (2010 to 2025), gordium_bug, cant_tell.
+# The answer keys are never adjusted: a hand note here is the eval's, never Gordium's answer.
+model: 288 Linwood building permit 05.12.14.rvt
+grades:
+- id: work
+  gordium: after Setup, existing building work, 3 stories, the work area method
+  agree: input
+  label: match
+  why: The Setup facts came from this statement.
+- id: occupancy_now
+  gordium: no field for it (Gordium takes the groups after the change, not before)
+  agree: "no"
+  label: cant_tell
+  why: The occupancy before a change of occupancy isn't a Setup fact.
+- id: change_of_occupancy
+  gordium: >-
+    "Which code governs this building: can't tell yet": "a bed and breakfast is under the Residential Code only as an
+    R202 bed and breakfast dwelling ...": check which code governs by hand, then tick Gordium: Follows the Building Code
+    Yes if it's the Building Code
+  agree: input
+  label: match
+  why: >-
+    Group R-3 and the change of occupancy came from this statement. But Gordium can't be told the statement's answer
+    (an owner-occupied bed and breakfast dwelling under the Residential Code): its only way out is "Follows the Building
+    Code", so the code stays undecided and every egress row needs review (EVAL.md bug 3).
+- id: zoning
+  gordium: out of scope (Gordium has only the City of Ithaca's zoning; the zone sent is an Ithaca stand-in)
+  agree: "no"
+  label: cant_tell
+  why: Buffalo's R-4 isn't in Gordium.
+- id: sprinklers
+  gordium: >-
+    "Sprinkler system required: Group R (BCNYS 903.2.8)": "The Building Code's limit isn't met, but for work on an
+    existing building ...": needs review; which code governs isn't known
+  agree: "no"
+  label: cant_tell
+  why: >-
+    Whether the Building Code or the Residential Code applies isn't settled (bug 3), and the architect's reason ("third
+    floor apartment has been previously approved") is the existing building's, which Gordium doesn't check.
+- id: fire_alarm
+  gordium: the 907.2 rows and the Residential Code's alarm rows, a person's check
+  agree: "no"
+  label: cant_tell
+  why: The statement points to the drawings and gives no answer to grade.
+- id: fire_safety_notice
+  gordium: no check (a posted notice isn't in the model or in Gordium's rules)
+  agree: "no"
+  label: cant_tell
+  why: Not in Gordium.
+- id: means_of_egress
+  gordium: >-
+    needs review: which code governs isn't known; the stairs aren't read (3 Revit 2011 sketch stairs); no room is
+    marked a sleeping room
+  agree: "no"
+  label: cant_tell
+  why: The 25 Rooms are read, but no exit route is worked out.
+- id: heights_areas
+  gordium: no heights-and-areas rule (Chapter 5's 504 to 506 aren't among Gordium's rules)
+  agree: "no"
+  label: cant_tell
+  why: Not checked yet.
+- id: exterior_walls
+  gordium: '"Exterior wall ratings by construction and separation distance (BCNYS 705.5)": a person''s check'
+  agree: "no"
+  label: cant_tell
+  why: The fire separation distance needs the lot, and no lot is drawn.
+- id: live_load
+  gordium: no check (structure isn't in Gordium)
+  agree: "no"
+  label: cant_tell
+  why: Not in Gordium. Table 1607.1 still gives offices 50 psf and residential 40 psf in 2025.
+- id: smoke_alarms
+  gordium: '"Smoke alarms: bedrooms, sleeping areas, each story (R310.3, BO102.4)" and BCNYS 907.2.11: a person''s check'
+  agree: "no"
+  label: cant_tell
+  why: Smoke alarms aren't read from the model.
+- id: co_alarm
+  gordium: '"Carbon monoxide alarms (R311.1, BO102.5, BO105.12)": a person''s check'
+  agree: "no"
+  label: cant_tell
+  why: Carbon monoxide alarms aren't read from the model.

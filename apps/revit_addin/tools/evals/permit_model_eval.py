@@ -2,15 +2,18 @@
 add-in in Revit 2027 and checked, the result graded against the architect's own code statements (statements.yaml).
 
     python permit_model_eval.py requests <slug> --trial <dir> --original <.rvt>
-        writes, under <dir>: <slug>_upgrade.json (a set_marks request: the original's copy opened, which upgrades it, and
-        saved as <slug>_2027.rvt with no marks set) and <slug>_check.json (a check_project request on the upgraded copy:
-        the Setup facts of setup_facts.yaml set on Project Information, and sent anyway, as the Setup form's Check now
-        anyway: these models draw no lot)
-    python permit_model_eval.py extract <slug> <results.jsonl> [--offset N]
-        from the trial log's last check_project line for <slug>'s model (read from byte N on: the log is large), writes
-        test_data/permit_models/<slug>/revit_check_site_request.json (what the add-in sent the checker: only Gordium's
-        read of the model), revit_read.yaml (the read's time and what it left out) and gordium_result.yaml (the
+        copies the original to <dir> (the original itself is never opened) and writes there: <slug>_upgrade.json (a
+        set_marks request: the copy opened, which upgrades it, and saved as <slug>_2027.rvt with no marks set) and
+        <slug>_check_<pass>.json, two check_project requests on the upgraded copy, each sent anyway as the Setup form's
+        Check now anyway (these models draw no street edge): as_received (only the zone, without which nothing is sent)
+        and after_setup (the Setup facts of setup_facts.yaml, set on Project Information)
+    python permit_model_eval.py extract <slug> <results.jsonl> <as_received|after_setup> [--offset N]
+        from the trial log's first check_project line for <slug>'s model from byte N on (the log is large), writes
+        test_data/permit_models/<slug>/revit_request_<pass>.json (what the add-in sent the checker: only Gordium's read
+        of the model), revit_read_<pass>.yaml (the read's time and what it left out) and gordium_result_<pass>.yaml (the
         answer's digest, which the replay test pins)
+    python permit_model_eval.py render
+        writes each model's grade table into test_data/permit_models/EVAL.md (from grades.yaml and statements.yaml)
 
 The models are a real client's: never in the repository, and the originals are never opened (a copy is). Plain code, no
 AI.
@@ -21,6 +24,7 @@ from __future__ import annotations
 import argparse
 import collections
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -116,6 +120,35 @@ def digest(result: dict) -> dict:
             "egress_results": whole}
 
 
+LABEL_WORDS = {"match": "match", "real_finding": "real finding", "code_changed": "code changed since 2010",
+               "gordium_bug": "Gordium bug", "cant_tell": "can't tell"}
+AGREE_WORDS = {"yes": "agree", "no": "disagree", "input": "Setup input"}
+
+
+def _cell(text: str) -> str:
+    return " ".join(str(text).split()).replace("|", "\\|")
+
+
+def grade_table(slug: str) -> str:
+    """The model's grade table for EVAL.md: each statement's own words (statements.yaml), Gordium's answer and the
+    grade (grades.yaml), in the key's order."""
+    words = {s["id"]: s["words"] for s in
+             yaml.safe_load((FOLDER / slug / "statements.yaml").read_text(encoding="utf-8"))["statements"]}
+    rows = ["| Statement | The architect's words | Gordium's answer | Agree? | Label | Evidence |",
+            "|---|---|---|---|---|---|"]
+    for g in yaml.safe_load((FOLDER / slug / "grades.yaml").read_text(encoding="utf-8"))["grades"]:
+        rows.append(f"| `{g['id']}` | {_cell(words[g['id']])} | {_cell(g['gordium'])} | {AGREE_WORDS[g['agree']]} | "
+                    f"{LABEL_WORDS[g['label']]} | {_cell(g['why'])} |")
+    return "\n".join(rows)
+
+
+def rendered(text: str) -> str:
+    """EVAL.md with each <!-- grades:<slug> --> ... <!-- /grades --> block holding the model's grade table."""
+    def one(m):
+        return f"<!-- grades:{m.group(1)} -->\n{grade_table(m.group(1))}\n<!-- /grades -->"
+    return re.sub(r"<!-- grades:(\w+) -->.*?<!-- /grades -->", one, text, flags=re.S)
+
+
 def answer(request: dict) -> dict:
     from design_checker.__main__ import answer as worker_answer
     got = worker_answer(json.loads(json.dumps(request)))
@@ -126,9 +159,10 @@ def answer(request: dict) -> dict:
 
 def _dump(path: Path, data, as_json: bool = False) -> None:
     if as_json:
-        path.write_text(json.dumps(data, ensure_ascii=False) + "\n", encoding="utf-8")
+        path.write_text(json.dumps(data, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     else:
-        path.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=120), encoding="utf-8")
+        path.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=120), encoding="utf-8",
+                        newline="\n")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -143,7 +177,13 @@ def main(argv: list[str] | None = None) -> int:
     x.add_argument("log", type=Path)
     x.add_argument("which", choices=PASSES)
     x.add_argument("--offset", type=int, default=0)
+    sub.add_parser("render")
     a = p.parse_args(argv)
+    if a.cmd == "render":
+        path = FOLDER / "EVAL.md"
+        path.write_text(rendered(path.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
+        print(f"wrote the grade tables into {path}")
+        return 0
     if a.cmd == "requests":
         a.trial.mkdir(parents=True, exist_ok=True)
         if a.original.name != MODELS[a.slug]:

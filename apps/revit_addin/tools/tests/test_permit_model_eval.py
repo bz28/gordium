@@ -42,6 +42,43 @@ def test_each_setup_fact_quotes_the_permit_sets_own_words(slug):
     assert all("stand" in v["why"] or "nearest" in v["why"] or "word for" in v["why"] for v in facts["stand_ins"].values())
 
 
+LABELS = {"match", "real_finding", "code_changed", "gordium_bug", "cant_tell"}
+
+
+@pytest.mark.parametrize("slug", sorted(tool.MODELS))
+def test_every_statement_is_graded_once(slug):
+    """grades.yaml grades each of the architect's statements once, in the key's order, with one of the eval's labels;
+    a statement the Setup facts came from is graded as input (what Gordium was told), never as an agreement, and every
+    statement a Setup fact cites is one of them."""
+    statements = [s["id"] for s in
+                  yaml.safe_load((FOLDER / slug / "statements.yaml").read_text(encoding="utf-8"))["statements"]]
+    grades = yaml.safe_load((FOLDER / slug / "grades.yaml").read_text(encoding="utf-8"))
+    assert grades["model"] == tool.MODELS[slug]
+    assert [g["id"] for g in grades["grades"]] == statements
+    for g in grades["grades"]:
+        assert g["label"] in LABELS and g["agree"] in ("yes", "no", "input"), g["id"]
+        assert g["gordium"].strip() and g["why"].strip(), g["id"]
+        assert (g["agree"] == "yes") == (g["label"] == "match" and g["agree"] != "input") or g["agree"] == "input", g["id"]
+        assert g["agree"] != "input" or g["label"] == "match", g["id"]
+    facts = yaml.safe_load((FOLDER / slug / "setup_facts.yaml").read_text(encoding="utf-8"))["facts"]
+    cited = {c for f in facts.values() for c in (f["from"] if isinstance(f["from"], list) else [f["from"]])}
+    inputs = {g["id"] for g in grades["grades"] if g["agree"] == "input"}
+    assert inputs <= cited, inputs - cited
+
+
+def test_eval_md_shows_every_grade_as_recorded():
+    """EVAL.md's grade tables are grades.yaml's, rendered (permit_model_eval.py render): one row per statement."""
+    text = (FOLDER / "EVAL.md").read_text(encoding="utf-8")
+    assert tool.rendered(text) == text, "run: python apps/revit_addin/tools/evals/permit_model_eval.py render"
+    for slug in tool.MODELS:
+        assert f"<!-- grades:{slug} -->" in text
+
+
+def test_the_grades_cover_the_64_statements():
+    n = sum(len(yaml.safe_load((FOLDER / s / "grades.yaml").read_text(encoding="utf-8"))["grades"]) for s in tool.MODELS)
+    assert n == 64
+
+
 @pytest.mark.parametrize("slug", sorted(tool.MODELS))
 def test_the_check_requests_send_the_stated_facts_anyway(tmp_path, slug):
     facts = yaml.safe_load((FOLDER / slug / "setup_facts.yaml").read_text(encoding="utf-8"))
