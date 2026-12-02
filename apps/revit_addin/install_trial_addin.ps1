@@ -3,8 +3,8 @@
 # writes the clone's path beside it, and writes Revit's manifest (.addin) pointing at it.
 # Revit locks the files it loads, so this refuses while Revit is running: close Revit first. Revit asked "Always Load"
 # again after every rebuild of an unsigned add-in, in a new folder or the same one (seen on the trial laptop,
-# 2026-11-19), so each build is signed with this machine's own certificate (trust_trial_addin.ps1, run once): Revit
-# trusts the publisher, and doesn't ask.
+# 2026-11-19), so each build is signed (sign_addin.ps1: Artifact Signing when set up, else this machine's own certificate
+# from trust_trial_addin.ps1, run once): Revit trusts the publisher, and doesn't ask.
 # -Python names the Python to run for a clone with no venv of its own (a git worktree): written beside the build
 # (gordium_python.txt); the add-in then points it at this clone's packages (PYTHONPATH), so the code run is this clone's.
 # By default it installs the build an architect gets (Ben, 2026-11-23, for demos to architects): the Gordium tab shows
@@ -17,6 +17,27 @@ $ErrorActionPreference = "Stop"
 $tfm = @{ "2027" = "net10.0-windows"; "2026" = "net8.0-windows" }[$Revit]
 if (-not $tfm) { throw "Revit $Revit is not one the add-in is built for (2026, 2027)" }
 if (Get-Process Revit -ErrorAction SilentlyContinue) { throw "Revit is running: close it first (it locks the add-in's files)" }
+# where the build goes: Revit loads current; the new build is put together and signed beside it (current.new) and swapped
+# in by renames (the old one to current.old), so a step that fails leaves the build Revit loads as it was
+$target = Join-Path $env:LOCALAPPDATA "Gordium\addin\$Revit\current"
+$staging = "$target.new"
+$old = "$target.old"
+function Stop-Install([string]$why) {
+    Remove-Item $staging -Recurse -Force -ErrorAction SilentlyContinue
+    throw "Not installed: $why"
+}
+# first, what an earlier install that stopped may have left: a build moved aside and never put back (put back now, before
+# anything else can fail), and folders it couldn't remove
+if ((Test-Path $old) -and -not (Test-Path $target)) {
+    try { Rename-Item $old (Split-Path $target -Leaf) }
+    catch { throw "Not installed: the previous build is in $old and couldn't be put back ($($_.Exception.Message)): rename it to current" }
+}
+foreach ($left in $staging, $old) {
+    if (Test-Path $left) {
+        Remove-Item $left -Recurse -Force -ErrorAction SilentlyContinue
+        if (Test-Path $left) { throw "Not installed: $left (left by an earlier install) is in use; the build Revit loads is unchanged" }
+    }
+}
 $project = Join-Path $PSScriptRoot "src\Gordium.Revit.Addin"
 $clone = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 if ($Dev -and $Architect) { throw "-Dev and -Architect: choose one (-Dev adds the Trial panel's developer tools)" }
@@ -36,26 +57,37 @@ try {
 # -t:Rebuild: the trial switch is compiled in, so a build left by the other kind is never reused
 dotnet build $project -c Release -f $tfm -v q -t:Rebuild "-p:GordiumTrial=$trialBuild"
 if ($LASTEXITCODE -ne 0) { throw "build failed" }
-$target = Join-Path $env:LOCALAPPDATA "Gordium\addin\$Revit\current"
-if (Test-Path $target) { Remove-Item (Join-Path $target "*") -Recurse -Force }
-New-Item -ItemType Directory -Force $target | Out-Null
-Copy-Item (Join-Path $project "bin\Release\$tfm\*") $target -Recurse
-[IO.File]::WriteAllText((Join-Path $target "gordium_clone.txt"), $clone, (New-Object Text.UTF8Encoding $false))
+# the build is put together and signed beside the installed one (current.new), and only then put in its place: a
+# signing that fails (not signed in to Azure) leaves the build Revit loads as it was, never an unsigned one in its place
+New-Item -ItemType Directory -Force $staging | Out-Null
+Copy-Item (Join-Path $project "bin\Release\$tfm\*") $staging -Recurse
+[IO.File]::WriteAllText((Join-Path $staging "gordium_clone.txt"), $clone, (New-Object Text.UTF8Encoding $false))
 if ($Python) {
     if (-not (Test-Path $Python)) { throw "no Python at $Python" }
-    [IO.File]::WriteAllText((Join-Path $target "gordium_python.txt"), (Resolve-Path $Python).Path, (New-Object Text.UTF8Encoding $false))
+    [IO.File]::WriteAllText((Join-Path $staging "gordium_python.txt"), (Resolve-Path $Python).Path, (New-Object Text.UTF8Encoding $false))
 }
-# signed with this machine's trial certificate (trust_trial_addin.ps1), so Revit doesn't ask "Always Load" after every
-# build; without the certificate the build is installed unsigned, and Revit asks
-$cert = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert |
-    Where-Object { $_.Subject -eq "CN=Gordium trial add-in (this machine)" -and $_.NotAfter -gt (Get-Date) } |
-    Sort-Object NotAfter -Descending | Select-Object -First 1
-if ($cert) {
-    foreach ($dll in Get-ChildItem $target -Filter "Gordium*.dll") {
-        $signed = Set-AuthenticodeSignature -FilePath $dll.FullName -Certificate $cert -HashAlgorithm SHA256
-        if ($signed.Status -ne "Valid") { throw "signing $($dll.Name) gave $($signed.Status): $($signed.StatusMessage)" }
+# signed so Revit doesn't ask "Always Load" after every build (sign_addin.ps1): with Artifact Signing when this user has
+# set it up (a certificate trusted on any machine), else with this machine's trial certificate (trust_trial_addin.ps1);
+# with neither, installed unsigned, and Revit asks
+try {
+    $signedWith = & (Join-Path $PSScriptRoot "sign_addin.ps1") -Folder $staging
+} catch { Stop-Install "$($_.Exception.Message) (the build Revit loads is unchanged)" }
+# the swap: the old build moved aside whole (a rename either happens or doesn't: a file something else holds open
+# stops it with the old build intact, where deleting in place would leave it half gone), then the new one moved in
+if (Test-Path $target) {
+    try { Rename-Item $target (Split-Path $old -Leaf) }
+    catch { Stop-Install "$target is in use ($($_.Exception.Message)); the build Revit loads is unchanged" }
+}
+try { Rename-Item $staging (Split-Path $target -Leaf) }
+catch {
+    $why = $_.Exception.Message
+    if (Test-Path $old) {
+        try { Rename-Item $old (Split-Path $target -Leaf) }
+        catch { Stop-Install "couldn't move the new build into place ($why), nor put the previous one back: it is in $old (rename it to current, or install again)" }
     }
-} else { "No trial certificate (run trust_trial_addin.ps1 once): installed unsigned, so Revit will ask whether to load it" }
+    Stop-Install "couldn't move the new build into place ($why); the build Revit loads is unchanged"
+}
+if (Test-Path $old) { Remove-Item $old -Recurse -Force -ErrorAction SilentlyContinue }   # tidying only: never fails the install
 $manifestDir = Join-Path $env:APPDATA "Autodesk\Revit\Addins\$Revit"
 New-Item -ItemType Directory -Force $manifestDir | Out-Null
 $manifest = @"
@@ -72,4 +104,4 @@ $manifest = @"
 </RevitAddIns>
 "@
 [IO.File]::WriteAllText((Join-Path $manifestDir "Gordium.addin"), $manifest, (New-Object Text.UTF8Encoding $false))
-"Installed $tfm $(if ($Architect) { 'architect' } else { 'trial' }) build for Revit $Revit at $target (clone: $clone), signed: $([bool]$cert). Start Revit."
+"Installed $tfm $(if ($Architect) { 'architect' } else { 'trial' }) build for Revit $Revit at $target (clone: $clone), signed: $signedWith. Start Revit."
