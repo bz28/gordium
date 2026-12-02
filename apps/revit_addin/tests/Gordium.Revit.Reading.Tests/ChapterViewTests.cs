@@ -290,6 +290,23 @@ public sealed class ChapterViewTests
         Assert.Null(ChapterView.NotCheckedLine([], []));
     }
 
+    /// <summary>The code's line says "(listed in each)" only where each chapter it names as partly checked has a box that
+    /// lists its parts (review round 1: with a check set turned off, a chapter can have none).</summary>
+    [Fact]
+    public void The_codes_line_promises_listed_in_each_only_where_each_partly_checked_chapter_has_a_box()
+    {
+        var json = SmallJson();
+        var ch3 = json["view"]!["contents"]![0]!["chapters"]!.AsArray().Single(c => (string?)c!["number"] == "3")!;
+        ch3["sections"]![0]!["whole"] = false;                  // 308 only partly brought in
+        var all = ResultRows.Build(UxAnswers.Parse(json), null, [], null).Views!;
+        Assert.Equal("Not checked by Gordium yet: Chapters 1, 4–6; parts of Chapters 3, 10 (listed in each).",
+                     all.Chapters.Single(b => b.Document == Bc).NotChecked);
+        var zoning = ResultViews.Filtered(all, CheckSetChoice.All.Only("zoning", all.Sets!.Catalog)).Chapters.Single(b => b.Document == Bc);
+        Assert.DoesNotContain(zoning.Chapters, c => c.Number == "3");                     // its one clause is in a set turned off
+        Assert.Equal("Not checked by Gordium yet: Chapters 1, 4–6; parts of Chapters 3, 10.", zoning.NotChecked);
+        Assert.Equal("Not checked by Gordium yet: parts of Chapter 3.", ChapterView.NotCheckedLine([], [("chapter", "3")], boxed: false));
+    }
+
     [Fact]
     public void A_title_in_capitals_reads_in_title_case()
     {

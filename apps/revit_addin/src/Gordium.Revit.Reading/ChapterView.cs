@@ -224,7 +224,10 @@ public static class ChapterView
                     off.Add((g.Key.Length == 0 ? "" : "chapter", g.Key.Length == 0 ? TitleCase(g.First().In!.ChapterTitle ?? OtherRules) : g.Key));
             used.UnionWith(mineAll.Select(p => p.Row.Id));
             var note = isGoverning && why is not null ? $"Governs this building: {why}" : null;
-            books.Add(new CodeBook(doc.Document, note, chapters, NotCheckedLine(notChecked, partly)) { Off = NotCheckedWords(OffLead, off) });
+            // "(listed in each)" only where each of them has a box to open (review round 1: a chapter whose clauses are
+            // all in check sets turned off has none)
+            var boxed = partly.All(x => chapters.Any(bx => bx.Number == x.Number));
+            books.Add(new CodeBook(doc.Document, note, chapters, NotCheckedLine(notChecked, partly, boxed)) { Off = NotCheckedWords(OffLead, off) });
         }
         // the rows the contents can't place (no in_code, or a code they don't list): by their code, last, never dropped
         var left = placedAll.Where(p => !used.Contains(p.Row.Id)).ToList();
@@ -334,14 +337,15 @@ public static class ChapterView
 
     /// <summary>The code's one line of what Gordium doesn't check yet: the chapters it has no rule in, then the chapters
     /// it checks only partly ("Not checked by Gordium yet: Chapters 1, 2, 6, 11–35; parts of Chapters 3–5, 10 (listed
-    /// in each)."); null when neither.</summary>
-    internal static string? NotCheckedLine(List<(string Kind, string Number)> none, List<(string Kind, string Number)> partly)
+    /// in each)."), "(listed in each)" only when <paramref name="boxed"/> (each of those has a box that lists its parts);
+    /// null when neither.</summary>
+    internal static string? NotCheckedLine(List<(string Kind, string Number)> none, List<(string Kind, string Number)> partly, bool boxed = true)
     {
         if (none.Count == 0 && partly.Count == 0)
             return null;
         var said = Kinds(none).ToList();
         if (partly.Count > 0)
-            said.Add("parts of " + string.Join(" and ", Kinds(partly)) + " (listed in each)");
+            said.Add("parts of " + string.Join(" and ", Kinds(partly)) + (boxed ? " (listed in each)" : ""));
         return NotCheckedLead + string.Join("; ", said) + ".";
     }
 
