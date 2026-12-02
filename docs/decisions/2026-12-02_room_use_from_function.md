@@ -22,7 +22,7 @@ Gordium reads the use from the Function only where the Function settles it, and 
 ## How we know
 
 - No reading ever makes a room crossable, over every Function x Pass through x Can be locked (`test_routes_room_use.py`).
-- Over the whole Building Code check of the four-unit apartment taken as apartments, a restaurant, an office and a day care, a reading never moves a row toward a pass compared with no use, nor with the reading stated (`test_room_use_readings.py`).
+- Over the whole Building Code check of the four-unit apartment taken as apartments, a restaurant, an office and a day care, a reading never moves a row toward a pass compared with no use, and never passes where the reading stated wouldn't (`test_room_use_readings.py`).
 - Europa's round-3 request, as Revit sent it, is a golden (`goldens.REVIT_REQUESTS`): its 14 rooms are read and sent for the confirm, and "has no use given" is left only on the 4 rooms that state neither mark.
 - The confirm writes exactly the readings shown and ticked (`UseReadingsTests.cs`, and the Python pin on `room_use.listed`).
 

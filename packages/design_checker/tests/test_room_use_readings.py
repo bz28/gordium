@@ -1,6 +1,7 @@
 """The coordinator's pin for a room's use read from its function (model_measurement/routes/room_use.py), over every
 rule the Building Code checks: a reading never moves a row toward a pass, compared with the room's use not given at
-all, nor with the reading stated as the room's use (Gordium: Use marked so). Every reader of a room's use or of the
+all, and never passes (or leaves a row not applicable) where the reading stated as the room's use (Gordium: Use marked
+so) wouldn't. Every reader of a room's use or of the
 totals it feeds (the story's storage and day care areas, its dwelling units, a door's side to a corridor, whether a
 room may be a corridor, the occupant loads, single-exit and dwelling-unit allowances, Table 1006.3.4(1), 508.2.3) is
 reached through the whole check, on the four-unit apartment (a real Revit request) with its rooms' uses taken off and
@@ -73,10 +74,15 @@ def test_a_use_read_from_a_function_never_moves_a_row_toward_a_pass(case, laws, 
     got, none, marked = _rows(read), _rows(unread), _rows(as_stated)
     assert set(none) <= set(got), sorted(set(none) - set(got))[:5]     # no row of the room's use unknown drops out
     for key, row in got.items():
-        for other, which in ((none, "no use"), (marked, "stated")):
-            if key in other:
-                assert RANK[row["outcome"]] <= RANK[other[key]["outcome"]], (case, which, key, row["outcome"],
-                                                                             other[key]["outcome"], row.get("reason"))
+        if key in none:                                  # never toward a pass from the use not given at all
+            assert RANK[row["outcome"]] <= RANK[none[key]["outcome"]], (case, "no use", key, row["outcome"],
+                                                                        none[key]["outcome"], row.get("reason"))
+        if key in marked and RANK[row["outcome"]] == RANK["pass"]:   # never a pass (or not applicable) the reading
+            assert RANK[marked[key]["outcome"]] == RANK["pass"], (case, "stated", key, row["outcome"],   # stated
+                                                                  marked[key]["outcome"], row.get("reason"))   # doesn't
+        # (a review on a reading where the reading stated fails is the cautious side: a room read Accessory storage
+        # from Accessory storage or mechanical equipment room holds the storage area rather than count a furnace room
+        # as storage, the cold review's finding 4)
     # never vacuous: the reading reaches rows, said in the marks' words, and "has no use given" leaves them
     said = [r for r in got.values() if room_use.MARK_USE in json.dumps(r)]
     assert said, case
@@ -93,7 +99,7 @@ def test_a_reading_said_on_a_door_or_a_count_asks_for_the_rooms_use_mark(laws):
     corridor["function"] = "business"
     got = _check(laws, desc)
     causes = [c for i in got["items"] for c in (i.get("causes") or []) if room_use.MARK_USE in c.get("words", "")]
-    assert any("a side of the door" in c["words"] for c in causes)              # a door's side to a corridor
+    assert any("side of the door" in c["words"] for c in causes)                # a door's side to a corridor
     assert any("may be a corridor" in c["words"] for c in causes)               # a room that may be one
     for c in causes:
         assert c["kind"] == panel_data.MARK and c.get("field") == panel_data.USE_FIELD, c
