@@ -682,3 +682,11 @@ def test_a_figure_in_a_unit_with_no_rounding_rule_is_written_to_within_the_check
     assert words.value(75.00004, "ft") == "75.00004"
     assert words.value(1234567.0, "ft") == "1234567"
     assert words.value(2.5, "count") == "2.5"
+
+
+def test_a_figure_equal_to_a_strict_limit_reads_as_the_limit():
+    """Skeptic round 3: 2.9999991 risers against "less than 3" fails (the checker counts them equal) but printed
+    "2.999999", which reads as meeting it; equal to the checker, the sheet prints the limit's own figure."""
+    from permit_sheets import words
+    need, have = words.required_and_proposed({"check": "stair_riser_count < 3", "for_each": "stair"}, {"stair_riser_count": 2.9999991})
+    assert have == "3", (need, have)

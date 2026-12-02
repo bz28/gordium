@@ -2188,3 +2188,15 @@ def test_a_failing_coverage_never_reads_at_the_limit():
     assert present._never_at_limit_failing(present.COMPLIES, "at limit", 0.0, node, numbers, values) == ("at limit", 0.0)
     ok = {"building_area": 2336.996, "lot_area": 4673.992}
     assert present._never_at_limit_failing(present.FAILS, "at limit", 0.0, node, numbers, ok) == ("at limit", 0.0)
+
+
+def test_a_failing_coverage_delta_never_reads_at_the_limit():
+    """Skeptic round 3: the Delta, the how-far words and the Excel Check tab took coverage's margin from _margin_of,
+    which read 1,250.000003 sf against 1,250 sf (a fail in sq ft) as "at limit" in %."""
+    node = ast.parse("building_area <= 0.25 * lot_area", mode="eval").body
+    margin, unit = present._margin_of(node, {"building_area": 1250.000003, "lot_area": 5000.0},
+                                      {"building_area": {"unit": "sf"}, "lot_area": {"unit": "sf"}})
+    assert unit == "%" and margin < 0
+    ok, _ = present._margin_of(node, {"building_area": 1250.0, "lot_area": 5000.0},
+                               {"building_area": {"unit": "sf"}, "lot_area": {"unit": "sf"}})
+    assert ok == 0.0

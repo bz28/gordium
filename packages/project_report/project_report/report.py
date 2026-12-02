@@ -164,24 +164,6 @@ def limit_and_proposed(check: str, values: dict, kinds: dict, use_names: dict) -
         return "see formula", "", ""
     subjects = list(dict.fromkeys(m for alt in alternatives for m, _, _ in alt))
     main = alternatives[0][0][0]                       # the measure the requirement is about
-    def show(measure, op, expr, named):
-        if isinstance(op, (ast.In, ast.NotIn)):
-            allowed = [use_names.get(e.value, e.value) for e in expr.elts if isinstance(e, ast.Constant)]
-            return ("Permitted: " if isinstance(op, ast.In) else "Not: ") + "; ".join(allowed)
-        v = _value(expr, values, kinds)
-        # a limit read apart from the measure's own value beside it (rule_format.figures): never "≥ 15" for 15.0045
-        shown = (figures.apart(values.get(measure), v)[1] if type(values.get(measure)) in (int, float) and type(v) in (int, float)
-                 else _number(v)) if v is not None else f"? ({_pretty(ast.unparse(expr))})"
-        return f"{measure} {SYMBOL[type(op)]} {shown}" if named else f"{SYMBOL[type(op)]} {shown}"
-    named = len(subjects) > 1
-    if len(alternatives) == 1 and len(alternatives[0]) == 1 and not isinstance(alternatives[0][0][1], (ast.In, ast.NotIn)):
-        m, op, expr = alternatives[0][0]                   # one comparison: limit and proposed as plain numbers
-        v, p = _value(expr, values, kinds), values.get(m)
-        if type(v) in (int, float) and type(p) in (int, float):
-            # the limit read apart from the proposed value beside it (rule_format.figures): a value just short of a
-            # limit worked out from the lot (≥ 15.0045 ft) never reads as meeting it (≥ 15)
-            return f"{SYMBOL[type(op)]} {figures.apart(p, v)[1]}", p, _unit(m)
-    limit = " or ".join("; ".join(show(m, op, e, named or m != main) for m, op, e in alt) for alt in alternatives)
     def proposed(m):
         v = values.get(m)
         if v is None:
@@ -191,8 +173,35 @@ def limit_and_proposed(check: str, values: dict, kinds: dict, use_names: dict) -
         # read apart from every limit set on it, with the most decimals any of them needs (rule_format.figures)
         limits = [_value(e, values, kinds) for alt in alternatives for n, op, e in alt
                   if n == m and not isinstance(op, (ast.In, ast.NotIn))]
-        said = [figures.apart(v, x)[0] for x in limits if type(v) in (int, float) and type(x) in (int, float)]
-        return max(said, key=len) if said else _number(v)
+        places = [figures.places(v, x) for x in limits if type(v) in (int, float) and type(x) in (int, float)]
+        return figures.number(float(v), max(places)) if places and type(v) is float else _number(v)
+    def show(measure, op, expr, named):
+        if isinstance(op, (ast.In, ast.NotIn)):
+            allowed = [use_names.get(e.value, e.value) for e in expr.elts if isinstance(e, ast.Constant)]
+            return ("Permitted: " if isinstance(op, ast.In) else "Not: ") + "; ".join(allowed)
+        v = _value(expr, values, kinds)
+        have = values.get(measure)
+        if v is None:
+            shown = f"? ({_pretty(ast.unparse(expr))})"
+        elif type(have) in (int, float) and type(have) is not bool and type(v) in (int, float):
+            # a limit read apart from the measure's own value beside it (rule_format.figures): never "≥ 15" for
+            # 15.0045; one equal to it (to the checker) written as that value is, so the two read equal (skeptic
+            # round 3: "< 41.62" beside "41.6165", a strict limit failed by equality read as met)
+            shown = proposed(measure) if figures.equal(have, v) else figures.apart(have, v)[1]
+        else:
+            shown = _number(v)
+        return f"{measure} {SYMBOL[type(op)]} {shown}" if named else f"{SYMBOL[type(op)]} {shown}"
+    named = len(subjects) > 1
+    if len(alternatives) == 1 and len(alternatives[0]) == 1 and not isinstance(alternatives[0][0][1], (ast.In, ast.NotIn)):
+        m, op, expr = alternatives[0][0]                   # one comparison: limit and proposed as plain numbers
+        v, p = _value(expr, values, kinds), values.get(m)
+        if type(v) in (int, float) and type(p) in (int, float):
+            # the limit read apart from the proposed value beside it (rule_format.figures): a value just short of a
+            # limit worked out from the lot (≥ 15.0045 ft) never reads as meeting it (≥ 15)
+            if figures.equal(p, v):          # equal to the checker: both as the limit (a strict one fails by it)
+                return f"{SYMBOL[type(op)]} {_number(v)}", v, _unit(m)
+            return f"{SYMBOL[type(op)]} {figures.apart(p, v)[1]}", p, _unit(m)
+    limit = " or ".join("; ".join(show(m, op, e, named or m != main) for m, op, e in alt) for alt in alternatives)
     shown_subjects = [m for m in subjects if m == main or named]
     prop = proposed(main) if not named else "; ".join(f"{m} = {proposed(m)}" for m in shown_subjects)
     units = {_unit(m) for m in subjects}

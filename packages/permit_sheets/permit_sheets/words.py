@@ -265,7 +265,11 @@ def required_and_proposed(rule: dict, values: dict, allowed: dict | None = None)
             text = in_words(ast.unparse(right))
             need.append(f"{label}{SIGN[op]} {text}" + (f" {'sq ft' if unit == 'sf' else unit}" if unit in ("in", "sf")
                                                       else ""))
-        have.append(f"{label}{value(values.get(m), unit, toward(op, True))}")
+        v = values.get(m)
+        if type(limit) in (int, float) and type(v) in (int, float) and type(v) is not bool and unit not in ("in", "sf")                 and figures.equal(v, limit):
+            have.append(f"{label}{shown}")      # equal to the checker: the limit's own figure (never "49.999999" beside
+            continue                            # "less than 50", which reads as meeting a strict limit it fails)
+        have.append(f"{label}{value(v, unit, toward(op, True))}")
     # the measures set aside, as the part has them (the value that may decide a fail is never hidden)
     # rounded the way that never favours compliance: a reach (at most) up, the depth (more than 44 in) down
     reach = values.get("area_well_ladder_encroachment")

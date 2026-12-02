@@ -75,3 +75,35 @@ def test_two_figures_written_alone_that_read_alike_are_equal_to_the_checker():
         b = a + rng.choice([-1, 1]) * rng.uniform(0, 3e-6)
         if figures.exact(a) == figures.exact(b):
             assert figures.equal(a, b), (a, b)
+
+
+@pytest.mark.parametrize("value, limit, sign, said", [
+    (0.3333323333333333, 1 / 3, "≥", ("0.333332", "0.333333")),     # a fail at ≥: apart, under it
+    (7.004, 7, "≤", ("7.004", "7")),
+    (6.9999995, 7, "<", ("7", "7")),                                  # a strict fail by equality: equal
+    (17636684.160493825, 123456789 / 7, ">", ("17,636,684.14", "17,636,684.14")),   # on the passing side: the limit
+    (4756.265079837461, 0.35 * 13589.328813124932, "≥", None),
+])
+def test_a_failing_pair_never_reads_on_its_passing_side(value, limit, sign, said):
+    """Skeptic round 3: the float limit isn't the exact one the checker compares against, so near the tolerance a
+    fail could read "0.33, needs ≥ 0.33" or "17,636,684.16 > 17,636,684.14". figures.failing never reads on the
+    passing side: apart the right way round, or equal."""
+    v, l = figures.failing(value, limit, sign)
+    if said is not None:
+        assert (v, l) == said
+    a, b = float(v.replace(",", "")), float(l.replace(",", ""))
+    assert not (a > b if sign in ("≥", ">") else a < b), (v, l)
+    if sign in ("≥", "≤"):
+        assert v != l
+
+
+def test_failing_pairs_at_random_never_read_on_the_passing_side():
+    rng = random.Random(11)
+    for _ in range(50000):
+        limit = rng.choice([1 / 3, 1 / 7, 0.35 * rng.uniform(1000, 20000), 7.75, 1e7 / 3, 25])
+        sign = rng.choice(["≥", ">", "≤", "<"])
+        step = rng.choice([1e-7, 5e-7, 1e-6, 1.1e-6, 1e-5, 4e-3]) * rng.choice([1, -1])
+        value = limit + step
+        v, l = figures.failing(value, limit, sign)
+        a, b = float(v.replace(",", "")), float(l.replace(",", ""))
+        assert not (a > b if sign in ("≥", ">") else a < b), (value, limit, sign, v, l)

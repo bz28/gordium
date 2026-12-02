@@ -47,6 +47,28 @@ def exact(x, grouping: bool = True) -> str:
     return text
 
 
+def failing(value, limit, sign: str) -> tuple[str, str]:
+    """(value, limit) for a comparison the checker says FAILS (sign "≤", "≥", "<" or ">"): never on the passing side,
+    whatever the float gap between a limit and the exact one the checker compared against (skeptic round 3: 0.3333323
+    against 1/3, a fail at "≥", read "0.33, needs ≥ 0.33"). A value on the failing side reads apart from it, the right
+    way round; one on the passing side or equal (a strict limit failed by equality) reads as the limit itself."""
+    v, l = number(value), number(limit)
+    if not _numeric(value) or not _numeric(limit):
+        return v, l
+    passing_side = value > limit if sign in ("≥", ">") else value < limit if sign in ("≤", "<") else None
+    if passing_side is None:
+        return apart(value, limit)
+    if passing_side or value == limit:
+        return l, l
+    for places in range(PLACES + 1, MOST + 1):
+        if v != l:
+            break
+        v, l = number(float(value), places), number(float(limit), places)
+    if v == l:                                   # past MOST decimals, still alike: said as the limit, never kinder
+        return l, l
+    return v, l
+
+
 def apart(value, limit) -> tuple[str, str]:
     """(value, limit) as written beside each other: to 2 decimals, or to as many more as it takes for them to read
     apart whenever they differ (0.332 against 1/3: "0.332" and "0.333"). Numbers the checker counts as equal (within
@@ -62,6 +84,17 @@ def apart(value, limit) -> tuple[str, str]:
             break
         v, l = number(float(value), places), number(float(limit), places)
     return v, l
+
+
+def places(value, limit) -> int:
+    """The decimals `apart` writes a value in beside this limit (2 when they read apart at 2, or are equal to the
+    checker): for a value set against several limits, written once with the most any of them needs."""
+    if not _numeric(value) or not _numeric(limit) or value == limit or _equal(value, limit):
+        return PLACES
+    for p in range(PLACES, MOST + 1):
+        if number(float(value), p) != number(float(limit), p):
+            return p
+    return MOST
 
 
 def nonzero(x) -> str:

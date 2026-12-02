@@ -88,7 +88,7 @@ def _first_failing(rule: dict, measured: dict) -> str | None:
         if holds is False:
             unit = m.get("unit") or ""
             unit = "" if unit == "count" else " " + unit
-            got, limit = figures.apart(m["value"], need)        # never "35 ft, needs ≤ 35 ft" for 35.004 ft
+            got, limit = figures.failing(m["value"], need, signs[type(node.ops[0])])   # never "35 ft, needs ≤ 35 ft" for 35.004
             return f"{plain_name(name).capitalize()} {got}{unit}, needs {signs[type(node.ops[0])]} {limit}{unit}"
     return None
 
@@ -102,11 +102,16 @@ def _amount(row: dict, rule: dict | None = None, measured: dict | None = None) -
         # the limit the checker compared against when it can be worked out (never the table's text read back: written
         # apart from the proposed value, it is still rounded); else the text's number
         need = _real_need(rule, measured, proposed)
+        real = need is not None
         if need is None:
             need = float(m.group(2).replace(",", ""))
-        got, said = figures.apart(proposed, need)                 # read apart from each other (rule_format.figures)
+        sign = m.group(1)
+        fails = real and _fails(sign, proposed, need)
+        # a failing comparison never reads on its passing side; the table's rounded text is never trusted for that
+        got, said = figures.failing(proposed, need, sign) if fails else figures.apart(proposed, need)
         gap = abs(proposed - need)
         side = "over" if m.group(1) in "≤<" else "short"
+        # equal to the checker: at the limit (the real limit when it can be worked out, else the table's)
         far = "at the limit" if figures.equal(proposed, need) else f"{figures.nonzero(gap)} {units} {side}"
         return f"{short(row['Requirement'])} {got} {units}, needs {m.group(1)} {said} {units} ({far})"
     plain = _first_failing(rule, measured) if rule and measured and rule.get("check") else None
@@ -119,11 +124,12 @@ def _real_need(rule: dict | None, measured: dict | None, proposed) -> float | No
     if not rule or not measured or not isinstance(rule.get("check"), str):
         return None
     values = {k: m["value"] for k, m in measured.items() if isinstance(m, dict) and "value" in m}
+    kinds = {**MEASURE_KINDS, **{k: "text" for k, v in values.items() if isinstance(v, str)}}
     found = []
     for node in ast.walk(formula.parse(rule["check"]).body):
         if isinstance(node, ast.Compare) and len(node.ops) == 1 and isinstance(node.left, ast.Name)                 and values.get(node.left.id) == proposed:
             try:
-                need = formula.evaluate(ast.unparse(node.comparators[0]), values, MEASURE_KINDS)
+                need = formula.evaluate(ast.unparse(node.comparators[0]), values, kinds)
             except (formula.EvaluationError, formula.MissingMeasure, ArithmeticError):
                 return None
             if type(need) not in (int, float):
@@ -132,13 +138,19 @@ def _real_need(rule: dict | None, measured: dict | None, proposed) -> float | No
     return found[0] if len(found) == 1 else None
 
 
+def _fails(sign: str, proposed, need) -> bool:
+    """Whether `proposed sign need` fails, as the checker compares (its exact decimals and AT_LIMIT)."""
+    op = {"≥": ast.GtE, ">": ast.Gt, "≤": ast.LtE, "<": ast.Lt}.get(sign)
+    return op is not None and not formula._ORDERING[op](formula._exact(proposed), formula._exact(need))
+
+
 def _n(x) -> str:
     return figures.number(x)
 
 
 def _pair(value, need, sign: str) -> tuple[str, str, str]:
-    """(value, sign, limit) as a label writes them, apart (rule_format.figures)."""
-    got, limit = figures.apart(value, need)
+    """(value, sign, limit) as a failing label writes them (rule_format.figures.failing)."""
+    got, limit = figures.failing(value, need, sign)
     return got, sign, limit
 
 

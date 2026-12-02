@@ -949,6 +949,8 @@ def _margin_of(node, trial: dict, measured: dict):
     proposed, required, margin, unit, sign = _numbers(node, trial, measured, "")
     if unit == "%" and isinstance(proposed, (int, float)) and isinstance(required, (int, float)):
         margin = formula.margin(proposed, required, sign not in ("≤", "<"))
+        if margin == 0.0 and sign in ("≤", "≥") and _evaluate(ast.unparse(node), trial) is False:
+            margin = -LEAST["%"]      # compared in sq ft, which tells them apart: never "at limit" (skeptic round 3)
     return margin, unit
 
 

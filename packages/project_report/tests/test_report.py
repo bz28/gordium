@@ -401,3 +401,22 @@ def test_a_limit_worked_out_from_the_lot_is_written_apart_from_the_proposed_valu
     assert "15 ft, needs ≥ 15 ft" not in said and "(0.001 ft short)" in said, said
     got, need = said.split(" ft, needs ≥ ")[0].split()[-1], said.split(" ft, needs ≥ ")[1].split()[0]
     assert float(got) < float(need), said
+
+
+def test_a_value_set_against_two_limits_is_written_apart_from_both():
+    """Skeptic round 3: front_yard 5.0049998 against ≥ 5.0050003 (equal to the checker) and ≥ 5.006 read "5.01"
+    beside "≥ 5.01; ≥ 5.01", as meeting both; an equal limit is written as the value is, the other apart from it."""
+    from rule_format.rulebook import MEASURE_KINDS
+    limit, proposed, _ = report.limit_and_proposed("front_yard >= 5.0050003 and front_yard >= 5.006",
+                                                   {"front_yard": 5.0049998}, MEASURE_KINDS, {})
+    # equal to the first (to the checker: it meets it) reads equal; the second, which it fails, reads apart and under
+    assert (limit, proposed) == ("≥ 5; ≥ 5.01", "5"), (limit, proposed)
+
+
+def test_a_strict_limit_equal_to_the_value_reads_equal_beside_it():
+    """Skeptic round 3: rear_yard 41.6165 against "< 41.6165" (failed by equality) read "< 41.62" beside "41.6165"."""
+    from rule_format.rulebook import MEASURE_KINDS
+    limit, proposed, _ = report.limit_and_proposed(
+        "rear_yard > 41.6164995 or rear_yard >= 41.6165 or rear_yard < 41.6165 or rear_yard <= 41.616503",
+        {"rear_yard": 41.6165}, MEASURE_KINDS, {})
+    assert "< 41.6165" in limit and proposed == "41.6165", (limit, proposed)

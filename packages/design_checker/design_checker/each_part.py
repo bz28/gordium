@@ -732,7 +732,7 @@ def _first_failing(rule: dict, values: dict, allowed: dict, if_it_applies: bool 
         name, need = left.id, _value(ast.unparse(right), values, rule, allowed)
         if need is None:
             continue
-        got, limit = figures.apart(values.get(name), need)          # never "7 in, needs ≤ 7 in" for 7.004 in
+        got, limit = figures.failing(values.get(name), need, SIGNS[op])   # never "7 in, needs ≤ 7 in" for 7.004 in
         return f"{_words(rule, name)} {got}{_unit(rule, name)}, needs {SIGNS[op]} {limit}{_unit(rule, name)}"
     return None
 
@@ -792,7 +792,7 @@ def _choice_failing(rule: dict, values: dict, allowed: dict) -> str | None:
                 best = (left.id, op, need)
         if best is not None:
             name, op, need = best
-            got, limit = figures.apart(values.get(name), need)
+            got, limit = figures.failing(values.get(name), need, SIGNS[op])
             return f"{_words(rule, name)} {got}{_unit(rule, name)}, needs {SIGNS[op]} {limit}{_unit(rule, name)}"
     return None
 
