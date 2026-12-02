@@ -57,3 +57,21 @@ def test_a_figure_written_alone_is_said_to_within_what_the_checker_tells_apart()
     assert figures.exact(1234567.0, grouping=False) == "1234567"
     assert figures.exact(1 / 3) == "0.333333"
     assert figures.exact(7) == "7"
+
+
+def test_equal_reads_numbers_as_the_checker_does():
+    """Skeptic round 2: read from their binary values, 6.999999 and 7 were told apart though the checker (reading the
+    decimal written) counts them equal, so "riser height 6.999999 in, needs < 7 in" read as meeting a failed limit."""
+    assert figures.equal(6.999999, 7) and figures.apart(6.999999, 7) == ("7", "7")
+    assert figures.equal(7.000001, 7) and figures.apart(7.000001, 7) == ("7", "7")
+
+
+def test_two_figures_written_alone_that_read_alike_are_equal_to_the_checker():
+    """Skeptic round 2: each written to within the whole tolerance, 14.9999998 and a limit of 15.0000009 both read
+    "15" though the checker tells them apart; written to within half of it, two that read alike are equal."""
+    rng = random.Random(3)
+    for _ in range(20000):
+        a = rng.uniform(0, 100)
+        b = a + rng.choice([-1, 1]) * rng.uniform(0, 3e-6)
+        if figures.exact(a) == figures.exact(b):
+            assert figures.equal(a, b), (a, b)

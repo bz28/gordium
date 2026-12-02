@@ -11,7 +11,6 @@ Plain code, words only: nothing here decides a result.
 """
 
 import math
-from fractions import Fraction
 
 PLACES = 2          # decimals as people write them
 MOST = 9            # enough for any figure the checker tells apart from its limit (it treats 1e-6 apart as equal)
@@ -40,7 +39,9 @@ def exact(x, grouping: bool = True) -> str:
     if not _numeric(x) or isinstance(x, int):
         return text
     for places in range(PLACES + 1, MOST + 1):
-        if _equal(float(text.replace(",", "")), x):
+        # within half the checker's equality: two figures written this way that read alike are equal to the checker
+        # (skeptic round 2: each rounded within the whole of it, two could read alike and still be told apart)
+        if _equal(float(text.replace(",", "")), x, half=True):
             break
         text = number(float(x), places, grouping)
     return text
@@ -76,11 +77,16 @@ def nonzero(x) -> str:
     return text
 
 
-def _equal(a, b) -> bool:
-    """Whether the checker counts a and b as equal: within formula.AT_LIMIT of each other."""
-    from rule_format.formula import _at_limit
-    fa, fb = Fraction(a), Fraction(b)
-    return abs(fa - fb) <= _at_limit(fa, fb)
+def equal(a, b) -> bool:
+    """Whether the checker counts two numbers as equal: within formula.AT_LIMIT of each other, each read as the decimal
+    it is written as, exactly as the checker's comparisons read them."""
+    return _numeric(a) and _numeric(b) and _equal(a, b)
+
+
+def _equal(a, b, half: bool = False) -> bool:
+    from rule_format.formula import _at_limit, _exact
+    fa, fb = _exact(a), _exact(b)                      # the checker's own reading (0.2 is 1/5, never its binary)
+    return abs(fa - fb) <= _at_limit(fa, fb) / (2 if half else 1)
 
 
 def _numeric(x) -> bool:

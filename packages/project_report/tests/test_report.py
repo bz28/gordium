@@ -394,7 +394,10 @@ def test_a_limit_worked_out_from_the_lot_is_written_apart_from_the_proposed_valu
     from rule_format.rulebook import MEASURE_KINDS
     limit, proposed, units = report.limit_and_proposed("rear_yard >= max(min(0.15 * lot_depth, 20), 10)",
                                                        {"rear_yard": 15.004, "lot_depth": 100.03}, MEASURE_KINDS, {})
-    assert (limit, proposed) == ("≥ 15.0045", 15.004)      # to within the checker's equality, never "≥ 15"
+    assert (limit, proposed) == ("≥ 15.005", 15.004)       # read apart from 15.004, never "≥ 15"
     row = {"Table limit": limit, "Proposed": proposed, "Units": "ft", "Requirement": "Rear yard"}
     said = check._amount(row)
-    assert "15.004 ft, needs ≥ 15.0045 ft" in said and "(0.001 ft short)" in said, said      # never "0 ft short"
+    # the figure and the limit read apart, the right way round, and the shortfall is never 0
+    assert "15 ft, needs ≥ 15 ft" not in said and "(0.001 ft short)" in said, said
+    got, need = said.split(" ft, needs ≥ ")[0].split()[-1], said.split(" ft, needs ≥ ")[1].split()[0]
+    assert float(got) < float(need), said

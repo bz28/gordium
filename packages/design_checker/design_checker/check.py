@@ -99,13 +99,37 @@ def _amount(row: dict, rule: dict | None = None, measured: dict | None = None) -
     limit, proposed, units = row["Table limit"], row["Proposed"], row["Units"]
     m = NUMBER.match(str(limit))
     if m and isinstance(proposed, (int, float)):
-        need = float(m.group(2).replace(",", ""))
+        # the limit the checker compared against when it can be worked out (never the table's text read back: written
+        # apart from the proposed value, it is still rounded); else the text's number
+        need = _real_need(rule, measured, proposed)
+        if need is None:
+            need = float(m.group(2).replace(",", ""))
+        got, said = figures.apart(proposed, need)                 # read apart from each other (rule_format.figures)
         gap = abs(proposed - need)
         side = "over" if m.group(1) in "≤<" else "short"
-        got, _ = figures.apart(proposed, need)                   # read apart from the limit beside it
-        return f"{short(row['Requirement'])} {got} {units}, needs {limit} {units} ({figures.nonzero(gap)} {units} {side})"
+        far = "at the limit" if figures.equal(proposed, need) else f"{figures.nonzero(gap)} {units} {side}"
+        return f"{short(row['Requirement'])} {got} {units}, needs {m.group(1)} {said} {units} ({far})"
     plain = _first_failing(rule, measured) if rule and measured and rule.get("check") else None
     return plain or f"{short(row['Requirement'])}: {proposed} (needs {limit})"
+
+
+def _real_need(rule: dict | None, measured: dict | None, proposed) -> float | None:
+    """The limit of a rule's one comparison whose measure is `proposed`, worked out as the checker does; None when
+    the rule has no one such comparison or it can't be worked out."""
+    if not rule or not measured or not isinstance(rule.get("check"), str):
+        return None
+    values = {k: m["value"] for k, m in measured.items() if isinstance(m, dict) and "value" in m}
+    found = []
+    for node in ast.walk(formula.parse(rule["check"]).body):
+        if isinstance(node, ast.Compare) and len(node.ops) == 1 and isinstance(node.left, ast.Name)                 and values.get(node.left.id) == proposed:
+            try:
+                need = formula.evaluate(ast.unparse(node.comparators[0]), values, MEASURE_KINDS)
+            except (formula.EvaluationError, formula.MissingMeasure, ArithmeticError):
+                return None
+            if type(need) not in (int, float):
+                return None
+            found.append(need)
+    return found[0] if len(found) == 1 else None
 
 
 def _n(x) -> str:
