@@ -1075,7 +1075,9 @@ public static class RouteReader
     /// stand at most 1/16 in out. Two tolerances remain: floor under a hull narrower than about an inch (a spot 1/8 in
     /// clear and the half-inch grid's half diagonal) may go unseen, nobody standing there; and where a curve bends into
     /// the element (an arc bending in, or any curve not an arc), Revit's triangles chord across the floor it bends
-    /// round, by Revit's triangle tolerance (review rounds 2 and 4).</summary>
+    /// round, by Revit's triangle tolerance (review rounds 2 and 4); and floor behind a throat under 1/8 in wide, where
+    /// another curve's corner comes within 1/8 in of an arc sent with points, may be taken for the arc's sliver (its
+    /// verifying skeptic: no one passes such a throat).</summary>
     private const double HiddenClear = 0.125 / 12;
 
     /// <summary>A spot within one of <paramref name="hulls"/> at least <see cref="HiddenClear"/> from everything in
