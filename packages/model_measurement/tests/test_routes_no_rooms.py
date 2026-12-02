@@ -404,5 +404,18 @@ def test_rooms_off_the_plan_review_round_3():
     story = parts["story"][0]
     assert "story_has_work_area" not in story["measures"]
     assert story["not_measured"]["story_has_work_area"].startswith("Bedroom 9, on no story read, may be in the work area")
+    # the stated level beside a room off the plan (review round 4: round 3's "no share" kept a wrong Level 1 and hid
+    # Chapter 8): Level 1 is still taken away by any room marked in the work area; Level 2 or 3 isn't read
+    from design_checker.existing_work import LEVEL_OFF_PLAN, level_contradiction
     d["rooms"][0]["in_work_area"] = True
-    assert work_area_share(d) is None                                          # a room off the plan has no area read
+    assert work_area_share(d) is not None
+    assert level_contradiction({"alteration_level": "level_1"}, d) is not None
+    for level in ("level_2", "level_3"):
+        got = level_contradiction({"alteration_level": level}, d)
+        assert got is not None and got.endswith("Enclose, place or delete those Rooms"), level
+    d["rooms"].pop()                                                           # no room off the plan: as before
+    assert level_contradiction({"alteration_level": "level_1"}, d) is not None
+    # a room on no story whose level or name isn't text never crashes the work area (review round 4)
+    d["rooms"] += [{"id": "q", "name": 7, "on_plan": False}, {"id": "w", "name": "Odd", "level": ["L1"]}]
+    routes_work_area.annotate({"story": [{"id": "L1", "name": "Level 1", "measures": {}, "not_measured": {}, "more": {}}],
+                               "space": [], "corridor": [], "means_of_egress_door": []}, d)

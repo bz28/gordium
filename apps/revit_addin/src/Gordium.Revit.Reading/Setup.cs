@@ -128,7 +128,8 @@ public sealed record ChecklistLine(string Key, MarkDefinition Mark, string Title
 /// <param name="Noun">The building in words ("house", "building").</param>
 /// <param name="Fields">The project facts, in the form's order.</param>
 /// <param name="Lines">The checklist, needed ones first.</param>
-/// <param name="FixFirst">The Rooms on the plan not read there (not enclosed, redundant), each a line: their own rules
+/// <param name="FixFirst">The Rooms on the plan not read there (not enclosed, redundant) and the unplaced Rooms marked or
+/// named a sleeping room, each a line: their own rules
 /// and their story's escape routes need review until fixed.</param>
 /// <param name="Needed">What is still needed before the check runs by itself: each field's mark name or line's key.</param>
 public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, IReadOnlyList<ChecklistLine> Lines,

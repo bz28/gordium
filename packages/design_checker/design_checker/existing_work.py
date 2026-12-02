@@ -1024,6 +1024,9 @@ OUTDOOR_MOST = 8                    # the rooms that may be outdoors read each i
 LEVEL_UNREAD = ("Stated alteration {level}, but {n} rooms drawn may be outdoors (a porch, balcony, deck or terrace), "
                 "each building area or not (202), so the work area's share of the building area isn't worked out and the "
                 "stated level isn't read: the rows that rest on it need review. State each room's function")
+LEVEL_OFF_PLAN = ("Stated alteration {level}, but {n} room{s} drawn {s_are} not on the plan where Gordium can read "
+                  "the floor area, so the work area's share of the building area isn't worked out and the stated level "
+                  "isn't read: the rows that rest on it need review. Enclose, place or delete those Rooms")
 OUTDOOR_LEFT_OUT = (", leaving out {rooms}, drawn as outdoors or that may be (a porch, balcony, deck or terrace: no "
                     "building area unless under the roof or floor above, 202)")
 
@@ -1067,8 +1070,6 @@ def work_area_share(interior) -> dict | None:
     rooms = [r for r in interior.get("rooms") or [] if isinstance(r, dict)]
     if not any(r.get(WORK_AREA) is True for r in rooms):
         return None
-    if any(r.get("on_plan") is False for r in rooms):
-        return None                        # a room off the plan has no area read: no share is known (review round 3)
     def area(r):
         return max(0.0, _area(r.get("floor") or []) - sum(_area(h) for h in r.get("holes") or []
                                                            if isinstance(h, list)))
@@ -1105,6 +1106,14 @@ def level_contradiction(building, interior, values=None) -> str | None:
     if len(maybe) > OUTDOOR_MOST:
         return LEVEL_UNREAD.format(level=LEVEL_WORDS[level], n=len(maybe)) if work_area_share(interior) else None
     rooms = interior.get("rooms") if isinstance(interior, dict) else None
+    # a room off the plan (on_plan false: not enclosed, redundant or unplaced) has no floor area read, so the share isn't
+    # worked out: Level 2 or 3 isn't read, never kept on a share that leaves it out; Level 1 is still taken away by any
+    # room marked in the work area, whatever the share (review rounds 3 and 4 of the unplaced Rooms PR: a "no share"
+    # kept a wrong Level 1 and hid Chapter 8)
+    off = [r for r in rooms or [] if isinstance(r, dict) and r.get("on_plan") is False]
+    if off and level != "level_1" and work_area_share(interior):
+        return LEVEL_OFF_PLAN.format(level=LEVEL_WORDS[level], n=len(off), s="" if len(off) == 1 else "s",
+                                     s_are="is" if len(off) == 1 else "are")
     readings = []
     for k in range(len(maybe) + 1):
         for out in itertools.combinations(maybe, k):

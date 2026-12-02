@@ -160,7 +160,8 @@ def annotate(parts: dict, description: dict) -> None:
             _put(d, "moe_door_in_work_area", value, "")
     # a room on no story (off the plan, its level not one of the stories) that may be in the work area: any story may
     # hold it, so none is "no work area" (review round 3 of the unplaced Rooms PR)
-    floating = [r.get("name") or rid for rid, r in rooms.items() if r.get("level") not in stories
+    floating = [str(r.get("name") or rid) for rid, r in rooms.items()          # (a level or a name of any kind:
+                if not (isinstance(r.get("level"), str) and r["level"] in stories)   # never a crash)
                 and marked.get(rid) is not False]
     for sp in stories.values():
         here = [rid for rid, r in rooms.items() if r.get("level") == sp["id"]]
