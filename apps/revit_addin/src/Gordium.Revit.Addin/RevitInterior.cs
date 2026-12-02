@@ -510,7 +510,7 @@ internal static class RevitInterior
     private static PlanSymbol SymbolOf(Document doc, Element e, Options options)
     {
         var lines = new List<PlanLine>();
-        var fills = new List<IReadOnlyList<Xyz>>();
+        var fills = new List<IReadOnlyList<IReadOnlyList<Xyz>>>();
         var solidPattern = LinePatternElement.GetSolidPatternId();
         PlanLine Line(IList<XYZ> points, ElementId styleId)
         {
@@ -550,10 +550,11 @@ internal static class RevitInterior
                         break;
                     case Solid s:
                         foreach (Face f in s.Faces)
-                            if (f is PlanarFace pf && Math.Abs(Math.Abs(pf.FaceNormal.Z) - 1) < 1e-6
-                                && pf.GetEdgesAsCurveLoops().FirstOrDefault() is { } loop)
-                                fills.Add(loop.SelectMany(c => c is Line ? new[] { c.GetEndPoint(0) } : c.Tessellate().Take(Math.Max(1, c.Tessellate().Count - 1)))
-                                              .Select(P).ToList());
+                            if (f is PlanarFace pf && Math.Abs(Math.Abs(pf.FaceNormal.Z) - 1) < 1e-6)
+                                // every loop (its outline and its holes: a skeptic, a ring counter's masking region)
+                                fills.Add(pf.GetEdgesAsCurveLoops().Select(loop => (IReadOnlyList<Xyz>)loop
+                                    .SelectMany(c => c is Line ? new[] { c.GetEndPoint(0) } : c.Tessellate().Take(Math.Max(1, c.Tessellate().Count - 1)))
+                                    .Select(P).ToList()).ToList());
                         break;
                 }
         }

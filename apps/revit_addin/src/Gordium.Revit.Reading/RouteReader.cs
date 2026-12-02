@@ -841,7 +841,7 @@ public static class RouteReader
                     {
                         ["points"] = Plan(l.Points), ["style"] = l.Style, ["solid"] = l.Solid,
                     }).ToArray()),
-                    ["fills"] = new JsonArray(drawing.Fills.Select(f => (JsonNode)Plan(f)).ToArray()),
+                    ["fills"] = new JsonArray(drawing.Fills.Select(f => (JsonNode)new JsonArray(f.Select(l => (JsonNode)Plan(l)).ToArray())).ToArray()),
                     ["kind"] = kind.Kind, ["fixed"] = kind.Fixed,
                 });
                 continue;

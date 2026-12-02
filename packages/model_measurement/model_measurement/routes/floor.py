@@ -711,26 +711,40 @@ def _room(item, reader, level) -> Room:
                 slope=float(slope), unconfirmed_why=why_unwalked)
 
 
-NOT_DRAWN_SOLID = re.compile(r"hidden|overhead|beyond|above", re.IGNORECASE)   # a line style that shows what isn't there
+NOT_DRAWN_SOLID = re.compile(r"hidden|overhead|beyond|above|swing", re.IGNORECASE)   # a line style that shows what isn't
+                                                 # there (a door's swing: where it goes, not what stands: its skeptic)
+SHOWS_FLOOR = re.compile(r"\b(rug|mat|mats|carpet|clearance|clear floor|turning)\b", re.IGNORECASE)   # a symbol (or a line
+                                                 # style) that marks floor: a rug, a mat, a clear floor space (its skeptic)
 STAND_ON = 24.0          # in: a face of a plan drawing this wide (its inscribed circle) may be floor a person stands on
 
 
 def _symbol(ob, n, reader, room) -> list:
-    """The outline of a fixture drawn in plan alone (the plan-symbol PR), from its drawing: its solid, visible lines
-    (a hidden, overhead or beyond style, or a line pattern that isn't solid, shows what isn't there: left out; a pattern
-    that couldn't be read refuses), noded where they cross or meet, every face they close; and its fills (a filled or
-    masking region, the best evidence of material). Refused (the room isn't read, it needs review), never guessed:
-    nothing closed; a line closed into no face, outside the outline (an open counter drawn against a wall); a face that
-    may be floor a person stands on: 24 in or more across (its inscribed circle), not covered by a fill, and bounded by
-    a line that isn't on the drawing's outer envelope (the inside of a U kitchen closed across its mouth, a ring
-    counter's well: lines alone can't tell a solid face from an enclosed void). Its polygons, holes kept."""
+    """The outline of a fixture drawn in plan alone (the plan-symbol PR), from its drawing: its solid, visible lines (a
+    hidden, overhead, beyond or swing style, or a line pattern that isn't solid, shows what isn't there: left out; a
+    pattern that couldn't be read refuses), noded where they cross or meet, every face they close. A symbol, or a line
+    style, that marks floor (a rug, a mat, a clear floor space, a turning space) is walked over: no outline. Refused (the
+    room isn't read, it needs review), never guessed: nothing closed; a line closed into no face, outside the outline (an
+    open counter drawn against a wall); a face that may be floor a person stands on: 24 in or more across (its inscribed
+    circle) and bounded by a line that isn't on the drawing's outer envelope (the inside of a U kitchen closed across its
+    mouth, a ring counter's well: lines alone can't tell a solid face from an enclosed void); a filled region reaching
+    outside the lines' faces. A fill is never taken as evidence of material: a masking region can't be told from a hatch
+    that marks floor (a clear floor space, a mat: its skeptic), so it neither joins the outline nor clears a face. Its
+    polygons, holes kept."""
     who = ob.get("name") if isinstance(ob.get("name"), str) and ob["name"].strip() else f"obstruction #{n}"
     lines, raw_fills = ob.get("plan_lines"), ob.get("fills", [])
     if not isinstance(lines, list):
         raise InteriorStop("not_a_list", key=f"obstruction #{n}'s plan lines")
-    if not isinstance(raw_fills, list):
+    if not isinstance(raw_fills, list) or not all(isinstance(f, list) and f for f in raw_fills):
         raise InteriorStop("not_a_list", key=f"obstruction #{n}'s fills")
-    fills = [reader.outline(f, f"obstruction #{n}'s fill") for f in raw_fills]
+    if SHOWS_FLOOR.search(who):
+        return []                                        # a rug, a mat, a clear floor space: floor, walked over
+    fills = []
+    for f in raw_fills:                                  # each its outline (the largest loop) less its holes
+        loops = sorted((reader.outline(loop, f"obstruction #{n}'s fill") for loop in f), key=lambda q: -q.area)
+        fill = loops[0]
+        for hole in loops[1:]:
+            fill = fill.difference(hole)
+        fills.append(fill)
     drawn = []
     for k, line in enumerate(lines, 1):
         if not isinstance(line, dict):
@@ -738,28 +752,28 @@ def _symbol(ob, n, reader, room) -> list:
         solid, style = line.get("solid"), line.get("style")
         if type(solid) is not bool:
             raise Stop("symbol_pattern_unread", name=who, room=room)
-        if not solid or (isinstance(style, str) and NOT_DRAWN_SOLID.search(style)):
-            continue                                     # dashed, hidden, overhead, beyond: not what stands there
+        if not solid or (isinstance(style, str) and (NOT_DRAWN_SOLID.search(style) or SHOWS_FLOOR.search(style))):
+            continue                                     # dashed, hidden, overhead, beyond, a swing, a clearance
         drawn.append(LineString(reader.points(line.get("points"), 2, f"obstruction #{n}'s plan line", 2)))
-    net = unary_union(drawn) if drawn else None
-    if net is not None:
-        net = unary_union(shapely.snap(net, net, SAME))  # ends within 1/16 in meet
-        faces = [f for f in shapely.ops.polygonize_full(net)[0].geoms if f.area > SAME * SAME]
-    else:
-        faces = []
-    region = unary_union(faces + fills)
-    if region.is_empty:
+    if not drawn:
         raise Stop("symbol_not_closed", name=who, room=room)
-    if net is not None and net.difference(region.buffer(SAME)).length > SAME:
+    net = unary_union(shapely.snap(unary_union(drawn), unary_union(drawn), SAME))   # ends within 1/16 in meet
+    faces = [f for f in shapely.ops.polygonize_full(net)[0].geoms if f.area > SAME * SAME]
+    region = unary_union(faces)
+    if region.is_empty or net.difference(region.buffer(SAME)).length > SAME:
         raise Stop("symbol_not_closed", name=who, room=room)
-    material = unary_union(fills) if fills else None
-    envelope = unary_union([p.exterior for p in getattr(region, "geoms", [region])]).buffer(SAME)
-    for f in faces:
-        if material is not None and f.difference(material).area <= SAME * SAME:
-            continue                                     # covered by a fill: material
-        if 2 * shapely.maximum_inscribed_circle(f, SAME).length >= STAND_ON - 1e-9                 and f.boundary.difference(envelope).length > SAME:
+    if any(f.difference(region.buffer(SAME)).area > SAME * SAME for f in fills):
+        raise Stop("symbol_fill_outside", name=who, room=room)
+    # each piece of the drawing judged whole (its skeptic: lines splitting a face, an X to a shower's drain, made every
+    # piece of it pass alone): with any line inside it (off its outer envelope), or any fill inside it (the edge of
+    # something drawn within), it must be under 24 in across, or it may hold floor a person stands on: refused
+    pieces = [p for p in getattr(region, "geoms", [region]) if p.geom_type == "Polygon" and p.area > 0]
+    for p in pieces:
+        envelope = p.exterior.buffer(SAME)
+        inside = net.intersection(p.buffer(SAME)).difference(envelope).length > SAME             or any(f.intersects(p) and f.intersection(p).area > SAME * SAME for f in fills)
+        if inside and 2 * shapely.maximum_inscribed_circle(Polygon(p.exterior), SAME).length >= STAND_ON - 1e-9:
             raise Stop("symbol_face_may_be_floor", name=who, room=room)
-    return [p for p in getattr(region, "geoms", [region]) if p.geom_type == "Polygon" and p.area > 0]
+    return pieces
 
 
 def _unconfirmed(parts, outline, cut, holes=()):

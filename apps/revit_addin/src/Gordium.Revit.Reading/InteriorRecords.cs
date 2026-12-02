@@ -163,9 +163,10 @@ public sealed record SwingArc(Xyz Centre, double Radius, Xyz Mid);
 /// doesn't swing"), or why they couldn't be read (<see cref="NotRead"/>, the arcs then empty).</summary>
 public sealed record SwingDrawing(IReadOnlyList<SwingArc> Arcs, string? NotRead = null);
 
-/// <summary>A plan-only element's plan drawing (internal coordinates): each line, and each filled or masking region (the
-/// best evidence of what is material); <paramref name="NotRead"/> says why it couldn't be read.</summary>
-public sealed record PlanSymbol(IReadOnlyList<PlanLine> Lines, IReadOnlyList<IReadOnlyList<Xyz>> Fills, string? NotRead = null);
+/// <summary>A plan-only element's plan drawing (internal coordinates): each line, and each filled or masking region as all
+/// its loops (its outline and its holes: a ring counter's masking region has its well as a hole); <paramref name="NotRead"/>
+/// says why it couldn't be read.</summary>
+public sealed record PlanSymbol(IReadOnlyList<PlanLine> Lines, IReadOnlyList<IReadOnlyList<IReadOnlyList<Xyz>>> Fills, string? NotRead = null);
 
 /// <summary>One line of a plan drawing: its points (a curve tessellated), the name of its subcategory (its line style),
 /// and whether its line pattern is solid (null where that couldn't be read).</summary>
