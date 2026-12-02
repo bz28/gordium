@@ -431,3 +431,16 @@ def test_a_room_function_beside_a_no_is_a_persons_check_and_unreadable_wins_what
     got, allowed = egress._law_values(law, {"use": "parking_garage"}, {}, {"occupancy_groups": ["S-2"]}, {"rooms": "bad"})
     row = egress._flag_item(law, _flag(law, rid), rid, got, allowed, {}, set())
     assert [c["kind"] for c in present.law_causes(row)] == ["fix_model"]
+
+
+# ---- review round 4 ------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("values", [{"use": "hotel_motel"}, {"rooms_let_for_profit": 2}])
+def test_a_sure_showing_from_the_lot_wins_over_a_room_that_only_may_show_it(values):
+    law = _law()
+    rid = "general.bc_903_2_11_5_commercial_cooking"
+    got, allowed = egress._law_values(law, values, {}, {"occupancy_groups": ["R-2"], "special_rooms_or_uses": False},
+                                      {"rooms": [{"id": "K1", "function": "commercial_kitchen"}]})
+    row = egress._flag_item(law, _flag(law, rid), rid, got, allowed, {}, {"special_rooms_or_uses"})
+    assert "This contradicts what you stated" in row["reason"] and "uses's" not in row["reason"]
+    assert [c["key"] for c in present.law_causes(row)] == ["clash:special_rooms_or_uses"]

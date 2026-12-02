@@ -592,7 +592,7 @@ def lot_shows(values: dict) -> dict:
                                                        "let is a lodging house (BCNYS 202; 907.2.11.8)"))
     if isinstance(use, str) and use in SPECIAL_USE_MAY:
         out.setdefault("special_rooms_or_uses", (False, f"the building's stated use is {SPECIAL_USE_MAY[use]}{MAY_BE}"
-                                                        f"{MARK['special_rooms_or_uses']}'s"))
+                                                        f"the uses {MARK['special_rooms_or_uses']} lists"))
     return out
 # what the model draws of a feature no mark states (`features_drawn`: in Revit, its Vertical Circulation elements and
 # its Shaft Openings that aren't an exit stair's), by the description's key
@@ -650,7 +650,7 @@ def features_shown(interior) -> dict:
             continue
         if isinstance(r.get("function"), str) and r["function"] in ROOM_FUNCTION_MAY_SHOW:
             fact, what = ROOM_FUNCTION_MAY_SHOW[r["function"]]
-            add(fact, False, f"room {_named(r)}'s function is {what}{MAY_BE}{MARK[fact]}'s")
+            add(fact, False, f"room {_named(r)}'s function is {what}{MAY_BE}the uses {MARK[fact]} lists")
         if isinstance(r, dict) and r.get("walls_smoke_partitions") is True:
             add("smoke_partitions", True, f"room {_named(r)}'s walls are marked smoke partitions")
         elif isinstance(r, dict) and r.get("walls_smoke_partitions") not in (None, False):

@@ -599,6 +599,13 @@ def _law_values(law: dict, values: dict, allowed: dict, building, interior=None,
         values = {**{k: v for k, v in values.items() if k not in features}, **stated,
                   **_stated_over_measured(_measured_building(measured)["measures"], stated)}
         for fact, (sure, words) in code_scope.lot_shows(values).items():   # a hotel use, rooms let: a special use
+            clashed = values.get(code_scope.FEATURE_CLASHES) or {}
+            if sure and fact in clashed and fact not in values and (
+                    code_scope.MAY_BE in str(clashed[fact]) or code_scope.UNREADABLE in str(clashed[fact])):
+                # a No already set aside beside what only may show it: the lot's sure showing is the stronger
+                # contradiction, and says so (review round 4)
+                values[code_scope.FEATURE_CLASHES] = {**clashed, fact: words}
+                continue
             if values.get(fact) is False:
                 del values[fact]
                 values[code_scope.FEATURE_CLASHES] = {**(values.get(code_scope.FEATURE_CLASHES) or {}), fact: words}
