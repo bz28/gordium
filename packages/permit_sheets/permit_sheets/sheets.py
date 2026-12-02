@@ -795,7 +795,8 @@ def _summary_rows(got):
                              "", (res, v["status"]), v["why"], v["lines"]])
             if ch["person"]:
                 rows.append(["__note__", f"A person checks these (Gordium doesn't decide them): "
-                                         f"{', '.join(ch['person'])}", present.REVIEW])
+                                         f"{', '.join(ch['person'])} (workbook lines {_spans(ch['person_lines'])})",
+                             present.REVIEW])
     return rows
 
 

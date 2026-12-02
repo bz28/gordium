@@ -1,0 +1,288 @@
+"""A Building Code building's permit sheets (permit_sheets/building.py): a compact G-001, LS-101 for each story, A-601
+only where there are sleeping rooms or dwellings. Never a figure Gordium didn't measure, the architect didn't state,
+or the check didn't give.
+
+What is pinned here (each test fails when the rule it names is undone):
+- the set's shape: G-001 is at most three sheets, LS one per story, A-601 only with sleeping rooms or dwellings;
+- an occupant load is the check's (its measure, its higher reading, or its own-load record), rounded up to whole
+  persons, never down; one not given is NEEDS REVIEW, never a number, and "none of its own" only in the check's words;
+- a story's total is never less than its rooms' rounded-up sum, nor than the check's own figure; with a room not
+  worked out it is "at least", NEEDS REVIEW;
+- a limit beside a measured figure only where the rule is that one comparison; nothing measured, no limit;
+- every fail and needs-review row of the check is on G-001's summary (by its workbook line), none dropped;
+- the plan draws a route's figure only where the check measured it, says so where it didn't, and its words stay
+  inside the frame;
+- a house's set is unchanged (its goldens, test_permit_sheets.py).
+"""
+
+import copy
+import math
+from functools import lru_cache
+
+import pytest
+
+from design_checker import occupant_load, present
+from permit_sheets import building, goldens, plan, sheets, tables
+from permit_sheets.words import NOT_MEASURED
+
+FOUR, EUROPA = "four_unit_apartment", "europa_round_6"
+
+
+@lru_cache(maxsize=None)
+def _got(name: str) -> dict:
+    return goldens.gathered(name)
+
+
+def got(name: str) -> dict:
+    """The golden's check, gathered once; each test gets its own copy."""
+    return copy.deepcopy(_got(name))
+
+
+def pages(name: str) -> list:
+    return sheets.sheets(got(name), goldens.project_of(name))
+
+
+def texts(page) -> str:
+    return " ".join(page.texts())
+
+
+# ---- the set ---------------------------------------------------------------------------------------------------------
+
+def test_a_building_set_is_a_short_g001_a_plan_per_story_and_a601_only_with_sleeping_rooms():
+    for name, schedule in ((FOUR, True), (EUROPA, False)):
+        g = got(name)
+        assert building.is_building(g)
+        numbers = [n for n, _, _ in pages(name)]
+        assert 1 <= sum(n.startswith("G-") for n in numbers) <= 3, numbers
+        assert sum(n.startswith("LS-") for n in numbers) == len(g["measured"]["parts"]["story"])
+        assert any(n.startswith("A-") for n in numbers) is schedule, numbers
+
+
+def test_why_there_is_no_escape_window_schedule_is_said_on_g001():
+    g001 = texts(pages(EUROPA)[0][2])
+    assert "No A-601 escape-window schedule: every Room says it is not a sleeping room" in g001
+    assert "escape-opening rows (1031) are in the summary below" in g001     # the areas with no Room still ask
+
+
+@pytest.mark.parametrize("change, wanted", [
+    ({"sleeping": None}, True),                    # a Room that doesn't say: it may be a sleeping room
+    ({"sleeping": True}, True),
+    ({}, False)])
+def test_the_schedule_is_printed_wherever_a_room_is_or_may_be_a_sleeping_room(change, wanted):
+    g = got(EUROPA)
+    g["interior"]["rooms"][0].update(change)
+    assert building.schedule_wanted(g)[0] is wanted
+
+
+@pytest.mark.parametrize("groups, wanted", [(["A-2", "R-2"], True), (["I-1"], True), (None, True), (["B"], False)])
+def test_the_schedule_is_printed_for_a_group_that_sleeps_or_groups_not_stated(groups, wanted):
+    g = got(EUROPA)
+    if groups is None:
+        g["interior"]["building"].pop("occupancy_groups")
+    else:
+        g["interior"]["building"]["occupancy_groups"] = groups
+    assert building.schedule_wanted(g)[0] is wanted
+
+
+def test_a_house_keeps_its_own_set():
+    g = goldens.gathered("1_ranch_compliant")
+    assert not building.is_building(g)
+    numbers = [n for n, _, _ in sheets.sheets(g, goldens.project_of("1_ranch_compliant"))]
+    assert "A-601" in numbers and "CODE ANALYSIS: EGRESS" in texts(sheets.sheets(g, goldens.project_of(
+        "1_ranch_compliant"))[0][2])
+
+
+# ---- occupant loads --------------------------------------------------------------------------------------------------
+
+def test_whole_persons_round_up_never_down():
+    assert building.persons(90.2) == 91 and building.persons(3.45) == 4 and building.persons(3.0000000004) == 3
+    assert building.persons(0) == 0
+
+
+def _space(**kw):
+    return {"id": "r", "name": "Room", "measures": {}, "not_measured": {}, "more": {}, **kw}
+
+
+def test_a_rooms_load_is_the_checks_rounded_up_the_higher_reading_shown():
+    assert building.room_load(_space(measures={"space_occupant_load": 22.1}))["load"] == 23
+    two = building.room_load(_space(readings={"space_occupant_load": [{"value": 3.45}, {"value": 98.57}]}))
+    assert two["load"] == 99 and "4 from the room's own area" in two["footnote"] and two["status"] is None
+
+
+def test_a_rooms_own_load_record_with_no_upper_reading_is_at_least_needs_review():
+    p = _space(more={occupant_load.OWN_LOAD: {"area_sf": 591.2, "factor": 200, "area_basis": "gross",
+                                              "lower": 2.96, "upper": None}})
+    r = building.room_load(p)
+    assert r["load"] is None and r["at_least"] == 3 and r["status"] == present.REVIEW
+    assert building.load_words(r) == "at least 3: NEEDS REVIEW"
+    both = building.room_load(_space(more={occupant_load.OWN_LOAD: {"lower": 22.7, "upper": 48.6}}))
+    assert both["load"] == 49 and "23 from the room's own area" in both["footnote"]
+
+
+@pytest.mark.parametrize("why, load", [
+    (occupant_load.NO_LOAD.format(use="toilet"), 0),
+    (occupant_load.IS_EXIT, 0),
+    (occupant_load.VESTIBULE_LOAD, 0),
+    # whether it is an exit isn't known: never "none of its own"
+    (occupant_load.EXIT_UNKNOWN.format(why="the story's routes aren't measured"), None),
+    (occupant_load.NOT_GIVEN, None),
+    ("", None)])
+def test_none_of_its_own_only_in_the_checks_own_words(why, load):
+    r = building.room_load(_space(not_measured={"space_occupant_load": why}))
+    assert r["load"] == load
+    assert (r["status"] is None) is (load is not None)
+
+
+def test_every_load_printed_is_the_checks_own_figure_rounded_up():
+    """Each room's printed load, on the four-unit apartment (routes measured: two readings) and Europa (routes not
+    measured: each room's own-load record), is the ceiling of the check's own higher figure."""
+    for name in (FOUR, EUROPA):
+        g = got(name)
+        parts = {p["id"]: p for p in g["measured"]["parts"]["space"]}
+        for story in building.occupant_loads(g):
+            for row in story["rows"]:
+                p = parts[row["id"]]
+                vals = [r["value"] for r in (p.get("readings") or {}).get("space_occupant_load") or []]
+                own = (p.get("more") or {}).get(occupant_load.OWN_LOAD) or {}
+                m = p["measures"].get("space_occupant_load")
+                if row["load"] is None:
+                    continue
+                expected = (math.ceil(m) if m is not None else math.ceil(max(vals)) if vals else
+                            math.ceil(own["upper"]) if own.get("upper") is not None else 0)
+                assert row["load"] == expected, (name, row)
+
+
+def test_europas_loads_are_the_rooms_own():
+    rows = {r["name"]: r for s in building.occupant_loads(got(EUROPA)) for r in s["rows"]}
+    assert rows["Bar (18)"]["load"] == 91 and rows["Bar (18)"]["factor"] == "5 net"
+    assert rows["Dining (19)"]["load"] == 49 and rows["Dining (19)"]["footnote"]
+    assert rows["Commercial Kitchen (7)"]["load"] is None and rows["Commercial Kitchen (7)"]["at_least"] == 3
+
+
+def test_a_storys_total_is_never_less_than_its_rooms_nor_the_checks():
+    g = got(FOUR)
+    for s in building.occupant_loads(g):
+        rooms = sum(r["load"] for r in s["rows"])
+        part = s["story"]
+        check = max(r["value"] for r in part["readings"]["story_occupant_load"])
+        assert s["total"] == max(rooms, math.ceil(check)) and s["status"] is None
+    # a room whose load isn't known: "at least" the known sum, NEEDS REVIEW, never a total
+    for p in g["measured"]["parts"]["space"]:
+        p.pop("readings", None)
+        p["not_measured"]["space_occupant_load"] = occupant_load.NOT_GIVEN
+    for s in g["measured"]["parts"]["story"]:
+        s.pop("readings", None)
+    for s in building.occupant_loads(g):
+        assert s["total"] is None and s["status"] == present.REVIEW and s["total_words"].endswith("NEEDS REVIEW")
+
+
+# ---- exits by story ---------------------------------------------------------------------------------------------------
+
+def test_a_limit_is_shown_only_for_a_rule_that_is_that_one_comparison():
+    simple = {"check": "story_exit_count >= (2 if story_occupant_load <= 500 else 3)"}
+    assert building.limit_of(simple, "story_exit_count", {"story_occupant_load": 120}, "story") == 2
+    assert building.limit_of(simple, "story_exit_count", {"story_occupant_load": 501}, "story") == 3
+    assert building.limit_of(simple, "story_exit_count", {}, "story") is None              # a value it needs: none
+    assert building.limit_of({"check": "egress_travel_distance <= 200"}, "egress_travel_distance", {}, "story") == 200
+    either = {"check": "space_exit_count >= 2 or space_common_path <= 125"}
+    assert building.limit_of(either, "space_common_path", {"space_exit_count": 1}, "space") is None
+
+
+def test_the_exits_table_never_reads_kinder_than_the_check():
+    for name in (FOUR, EUROPA):
+        g = got(name)
+        rows = building.exits(g, building.occupant_loads(g))
+        for r in rows:
+            for col in ("exits", "travel", "common", "width"):
+                c = r[col]
+                if c["have"] == NOT_MEASURED:
+                    assert c["limit"] == "" and c["status"] != present.COMPLIES
+    four = {r["story"]: r for r in building.exits(got(FOUR), building.occupant_loads(got(FOUR)))}
+    assert four["Level 1"]["exits"]["have"] == "2 provided"
+    assert four["Level 1"]["travel"]["have"] == "53'-11 1/2\""                  # 53.954 ft, rounded up to 1/8 in
+    europa = building.exits(got(EUROPA), building.occupant_loads(got(EUROPA)))
+    assert all(r[c]["status"] == present.REVIEW for r in europa for c in ("exits", "travel", "common"))
+
+
+def test_a_column_with_no_rule_of_the_check_is_needs_review(monkeypatch):
+    monkeypatch.setattr(building, "_items_for", lambda *a, **k: [])
+    g = got(FOUR)
+    for r in building.exits(g, building.occupant_loads(g)):
+        assert all(r[c]["status"] == present.REVIEW for c in ("exits", "travel", "common", "width"))
+
+
+# ---- the summary ------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("name", [FOUR, EUROPA])
+def test_every_fail_and_needs_review_row_is_on_the_summary(name):
+    g = got(name)
+    rows = tables.code_rows(g)
+    wanted = {r["Line"] for r in rows if r["status"] in (present.FAILS, present.REVIEW, present.NOT_CHECKED)
+              and sheets.not_checked_yet(r) == []}
+    shown = set()
+    for law in building.summary(g):
+        for ch in law["chapters"]:
+            shown |= {r["Line"] for _, r in ch["fails"]}
+            shown |= {n for v in ch["review"] for n in v["line_numbers"]}
+            shown |= set(ch["person_lines"])
+    assert shown == wanted
+
+
+def test_no_formula_is_printed_on_a_building_set():
+    for name in (FOUR, EUROPA):
+        for _, _, page in pages(name):
+            assert "per formula" not in texts(page), name
+
+
+def test_the_summary_points_each_line_at_its_workbook_line():
+    g001 = " ".join(texts(p) for n, _, p in pages(FOUR) if n.startswith("G-"))
+    assert "Workbook line" in g001 and "A person checks these (Gordium doesn't decide them)" in g001
+
+
+# ---- the life-safety plan ---------------------------------------------------------------------------------------------
+
+def test_a_route_is_drawn_only_where_measured():
+    g = got(FOUR)
+    loads = building.occupant_loads(g)
+    lv = plan.building_levels(g, loads, building.exits(g, loads))
+    for level in lv["levels"]:
+        kinds = {m["kind"] for m in level["markers"]}
+        assert kinds == {"travel", "common"}
+        assert level["routes"][1] is None and "The routes read 2 exits" in level["routes"][0]
+    g = got(EUROPA)
+    loads = building.occupant_loads(g)
+    lv = plan.building_levels(g, loads, building.exits(g, loads))
+    for level in lv["levels"]:
+        assert level["markers"] == [] and level["routes"][1] == present.REVIEW
+
+
+def test_europas_marked_exits_are_on_its_first_floor_plan():
+    g = got(EUROPA)
+    loads = building.occupant_loads(g)
+    first = next(lv for lv in plan.building_levels(g, loads, building.exits(g, loads))["levels"]
+                 if lv["name"] == "1st floor")
+    names = {e["name"]: e for e in first["exits"]}
+    assert set(names) == {"Door 1", "Door 3", "Door 26"}
+    assert names["Door 1"]["at"] is None and names["Door 3"]["at"] is not None     # door 1's plan isn't given
+    assert names["Door 26"]["width"] == "3'-6\" clear"
+
+
+@pytest.mark.parametrize("name", [FOUR, EUROPA])
+def test_every_plan_says_how_its_routes_are_drawn_and_stays_inside_its_frame(name):
+    for number, _, page in pages(name):
+        if number.startswith("LS-") and "NOTES (CONTINUED)" not in texts(page):
+            assert sheets.BUILDING_LEGEND[5][0] in texts(page)
+        for kind, geo, st in page.marks:
+            if kind == "text":
+                x, y = geo
+                assert sheets.EDGE < y < page.h - sheets.EDGE and sheets.LEFT < x < page.w - sheets.EDGE, (number, st)
+
+
+def test_notes_that_dont_fit_carry_on_never_past_the_frame():
+    from permit_sheets.draw import Page
+    p = Page(sheets.W_IN, sheets.H_IN)
+    items = [(f"note {i}: " + "word " * 30, None) for i in range(200)]
+    bottom = p.h - sheets.EDGE - 14
+    y, rest = sheets._legend_fit(p, 900, 100, 200, "NOTES", items, bottom)
+    assert rest and len(rest) < len(items) and y <= bottom + 6
+    assert all(geo[1] <= bottom for kind, geo, _ in p.marks if kind == "text")

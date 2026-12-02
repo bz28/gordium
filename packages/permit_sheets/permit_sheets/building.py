@@ -449,7 +449,8 @@ def summary(got: dict) -> list[dict]:
                                "lines": _spans([r["Line"] for _, r in xs])})
             laws_ch.append({"number": num, "title": ch["title"], "counts": ch["counts"], "fails": ch["fails"],
                             "review": review, "person": sorted(ch["person"], key=_natural),
-                            "person_count": sum(len(v) for v in ch["person"].values())})
+                            "person_count": sum(len(v) for v in ch["person"].values()),
+                            "person_lines": sorted(n for v in ch["person"].values() for n in v)})
         out.append({"law": law, "chapters": laws_ch})
     return out
 

@@ -102,7 +102,7 @@ def test_result_words_are_exact_and_unknown_ones_are_refused():
 
 
 def test_needs_review_never_prints_as_complying_anywhere():
-    for name in goldens.names():
+    for name in list(goldens.HOUSES):
         for row in csv_rows(name, "code_analysis.csv"):
             assert row["Result"] in ("COMPLIES", "DOES NOT COMPLY", "NEEDS REVIEW", "WAITING: NO ROOMS DRAWN YET",
                                      "NOT APPLICABLE")
@@ -585,7 +585,7 @@ def _csv_lines_of(row) -> list[int]:
     return out
 
 
-@pytest.mark.parametrize("name", goldens.names())
+@pytest.mark.parametrize("name", list(goldens.HOUSES))
 def test_every_rule_row_is_on_g001_exactly_once_and_never_kinder(name):
     g = got(name)
     every = {r["Line"]: r for r in tables.code_rows(g)}
@@ -619,7 +619,7 @@ def test_every_failing_rule_has_its_own_g001_row_with_required_and_proposed(name
     assert first == [present.FAILS] * len(fails)
 
 
-@pytest.mark.parametrize("name", goldens.names())
+@pytest.mark.parametrize("name", list(goldens.HOUSES))
 def test_every_csv_row_says_where_g001_shows_it(name):
     rows = csv_rows(name, "code_analysis.csv")
     assert rows and all(r["Shown on G-001 as"] for r in rows)
@@ -634,7 +634,7 @@ def test_every_csv_row_says_where_g001_shows_it(name):
             assert tier in ("Needs review", "Check by hand: not read by Gordium yet")
 
 
-@pytest.mark.parametrize("name", goldens.names())
+@pytest.mark.parametrize("name", list(goldens.HOUSES))
 def test_a_not_applicable_row_is_never_printed_under_a_complies_heading(name):
     """G-001's heading over the complies tier names what is under it: "Complies or not applicable" when a rule the
     description set aside is there, never "Complies" alone over a NOT APPLICABLE row."""

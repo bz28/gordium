@@ -28,8 +28,9 @@ def zoning_left_out(view: dict, facts: dict) -> str | None:
     """Why the export writes no zoning worksheet, or None where it writes one."""
     if (facts or {}).get("zone_stand_in") is True:
         return STAND_IN.format(zone=(facts or {}).get("zone") or "given")
-    if not any(s.get("key") == "zoning" for s in (view or {}).get("sections") or []):
-        return NO_ZONING
+    sections = (view or {}).get("sections")
+    if isinstance(sections, list) and not any(s.get("key") == "zoning" for s in sections if isinstance(s, dict)):
+        return NO_ZONING                # the check's own sections, none of them zoning: a place with no zoning rules
     return None
 
 
