@@ -109,3 +109,39 @@ def test_rooms_all_drawn_no_part_is_unread(laws):
     got = egress.measure_routes(build.interior_of(), ground=FLAT)
     assert not [p for k in OVER for p in got["parts"][k] if "unread" in p]
     assert not [p for p in got["parts"]["corridor"] if p["id"].endswith(AS_CORRIDOR) and "unread" in p]
+
+
+def test_no_room_sent_no_story_reads_as_holding_no_load(laws):
+    """The live eval's second finding: with no room read at all, each story's load said "no room on the story holds
+    an occupant load of its own (its spaces are exits, closets or toilets)", which is false. It is the model's words
+    now, and never worked out."""
+    desc = build.interior_of()
+    del desc["rooms"]
+    desc["rooms_not_read"] = [NONE_DRAWN]
+    got = _check(laws, desc)
+    why = Stop("unread_model", reason=NONE_DRAWN).reason
+    for story in got["interior"]["parts"]["story"]:
+        assert "story_occupant_load" not in story["measures"]
+        assert story["not_measured"]["story_occupant_load"] == why, story["name"]
+
+
+# The live eval's own request (Europa, 365 Connecticut, after Setup: rooms unplaced, so none sent), kept on the eval's
+# branch (test/permit-model-eval) with its replay test; pinned here once both are on main
+EUROPA = REPO / "test_data/permit_models/365_connecticut/revit_request_after_setup.json"
+
+
+@pytest.mark.skipif(not EUROPA.is_file(), reason="the permit model eval's requests aren't on this branch yet")
+def test_europa_after_setup_shows_its_a2_sprinklers_and_enclosure_walls_as_needs_review():
+    """Europa has an A-2 banquet room on its 2nd floor (903.2.1.2 item 3: sprinklers where an A-2 fire area is on a
+    floor other than the level of exit discharge): on main, its rule read "not applicable: no spaces" and was hidden,
+    as was 1023.2's. Both need review now, naming the cause, and no rule over spaces or corridors is "none"."""
+    import json
+    from design_checker.__main__ import answer
+    got = answer(json.loads(EUROPA.read_text(encoding="utf-8")))
+    rows = got["result"]["egress"]["rows"]
+    for rid in ("general.bc_903_2_1_2_group_a2_sprinklers", "general.bc_1023_2_exit_enclosure_walls_rating"):
+        mine = [r for r in rows if r["rule"] == rid]
+        assert mine and all(r["outcome"] == "needs_review" and "no room is read from this model" in r["reason"]
+                            for r in mine), rid
+    assert not [r for r in rows if r["part"] in OVER and r["outcome"] == "not_applicable" and r.get("none")]
+    assert "holds an occupant load of its own" not in json.dumps(got)

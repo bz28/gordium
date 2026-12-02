@@ -386,13 +386,17 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
     spaces = parts.get("space") or []
     corridors = {c["id"]: c for c in parts.get("corridor") or [] if isinstance(c, dict) and "id" in c}
     doors = [d for d in parts.get("means_of_egress_door") or [] if isinstance(d, dict)]
+    # the model's rooms not read at all (routes.unread_parts: a part on no story): every story's load is unknown
+    unread_model = list(dict.fromkeys(p[part_rules.UNREAD] for p in spaces if isinstance(p, dict)
+                                      and p.get(part_rules.UNREAD) and p.get("within") is None))
     for story in parts.get("story") or []:
-        if not every:                                    # a room left out: no load is known, never a smaller one
-            for p in [p for p in spaces if p.get("within") == story["id"]]:
-                p["not_measured"]["space_occupant_load"] = UNREAD_ROOMS
-            story["not_measured"]["story_occupant_load"] = UNREAD_ROOMS
+        if not every or unread_model:                    # a room left out: no load is known, never a smaller one
+            why = "; ".join(unread_model) or UNREAD_ROOMS     # (no room read at all: its words, never "no room on
+            for p in [p for p in spaces if p.get("within") == story["id"]]:   # the story holds a load", the eval)
+                p["not_measured"]["space_occupant_load"] = why
+            story["not_measured"]["story_occupant_load"] = why
             _corridor_loads(story, [c for c in corridors.values() if c.get("within") == story["id"]], building)
-            _door_loads([d for d in doors if d.get("within") == story["id"]], {}, {}, UNREAD_ROOMS, building)
+            _door_loads([d for d in doors if d.get("within") == story["id"]], {}, {}, why, building)
             continue
         mine = [p for p in spaces if p.get("within") == story["id"]]
         gross = story["measures"].get("story_gross_floor_area")
