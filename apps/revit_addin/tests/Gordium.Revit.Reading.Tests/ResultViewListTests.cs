@@ -166,25 +166,25 @@ public sealed class ResultViewListTests
     }
 
     /// <summary>The view is remembered per project across sessions (change 17); a file that can't be read, or a word
-    /// it doesn't know, starts on What to fix.</summary>
+    /// it doesn't know, starts on the chapters (the default since 2026-12-01).</summary>
     [Fact]
-    public void The_view_is_remembered_per_project_and_a_bad_file_starts_on_what_to_fix()
+    public void The_view_is_remembered_per_project_and_a_bad_file_starts_on_the_chapters()
     {
         var dir = Path.Combine(Path.GetTempPath(), "gordium_views_" + Guid.NewGuid().ToString("N"));
         var file = Path.Combine(dir, "results_views.json");
         try
         {
             var first = new ViewChoices(file);
-            Assert.Equal(ResultsViewKind.WhatToFix, first.Of("doc-a"));
+            Assert.Equal(ResultsViewKind.Chapters, first.Of("doc-a"));
             first.Set("doc-a", ResultsViewKind.ByCode);
             var again = new ViewChoices(file);
             Assert.Equal(ResultsViewKind.ByCode, again.Of("doc-a"));
-            Assert.Equal(ResultsViewKind.WhatToFix, again.Of("doc-b"));
+            Assert.Equal(ResultsViewKind.Chapters, again.Of("doc-b"));
             File.WriteAllText(file, "{ not json", Encoding.UTF8);
-            Assert.Equal(ResultsViewKind.WhatToFix, new ViewChoices(file).Of("doc-a"));
+            Assert.Equal(ResultsViewKind.Chapters, new ViewChoices(file).Of("doc-a"));
             File.WriteAllText(file, "{\"doc-a\": \"Sideways\", \"doc-b\": \"7\"}", Encoding.UTF8);
-            Assert.Equal(ResultsViewKind.WhatToFix, new ViewChoices(file).Of("doc-a"));
-            Assert.Equal(ResultsViewKind.WhatToFix, new ViewChoices(file).Of("doc-b"));
+            Assert.Equal(ResultsViewKind.Chapters, new ViewChoices(file).Of("doc-a"));
+            Assert.Equal(ResultsViewKind.Chapters, new ViewChoices(file).Of("doc-b"));
         }
         finally
         {

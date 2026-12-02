@@ -35,11 +35,15 @@ internal sealed class Pane
         _view.Answered();
     }
 
+    /// <summary>A check's results shown, in the pane's first view (the chapters) or in <paramref name="view"/> as the
+    /// switch picks it.</summary>
     public void Show(string project, DateTime when, ResultModel model, IReadOnlyDictionary<string, string> labels,
-                     IReadOnlyList<SetupField>? questions = null, string? key = null)
+                     IReadOnlyList<SetupField>? questions = null, string? key = null, ResultsViewKind? view = null)
     {
         _view.EndProgress();
         _view.Show(new PanelContent(project, when, model, [], 0, labels, "", "", Questions: questions, Key: key));
+        if (view is { } v)
+            _view.UseView(v);
     }
 
     /// <summary>The selection strip in its slot (as PaneExtras puts it there when something is selected in Revit).</summary>
@@ -71,6 +75,9 @@ internal sealed class Pane
 
     /// <summary>The check sets the pane is showing, or null.</summary>
     public CheckSetsShown? ShownSets => _view.Sets;
+
+    /// <summary>The chapters the pane lists now (the code menu's pick applied).</summary>
+    public IReadOnlyList<CodeBook> ShownChapters => _view.Chapters;
 
     /// <summary>A group, card or node opened (or folded) by its key.</summary>
     public void Toggle(string key) => _view.ToggleOpen(key);

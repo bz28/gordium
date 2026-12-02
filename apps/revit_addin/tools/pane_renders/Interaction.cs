@@ -42,6 +42,7 @@ internal static class Interaction
         var view = new ResultsView(_ => { }, _ => { }, () => { }, () => { }, _ => { }, () => { }, PanelTheme.Light);
         var window = Host(view, 900);
         view.Show(new PanelContent("Four-unit apartment", DateTime.Now, rows, [], 0, labels, "", "", Questions: fields));
+        view.UseView(ResultsViewKind.WhatToFix);                     // the questions card is What to fix's
         // the questions card open (its boxes and lists), and the groups a person works through opened below it
         foreach (var g in rows.Views!.Fix.Where(g => g.Kind is FixKind.OpenQuestion or FixKind.Decide or FixKind.Measure))
             view.ToggleOpen(ResultViewList.GroupKey(g));

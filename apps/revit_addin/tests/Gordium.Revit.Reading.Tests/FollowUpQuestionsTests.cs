@@ -217,8 +217,8 @@ public sealed class FollowUpQuestionsTests
         Assert.Equal(m.Views.Headline, ResultViews.HeadlineOf(m.Views, null, null));
         // the pane draws the sentence from it and says it again on each answer chosen; the page and list use the card's questions
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"));
-        Assert.Contains("Text = model.Views is { } v ? ResultViews.HeadlineOf(v, _content?.Questions, _answers)", view, StringComparison.Ordinal);
-        Assert.Contains("_headline.Text = ResultViews.HeadlineOf(views, _content.Questions, _answers);", view, StringComparison.Ordinal);
+        Assert.Contains("Text = model.Views is { } v ? ResultViews.InView(ResultViews.HeadlineOf(v, _content?.Questions, _answers), _view)", view, StringComparison.Ordinal);
+        Assert.Contains("_headline.Text = ResultViews.InView(ResultViews.HeadlineOf(views, _content.Questions, _answers), _view);", view, StringComparison.Ordinal);
         Assert.Contains("if (ResultViewList.QuestionsDiffer(_entries, after))", view, StringComparison.Ordinal);
         Assert.Contains("ResultViews.CardsOf(views, id, _content?.Questions, _answers)", view, StringComparison.Ordinal);
         Assert.Contains("ResultViewList.WayTo(views, _view, id, _content?.Questions, _answers)", view, StringComparison.Ordinal);
