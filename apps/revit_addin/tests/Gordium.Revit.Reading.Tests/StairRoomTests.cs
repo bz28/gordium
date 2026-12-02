@@ -98,12 +98,14 @@ public sealed class StairRoomTests
     [Fact]
     public void Only_a_revit_stair_and_its_own_railings_are_read_so()
     {
-        // the same shape as a generic model (a stair drawn as something else): its floor is left out, as before
+        // the same shape as a generic model (a stair drawn as something else), its run a stair part Gordium doesn't read as
+        // a stair's: the generic model is walked round as a thing standing on the floor (RouteReader.StandingKinds), but
+        // its run refuses the room's obstructions, so the room is never walked (it needs review)
         var (model, _) = WithStair(railing: false, category: "OST_GenericModel");
         model = model with { Interior = model.Interior! with { Stairs = [] } };
         var read = InteriorReader.Read(model);
-        Assert.Null(Room(read, "S")["floor"]);
-        Assert.Contains("something stands inside its outline", FakeFloor.Note(read, "S", "floor"));
+        Assert.Null(Room(read, "S")["obstructions"]);
+        Assert.Contains("StairsRuns", FakeFloor.Note(read, "S", "obstructions"));
 
         // a railing on no stair (a free-standing guard) standing in the room: left out
         (model, _) = WithStair();
@@ -115,7 +117,10 @@ public sealed class StairRoomTests
                 Stairs = [model.Interior.Stairs![0] with { Railings = [] }],
             },
         };
-        Assert.Null(Room(InteriorReader.Read(model), "S")["floor"]);
+        // walked round as a barrier (RouteReader.StandingKinds): the room's floor read, the railing's footprint in the way
+        var guarded = Room(InteriorReader.Read(model), "S");
+        Assert.NotNull(guarded["floor"]);
+        Assert.Contains(Outlines(guarded), o => Math.Abs(PlanGeometry.Area(o) - 0.2 * 6) < 1e-9);
 
         // the stairs couldn't be read at all: nothing says what stands there is a stair
         (model, _) = WithStair();
