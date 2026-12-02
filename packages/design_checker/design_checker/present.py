@@ -20,7 +20,7 @@ import urllib.parse
 from pathlib import Path
 
 from rule_export.workbook import citer, page_link, sections_lookup
-from rule_format import formula
+from rule_format import figures, formula
 from rule_format.place import places as _places
 from rule_format.rulebook import (MEASURE_KINDS, REPO, _jsonl_rows, cited_folders, load, open_question_tags, outcome,
                                   research_entries)
@@ -918,16 +918,73 @@ def _numbers(node, values: dict, measured: dict, name: str):
     return proposed, required, margin, unit, sign
 
 
-def _display(proposed, required, margin, unit, sign):
+def _pair(node, trial: dict, measured: dict, label: str):
+    """_display of one comparison for one set of values, told whether it holds there (the checker's own verdict)."""
+    return _display(*_numbers(node, trial, measured, label), holds=_evaluate(ast.unparse(node), trial))
+
+
+def _display(proposed, required, margin, unit, sign, holds=None):
+    """(proposed, required, margin text, margin) as a row shows them: each rounded the cautious way (the figure
+    toward failing, the limit toward strict). `holds`: the checker's verdict on the comparison; a pass rounded to
+    look like it misses its limit is written with the precision that reads it as met (_meeting_cells)."""
     if unit == "%" and not isinstance(proposed, (int, float)):
         return "—", _pct(required, _toward(sign, False), 1), "", None
     if unit == "%":
         margin = formula.margin(proposed, required, sign not in ("≤", "<"))
         places = 2 if abs(margin) < 0.5 else 1
-        return (_pct(proposed, _toward(sign, True), places), _pct(required, _toward(sign, False), places),
+        cells = _meeting_cells(proposed, required, unit, sign, places) if holds is True else None
+        return (*(cells or (_pct(proposed, _toward(sign, True), places), _pct(required, _toward(sign, False), places))),
                 margin_text(margin, "%"), margin)
-    return (value_text(proposed, unit, sign, True), value_text(required, unit, sign, False),
+    cells = _meeting_cells(proposed, required, unit, sign) if holds is True else None
+    return (*(cells or (value_text(proposed, unit, sign, True), value_text(required, unit, sign, False))),
             margin_text(margin, unit) if margin is not None else "", margin)
+
+
+def _steps(unit: str, places: int = 1) -> list | None:
+    """The grids a unit is shown on, coarsest first: 1/8 in to 1/64 in; whole sq ft to a thousandth; % from its
+    places to six."""
+    return ([EIGHTH / 2 ** k for k in range(4)] if unit == "ft" else [1, 0.1, 0.01, 0.001] if unit == "sf"
+            else [10 ** -p for p in range(places, 7)] if unit == "%" else None)
+
+
+def _meeting_cells(proposed, required, unit: str, sign: str, places: int = 1) -> tuple | None:
+    """For a comparison that holds, (proposed, required) when the cautious rounding (_display's) reads it as missing
+    its limit, else None (as rounded). Never rounded kinder: the coarsest finer grid where, still rounded the cautious
+    way, it reads as met (22'-6 3/16" beside ≥ 22'-6 3/16"); equal to the checker, both as the limit (15'-0 1/4"
+    beside ≥ 15'-0 1/4"); else the exact decimals (figures.apart). 2026-12-02, the coordinator: no pass may read as a
+    fail."""
+    steps = _steps(unit, places)
+    if steps is None or not isinstance(proposed, (int, float)) or not isinstance(required, (int, float))             or sign not in figures.TOWARD_FAILING:
+        return None
+    base = (figures.rounded(float(proposed), steps[0], figures.TOWARD_FAILING[sign]),
+            figures.rounded(float(required), steps[0], figures.TOWARD_STRICT[sign]))
+    if figures.meets(*base, sign):
+        return None                                  # reads as met already: the cells as they are
+    got = figures.meeting(proposed, required, sign, steps)
+    if got is None:
+        v, l = figures.apart(proposed, required)
+        unit_words = {"ft": " ft", "sf": " sf", "%": "%"}[unit]
+        return v + unit_words, l + unit_words
+    v, l, step = got
+    return _on_grid(v, unit, step), _on_grid(l, unit, step)
+
+
+def _on_grid(x: float, unit: str, step: float) -> str:
+    """A number already on a grid of `step`, as the unit writes it: 22'-6 3/16", 2,100.4 sf, 28.35%."""
+    if unit == "ft":
+        den = round(8 * EIGHTH / step)               # parts of an inch: 8, 16, 32, 64
+        n = round(abs(x) / (1 / 12 / den))
+        ft, rest = divmod(n, 12 * den)
+        inch, part = divmod(rest, den)
+        frac = ""
+        if part:
+            g = math.gcd(part, den)
+            frac = f" {part // g}/{den // g}"
+        return ("-" if x < 0 and n else "") + f"{ft}'-{inch}{frac}\""
+    decimals = max(0, round(-math.log10(step)))
+    if unit == "sf":
+        return f"{x:,.{decimals}f} sf"
+    return f"{x:.{decimals}f}".rstrip("0").rstrip(".") + "%"
 
 
 LEAST = {"ft": EIGHTH, "sf": 1.0, "%": 0.01}     # the smallest step each unit is shown in
@@ -1374,7 +1431,7 @@ def _items_for(row, rule, measured, values, facts, extras, cite, documents, j, u
         if node is not None and not splits and not raised and check:
             node = _law_limit_way(check, values, node) or node     # the limit the law sets here (owner-occupied: 2)
         numbers = _numbers(node, values, measured, label) if node is not None else (None, None, None, "", "")
-        proposed, required, margin_t, margin = (*_display(*numbers),) if node is not None else ("—", "—", "", None)
+        proposed, required, margin_t, margin = (*_display(*numbers, holds=_evaluate(ast.unparse(node), values)),)             if node is not None else ("—", "—", "", None)
         if node is not None:
             margin_t, margin = _never_at_limit_failing(st, margin_t, margin, node, numbers, values)
         if name == "Use":
@@ -1385,11 +1442,11 @@ def _items_for(row, rule, measured, values, facts, extras, cite, documents, j, u
             if worst is not None:
                 bad = next((c for c in ([node] + raised if raised else _compares(expr))     # the way it uses
                             if _evaluate(ast.unparse(c), worst) is False), node)
-                w = _numbers(bad, worst, measured, label)
+                w = _pair(bad, worst, measured, label)
                 what = "" if bad.left.id == node.left.id else NAMES.get(bad.left.id, bad.left.id.replace("_", " ")) + " "
                 st = REVIEW
                 why = reason_part("tax_map", f"Lot lines are from the tax map (±{feet_inches(TOLERANCE)}): at worst "
-                       f"{what}{_display(*w)[0]} against {_display(*w)[1]} · Pick survey lot lines…")
+                       f"{what}{w[0]} against {w[1]} · Pick survey lot lines…")
         own_named = (side_row or row).get("Named")
         if st == REVIEW and tax and node is not None and (own_named or {}).get("result") == "pass" and \
                 formula.names(expr) & LOT_LENGTHS:
@@ -1397,9 +1454,9 @@ def _items_for(row, rule, measured, values, facts, extras, cite, documents, j, u
             # and how (never "confirm with the zoning office": a survey settles it; review round 20)
             worst = _worst_case(expr, values, formula.names(expr), measured, facts)
             if worst is not None:
-                w = _numbers(node, worst, measured, label)
+                w = _pair(node, worst, measured, label)
                 why = reason_part("tax_map", f"Lot lines are from the tax map (±{feet_inches(TOLERANCE)}): as drawn it complies under "
-                       f"every reading; at worst {_display(*w)[0]} against {_display(*w)[1]} · Pick survey lot lines…")
+                       f"every reading; at worst {w[0]} against {w[1]} · Pick survey lot lines…")
         tol = (measured.get("lot_area") or {}).get("tolerance")
         every = reading_set.rule_names(rule)
         survey_only = "lot_area" in every and (measured.get("lot_area") or {}).get("value") is None and all(
@@ -1413,21 +1470,21 @@ def _items_for(row, rule, measured, values, facts, extras, cite, documents, j, u
             if bad is None:
                 pass
             elif _evaluate(expr, values) is False and _best_case(expr, values, names, measured, facts) is not None:
-                w = _numbers(node, _best_case(expr, values, names, measured, facts), measured, label)
+                w = _pair(node, _best_case(expr, values, names, measured, facts), measured, label)
                 why = reason_part("tax_map", f"Lot lines are from the tax map (±{feet_inches(TOLERANCE)}): as drawn it does not comply, "
-                       f"but at best {_display(*w)[0]} against {_display(*w)[1]} · Pick survey lot lines…")
+                       f"but at best {w[0]} against {w[1]} · Pick survey lot lines…")
             else:
-                w = _numbers(node, bad, measured, label)
-                why = reason_part("tax_map", f"Lot lines are from the tax map (±{feet_inches(TOLERANCE)}): at worst {_display(*w)[0]} "
-                       f"against {_display(*w)[1]} · Pick survey lot lines…")
+                w = _pair(node, bad, measured, label)
+                why = reason_part("tax_map", f"Lot lines are from the tax map (±{feet_inches(TOLERANCE)}): at worst {w[0]} "
+                       f"against {w[1]} · Pick survey lot lines…")
         as_drawn_fails = (drawn is False and clean) or (not side_row and (row.get("Readings") or {}).get("result") == "fail")
         if st == REVIEW and as_drawn_fails and tax and node is not None and (names & LOT_LENGTHS or tol):
             # fails as drawn, but the checker found a reading of the tax-map lines under which it complies: say how
             best = _best_case(expr, values, names, measured, facts)
             if best is not None:
                 if _evaluate(ast.unparse(node), best) is True:      # its own comparison holds at best: say how
-                    w = _numbers(node, best, measured, label)
-                    could = f"at best {_display(*w)[0]} against {_display(*w)[1]}"
+                    w = _pair(node, best, measured, label)
+                    could = f"at best {w[0]} against {w[1]}"
                 else:                                               # it holds the rule's other way at best
                     could = "it could comply the rule's other way if the lines are off in its favour"
                 why = reason_part("tax_map", f"Lot lines are from the tax map (±{feet_inches(TOLERANCE)}): as drawn it does not comply, "
@@ -2069,7 +2126,7 @@ def _raise_yards(items, measured, values, facts):
                 t["_raised"] = (i["rule"], expr)         # (and its "To comply", confirmed against it: settle)
                 t["_expr"] = f"({t['_expr']}) and ({expr})" if t.get("_expr") else expr
                 if worst is not None:                    # the raised minimum fails at the tax-map worst case
-                    w = _display(*_numbers(c, worst, measured, t["name"]))
+                    w = _pair(c, worst, measured, t["name"])
                     t.update(status=REVIEW, mark=MARK[REVIEW], reason=reason_part("tax_map",
                         f"Lot lines are from the tax map (±{feet_inches(TOLERANCE)}): at worst {w[0]} against "
                         f"{w[1]}, the minimum {i['name'].lower()}'s other way needs · Pick survey lot lines…"))

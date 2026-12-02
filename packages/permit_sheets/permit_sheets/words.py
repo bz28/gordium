@@ -54,33 +54,65 @@ def worst(statuses) -> str:
 
 # ---- numbers ---------------------------------------------------------------------------------------------------------
 
-def _eighths(inches: float, direction: str) -> int:
-    x = inches * 8
+def _eighths(inches: float, direction: str, parts: int = 8) -> int:
+    x = inches * parts
     if abs(x - round(x)) < 1e-6:
         return int(round(x))
     return math.floor(x) if direction == "down" else math.ceil(x) if direction == "up" else int(round(x))
 
 
-def length(inches: float, direction: str = "nearest") -> str:
-    """7 1/2", 2'-8", 6'-8 1/8": to 1/8 in, rounded in `direction` (down, up or nearest)."""
-    n = _eighths(abs(inches), direction if inches >= 0 else {"down": "up", "up": "down"}.get(direction, direction))
-    ft, rest = divmod(n, 96)
-    inch, eighth = divmod(rest, 8)
+def length(inches: float, direction: str = "nearest", parts: int = 8) -> str:
+    """7 1/2", 2'-8", 6'-8 1/8": to 1/8 in (or 1/`parts`), rounded in `direction` (down, up or nearest)."""
+    n = _eighths(abs(inches), direction if inches >= 0 else {"down": "up", "up": "down"}.get(direction, direction), parts)
+    ft, rest = divmod(n, 12 * parts)
+    inch, eighth = divmod(rest, parts)
     frac = ""
     if eighth:
-        g = math.gcd(eighth, 8)
-        frac = f"{eighth // g}/{8 // g}"
+        g = math.gcd(eighth, parts)
+        frac = f"{eighth // g}/{parts // g}"
     sign = "-" if inches < 0 and n else ""
     if ft == 0:
         return sign + (f"{inch} {frac}\"" if inch and frac else f"{frac}\"" if frac else f"{inch}\"")
     return sign + f"{ft}'-{inch}{' ' + frac if frac else ''}\""
 
 
-def area(sf: float, direction: str = "nearest") -> str:
-    """5.78 sq ft: to 0.01 sq ft, rounded in `direction`."""
-    k = sf * 100
-    v = (math.floor(k + 1e-9) if direction == "down" else math.ceil(k - 1e-9) if direction == "up" else round(k)) / 100
-    return f"{v:,.2f}".rstrip("0").rstrip(".") + " sq ft"
+def area(sf: float, direction: str = "nearest", places: int = 2) -> str:
+    """5.78 sq ft: to 0.01 sq ft (or `places` decimals), rounded in `direction`."""
+    k = sf * 10 ** places
+    v = (math.floor(k + 1e-9) if direction == "down" else math.ceil(k - 1e-9) if direction == "up" else round(k)) / 10 ** places
+    return f"{v:,.{places}f}".rstrip("0").rstrip(".") + " sq ft"
+
+
+def _on_grid(x: float, unit: str, step: float, direction: str) -> float:
+    """x on the grid `length` / `area` write it on (1/8 in, 0.01 sq ft, or finer), rounded as they round it."""
+    if unit == "in":
+        return _eighths(abs(x), direction if x >= 0 else {"down": "up", "up": "down"}.get(direction, direction),
+                        round(1 / step)) * step * (1 if x >= 0 else -1)
+    k = x / step
+    return (math.floor(k + 1e-9) if direction == "down" else math.ceil(k - 1e-9) if direction == "up" else round(k)) * step
+
+
+def _meeting_texts(v: float, limit: float, unit: str, op) -> tuple | None:
+    """For a comparison that holds, in inches or sq ft: (proposed, required) with the precision that reads it as met
+    when the cautious rounding (figure toward failing, limit toward strict) reads it as missing; never kinder; equal
+    to the checker, both as the limit (2026-12-02, the coordinator: no pass may read as a fail). None when it reads
+    as met already."""
+    sign = FIGURE_SIGN[op]
+    steps = [1 / 8, 1 / 16, 1 / 32, 1 / 64] if unit == "in" else [0.01, 0.001, 0.0001, 0.00001]
+    base = (_on_grid(v, unit, steps[0], toward(op, True)), _on_grid(limit, unit, steps[0], toward(op, False)))
+    if figures.meets(*base, sign):
+        return None
+    got = figures.meeting(v, limit, sign, steps, lambda x, step, d: _on_grid(x, unit, step, d))
+    if got is None:
+        a, b = figures.apart(v, limit)
+        word = '"' if unit == "in" else " sq ft"
+        return a + word, b + word
+    gv, gl, step = got
+    if unit == "in":
+        parts = round(1 / step)
+        return length(gv, "nearest", parts), length(gl, "nearest", parts)
+    places = round(-math.log10(step))
+    return area(gv, "nearest", places), area(gl, "nearest", places)
 
 
 def unit_of(kind: str, measure: str) -> str:
@@ -275,6 +307,13 @@ def required_and_proposed(rule: dict, values: dict, allowed: dict | None = None)
                 # beside "50 max", a pass read as a fail)
                 said = value(limit, unit, toward(op, False))
                 pair = (said, said)
+        elif type(limit) in (int, float) and type(v) in (int, float) and type(v) is not bool and unit in ("in", "sf"):
+            try:                                 # the checker's own verdict
+                holds = formula.evaluate(ast.unparse(ast.Compare(ast.Name(m), [op()], [right])), values, kinds)
+            except Exception:
+                holds = None
+            if holds is True:                    # a pass reads as met, never kinder (_meeting_texts)
+                pair = _meeting_texts(float(v), float(limit), unit, op)
         if type(limit) in (int, float):
             shown = pair[1] if pair else value(limit, unit, toward(op, False))
             need.append(f"{label}{shown} {SIGN[op]}" if op in (ast.GtE, ast.LtE) else f"{label}{SIGN[op]} {shown}")

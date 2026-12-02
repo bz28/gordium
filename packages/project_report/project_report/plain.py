@@ -7,6 +7,7 @@ Rounding is never in the design's favour: a proposed value is rounded toward fai
 import math
 import re
 
+from rule_format import figures
 from rule_format.rulebook import MEASURES_FILE, load
 
 MEASURES = load(MEASURES_FILE)
@@ -17,29 +18,33 @@ _NAME = re.compile(r"\b(" + "|".join(sorted(map(re.escape, MEASURES), key=len, r
 _NUMBER = r"-?\d[\d,]*(?:\.\d+)?"
 
 
-def feet_inches(x: float, toward: str | None = None) -> str:
-    """A length in feet as an architect writes it, to the nearest 1/8 inch, rounded `toward` "down" or "up" (or
-    to the nearest): 75.835 -> 75'-10", 22.5 -> 22'-6", 0.14 -> 0'-1 5/8"."""
-    eighths = x * 12 * 8
+def feet_inches(x: float, toward: str | None = None, parts: int = 8) -> str:
+    """A length in feet as an architect writes it, to the nearest 1/8 inch (or 1/`parts`), rounded `toward` "down" or
+    "up" (or to the nearest): 75.835 -> 75'-10", 22.5 -> 22'-6", 0.14 -> 0'-1 5/8"."""
+    eighths = x * 12 * parts
     n = math.floor(eighths + 1e-9) if toward == "down" else math.ceil(eighths - 1e-9) if toward == "up" \
         else round(eighths)
     sign, n = ("-" if n < 0 else ""), abs(n)
-    feet, rest = divmod(n, 96)
-    inches, frac = divmod(rest, 8)
+    feet, rest = divmod(n, 12 * parts)
+    inches, frac = divmod(rest, parts)
     if frac:
-        g = math.gcd(frac, 8)
-        return f"{sign}{feet}'-{inches} {frac // g}/{8 // g}\""
+        g = math.gcd(frac, parts)
+        return f"{sign}{feet}'-{inches} {frac // g}/{parts // g}\""
     return f"{sign}{feet}'-{inches}\""
 
 
-def number(x: float, unit: str, toward: str | None = None) -> str:
+def number(x: float, unit: str, toward: str | None = None, grid: int = 0) -> str:
     """A value with its unit, as the report shows it: ft in feet and inches, sf in whole square feet (with a
-    comma), other numbers as written."""
+    comma), other numbers as written. `grid`: how many times finer than 1/8 in (halves) or 1 sq ft (tenths) a pass
+    needs to read as met (_plan); -1: the exact decimals."""
+    if grid < 0:
+        return figures.number(float(x), figures.MOST) + (" ft" if unit == "ft" else " sf" if unit == "sf" else "")
     if unit == "ft":
-        return feet_inches(x, toward)
+        return feet_inches(x, toward, 8 * 2 ** grid)
     if unit == "sf":
-        n = math.floor(x + 1e-9) if toward == "down" else math.ceil(x - 1e-9) if toward == "up" else round(x)
-        return f"{n:,} sf"
+        k = 10 ** grid
+        n = math.floor(x * k + 1e-9) if toward == "down" else math.ceil(x * k - 1e-9) if toward == "up" else round(x * k)
+        return f"{n / k:,.{grid}f} sf" if grid else f"{n:,} sf"
     if float(x).is_integer():
         return f"{int(x):,}"
     return f"{x:,.2f}".rstrip("0").rstrip(".")
@@ -75,34 +80,82 @@ def names(text: str, use_names: dict | None = None) -> str:
     return out.replace(" * ", " × ")
 
 
-def limit(text, unit: str, use_names=None) -> str:
+_SINGLE = r"([≥≤<>=≠]) (" + _NUMBER + r")"
+_COMPARE = r"\b([a-z_]+) ([≥≤<>=≠]) (" + _NUMBER + r")(?![\w.])"
+_GIVEN = r"\b([a-z_]+) = (" + _NUMBER + r")(?![\w.])"
+GRIDS = 4                           # 1/8 in to 1/64 in; whole sq ft to a thousandth
+
+
+def _rounded(x: float, step: float, toward: str) -> float:
+    """x on a grid of `step`, rounded as number() rounds it."""
+    q = x / step
+    return (math.floor(q + 1e-9) if toward == "down" else math.ceil(q - 1e-9) if toward == "up" else round(q)) * step
+
+
+def _plan(limit_text, value, unit: str) -> dict:
+    """{measure ("" for a single limit): (grid, as_limit)} for the lengths and areas a row writes: the grid each needs
+    so every comparison it meets reads as met, rounded the cautious way still (2026-12-02, the coordinator: no pass
+    may read as a fail, and never rounded kinder; figures.meeting), and, for a value equal to a limit it meets, the
+    limit's own rounding for it (15'-0 1/4" beside ≥ 15'-0 1/4"). The texts beside each other here already read the
+    right way round (report.limit_and_proposed), so a comparison read from them is the checker's verdict."""
+    lim = limit_text if isinstance(limit_text, str) else ""
+    single = re.fullmatch(_SINGLE, lim)
+    if single and type(value) in (int, float) and type(value) is not bool and unit in ("ft", "sf"):
+        compares, given = {"": [(single.group(1), _value(single.group(2)))]}, {"": (float(value), unit)}
+    elif isinstance(value, str):
+        compares = {}
+        for name, op, raw in re.findall(_COMPARE, lim):
+            compares.setdefault(name, []).append((op, _value(raw)))
+        given = {n: (_value(raw), _unit(n)) for n, raw in re.findall(_GIVEN, value) if _unit(n) in ("ft", "sf")}
+    else:
+        return {}
+    plan = {}
+    for name, (v, u) in given.items():
+        steps = [(1 / 96 if u == "ft" else 1.0) / (2 ** k if u == "ft" else 10 ** k) for k in range(GRIDS)]
+        grid, as_limit = 0, None
+        for op, limit_number in compares.get(name, []):
+            if op not in figures.TOWARD_FAILING or not figures.meets(v, limit_number, op):
+                continue                             # a fail: rounded the cautious way, as ever
+            got = figures.meeting(v, limit_number, op, steps, _rounded)
+            if got is None:
+                grid = -1                            # no grid reads it as met: the exact decimals
+            elif got[0] == got[1] and (v == limit_number or figures.equal(v, limit_number)):
+                as_limit = _direction(op, False)     # equal: as the limit is rounded
+            elif grid >= 0:
+                grid = max(grid, steps.index(got[2]))
+        plan[name] = (grid, as_limit)
+    return plan
+
+
+def limit(text, unit: str, use_names=None, value=None) -> str:
     """A Table limit in words: "≥ 22.5" (ft) -> "≥ 22'-6""; "Building height ≤ 35 or …" with each number in its
-    measure's unit."""
+    measure's unit. `value`: the Proposed beside it, so a pass reads as met (_plan)."""
     if not isinstance(text, str):
         return text
-    single = re.fullmatch(r"([≥≤<>=≠]) (" + _NUMBER + r")", text)
+    plan = _plan(text, value, unit)
+    single = re.fullmatch(_SINGLE, text)
     if single and unit in ("ft", "sf"):
-        return f"{single.group(1)} {number(_value(single.group(2)), unit, _direction(single.group(1), False))}"
+        grid = plan.get("", (0, None))[0]
+        return f"{single.group(1)} {number(_value(single.group(2)), unit, _direction(single.group(1), False), grid)}"
 
     def each(m):
         name, op, value = m.group(1), m.group(2), m.group(3)
-        return f"{name} {op} {number(_value(value), _unit(name), _direction(op, False))}" if _unit(name) in ("ft", "sf") \
-            else m.group(0)
-    text = re.sub(r"\b([a-z_]+) ([≥≤<>=≠]) (" + _NUMBER + r")(?![\w.])", each, text)
+        grid = plan.get(name, (0, None))[0]
+        return f"{name} {op} {number(_value(value), _unit(name), _direction(op, False), grid)}" \
+            if _unit(name) in ("ft", "sf") else m.group(0)
+    text = re.sub(_COMPARE, each, text)
     return names(text, use_names)
 
 
 def proposed(value, unit: str, limit_text, use_names=None):
-    """A Proposed value in words, rounded toward failing the limit beside it."""
+    """A Proposed value in words, rounded toward failing the limit beside it (a pass with the precision that reads
+    it as met: _plan)."""
     lim = limit_text if isinstance(limit_text, str) else ""
+    plan = _plan(lim, value, unit)
     if type(value) in (int, float) and unit in ("ft", "sf"):
         op = lim[:1]
-        single = re.fullmatch(r"([≥≤<>=≠]) (" + _NUMBER + r")", lim)
-        if single and op in "≥≤" and _value(single.group(2)) == value:
-            # exactly the limit beside it (it complies): rounded as the limit is, so the two read equal, never a pass
-            # read as a fail (skeptic round 6: 22.5175 ft read 22'-6 1/8" beside ≥ 22'-6 1/4")
-            return number(value, unit, _direction(op, False))
-        return number(value, unit, _direction(op, True))
+        grid, as_limit = plan.get("", (0, None))
+        return number(value, unit, as_limit or _direction(op, True), grid)
     if not isinstance(value, str):
         return value
 
@@ -110,8 +163,10 @@ def proposed(value, unit: str, limit_text, use_names=None):
         name, raw = m.group(1), m.group(2)
         found = re.search(re.escape(name) + r" ([≥≤<>])", lim)
         toward = _direction(found.group(1), True) if found else ("up" if name in MAXIMA else "down")
-        return f"{name} = {number(_value(raw), _unit(name), toward)}" if _unit(name) in ("ft", "sf") else m.group(0)
-    return names(re.sub(r"\b([a-z_]+) = (" + _NUMBER + r")(?![\w.])", each, value), use_names)
+        grid, as_limit = plan.get(name, (0, None))
+        return f"{name} = {number(_value(raw), _unit(name), as_limit or toward, grid)}" if _unit(name) in ("ft", "sf") \
+            else m.group(0)
+    return names(re.sub(_GIVEN, each, value), use_names)
 
 
 def input_value(name: str, value):

@@ -2211,3 +2211,13 @@ def test_a_failing_yard_never_reads_at_the_limit_in_feet():
                                                    (51.79142757142857, 362.54 / 7, 0.0, "ft", "≥"), values)
     assert present._evaluate("front_yard >= lot_depth / 7", values) is False      # the checker: a fail
     assert text.startswith("−") and margin < 0, text
+
+
+def test_a_pass_never_reads_as_missing_its_limit():
+    """2026-12-02, the coordinator: a pass rounded to look like it misses its limit gets the precision that reads it
+    as met, never rounded kinder; a fail keeps the cautious rounding."""
+    assert present._display(15.015, 15.015, 0.0, "ft", "≥", holds=True)[:2] == ("15'-0 1/4\"", "15'-0 1/4\"")
+    assert present._display(15.016, 15.015, 0.001, "ft", "≥", holds=True)[:2] == ("15'-0 3/16\"", "15'-0 3/16\"")
+    assert present._display(2100.35, 2100.36, 0.01, "sf", "≤", holds=True)[:2] == ("2,100.35 sf", "2,100.36 sf")
+    assert present._display(25.5, 25, 0.5, "ft", "≥", holds=True)[:2] == ("25'-6\"", "25'-0\"")          # as before
+    assert present._display(15.014, 15.015, -0.001, "ft", "≥", holds=False)[:2] == ("15'-0 1/8\"", "15'-0 1/4\"")

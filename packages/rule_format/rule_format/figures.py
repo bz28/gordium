@@ -69,6 +69,45 @@ def failing(value, limit, sign: str) -> tuple[str, str]:
     return v, l
 
 
+TOWARD_FAILING = {"≥": "down", ">": "down", "≤": "up", "<": "up"}     # a figure against its limit: never kinder
+TOWARD_STRICT = {"≥": "up", ">": "up", "≤": "down", "<": "down"}       # the limit itself: stricter
+
+
+def rounded(x: float, step: float, direction: str) -> float:
+    """x on a grid of `step` (1/8 in, 1 sq ft...), down, up or to the nearest; within a millionth of a step of a
+    grid line, that line (float noise is never a step)."""
+    q = x / step
+    if abs(q - round(q)) < 1e-6:
+        return round(q) * step
+    return (math.floor(q) if direction == "down" else math.ceil(q) if direction == "up" else round(q)) * step
+
+
+def meets(value, limit, sign: str) -> bool:
+    """Whether `value sign limit` reads as met, the numbers as written."""
+    return {"≥": value >= limit, ">": value > limit, "≤": value <= limit, "<": value < limit}.get(sign, False)
+
+
+def meeting(value, limit, sign: str, steps, rounder=None) -> tuple | None:
+    """For a comparison the checker says HOLDS (a pass): (value, limit, step) on the coarsest grid of `steps` (each a
+    half or a tenth of the one before: 1/8 in, 1/16 in...) where, each rounded the cautious way (the figure toward
+    failing, the limit toward strict: never kinder), they still read as met (2026-12-02, the coordinator: a pass
+    rounded to look like it misses its limit gets the precision to read as meeting it). A figure equal to its limit
+    to the checker reads as the limit itself (15'-0 1/4" beside ≥ 15'-0 1/4"). None when no grid of `steps` reads it
+    as met: the caller writes the exact decimals (apart). `rounder(x, step, direction)`: the caller's own rounding
+    (default `rounded`), so what is decided here is what it writes."""
+    rnd = rounder or rounded
+    if sign not in TOWARD_FAILING or not _numeric(value) or not _numeric(limit):
+        return None
+    if sign in ("≥", "≤") and (value == limit or _equal(value, limit)):
+        at = rnd(float(limit), steps[0], TOWARD_STRICT[sign])
+        return at, at, steps[0]
+    for step in steps:
+        v, l = rnd(float(value), step, TOWARD_FAILING[sign]), rnd(float(limit), step, TOWARD_STRICT[sign])
+        if meets(v, l, sign):
+            return v, l, step
+    return None
+
+
 def apart(value, limit) -> tuple[str, str]:
     """(value, limit) as written beside each other: to 2 decimals, or to as many more as it takes for them to read
     apart whenever they differ (0.332 against 1/3: "0.332" and "0.333"). Numbers the checker counts as equal (within

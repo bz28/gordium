@@ -396,7 +396,8 @@ def shown(t: dict, use_names: dict | None = None) -> dict:
 
     def row(r):
         unit, lim = r[col["Units"]], r[col["Table limit"]]
-        out = [r[col["Requirement"]], plain.limit(lim, unit, names), plain.proposed(r[col["Proposed"]], unit, lim, names),
+        out = [r[col["Requirement"]], plain.limit(lim, unit, names, r[col["Proposed"]]),
+               plain.proposed(r[col["Proposed"]], unit, lim, names),
                r[col["Units"]], r[col["Comparison"]], r[col["PDF page"]], r[col["Error"]],
                plain.names(r[col["Why it needs review"]], names), r[col["Citation"]], r[col["City's exact words"]],
                r[col["Link"]]]

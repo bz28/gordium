@@ -107,3 +107,28 @@ def test_failing_pairs_at_random_never_read_on_the_passing_side():
         v, l = figures.failing(value, limit, sign)
         a, b = float(v.replace(",", "")), float(l.replace(",", ""))
         assert not (a > b if sign in ("≥", ">") else a < b), (value, limit, sign, v, l)
+
+
+def test_a_pass_reads_as_met_on_the_coarsest_grid_that_says_so_never_kinder():
+    """2026-12-02, the coordinator: a pass the cautious rounding showed as missing its limit (15'-0 1/8" beside
+    ≥ 15'-0 1/4") gets the precision that reads it as met; equal to the checker, both as the limit."""
+    eighth = 1 / 96
+    steps = [eighth / 2 ** k for k in range(4)]
+    v, l, step = figures.meeting(15.016, 15.015, "≥", steps)
+    assert v >= l and step == eighth / 2                                     # 3/16 in
+    assert figures.meeting(15.015, 15.015, "≥", steps)[:2] == (figures.rounded(15.015, eighth, "up"),) * 2
+    assert figures.meeting(10.012 / 12, 10.01 / 12, "≥", steps) is None      # no grid: the caller writes decimals
+    rng = random.Random(5)
+    for _ in range(20000):
+        limit = rng.uniform(1, 60)
+        sign = rng.choice(["≥", ">", "≤", "<"])
+        gap = rng.choice([0, 1e-7, 1e-4, 1e-3, 0.004, 0.01]) * (1 if sign in ("≥", ">") else -1)
+        value = limit + gap
+        if sign in (">", "<") and gap == 0:
+            continue
+        got = figures.meeting(value, limit, sign, steps)
+        if got is not None:
+            v, l, step = got
+            assert figures.meets(v, l, sign), (value, limit, sign, got)
+            # never kinder: the figure on the failing side of itself, the limit on the strict side
+            assert (v <= value + 1e-9 if sign in ("≥", ">") else v >= value - 1e-9) or figures.equal(value, limit)

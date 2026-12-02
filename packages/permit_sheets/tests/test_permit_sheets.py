@@ -709,3 +709,15 @@ def test_a_figure_equal_to_its_limit_that_complies_reads_as_the_limit():
     from permit_sheets import words
     assert words.required_and_proposed({"check": "stair_riser_count <= 3", "for_each": "stair"},
                                        {"stair_riser_count": 3.0000008}) == ("3 max", "3")
+
+
+def test_a_pass_in_inches_never_reads_as_missing_its_limit():
+    """2026-12-02, the coordinator: 7.7500008 in risers against at most 7 3/4 in comply (equal to the checker) but
+    printed 7 7/8" beside 7 3/4" max."""
+    from permit_sheets import words
+    assert words.required_and_proposed({"check": "stair_riser_height <= 7.75", "for_each": "stair"},
+                                       {"stair_riser_height": 7.7500008}) == ("7 3/4\" max", "7 3/4\"")
+    assert words.required_and_proposed({"check": "stair_tread_depth >= 10", "for_each": "stair"},
+                                       {"stair_tread_depth": 9.9999992}) == ("10\" min", "10\"")
+    assert words.required_and_proposed({"check": "stair_riser_height <= 7.75", "for_each": "stair"},
+                                       {"stair_riser_height": 8.0}) == ("7 3/4\" max", "8\"")              # a fail, as ever

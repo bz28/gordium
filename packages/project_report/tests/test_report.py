@@ -468,3 +468,15 @@ def test_a_pass_at_a_worked_out_limit_reads_equal_in_feet_and_counts():
     assert plain.limit(limit, "ft")[2:] == plain.proposed(proposed, "ft", limit), (limit, proposed)
     limit, proposed, _ = report.limit_and_proposed("parking_spaces <= 2.004", {"parking_spaces": 2.0040005}, MEASURE_KINDS, {})
     assert (limit, proposed) == ("≤ 2.004", 2.004), (limit, proposed)
+
+
+def test_the_workbook_reads_a_pass_as_met_and_a_fail_as_missed():
+    """2026-12-02, the coordinator: no pass may read as a fail, and no fail as a pass."""
+    from project_report import plain
+    for lim, value, unit, both in [("≥ 15.015", 15.016, "ft", ("≥ 15'-0 3/16\"", "15'-0 3/16\"")),
+                                   ("≤ 2100.36", 2100.35, "sf", ("≤ 2,100.36 sf", "2,100.35 sf")),
+                                   ("≥ 15.015", 15.014, "ft", ("≥ 15'-0 1/4\"", "15'-0 1/8\""))]:
+        assert (plain.limit(lim, unit, None, value), plain.proposed(value, unit, lim)) == both
+    lim, value = "front_yard ≥ 26.01 or building_height ≤ 35", "front_yard = 26.01; building_height = 36.01"
+    assert plain.limit(lim, "ft", None, value).startswith("Front yard ≥ 26'-0 1/8\"")
+    assert plain.proposed(value, "ft", lim).startswith("Front yard = 26'-0 1/8\"")
