@@ -3,8 +3,8 @@
 # writes the clone's path beside it, and writes Revit's manifest (.addin) pointing at it.
 # Revit locks the files it loads, so this refuses while Revit is running: close Revit first. Revit asked "Always Load"
 # again after every rebuild of an unsigned add-in, in a new folder or the same one (seen on the trial laptop,
-# 2026-11-19), so each build is signed with this machine's own certificate (trust_trial_addin.ps1, run once): Revit
-# trusts the publisher, and doesn't ask.
+# 2026-11-19), so each build is signed (sign_addin.ps1: Artifact Signing when set up, else this machine's own certificate
+# from trust_trial_addin.ps1, run once): Revit trusts the publisher, and doesn't ask.
 # -Python names the Python to run for a clone with no venv of its own (a git worktree): written beside the build
 # (gordium_python.txt); the add-in then points it at this clone's packages (PYTHONPATH), so the code run is this clone's.
 # By default it installs the build an architect gets (Ben, 2026-11-23, for demos to architects): the Gordium tab shows
@@ -45,17 +45,10 @@ if ($Python) {
     if (-not (Test-Path $Python)) { throw "no Python at $Python" }
     [IO.File]::WriteAllText((Join-Path $target "gordium_python.txt"), (Resolve-Path $Python).Path, (New-Object Text.UTF8Encoding $false))
 }
-# signed with this machine's trial certificate (trust_trial_addin.ps1), so Revit doesn't ask "Always Load" after every
-# build; without the certificate the build is installed unsigned, and Revit asks
-$cert = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert |
-    Where-Object { $_.Subject -eq "CN=Gordium trial add-in (this machine)" -and $_.NotAfter -gt (Get-Date) } |
-    Sort-Object NotAfter -Descending | Select-Object -First 1
-if ($cert) {
-    foreach ($dll in Get-ChildItem $target -Filter "Gordium*.dll") {
-        $signed = Set-AuthenticodeSignature -FilePath $dll.FullName -Certificate $cert -HashAlgorithm SHA256
-        if ($signed.Status -ne "Valid") { throw "signing $($dll.Name) gave $($signed.Status): $($signed.StatusMessage)" }
-    }
-} else { "No trial certificate (run trust_trial_addin.ps1 once): installed unsigned, so Revit will ask whether to load it" }
+# signed so Revit doesn't ask "Always Load" after every build (sign_addin.ps1): with Artifact Signing when this user has
+# set it up (a certificate trusted on any machine), else with this machine's trial certificate (trust_trial_addin.ps1);
+# with neither, installed unsigned, and Revit asks
+$signedWith = & (Join-Path $PSScriptRoot "sign_addin.ps1") -Folder $target
 $manifestDir = Join-Path $env:APPDATA "Autodesk\Revit\Addins\$Revit"
 New-Item -ItemType Directory -Force $manifestDir | Out-Null
 $manifest = @"
@@ -72,4 +65,4 @@ $manifest = @"
 </RevitAddIns>
 "@
 [IO.File]::WriteAllText((Join-Path $manifestDir "Gordium.addin"), $manifest, (New-Object Text.UTF8Encoding $false))
-"Installed $tfm $(if ($Architect) { 'architect' } else { 'trial' }) build for Revit $Revit at $target (clone: $clone), signed: $([bool]$cert). Start Revit."
+"Installed $tfm $(if ($Architect) { 'architect' } else { 'trial' }) build for Revit $Revit at $target (clone: $clone), signed: $signedWith. Start Revit."
