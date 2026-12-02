@@ -1251,6 +1251,10 @@ public static class RouteReader
                     continue;                                        // outside it
                 if (d.All(x => x > Tolerance))
                     return (true, true);                             // inside it
+                // near it by its edges' lines alone, beyond a sharp corner's tip: near only within Tolerance of the
+                // triangle itself (its skeptic: needles' tips reached a hole's edges and filled the hole)
+                if (Enumerable.Range(0, 3).Min(k => SegmentDistance(m, t[k], t[(k + 1) % 3])) > Tolerance)
+                    continue;
                 var c = new P2((t[0].X + t[1].X + t[2].X) / 3, (t[0].Y + t[1].Y + t[2].Y) / 3);
                 var side = P2.Cross(along, c - a);
                 if (side > 0)
@@ -1345,6 +1349,15 @@ public static class RouteReader
     /// precision, about 4e-6 ft apart at 36 ft from the origin (a bent-tube chair's corners failed at 1e-9, live).</summary>
     private const double Tolerance = 1e-5;
 
+
+    /// <summary>A point's distance to a segment.</summary>
+    private static double SegmentDistance(P2 p, P2 a, P2 b)
+    {
+        double dx = b.X - a.X, dy = b.Y - a.Y, len2 = dx * dx + dy * dy;
+        var t = len2 > 0 ? Math.Clamp(((p.X - a.X) * dx + (p.Y - a.Y) * dy) / len2, 0, 1) : 0;
+        double fx = a.X + t * dx - p.X, fy = a.Y + t * dy - p.Y;
+        return Math.Sqrt(fx * fx + fy * fy);
+    }
 
     private static (P2, P2) Ordered(P2 a, P2 b) => a.X < b.X || a.X == b.X && a.Y < b.Y ? (a, b) : (b, a);
 

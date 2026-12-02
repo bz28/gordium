@@ -836,7 +836,7 @@ public sealed class RouteTests
         const double o = 100000;
         var two = new List<P2[]> { T(o, o, o + 2, o, o + 2, o + 2), T(o, o, o + 2, o + 2, o, o + 2), T(o + 1, o + 1, o + 3, o + 1, o + 3, o + 3), T(o + 1, o + 1, o + 3, o + 3, o + 1, o + 3) };
         Assert.Equal(7, Net(RouteReader.Overlay(two)), 9);
-        // a corner of one triangle on another's edge (a T-junction): a 2 by 1 strip
+        // a corner of one triangle on another's edge (a T-junction): an L of area 3
         var tee = new List<P2[]> { T(0, 0, 2, 0, 2, 1), T(0, 0, 2, 1, 0, 1), T(0, 1, 1, 1, 1, 2), T(0, 1, 1, 2, 0, 2) };
         var u = RouteReader.Overlay(tee);
         Assert.Equal(3, Net(u), 9);
@@ -870,7 +870,7 @@ public sealed class RouteTests
         Assert.Equal(2, u!.Value.Outers.Count);
         Assert.All(u.Value.Outers, l => Assert.True(PlanGeometry.IsSimple(l)));
         // a corner a hair (4e-6 ft: Revit's single precision, live on a bent-tube chair) off the edge it meets, at
-        // survey coordinates: one strip, never refused
+        // survey coordinates: one L, never refused
         var hair = new List<P2[]> { T(o, o, o + 2, o, o + 2, o + 1), T(o, o, o + 2, o + 1, o, o + 1), T(o, o + 1 + 4e-6, o + 1, o + 1 + 4e-6, o + 1, o + 2), T(o, o + 1 + 4e-6, o + 1, o + 2, o, o + 2) };
         u = RouteReader.Overlay(hair);
         Assert.NotNull(u);
@@ -884,12 +884,12 @@ public sealed class RouteTests
             tube.Add(T(x0, 0, x1, 0, x1, 0.1));
             tube.Add(T(x0, 0, x1, 0.1, x0, 0.1));
             tube.Add(T(x0, 0.05, x1, 0, x1, 0.1));                                  // the underside, its corners elsewhere
-            tube.Add(T(x0, 0, x1, 1e-6, x1, 0));                                    // a side, edge on
-            tube.Add(T(x0, 0.1, x1, 0.1, x0, 0.1 + 1e-6));
+            tube.Add(T(x0, 0, x1, -3e-5, x1, 0));                                   // a side, nearly edge on (thin, kept)
+            tube.Add(T(x0, 0.1, x1, 0.1, x0, 0.1 + 1e-6));                          // the other, edge on (a sliver, dropped)
         }
         u = RouteReader.Overlay(tube);
         Assert.NotNull(u);
-        Assert.Equal(0.2, Net(u), 5);
+        Assert.Equal(0.2 + 8 * 0.25 * 3e-5 / 2, Net(u), 9);
     }
 
     [Fact]
