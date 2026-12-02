@@ -77,9 +77,19 @@ public static class RouteReader
         "OST_FoodServiceEquipment", "OST_MedicalEquipment", "OST_Signage",
     };
 
-    /// <summary>The least plan size (ft) of a casework, furniture, equipment or fixture symbol drawn in 2D alone that is
-    /// read as standing in the way: 12 in either way (smaller: a floor drain, a cleanout, flush with the floor).</summary>
+    /// <summary>The least plan size (ft) of a plumbing symbol drawn in 2D alone that is read as standing on the floor: 12 in
+    /// either way. Smaller (a floor drain, a cleanout, flush with the floor) is walked over; every other plan-only symbol
+    /// over a room's floor leaves its obstructions not read (its extents may hide floor: merge train 8).</summary>
     public const double Symbol = 1.0;
+
+    /// <summary>Categories of <see cref="StandingKinds"/> whose plan-only symbols (no 3D faces, so never in Revit's solid
+    /// test) are read as the obstruction kinds' are, never skipped as nothing drawn: floor-standing equipment (a range, a
+    /// medical cart). Plan-only generic models, columns, railings, electrical fixtures and signs (mostly clearance marks
+    /// and wall-mounted symbols) are still skipped: a listed to-do (merge train 8, F5).</summary>
+    public static readonly IReadOnlySet<string> PlanStanding = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "OST_FoodServiceEquipment", "OST_MedicalEquipment",
+    };
 
     /// <summary>What else stands on a room's floor (<see cref="StandingKinds"/>): a fixed fixture.</summary>
     public static readonly (string Kind, bool Fixed) StandingThing = ("fixture", true);
@@ -791,13 +801,20 @@ public static class RouteReader
             // passed over as nothing drawn)
             if (e is { GeometryFailed: false, Faces.Count: 0, BandFailed: false, OpenShells: 0 })
             {
-                if (!known)
-                    continue;                                // nothing drawn (a base point, a line)
+                // nothing drawn (a base point, a line); but floor-standing equipment of the newer categories drawn in plan
+                // alone is never in Revit's solid test (it has no solid), so it is read as a plan symbol below, never
+                // skipped (merge train 8, F5: a plan-only range was walked through)
+                if (!known && !PlanStanding.Contains(e.BuiltInCategory))
+                    continue;
                 // casework, furniture, equipment or a fixture drawn in 2D alone (a plan symbol: no 3D geometry). With no
                 // box to tell where it is: not read (review round 1: it was skipped as nothing drawn). Its box beside the
-                // room, or above the headroom: nothing in it (round 2). A symbol 12 in or more either way (a toilet, a
-                // counter drawn in plan only) stands in the way by its box in plan (the coordinator, 2026-12-02); a smaller
-                // one (a floor drain, a cleanout: flush with the floor) is walked over
+                // room, or above the headroom: nothing in it (round 2). A small plumbing symbol (under 12 in both ways: a
+                // floor drain, a cleanout, flush with the floor) is walked over. Any other refuses, as on main: its box is
+                // all that is read of it, and a box hides floor the symbol doesn't stand on (one turned off the plan's
+                // axes, a project turned to true north, an L- or U-shaped counter), floor the route code never samples,
+                // its most remote point possibly there (merge train 8, F1: a U-shaped kitchen symbol read 5.3 ft short,
+                // a 2 by 8 ft counter at 45 degrees 2.3 ft short; the coordinator, 2026-12-02: the true outline from the
+                // symbol's plan lines is a follow-up)
                 if (e.Box is not { } flat)
                 {
                     why = $"{InteriorReader.Named(e)} is drawn with no 3D faces and no extents, so where it stands isn't read";
@@ -813,11 +830,10 @@ public static class RouteReader
                 if (over2d <= roomArea * 1e-9 || fb.Min.Z >= floor + Headroom)
                     continue;
                 if (e.BuiltInCategory == "OST_PlumbingFixtures" && fb.Max.X - fb.Min.X < Symbol && fb.Max.Y - fb.Min.Y < Symbol)
-                    continue;                                // a floor drain, a cleanout: flush, walked over (any other
-                                                             // small symbol stands in the way: it narrows a corridor too)
-                others.Add(symbol);
-                list.Add(new JsonObject { ["outline"] = Outline(symbol), ["kind"] = kind.Kind, ["fixed"] = kind.Fixed });
-                continue;
+                    continue;                                // a floor drain, a cleanout: flush, walked over
+                why = $"{InteriorReader.Named(e)} is drawn in plan alone (no 3D faces): only its extents are read, which may cover floor " +
+                      "it doesn't stand on (a symbol turned, or L- or U-shaped), so where it stands isn't read";
+                return null;
             }
             // what of it lies in the room's band, from just above its floor to the headroom: the Revit layer's
             // intersection of each of its solids with that slab (review round 3: picking faces by height kept only a
@@ -850,6 +866,10 @@ public static class RouteReader
             // may be, refuses (the curved-face PR)
             var hulls = new List<List<P2>>();
             var cover = new List<List<P2>>();
+            // the faces read by their hulls with their triangles, and where those hulls stand among its shapes: sent when
+            // they hide no floor, else each such face is read by its triangles' union in their place (the union PR)
+            var hullRead = new List<(int Face, SurfaceRecord Record)>();
+            var hullShapes = new HashSet<int>();
             foreach (var (f, k) in e.Banded.Select((f, k) => (f, k)))
             {
                 List<List<P2>> outlines;
@@ -917,8 +937,12 @@ public static class RouteReader
                         return null;
                     }
                     meets |= a > roomArea * 1e-9;
+                    if (IsHullRead(f))
+                        hullShapes.Add(shapes.Count);
                     shapes.Add(shape);
                 }
+                if (IsHullRead(f))
+                    hullRead.Add((k, f));
             }
             // a hole with a curved edge: where it is isn't read either (a circle of half arcs has no outline of its own),
             // so it refuses whether or not the element is seen to meet the room
@@ -938,9 +962,10 @@ public static class RouteReader
                 continue;                                    // beside the room, or above the headroom
             // a cover holds the whole hole, by area (the fourth skeptic: a C whose arms hold a hole's corners while its
             // channel runs into the hole has every corner within it)
-            if (big.FirstOrDefault(b => !faces.Any(r => r.Face != b.Face
+            bool Uncovered() => big.FirstOrDefault(b => !faces.Any(r => r.Face != b.Face
                                                         && r.Outers.Any(o => PlanGeometry.OverlapArea(b.Hole, o) is { } on && on >= PlanGeometry.Area(b.Hole) * (1 - 1e-9))
-                                                        && !r.Holes.Any(h => PlanGeometry.OverlapArea(h, b.Hole) is not { } ov || ov > 1e-9))).Hole is not null)
+                                                        && !r.Holes.Any(h => PlanGeometry.OverlapArea(h, b.Hole) is not { } ov || ov > 1e-9))).Hole is not null;
+            if (Uncovered())
             {
                 why = $"{InteriorReader.Named(e)} has a hole a person may stand in (24 in or more across), which may be floor it shuts in";
                 return null;
@@ -965,8 +990,45 @@ public static class RouteReader
             }
             else if (Hidden(hulls, cover, OnFloor) is { } spot)
             {
-                why = HiddenWhy(InteriorReader.Named(e), spot);
-                return null;
+                // the hulls hide floor: each hull-read face is read by its triangles' union in their place, exactly what
+                // it stands over (the union PR: a C desk whose curves aren't arcs, a bent-tube chair, a curved bench read,
+                // never refused); a union that can't be told (an outline that won't close) refuses as before
+                shapes = shapes.Where((_, i) => !hullShapes.Contains(i)).ToList();
+                foreach (var (k, f) in hullRead)
+                {
+                    if (Union(model, f.Triangles!) is not { } piece)
+                    {
+                        why = HiddenWhy(InteriorReader.Named(e), spot);
+                        return null;
+                    }
+                    var id = -1 - k;                            // its own face for the holes' covers
+                    faces.Add((id, piece.Outers, piece.Holes));
+                    // each hole judged larger by its longest edge (its corners lie on its curve, Revit's chords inside it,
+                    // each bowing in by at most half its length: its skeptic, a 24.1 in round hole in 16 steps read 23.6
+                    // in, filled), against the least outline holding it (an island in a hole is no hole)
+                    foreach (var h in piece.Holes)
+                        if (piece.Outers.Where(o => Within(h, o)).MinBy(PlanGeometry.Area) is { } around)
+                            foreach (var hole in BigHoles([around, h], h.Select((q, i) => Math.Sqrt(Math.Pow(h[(i + 1) % h.Count].X - q.X, 2) + Math.Pow(h[(i + 1) % h.Count].Y - q.Y, 2))).Max()))
+                                big.Add((id, hole));
+                    var outers = new List<List<P2>>(piece.Outers);
+                    // a flat face's arcs: the material between Revit's chords and the arcs' points
+                    if (f.Planar)
+                        outers.AddRange(Slivers(model, f));
+                    foreach (var shape in outers)
+                    {
+                        if (AreaIn(shape) is null)
+                        {
+                            why = $"a face of {InteriorReader.Named(e)} in it couldn't be read in plan";
+                            return null;
+                        }
+                        shapes.Add(shape);
+                    }
+                }
+                if (Uncovered())
+                {
+                    why = $"{InteriorReader.Named(e)} has a hole a person may stand in (24 in or more across), which may be floor it shuts in";
+                    return null;
+                }
             }
             foreach (var shape in shapes)
                 if (seen.Add(string.Join(";", shape.Select(p => $"{p.X.ToString("R", CultureInfo.InvariantCulture)},{p.Y.ToString("R", CultureInfo.InvariantCulture)}").Order(StringComparer.Ordinal))))
@@ -1099,6 +1161,297 @@ public static class RouteReader
         return best.Far <= 0.125 / 12 ? best.At : null;
     }
 
+    /// <summary>A face read by its hull with its triangles sent (a curved face; a flat one with a curve not read exactly).</summary>
+    private static bool IsHullRead(SurfaceRecord f) => (!f.Planar || !Exact(f)) && f.Triangles is { Count: > 0 };
+
+    /// <summary>A face's triangles' union in plan (shared coordinates): its outlines and holes (each anticlockwise),
+    /// exactly the floor its triangles stand over, upright ones left out; null when it can't be told (an outline that
+    /// won't close, or one triangle's middle left outside it). An overlay of the triangles' edges (<see cref="Overlay"/>):
+    /// it holds whatever the triangles do, overlapping, folding over each other (a tube's top and underside), meeting
+    /// corner to edge, or staggered (a curved side Revit triangulates with its rows offset). The union PR: an
+    /// edge-pairing union failed live on both an elliptical desk's side and a bent-tube chair.</summary>
+    internal static (List<List<P2>> Outers, List<List<P2>> Holes)? Union(RevitModel model, IReadOnlyList<Xyz[]> triangles)
+    {
+        var plan = new List<P2[]>();
+        foreach (var t in triangles)
+        {
+            var q = InteriorReader.Shared(model, t).Select(p => new P2(p.X, p.Y)).ToArray();
+            var a = PlanGeometry.SignedArea(q);
+            if (Upright(t) || a == 0)
+                continue;
+            plan.Add(a > 0 ? q : [q[0], q[2], q[1]]);
+        }
+        if (plan.Count == 0)
+            return ([], []);
+        return Overlay(plan);
+    }
+
+    /// <summary>The union of anticlockwise triangles (<see cref="Union"/>), worked out round the first corner (so
+    /// survey-sized coordinates keep their precision): each edge split where another meets it (corners within
+    /// <see cref="Tolerance"/> taken as one), each piece kept where the triangles cover one side of it and not the
+    /// other, the pieces joined into loops turning right where several leave a corner and cut where one passes a corner
+    /// twice; its outlines and holes, each anticlockwise, or null.</summary>
+    internal static (List<List<P2>> Outers, List<List<P2>> Holes)? Overlay(List<P2[]> triangles)
+    {
+        // a sliver under Tolerance across (twice its area over its perimeter) dropped: a tube's side seen edge on
+        // (live, a bent-tube chair), material no route could pass anyway
+        triangles = triangles.Where(t =>
+        {
+            var perimeter = Enumerable.Range(0, 3).Sum(i => Math.Sqrt(Math.Pow(t[(i + 1) % 3].X - t[i].X, 2) + Math.Pow(t[(i + 1) % 3].Y - t[i].Y, 2)));
+            return perimeter > 0 && 2 * PlanGeometry.Area(t) / perimeter >= Tolerance;
+        }).ToList();
+        if (triangles.Count == 0)
+            return ([], []);
+        var origin = triangles[0][0];
+        var tris = triangles.Select(t => t.Select(p => p - origin).ToArray()).ToList();
+        var segs = tris.SelectMany(t => Enumerable.Range(0, 3).Select(i => (A: t[i], B: t[(i + 1) % 3]))).ToList();
+        // the edges' boxes in foot-square cells, so each edge meets only those near it
+        const double cell = 1.0;
+        (int, int) Cell(double x, double y) => ((int)Math.Floor(x / cell), (int)Math.Floor(y / cell));
+        var grid = new Dictionary<(int, int), List<int>>();
+        for (var i = 0; i < segs.Count; i++)
+        {
+            var (a, b) = segs[i];
+            var (x0, y0) = Cell(Math.Min(a.X, b.X) - Tolerance, Math.Min(a.Y, b.Y) - Tolerance);
+            var (x1, y1) = Cell(Math.Max(a.X, b.X) + Tolerance, Math.Max(a.Y, b.Y) + Tolerance);
+            for (var x = x0; x <= x1; x++)
+                for (var y = y0; y <= y1; y++)
+                {
+                    if (!grid.TryGetValue((x, y), out var l))
+                        grid[(x, y)] = l = [];
+                    l.Add(i);
+                }
+        }
+        // each edge split where another meets it: a corner of either lying on the other (within Tolerance: Revit's
+        // corners come in single precision, a hair apart), or a crossing, each point found once for both edges
+        var snapped = new Dictionary<(long, long), List<P2>>();
+        P2 Snap(P2 p)
+        {
+            var (kx, ky) = ((long)Math.Floor(p.X / Tolerance), (long)Math.Floor(p.Y / Tolerance));
+            for (var ax = kx - 1; ax <= kx + 1; ax++)
+                for (var ay = ky - 1; ay <= ky + 1; ay++)
+                    if (snapped.TryGetValue((ax, ay), out var l))
+                        foreach (var w in l)
+                            if (Math.Abs(w.X - p.X) <= Tolerance && Math.Abs(w.Y - p.Y) <= Tolerance)
+                                return w;
+            if (!snapped.TryGetValue((kx, ky), out var here))
+                snapped[(kx, ky)] = here = [];
+            here.Add(p);
+            return p;
+        }
+        static bool On(P2 w, P2 a, P2 b)
+        {
+            double dx = b.X - a.X, dy = b.Y - a.Y, len2 = dx * dx + dy * dy;
+            var t = ((w.X - a.X) * dx + (w.Y - a.Y) * dy) / len2;
+            return t >= 0 && t <= 1 && Math.Abs(dx * (w.Y - a.Y) - dy * (w.X - a.X)) / Math.Sqrt(len2) <= Tolerance;
+        }
+        var splits = segs.Select(s => new List<P2> { s.A, s.B }).ToList();
+        for (var i = 0; i < segs.Count; i++)
+        {
+            var (p, q) = segs[i];
+            double dx = q.X - p.X, dy = q.Y - p.Y, len2 = dx * dx + dy * dy;
+            if (len2 == 0)
+                continue;
+            var (x0, y0) = Cell(Math.Min(p.X, q.X) - Tolerance, Math.Min(p.Y, q.Y) - Tolerance);
+            var (x1, y1) = Cell(Math.Max(p.X, q.X) + Tolerance, Math.Max(p.Y, q.Y) + Tolerance);
+            var near = new HashSet<int>();
+            for (var x = x0; x <= x1; x++)
+                for (var y = y0; y <= y1; y++)
+                    if (grid.TryGetValue((x, y), out var l))
+                        near.UnionWith(l);
+            foreach (var j in near)
+            {
+                if (j <= i)
+                    continue;
+                var (r, s) = segs[j];
+                double ex = s.X - r.X, ey = s.Y - r.Y, len2j = ex * ex + ey * ey;
+                if (len2j == 0)
+                    continue;
+                var touching = false;
+                foreach (var w in new[] { r, s })
+                    if (On(w, p, q))
+                    {
+                        splits[i].Add(w);
+                        touching = true;
+                    }
+                foreach (var w in new[] { p, q })
+                    if (On(w, r, s))
+                    {
+                        splits[j].Add(w);
+                        touching = true;
+                    }
+                if (touching)
+                    continue;
+                var den = dx * ey - dy * ex;
+                if (Math.Abs(den) <= 1e-12 * Math.Sqrt(len2 * len2j))
+                    continue;                                     // parallel and apart
+                double wx = r.X - p.X, wy = r.Y - p.Y;
+                double t = (wx * ey - wy * ex) / den, u = (wx * dy - wy * dx) / den;
+                if (t > 0 && t < 1 && u > 0 && u < 1)
+                {
+                    var c = new P2(p.X + dx * t, p.Y + dy * t);
+                    splits[i].Add(c);
+                    splits[j].Add(c);
+                }
+            }
+        }
+        var pieces = new HashSet<(P2, P2)>();
+        for (var i = 0; i < segs.Count; i++)
+        {
+            var (p, q) = segs[i];
+            double dx = q.X - p.X, dy = q.Y - p.Y;
+            var points = splits[i].OrderBy(w => (w.X - p.X) * dx + (w.Y - p.Y) * dy).Select(Snap).ToList();
+            for (var k = 0; k + 1 < points.Count; k++)
+                if (points[k] != points[k + 1])
+                    pieces.Add(Ordered(points[k], points[k + 1]));
+        }
+        // the triangles by cell, for whether a point is covered
+        var at = new Dictionary<(int, int), List<int>>();
+        for (var i = 0; i < tris.Count; i++)
+        {
+            var t = tris[i];
+            var (x0, y0) = Cell(t.Min(p => p.X) - Tolerance, t.Min(p => p.Y) - Tolerance);
+            var (x1, y1) = Cell(t.Max(p => p.X) + Tolerance, t.Max(p => p.Y) + Tolerance);
+            for (var x = x0; x <= x1; x++)
+                for (var y = y0; y <= y1; y++)
+                {
+                    if (!at.TryGetValue((x, y), out var l))
+                        at[(x, y)] = l = [];
+                    l.Add(i);
+                }
+        }
+        // which sides of a piece the triangles cover: one holding its middle inside covers both; one with the piece along
+        // an edge (within Tolerance) covers the side its middle is on (told exactly, never by looking a step aside, which
+        // missed a tube's thin triangles, live)
+        (bool Left, bool Right) Sides(P2 a, P2 b)
+        {
+            var m = new P2((a.X + b.X) / 2, (a.Y + b.Y) / 2);
+            var along = b - a;
+            var (left, right) = (false, false);
+            if (!at.TryGetValue(Cell(m.X, m.Y), out var l))
+                return (false, false);
+            foreach (var i in l)
+            {
+                var t = tris[i];
+                var d = Enumerable.Range(0, 3).Select(k =>
+                {
+                    var e = t[(k + 1) % 3] - t[k];
+                    return P2.Cross(e, m - t[k]) / Math.Sqrt(e.X * e.X + e.Y * e.Y);
+                }).ToArray();
+                if (d.Min() < -Tolerance)
+                    continue;                                        // outside it
+                if (d.All(x => x > Tolerance))
+                    return (true, true);                             // inside it
+                // near it by its edges' lines alone, beyond a sharp corner's tip: near only within Tolerance of the
+                // triangle itself (its skeptic: needles' tips reached a hole's edges and filled the hole)
+                if (Enumerable.Range(0, 3).Min(k => SegmentDistance(m, t[k], t[(k + 1) % 3])) > Tolerance)
+                    continue;
+                var c = new P2((t[0].X + t[1].X + t[2].X) / 3, (t[0].Y + t[1].Y + t[2].Y) / 3);
+                var side = P2.Cross(along, c - a);
+                if (side > 0)
+                    left = true;
+                else if (side < 0)
+                    right = true;
+                if (left && right)
+                    return (true, true);
+            }
+            return (left, right);
+        }
+        // a piece is the union's edge where one side of it is covered and the other isn't, the covered side on its left
+        var leaving = new Dictionary<P2, List<P2>>();
+        var count = 0;
+        foreach (var (a, b) in pieces)
+        {
+            var (left, right) = Sides(a, b);
+            if (left == right)
+                continue;
+            var (from, to) = left ? (a, b) : (b, a);
+            if (!leaving.TryGetValue(from, out var l))
+                leaving[from] = l = [];
+            l.Add(to);
+            count++;
+        }
+        // the edges joined into loops, turning right where several leave a corner
+        var loops = new List<List<P2>>();
+        var used = new HashSet<(P2, P2)>();
+        foreach (var start in leaving.Keys.ToList())
+            foreach (var first in leaving[start].ToList())
+            {
+                if (used.Contains((start, first)))
+                    continue;
+                var loop = new List<P2> { start };
+                used.Add((start, first));
+                var (prev, cur) = (start, first);
+                var steps = 0;
+                while (cur != start)
+                {
+                    loop.Add(cur);
+                    if (!leaving.TryGetValue(cur, out var outs) || steps++ > count)
+                        return null;
+                    var back = Math.Atan2(prev.Y - cur.Y, prev.X - cur.X);
+                    P2? next = null;
+                    var best = double.PositiveInfinity;
+                    foreach (var c in outs)
+                    {
+                        if (used.Contains((cur, c)))
+                            continue;
+                        var turn = Math.Atan2(c.Y - cur.Y, c.X - cur.X) - back;
+                        while (turn <= 0)
+                            turn += 2 * Math.PI;
+                        if (turn < best)
+                            (best, next) = (turn, c);
+                    }
+                    if (next is not { } to)
+                        return null;
+                    used.Add((cur, to));
+                    (prev, cur) = (cur, to);
+                }
+                // a loop passing a corner twice (two pieces touching at a point) cut there into simple loops
+                var stack = new List<P2>();
+                foreach (var p in loop)
+                {
+                    var k = stack.IndexOf(p);
+                    if (k >= 0)
+                    {
+                        loops.Add(stack.GetRange(k, stack.Count - k));
+                        stack.RemoveRange(k + 1, stack.Count - k - 1);
+                    }
+                    else
+                        stack.Add(p);
+                }
+                loops.Add(stack);
+            }
+        if (used.Count != count)
+            return null;
+        loops.RemoveAll(l => l.Count < 3);
+        var outers = loops.Where(l => PlanGeometry.SignedArea(l) > 0).Select(l => l.Select(p => p + origin).ToList()).ToList();
+        var holes = loops.Where(l => PlanGeometry.SignedArea(l) < 0).Select(l => l.Select(p => p + origin).Reverse().ToList()).ToList();
+        // every triangle's middle within the union (inside its loops by the even-odd rule): else it can't be told
+        foreach (var t in triangles)
+        {
+            var c = new P2((t[0].X + t[1].X + t[2].X) / 3, (t[0].Y + t[1].Y + t[2].Y) / 3);
+            if (outers.Concat(holes).Count(l => Side(c, l) > 0) % 2 == 0)
+                return null;
+        }
+        return (outers, holes);
+    }
+
+    /// <summary>How near two points or a point and an edge must be to be one (ft): Revit gives a mesh's corners in single
+    /// precision, about 4e-6 ft apart at 36 ft from the origin (a bent-tube chair's corners failed at 1e-9, live).</summary>
+    private const double Tolerance = 1e-5;
+
+
+    /// <summary>A point's distance to a segment.</summary>
+    private static double SegmentDistance(P2 p, P2 a, P2 b)
+    {
+        double dx = b.X - a.X, dy = b.Y - a.Y, len2 = dx * dx + dy * dy;
+        var t = len2 > 0 ? Math.Clamp(((p.X - a.X) * dx + (p.Y - a.Y) * dy) / len2, 0, 1) : 0;
+        double fx = a.X + t * dx - p.X, fy = a.Y + t * dy - p.Y;
+        return Math.Sqrt(fx * fx + fy * fy);
+    }
+
+    private static (P2, P2) Ordered(P2 a, P2 b) => a.X < b.X || a.X == b.X && a.Y < b.Y ? (a, b) : (b, a);
+
     /// <summary>A triangle standing upright: its plan area at most 1e-5 of its own (its normal within 1e-5 of level: a
     /// lean under 0.001 degree; Revit's corners where a curved side is cut can stand a hair apart, review of the
     /// curved-face PR's live check).</summary>
@@ -1225,9 +1578,10 @@ public static class RouteReader
     /// over them, 24 in or more across both ways together (a stair's treads, each under 24 in deep, together are steps
     /// people stand on: review round 3) within the room (<paramref name="room"/>, local plan from
     /// <paramref name="origin"/>): a platform or a stage a person may stand on, whose floor would go unmeasured. A top
-    /// counts as covered only under a flat face of straight edges above it (exact); a curved or arc-edged top is taken
-    /// by its points' hull (larger: the cautious side), and the parts left uncovered are judged by their plan box
-    /// together (larger than any one part: the cautious side).</summary>
+    /// counts as covered only under a flat face of straight edges above it (exact); a top is taken by its outline where
+    /// it is read exactly (straight edges, or arcs sent with points: the outline never smaller than the face), else by
+    /// the hull of its points and its triangles' corners (larger: the cautious side), and the parts left uncovered are
+    /// judged by their plan box together (larger than any one part: the cautious side).</summary>
     internal static string? StandingProblem(RevitModel model, NearbyElement e, double floor, List<P2> room, P2 origin)
     {
         // a piece of an open top left after what covers it is taken off, more than a hair: Revit's cut can move a corner
@@ -1242,7 +1596,16 @@ public static class RouteReader
             return $"{InteriorReader.Named(e)} stands off its floor (its lowest {ClearStamp.Inches(low - floor)} up): a person may be under it, " +
                    "so where it stands isn't read";
         List<List<P2>> Local(IEnumerable<List<P2>> loops) => loops.Select(l => PlanGeometry.Local(l, origin)).ToList();
-        bool Exact(SurfaceRecord f) => f.Planar && f.Loops.All(l => l.All(c => c.IsLine));
+        // what covers a top: a flat face of straight edges only (an arc's outline stands up to 1/16 in out of it, which
+        // would cover a hair more than it does)
+        static bool Straight(SurfaceRecord f) => f.Planar && f.Loops.All(l => l.All(c => c.IsLine));
+        // a top and what it stands on: a flat face read exactly, straight edges or arcs sent with points (merge train 8, F2
+        // and F3: an arc-edged top was judged by its points on the arc, inside it, so a 24.0 in round top read 23.9 in,
+        // and a round column's caps were never what it stands on)
+        static bool Read(SurfaceRecord f) => f.Planar && Exact(f);
+        // any other face by the hull of its points and its triangles' corners (a curve that isn't an arc sends its start
+        // alone, so its points may hold no area: merge train 8, F4)
+        List<P2>? Hulled(SurfaceRecord f) => Hull(HullPoints(model, f).Select(p => new P2(p.X - origin.X, p.Y - origin.Y)));
         // what of its low tops nothing of it covers, judged together (review round 3: each tread of a stair drawn as a
         // generic model is under 24 in deep alone; together they are a stair people stand on)
         var open = new List<P2>();
@@ -1256,16 +1619,16 @@ public static class RouteReader
             var top = pts.Max(p => p.Z);
             if (pts.Min(p => p.Z) > floor + PlatformTop)
                 continue;
-            // the top's part in the room: exact, or its points' hull (larger)
-            var region = Exact(f) ? PlanGeometry.Over(room, Local(PlanLoops(model, f)))
-                : Hull(pts.Select(p => new P2(p.X - origin.X, p.Y - origin.Y))) is { } hull ? PlanGeometry.Overlap(room, hull) : new List<List<P2>>();
+            // the top's part in the room: its outline read exactly, or its hull (larger)
+            var region = Read(f) ? PlanGeometry.Over(room, Local(PlanLoops(model, f)))
+                : Hulled(f) is { } hull ? PlanGeometry.Overlap(room, hull) : new List<List<P2>>();
             if (region is null)
                 return $"a top of {InteriorReader.Named(e)} in it isn't a simple outline in plan, so whether a person may stand on it isn't read";
             // less what of it is over that top: every flat face of straight edges higher than it, by its own region
             var left = region;
             foreach (var (g, gp) in faces)
             {
-                if (ReferenceEquals(g, f) || !Exact(g) || Math.Abs(InteriorReader.Turned(model, g.Normal).Z) <= 1e-9
+                if (ReferenceEquals(g, f) || !Straight(g) || Math.Abs(InteriorReader.Turned(model, g.Normal).Z) <= 1e-9
                     || gp.Min(p => p.Z) <= top + InteriorReader.Sixteenth)
                     continue;
                 var loops = Local(PlanLoops(model, g));
@@ -1297,16 +1660,27 @@ public static class RouteReader
             return $"the geometry of {InteriorReader.Named(e)} isn't read whole, so whether it holds a deck a person may stand on isn't read";
         // what it stands on is its band faces at a person's height (4 ft up or less): a deck's own slice of the band is
         // never what the deck stands on (its verify pass: a loft 5.5 to 6 ft up on posts was "over itself")
-        var footprint = faces.Where(x => Exact(x.Face) && Math.Abs(InteriorReader.Turned(model, x.Face.Normal).Z) > 1e-9
+        var footprint = faces.Where(x => Read(x.Face) && Math.Abs(InteriorReader.Turned(model, x.Face.Normal).Z) > 1e-9
                                          && x.Points.Max(p => p.Z) <= floor + PlatformTop)
                              .Select(x => Local(PlanLoops(model, x.Face))).ToList();
+        // a tip left a hair beyond what it stands on: a round column's top and its band's cap, each drawn round its circle
+        // with corners at other turns, stand up to 1/16 in out of each other all round, tips that together spanned 24 in
+        // (merge train 8, F2: a round column refused as a loft). A piece under 1/8 in thick (twice its area over its
+        // perimeter) every corner of which lies within 1/8 in of the footprint's edge; never a piece judged by thickness
+        // alone (round 2: a room or a top that isn't convex is cut into thin triangles, a whole platform among them)
+        bool Tip(List<P2> piece)
+        {
+            var perimeter = piece.Select((p, i) => Math.Sqrt(Math.Pow(piece[(i + 1) % piece.Count].X - p.X, 2) + Math.Pow(piece[(i + 1) % piece.Count].Y - p.Y, 2))).Sum();
+            return perimeter > 0 && 2 * PlanGeometry.Area(piece) / perimeter < CurveSlack
+                   && piece.All(v => footprint.Any(loops => loops.Any(l => Distance(v, l) <= CurveSlack)));
+        }
         foreach (var f in e.Faces)
         {
             var pts = InteriorReader.Shared(model, f.Points);
             if (pts.Count == 0 || pts.Min(p => p.Z) <= floor + PlatformTop || (f.Planar && InteriorReader.Turned(model, f.Normal).Z <= 1e-9))
                 continue;                                    // low (read above), a side or an underside
-            var region = Exact(f) ? PlanGeometry.Over(room, Local(PlanLoops(model, f)))
-                : Hull(pts.Select(p => new P2(p.X - origin.X, p.Y - origin.Y))) is { } hull ? PlanGeometry.Overlap(room, hull) : new List<List<P2>>();
+            var region = Read(f) ? PlanGeometry.Over(room, Local(PlanLoops(model, f)))
+                : Hulled(f) is { } hull ? PlanGeometry.Overlap(room, hull) : new List<List<P2>>();
             if (region is null)
                 return $"a top of {InteriorReader.Named(e)} in it isn't a simple outline in plan, so whether a person may stand on it isn't read";
             var left = region;
@@ -1324,19 +1698,22 @@ public static class RouteReader
                 }
                 left = next;
             }
-            var all = left.Where(Standable).SelectMany(p => p).ToList();
+            var all = left.Where(p => Standable(p) && !Tip(p)).SelectMany(p => p).ToList();
             if (all.Count > 0 && all.Max(p => p.X) - all.Min(p => p.X) >= Stand - 1e-9 && all.Max(p => p.Y) - all.Min(p => p.Y) >= Stand - 1e-9)
                 return $"{InteriorReader.Named(e)} has a top {ClearStamp.Inches(pts.Max(p => p.Z) - floor)} above its floor over floor it doesn't stand " +
                        "on (a loft or a mezzanine people may stand on?), so where it stands isn't read";
         }
-        // a curved top lower than the platform height: its hull refuses the same way where it is 24 in across
+        // a curved top any part of which is at the platform height or lower (a curved ramp crossing 4 ft too: merge train
+        // 8, round 2; a curved face standing upright, a column's or a shelf's side, is no top): its hull refuses the same
+        // way where it is 24 in across
         foreach (var (f, pts) in faces.Where(x => !x.Face.Planar))
         {
-            if (pts.Max(p => p.Z) > floor + PlatformTop)
-                continue;
-            if (Hull(pts.Select(p => new P2(p.X - origin.X, p.Y - origin.Y))) is { } h
+            if (pts.Min(p => p.Z) > floor + PlatformTop || f.Triangles is { Count: > 0 } tris && tris.All(Upright)
+                || f.Triangles is not { Count: > 0 } && pts.Max(p => p.Z) > floor + PlatformTop)
+                continue;                                    // high, upright, or (no triangles: a record read before) not low
+            if (Hulled(f) is { } h
                 && h.Max(p => p.X) - h.Min(p => p.X) >= Stand - 1e-9 && h.Max(p => p.Y) - h.Min(p => p.Y) >= Stand - 1e-9)
-                return $"{InteriorReader.Named(e)} has a curved top lower than {PlatformTop * 12:0} in over its floor, 24 in or more across, " +
+                return $"{InteriorReader.Named(e)} has a curved top, part of it {PlatformTop * 12:0} in or less over its floor, 24 in or more across, " +
                        "so whether a person may stand on it isn't read";
         }
         return null;

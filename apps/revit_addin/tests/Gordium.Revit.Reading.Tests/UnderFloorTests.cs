@@ -7,9 +7,9 @@ namespace Gordium.Revit.Reading.Tests;
 /// slabs whose tops are level are one floor; a step between slabs is never walked unremarked (the room is left out of the
 /// routes); a slab sloped 1:20 or less is a walking surface, its slope sent so no route over it is read short; steeper is
 /// a ramp (BCNYS 1012.1); no slab at all is said so; a slab standing above the floor says how high and what to fix; a
-/// casework, furniture, equipment or fixture symbol drawn in plan alone stands in the way by its extents where 12 in or
-/// more either way, and a smaller one (a floor drain) is walked over. Each test pins a decision that keeps a false pass
-/// out.</summary>
+/// casework, furniture, equipment or fixture symbol drawn in plan alone refuses its room (its extents may hide floor:
+/// merge train 8), but for a plumbing symbol under 12 in both ways (a floor drain), walked over. Each test pins a
+/// decision that keeps a false pass out.</summary>
 public sealed class UnderFloorTests
 {
     private static JsonObject Room(InteriorReadResult r, string id) => FakeFloor.Part(r, "rooms", id)!;
@@ -153,32 +153,43 @@ public sealed class UnderFloorTests
     }
 
     [Fact]
-    public void A_plan_symbol_stands_in_the_way_by_its_extents_and_a_floor_drain_is_walked_over()
+    public void A_plan_symbol_refuses_its_room_and_a_floor_drain_is_walked_over()
     {
-        // a toilet drawn in plan alone (no 3D geometry), its symbol 1.5 by 2.5 ft: in the way by its extents
-        var floor = new FakeFloor();
-        floor.AddOver("A", new NearbyElement("wc", "OST_PlumbingFixtures", "Toilet-2D", Faces: [],
-                                             Box: new RevitBox(floor.Fake.Place(12, 1, 0), floor.Fake.Place(13.5, 3.5, 0))));
-        var obstructions = Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray();
-        Assert.Contains(obstructions, o => o!["kind"]!.GetValue<string>() == "fixture"
-                                           && Math.Abs(PlanGeometry.Area(o["outline"]!.AsArray().Select(p => new P2(p![0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList()) - 3.75) < 1e-9);
-        // 12 in one way and 6 in the other: still in the way
-        floor = new FakeFloor();
-        floor.AddOver("A", new NearbyElement("sink", "OST_PlumbingFixtures", "Sink-2D", Faces: [],
-                                             Box: new RevitBox(floor.Fake.Place(12, 1, 0), floor.Fake.Place(13, 1.5, 0))));
-        Assert.Equal(2, Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray().Count);   // the desk and the sink
+        // merge train 8, F1: a plan symbol's extents are a box square to the shared axes, which hides floor the symbol
+        // doesn't stand on, floor the route code never samples: a U-shaped kitchen symbol (8 by 6 ft, its inside free)
+        // read 5.3 ft short in the route code, and a 2 by 8 ft counter turned 45 degrees (its box 7.1 ft square) 2.3 ft
+        // short. Each refuses its room, as on main (the coordinator, 2026-12-02), never stands in the way by its box
+        void Refuses(Func<FakeFloor, NearbyElement> make)
+        {
+            var f = new FakeFloor();
+            f.AddOver("A", make(f));
+            var read = InteriorReader.Read(f.Model());
+            Assert.Null(Room(read, "A")["obstructions"]);
+            Assert.Contains("is drawn in plan alone", FakeFloor.Note(read, "A", "obstructions"));
+        }
+        Refuses(f => new NearbyElement("kitchen", "OST_Casework", "U Kitchen-2D", Faces: [],
+                                       Box: new RevitBox(f.Fake.Place(11, 1, 0), f.Fake.Place(19, 7, 3))));
+        Refuses(f => new NearbyElement("counter", "OST_Casework", "Counter-2D", Faces: [],
+                                       Box: new RevitBox(new Xyz(-1, -4, 0), new Xyz(1, 4, 3), Transform3.TurnThenMove(Math.PI / 4, f.Fake.Place(14, 5, 0)))));
+        // a toilet drawn in plan alone (1.5 by 2.5 ft), and a small symbol of another category (a fire extinguisher
+        // cabinet, 6 by 6 in): refused the same way
+        Refuses(f => new NearbyElement("wc", "OST_PlumbingFixtures", "Toilet-2D", Faces: [],
+                                       Box: new RevitBox(f.Fake.Place(12, 1, 0), f.Fake.Place(13.5, 3.5, 0))));
+        Refuses(f => new NearbyElement("ext", "OST_SpecialityEquipment", "Extinguisher-2D", Faces: [],
+                                       Box: new RevitBox(f.Fake.Place(12, 1, 0), f.Fake.Place(12.5, 1.5, 0))));
+        // F5: a range drawn in plan alone (food service equipment, never in Revit's solid test): refused, never skipped as
+        // nothing drawn
+        Refuses(f => new NearbyElement("range", "OST_FoodServiceEquipment", "Range-2D", Faces: [],
+                                       Box: new RevitBox(f.Fake.Place(12, 1, 0), f.Fake.Place(14.5, 3.5, 3))));
         // a floor drain drawn in plan alone, 6 by 6 in (Europa's toilets): flush with the floor, walked over: the room is
         // read with its desk alone
-        floor = new FakeFloor();
+        var floor = new FakeFloor();
         floor.AddOver("A", new NearbyElement("fd", "OST_PlumbingFixtures", "Floor Drain-2D", Faces: [],
                                              Box: new RevitBox(floor.Fake.Place(12, 1, 0), floor.Fake.Place(12.5, 1.5, 0))));
         Assert.Single(Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray());
-        // review round 1: a small symbol of any other category (a fire extinguisher cabinet, a bin, 6 by 6 in) narrows a
-        // corridor: it stands in the way, never walked over
-        floor = new FakeFloor();
-        floor.AddOver("A", new NearbyElement("ext", "OST_SpecialityEquipment", "Extinguisher-2D", Faces: [],
-                                             Box: new RevitBox(floor.Fake.Place(12, 1, 0), floor.Fake.Place(12.5, 1.5, 0))));
-        Assert.Equal(2, Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray().Count);
+        // 12 in one way and 6 in the other: no longer a drain, refused
+        Refuses(f => new NearbyElement("sink", "OST_PlumbingFixtures", "Sink-2D", Faces: [],
+                                       Box: new RevitBox(f.Fake.Place(12, 1, 0), f.Fake.Place(13, 1.5, 0))));
         // with no extents at all: where it stands isn't read
         floor = new FakeFloor();
         floor.AddOver("A", new NearbyElement("nobox", "OST_Furniture", "Chair-2D", Faces: []));

@@ -939,6 +939,8 @@
 "packages/model_measurement/tests/test_routes_brute_force.py::test_the_exact_routes_fall_between_the_two_polygon_brute_forces[column]": 2.6,
 "packages/model_measurement/tests/test_routes_brute_force.py::test_the_exact_routes_fall_between_the_two_polygon_brute_forces[column_to_b]": 4.5,
 "packages/model_measurement/tests/test_routes_brute_force.py::test_the_exact_routes_fall_between_the_two_polygon_brute_forces[table]": 2.6,
+"packages/model_measurement/tests/test_routes_c_desk.py::test_mains_hulls_hid_the_inside_and_read_the_travel_short": 5.3,
+"packages/model_measurement/tests/test_routes_c_desk.py::test_the_desks_own_outline_puts_the_most_remote_point_inside_the_u": 4.1,
 "packages/model_measurement/tests/test_routes_common_path.py::test_6_the_rooms_common_path_is_a_number_never_needs_review": 2.0,
 "packages/model_measurement/tests/test_routes_common_path.py::test_6_two_exits_and_a_column_the_story_figure_is_between_its_bounds": 2.5,
 "packages/model_measurement/tests/test_routes_common_path.py::test_one_exit_on_the_story_its_common_path_is_the_travel_figure": 1.9,
