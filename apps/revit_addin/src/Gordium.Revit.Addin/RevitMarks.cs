@@ -27,6 +27,7 @@ internal static class RevitMarks
     {
         Document = doc.Title,
         Phases = doc.Phases.Cast<Phase>().Select(p => Id(p.Id)!).ToList(),
+        PhaseNames = doc.Phases.Cast<Phase>().Select(p => p.Name).ToList(),
         OptionSets = new FilteredElementCollector(doc).OfClass(typeof(DesignOption)).Cast<DesignOption>()
             .GroupBy(o => o.get_Parameter(BuiltInParameter.OPTION_SET_ID)?.AsElementId() ?? ElementId.InvalidElementId)
             .Select(g => new OptionSet(Id(g.Key) ?? "", doc.GetElement(g.Key)?.Name ?? "",

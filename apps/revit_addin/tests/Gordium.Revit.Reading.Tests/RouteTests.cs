@@ -460,6 +460,12 @@ public sealed class RouteTests
         Assert.Null(Door(read, "dB")["sides"]);
         Assert.Null(Door(read, "dS2")["sides"]);
         Assert.Contains("no room on either side", FakeFloor.Note(read, "dS2", "doors.sides"));
+        Assert.Contains("another phase or design option", FakeFloor.Note(read, "dA", "doors.sides"));
+
+        // no room read at all: never said to be another phase's (the live eval, 422 Auburn)
+        var door = new OpeningRecord { UniqueId = "d1", FromRoom = "r1", ToRoom = "r2" };
+        Assert.Null(RouteReader.Sides(door, null, [], [], [], out var why));
+        Assert.Equal("Revit gives a room on one side (r1), but no room is read from the model", why);
     }
 
     [Fact]

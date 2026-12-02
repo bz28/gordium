@@ -184,6 +184,28 @@ public sealed class InteriorTests
     }
 
     [Fact]
+    public void Rooms_only_in_another_phase_are_said_so_never_that_none_is_drawn()
+    {
+        // Europa (the live eval): its Rooms in an earlier phase than the one checked read "no rooms are drawn"
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        for (var i = 0; i < house.Marked.Count; i++)
+            if (MarkReading.KindOf(house.Marked[i]) == MarkedKind.Room)
+                house.Marked[i] = house.Marked[i] with { PhaseCreated = "phase-1" };
+        var rooms = house.Marked.Count(e => MarkReading.KindOf(e) == MarkedKind.Room);
+        var read = InteriorReader.Read(house.Model() with { PhaseNames = ["Existing", "New Construction"] });
+        Assert.Null(read.Interior["rooms"]);
+        var why = Assert.Single(read.RoomsNotRead);
+        Assert.Equal($"No room is in the phase Gordium checks, \"New Construction\" (the last): the model's {rooms} Rooms are " +
+                     "in \"Existing\"", why);
+        Assert.Equal(why, Assert.Single(read.Interior["rooms_not_read"]!.AsArray())!.GetValue<string>());
+
+        // the phases' names not read: each said by its id; a room in the last phase: read as before
+        Assert.Contains("\"phase-2\" (the last)", Assert.Single(InteriorReader.Read(house.Model()).RoomsNotRead));
+        Assert.NotNull(InteriorReader.Read(FakeHouse.Draw("1_ranch_compliant").Model()).Interior["rooms"]);
+        Assert.Null(InteriorReader.Read(FakeHouse.Draw("1_ranch_compliant").Model()).Interior["rooms_not_read"]);
+    }
+
+    [Fact]
     public void Nothing_drawn_is_never_none()
     {
         var house = FakeHouse.Draw("1_ranch_compliant");
@@ -191,6 +213,9 @@ public sealed class InteriorTests
         var read = InteriorReader.Read(house.Model());
         Assert.Null(read.Interior["rooms"]);                  // never rooms: [] (a house not drawn read as none)
         Assert.Null(read.Interior["openings"]);
+        // and why, sent: the checker says it on every rule over the building's spaces (never "no spaces")
+        Assert.Equal(InteriorReader.NoRoomsSent, Assert.Single(read.Interior["rooms_not_read"]!.AsArray())!.GetValue<string>());
+        Assert.Equal(InteriorReader.NoRoomsRead, Assert.Single(read.RoomsNotRead));      // the pane's words, as before
         Assert.Null(InteriorReader.Read(new RevitModel { Document = "x" }).Interior["rooms"]);   // inside not read
     }
 

@@ -1322,7 +1322,11 @@ public static class RouteReader
         }
         if (new[] { from, to }.OfType<string>().FirstOrDefault(r => !sent.Contains(r)) is { } other)
         {
-            why = $"Revit gives a room on one side ({other}) that isn't one of the rooms read (another phase or design option)";
+            // no room read at all (none drawn, or one not on the plan stopping every room: InteriorReader.RoomsNotRead):
+            // never said to be another phase's (the live eval, 422 Auburn: the rooms simply weren't read)
+            why = sent.Count == 0
+                ? $"Revit gives a room on one side ({other}), but no room is read from the model"
+                : $"Revit gives a room on one side ({other}) that isn't one of the rooms read (another phase or design option)";
             return null;
         }
         if (from is not null && to is not null)
