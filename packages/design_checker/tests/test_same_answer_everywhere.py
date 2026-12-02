@@ -1,11 +1,12 @@
-"""Same design, same rulebook, same answer, on every computer (principle 3): Europa's zoning (EVAL.md bug 6).
+"""Same design, same rulebook, same answer, on every computer (principle 3): Europa's zoning (the permit-model
+eval's bug 6, PR #391).
 
 Europa (365 Connecticut St) is a real permit model read in Revit 2027; each request here is what the add-in sent the
 checker (test_data/permit_models/365_connecticut/revit_request_<pass>.json). Its zoning used to differ by computer:
 on Linux the check answered (lot coverage does not comply), on Windows every zoning row needed review, "the drawing's
 geometry couldn't be worked out (TopologyException)". The numbers were the same on both and so was GEOS (3.13.1, in
-shapely 2.1.2); GEOS's floating-point union, built by a different compiler, failed on Windows on one solid's walls
-seen edge-on. The closed-solid test now works on a fixed grid (model_measurement measure.GRID, 1/256 in).
+shapely 2.1.2), and every union up to the failing one had byte-identical input; GEOS's floating-point union (its
+Windows and Linux builds are separate binaries) failed on Windows only, on one solid's walls seen edge-on. The closed-solid test now works on a fixed grid (model_measurement measure.GRID, 1/256 in).
 
 This runs on Linux and on Windows in CI. Each pass is pinned to the one answer both give: the zoning summary, every
 zoning row's status, the lot area as drawn, and no geometry error anywhere. The zone is an Ithaca stand-in (Buffalo
@@ -61,7 +62,7 @@ def test_europa_s_zoning_is_one_answer_on_every_computer(replayed):
 def test_no_geometry_error_and_the_lot_is_measured_as_drawn(replayed):
     """The geometry is worked out (no measurement carries the geometry error the whole check fell back to on
     Windows), and the lot's area is the drawn outline's: the grid is only the closed-solid test's, so it never moves
-    the lot area or a yard (11,609.225 sf, the 99.6 by 116.5 ft rectangle EVAL.md describes)."""
+    the lot area or a yard (11,609.225 sf, the 99.6 by 116.5 ft rectangle drawn)."""
     _, result = replayed
     measured = result["measurements"]
     assert not [k for k, m in measured.items() if m.get("geometry_error")]

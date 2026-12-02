@@ -1939,7 +1939,7 @@ def test_a_wall_twisted_out_of_its_plane_is_closed_and_measured():
 
 
 def test_the_closed_solid_test_never_rests_on_the_floating_point_union(monkeypatch):
-    """EVAL.md bug 6 (Europa, a real permit model read in Revit): seen from above, its "42x84" solid's walls are a hair
+    """The permit-model eval's bug 6 (PR #391; Europa, a real permit model read in Revit): seen from above, its "42x84" solid's walls are a hair
     off plumb (Revit's own ~1e-12 ft), slivers. From the same numbers and the same GEOS 3.13.1, the floating-point
     union of them raised "TopologyException: found non-noded intersection" on Windows and worked on Linux, so the
     whole zoning check needed review on one computer and answered on the other. The test now works on a 1/256 in grid

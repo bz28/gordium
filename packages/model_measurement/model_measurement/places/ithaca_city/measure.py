@@ -37,7 +37,7 @@ TOL = 0.01                # ft: two points closer than this are the same point
 SAME = 1e-6               # ft: readings closer than this give the same value
 # ft: 1/256 inch, the grid the closed-solid test (_unenclosed) works on. A wall a hair off plumb (Revit's ~1e-12 ft)
 # seen edge-on is a sliver the floating-point union can't node; it failed on one kind of computer and not another
-# (Europa, EVAL.md bug 6). On a fixed grid the union is snap-rounded, the same on every computer, and each face is
+# (Europa, a real permit model: the permit-model eval's bug 6, PR #391). On a fixed grid the union is snap-rounded, the same on every computer, and each face is
 # repaired (buffer(0)) before it is snapped, so a bow-tie never reaches the grid. Far below TOL.
 GRID = 1 / 3072
 FLAT = math.cos(math.radians(2.39))   # a roof face flatter than 1/2 inch per foot (a drainage slope) is level
@@ -1570,8 +1570,9 @@ def envelope_grade(buildings: list[dict], facts: dict) -> tuple:
 def _unenclosed(building: dict) -> str | None:
     """open_solid when a building object encloses no volume, read from its own faces (the reader also checks it;
     this never relies on that). Seen along each axis (from above, from the front, from the side), a closed solid's
-    faces cover its outline there at least twice, once on each side: every face counts as it is drawn, so a wall a
-    hair off plumb is never left out. Walls only or faces of no area (nothing seen from above), or a face missing
+    faces cover its outline there at least twice, once on each side: every face counts as it is drawn, so a leaning
+    wall still counts (on the GRID, only a face thinner than 1/256 in seen edge-on is nothing, as it should be).
+    Walls only or faces of no area (nothing seen from above), or a face missing
     (a wall: seen from the side, covered once), is open. A top missing over walls on a floor is left to no_roof,
     its own words."""
     faces = building["faces"]
