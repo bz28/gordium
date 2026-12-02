@@ -168,3 +168,20 @@ def test_a_fail_s_shortfall_is_never_overstated_past_a_step_of_its_own_size():
         written = abs(float(v.replace(",", "")) - float(l.replace(",", "")))
         places = max(len(t.split(".")[1]) if "." in t else 0 for t in (v, l))
         assert gap - 1e-9 <= written <= gap + 2 * 10 ** -max(places, 2) + 1e-9, (value, limit, sign, v, l)
+
+
+def test_a_limit_the_law_writes_is_never_printed_as_anything_but_itself():
+    """The coordinator, 2026-12-02: "needs ≥ 15.000001 ft" would misquote a code that says 15 ft. A limit the law
+    writes (to at most 3 decimals: 15, 7.75, 3/8 in = 0.375) is printed as itself; only the figure moves."""
+    rng = random.Random(3)
+    for _ in range(20000):
+        limit = rng.choice([15, 7, 32, 80, 7.75, 8.25, 0.375, 1.5, 44, 5.7, 20, 35])
+        sign = rng.choice(["≥", ">", "≤", "<"])
+        gap = 10 ** rng.uniform(-5.9, 1)
+        value = limit - gap if sign in ("≥", ">") else limit + gap
+        v, l = figures.failing(value, limit, sign)
+        assert l == figures.number(limit, 3), (value, limit, sign, v, l)
+        a = float(v.replace(",", ""))
+        assert (a <= value + 1e-12) if sign in ("≥", ">") else (a >= value - 1e-12), (value, limit, sign, v, l)
+    assert figures.failing(14.999998, 15, "≥") == ("14.999998", "15")
+    assert figures.failing(1.5, 0.375, "≤") == ("1.5", "0.375")

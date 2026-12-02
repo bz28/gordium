@@ -60,23 +60,28 @@ def failing(value, limit, sign: str) -> tuple[str, str]:
         return apart(value, limit)
     if passing_side or value == limit:
         return l, l
-    # the figure rounded toward the fail side (a yard down, a height up: the coordinator, 2026-12-02) and the limit
-    # toward strict, so the shortfall between them reads at least as large as it is ("19.98 ft, needs ≥ 20 ft (0.02 ft
-    # short)" for 19.9851, never "19.99"); to 2 decimals, or as many more as the shortfall needs to show (a step no
-    # larger than it): never overstated past a step of its own size ("15 beside ≥ 15.000001", never "14.99, needs
-    # ≥ 15.01"; "7.004, needs ≤ 7")
+    # the figure rounded toward the fail side (a yard down, a height up: the coordinator, 2026-12-02), so the shortfall
+    # reads at least as large as it is ("19.98 ft, needs ≥ 20 ft (0.02 ft short)" for 19.9851, never "19.99"), to 2
+    # decimals or as many more as the shortfall needs to show (a step no larger than it). The limit: a number the law
+    # writes (15, 7.75, 0.375: at most LAW_PLACES decimals) printed as itself, never moved ("14.999998 ft, needs ≥ 15
+    # ft", never "≥ 15.000001"); one worked out (2/3 of 52) rounded toward strict at the same decimals (34.67)
     gap = abs(float(value) - float(limit))
+    said = exact(float(limit))
+    # the law's own number: written exactly in at most LAW_PLACES decimals (never a worked-out limit its text only
+    # comes within the checker's equality of: 1e7/3 is never "3,333,333.333")
+    law = float(said.replace(",", "")) == float(limit) and (len(said.split(".")[1]) <= LAW_PLACES if "." in said else True)
     for places in range(PLACES, MOST + 1):
         step = 10 ** -places
         if step > gap and places < MOST:
             continue
         v = number(rounded(float(value), step, TOWARD_FAILING[sign]), places)
-        l = number(rounded(float(limit), step, TOWARD_STRICT[sign]), places)
+        l = said if law else number(rounded(float(limit), step, TOWARD_STRICT[sign]), places)
         if v != l:
             return v, l
     return l, l                                  # past MOST decimals, still alike: said as the limit, never kinder
 
 
+LAW_PLACES = 3      # a limit written to at most this many decimals is a number the law writes (3/8 in: 0.375)
 TOWARD_FAILING = {"≥": "down", ">": "down", "≤": "up", "<": "up"}     # a figure against its limit: never kinder
 TOWARD_STRICT = {"≥": "up", ">": "up", "≤": "down", "<": "down"}       # the limit itself: stricter
 
