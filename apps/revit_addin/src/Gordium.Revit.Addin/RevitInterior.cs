@@ -700,6 +700,8 @@ internal static class RevitInterior
             {
                 if (e is Stairs s)
                     stairs.Add(StairOf(doc, s, diagnostics));
+                else if (LegacySketched(doc, e))
+                    stairs.Add(SketchedStairOf(doc, e, diagnostics));
                 else
                     candidates.Add(Candidate(e));
             }
@@ -717,7 +719,8 @@ internal static class RevitInterior
             diagnostics.Add($"the stairs couldn't be read ({x.GetType().Name}: {x.Message})");
             return (null, candidates);
         }
-        diagnostics.Add($"stairs: {stairs.Count} component stairs ({stairs.Sum(s => s.Runs.Count)} runs), {candidates.Count} other elements that could be one " +
+        diagnostics.Add($"stairs: {stairs.Count(s => !s.Sketched)} component stairs ({stairs.Where(s => !s.Sketched).Sum(s => s.Runs.Count)} runs), " +
+                        $"{stairs.Count(s => s.Sketched)} sketched the old way, {candidates.Count} other elements that could be one " +
                         $"({candidates.Count(StairReader.InsideWindowOrDoor)} of them generic models nested inside a window or door, not a stair); " +
                         "nested and not inside their window or door: " + string.Join(", ", candidates
                             .Where(c => c.NestedIn is { Count: > 0 } && !StairReader.InsideWindowOrDoor(c)).Take(10)
@@ -807,6 +810,138 @@ internal static class RevitInterior
             Landings = Uids(s.GetStairsLandings()),
             Supports = Uids(s.GetStairsSupports()),
             Railings = Uids(s.GetAssociatedRailings()),
+        };
+    }
+
+    /// <summary>A stair sketched the old way (Revit's legacy Stair by Sketch, before Revit 2013): an element in Stairs
+    /// that isn't a <c>Stairs</c> (the API's class for component stairs only), nor a family or a DirectShape, and that
+    /// Revit says isn't made of components (<c>Stairs.IsByComponent</c> false). Its runs, landings and stringers are
+    /// one element's geometry; its numbers are its own parameters (the permit models' 8 sketched stairs, Revit 2027.4:
+    /// each a plain <c>Element</c>).</summary>
+    private static bool LegacySketched(Document doc, Element e)
+    {
+        if (e.GetType() != typeof(Element))
+            return false;
+        try
+        {
+            return !Stairs.IsByComponent(doc, e.Id);
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.ArgumentException)
+        {
+            return false;                                       // not one Revit knows as a stair: a candidate, as before
+        }
+    }
+
+    /// <summary>A sketched stair as Revit gives it, deciding nothing (<see cref="StairReader"/> reads it): its levels and
+    /// offsets, its actual riser count, riser height and tread depth (Revit's own, worked out from its sketch), its own
+    /// geometry as one flight's (faces and solids), and everything round it as a component run's
+    /// (<see cref="RunOf"/>). Logged enough that a stair not read explains itself.</summary>
+    private static StairRecord SketchedStairOf(Document doc, Element e, List<string> diagnostics)
+    {
+        var words = new List<string>();
+        var type = doc.GetElement(e.GetTypeId());
+        var mark = e.get_Parameter(BuiltInParameter.ALL_MODEL_MARK)?.AsString();
+        var name = string.Join(" ", new[] { type?.Name, mark }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        double? Length(BuiltInParameter p) =>
+            e.get_Parameter(p) is { HasValue: true, StorageType: StorageType.Double } x ? x.AsDouble() : null;
+        int? Count(BuiltInParameter p) =>
+            e.get_Parameter(p) is { HasValue: true, StorageType: StorageType.Integer } x ? x.AsInteger() : null;
+        ElementId? IdOf(BuiltInParameter p) =>
+            e.get_Parameter(p) is { HasValue: true, StorageType: StorageType.ElementId } x && x.AsElementId() is { } id
+            && id != ElementId.InvalidElementId ? id : null;
+        var baseLevel = IdOf(BuiltInParameter.STAIRS_BASE_LEVEL_PARAM) is { } b ? doc.GetElement(b) as Level : null;
+        var topLevel = IdOf(BuiltInParameter.STAIRS_TOP_LEVEL_PARAM) is { } t ? doc.GetElement(t) as Level : null;
+        var baseOffset = Length(BuiltInParameter.STAIRS_BASE_OFFSET);
+        var topOffset = Length(BuiltInParameter.STAIRS_TOP_OFFSET);
+        double? baseZ = baseLevel is not null && baseOffset is { } bo ? baseLevel.ProjectElevation + bo : null;
+        double? topZ = topLevel is not null && topOffset is { } to ? topLevel.ProjectElevation + to : null;
+        var risers = Count(BuiltInParameter.STAIRS_ACTUAL_NUM_RISERS);
+        var multistory = IdOf(BuiltInParameter.STAIRS_MULTISTORY_TOP_LEVEL_PARAM) is { } m && doc.GetElement(m) is Level ml ? ml : null;
+        var (faces, failed) = Faces(e, Fine);
+        var (solids, solidsFailed) = Solids(e, Fine);
+        var box = e.get_BoundingBox(null);
+        List<NearbyElement>? near = null;
+        if (box is not null)
+            near = Near("inside.stair_run.near", doc, e.Id, new Outline(new XYZ(box.Min.X - StairReader.Around, box.Min.Y - StairReader.Around, box.Min.Z - 2),
+                                                new XYZ(box.Max.X + StairReader.Around, box.Max.Y + StairReader.Around, box.Max.Z + 1000)), null);
+
+        // the trial's record: every parameter of it and its type, its geometry solid by solid, what depends on it
+        words.Add($"sketched stair {e.Id.Value} \"{name}\" ({e.GetType().Name}, type {type?.GetType().Name}): base {baseLevel?.Name} " +
+                  $"{baseLevel?.ProjectElevation:0.######} + {baseOffset:0.######}, top {topLevel?.Name} {topLevel?.ProjectElevation:0.######} + " +
+                  $"{topOffset:0.######}, multistory top {multistory?.Name ?? "none"}; risers {risers}, riser {Length(BuiltInParameter.STAIRS_ACTUAL_RISER_HEIGHT) * 12:0.######} in, " +
+                  $"tread {Length(BuiltInParameter.STAIRS_ACTUAL_TREAD_DEPTH) * 12:0.######} in");
+        foreach (var (who, el) in new (string, Element?)[] { ("instance", e), ("type", type) })
+            if (el is not null)
+                words.Add($"{who} parameters: " + string.Join("; ", el.Parameters.Cast<Parameter>().Where(p => p.HasValue)
+                    .Select(p => $"{p.Definition?.Name} [{(p.Definition as InternalDefinition)?.BuiltInParameter}] = " +
+                                 (p.StorageType switch
+                                 {
+                                     StorageType.Double => p.AsDouble().ToString("0.######", CultureInfo.InvariantCulture),
+                                     StorageType.Integer => p.AsInteger().ToString(CultureInfo.InvariantCulture),
+                                     StorageType.String => p.AsString(),
+                                     StorageType.ElementId => p.AsElementId().Value.ToString(CultureInfo.InvariantCulture),
+                                     _ => "?",
+                                 })).OrderBy(x => x, StringComparer.Ordinal)));
+        words.Add($"its geometry: {faces?.Count ?? -1} faces, failed {failed}; {solids?.Count ?? -1} solids, failed {solidsFailed}; " +
+                  $"box {box?.Min.X:0.###},{box?.Min.Y:0.###},{box?.Min.Z:0.###} to {box?.Max.X:0.###},{box?.Max.Y:0.###},{box?.Max.Z:0.###}");
+        var k = 0;
+        foreach (var solid in solids ?? [])
+        {
+            var pts = solid.SelectMany(f => f.Points).ToList();
+            words.Add($"solid {k++}: {solid.Count} faces ({solid.Count(f => f.Planar && f.Normal.Z > 1 - 1e-6)} up, " +
+                      $"{solid.Count(f => f.Planar && f.Normal.Z < -(1 - 1e-6))} down, {solid.Count(f => f.Planar && Math.Abs(f.Normal.Z) < 1e-6)} upright, " +
+                      $"{solid.Count(f => f.Planar && Math.Abs(f.Normal.Z) >= 1e-6 && Math.Abs(f.Normal.Z) <= 1 - 1e-6)} sloped, {solid.Count(f => !f.Planar)} curved); " +
+                      (pts.Count == 0 ? "no points" :
+                          $"x {pts.Min(p => p.X):0.###} to {pts.Max(p => p.X):0.###}, y {pts.Min(p => p.Y):0.###} to {pts.Max(p => p.Y):0.###}, " +
+                          $"z {pts.Min(p => p.Z):0.###} to {pts.Max(p => p.Z):0.###}"));
+            if (k >= 80)
+                break;
+        }
+        try
+        {
+            var dependents = e.GetDependentElements(null).Select(doc.GetElement).Where(x => x is not null && x.Id != e.Id).ToList();
+            words.Add($"depends on it: {dependents.Count}: " + string.Join(", ", dependents.GroupBy(x => $"{x!.GetType().Name} {Category(x)}")
+                .Select(g => $"{g.Key} x{g.Count()}")));
+            foreach (var c in dependents.OfType<CurveElement>().Take(60))
+                words.Add($"  {c.GetType().Name} {Category(c)} \"{c.LineStyle?.Name}\": ({c.GeometryCurve.GetEndPoint(0).X:0.####},{c.GeometryCurve.GetEndPoint(0).Y:0.####},{c.GeometryCurve.GetEndPoint(0).Z:0.####}) " +
+                          $"to ({c.GeometryCurve.GetEndPoint(1).X:0.####},{c.GeometryCurve.GetEndPoint(1).Y:0.####},{c.GeometryCurve.GetEndPoint(1).Z:0.####}) {c.GeometryCurve.GetType().Name}");
+            foreach (var sk in dependents.OfType<Sketch>())
+                words.Add($"  sketch {sk.Id.Value}: {sk.Profile.Size} loops, " + string.Join(" | ", sk.Profile.Cast<CurveArray>().Select(l => l.Size + " curves")));
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException
+                                       or Autodesk.Revit.Exceptions.ArgumentException)
+        {
+            words.Add($"what depends on it couldn't be listed ({x.GetType().Name}: {x.Message})");
+        }
+        diagnostics.AddRange(words);
+        var run = new RunRecord
+        {
+            UniqueId = e.UniqueId,
+            Style = StairReader.LegacySketch,
+            BaseElevation = baseZ is null ? null : 0,
+            TopElevation = baseZ is { } bz && topZ is { } tz ? tz - bz : null,
+            RisersNumber = risers,
+            Faces = failed ? null : faces,
+            GeometryFailed = failed || faces is null,
+            Solids = solidsFailed ? null : solids,
+            Near = near,
+            Diagnostics = words,
+        };
+        return new StairRecord
+        {
+            UniqueId = e.UniqueId,
+            Name = name.Length > 0 ? name : null,
+            IsByComponent = false,
+            Sketched = true,
+            MultistoryTopLevel = multistory?.Name,
+            InstanceMarks = RevitMarks.Values(e),
+            PhaseCreated = Id(e.CreatedPhaseId),
+            PhaseDemolished = Id(e.DemolishedPhaseId),
+            DesignOption = Id(e.DesignOption?.Id),
+            BaseElevation = baseZ,
+            ActualRiserHeight = Length(BuiltInParameter.STAIRS_ACTUAL_RISER_HEIGHT),
+            ActualTreadDepth = Length(BuiltInParameter.STAIRS_ACTUAL_TREAD_DEPTH),
+            Runs = [run],
         };
     }
 

@@ -274,6 +274,13 @@ public sealed class ReadInteriorCommand : IExternalCommand
                 (StairReader.InsideWindowOrDoor(c) ? " (inside its window or door: not a stair)" : "") +
                 (StairReader.ClearedByArchitect(c) ? $" (marked {Marks.NotAStair.Name} Yes: cleared by the architect)" : "")).ToList();
             log["interior"] = read.Interior.ToJsonString();
+            // the trial's own look at every stair's flights, read whatever stops them being sent (the tick, a blocker):
+            // what each would read, with its notes and evidence, for the log only (never sent to the checker)
+            var anywayNotes = new List<InteriorNote>();
+            var anywayEvidence = new JsonObject();
+            log["stair_flights_anyway"] = StairReader.Flights(model, anywayNotes, anywayEvidence).ToJsonString();
+            log["stair_flights_anyway_notes"] = anywayNotes.Select(n => $"{n.Part} {n.Field}: {n.Why}").ToList();
+            log["stair_flights_anyway_evidence"] = anywayEvidence.ToJsonString();
             Trial.Log("read_interior", log);
             var rooms = (read.Interior["rooms"] is JsonArray r ? $"{r.Count} rooms read" : "Rooms not read: " + string.Join("; ", read.RoomsNotRead.Take(5))) +
                         (read.UnknownSpaces.Count > 0 ? $"; {read.UnknownSpaces.Count} enclosed areas with no Room sent as spaces whose use isn't known " +

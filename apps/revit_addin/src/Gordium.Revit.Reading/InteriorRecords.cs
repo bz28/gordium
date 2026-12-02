@@ -319,8 +319,21 @@ public sealed record StairRecord
     /// <summary>Its type's name and Mark, for the words.</summary>
     public string? Name { get; init; }
 
-    /// <summary><c>Stairs.IsByComponent</c>: false for a stair sketched the old way (then no stair is read).</summary>
+    /// <summary><c>Stairs.IsByComponent</c>: false for a stair sketched the old way.</summary>
     public bool IsByComponent { get; init; }
+
+    /// <summary>A stair sketched the old way (Revit's legacy Stair by Sketch: an element in Stairs that isn't a
+    /// <c>Stairs</c>, <c>Stairs.IsByComponent</c> false). Its one run is the element itself
+    /// (<see cref="StairReader.LegacySketch"/>): its own geometry, its base and top from its levels and offsets
+    /// (<c>STAIRS_BASE_LEVEL_PARAM</c>, <c>STAIRS_BASE_OFFSET</c>, <c>STAIRS_TOP_LEVEL_PARAM</c>, <c>STAIRS_TOP_OFFSET</c>),
+    /// its riser count, riser height and tread depth Revit's own (<c>STAIRS_ACTUAL_NUM_RISERS</c>,
+    /// <c>STAIRS_ACTUAL_RISER_HEIGHT</c>, <c>STAIRS_ACTUAL_TREAD_DEPTH</c>). Its path, its tread count and whether it is
+    /// one straight flight are the reader's to read from its geometry, never assumed.</summary>
+    public bool Sketched { get; init; }
+
+    /// <summary>A sketched stair's Multistory Top Level (<c>STAIRS_MULTISTORY_TOP_LEVEL_PARAM</c>) by name, or null:
+    /// repeated up to that level, its copies aren't read.</summary>
+    public string? MultistoryTopLevel { get; init; }
 
     /// <summary><c>Stairs.MultistoryStairsId</c>'s id, or null: one of a multistory stair (then no stair is read).</summary>
     public string? MultistoryStairsId { get; init; }
@@ -391,6 +404,10 @@ public sealed record RunRecord
 
     /// <summary>Its geometry held a mesh or a face Revit gives no edges or triangles for, or threw.</summary>
     public bool GeometryFailed { get; init; }
+
+    /// <summary>A sketched stair's own geometry solid by solid (each solid's faces), or null: for a component run (its
+    /// <see cref="Faces"/> are its own), or when they couldn't be read.</summary>
+    public IReadOnlyList<IReadOnlyList<SurfaceRecord>>? Solids { get; init; }
 
     /// <summary>Every model element whose box meets the run's box widened 2 ft in plan, from 2 ft under its base up
     /// (with its faces, box, phase and option): the floors at its foot and head, its sides, what is overhead. Null

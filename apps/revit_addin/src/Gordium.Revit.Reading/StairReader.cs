@@ -51,6 +51,10 @@ public static class StairReader
     private const double Sixteenth = InteriorReader.Sixteenth;
     private const double Inch = 1.0 / 12;
 
+    /// <summary>The style of a sketched stair's one run (<see cref="StairRecord.Sketched"/>): the stair element itself,
+    /// never a Revit <c>StairsRunStyle</c>.</summary>
+    public const string LegacySketch = "LegacySketch";
+
     /// <summary>The strip in front of the first riser, and past the last, where the floor is looked for (ft).</summary>
     public const double Strip = 1.0 / 12;
 
@@ -135,7 +139,9 @@ public static class StairReader
         {
             if (!SiteReader.InDesignChecked(model, s.PhaseDemolished, s.DesignOption))
                 continue;
-            if (!s.IsByComponent)
+            // a stair sketched the old way is read as one (SketchedFlight): a flight it can't read is sent with its
+            // fields left out, its rules needing review; one neither made of components nor read as sketched isn't
+            if (!s.IsByComponent && !s.Sketched)
                 why.Add($"Stair \"{s.Name ?? s.UniqueId}\" isn't made of runs and landings (a stair sketched the old way): it isn't read");
             if (s.MultistoryStairsId is not null)
                 why.Add($"Stair \"{s.Name ?? s.UniqueId}\" is one of a multistory stair, whose copies on other levels aren't read yet");
@@ -249,6 +255,11 @@ public static class StairReader
         {
             if (!SiteReader.InDesignChecked(model, stair.PhaseDemolished, stair.DesignOption))
                 continue;
+            if (stair.Sketched)
+            {
+                flights.Add(SketchedFlight(model, stair, notes, evidence, use));
+                continue;
+            }
             for (var k = 0; k < stair.Runs.Count; k++)
             {
                 var name = stair.Runs.Count == 1 ? stair.Name ?? "Stair" : $"{stair.Name ?? "Stair"} (run {k + 1} of {stair.Runs.Count})";
@@ -257,6 +268,176 @@ public static class StairReader
         }
         use.BesideWall.ExceptWith(use.Refused);                     // beside a wall on one flight, refused on another
         return flights;
+    }
+
+    // ---- a stair sketched the old way ----------------------------------------------------------------------------
+
+    /// <summary>Every field of a flight, each left out with its reason when it isn't read.</summary>
+    private static readonly string[] FlightFields = ["spiral", "bottom_elevation", "nosings", "sides", "handrails", "overhead"];
+
+    /// <summary>A stair sketched the old way (<see cref="StairRecord.Sketched"/>), read as one straight flight where its
+    /// own geometry shows exactly one (<see cref="SketchedRun"/>), by the same flight reading a component run gets;
+    /// anything else (a landing turning it, winders, a curve, a stair repeated up the building) is sent as a flight
+    /// with every field left out and its reason: its rules need review, never a guess. Either way it is a stair
+    /// Gordium knows (its footprint stands in its room, never walked through as floor).</summary>
+    private static JsonObject SketchedFlight(RevitModel model, StairRecord stair, List<InteriorNote> notes, JsonObject evidence, RailingUse use)
+    {
+        var raw = stair.Runs.Count == 1 ? stair.Runs[0] : null;
+        var name = stair.Name ?? "Stair";
+        var id = raw?.UniqueId ?? stair.UniqueId;
+        string? why;
+        RunRecord? run = null;
+        var ev = new JsonObject { ["sketched"] = true };
+        if (raw is null)
+            why = "a stair sketched the old way, but Revit's layer gave it no run to read";
+        else if (stair.MultistoryTopLevel is { } top)
+            why = $"a stair sketched the old way and repeated up to {top} (its Multistory Top Level): its copies on the levels between aren't read";
+        else
+            run = SketchedRun(model, stair, raw, ev, out why);
+        if (run is null)
+        {
+            var flight = new JsonObject { ["id"] = id, ["name"] = name };
+            ev["revit_layer"] = new JsonArray((raw?.Diagnostics ?? []).Select(d => (JsonNode?)d).ToArray());
+            evidence[id] = ev;
+            foreach (var f in FlightFields)
+                notes.Add(new(id, f, why!));
+            return flight;
+        }
+        var read = new Flight(model, stair, run, name, notes, evidence, use).Read();
+        if (evidence[id] is JsonObject got)
+            foreach (var (k, v) in ev.ToList())
+            {
+                ev.Remove(k);
+                got[k] = v;
+            }
+        return read;
+    }
+
+    /// <summary>A sketched stair's one run as a component run's record, read from its own geometry: its tread tops (its
+    /// flat faces facing up, a riser board's top under its tread set aside, as <c>Flight.Treads</c> finds them) grouped
+    /// by height, one group per tread Revit counts (its actual risers less one). Its path runs from the middle of the
+    /// lowest tread top to the middle of the highest, and every tread top's middle lies on that line (1/16 in):
+    /// one straight flight. Then the flight reading checks the rest as for any run, nothing taken on trust: every tread
+    /// a rectangle square to that path, the counts, and every riser (base to top) and tread against Revit's actual
+    /// riser height and tread depth within 1/16 in (which is what shows it begins and ends with a riser). Null, with
+    /// why, when its geometry or numbers aren't read, or its treads don't lie along one straight line (a landing
+    /// turning it, winders, a curve).</summary>
+    internal static RunRecord? SketchedRun(RevitModel model, StairRecord stair, RunRecord raw, JsonObject ev, out string? why)
+    {
+        why = null;
+        const string Only = "a stair sketched the old way is read only as one straight flight";
+        if (raw.Faces is null || raw.GeometryFailed)
+        {
+            why = "a stair sketched the old way whose geometry couldn't be read exactly (a mesh, or Revit refused)";
+            return null;
+        }
+        if (raw.RisersNumber is not { } risers || risers < 2 || stair.BaseElevation is null || raw.TopElevation is null)
+        {
+            why = "a stair sketched the old way whose base and top levels or actual number of risers couldn't be read";
+            return null;
+        }
+        if (raw.Faces.Any(f => !f.Planar))
+        {
+            why = "a stair sketched the old way with a curved face (a curved stair, a rounded nosing), which isn't read exactly";
+            return null;
+        }
+        var t = model.InternalToShared;
+        Xyz Turned(Xyz n) => n.X * t.BasisX + n.Y * t.BasisY + n.Z * t.BasisZ;
+        // its flat faces facing up and down, each with its height and plan (internal: turning keeps lines straight)
+        var up = new List<(double Z, List<P2> Loop)>();
+        var down = new List<(double Z, List<P2> Loop)>();
+        foreach (var f in raw.Faces)
+        {
+            var n = Turned(f.Normal);
+            if (Math.Abs(n.Z) < 1 - 1e-6 || f.Loops.Count == 0 || f.Points.Count == 0)
+                continue;
+            var zs = f.Points.Select(p => t.Apply(p).Z).ToList();
+            if (zs.Max() - zs.Min() > Sixteenth)
+                continue;
+            var loop = f.Loops.Select(l => l.Select(c => new P2(c.Start.X, c.Start.Y)).ToList()).OrderByDescending(PlanGeometry.Area).First();
+            (n.Z > 0 ? up : down).Add((zs.Average(), loop));
+        }
+        var tops = up.Where(u => !down.Any(dn => Math.Abs(dn.Z - u.Z) <= Sixteenth && PlanGeometry.OverlapArea(u.Loop, dn.Loop) is { } o
+                                                  && o >= PlanGeometry.Area(u.Loop) * (1 - 1e-9))).OrderBy(u => u.Z).ToList();
+        var groups = new List<List<(double Z, List<P2> Loop)>>();
+        foreach (var top in tops)
+        {
+            if (groups.Count > 0 && top.Z - groups[^1][0].Z <= Sixteenth)
+                groups[^1].Add(top);
+            else
+                groups.Add([top]);
+        }
+        // each group's middle: the centroid of its faces' outlines together
+        var middles = new List<P2>();
+        foreach (var g in groups)
+        {
+            double a = 0, x = 0, y = 0;
+            foreach (var (_, loop) in g)
+            {
+                var c = Centroid(loop, out var area);
+                a += area;
+                x += c.X * area;
+                y += c.Y * area;
+            }
+            if (a <= 1e-12)
+            {
+                why = "a tread top of a stair sketched the old way has no area";
+                return null;
+            }
+            middles.Add(new P2(x / a, y / a));
+        }
+        ev["sketched_tread_tops"] = new JsonArray(groups.Select((g, i) => (JsonNode)new JsonObject
+        {
+            ["z"] = t.Apply(new Xyz(middles[i].X, middles[i].Y, g[0].Z)).Z, ["faces"] = g.Count,
+            ["area_sf"] = g.Sum(x => PlanGeometry.Area(x.Loop)),
+        }).ToArray());
+        if (groups.Count < 2)
+        {
+            why = $"{Only}, and its geometry shows {groups.Count} tread tops: its direction isn't shown";
+            return null;
+        }
+        var d = middles[^1] - middles[0];
+        var len = Math.Sqrt(d.X * d.X + d.Y * d.Y);
+        if (len < 1e-9)
+        {
+            why = $"{Only}: its lowest and highest tread tops stand one over the other (a spiral, or a stair turning back)";
+            return null;
+        }
+        var off = middles.Max(m => Math.Abs((m.X - middles[0].X) * d.Y - (m.Y - middles[0].Y) * d.X) / len);
+        ev["sketched_off_line_in"] = off * 12;
+        if (off > Sixteenth)
+        {
+            why = $"{Only}: its tread tops don't lie along one straight line (a landing turning it, winders), " +
+                  $"one standing {ClearStamp.Inches(off)} off it";
+            return null;
+        }
+        if (groups.Count != risers - 1)
+            ev["sketched_tread_groups_vs_risers"] = $"{groups.Count} tread tops, {risers} risers";
+        return raw with
+        {
+            Style = "Straight",
+            Path = [new Xyz(middles[0].X, middles[0].Y, 0), new Xyz(middles[^1].X, middles[^1].Y, 0)],
+            TreadsNumber = risers - 1,
+            BeginsWithRiser = true,
+            EndsWithRiser = true,
+        };
+    }
+
+    /// <summary>A loop's centroid and area (shoelace).</summary>
+    private static P2 Centroid(List<P2> loop, out double area)
+    {
+        double a = 0, cx = 0, cy = 0;
+        for (var i = 0; i < loop.Count; i++)
+        {
+            var p = loop[i];
+            var q = loop[(i + 1) % loop.Count];
+            var cross = p.X * q.Y - q.X * p.Y;
+            a += cross;
+            cx += (p.X + q.X) * cross;
+            cy += (p.Y + q.Y) * cross;
+        }
+        area = Math.Abs(a / 2);
+        return Math.Abs(a) < 1e-12 ? loop[0] : new P2(cx / (3 * a), cy / (3 * a));
     }
 
     /// <summary>The railing a part belongs to (the railing's own id, or its top rail's or a handrail's), by id.</summary>
