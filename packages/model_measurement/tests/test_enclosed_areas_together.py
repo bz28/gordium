@@ -111,3 +111,25 @@ def test_review_round_1():
     enclosure_sides([door], got["parts"]["space"], got["parts"]["corridor"])
     said = " ".join(str(v) for v in door["not_measured"].values())
     assert "a1" not in said.split() and "3 enclosed areas with no Room on Level 1" in said
+
+
+def test_review_round_2():
+    """Review round 2: an area whose id a room (or another area) shares is never said together, so the measuring's
+    "two parts have the id" still holds that room's rows at review; and the change-of-occupancy house's enclosed areas
+    get the same one card."""
+    d = room_on_corridor()
+    d["unknown_spaces"] = [{"id": "r", "name": "Area R", "level": "L1"}, {"id": "a2", "name": "Area 2", "level": "L1"},
+                           {"id": "a3", "name": "Area 3", "level": "L1"}]
+    got = measure(d)
+    ids = [p["id"] for p in got["parts"]["space"]]
+    assert ids.count("r") == 2 and "L1 (enclosed areas)" in ids              # r alone; a2 and a3 together
+    rule = _rule("general.bc_1003_2_ceiling_height") if any(
+        r["id"] == "general.bc_1003_2_ceiling_height" for f in ("chapter_10.yaml",) for r in load(CHAPTERS / f)["rules"]) \
+        else _rule("general.bc_1023_2_exit_enclosure_walls_rating")
+    rows = part_rules.rows(rule, got["parts"], {"occupancy_group": "B"}, {})
+    assert any(r["outcome"] == "needs_review" and "two parts have the id 'r'" in (r.get("reason") or "") for r in rows)
+    from model_measurement.interior.work_area import occupancy_rooms
+    h = base()
+    h["unknown_spaces"] = copy.deepcopy(AREAS)
+    occ = [p for p in occupancy_rooms(h) or [] if p.get("maybe")]
+    assert occ and all(p["more"].get("enclosed_areas") for p in occ)

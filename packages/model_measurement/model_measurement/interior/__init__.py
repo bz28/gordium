@@ -313,12 +313,12 @@ def _unknowns(description: dict, spaces: list) -> list[dict]:
     for all of a story's where it has two or more (enclosed.py: the rows go from areas x rules to stories x rules; every
     row about the one part needs review as each area's did, never a pass or a fail)."""
     from model_measurement.interior import enclosed
-    groups = enclosed.by_level(spaces)
+    groups = enclosed.by_level(spaces, description)
     out, done = [], set()
     for s in spaces:
         level = s.get("level")
         here = groups.get(level) if enclosed._level(level) is not None else None
-        if not here or len(here) < enclosed.TOGETHER:
+        if not here or len(here) < enclosed.TOGETHER or s not in here:
             out.append(_unknown(s))
         elif level not in done:
             done.add(level)
@@ -432,7 +432,7 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING)
 
     # an opening in an enclosed area that is one of a story's together sits in that story's one part (enclosed.py)
     from model_measurement.interior import enclosed
-    together = {s["id"]: enclosed.part_id(lv) for lv, here in enclosed.by_level(spaces or []).items()
+    together = {s["id"]: enclosed.part_id(lv) for lv, here in enclosed.by_level(spaces or [], description).items()
                 if len(here) >= enclosed.TOGETHER for s in here}
     openings = _given(description, "emergency_escape_opening", problems)
     if openings is not None:

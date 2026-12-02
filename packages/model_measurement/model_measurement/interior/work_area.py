@@ -411,7 +411,8 @@ def occupancy_rooms(description) -> list | None:
     for s in spaces if isinstance(spaces, list) else []:
         if isinstance(s, dict) and isinstance(s.get("id"), str):
             parts.append({"id": OCCUPANCY_AS.format(id=s["id"]), "name": name_of(s), "measures": {},
-                          "not_measured": {n: OCCUPANCY_UNKNOWN for n in OCCUPANCY_NAMES.values()}, "more": {},
+                          "not_measured": {n: OCCUPANCY_UNKNOWN for n in OCCUPANCY_NAMES.values()},
+                          "more": {"enclosed_areas": [s["id"]]},     # the one card (panel_data: review round 2)
                           "maybe": OCCUPANCY_UNKNOWN})
     return parts
 

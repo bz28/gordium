@@ -32,9 +32,29 @@ def _level(value):
     return value if isinstance(value, str) and value.strip() or type(value) is int else None
 
 
-def by_level(spaces) -> dict:
+def alone(description) -> set:
+    """The enclosed areas' ids never said together: an id another area or a room shares (each stays its own part, so
+    the measuring's "two parts have the id" still holds its rows at review: review round 2 of the enclosed-areas PR)."""
+    seen = {}
+    for key in ("rooms", "unknown_spaces"):
+        got = description.get(key) if isinstance(description, dict) else None
+        for p in got if isinstance(got, list) else []:
+            if isinstance(p, dict) and isinstance(p.get("id"), str):
+                seen[p["id"]] = seen.get(p["id"], 0) + 1
+    return {i for i, n in seen.items() if n > 1}
+
+
+def together(description, spaces) -> list:
+    """The spaces that may be said with their story's: every one but those `alone` keeps apart."""
+    apart = alone(description)
+    return [s for s in spaces or [] if isinstance(s, dict) and isinstance(s.get("id"), str) and s["id"] not in apart]
+
+
+def by_level(spaces, description=None) -> dict:
+    """{level: [spaces]} for the spaces with a level that may be said together (with `description`: never one whose id
+    another area or a room shares)."""
     out = {}
-    for s in spaces or []:
+    for s in together(description, spaces) if description is not None else spaces or []:
         if isinstance(s, dict) and _level(s.get("level")) is not None:
             out.setdefault(s["level"], []).append(s)
     return out

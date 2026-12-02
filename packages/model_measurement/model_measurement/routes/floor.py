@@ -186,24 +186,28 @@ def read(description) -> Floor:
     spaces = _list(description, "unknown_spaces", "", stops, required=False)
     unknown_ids = set()
     here = {}                                            # story -> its enclosed spaces, said together where two or more
+    from model_measurement.interior import enclosed
+    apart = enclosed.alone(description)                  # an id shared: said on its own, never together
     for n, item in enumerate(spaces or [], 1):
         story = story_of(item, "enclosed space")
         if isinstance(item.get("id"), str):
             unknown_ids.add(item["id"])
         if story is None:
             continue
-        here.setdefault(story.level, []).append(item)
-        if len(here[story.level]) == 1:
+        if not isinstance(item.get("id"), str) or item["id"] in apart:   # its id shared (or no id): its own stop
             story.stops.append(Stop("unknown_space", name=name_of(item)).reason)
-        elif len(here[story.level]) == 2:                # one stop for the story's areas, never one each
-            story.stops.remove(Stop("unknown_space", name=name_of(here[story.level][0])).reason)
-            story.stops.append(None)                     # its place, filled once every area is counted
+        else:
+            here.setdefault(story.level, []).append(item)
+            if len(here[story.level]) == 1:
+                story.stops.append(Stop("unknown_space", name=name_of(item)).reason)
+            elif len(here[story.level]) == 2:            # one stop for the story's areas, never one each
+                story.stops.remove(Stop("unknown_space", name=name_of(here[story.level][0])).reason)
+                story.stops.append(None)                 # its place, filled once every area is counted
         if item.get("outline") is not None:
             try:
                 reader.outline(item["outline"], "the enclosed space's outline")
             except InteriorStop as s:
                 story.stops.append(Stop("unknown_space_not_read", n=n, reason=s.reason).reason)
-    from model_measurement.interior import enclosed
     for level, items in here.items():
         if len(items) >= enclosed.TOGETHER:
             story = stories[level]

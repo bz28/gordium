@@ -450,6 +450,13 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             cp["maybe"] = Stop("area_no_use", name=name).reason
             parts["corridor"].append(cp)
     from model_measurement.interior import enclosed
+    ids = [u.get("id") for u in unknown]
+    shared = set(items) | {i for i in ids if isinstance(i, str) and ids.count(i) > 1}
+    alone = lambda u: not isinstance(u.get("id"), str) or u["id"] in shared   # an id a room or another area shares,
+    apart = [u for u in unknown if alone(u)]                                  # or none: on its own (review round 2)
+    unknown = [u for u in unknown if not alone(u)]
+    for u in apart:
+        _maybe_parts(u, story.level, parts)
     if len(unknown) >= enclosed.TOGETHER:                # one part for the story's areas (the enclosed-areas PR)
         for kind, suffix in (("space", ""), ("corridor", AS_CORRIDOR)):
             p = _part(enclosed.part_id(story.level) + suffix, f"{len(unknown)} enclosed areas with no Room on {story.name}",
