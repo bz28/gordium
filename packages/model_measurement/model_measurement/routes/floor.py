@@ -286,9 +286,10 @@ def without_left_out(story: Story) -> Story | None:
     left out, or the story has a stop that isn't one of those parts' own (then nothing of it is traced). Its own
     `stops` say why even this can't be traced (rooms that overlap, no exit left...).
 
-    Taking parts away only takes ways away, so a route over it is never shorter than the room's true one: a figure
-    from it is at most a ceiling on the room's own (a pass is sound, a fail needs review), and the story's figures,
-    over rooms left out, aren't known at all."""
+    A figure traced over it is no bound on the room's own, either way: a way through a room left out may be shorter,
+    and a door taken away takes its jambs' 12-in rings with it, so a route may run closer to the jamb than the building
+    allows (review round 1: 52.7 ft read where the room's own common path is 53.8). It is shown, never a verdict
+    (routes._without_left_out)."""
     if not story.left_out or any(s not in story.local_stops for s in story.stops):
         return None
     rooms = {k: r for k, r in story.rooms.items() if r is not None and k not in story.left_out}

@@ -86,6 +86,8 @@ def test_a_door_left_out_takes_its_jambs_rings_with_it_so_nothing_traced_is_a_bo
     a = _parts(layout(True))[1]["a"]
     assert "bounds" not in a and "space_common_path" not in a["measures"]
     assert _outcome(_rule(53), a) == "needs_review"
+    # and the reasoning that once made it a ceiling isn't stated anywhere it is built (review round 2)
+    assert "a pass is sound" not in without_left_out.__doc__ and "no bound" in without_left_out.__doc__
 
 
 def test_the_storys_figures_stay_not_measured_and_the_greatest_over_the_rooms_read_is_no_verdict():
