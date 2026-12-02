@@ -44,8 +44,8 @@ grades:
   label: cant_tell
   why: >-
     This statement supplied the Setup fact sprinkler system None. Whether the Building Code or the Residential Code
-    applies isn't settled (bug 3), and the architect's reason ("third
-    floor apartment has been previously approved") is the existing building's, which Gordium doesn't check.
+    applies isn't settled (bug 3), and the reason the note gives (the third floor's apartment already allowed by the
+    city) is the existing building's, which Gordium doesn't check.
 - id: fire_alarm
   gordium: the 907.2 rows and the Residential Code's alarm rows, a person's check
   agree: "no"

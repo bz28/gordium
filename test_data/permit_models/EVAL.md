@@ -1,42 +1,39 @@
 # Real permit models: how Gordium does on an architect's own work
 
-**Purpose:** the first eval on real architect models: four permit-set Revit models read by Gordium in live Revit 2027, checked, and each of the architect's 64 code statements set beside Gordium's answer; what the reader missed, what it costs in time, the bugs found, and what real models do that Gordium doesn't handle yet.\
-**For:** Ben; whoever fixes the bugs or plans the next reader work; anyone choosing a model for a demo.\
-**Kept current by:** whoever re-records these models (the replay test fails when the checker's outcome counts or code decision change for a recorded request: look, then record again with `apps/revit_addin/tools/evals/permit_model_eval.py`).
+**Purpose:** the first test of Gordium on real architects' work. Four permit-set Revit models were read in live Revit 2027 and checked, and each of the architect's 64 code notes was set beside Gordium's answer.\
+**For:** Ben, architects and shareholders; whoever fixes the bugs or plans the next reader work; anyone choosing a model for a demo.\
+**Kept current by:** whoever records these models again (the replay test fails when the checker's outcome counts or code decision change for a recorded request: look, then record again with `apps/revit_addin/tools/evals/permit_model_eval.py`).
 
-## The short version
+## The answer
 
-- **The read is fast:** 10 to 31 s to read a model and 4 to 21 s to check it (Snowdon Towers took 408 s). Opening one of these older files (Revit 2011 or 2015) in Revit 2027 takes 75 to 376 s, once.
-- **Three of the four models give Gordium no rooms.** Auburn has no Room elements at all: its room labels are text notes. Europa and Rhode Island have Rooms, but some are unplaced, not enclosed or redundant (19 and 6 of them), and then Gordium reads **none** of the model's Rooms (all or nothing, by design). Without rooms, nothing in egress is measured: no exit count, no travel distance, no occupant load.
-- **No stair is read in any model.** Europa's, Auburn's and Linwood's stairs are old-style sketched stairs, which Gordium doesn't read. Rhode Island's 2015 stairs could be read, but aren't sent until the architect says "these are all the stairs".
-- **So Gordium settles none of the 63 statements it could be graded on** (the other 1 was given to it whole as Setup answers). 58 are "can't tell", 4 are Gordium bugs and 1 is a code change since 2010. It never passed anything the architect's notes contradict. But in the three models with no rooms, 26 space rules and 15 corridor rules come back "not applicable" and leave the list. About half are for groups the building doesn't have, which is right; the rest (Group A-2 and F-1 sprinklers, two exits from a space, corridor widths) apply and were never checked (bug 1).
-- **The architect's basis is a chapter Gordium doesn't check.** Three of the four projects are changes of occupancy under the Existing Building Code's change-of-occupancy chapter. Gordium names that chapter and says it doesn't check it yet, and once existing-building work is stated, every Building Code pass and fail is held for review.
-- **Best model for the demo: Europa (365 Connecticut, the restaurant).** It is the richest model: a drawn lot, an A-2 occupancy with worked occupant loads (82 and 40), 2 exits, a 114 ft travel distance. Its Rooms exist and only need their 19 bad Rooms fixed (deleted or placed) for Gordium to read them. Then the architect's numbers can be compared one by one on screen. Auburn needs every room drawn first.
+- **Gordium reads these models fast:** 10 to 31 seconds a model, plus 4 to 21 seconds to check it. (Snowdon Towers, the Revit sample, took 408 seconds.)
+- **It can't yet settle any of the architect's notes.** In three of the four models it reads no rooms, so it can't count exits, measure travel distances or work out occupant loads.
+- **It never says "complies" where the architect's notes disagree.** But with no rooms read, it hides 41 rules as "not applicable". One of them is a real requirement: Europa's second-floor dining room needs sprinklers under today's Building Code.
+- **The architect's main basis is a chapter Gordium doesn't check yet:** the Existing Building Code's chapter on a change of occupancy (a building given a new use).
+- **Best model for a demo: Europa,** the restaurant at 365 Connecticut, once its 19 broken Rooms are fixed on a copy.
 
-## How the eval ran
+**Bottom line:** the reading is quick and cautious, but real models need rooms, stairs and the change-of-occupancy chapter before Gordium can stand beside an architect's own code analysis.
 
-Each model went through the same steps, all on the Windows trial laptop, driven by request files (no clicks):
+## Words used here
 
-1. **A copy, upgraded.** The original was copied (never opened). The copy was opened in Revit 2027, which upgrades it, and saved; the upgraded copies are in `Documents\Gordium Demo\permit_models_2027\`, outside git. The save adds Gordium's own parameters to the file, with no values set (as an architect's first Check would).
-2. **Pass 1, as received.** Checked with only the zone stated, since nothing is sent without one. Gordium knows only the City of Ithaca's zoning, and these buildings are in New York State (likely Buffalo). So an Ithaca district stands in, and **every zoning row is out of this eval**. The egress and building code rules are New York State's, the same everywhere in the state.
-3. **Pass 2, after Setup.** The Setup facts an architect would answer from his own notes: occupancy groups, sprinkler system None, existing building work, change of occupancy, the work area method, and stories where stated. Each is quoted from the statement it comes from, in each model's `setup_facts.yaml` (a test checks every quote is the statement's own words). A fact the notes don't state was left blank. No room or door was marked.
-4. **Both checks were sent as "Check now anyway"**, the Setup form's button for a model whose lot facts aren't all set. None of these models has a street edge picked, so Check would otherwise stop at the Setup form. The file-driven check gained this switch in this PR (`"anyway": true` in `check_project_request.json`).
-5. **Recorded and graded.** The request the add-in sent (only Gordium's read of the model, no file of the client's) is in `<model>/revit_request_<pass>.json`. What the read left out and its times are in `revit_read_<pass>.yaml`, a Read inside's account of the rooms and stairs not read in `revit_read_inside.yaml`, and the answer's digest is in `gordium_result_<pass>.yaml`. `apps/revit_addin/tools/tests/test_permit_model_eval.py` replays each request on today's checker and checks it gives the recorded answer. Each statement's grade is in `<model>/grades.yaml`, shown below.
+| Word | What it means here |
+|---|---|
+| **Permit model** | The architect's Revit model the permit drawings were printed from. |
+| **Room** | Revit's room element, which knows its area and walls. A room name typed as plain text isn't one. |
+| **Setup** | Gordium's form of project facts an architect answers once: occupancy groups, sprinklers, kind of work. |
+| **Needs review / can't tell** | Gordium doesn't decide the rule, and says why. |
+| **Not applicable** | Gordium decides the rule doesn't apply. Earned when it's checked, unearned when nothing was read. |
+| **False pass** | "Complies" or "not applicable" where the rule does apply and isn't met or isn't checked. It must never happen. |
+| **Sketched stair** | A stair drawn the pre-2013 way, as one sketch, not as runs and landings. Gordium can't read it. |
+| **Change of occupancy** | Giving an existing building a new use, such as a garage turned into a brewery. |
 
-**The grades:**
-- **agree:** Gordium's answer is the architect's.
-- **real finding:** Gordium is right, and the 2014 design differs.
-- **code changed:** the 2010 code (the architect's) and the 2025 code (Gordium's) give different answers.
-- **Gordium bug:** a false pass, a false fail or a wrong figure (a rule hidden as "not applicable" for want of rooms counts as a false pass). Where Gordium can't take what the notes state, so it can't decide (bug 3), the grade is "can't tell", and the bug is in the list below.
-- **can't tell:** Gordium leaves it for review, and the row says why.
-- **Setup input:** a statement every code fact of which was given to Gordium as Setup facts (what else it says is history Gordium doesn't take, such as the occupancy before the change). It is what Gordium was told, not a test of it, and isn't counted in the agreement rate. A statement that gave a Setup fact and says more ("Sprinkler System: Not required for F-2, M and U occupancy per BCNYS 903.2") is graded on the rest, and its evidence names the fact it gave.
+## The scorecard
 
-The answer keys (`statements.yaml`) were not changed. A hand calculation in a grade's evidence is the eval's own note, never Gordium's answer. What the reader missed comes from a Read inside of each upgraded copy, `<model>/revit_read_inside.yaml`; the upgrade times and dialogs are from the laptop's trial log, not committed.
-
-## Scorecard
+**The grades in one line.** **So Gordium settles none of the 63 statements it could be graded on** (the other 1 was given to it whole as Setup answers). 58 are "can't tell", 4 are Gordium bugs and 1 is a code change since 2010.
 
 | | Europa (365 Connecticut) | 422 Auburn | 385 Rhode Island | 288 Linwood |
 |---|---|---|---|---|
+| What it is | restaurant (A-2) | microbrewery (F-2) | textile arts center (F-1) and an apartment | bed and breakfast |
 | Revit file | 2011 | 2015 | 2015 | 2011 |
 | Rooms read | **0** (19 Rooms unplaced, not enclosed or redundant) | **0** (no Rooms drawn) | **0** (6 Rooms unplaced, not enclosed or redundant) | 25 (floors 1 and 2; none on the third floor) |
 | Enclosed areas with no Room, on the levels sent as stories | 1st floor 7, Kitchen Crawl Space 23 (the 2nd floor's 8 aren't sent) | Level 1 18, First Floor 19, Second Floor 11 | First Floor 0, Second Floor 1 | 45: 10 gaps of 0.6 to 37 sq ft on floors 1 and 2, and 35 on the two attic levels (up to 274 sq ft) |
@@ -45,7 +42,7 @@ The answer keys (`statements.yaml`) were not changed. A hand calculation in a gr
 | Stairs read | 0 of 3 (sketched) | 0 of 2 (sketched) | 0 (7 drawn as runs, not sent: "these are all the stairs" not set) | 0 of 3 (sketched) |
 | Levels sent as stories | 2 of 18 levels (1st floor, Kitchen Crawl Space) | 3 of 7 | 2 of 10 | 4 of 8 |
 | Lot | drawn (zoning can't work out its geometry) | drawn | two outlines drawn, so neither is taken | not drawn |
-| Upgrade (once, from the trial log) | 376 s (with a dialog waited on) | 75 s | 170 s (two dialogs) | 95 s |
+| Upgrade to Revit 2027 (once, from the trial log) | 376 s (with a dialog waited on) | 75 s | 170 s (two dialogs) | 95 s |
 | Read / check, as received | 24.9 s / 3.9 s | 12.4 s / 8.2 s | 15.0 s / 5.8 s | 14.0 s / 21.0 s |
 | Read / check, after Setup | 30.5 s / 4.1 s | 12.5 s / 5.9 s | 17.3 s / 5.6 s | 10.6 s / 15.2 s |
 | Which code, as received | can't tell: the use isn't stated | can't tell: the use isn't stated | can't tell: the use isn't stated | can't tell: the use isn't stated |
@@ -54,40 +51,53 @@ The answer keys (`statements.yaml`) were not changed. A hand calculation in a gr
 | Setup input | 0 | 0 | 1 | 0 |
 | Agree | 0 of 17 | 0 of 22 | 0 of 11 | 0 of 13 |
 | Gordium bugs among the grades | 2 | 1 | 1 | 0 |
-| False passes (against the notes) | 0 | 0 | 0 | 0 |
-| Rules "not applicable" for want of rooms (bug 1) | 41 (about half for groups not stated) | 41 (about half) | 41 (about half) | 0 |
+| A rule saying "complies" against the notes | 0 | 0 | 0 | 0 |
+| Rules hidden as "not applicable" for want of rooms (bug 1, a false-pass risk) | 41 (about half for groups not stated) | 41 (about half) | 41 (about half) | 0 |
 | Pane rows after Setup | 1,183 to review, 19 not applicable, 8 not checked, 1 complies (zoning) | 1,258 to review, 19 not applicable, 8 not checked, 2 comply and 1 fail (zoning) | 1,034 to review, 19 not applicable, 8 not checked, 1 complies (zoning) | 2,345 to review, 194 not applicable, 8 not checked |
 
 **Why so much is left for review** (Europa after Setup; the others are alike):
-- 857 rows are a person's check: what Gordium doesn't decide (lighting, alarms, fire walls, the Existing Building Code's sections).
-- 153 have a value not measured.
-- 70 are about a kind of part not read (stairs, sleeping rooms).
-- 70 are doors whose rooms aren't read.
-- 17 are zoning (out of scope).
-- 8 say outright that no room is read.
-- 8 more: 7 other reasons and 1 line for the existing building work (1,183 in all).
+
+| Rows | Why |
+|---|---|
+| 857 | A person's check: things Gordium doesn't decide (lighting, alarms, fire walls, the Existing Building Code's sections) |
+| 153 | A value not measured |
+| 70 | A kind of part not read (stairs, sleeping rooms) |
+| 70 | A door whose rooms aren't read |
+| 17 | Zoning (out of this eval) |
+| 8 | "No room is read" |
+| 8 | 7 other reasons, and 1 line for the existing-building work |
+| **1,183** | **in all** |
 
 In Linwood, most of another 889 rows come from its 45 enclosed areas with no Room, 35 of them on the two attic levels (the owner's apartment, drawn without Rooms). Each is read as a space whose use isn't known and repeats about 15 rules.
 
-**What Gordium still asks after Setup** (Europa): 23 building facts no note states, most of them yes or no. Among them: an atrium, a high-rise, a standpipe system, a manual fire alarm system, the alteration level, assembly with fixed seating, occupied outdoor areas, and shared exits or corridors.
+**What Gordium still asks after Setup** (Europa): 23 building facts no note states, most of them yes or no. Examples: an atrium, a high-rise, a standpipe system, a manual fire alarm system, the alteration level, fixed seating, occupied outdoor areas, shared exits.
 
-## The bugs, false passes first
+## The bugs
 
-1. **No room read, and 41 rules quietly become "not applicable"** (false-pass risk; in Europa, Auburn and Rhode Island).
-   - With no room read, every rule that runs over spaces comes back "not applicable: no spaces" (26 rules) or "no corridors" (15 rules).
-   - About half are for groups the building isn't stated to have (Europa: Groups A-1, A-3, A-4, E, M and S-1's sprinklers, Table 1006.2.1's rows for B, H, I and R), where "not applicable" is right. The rest apply and were never checked. In Europa these include 903.2.1.2 (Group A-2 sprinklers), 903.2.4 (Group F-1), 1006.2.1 (two exits from a space), Table 1006.2.1's A, F and S rows, 1016.2 (intervening spaces), 1023.2's enclosure walls rating, 1020's corridor rating, width, dead ends and continuity, Table 716.1(2)'s corridor doors, and the Existing Building Code's 804.6.1.1 and 804.8.
-   - They drop out of the pane's list. One general line, "Interior drawing: the model doesn't give its rooms: no room is read", is all the architect sees.
-   - On these real models it hid a real requirement. 903.2.1.2 item 3 asks for a sprinkler system where a Group A-2 fire area "is located on a floor other than a level of exit discharge serving such occupancies", and Europa's banquet room is A-2 on the second floor. The architect's "not required" rests on the Existing Building Code (704.2.2), but Gordium never shows the Building Code's requirement. The hidden rules also include 1023.2's enclosure rating, which the architect answered ("1 hr vertical exit enclosure per BCNYS 1020.1").
-   - The rule ids and cases went to the fix agent (2026-12-01).
-2. **One bad Room stops every Room being read** (`InteriorReader.RoomsNotRead`). Rooms left unplaced in a schedule are common in real models: Europa has 19 and Rhode Island 6. Not a false pass, but it is why two of the four models give no rooms.
-3. **A bed and breakfast can't be settled.** Linwood's architect states an owner-occupied bed and breakfast dwelling (the Residential Code). Gordium asks to "check which code governs by hand, then tick Gordium: Follows the Building Code Yes if it is the Building Code". There is no way to say it is the Residential Code's bed and breakfast dwelling, so every egress row stays at review. (The decision reads the use: the eval's stand-in Ithaca use, `bed_and_breakfast_inn`, is the nearest to the architect's words, and it is what sends the decision to this question, `code_scope.py`.)
-4. **A misleading reason on doors.** "Revit gives a room on one side ... that isn't one of the rooms read (another phase or design option)": on Europa's 23 doors and Rhode Island's 9, the room is in the design checked, and it isn't read because of bug 2 (`RouteReader.cs` line 1325).
-5. **A misleading reason on a story's exits.** With no room read at all, 1006.3.3's row says "occupant load not measured: no room on the story holds an occupant load of its own (its spaces are exits, closets or toilets)": no room was read, so that isn't known.
-6. **Zoning geometry fails on Europa's lot** ("the drawing's geometry couldn't be worked out (TopologyException)"). Zoning is out of this eval, but it is a crash path on a real model.
+False-pass risks come first.
+
+| # | What happens | Where seen | Risk |
+|---|---|---|---|
+| 1 | With no room read, 41 rules come back "not applicable" and leave the results list. | Europa, Auburn, Rhode Island | False pass |
+| 2 | One unplaced, unenclosed or redundant Room stops every Room being read. | Europa (19), Rhode Island (6) | Nothing read |
+| 3 | A bed and breakfast can't be settled. | Linwood | Everything stays at review |
+| 4 | A door's reason blames "another phase or design option" when the real cause is bug 2. | Europa (23 doors), Rhode Island (9) | Misleading words |
+| 5 | A story's exits row says its spaces "are exits, closets or toilets" when no room was read at all. | Europa, Auburn, Rhode Island | Misleading words |
+| 6 | Zoning can't work out the geometry of Europa's lot (a "TopologyException"). | Europa | A crash path (zoning is out of this eval) |
+
+**Bug 1 in detail.**
+- The 41 rules are 26 that run over spaces ("no spaces") and 15 over corridors ("no corridors").
+- About half are for groups the building doesn't have. For those, "not applicable" is right.
+- The rest apply and were never checked. In Europa they include 903.2.1.2 (Group A-2 sprinklers), 903.2.4 (Group F-1), 1006.2.1 (two exits from a space), Table 1006.2.1's A, F and S rows, 1016.2 (intervening spaces), 1023.2's enclosure walls rating, 1020's corridor rating, width, dead ends and continuity, Table 716.1(2)'s corridor doors, and the Existing Building Code's 804.6.1.1 and 804.8.
+- On these real models it hid a real requirement. 903.2.1.2 item 3 asks for a sprinkler system where a Group A-2 fire area "is located on a floor other than a level of exit discharge serving such occupancies", and Europa's banquet room is A-2 on the second floor. The architect's "not required" rests on the Existing Building Code (704.2.2). Gordium never shows the Building Code's requirement.
+- The hidden rules also include 1023.2's enclosure rating, which the architect answered ("1 hr vertical exit enclosure per BCNYS 1020.1").
+- One general line is all the architect sees: "Interior drawing: the model doesn't give its rooms: no room is read".
+
+**Bug 3 in detail.** Linwood's architect states an owner-occupied bed and breakfast dwelling, under the Residential Code. Gordium asks to "check which code governs by hand, then tick Gordium: Follows the Building Code Yes if it is the Building Code". There is no way to tell it the house is the Residential Code's bed and breakfast dwelling, so every egress row stays at review. The decision reads the use: the eval's stand-in Ithaca use, `bed_and_breakfast_inn`, is the nearest to the architect's words, and it is what sends the decision to this question (`code_scope.py`).
 
 ## What real models do that Gordium doesn't handle yet
 
-The product's next work, in the order these four models hit it:
+This is the product's next work, in the order these four models hit it.
 
 | What the model does | Seen in | What Gordium does now |
 |---|---|---|
@@ -104,16 +114,41 @@ The product's next work, in the order these four models hit it:
 | Construction type, fire walls, separated occupancies, fire areas, heights and areas | all four | not among Gordium's rules |
 | Zoning outside Ithaca | all four | not in Gordium |
 
+## How the eval ran
+
+Each model went through the same five steps, driven by request files on the Windows trial laptop (no clicks).
+
+1. **Copy and upgrade.** The original was copied, never opened. The copy was opened in Revit 2027, which upgrades it, and saved in `Documents\Gordium Demo\permit_models_2027\`, outside git. The save adds Gordium's own parameters, with no values set, as an architect's first Check would.
+2. **Check "as received".** Only the zone is stated, because nothing is sent without one. Gordium knows only the City of Ithaca's zoning, and these buildings are elsewhere in New York State (likely Buffalo). So an Ithaca district stands in, and **every zoning row is out of this eval**. The egress and building rules are New York State's, the same everywhere in the state.
+3. **Check "after Setup".** The Setup facts an architect would answer from his own notes: occupancy groups, sprinkler system None, existing building work, change of occupancy, the work area method, and stories where stated. Each quotes the note it comes from (`setup_facts.yaml`; a test checks every quote word for word). A fact the notes don't state is left blank, and no room or door was marked.
+4. **"Check now anyway".** None of these models has a street edge picked, so Check would stop at the Setup form. Both checks were sent the way the form's "Check now anyway" button sends them (`"anyway": true` in `check_project_request.json`, added in this PR).
+5. **Record and grade.** What the add-in sent the checker (only Gordium's read, nothing of the client's file) is in `<model>/revit_request_<pass>.json`. What the read left out and its times are in `revit_read_<pass>.yaml`, a Read inside's account of the rooms and stairs not read in `revit_read_inside.yaml`, and the answer's digest is in `gordium_result_<pass>.yaml`. `apps/revit_addin/tools/tests/test_permit_model_eval.py` replays each request and checks it gives the recorded answer. Each note's grade is in `<model>/grades.yaml`, shown below.
+
+**How each note is graded:**
+
+| Grade | Meaning |
+|---|---|
+| agree | Gordium's answer is the architect's. |
+| real finding | Gordium is right, and the 2014 design differs. |
+| code changed since 2010 | The 2010 code (the architect's) and the 2025 code (Gordium's) give different answers. |
+| Gordium bug | A false pass, a false fail or a wrong figure. A rule hidden as "not applicable" for want of rooms counts as a false pass. Where Gordium can't take what the notes state, so it can't decide (bug 3), the grade is "can't tell", and the bug is in the list above. |
+| can't tell | Gordium leaves it for review, and the row says why. |
+| Setup input | A note every code fact of which was given to Gordium as Setup facts (anything else it says is history Gordium doesn't take, such as the use before the change). It isn't counted in the agreement rate. A note that gave a Setup fact and says more ("Sprinkler System: Not required for F-2, M and U occupancy per BCNYS 903.2") is graded on the rest, and its evidence names the fact it gave. |
+
+The answer keys (`statements.yaml`) were not changed. A hand calculation in a grade's evidence is the eval's own note, never Gordium's answer. What the reader missed comes from a Read inside of each upgraded copy (`revit_read_inside.yaml`); the upgrade times and dialogs are from the laptop's trial log, not committed.
+
 ## Europa: 365 Connecticut (the restaurant)
 
-**What was read:**
-- **Levels:** 2 of the model's 18 levels sent as stories, "1st floor" and "Kitchen Crawl Space". The second floor (the banquet room) isn't a story read, because nothing on it was read.
-- **Rooms:** none. 19 Rooms are unplaced, not enclosed or redundant, so none is read.
-- **Doors and windows:** 23 doors and 56 windows and doors, none tied to a room.
-- **Stairs:** the 3 stairs ("existing stair", and two "7" max riser 11" tread") are sketched, so not read.
-- **Lot:** drawn (a 99.6 by 116.5 ft rectangle). Zoning couldn't work out its geometry.
+**Answer:** 0 of 17 notes agree; 15 can't tell; 2 Gordium bugs (the sprinkler rules' and 1023.2's walls rating's unearned not-applicable). Nothing in egress is measured, because no room is read.
 
-**After Setup:** the Building Code ("a building of Group A-2, F-1, S-2"), with the existing building work held for review. 0 of 17 statements agree; 15 can't tell; 2 Gordium bugs (the sprinkler rules' and 1023.2's walls rating's unearned not-applicable).
+| Read | |
+|---|---|
+| Levels | 2 of 18 sent as stories ("1st floor" and "Kitchen Crawl Space"); the second floor (the banquet room) isn't, because nothing on it was read |
+| Rooms | none: 19 Rooms are unplaced, not enclosed or redundant, so none is read |
+| Doors and windows | 23 doors and 56 windows and doors, none tied to a room |
+| Stairs | 3 sketched stairs ("existing stair", and two "7" max riser 11" tread"), not read |
+| Lot | drawn, a 99.6 by 116.5 ft rectangle; zoning couldn't work out its geometry |
+| Code after Setup | the Building Code ("a building of Group A-2, F-1, S-2"), the existing building work held for review |
 
 <!-- grades:365_connecticut -->
 | Statement | The architect's words | Gordium's answer | Agree? | Label | Evidence |
@@ -139,14 +174,16 @@ The product's next work, in the order these four models hit it:
 
 ## 422 Auburn (the brewery)
 
-**What was read:**
-- **Levels:** 3 stories (Level 1, First Floor, Second Floor) of 7 levels.
-- **Rooms:** none drawn. The 18 enclosed areas on Level 1 have no Room, and the room labels (BREWERY (F-2) - 1,734 SF - 9 OCCUPANTS ...) are text notes.
-- **Doors and windows:** 32 doors and 47 windows and doors.
-- **Stairs:** 2 sketched stairs, not read.
-- **Lot:** drawn. Zoning finds 8 building elements reaching past it: the stand-in zoning's lot coverage fail, out of scope.
+**Answer:** 0 of 22 notes agree; 20 can't tell; 1 Gordium bug; 1 code changed. The code change is the future mercantile space: 37 occupants at the 2010 code's 30 sq ft each, 19 at the 2025 code's 60.
 
-**After Setup:** the Building Code ("a building of Group F-2, M, U"). 0 of 22 statements agree; 20 can't tell; 1 Gordium bug; 1 code changed. The code change is the future mercantile space: 37 occupants at the 2010 code's 30 sq ft for a grade floor, 19 at the 2025 code's 60.
+| Read | |
+|---|---|
+| Levels | 3 stories ("Level 1", "First Floor", "Second Floor") of 7 levels |
+| Rooms | none drawn: 18 enclosed areas on Level 1 have no Room, and the room labels ("BREWERY (F-2) - 1,734 SF - 9 OCCUPANTS" ...) are text notes |
+| Doors and windows | 32 doors and 47 windows and doors |
+| Stairs | 2 sketched stairs, not read |
+| Lot | drawn; zoning finds 8 building elements reaching past it (the stand-in zoning's lot coverage fail, out of scope) |
+| Code after Setup | the Building Code ("a building of Group F-2, M, U") |
 
 <!-- grades:422_auburn_ave -->
 | Statement | The architect's words | Gordium's answer | Agree? | Label | Evidence |
@@ -177,14 +214,16 @@ The product's next work, in the order these four models hit it:
 
 ## 385 Rhode Island (the textile arts center)
 
-**What was read:**
-- **Levels:** 2 of 10 levels.
-- **Rooms:** none. 6 Rooms are unplaced, not enclosed or redundant.
-- **Doors and windows:** 9 doors and 32 windows and doors.
-- **Stairs:** 7 drawn as runs (the existing stair has 18 risers of 7.15 in and 8.5 in treads), but not sent: "Gordium: These are all the stairs" isn't set.
-- **Lot:** two outlines drawn on the Property Lines layer, so neither is taken ("several lot outlines").
+**Answer:** 0 of 11 graded notes agree; 10 can't tell; 1 Gordium bug (the F-1 sprinkler rule's unearned not-applicable). The most telling row: "Sprinkler system required: Group R (BCNYS 903.2.8): The Building Code's limit isn't met". It is held for review because the work is on an existing building. The architect answers it with the Existing Building Code (2010 EBCNYS 704.2.2), which Gordium names and doesn't check.
 
-**After Setup:** the Building Code ("a building of Group F-1, R-3"). 0 of 11 graded statements agree; 10 can't tell; 1 Gordium bug (the F-1 sprinkler rule's unearned not-applicable). The most telling row: "Sprinkler system required: Group R (BCNYS 903.2.8): The Building Code's limit isn't met", held for review because the work is on an existing building. The architect answers it with the Existing Building Code (2010 EBCNYS 704.2.2), which Gordium names and doesn't check.
+| Read | |
+|---|---|
+| Levels | 2 of 10 levels |
+| Rooms | none: 6 Rooms are unplaced, not enclosed or redundant |
+| Doors and windows | 9 doors and 32 windows and doors |
+| Stairs | 7 drawn as runs (the existing stair has 18 risers of 7.15 in and 8.5 in treads), but not sent: "Gordium: These are all the stairs" isn't set |
+| Lot | two outlines drawn on the Property Lines layer, so neither is taken ("several lot outlines") |
+| Code after Setup | the Building Code ("a building of Group F-1, R-3") |
 
 <!-- grades:385_rhode_island -->
 | Statement | The architect's words | Gordium's answer | Agree? | Label | Evidence |
@@ -205,14 +244,16 @@ The product's next work, in the order these four models hit it:
 
 ## 288 Linwood (the bed and breakfast)
 
-**What was read:**
-- **Levels:** 4 levels (First Floor, Second Floor, Attic Front, Attic Back).
-- **Rooms:** 25 on the first and second floors, none on the third. 45 enclosed areas with no Room: 10 gaps between walls on floors 1 and 2, and 35 on the attic levels, where the third floor's apartment has no Rooms.
-- **Doors and windows:** 36 doors (21 with both sides known) and 85 windows and doors.
-- **Stairs:** 3 sketched stairs, not read.
-- **Lot:** not drawn.
+**Answer:** 0 of 13 notes agree; 13 can't tell (one of them for bug 3). Which code governs can't be told, so every egress row needs review.
 
-**After Setup:** which code governs can't be told (bug 3), so every egress row needs review. 0 of 13 statements agree; 13 can't tell (one of them for bug 3).
+| Read | |
+|---|---|
+| Levels | 4 levels (First Floor, Second Floor, Attic Front, Attic Back) |
+| Rooms | 25 on the first and second floors, none on the third. 45 enclosed areas with no Room: 10 gaps between walls on floors 1 and 2, and 35 on the attic levels, where the third floor's apartment has no Rooms |
+| Doors and windows | 36 doors (21 with both sides known) and 85 windows and doors |
+| Stairs | 3 sketched stairs, not read |
+| Lot | not drawn |
+| Code after Setup | can't tell (bug 3) |
 
 <!-- grades:288_linwood_ave -->
 | Statement | The architect's words | Gordium's answer | Agree? | Label | Evidence |
@@ -221,7 +262,7 @@ The product's next work, in the order these four models hit it:
 | `occupancy_now` | 1.2 Current occupancy of first and second floor: Business (B), third floor: Apartment (R-3) | no field for it (Gordium takes the groups after the change, not before) | disagree | can't tell | The occupancy before a change of occupancy isn't a Setup fact. |
 | `change_of_occupancy` | Project is change of occupancy from B to R-3 (single family dwelling) and successively to an owner occupied bed and breakfast dwelling. EBNYS Chapter No. 9 as well as foregoing chapters and appendix J of the Residential Code (RAJ704)apply. | "Which code governs this building: can't tell yet": "a bed and breakfast is under the Residential Code only as an R202 bed and breakfast dwelling ...": check which code governs by hand, then tick Gordium: Follows the Building Code Yes if it's the Building Code | disagree | can't tell | This statement supplied the Setup facts Group R-3, change of occupancy and the work area method. But Gordium can't be told the statement's answer (an owner-occupied bed and breakfast dwelling under the Residential Code): its only way out is "Follows the Building Code", so the code stays undecided and every egress row needs review (EVAL.md bug 3). |
 | `zoning` | 1.3 Zoning is R-4 apartment district, the use of the building complies. | out of scope (Gordium has only the City of Ithaca's zoning; the zone sent is an Ithaca stand-in) | disagree | can't tell | Buffalo's R-4 isn't in Gordium. |
-| `sprinklers` | 1.5 Sprinkler System: Not required, third floor apartment has been previously approved. | "Sprinkler system required: Group R (BCNYS 903.2.8)": "The Building Code's limit isn't met, but for work on an existing building ...": needs review; which code governs isn't known | disagree | can't tell | This statement supplied the Setup fact sprinkler system None. Whether the Building Code or the Residential Code applies isn't settled (bug 3), and the architect's reason ("third floor apartment has been previously approved") is the existing building's, which Gordium doesn't check. |
+| `sprinklers` | 1.5 Sprinkler System: Not required, third floor apartment has been previously approved. | "Sprinkler system required: Group R (BCNYS 903.2.8)": "The Building Code's limit isn't met, but for work on an existing building ...": needs review; which code governs isn't known | disagree | can't tell | This statement supplied the Setup fact sprinkler system None. Whether the Building Code or the Residential Code applies isn't settled (bug 3), and the reason the note gives (the third floor's apartment already allowed by the city) is the existing building's, which Gordium doesn't check. |
 | `fire_alarm` | 1.6 Fire alarm and detection system: Per drawings and specifications. | the 907.2 rows and the Residential Code's alarm rows, a person's check | disagree | can't tell | The statement points to the drawings and gives no answer to grade. |
 | `fire_safety_notice` | 1.7 Provide fire safety notice at occupied side of entrance door of each bedroom for transient use indicating: - means of egress - evacuation procedures to be followed in the vent of a fire or smoke condition or upon activation of a fire or smoke-detecting or other alarm device | no check (a posted notice isn't in the model or in Gordium's rules) | disagree | can't tell | Not in Gordium. |
 | `means_of_egress` | 1.8 Means of egress: 2 means of egress from each floor provided. | needs review: which code governs isn't known; the stairs aren't read (3 Revit 2011 sketch stairs); no room is marked a sleeping room | disagree | can't tell | The 25 Rooms are read, but no exit route is worked out. |
@@ -234,13 +275,22 @@ The product's next work, in the order these four models hit it:
 
 ## The walkthrough (to come)
 
-Ben asked for the whole run on one model, shown on screen: what Gordium reads, every needs-review result and the question it asks, what the architect answers or marks, and what changes after each answer, until nothing more can be settled. It is recorded as a video and screenshots on the new results pane screens (#377 and #379), once merge train 5 (#386) is on main. It uses a trial copy of Europa, never the architect's files.
+**Answer:** one model, Europa, run end to end on screen, recorded as screenshots and a sped-up video on a trial copy (never the architect's files). It waits for the new results screens (merge train 5, #386) and the no-rooms fix (#393).
 
-The steps so far, from the two passes above:
+It will run the whole Revit flow, each step with its screenshot, what it shows, and how good it is:
+
+1. **Setup:** what Gordium asks, and the answers from the architect's notes.
+2. **Check:** what Gordium reads.
+3. **Needs review:** every row, the question it asks, and what the architect inputs or marks.
+4. **Results by chapter:** what changes after each answer, round by round, until nothing more can be settled.
+5. **Fixes.**
+6. **Documentation:** the Excel export (Buffalo has no zoning place in Gordium, so only the code tabs) and the permit code-analysis sheets if they can be made for this model, compared side by side with the architect's own notes (occupant loads 82 and 40, 2 exits, 114 ft).
+
+The steps so far, from the two checks above:
 
 1. **As received:** "Which code governs: can't tell yet, state the building's use". Each story's exits wait on rooms, and 23 building facts are asked.
-2. **After Setup** (the groups, sprinklers None, existing building work): the Building Code governs. Every Building Code answer is held for the Existing Building Code, and the 23 yes/no building facts are still asked.
-3. **Next, in Revit:** fix or delete the 19 Rooms that stop the read (Revit's Room schedule shows which are unplaced, not enclosed or redundant), and say "these are all the stairs" (the 3 sketched stairs still won't be read). Then check again and compare the occupant loads (82 and 40), the 2 exits and the 114 ft travel distance with the architect's.
+2. **After Setup** (the groups, sprinklers None, existing building work): the Building Code governs. Every Building Code answer is held for the Existing Building Code, and the 23 building facts are still asked.
+3. **Next, in Revit:** fix or delete the 19 Rooms that stop the read (Revit's Room schedule shows which are unplaced, not enclosed or redundant), unless the reader fix lands first. Say "these are all the stairs" (the 3 sketched stairs still won't be read). Then check again and compare the occupant loads, the 2 exits and the 114 ft travel distance with the architect's.
 
 ## Reproducing it
 
@@ -254,4 +304,8 @@ Copy-Item "$E\365_connecticut_check_as_received.json" "$T\check_project_request.
 python apps\revit_addin\tools\evals\permit_model_eval.py extract 365_connecticut "$T\results.jsonl" as_received --offset <the log's size before>
 ```
 
-Then do the same for `after_setup`. Revit raises its Idling event, where the add-in reads request files, only after something happens on screen, so a request can sit untaken on the Home screen until the window gets a mouse-move message. The upgrade notices above must be answered (Close, then OK). `python apps\revit_addin\tools\evals\permit_model_eval.py render` writes the grade tables above from `grades.yaml`.
+Then the same for `after_setup`. Things to know:
+- Revit raises its Idling event, where the add-in reads request files, only after something happens on screen. A request can sit untaken on the Home screen until the window gets a mouse-move message.
+- The upgrade notices above must be answered (Close, then OK).
+- The `*_check_*.json` files are the small request inputs (150 to 520 bytes, which a file listing rounds to "0 KB" or "1 KB"). The results are in the trial log, and every grade comes from the requests recorded here, replayed in the repo.
+- `python apps\revit_addin\tools\evals\permit_model_eval.py render` writes the grade tables above from `grades.yaml`.

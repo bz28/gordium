@@ -236,7 +236,12 @@ def replay(request):
 def test_the_recorded_request_replays_to_the_recorded_answer(replay):
     slug, which, _, result = replay
     recorded = yaml.safe_load((FOLDER / slug / f"gordium_result_{which}.yaml").read_text(encoding="utf-8"))
-    assert tool.digest(result) == recorded
+    got = tool.digest(result)
+    # each part that differs, by name (CI's Linux parts differed from the Windows recording on Europa: say where)
+    differs = {f"{k}/{kk}": {"recorded": recorded[k].get(kk), "now": got[k].get(kk)}
+               for k in got for kk in sorted(set(got[k]) | set(recorded.get(k) or {}))
+               if isinstance(got[k], dict) and got[k].get(kk) != (recorded.get(k) or {}).get(kk)}
+    assert got == recorded, json.dumps(differs, ensure_ascii=False)[:3000]
 
 
 def test_the_recorded_request_is_only_gordiums_read(replay):
