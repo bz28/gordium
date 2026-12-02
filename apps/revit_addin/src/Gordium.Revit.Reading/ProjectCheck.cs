@@ -141,7 +141,6 @@ public static class BuildingFacts
         foreach (var (mark, key) in new[] { (Marks.FollowsBuildingCode, "follows_building_code"),
                      (Marks.SeparateMeansOfEgress, "separate_means_of_egress"), (Marks.TownhouseUnits, "townhouse_units"),
                      (Marks.CareFacility, "care_facility"),
-                     (Marks.BedAndBreakfastDwelling, "bed_and_breakfast_dwelling"),
                      // what the Building Code's Chapter 10 rules read of the whole building (code_scope.FACTS)
                      (Marks.AssemblyFixedSeating, "assembly_fixed_seating"), (Marks.SpecialEgressSpaces, "special_egress_spaces"),
                      (Marks.MerchandisePads, "merchandise_pads"), (Marks.EgressBalconyIncrease, "egress_balcony_increase_taken"),

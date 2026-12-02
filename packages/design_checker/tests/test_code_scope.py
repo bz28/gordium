@@ -664,15 +664,15 @@ BNB = {"use": "bed_and_breakfast_inn", "stories": 3}
 def test_a_bed_and_breakfast_asks_whether_it_is_r202s_and_never_check_by_hand():
     c, cites, got = code(BNB)
     assert c is None and "RCNYS R202 BED AND BREAKFAST DWELLING" in cites
-    assert got["ask"] == "say whether it is an R202 bed and breakfast dwelling (Gordium: Bed and breakfast dwelling)"
-    assert code_scope.asked_facts(got["ask"]) == ["bed_and_breakfast_dwelling"]
+    assert got["ask"] == "say whether it is an R202 bed and breakfast dwelling (Gordium: Bed and breakfast)"
+    assert code_scope.asked_facts(got["ask"]) == ["bed_and_breakfast"]
 
 
 def test_a_bed_and_breakfast_dwelling_is_read_as_r101_2s_other_dwellings_are():
     """Stated R202's: the Residential Code (R101.2 item 4) three stories or fewer above grade plane with a separate
     means of egress, the Building Code over three, a person's check where the stories aren't known; never "no rooms let
     for profit" said of it; more than five rooms let is no R202 bed and breakfast dwelling."""
-    yes = {"bed_and_breakfast_dwelling": True}
+    yes = {"bed_and_breakfast": True}
     c, cites, got = code(BNB, yes)
     assert c == code_scope.RESIDENTIAL and cites[0] == "RCNYS R101.2 item 4"
     assert "rooms_let_for_profit" not in got["facts"]["assumed"] and "no rooms let" not in " ".join(got["assumes"])
@@ -686,5 +686,20 @@ def test_a_bed_and_breakfast_dwelling_is_read_as_r101_2s_other_dwellings_are():
 
 
 def test_a_bed_and_breakfast_said_not_r202s_is_the_building_codes():
-    c, cites, got = code(BNB, {"bed_and_breakfast_dwelling": False})
+    c, cites, got = code(BNB, {"bed_and_breakfast": False})
     assert c == code_scope.BUILDING and "BCNYS 101.2" in cites and "stated not to be an R202" in got["why"]
+
+
+@pytest.mark.parametrize("building, values", [
+    ({"bed_and_breakfast": True, "existing_building_work": False}, {}),     # stated new: not R202's conversion
+    ({"bed_and_breakfast": True}, {"conversion": False}),                   # stated no conversion
+    ({"bed_and_breakfast": True}, {"accessory_dwelling_unit": True, "adu_detached": False}),   # a second unit attached
+    ({"bed_and_breakfast": True}, {"bed_and_breakfast": False}),            # stated two ways: not read
+    ({"bed_and_breakfast": "yes"}, {})])                                    # not Yes or No: not read
+def test_a_bed_and_breakfast_r202_doesnt_plainly_cover_needs_review(building, values):
+    """Review round 1 of the bed and breakfast PR: R202's bed and breakfast dwelling results "from a conversion of a
+    one-family dwelling", so beside a new building, no conversion or an attached second unit it isn't read as R101.2
+    item 4's (one built new to lodge guests is a lodging house, item 6); the fact is the one Appendix BO's BO108 reads,
+    given two ways or not Yes or No not read."""
+    c, cites, got = code({**BNB, **values}, {"separate_means_of_egress": True, **building})
+    assert c is None, got["why"]

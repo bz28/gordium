@@ -221,7 +221,6 @@ building:
                                        # or the lot's use is a day care, nursing home or hospital one
                                        # (which code governs: true too where a room states care,
                                        # so never the Residential Code beside one)
-  bed_and_breakfast_dwelling: true     # a bed and breakfast that is an R202 bed and breakfast dwelling (RCNYS R101.2 item 4)
   occupancy_groups: [R-2]              # BCNYS Chapter 3 groups (A-1 ... U)
   sprinkler_system: none               # none, nfpa_13 (903.3.1.1), nfpa_13r (903.3.1.2), nfpa_13d (903.3.1.3)
   egress_balcony_increase_taken: false # BCNYS 1017.2.1 (a fact the Building Code's flags read)
@@ -302,6 +301,9 @@ building:
   shared_exits_or_corridors: true      # the work area includes exits or corridors more than one tenant shares
                                        # (EBCNYS 804.1: Section 804 then holds for a Level 2 alteration)
   bed_and_breakfast: false             # the house is, or the work makes it, an RCNYS R202 bed and breakfast dwelling
+                                       # (for a bed_and_breakfast_inn use it also settles the code: true, the
+                                       # Residential Code as R101.2 item 4; false, the Building Code; design_checker/
+                                       # code_scope.py)
                                        # (Appendix BO's BO108). False: the escape windows' passes Appendix BO's BO108.4
                                        # alone could make wrong stand (R319.1, R319.2.3), resting on it; true: they need
                                        # review; left out, for a house stated existing, they need review and ask it. A
