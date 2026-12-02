@@ -20,7 +20,7 @@ Only where the function settles it (READ_AS), and always the cautious way:
   NEVER_READ), the outdoor words and Vestibule (read by outdoor.py and floor.py), and a room with Pass through Yes and
   no use (read Other it could be crossed as a plain room, escaping a corridor's rules). Corridor, Lobby, Closet,
   Toilet and Workroom are never read: no function names them.
-- A stated use always wins; a stated use the function disagrees with (Kitchen beside Business area) is said as a
+- A stated use always wins; one the function really contradicts (Other beside Commercial kitchen) is said as a
   person's check (`differ`), never settled in silence.
 
 Where a reading settles a figure, every row reading that figure shows it and never passes on it (the parts'
@@ -34,6 +34,9 @@ docs/interior/interior_description_format.md (rooms[].use).
 USE_WORDS = {"corridor": "Corridor", "lobby": "Lobby", "day_care": "Day care", "accessory_storage": "Accessory storage",
              "kitchen": "Kitchen", "toilet": "Toilet", "closet": "Closet", "workroom": "Workroom", "other": "Other"}
 OTHER = "other"
+# Table 1004.5's one row for storerooms and mechanical rooms alike: read Accessory storage (end-only, as both are), but
+# never counted in the story's storage area on the reading (a mechanical room is no storage): routes/__init__.py
+MECHANICAL = "accessory_storage_mechanical"
 # Table 1004.5's rows a use is read from (rooms[].function's ids), each with the use it reads
 READ_AS = {
     "commercial_kitchen": "kitchen",
@@ -69,11 +72,14 @@ FUNCTION_WORDS = {
     "library_reading_room": "Library reading room", "locker_room": "Locker room", "mercantile": "Mercantile",
     "storage_stock_shipping": "Storage, stock or shipping area", "residential": "Residential",
     "rink_pool": "Rink or pool", "pool_deck": "Rink or pool deck", "stage_platform": "Stage or platform"}
-# the uses a function's own use stands apart from (`differ`): a kitchen's, a storeroom's or a day care's function
-# beside any other use, or an occupied function beside one of those three (a dwelling's or a dormitory's own kitchen
-# and storeroom are within its residential row: never said)
-OWN_USES = ("kitchen", "accessory_storage", "day_care")
-LIVING = ("residential", "dormitory", "institutional_sleeping")
+# what `differ` says: only a stated use the function really contradicts. A kitchen's or a storeroom's function beside
+# a use a route may cross (Other, Corridor, Lobby) or a day care (BCNYS 1016.2 item 6 bars egress through the room the
+# function names), and a day care's function beside any other use, or a Day care use beside any other function (who
+# receives care, and the day care area). Never an end-only use (Kitchen, Accessory storage, Closet, Toilet, Workroom)
+# beside an occupied function, nor a closet or a workroom beside a storeroom's function: Table 1004.5's gross factors
+# take in the closets, toilets, storerooms and kitchens of the area they are stated for (the cold review, 2026-12-02:
+# a closet marked Accessory storage or mechanical equipment room was said to disagree)
+CROSSED = ("other", "corridor", "lobby", "day_care")
 # what every reason waiting on a reading asks, in the marks' words (panel_data reads MARK_USE in a reason as the room
 # mark's card: Gordium: Use on the rooms it names)
 MARK_USE = "mark Gordium: Use"
@@ -118,10 +124,8 @@ def differ(item, name=None) -> str | None:
     if not isinstance(use, str) or use not in USE_WORDS or fn not in READ_AS:
         return None
     own = READ_AS[fn]
-    if own in OWN_USES:
-        apart = use != own
-    else:
-        apart = use in OWN_USES and not (fn in LIVING and use in ("kitchen", "accessory_storage"))
+    apart = (use in CROSSED if own in ("kitchen", "accessory_storage")
+             else use != own if own == "day_care" else use == "day_care")
     if not apart:
         return None
     from model_measurement.interior.read import name_of

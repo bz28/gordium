@@ -22,7 +22,8 @@ REPO = Path(__file__).resolve().parents[3]
 MARKS = REPO / "apps/revit_addin/src/Gordium.Revit.Reading/Marks.cs"
 TABLE = REPO / ("regulations/jurisdictions/new_york/new_york_state_building/5_building_code_rules/drafted/records/"
                 "occupant_load_factors.yaml")
-ROOM_USE_KEYS = {"corridor_use_read", "use_function_differ", "units_use_read", "door_side_use_read"}
+ROOM_USE_KEYS = {"corridor_use_read", "use_function_differ", "units_use_read", "door_side_use_read",
+                 "door_sides_no_use", "area_use_read_mechanical"}
 OUTDOOR = {"porch", "balcony", "deck", "terrace"}
 FUNCTIONS = sorted(yaml.safe_load(TABLE.read_text(encoding="utf-8"))["functions"]) + sorted(OUTDOOR) + ["vestibule"]
 END_ONLY_READ = ("commercial_kitchen", "accessory_storage_mechanical", "storage_stock_shipping")
@@ -165,18 +166,18 @@ def _storage_story():
 
 
 def test_the_areas_count_a_room_by_its_reading_and_say_it():
-    """The storage room's use left out, its function Accessory storage or mechanical equipment room: the story's
-    storage area counts it (490 sf inside its walls, as stated) and says the reading beside every row reading it; a
-    day care room read Day care from its function counts in the day care area (4475 sf), one read Other from a
-    business function doesn't (3975 sf)."""
+    """The storage room's use left out, its function Storage, stock or shipping area: the story's storage area counts
+    it (490 sf inside its walls, as stated) and says the reading beside every row reading it; a day care room read Day
+    care from its function counts in the day care area (4475 sf), one read Other from a business function doesn't
+    (3975 sf)."""
     desc = _storage_story()
-    desc["rooms"][0].update(use=None, function="accessory_storage_mechanical")
+    desc["rooms"][0].update(use=None, function="storage_stock_shipping")
     story = measure(desc)["parts"]["story"][0]
     inside = [r["value"] for r in story["readings"]["story_accessory_area"] if r["named"]["accessory_area_face"]
               == "inside"]
     assert inside == [pytest.approx(490.0)]
     assert "storage area" not in story["confirm"]["story_accessory_area"]        # the reading, in the marks' words
-    assert "s, Use: Accessory storage, from its Function: Accessory storage or mechanical equipment room" in \
+    assert "s, Use: Accessory storage, from its Function: Storage, stock or shipping area" in \
         story["confirm"]["story_accessory_area"]
     assert room_use.MARK_USE in story["confirm"]["story_accessory_area"]
     assert story["measures"]["story_day_care_net_area"] == pytest.approx(4475.0)
@@ -194,23 +195,31 @@ def test_the_areas_count_a_room_by_its_reading_and_say_it():
 
 
 def test_a_stated_use_its_function_disagrees_with_is_a_persons_check():
-    """A stated use always wins, and a function that disagrees is said (a needs-review line of the interior drawing),
-    never settled in silence: Kitchen beside Business area, Other beside Commercial kitchen. A dwelling's own kitchen
-    or storeroom under its Residential function, and Workroom beside Business area, agree."""
+    """A stated use always wins, and a function that really contradicts it is said (a needs-review line of the
+    interior drawing), never settled in silence: Other, Corridor or Lobby (or a day care) beside a kitchen's or a
+    storeroom's function (1016.2 item 6 bars egress through that room), and any day care mismatch. An end-only use
+    beside a gross-area function (Kitchen or Closet beside Business area, Closet beside Accessory storage or mechanical
+    equipment room: Table 1004.5's gross factors take those rooms in) agrees: the cold review's finding 1 (2026-12-02),
+    a closet so marked once kept the egress answer from ever complying."""
     def problems(use, function):
         r = room("r", rect(0, 0, 20, 15), use=use, lockable=True, function=function)
         return [p for p in measure(_one_room(r))["problems"] if "Gordium: Use" in p]
-    assert problems("kitchen", "business") == [STOPS["use_function_differ"].format(
-        name="r", use="Kitchen", function="Business area", read="Other")]
     assert problems("other", "commercial_kitchen") == [STOPS["use_function_differ"].format(
         name="r", use="Other", function="Commercial kitchen", read="Kitchen")]
-    assert problems("closet", "accessory_storage_mechanical")
-    for use, function in (("kitchen", "residential"), ("accessory_storage", "residential"), ("workroom", "business"),
-                          ("other", "assembly_unconcentrated"), ("accessory_storage", "storage_stock_shipping"),
-                          ("kitchen", "commercial_kitchen"), ("corridor", "business"), ("other", "warehouse"),
-                          ("kitchen", None), (None, "business")):
+    assert problems("day_care", "business") == [STOPS["use_function_differ"].format(
+        name="r", use="Day care", function="Business area", read="Other")]
+    end_only = ("kitchen", "accessory_storage", "closet", "toilet", "workroom")
+    for use, function in itertools.product(USES, sorted(room_use.READ_AS)):
+        own = room_use.READ_AS[function]
+        want = (use in ("other", "corridor", "lobby", "day_care") if own in ("kitchen", "accessory_storage")
+                else use != "day_care" if own == "day_care" else use == "day_care")
+        said = room_use.differ({"id": "r", "name": "r", "use": use, "function": function})
+        assert bool(said) == want, (use, function)
+        if use in end_only and own != "day_care":
+            assert not want, (use, function)                       # an end-only use never disagrees with these
+    for use, function in (("closet", "accessory_storage_mechanical"), ("kitchen", "business"), ("toilet", "mercantile"),
+                          ("other", "warehouse"), ("kitchen", None), (None, "business")):
         assert problems(use, function) == [], (use, function)
-
 
 def test_the_list_a_host_confirms_is_exactly_the_rooms_read_and_confirming_it_leaves_none():
     """The coordinator's item 5: what the pane's "Confirm the readings" shows and writes (room_use.listed) is exactly
@@ -240,3 +249,44 @@ def test_the_list_a_host_confirms_is_exactly_the_rooms_read_and_confirming_it_le
     assert room_use.listed({"rooms": confirmed}) == []
     assert [r for r, c in zip(rooms, confirmed) if r != c] == [by_id[e["id"]] for e in got]
     assert room_use.listed({"rooms": "not a list"}) == [] and room_use.listed(None) == []
+
+
+def test_a_room_that_may_be_a_mechanical_room_holds_the_storage_area_until_its_use_is_marked():
+    """The cold review's finding 4 (2026-12-02): Accessory storage or mechanical equipment room is one row of Table
+    1004.5 for both. Read Accessory storage (end-only, as both are), the room never counts in the story's storage area
+    on the reading: counted, 508.2.3 could fail on a furnace room; left out, it could pass on a storeroom. The area
+    waits on its Gordium: Use, the reason naming it and the card the room; marked, it counts as stated. The day care
+    area doesn't turn on it (a storeroom and a mechanical room are both no day care)."""
+    desc = _storage_story()
+    desc["rooms"][0].update(use=None, function="accessory_storage_mechanical")
+    story = measure(desc)["parts"]["story"][0]
+    assert "story_accessory_area" not in (story.get("readings") or {})
+    assert story["not_measured"]["story_accessory_area"] == STOPS["area_use_read_mechanical"].format(
+        name="s", reading=room_use.reading(desc["rooms"][0]))
+    assert room_use.MARK_USE in story["not_measured"]["story_accessory_area"]
+    assert story["more"]["story_accessory_area"] == {UNMARKED: ["s"]}
+    assert story["measures"]["story_day_care_net_area"] == pytest.approx(4475.0)
+    desc["rooms"][0]["use"] = "accessory_storage"                               # marked: counted as stated
+    story = measure(desc)["parts"]["story"][0]
+    assert [r["value"] for r in story["readings"]["story_accessory_area"]
+            if r["named"]["accessory_area_face"] == "inside"] == [pytest.approx(490.0)]
+    assert "story_accessory_area" not in (story.get("confirm") or {})
+
+
+def test_a_door_between_two_rooms_with_no_use_marked_names_both():
+    """The cold review's finding 5 (2026-12-02): a door between a room whose use is read from its function and one
+    with neither a use nor a function named only the first, its card only that room. Both are named, and the card
+    asks Gordium: Use on both; two rooms with no reading say as before."""
+    k = room("k", rect(0, 0, 20, 15), use=None, lockable=True, function="commercial_kitchen")
+    x = room("x", rect(0, 15.5, 20, 30), use=None, lockable=True)
+    desc = description([k, x], [door("d", (10, 15.25), (1, 0), ("k", "x")),
+                                door("o", (-0.25, 7.5), (0, 1), ("k", "outside"), exit_id="A")])
+    d = {p["id"]: p for p in measure(desc)["parts"]["means_of_egress_door"]}["d"]
+    got = d["not_measured"]["moe_door_to_corridor"]
+    assert got == STOPS["door_sides_no_use"].format(name="d", a="k", b="x",
+                                                    each=f"k, {room_use.reading(k)}; x has no use given")
+    assert room_use.MARK_USE in got and d["more"]["moe_door_to_corridor"] == {UNMARKED: ["k", "x"]}
+    desc["rooms"][0]["function"] = None                                            # neither read: as before
+    d = {p["id"]: p for p in measure(desc)["parts"]["means_of_egress_door"]}["d"]
+    assert d["not_measured"]["moe_door_to_corridor"] == STOPS["door_side_no_use"].format(name="d", room="k")
+    assert "moe_door_to_corridor" not in d["more"]

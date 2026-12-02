@@ -79,4 +79,45 @@ public sealed class UseReadingsTests
         // a reading whose word isn't Gordium: Use's (never sent by the worker, never read here) is never written
         Assert.Empty(UseReadings.Writes([new UseReading("x", "X", "Storage", "Warehouse")], []));
     }
+
+    /// <summary>The cold review's finding 2 (2026-12-02): the confirm shows the rooms a route may cross once confirmed
+    /// (Other, Day care) apart from the end-only ones, under words saying that confirming them says the room is no
+    /// corridor or lobby, which is what the reading held back on; and, where a room was read from the row for
+    /// storerooms and mechanical rooms alike, that confirming counts it in the storage area (finding 4).</summary>
+    [Fact]
+    public void The_rooms_a_route_may_cross_once_confirmed_are_shown_apart_under_what_confirming_says()
+    {
+        var shown = UseReadings.Read(Europa());
+        Assert.Equal(["e9"], UseReadings.MayBeCrossed(shown).Select(r => r.Id));
+        Assert.Equal(["k7", "s8"], UseReadings.EndOnly(shown).Select(r => r.Id));
+        Assert.Equal(shown.Count, UseReadings.MayBeCrossed(shown).Count + UseReadings.EndOnly(shown).Count);
+        Assert.Contains("not a corridor or lobby", UseReadings.OtherMeans, StringComparison.Ordinal);
+        Assert.Contains("untick any room people walk through to reach an exit", UseReadings.OtherMeans, StringComparison.Ordinal);
+        Assert.Contains("no escape route passes through it", UseReadings.EndOnlyMeans, StringComparison.Ordinal);
+        Assert.True(UseReadings.SaysMechanical(shown));                     // Dry Storage (8)'s Function is that row
+        Assert.False(UseReadings.SaysMechanical(UseReadings.MayBeCrossed(shown)));
+        Assert.Contains("storage area (508.2.3)", UseReadings.MechanicalMeans, StringComparison.Ordinal);
+        Assert.Contains(UseReadings.MechanicalFunction, UseReadings.MechanicalMeans, StringComparison.Ordinal);
+        Assert.Contains(UseReadings.MechanicalFunction, RoomFunctions.Table.Words);   // the dropdown's own word
+        var day = UseReadings.Read(Answer(Reading("d1", "Nap (1)", "Day care", "Day care")));
+        Assert.Single(UseReadings.MayBeCrossed(day));
+    }
+
+    /// <summary>The cold review's finding 3: a write Revit refuses is said in the confirm's own words (Gordium: Use, and
+    /// Mark for egress to bind it to Rooms), never the questions card's (Project Information, Save).</summary>
+    [Fact]
+    public void A_refused_write_is_said_in_the_confirms_own_words()
+    {
+        var none = UseReadings.NotWritten(["Room Kitchen: Gordium: Use = Kitchen (the element has no such parameter)"], 0, "RolledBack");
+        Assert.StartsWith("No room use was confirmed, so nothing was checked: Room Kitchen", none, StringComparison.Ordinal);
+        Assert.Contains("Mark for egress", none, StringComparison.Ordinal);
+        var part = UseReadings.NotWritten(["Room B: Gordium: Use = Other (Revit refused it)"], 2, "Committed");
+        Assert.StartsWith("Confirmed 2 room uses (Ctrl+Z undoes it), but not written: Room B", part, StringComparison.Ordinal);
+        foreach (var words in new[] { none, part, UseReadings.NotWritten([], 0, "Failed") })
+        {
+            Assert.DoesNotContain("Project Information", words, StringComparison.Ordinal);
+            Assert.DoesNotContain("Save", words, StringComparison.Ordinal);
+        }
+        Assert.Contains("(Failed)", UseReadings.NotWritten([], 0, "Failed"), StringComparison.Ordinal);
+    }
 }

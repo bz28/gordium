@@ -124,7 +124,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
             story.stops = [w for w in story.stops if w != Stop("story_no_rooms", name=story.name).reason]
             story.roomless_stated = True
     out["problems"] = list(floor.stops)
-    # a stated use its function disagrees with (Kitchen beside Business area): the stated use is read, the
+    # a stated use its function really contradicts (Other beside Commercial kitchen): the stated use is read, the
     # disagreement said, a person's check (room_use.py), never settled in silence
     out["problems"] += [w for w in (room_use.differ(r) for r in _listed(description, "rooms")) if w]
     for levels, why in beyond:                          # what can't be told about one: its story needs review
@@ -1041,6 +1041,16 @@ def _story_areas(sp, story, uses, unknown, items=None) -> None:
     told = {**uses, **read}
     said = room_use.readings([items[rid] for rid in sorted(read)]) if read else None
     got = _try(sp, "story_accessory_area", lambda: areas.accessory_area(story, told, unknown))
+    # a room read Accessory storage from Accessory storage or mechanical equipment room may be a mechanical room,
+    # no storage (the cold review's finding 4, 2026-12-02: Europa's Furnace (30)): counted, the storage area could fail
+    # on a reading; left out, it could pass on one. Neither: the storage area waits on its Gordium: Use
+    machine = sorted(rid for rid in read if room_use.function_of(items.get(rid)) == room_use.MECHANICAL)
+    if got is not None and machine:
+        got = None
+        first = items[machine[0]]
+        sp["not_measured"]["story_accessory_area"] = Stop("area_use_read_mechanical", name=name_of(first),
+                                                          reading=room_use.reading(first)).reason
+        sp["more"]["story_accessory_area"] = {work_area.UNMARKED: machine}
     if got is not None:
         _readings(sp, "story_accessory_area", [(x.value / SF, x.question, x.answer) for x in got],
                   "; ".join(f"{x.value / SF:.1f} sf {_words(x.answer, 'their walls')}" for x in got))

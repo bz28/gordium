@@ -1906,11 +1906,25 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             Say(shown.Count == 0 ? "" : "The model changed since this check: check again first.");
             return;
         }
-        var boxes = shown.Select(r => new C.CheckBox { Content = Reading.UseReadings.Line(r), IsChecked = true, Tag = r.Id,
-                                                         Margin = new W.Thickness(0, 2, 0, 2) }).ToList();
+        // the end-only rooms first, then those a route may cross once confirmed, under what confirming them says
+        // (the cold review's finding 2: confirming Other says the room is no corridor or lobby)
         var list = new C.StackPanel();
-        foreach (var b in boxes)
-            list.Children.Add(b);
+        var boxes = new List<C.CheckBox>();
+        foreach (var (group, words) in new[] { (Reading.UseReadings.EndOnly(shown), Reading.UseReadings.EndOnlyMeans),
+                                               (Reading.UseReadings.MayBeCrossed(shown), Reading.UseReadings.OtherMeans) })
+        {
+            if (group.Count == 0)
+                continue;
+            list.Children.Add(new C.TextBlock { Text = words, TextWrapping = W.TextWrapping.Wrap, FontWeight = W.FontWeights.SemiBold,
+                                                Margin = new W.Thickness(0, boxes.Count == 0 ? 0 : 10, 0, 4) });
+            foreach (var r in group)
+            {
+                var b = new C.CheckBox { Content = Reading.UseReadings.Line(r), IsChecked = true, Tag = r.Id,
+                                         Margin = new W.Thickness(0, 2, 0, 2) };
+                boxes.Add(b);
+                list.Children.Add(b);
+            }
+        }
         var ok = new C.Button { Content = Reading.UseReadings.ConfirmWords(boxes.Count), IsDefault = true, Padding = new W.Thickness(12, 3, 12, 3) };
         var cancel = new C.Button { Content = "Cancel", IsCancel = true, Padding = new W.Thickness(12, 3, 12, 3), Margin = new W.Thickness(8, 0, 0, 0) };
         foreach (var b in boxes)
@@ -1921,14 +1935,24 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         buttons.Children.Add(cancel);
         var page = new C.StackPanel { Margin = new W.Thickness(14) };
         page.Children.Add(new C.TextBlock { Text = Reading.UseReadings.Intro, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 0, 0, 8) });
+        if (Reading.UseReadings.SaysMechanical(shown))
+            page.Children.Add(new C.TextBlock { Text = Reading.UseReadings.MechanicalMeans, TextWrapping = W.TextWrapping.Wrap,
+                                                Margin = new W.Thickness(0, 0, 0, 8) });
         page.Children.Add(new C.ScrollViewer { Content = list, MaxHeight = 420, VerticalScrollBarVisibility = C.ScrollBarVisibility.Auto });
         page.Children.Add(buttons);
         var dialog = new W.Window
         {
             Title = "Gordium: confirm the room uses", Content = page, Width = 520, SizeToContent = W.SizeToContent.Height,
-            WindowStartupLocation = W.WindowStartupLocation.CenterScreen, ResizeMode = W.ResizeMode.NoResize,
-            ShowInTaskbar = false, Topmost = true,
+            WindowStartupLocation = W.WindowStartupLocation.CenterOwner, ResizeMode = W.ResizeMode.NoResize,
+            ShowInTaskbar = false,
         };
+        // owned by Revit's main window (the cold review's finding 6), as the picking card's Esc finds it
+        // (ResultsPane.CancelPick): kept above Revit and centred on it, never left behind or above other programs
+        var main = System.Diagnostics.Process.GetCurrentProcess().MainWindowHandle;
+        if (main != IntPtr.Zero)
+            _ = new W.Interop.WindowInteropHelper(dialog) { Owner = main };
+        else
+            dialog.WindowStartupLocation = W.WindowStartupLocation.CenterScreen;
         ok.Click += (_, _) => dialog.DialogResult = true;
         if (dialog.ShowDialog() != true)
             return;

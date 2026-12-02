@@ -93,7 +93,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
         });
         if (refused.Count > 0 || status is not ("Committed" or "Nothing"))
         {
-            Say(PaneWords.AnswersNotSaved(refused, applied.Count, status));
+            Say(UseReadings.NotWritten(refused, applied.Count, status));
             return;
         }
         Say(applied.Count == 0 ? "" : $"Confirmed {applied.Count} room use{(applied.Count == 1 ? "" : "s")} (Ctrl+Z undoes it).");

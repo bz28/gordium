@@ -77,12 +77,15 @@ unfiltered, with no picker.
 
 ## On the view: `room_use_readings`
 
-`result.view.room_use_readings`: `[{id, name, use, function}]`, the rooms whose use the checker read from their
-Gordium: Function where Gordium: Use isn't marked (`model_measurement/routes/room_use.py`, `listed`), only where the
-Building Code's routes measured them; left out when there are none. `use` is Gordium: Use's own word ("Kitchen",
+`result.view.room_use_readings`: `[{id, name, use, function}]`, every indoor room of the interior description whose
+use the checker read from its Gordium: Function where Gordium: Use isn't marked (`model_measurement/routes/room_use.py`,
+`listed`), sent whenever the Building Code's escape routes were measured (a room the routes couldn't read is listed
+too: confirming its use is the architect's own mark either way); left out when there are none or no routes ran. Why:
+docs/decisions/2026-12-02_room_use_from_function.md. `use` is Gordium: Use's own word ("Kitchen",
 "Accessory storage", "Day care", "Other"), `function` Gordium: Function's. The pane's Gordium: Use card (an ask whose
 `field` is `rooms[].use`) offers "Confirm the readings": the list shown, each room ticked, and the ticked ones written
-into Gordium: Use as stated marks in one transaction, then checked again (`UseReadings.cs`). Only the rooms listed are
+into Gordium: Use as stated marks in one transaction, then checked again (`UseReadings.cs`); the rooms read Other or
+Day care are shown apart, under words saying that confirming them says the room is no corridor or lobby. Only the rooms listed are
 ever written; until then no row passes on a reading.
 
 ## On the view: `contents` (C7)
