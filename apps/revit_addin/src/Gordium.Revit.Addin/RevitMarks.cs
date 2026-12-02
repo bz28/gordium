@@ -42,7 +42,42 @@ internal static class RevitMarks
         AreaDisplayUnits = doc.GetUnits().GetFormatOptions(SpecTypeId.Area).GetUnitTypeId().TypeId,
         VertexTolerance = doc.Application.VertexTolerance,
         Elements = RevitRead.HouseOutline(doc),          // the site slabs' rows (SiteSlabs), no geometry
+        // the Setup form's address box shows Revit's own Project Address while Gordium: Address is blank (never
+        // Revit's placeholder), and its Sleeping rooms tab pre-ticks a room a bed is drawn in
+        ProjectAddress = ReadProjectAddress(doc.ProjectInformation?.Address),
+        Beds = ReadBeds(doc),
     };
+
+    /// <summary>What Revit's Project Address holds in a new project until someone types one.</summary>
+    private const string RevitPlaceholderAddress = "Enter address here";
+
+    /// <summary>Revit's Project Address as typed, or null when blank or Revit's placeholder.</summary>
+    private static string? ReadProjectAddress(string? typed) =>
+        Gordium.Worker.AddressLookupRun.OneLine(typed) is { Length: > 0 } line
+        && !string.Equals(line, RevitPlaceholderAddress, StringComparison.OrdinalIgnoreCase) ? line : null;
+
+    /// <summary>Each furniture instance whose family or type name says it is a bed (SleepingRooms.IsBed), with the room
+    /// it stands in in the last phase (<c>FamilyInstance.Room</c>); one with no room is left out (it pre-ticks nothing).</summary>
+    private static List<BedInRoom> ReadBeds(Document doc)
+    {
+        var beds = new List<BedInRoom>();
+        foreach (var fi in new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Furniture).WhereElementIsNotElementType().OfType<FamilyInstance>())
+        {
+            var family = fi.Symbol?.FamilyName;
+            var type = fi.Symbol?.Name;
+            if (!SleepingRooms.IsBed(family, type))
+                continue;
+            Room? room = null;
+            try
+            {
+                room = fi.Room;
+            }
+            catch (Autodesk.Revit.Exceptions.ApplicationException) { }      // no room to say: it pre-ticks nothing
+            if (room is not null)
+                beds.Add(new BedInRoom(room.UniqueId, family, type));
+        }
+        return beds;
+    }
 
     private static MarkedElement Element(Document doc, Element e)
     {
@@ -59,6 +94,7 @@ internal static class RevitMarks
             PhaseCreated = Id(e is Room ? e.get_Parameter(BuiltInParameter.ROOM_PHASE)?.AsElementId() : e.CreatedPhaseId),
             PhaseDemolished = Id(e.DemolishedPhaseId),
             Placement = e is Room room ? Placement(room) : null,
+            LevelName = (e as Room)?.Level?.Name,
             DesignOption = Id(e.DesignOption?.Id),
             Instance = Values(e),
             Type = type is null ? new Dictionary<Guid, MarkValue>() : Values(type),

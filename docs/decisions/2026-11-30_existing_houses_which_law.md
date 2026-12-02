@@ -234,6 +234,7 @@ What the law asks, what Gordium can measure from a Revit model, and what Gordium
   - The R318.2 egress door rules check each dwelling unit.
   - BO107.2.1 and BO107.2.2 are flags, so an existing stair is held to R318.7: a false fail, never a false pass.
   - R302.3 isn't brought in (it isn't egress).
+- **Since the change of occupancy (2026-12-01):** with Gordium: Change of occupancy stated for a house stated existing, every room's ceiling height is checked against BO107.2.3's 6 ft 8 in, an existing escape opening's or stair's fail that BO107.2.1 or BO107.2.2 may spare needs review (never a pass), and in a house made two units a bedroom with no escape opening or a window with no fall protection keeps its fail; R302.3 is brought in as flags ([the change of occupancy](2026-12-01_change_of_occupancy.md)).
 
 ### 3.6 Replacing windows
 

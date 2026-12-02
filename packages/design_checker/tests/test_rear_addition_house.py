@@ -199,8 +199,10 @@ def test_the_revit_marks_say_the_lift_holds_only_for_work_stated_existing():
     """Review round 1: the Project work and Addition tooltips said a new stair's passes stand with the project work
     blank too; the lift runs only where it is stated existing (blank: the guard holds, as the test above pins)."""
     text = (REPO / "apps/revit_addin/src/Gordium.Revit.Reading/Marks.cs").read_text(encoding="utf-8")
-    assert ("except a stair whose rooms are all marked Gordium: Addition (new construction); blank, they all need "
-            "review; stated new, its answers stand.") in text
+    assert ("except a stair whose rooms are all marked Gordium: Addition (new construction) and a bed and breakfast's "
+            "escape-opening rows (R319.2.3's sill, R319.1's escape opening in a sleeping room or a loft's room) where "
+            "Gordium: Bed and breakfast is No; blank, they all need review but those escape-opening rows where Gordium: "
+            "Bed and breakfast is No; stated new, its answers stand.") in text
     assert "stated existing building work, or blank, the rows Appendix BO can make stricter" not in text
     assert ("whose passes stand where Gordium: Project work states existing building work (blank, they need review "
             "until it is stated)") in text

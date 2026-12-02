@@ -147,6 +147,26 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// <summary>The numbered steps (<see cref="SetupSteps.Of"/>), with the draft as it was when the screen was made.</summary>
     public IReadOnlyList<SetupTask> Steps { get; init; } = [];
 
+    /// <summary>The rooms of the Sleeping rooms tab, each with its tick and why (<see cref="SleepingRooms.Rows"/>).</summary>
+    public IReadOnlyList<SleepingRoomRow> Rooms { get; init; } = [];
+
+    /// <summary>Every code in force at the place's addresses, from the worker (<see cref="PlaceOptions.Codes"/>); null
+    /// until it answers, or when it couldn't make the list (<see cref="CodesProblem"/>).</summary>
+    public IReadOnlyList<CodeInForce>? Codes { get; init; }
+
+    /// <summary>Why the worker couldn't make the codes list, or null.</summary>
+    public string? CodesProblem { get; init; }
+
+    /// <summary>The districts Gordium has rules for (the place's options), or null until the worker answers: an address
+    /// lookup's district is offered only when it is one of them.</summary>
+    public IReadOnlyList<string>? Zones { get; init; }
+
+    /// <summary>The address lookup: none yet, running, or what it found.</summary>
+    public AddressLookupState? Lookup { get; init; }
+
+    /// <summary>Revit's own Project Address, shown in the address box while Gordium: Address is blank (null: none).</summary>
+    public string? ProjectAddress { get; init; }
+
     /// <summary>The form's headline: "Set 6 things to check this project".</summary>
     public string Headline => SetupSteps.Headline(Steps);
 
@@ -158,7 +178,8 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// so every fact is shown).</summary>
     public static SetupScreen Build(RevitModel model, IReadOnlyList<OpeningSides>? sides, PlaceOptions? options,
                                     SetupDraft? draft = null, string? streetWords = null,
-                                    bool? streetOnLot = null, IReadOnlySet<string>? settles = null)
+                                    bool? streetOnLot = null, IReadOnlySet<string>? settles = null,
+                                    AddressLookupState? lookup = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         var use = draft?.Chosen(Marks.Use) ?? Marks.Text(SetupFacts.Get(model, Marks.Use));
@@ -183,7 +204,12 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
                 _ => "can't be read where it is placed.",
             }) + " Until then, no room is checked for egress.").ToList();
         var needed = SetupGate.Needed(model, fields, lines);
-        var screen = new SetupScreen(noun, fields, lines, fixFirst, needed) { BuildingCode = governs, StreetWords = streetWords };
+        var screen = new SetupScreen(noun, fields, lines, fixFirst, needed)
+        {
+            BuildingCode = governs, StreetWords = streetWords, Rooms = SleepingRooms.Rows(model, draft),
+            Codes = options?.Codes, CodesProblem = options?.CodesProblem, Zones = options?.Zones, Lookup = lookup,
+            ProjectAddress = model.ProjectAddress is { } pa && !string.IsNullOrWhiteSpace(pa) ? pa.Trim() : null,
+        };
         return screen with { Steps = SetupSteps.Of(screen, draft) };
     }
 }
@@ -504,6 +530,65 @@ public sealed class SetupDraft
 
     public int Count => _chosen.Count;
 
+    private readonly Dictionary<string, bool> _rooms = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _seen = new(StringComparer.Ordinal);
+
+    /// <summary>The architect ticked (or unticked) a room in the Sleeping rooms tab (not saved yet).</summary>
+    public void TickRoom(string room, bool ticked)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        _rooms[room] = ticked;
+    }
+
+    /// <summary>The architect's tick for a room in the tab, or null when they didn't touch it.</summary>
+    public bool? RoomTick(string room) => _rooms.TryGetValue(room, out var t) ? t : null;
+
+    /// <summary>The rooms the Sleeping rooms tab has shown on screen, by UniqueId with the name each had: Save writes a
+    /// room's tick only if it was shown under the name it has when Save reads the model (a room drawn after, or renamed
+    /// since, is never written unseen). Set only by the tab drawn on screen.</summary>
+    public void SeeRooms(IEnumerable<SleepingRoomRow> rooms)
+    {
+        ArgumentNullException.ThrowIfNull(rooms);
+        foreach (var r in rooms)
+            _seen[r.Id] = r.Name;
+    }
+
+    /// <summary>Whether the tab showed this room, under this name.</summary>
+    public bool Saw(string room, string name) => _seen.TryGetValue(room, out var was) && was == name;
+
+    /// <summary>The tab has been shown with at least one room.</summary>
+    public bool RoomsSeen => _seen.Count > 0;
+
+    private readonly Dictionary<string, string> _statedNot = new(StringComparer.Ordinal);
+
+    /// <summary>The architect stated, with the tab's own tick, that the rooms it showed unticked are not sleeping
+    /// rooms: these rooms, by UniqueId with the name each had, exactly those shown when they ticked it (a room drawn
+    /// since, or renamed since, is not covered: it stays blank until they tick again). Only these, left unticked and
+    /// not marked, are written No. Never set by Gordium: a No is never suggested (it could hide a bedroom).</summary>
+    public void StateNotSleeping(IEnumerable<SleepingRoomRow> rooms)
+    {
+        ArgumentNullException.ThrowIfNull(rooms);
+        foreach (var r in rooms)
+            _statedNot[r.Id] = r.Name;
+    }
+
+    /// <summary>The statement taken back: no room left unticked is written No.</summary>
+    public void TakeBackNotSleeping() => _statedNot.Clear();
+
+    /// <summary>Whether the architect's statement covers this room, under the name it had when they made it.</summary>
+    public bool StatedNot(string room, string name) => _statedNot.TryGetValue(room, out var was) && was == name;
+
+    /// <summary>The architect has made the statement for at least one room.</summary>
+    public bool OthersNotSleeping => _statedNot.Count > 0;
+
+    /// <summary>The ticks, the rooms shown and the statement forgotten (after a Save wrote them, or Undo changes).</summary>
+    public void ForgetRooms()
+    {
+        _rooms.Clear();
+        _seen.Clear();
+        _statedNot.Clear();
+    }
+
     /// <summary>Whether <paramref name="chosen"/> is what the field's mark holds already: a length by the feet it
     /// parses to against the feet the mark holds (never the shown text, rounded to 6 places: 6.096 typed over a mark
     /// holding 19.999999999999996 ft is written, so it is 20 ft); anything else by its text.</summary>
@@ -519,6 +604,7 @@ public sealed class SetupDraft
     {
         _chosen.Clear();
         PickedWords = null;
+        ForgetRooms();
     }
 
     /// <summary>Whether the draft changes <paramref name="f"/>: something is chosen, and it isn't what the mark holds
@@ -708,10 +794,6 @@ public static class SetupWords
 /// <summary>The facts inside the building, as the checklist's lines.</summary>
 public static class SetupChecklist
 {
-    /// <summary>Room names a sleeping room is suggested from (never from a room's area alone).</summary>
-    private static readonly Regex Sleeping = new(@"\b(bed\s*room|bedrm|bdrm|bed|br\s*\d*|sleeping(\s*room)?|bunk\s*room)\b",
-                                                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-
     /// <summary>A family or type name to the operation it says, the first that matches (windows, then doors).</summary>
     private static readonly (Regex Name, string Word)[] WindowOperations =
     [
@@ -783,7 +865,7 @@ public static class SetupChecklist
         var sleepingSuggested = new HashSet<string>(StringComparer.Ordinal);
         var sleepSuggestions = new List<Suggestion>();
         foreach (var r in rooms.Where(r => Yes(r, Marks.SleepingRoom) is null))
-            if (r.Name is { } n && Sleeping.IsMatch(n))
+            if (r.Name is { } n && SleepingRooms.NameSays(n) is not null)
             {
                 sleepingSuggested.Add(r.UniqueId);
                 sleepSuggestions.Add(new(r.UniqueId, false, Marks.SleepingRoom, new MarkValue(true, 1), "Yes", RoomName(r),

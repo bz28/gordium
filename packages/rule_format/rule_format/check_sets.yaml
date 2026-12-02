@@ -73,8 +73,8 @@ sets:
 - key: existing_building
   name: Existing building
   covers: The 2025 Existing Building Code of New York State's own requirements, for work on an existing building, and
-    the Residential Code's own for work on an existing house (its Appendix BO, such as a finished basement's ceiling
-    or an addition's).
+    the Residential Code's own for work on an existing house (its Appendix BO, such as a finished basement's ceiling,
+    an addition's, or every room's in a change of occupancy).
 
 # The phase presets: each set in exactly one, in the usual order a project settles them (common practice, not law:
 # a preset is a starting point the architect changes freely). "All" is every set, and is the permit view.
@@ -145,6 +145,7 @@ books:
       "R311": alarms_and_standpipes            # carbon monoxide alarms
       "R313.1.2": existing_building            # ceiling height where habitable space is created in an existing house
       "BO106.1": existing_building             # an addition to an existing house: its rooms' ceiling height (R313.1)
+      "BO107.2.3": existing_building           # a change of occupancy: every room's ceiling height
       "R315": occupancy_and_special_uses       # sleeping lofts: their size and ceiling height
       "R315.5": stairs_ramps_and_doors         # a sleeping loft's stairway
       "R318": stairs_ramps_and_doors           # means of egress: the egress door, landings, stairways, ramps

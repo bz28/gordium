@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace Gordium.Revit.Reading;
 
 /// <summary>The results view each project was last shown in (UI polish change 17: "What to fix" or "By code",
-/// remembered per project, Ben 2026-11-23), kept in one small file on this computer
+/// remembered per project, Ben 2026-11-23; the chapters since 2026-12-01, the default), kept in one small file on this computer
 /// (%LOCALAPPDATA%\Gordium\results_views.json) by the document's identity, so it holds across Revit sessions. A file
 /// that can't be read or written is ignored (the default view is shown): a remembered view is a convenience, never a
 /// result.</summary>
@@ -31,12 +31,12 @@ public sealed class ViewChoices
         }
         catch (Exception x) when (x is IOException or UnauthorizedAccessException or JsonException)
         {
-            _views.Clear();                                       // unreadable: every project starts on What to fix
+            _views.Clear();                                       // unreadable: every project starts on the chapters
         }
     }
 
-    /// <summary>The view a project was last shown in, or What to fix (the default).</summary>
-    public ResultsViewKind Of(string project) => _views.TryGetValue(project, out var v) ? v : ResultsViewKind.WhatToFix;
+    /// <summary>The view a project was last shown in, or the chapters (the default since 2026-12-01).</summary>
+    public ResultsViewKind Of(string project) => _views.TryGetValue(project, out var v) ? v : ResultsViewKind.Chapters;
 
     /// <summary>Remembers a project's view, and writes the file (a failed write is ignored).</summary>
     public void Set(string project, ResultsViewKind view)
