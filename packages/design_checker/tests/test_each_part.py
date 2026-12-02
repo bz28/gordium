@@ -405,3 +405,97 @@ def test_a_waits_on_that_isnt_a_list_is_read_as_none():
            "reason": None, "values": {}, "none": False, "unknown": [], "waits_on": "sprinklered_9_7"}
     assert each_part.line(row, {"id": "r", "for_each": "corridor", "check": "sprinklered_9_7"}, {}, {}) == \
         "Corridor 1: sprinklered 9 7 not measured (or not usable)"
+
+
+RISERS = {"kind": "rule", "id": "general.bc_1011_5_2_riser_height", "for_each": "stair", "review_when": [],
+          "check": 'stair_riser_height - stair_riser_variation >= 4 and (stair_riser_height <= 7 or '
+                   '(occupancy_group == "R-3" and stair_riser_height <= 7.75))'}
+GROUPS = {"use": set(), "occupancy_group": {"R-2", "R-3", "B"}}
+
+
+@pytest.mark.parametrize("group, riser, said", [
+    ("R-2", 7.5, "riser height 7.5 in, needs ≤ 7 in"),        # Group R-3's 7 3/4 in isn't open to it
+    ("R-3", 8.0, "riser height 8 in, needs ≤ 7.75 in"),       # the most lenient limit open to it
+    ("R-3", 7.5, None),                                       # passes: nothing to say
+    ("R-2", 3.0, None),                                       # fails the minimum, a sum: never a made-up limit
+])
+def test_a_fail_whose_limit_is_a_choice_says_the_limit_that_holds(group, riser, said):
+    """2026-12-02: a riser fail said only its rule's title ("Stair risers 4 to 7 in (7 3/4 in in Group R-3)") while a
+    door fail said its width and the limit. A check whose limit is an `or` of limits says the measure and the limit
+    open to this part, never one a condition of it rules out."""
+    values = {"stair_riser_height": riser, "stair_riser_variation": 0.0, "occupancy_group": group}
+    assert each_part._choice_failing(RISERS, values, GROUPS) == said
+    assert each_part._first_failing(RISERS, values, GROUPS) is None      # the concern's words are unchanged
+
+
+def test_a_choice_of_limits_on_two_measures_is_never_said_as_one():
+    rule = {**RISERS, "check": "stair_riser_height <= 7 or stair_tread_depth >= 11"}
+    values = {"stair_riser_height": 7.5, "stair_tread_depth": 10.0}
+    assert each_part._choice_failing(rule, values, GROUPS) is None
+
+
+def test_a_choice_only_undecided_is_never_said_as_the_cause():
+    """Review round 1: a door failing for its missing inside landing, its outside drop not measured, was said as
+    "exterior outside drop None in, needs ≤ 8.25 in". Only a choice that definitely fails, on measured values, is
+    worded; a riser with its group unknown isn't said against 7 in when Group R-3's 7 3/4 in might hold."""
+    door = {"kind": "rule", "id": "general.r318_3_2_other_exterior_door_floor_elevation", "for_each": "exterior_door",
+            "review_when": [],
+            "check": "exterior_door_inside_landing and exterior_door_inside_drop <= 8.25 and ((exterior_door_outside_landing "
+                     "and exterior_door_outside_drop <= 8.25) or (not exterior_door_outside_landing and "
+                     "exterior_door_outside_stair_risers <= 2 and not exterior_door_swings_outward))"}
+    values = {"exterior_door_inside_landing": False, "exterior_door_inside_drop": 7.0, "exterior_door_outside_landing": True,
+              "exterior_door_outside_drop": None, "exterior_door_outside_stair_risers": None,
+              "exterior_door_swings_outward": False}
+    assert each_part._choice_failing(door, values, {"use": set()}) is None
+    unknown = {"stair_riser_height": 7.5, "stair_riser_variation": 4.0}
+    assert each_part._choice_failing(RISERS, unknown, GROUPS) is None
+
+
+@pytest.mark.parametrize("check, values", [
+    # RCNYS R318.7.6: an outdoor stair, a door at its top not swinging over it, no top landing: the cure is a landing,
+    # never "riser count 4, needs ≤ 2"
+    ("stair_top_landing or (stair_top_door and not stair_top_door_swings_over and not stair_exterior) or (stair_exterior "
+     "and stair_top_door_exterior and stair_riser_count <= 2 and not stair_top_door_swings_over)",
+     {"stair_top_landing": False, "stair_top_door": True, "stair_top_door_swings_over": False, "stair_exterior": True,
+      "stair_top_door_exterior": True, "stair_riser_count": 4}),
+    # BCNYS 1015.8: an F2006 device on a window 120 in above grade: an F2090 device or a 4 in sphere limit are open to
+    # it, so never "needs ≥ 900 in"
+    ("(not window_admits_4_in_sphere and ((not window_marked_escape and not window_room_sleeping and not window_room_basement) "
+     "or window_sill_above_grade_least >= 900)) or window_fall_prevention_device_f2090 or (window_sill_above_grade_least >= "
+     "900 and window_fall_prevention_device_f2006)",
+     {"window_admits_4_in_sphere": True, "window_marked_escape": False, "window_room_sleeping": True,
+      "window_room_basement": False, "window_sill_above_grade_least": 120.0, "window_fall_prevention_device_f2090": False,
+      "window_fall_prevention_device_f2006": True}),
+    # review round 3: an alternative open through two design changes (BCNYS Table 1020.2, Group R-2 corridor with no
+    # sprinklers and no rating): never "corridor occupant load 24, needs ≤ 10"
+    ("corridor_occupant_load <= 10 or ((sprinklered_903_3_1_1 or sprinklered_903_3_1_2) and corridor_fire_rating_hours "
+     ">= 0.5) or (occupancy_group in [\"R-3\", \"R-4\"] and sprinklered_903_3_1_3 and corridor_fire_rating_hours >= 1)",
+     {"corridor_occupant_load": 24, "sprinklered_903_3_1_1": False, "sprinklered_903_3_1_2": False,
+      "sprinklered_903_3_1_3": False, "corridor_fire_rating_hours": 0.0, "occupancy_group": "R-2"}),
+    # and RCNYS R318.3.2's side door with no outside landing and a 22.5 in drop: never "outside risers 3, needs ≤ 2"
+    ("exterior_door_inside_landing and exterior_door_inside_drop <= 8.25 and ((exterior_door_outside_landing "
+     "and exterior_door_outside_drop <= 8.25) or (not exterior_door_outside_landing and exterior_door_outside_stair_risers "
+     "<= 2 and not exterior_door_swings_outward))",
+     {"exterior_door_inside_landing": True, "exterior_door_inside_drop": 2.0, "exterior_door_outside_landing": False,
+      "exterior_door_outside_drop": 22.5, "exterior_door_outside_stair_risers": 3, "exterior_door_swings_outward": False}),
+    # review round 4: a limit that moves with the design (BCNYS 1020.5's 2.5 x the dead end's width; 50 ft with
+    # sprinklers) is never one limit: no "needs ≤ 20 ft" where widening it complies
+    ("corridor_dead_end_length <= 20 or corridor_dead_end_length < 2.5 * corridor_dead_end_least_width",
+     {"corridor_dead_end_length": 25.0, "corridor_dead_end_least_width": 8.0}),
+    ("corridor_dead_end_length <= (50 if occupancy_group in [\"B\", \"R-2\"] and sprinklered_903_3_1_1 else 20) or "
+     "corridor_dead_end_length < 2.5 * corridor_dead_end_least_width",
+     {"corridor_dead_end_length": 30.0, "corridor_dead_end_least_width": 10.0, "occupancy_group": "R-2",
+      "sprinklered_903_3_1_1": False}),
+])
+def test_a_choice_a_design_yes_no_keeps_open_names_no_one_limit(check, values):
+    """Review round 2: an alternative failing only on a yes/no the design can change (a top landing, a fall-prevention
+    device) is a way to comply, so no one limit holds and the line keeps the rule's title; only a fact about the
+    building (the occupancy group) closes an alternative."""
+    kind = "stair" if check.startswith("stair") else "window" if check.startswith("(not window") else         "corridor" if check.startswith("corridor") else "exterior_door"
+    rule = {"kind": "rule", "id": "x", "for_each": kind, "review_when": [], "check": check}
+    allowed = {"use": set(), "occupancy_group": {"R-2", "R-3", "R-4"},
+               **{k: "boolean" for k in ("sprinklered_903_3_1_1", "sprinklered_903_3_1_2", "sprinklered_903_3_1_3")}}
+    assert each_part.part_outcome(rule, values, allowed) == "fail"          # a real fail, never a vacuous None
+    assert each_part._choice_failing(rule, values, allowed) is None
+    assert each_part._choice_failing(RISERS, {"stair_riser_height": 7.5, "stair_riser_variation": 0.0,
+                                              "occupancy_group": "R-2"}, GROUPS) == "riser height 7.5 in, needs ≤ 7 in"

@@ -306,6 +306,8 @@ internal sealed class SetupView : C.StackPanel
             W.Automation.AutomationProperties.SetName(state, SleepingRooms.OthersWords(n));
             state.Click += (_, _) => _do.OthersNotSleeping(state.IsChecked == true);
             Children.Add(state);
+            if (SleepingRooms.LeftOutWords(_screen.Rooms, _draft) is { } leftOut)     // the rooms its count leaves out, named
+                Children.Add(Muted(leftOut, top: 2));
             if (covered > 0 && uncovered > 0)
                 Children.Add(Muted($"Not covered (drawn, renamed or changed since): {PaneWords.And(SleepingRooms.Uncovered(_screen.Rooms, _draft).Select(r => r.Name).ToList())}. Untick and tick again to cover them too.", top: 2));
         }

@@ -105,7 +105,7 @@ public sealed class ResultViewListTests
     [Fact]
     public void The_not_checked_status_is_its_own_glyph_and_word_never_green()
     {
-        Assert.Equal("Not checked yet by Gordium", StatusLook.Word(PanelStatus.NotChecked));
+        Assert.Equal("Not checked by Gordium yet", StatusLook.Word(PanelStatus.NotChecked));
         Assert.NotEqual(StatusLook.Colour(PanelStatus.Complies), StatusLook.Colour(PanelStatus.NotChecked));
         Assert.Null(StatusLook.GlyphOf(PanelStatus.NotChecked).Fill);
         Assert.Equal(PanelStatus.NotChecked, ResultViewList.StatusOf(CodeState.NotCheckedYet, stale: false));
