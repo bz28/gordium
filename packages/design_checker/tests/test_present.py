@@ -2170,3 +2170,44 @@ def test_the_delta_words_never_read_as_a_pass_on_a_row_that_is_not_one():
     assert present.TAX_OFF not in present.tax_delta(present.COMPLIES, 2.0, (2.0, 2.0), "ft", several=True)[0]
     src = Path(present.__file__).read_text(encoding="utf-8")
     assert "_is_maximum(node), several or not approx)" in src           # settle: a survey never says the tax map
+
+
+
+def test_a_failing_coverage_never_reads_at_the_limit():
+    """Skeptic, 2026-12-02: coverage is compared in sq ft and shown in %; a lot of 4,673.992 sf with 2,336.996003 sf
+    built fails (the checker's equality is a billionth of the area), but the % margin read "at limit"."""
+    node = ast.parse("building_area <= 0.5 * lot_area", mode="eval").body
+    values = {"building_area": 2336.996003, "lot_area": 4673.992}
+    proposed, required = 2336.996003 / 4673.992 * 100, 50.0
+    numbers = (proposed, required, None, "%", "≤")
+    shown = present._display(*numbers)
+    assert shown[2] == "at limit"                              # the % comparison alone counts them equal
+    text, margin = present._never_at_limit_failing(present.FAILS, shown[2], shown[3], node, numbers, values)
+    assert text == "−0.01%" and margin < 0
+    # a passing row, or one failing another way, keeps its words
+    assert present._never_at_limit_failing(present.COMPLIES, "at limit", 0.0, node, numbers, values) == ("at limit", 0.0)
+    ok = {"building_area": 2336.996, "lot_area": 4673.992}
+    assert present._never_at_limit_failing(present.FAILS, "at limit", 0.0, node, numbers, ok) == ("at limit", 0.0)
+
+
+def test_a_failing_coverage_delta_never_reads_at_the_limit():
+    """Skeptic round 3: the Delta, the how-far words and the Excel Check tab took coverage's margin from _margin_of,
+    which read 1,250.000003 sf against 1,250 sf (a fail in sq ft) as "at limit" in %."""
+    node = ast.parse("building_area <= 0.25 * lot_area", mode="eval").body
+    margin, unit = present._margin_of(node, {"building_area": 1250.000003, "lot_area": 5000.0},
+                                      {"building_area": {"unit": "sf"}, "lot_area": {"unit": "sf"}})
+    assert unit == "%" and margin < 0
+    ok, _ = present._margin_of(node, {"building_area": 1250.0, "lot_area": 5000.0},
+                               {"building_area": {"unit": "sf"}, "lot_area": {"unit": "sf"}})
+    assert ok == 0.0
+
+
+def test_a_failing_yard_never_reads_at_the_limit_in_feet():
+    """Skeptic round 4: front_yard >= lot_depth / 7 with 362.54 and 51.79142757142857 fails (the checker compares
+    exactly) though its margin, worked out from the float limit, read "at limit"."""
+    node = ast.parse("front_yard >= lot_depth / 7", mode="eval").body
+    values = {"front_yard": 51.79142757142857, "lot_depth": 362.54}
+    text, margin = present._never_at_limit_failing(present.FAILS, "at limit", 0.0, node,
+                                                   (51.79142757142857, 362.54 / 7, 0.0, "ft", "≥"), values)
+    assert present._evaluate("front_yard >= lot_depth / 7", values) is False      # the checker: a fail
+    assert text.startswith("−") and margin < 0, text

@@ -8,7 +8,7 @@ present.state's, the same as the zoning rows'. Design: docs/decisions/2026-11-12
 
 import ast
 
-from rule_format import formula, parts
+from rule_format import figures, formula, parts
 from rule_format.formula import names as formula_names
 from rule_format.parts import part_outcome
 from rule_format.rulebook import MET
@@ -735,8 +735,8 @@ def _first_failing(rule: dict, values: dict, allowed: dict, if_it_applies: bool 
         name, need = left.id, _value(ast.unparse(right), values, rule, allowed)
         if need is None:
             continue
-        return f"{_words(rule, name)} {_n(values.get(name))}{_unit(rule, name)}, needs {SIGNS[op]} " \
-               f"{_n(need)}{_unit(rule, name)}"
+        got, limit = figures.failing(values.get(name), need, SIGNS[op])   # never "7 in, needs ≤ 7 in" for 7.004 in
+        return f"{_words(rule, name)} {got}{_unit(rule, name)}, needs {SIGNS[op]} {limit}{_unit(rule, name)}"
     return None
 
 
@@ -795,7 +795,8 @@ def _choice_failing(rule: dict, values: dict, allowed: dict) -> str | None:
                 best = (left.id, op, need)
         if best is not None:
             name, op, need = best
-            return f"{_words(rule, name)} {_n(values.get(name))}{_unit(rule, name)}, needs {SIGNS[op]} {_n(need)}{_unit(rule, name)}"
+            got, limit = figures.failing(values.get(name), need, SIGNS[op])
+            return f"{_words(rule, name)} {got}{_unit(rule, name)}, needs {SIGNS[op]} {limit}{_unit(rule, name)}"
     return None
 
 
@@ -817,4 +818,4 @@ def _value(text: str, values: dict, rule: dict, allowed: dict):
 
 
 def _n(x) -> str:
-    return f"{x:,.2f}".rstrip("0").rstrip(".") if isinstance(x, float) else f"{x:,}" if isinstance(x, int) else str(x)
+    return figures.number(x)

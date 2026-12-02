@@ -499,3 +499,25 @@ def test_a_choice_a_design_yes_no_keeps_open_names_no_one_limit(check, values):
     assert each_part._choice_failing(rule, values, allowed) is None
     assert each_part._choice_failing(RISERS, {"stair_riser_height": 7.5, "stair_riser_variation": 0.0,
                                               "occupancy_group": "R-2"}, GROUPS) == "riser height 7.5 in, needs ≤ 7 in"
+
+
+def test_a_riser_just_over_the_limit_never_reads_as_meeting_it():
+    """2026-12-02: a 7.004 in riser read "riser height 7 in, needs ≤ 7 in"; the figure and its limit read apart."""
+    values = {"stair_riser_height": 7.004, "stair_riser_variation": 0.0, "occupancy_group": "R-2"}
+    assert each_part._choice_failing(RISERS, values, GROUPS) == "riser height 7.004 in, needs ≤ 7 in"
+    simple = {"kind": "rule", "id": "x", "for_each": "stair", "review_when": [], "check": "stair_riser_height <= 7"}
+    assert each_part._first_failing(simple, {"stair_riser_height": 7.004}, {"use": set()}) == "riser height 7.004 in, needs ≤ 7 in"
+
+
+
+def test_an_amount_at_the_checkers_limit_says_so_and_the_line_uses_the_real_limit():
+    """Skeptics, 2026-12-02: a strict limit failed at the checker's equality read "(0.0000005 ft over)" beside a figure
+    under it; the amount line read its limit back from the table's rounded text."""
+    from design_checker import check
+    row = {"Table limit": "< 25", "Proposed": 24.9999995, "Units": "ft", "Requirement": "Height"}
+    assert check._amount(row) == "Height 25 ft, needs < 25 ft (at the limit)"
+    rule = {"id": "x", "check": "rear_yard >= 0.15 * lot_depth"}
+    measured = {"rear_yard": {"value": 14.9999998}, "lot_depth": {"value": 100.000006}}
+    row = {"Table limit": "≥ 15", "Proposed": 14.9999998, "Units": "ft", "Requirement": "Rear yard"}
+    said = check._amount(row, rule, measured)
+    assert said.startswith("Rear yard 15 ft, needs ≥ 15.000001 ft"), said            # the real limit, read apart

@@ -949,6 +949,10 @@ def _margin_of(node, trial: dict, measured: dict):
     proposed, required, margin, unit, sign = _numbers(node, trial, measured, "")
     if unit == "%" and isinstance(proposed, (int, float)) and isinstance(required, (int, float)):
         margin = formula.margin(proposed, required, sign not in ("≤", "<"))
+    if margin == 0.0 and unit in LEAST and sign in ("≤", "≥") and _evaluate(ast.unparse(node), trial) is False:
+        # the checker's own verdict says it fails (compared exactly; the margin is worked out from a float limit, or
+        # in %, which can count them equal): never "at limit" (skeptic rounds 3, 4)
+        margin = -LEAST[unit]
     return margin, unit
 
 
@@ -1371,6 +1375,8 @@ def _items_for(row, rule, measured, values, facts, extras, cite, documents, j, u
             node = _law_limit_way(check, values, node) or node     # the limit the law sets here (owner-occupied: 2)
         numbers = _numbers(node, values, measured, label) if node is not None else (None, None, None, "", "")
         proposed, required, margin_t, margin = (*_display(*numbers),) if node is not None else ("—", "—", "", None)
+        if node is not None:
+            margin_t, margin = _never_at_limit_failing(st, margin_t, margin, node, numbers, values)
         if name == "Use":
             proposed = use_names.get(values.get("use"), values.get("use") or "—")
             required = {COMPLIES: "permitted", FAILS: "not permitted"}.get(st, "—")
@@ -1771,6 +1777,18 @@ def _quote(source: dict, j: Path, documents: dict, district: str, cite) -> dict 
 def _cell_words(source: dict) -> str:
     c = source.get("cell") or {}
     return " · ".join(str(c[k]) for k in ("section", "row", "column") if c.get(k))
+
+
+def _never_at_limit_failing(st: str, margin_t, margin, node, numbers: tuple, values: dict):
+    """(margin text, margin) for a row: its margin is worked out from a float limit (or in %, for coverage), which can
+    count two numbers equal that the checker, comparing exactly, tells apart, so a shortfall read "at limit" on a
+    failing row (skeptics, 2026-12-02). A comparison that fails at "at least" or "at most" is never at its limit: it
+    shows the least step short or over (−0.01%, −0'-0 1/8")."""
+    if st == FAILS and margin_t == "at limit" and numbers[3] in LEAST and numbers[4] in ("≤", "≥") and (
+            _evaluate(ast.unparse(node), values) is False):
+        margin = -LEAST[numbers[3]]
+        return margin_text(margin, numbers[3]), margin
+    return margin_t, margin
 
 
 def _detail_line(proposed, required, margin_t, sign, margin) -> str:
