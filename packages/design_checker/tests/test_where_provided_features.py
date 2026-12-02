@@ -218,6 +218,10 @@ def test_the_no_ramps_tick_sets_aside_the_ramp_rules_and_a_ramp_drawn_overrules_
         assert code_scope.RAMPS not in values and code_scope.RAMPS in values[code_scope.FEATURE_CLASHES]
         row = _item(law, rid, {"occupancy_groups": ["R-2"]}, clash)
         assert row["status"] == present.REVIEW and code_scope.RAMPS_TICK in row["reason"] and "waiting_facts" not in row
+        # the tick is ticked, never "your No": its card offers to untick it or correct the model (review round 6)
+        cause = present.law_causes(row)[0]
+        assert "your No" not in row["reason"] and "your No" not in cause["words"], row["reason"]
+        assert "untick" in cause["words"] and cause["field"] == code_scope.RAMPS_FIELD
     # a tick resting on a reading isn't the architect's plain statement: not read
     reading = {"has_none": [{**RAMP_TICK, "reading": True}]}
     assert code_scope.RAMPS not in code_scope.building_measures({}, reading)
@@ -501,6 +505,10 @@ def test_rooms_not_read_never_let_a_no_resting_on_room_marks_stand(fact, rid):
     # the enclosed areas with no room, not a list: can't be read, so no room is read (the measuring's not_a_list)
     {"doors": [], "rooms": [{"id": "r1", "level": "L1"}], "levels": [{"id": "L1"}], "unknown_spaces": {"id": "u1"}},
     {"doors": [], "rooms": [{"id": "r1", "level": "L1"}], "levels": [{"id": "L1"}], "unknown_spaces": "u1"},
+    # an area with no text id: the measuring reads no room at all (review round 6: said whole, never "some of")
+    {"doors": [], "rooms": [{"id": "r1", "level": "L1"}], "levels": [{"id": "L1"}], "unknown_spaces": [{"level": "L1"}]},
+    # rooms not a list, with levels: none read, never "no room is drawn on Level 1" (review round 6)
+    {"doors": [], "rooms": {"id": "r1"}, "levels": [{"id": "L1", "name": "Level 1"}]},
     {"doors": [], "rooms": [{"id": "r1", "level": "L1"}], "levels": [{"id": "L1"}, {"id": "L2", "name": "Level 2"}]},
     # a story drawn with only a deck: no indoor room read there (the measuring's _unread_stories)
     {"doors": [], "rooms": [{"id": "r1", "level": "L1"}, {"id": "d1", "name": "Deck", "level": "L2", "function": "deck"}],
@@ -510,8 +518,12 @@ def test_rooms_not_all_read_never_let_a_room_mark_no_stand(interior):
     assert {"smoke_partitions", "special_rooms_or_uses"} <= set(values[code_scope.FEATURE_CLASHES])
     # some rooms read (an area or a story without one): "some of"; none read: the rooms, whole
     said = values[code_scope.FEATURE_CLASHES]["smoke_partitions"]
-    partial = isinstance(interior.get("unknown_spaces"), list) or "levels" in interior and "unknown_spaces" not in interior
+    spaces = interior.get("unknown_spaces", [])
+    partial = isinstance(interior.get("rooms"), list) and (
+        isinstance(spaces, list) and all(isinstance(s, dict) and s.get("id") for s in spaces) and (
+            spaces or "levels" in interior))
     assert said.startswith("some of the model's rooms can't be read (" if partial else "the model's rooms can't be read ("), said
+    assert partial or "no room is drawn on" not in said, said
     # every room read on every story: the No stands
     read = {"doors": [], "rooms": [{"id": "r1", "level": "L1"}], "levels": [{"id": "L1"}]}
     assert code_scope.building_measures({"smoke_partitions": False}, read)["smoke_partitions"] is False

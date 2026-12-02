@@ -667,7 +667,11 @@ def features_shown(interior) -> dict:
         rooms = ["(the rooms can't be read)"]
     unread_rooms = interior.get("rooms_not_read")
     why, whole = None, True
-    spaces = interior.get("unknown_spaces")
+    from model_measurement.interior import _unknown_spaces, _unread_stories
+    try:            # the enclosed areas with no room drawn, as the measuring reads them (None: then no room is read)
+        spaces = _unknown_spaces(interior, [])
+    except Exception:                                           # never a crash: none of them read
+        spaces = None
     if unread_rooms or interior.get("rooms") is None:
         # no room read at all (the host says why, #393, or sends no rooms, or null: the measuring's "not read"):
         # what the room marks would show can't be seen, so a No resting on them (a corridor's smoke partition
@@ -678,16 +682,17 @@ def features_shown(interior) -> dict:
             why = "; ".join(str(w) for w in unread_rooms)
         else:
             why = str(unread_rooms)
-    elif spaces is not None and not isinstance(spaces, list):
-        # the enclosed areas with no room can't be read (the measuring: then no room is read at all)
-        why = "the enclosed areas with no room drawn in them aren't sent as a list"
-    elif isinstance(spaces, list) and spaces:
+    elif not isinstance(interior.get("rooms"), list):           # the measuring reads none of them either
+        why = "the rooms aren't sent as a list"
+    elif spaces is None:
+        # the enclosed areas with no room, or one of them, can't be read (the measuring: then no room is read at all)
+        why = "the enclosed areas with no room drawn in them are sent in a form Gordium doesn't read"
+    elif spaces:
         n = len(spaces)                                                                     # may be any room
         why, whole = f"{n} enclosed {'area has' if n == 1 else 'areas have'} no room drawn", False
     elif isinstance(rooms, list):
         # a story listed with no indoor room read (an outdoor deck alone is none; a level the architect states holds
         # no room, or is no story, isn't one): the measuring's own reading of it, never one of our own
-        from model_measurement.interior import _unread_stories
         try:
             empty = [str(s.get("name")) for s in _unread_stories(interior)]
         except Exception:                                       # never a crash: the story's rooms may be any
