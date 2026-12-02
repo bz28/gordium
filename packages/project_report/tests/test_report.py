@@ -443,3 +443,16 @@ def test_a_value_equal_to_its_limit_that_complies_reads_as_the_limit():
     toward failing, read 24'-11 7/8"; it reads as the limit."""
     from rule_format.rulebook import MEASURE_KINDS
     assert report.limit_and_proposed("front_yard >= 25", {"front_yard": 24.99999999}, MEASURE_KINDS, {})[:2] == ("≥ 25", 25)
+
+
+def test_a_row_of_several_limits_on_one_measure_reads_its_fail_by_the_checkers_verdict():
+    """Skeptic round 5: home occupation (≤ 500 and ≤ a quarter of the unit) on 1,250.220674281717 sf with
+    312.55516957042926 sf fails (the checker compares exactly), but read "≤ 500; ≤ 312.56" beside "312.56"."""
+    from rule_format.rulebook import MEASURE_KINDS
+    values = {"home_occupation_unit_area": 1250.220674281717, "home_occupation_area": 312.55516957042926}
+    check = "home_occupation_area <= 500 and home_occupation_area <= 0.25 * home_occupation_unit_area"
+    from rule_format import formula
+    assert formula.evaluate(check, values, MEASURE_KINDS) is False
+    limit, proposed, _ = report.limit_and_proposed(check, values, MEASURE_KINDS, {})
+    quarter = float(limit.split("; ≤ ")[1])
+    assert float(proposed) > quarter, (limit, proposed)           # reads over the limit it fails

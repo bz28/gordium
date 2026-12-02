@@ -164,30 +164,44 @@ def limit_and_proposed(check: str, values: dict, kinds: dict, use_names: dict) -
         return "see formula", "", ""
     subjects = list(dict.fromkeys(m for alt in alternatives for m, _, _ in alt))
     main = alternatives[0][0][0]                       # the measure the requirement is about
+    def pair(measure, op, expr):
+        """(value, limit) as written for one numeric comparison, or None. The comparison's own verdict decides
+        (compared exactly, never the float limit: skeptic round 5, home occupation "≤ 500; ≤ 312.56" beside "312.56"
+        on a fail): a fail is written apart the right way round (figures.failing); a pass apart, or equal when the
+        checker counts them equal (rule_format.figures)."""
+        v, have = _value(expr, values, kinds), values.get(measure)
+        if type(have) not in (int, float) or type(have) is bool or type(v) not in (int, float):
+            return None
+        try:
+            holds = formula.evaluate(ast.unparse(ast.Compare(ast.Name(measure), [op], [expr])), values, kinds)
+        except (EvaluationError, MissingMeasure, ArithmeticError):
+            holds = None
+        if holds is False:
+            return figures.failing(have, v, SYMBOL[type(op)])
+        return figures.apart(have, v)
     def proposed(m):
         v = values.get(m)
         if v is None:
             return "not given"
         if _unit(m) == "use" and isinstance(v, str):
             return use_names.get(v, v)
-        # read apart from every limit set on it, with the most decimals any of them needs (rule_format.figures)
-        limits = [_value(e, values, kinds) for alt in alternatives for n, op, e in alt
-                  if n == m and not isinstance(op, (ast.In, ast.NotIn))]
-        places = [figures.places(v, x) for x in limits if type(v) in (int, float) and type(x) in (int, float)]
-        return figures.number(float(v), max(places)) if places and type(v) is float else _number(v)
+        # read apart from every limit set on it, the right way round: written with the most decimals any pair needs
+        # (a value written with at least a limit's decimals keeps their order: rule_format.figures)
+        texts = [p[0] for alt in alternatives for n, op, e in alt
+                 if n == m and not isinstance(op, (ast.In, ast.NotIn)) and (p := pair(n, op, e)) is not None]
+        decimals = [len(t.split(".")[1]) if "." in t else 0 for t in texts]
+        return figures.number(float(v), max(decimals + [figures.PLACES])) if texts and type(v) is float else _number(v)
     def show(measure, op, expr, named):
         if isinstance(op, (ast.In, ast.NotIn)):
             allowed = [use_names.get(e.value, e.value) for e in expr.elts if isinstance(e, ast.Constant)]
             return ("Permitted: " if isinstance(op, ast.In) else "Not: ") + "; ".join(allowed)
         v = _value(expr, values, kinds)
-        have = values.get(measure)
         if v is None:
             shown = f"? ({_pretty(ast.unparse(expr))})"
-        elif type(have) in (int, float) and type(have) is not bool and type(v) in (int, float):
-            # a limit read apart from the measure's own value beside it (rule_format.figures): never "≥ 15" for
-            # 15.0045; one equal to it (to the checker) written as that value is, so the two read equal (skeptic
-            # round 3: "< 41.62" beside "41.6165", a strict limit failed by equality read as met)
-            shown = proposed(measure) if figures.equal(have, v) else figures.apart(have, v)[1]
+        elif (p := pair(measure, op, expr)) is not None:
+            # read equal (a strict limit failed by equality, or a pass equal to the checker): written as the value is,
+            # so the two read equal (skeptic round 3); else the limit's own text, apart from the value
+            shown = proposed(measure) if p[0] == p[1] else p[1]
         else:
             shown = _number(v)
         return f"{measure} {SYMBOL[type(op)]} {shown}" if named else f"{SYMBOL[type(op)]} {shown}"
