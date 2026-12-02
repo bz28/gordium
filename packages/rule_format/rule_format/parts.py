@@ -9,6 +9,7 @@ Why and what was rejected: docs/decisions/2026-11-12_rules_for_each_part.md.
 Never a silent pass: parts not read, a malformed part, or nothing to check each give a row of their own.
 """
 
+import ast
 import itertools
 from pathlib import Path
 
@@ -153,6 +154,30 @@ def rule_problems(rule: dict) -> list[str]:
         p.append(f"when_none: what the law says when there is nothing to check, one of {WHEN_NONE} "
                  f"(never pass), got {none!r}")
     return p
+
+
+def never_fails(rule: dict) -> bool:
+    """Whether a rule can never fail on a part (a "none" row still gives its when_none, `fail` too): one of its
+    review_when is exactly `not (<its check>)` (the same formula, read
+    whole), so wherever the check is false the row needs review, and where it can't be worked out it needs review too
+    (rulebook.outcome). For a requirement whose every exception only loosens its limit and none of which the model can
+    settle (BCNYS 1003.2's ceiling height): it passes, or a person checks. Read from the formulas themselves, never
+    from a field a draft could set wrongly."""
+    check = rule.get("check")
+    try:
+        body = ast.dump(formula.parse(check).body) if isinstance(check, str) else None
+    except FormulaError:
+        return False
+    reviews = rule.get("review_when")
+    for r in reviews if body is not None and isinstance(reviews, list) else []:
+        when = r.get("when") if isinstance(r, dict) else None
+        try:
+            node = formula.parse(when).body if isinstance(when, str) else None
+        except FormulaError:
+            continue
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not) and ast.dump(node.operand) == body:
+            return True
+    return False
 
 
 def _spaced(text: str) -> str:
@@ -979,7 +1004,9 @@ def examples_problems(rule: dict, examples: list, allowed: dict, run: bool = Tru
         registry()
     except (ValueError, OSError):
         return []
-    p, shown_none, part_rows = [], False, set()
+    p, shown_none, part_rows, measured_review = [], False, set(), False
+    never = never_fails(rule)
+    bare = {k: v for k, v in rule.items() if k != "review_when"}     # the check alone
     for n, ex in enumerate(examples, 1):
         shape = _example_shape(rule, ex) if isinstance(ex, dict) else ["must be a mapping"]
         p += [f"example {n}: {x}" for x in shape]
@@ -995,9 +1022,21 @@ def examples_problems(rule: dict, examples: list, allowed: dict, run: bool = Tru
         else:
             shown_none |= any(r["none"] and r["outcome"] == rule.get("when_none") for r in got)
             part_rows |= {r["outcome"] for r in got if r["id"] is not None}
+            # a never-failing rule's check is exercised only by a part that needs review because its check fails:
+            # the check alone (no review_when) worked out false on the part's measures, never a review from a measure
+            # missing or from another review_when while the check holds (review round 1)
+            if never:
+                given = {q.get("id"): q.get("measures") or {} for kind in (ex.get("parts") or {}).values()
+                         for q in kind or [] if isinstance(q, dict)}
+                measured_review |= any(r["outcome"] == "needs_review" and r["id"] in given and part_outcome(
+                    bare, {**ex["given"], **given[r["id"]]}, allowed) == "fail" for r in got)
     # the check itself exercised: a part that passes it and a part that fails it (a "none" row fails whatever the
     # check says, so it can't stand in for a failing part: an always-true check would pass every real part)
-    if run and not p and rule.get("kind") == "rule" and not {"pass", "fail"} <= part_rows:
+    if run and not p and rule.get("kind") == "rule" and never:
+        if not ("pass" in part_rows and measured_review):
+            p.append("a rule for each part that never fails needs worked examples with a part that passes its check "
+                     "and a part whose measures fail its check, and so needs review")
+    elif run and not p and rule.get("kind") == "rule" and not {"pass", "fail"} <= part_rows:
         p.append("a rule for each part needs worked examples with a part that passes its check and a part that fails "
                  "it (a row for nothing to check doesn't exercise the check)")
     if run and not p and not shown_none:

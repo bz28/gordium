@@ -140,9 +140,9 @@ def test_one_tab_per_chapter_in_the_books_order():
                        "in_code": {**_line(2, "complies")["in_code"], "piece": "1003.2", "piece_title": "Ceiling height"}}],
             "contents": [{"key": "new_york/new_york_state_building", "chapters": [
                 {"number": "10", "kind": "chapter", "sections": [
-                    {"number": "1003", "coverage": "rules", "pieces": [{"id": "1003.2", "coverage": "rules"}]},
+                    {"number": "1003", "coverage": "rules", "whole": True, "pieces": [{"id": "1003.2", "coverage": "rules"}]},
                     {"number": "1009", "title": "Accessible Means of Egress", "coverage": "not_brought_in", "pieces": []},
-                    {"number": "1010", "coverage": "rules", "pieces": [{"id": "1010.1.1", "coverage": "rules"},
+                    {"number": "1010", "coverage": "rules", "whole": True, "pieces": [{"id": "1010.1.1", "coverage": "rules"},
                                                                        {"id": "1010.1.2", "title": "Door swing",
                                                                         "coverage": "not_checked_yet"}]}]}]}]}
     data = C.code_tabs(view)
@@ -152,6 +152,25 @@ def test_one_tab_per_chapter_in_the_books_order():
     assert [r["clause"] for r in ch["rows"]] == ["1003.2 Ceiling height", "1010.1.1 Size of doors"]
     assert ch["not_checked"] == ["1009 Accessible Means of Egress", "1010.1.2 Door swing"]
 
+
+
+def test_the_rest_of_a_section_only_partly_brought_in_is_named_for_a_person():
+    """Merge train 5: #383 brought in R302.3 only, so R302 was no longer "not brought in" and the tab's check-by-hand
+    list lost the rest of R302 (exterior walls, garage separation, fireblocking). A section partly brought in (its
+    "whole" False or missing) names its rest, as the pane does (ResultViews.Unchecked)."""
+    view = {"items": [_line(1, "complies", "36 in", "32 in", "≥")],
+            "contents": [{"key": "new_york/new_york_state_building", "chapters": [
+                {"number": "10", "kind": "chapter", "sections": [
+                    {"number": "1010", "coverage": "rules", "whole": True,
+                     "pieces": [{"id": "1010.1.1", "coverage": "rules"}]},
+                    {"number": "1011", "title": "Stairways", "coverage": "rules", "whole": False,
+                     "pieces": [{"id": "1011.5", "coverage": "rules"}]},
+                    {"number": "1012", "title": "Ramps", "coverage": "not_checked_yet",       # no "whole": partly
+                     "pieces": [{"id": "1012.2", "title": "Slope", "coverage": "not_checked_yet"}]},
+                    {"number": "1013", "title": "Exit Signs", "coverage": "not_brought_in", "pieces": []}]}]}]}
+    (ch,) = C.code_tabs(view)["laws"][0]["chapters"]
+    assert ch["not_checked"] == ["The rest of 1011 Stairways, if any: not brought in by Gordium", "1012.2 Slope",
+                                 "The rest of 1012 Ramps, if any: not brought in by Gordium", "1013 Exit Signs"]
 
 def test_clauses_are_in_number_order_a_section_before_its_pieces():
     """Review round 1, finding 4: the contents list a section's own piece after its sub-pieces (1003: …, 1003.7, 1003,

@@ -1066,6 +1066,10 @@ public static class InteriorReader
             opening["operation"] = operation;
         else
             Out("operation", Marks.Operation.Name + " is not set on its type, or isn't a word Gordium reads");
+        // a window replacing an existing one (Gordium: Replacement window, RCNYS BO102.6): sent as marked, blank left out
+        // (no replacement), no note: only the house guard reads it, for work on an existing house (existing_work.py)
+        if (o.Replacement is { } replacement)
+            opening["replacement"] = replacement;
         if (o.Kind == MarkedKind.Window && rec is not null)
         {
             if (StatedClear(model, e, rec, evidence, out var why) is { } clear)

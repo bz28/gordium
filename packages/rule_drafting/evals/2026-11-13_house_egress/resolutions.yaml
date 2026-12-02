@@ -736,9 +736,12 @@ causes:
       Rules hand-drafted after this eval for sections outside egress step 1's scope (the finished basement bedroom,
       2026-11-30: the ceiling height of a room in an existing house's work area, R313.1.2 and BO105.9, and the smoke
       and carbon monoxide alarm flags, R310.3 and R311.1; the rear addition, 2026-12-01: the ceiling height of a room in
-      an addition, R313.1 by BO106.1). The answer key covers egress step 1 only, so it has no rule to compare them with;
-      each has its own worked examples, checked by python -m rule_format, and its decision note
-      (docs/decisions/2026-11-30_finished_basement_bedroom.md, docs/decisions/2026-12-01_rear_addition.md).
+      an addition, R313.1 by BO106.1; window replacement, 2026-12-01: window fall protection, R321.2.1, which the key
+      never wrote a rule for; the change of occupancy, 2026-12-01: every room's ceiling height, BO107.2.3). The answer
+      key covers egress step 1 only, so it has no rule to compare them with; each has its own worked examples, checked
+      by python -m rule_format, and its decision note (docs/decisions/2026-11-30_finished_basement_bedroom.md,
+      docs/decisions/2026-12-01_rear_addition.md, docs/decisions/2026-12-01_window_replacement.md,
+      docs/decisions/2026-12-01_change_of_occupancy.md).
     law: 'R313.1.2: "Where a habitable attic or habitable space in a basement is created in an existing building, ceiling height shall not be less than 6 feet 8 inches (2032 mm)."'
   r318_7_11_2_exemption_only:
     verdict: both_follow_the_law
