@@ -170,6 +170,7 @@ From `interior/stops.py`, word for word (a blank in braces is filled in with the
 | `flag_not_yes_no` | {what} gives whether {question} as {got}, not as a yes/no value |
 | `unknown_spaces_entry` | enclosed space #{n} with no room drawn in it can't be read (it has no id): the rooms aren't read |
 | `unknown_space` | an enclosed space with no room drawn in it: its use isn't known, so it may be a sleeping room (draw a room in it and say whether it is a sleeping room) |
+| `unread_story` | no room is drawn on {name}, so whether a sleeping room is on it isn't known (draw its rooms) |
 | `has_none_not_a_list` | what the model says the house has none of can't be read (it isn't a list, each entry a kind and its source): it isn't read |
 | `has_none_entry` | entry #{n} of what the house has none of isn't a kind with its source: it isn't read |
 | `has_none_listed` | the model says the house has no {kind}, but {key} have a list of their own in the model: say there are none with an empty list of {key}, not as something the house has none of |
