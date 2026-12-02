@@ -230,6 +230,13 @@ public static class GroundReader
                     why = $"room {there.Record.UniqueId} is drawn {where}, so the ground there isn't read";
                     return null;
                 }
+                // a Room on its level not read there (not enclosed or redundant) may be there: never outside (review
+                // round 1 of the unplaced Rooms PR)
+                if (InteriorReader.OffPlanLevels(model).Any(l => l is null || l == level))
+                {
+                    why = $"a Room on its level isn't read there (not enclosed or redundant) and may be {where}, so the ground there isn't read";
+                    return null;
+                }
                 // an enclosed area with no Room there is a space, never outside; one on its level that couldn't be outlined
                 // may be it (a sliver too small to be one excepted, as the escape routes read a door's far side)
                 if (unknown.Any(x => (x.Area.LevelId == level || x.Area.LevelId is null)

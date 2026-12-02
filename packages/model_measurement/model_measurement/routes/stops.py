@@ -47,8 +47,8 @@ STOPS = {
     "id_twice": "{count} {what}s have the id {id!r}",
     # a story (its route measures need review)
     "room_not_read": "the room {name} isn't read: {reason}",
-    "room_no_floor": "the room {name} has no floor outline (a curved wall is never read as its chord, which would "
-                     "shorten routes): {reason}",
+    "room_no_floor": "the room {name} has no floor outline read (a Room not enclosed, redundant or not placed has none; "
+                     "a curved wall is never read as its chord, which would shorten routes): {reason}",
     "pass_through_refused": "the room {name} is marked as a room an exit route may pass through, but {why}: a route never crosses it, "
                             "so the mark is refused and the room isn't read",
     "not_occupied_refused": "the room {name} is marked not occupied, but it is {why}, whose use is "
