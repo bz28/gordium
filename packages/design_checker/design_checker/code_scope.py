@@ -43,6 +43,9 @@ FACTS = {
     "separate_means_of_egress": "yes_no",     # every dwelling unit has a separate means of egress (R101.2 item 2)
     "townhouse_units": "yes_no",              # every unit is an R202 TOWNHOUSE UNIT (foundation to roof, two open sides)
     "care_facility": "yes_no",                # people other than the household receive care or day care here
+    # a bed and breakfast is the Residential Code's only as R202's BED AND BREAKFAST DWELLING (R101.2 item 4): stated,
+    # it is read as R101.2's other dwellings are; said no, the Building Code (the eval's bug 3: there was no way to say)
+    "bed_and_breakfast_dwelling": "yes_no",
     "follows_building_code": "yes_no",        # the architect applies the BCNYS (R101.2 exception)
     "occupancy_groups": "groups",             # BCNYS Chapter 3 groups, as the architect classifies the building
     "sprinkler_system": "sprinkler",          # none, nfpa_13 (903.3.1.1), nfpa_13r (903.3.1.2), nfpa_13d (903.3.1.3)
@@ -215,6 +218,7 @@ CITES = {
 MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stories": "Gordium: Stories",
         "separate_means_of_egress": "Gordium: Separate means of egress", "townhouse_units": "Gordium: Townhouse units",
         "follows_building_code": "Gordium: Follows the Building Code", "occupancy_groups": "Gordium: Occupancy groups",
+        "bed_and_breakfast_dwelling": "Gordium: Bed and breakfast dwelling",
         "use": "Gordium: Use", "attached_units_in_building": "Gordium: Units in the attached building",
         "dwelling_units": "Gordium: Dwelling units", "care_facility": "Gordium: Care facility",
         "home_occupation": "Gordium: Home occupation", "rooms_let_for_profit": "Gordium: Rooms let for profit",
@@ -365,6 +369,9 @@ HOUSES = {"one_family_detached": ("a detached one-family dwelling", "R101.2 item
                                        "R101.2 item 2", 2)}
 ATTACHED = "one_family_attached"                  # three to six units in a row (§325-3B): a townhouse if R202's
 BED_AND_BREAKFAST = "bed_and_breakfast_inn"       # under the Residential Code only as R202's B&B dwelling
+# a bed and breakfast stated an R202 bed and breakfast dwelling: R101.2 item 4, read as its other dwellings are (R202's:
+# "resulting from a conversion of a one-family dwelling", so one dwelling unit), its stories and means of egress checked
+BNB_DWELLING = ("an R202 bed and breakfast dwelling", "R101.2 item 4", 1)
 ASK_BY_HAND = "check which code governs by hand, then tick {mark} Yes if it is the Building Code"
 
 
@@ -1000,10 +1007,20 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
         return _answer(BUILDING, f"a building of Group {', '.join(groups)}, none of the dwellings R101.2 lists (101.2)",
                        ["R101.2", "101.2"], used)
     if use == BED_AND_BREAKFAST:
-        return _answer(None, "a bed and breakfast is under the Residential Code only as an R202 bed and breakfast "
-                       "dwelling (an owner-occupied conversion of a one-family dwelling, not more than ten transient "
-                       "lodgers and five bedrooms for them)", ["R101.2 item 4", "R202 BED AND BREAKFAST DWELLING"],
-                       used, by_hand)
+        bnb = facts.get("bed_and_breakfast_dwelling")
+        if bnb is None:
+            return _answer(None, "a bed and breakfast is under the Residential Code only as an R202 bed and breakfast "
+                           "dwelling (an owner-occupied conversion of a one-family dwelling, not more than ten transient "
+                           "lodgers and five bedrooms for them)", ["R101.2 item 4", "R202 BED AND BREAKFAST DWELLING"],
+                           used, f"say whether it is an R202 bed and breakfast dwelling "
+                                 f"({MARK['bed_and_breakfast_dwelling']})")
+        if bnb is False:
+            # not R202's: none of the dwellings R101.2 lists; the Building Code, which R101.2's exception permits for any
+            # of them anyway, so never kinder than the Residential Code would be
+            return _answer(BUILDING, "a bed and breakfast stated not to be an R202 bed and breakfast dwelling (an "
+                           "owner-occupied conversion of a one-family dwelling, not more than ten transient lodgers and "
+                           "five bedrooms for them), so none of the dwellings R101.2 lists (101.2)",
+                           ["R101.2 item 4", "R202 BED AND BREAKFAST DWELLING", "101.2"], used)
     if by_use(use) == BUILDING:
         return _answer(BUILDING, f"its use ({use_words(use, names)}) is none of the dwellings R101.2 lists (101.2: every "
                        "other building)", ["R101.2", "101.2"], used)
@@ -1027,7 +1044,15 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
                        "tenant is a live/work unit, under the Residential Code only in a townhouse (R101.2 item 5)",
                        ["R101.2 item 5", "202 LIVE/WORK UNIT"], used, by_hand)
     rooms = values.get("rooms_let_for_profit")
-    if type(rooms) in (int, float) and rooms > 0:
+    if use == BED_AND_BREAKFAST and type(rooms) in (int, float) and rooms > 0:
+        # its lodgers' bedrooms are what an R202 bed and breakfast dwelling lets: at most five (R202)
+        used["rooms_let_for_profit"] = rooms
+        if rooms > 5:
+            return _answer(None, f"stated an R202 bed and breakfast dwelling, but {value_words(rooms)} rooms let for "
+                           "profit: it contains \"not more than five bedrooms for such lodgers\" (R202)",
+                           ["R101.2 item 4", "R202 BED AND BREAKFAST DWELLING"], used,
+                           f"correct {MARK['bed_and_breakfast_dwelling']} or {MARK['rooms_let_for_profit']}")
+    elif type(rooms) in (int, float) and rooms > 0:
         used["rooms_let_for_profit"] = rooms
         return _answer(None, f"{value_words(rooms)} rooms let for profit: a lodging house is under the Residential Code only "
                        "owner-occupied with five or fewer guestrooms and a P2904 sprinkler system (R101.2 item 6)",
@@ -1081,7 +1106,7 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
                            f"correct the use ({MARK['use']}) or the units ({MARK['attached_units_in_building']})")
         lot_units, building_units = 1, units + (1 if attached_adu else 0)
     else:
-        what, item, n = HOUSES[use]
+        what, item, n = HOUSES[use] if use in HOUSES else BNB_DWELLING
         lot_units = 2 if use == "two_family" else 1
         building_units = n + (1 if attached_adu else 0)
         # the units of the whole building stated beside a house's use: they must be the use's own (review round 6:
@@ -1153,7 +1178,9 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
     # Gordium's reading of what wasn't stated (decision 2a), each said as a reading to confirm: none of the uses
     # beyond the dwelling, no ADU, the use's own dwelling units, and beside a stated ADU only that one
     unstated = lambda k: values.get(k) is None and facts.get(k) is None
-    assumed = [k for k in ("care_facility", "home_occupation", "rooms_let_for_profit") if unstated(k)]
+    # (a bed and breakfast dwelling lets its lodgers' bedrooms: "no rooms let for profit" is never its reading)
+    assumed = [k for k in ("care_facility", "home_occupation", "rooms_let_for_profit") if unstated(k)
+               and not (k == "rooms_let_for_profit" and use == BED_AND_BREAKFAST)]
     assumed += ["accessory_dwelling_unit"] if adu is None else []
     assumed += ["dwelling_units"] if unstated("dwelling_units") else []
     assumed += ["adus_on_parcel"] if adu is True and many is None else []

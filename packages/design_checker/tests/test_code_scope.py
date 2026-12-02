@@ -655,3 +655,36 @@ def test_a_13r_systems_count_asks_the_limit_it_waits_on():
                    "high_rise_building": True}):                                             # a person checks
         assert asked({**base, **block}) is None, block
     assert code_scope.MARK["nfpa_13r_heights_within"] == "Gordium: 13R heights within limits"
+
+
+# ---- a bed and breakfast (the permit-model eval's bug 3: there was no way to say it is R202's) -----------------------
+BNB = {"use": "bed_and_breakfast_inn", "stories": 3}
+
+
+def test_a_bed_and_breakfast_asks_whether_it_is_r202s_and_never_check_by_hand():
+    c, cites, got = code(BNB)
+    assert c is None and "RCNYS R202 BED AND BREAKFAST DWELLING" in cites
+    assert got["ask"] == "say whether it is an R202 bed and breakfast dwelling (Gordium: Bed and breakfast dwelling)"
+    assert code_scope.asked_facts(got["ask"]) == ["bed_and_breakfast_dwelling"]
+
+
+def test_a_bed_and_breakfast_dwelling_is_read_as_r101_2s_other_dwellings_are():
+    """Stated R202's: the Residential Code (R101.2 item 4) three stories or fewer above grade plane with a separate
+    means of egress, the Building Code over three, a person's check where the stories aren't known; never "no rooms let
+    for profit" said of it; more than five rooms let is no R202 bed and breakfast dwelling."""
+    yes = {"bed_and_breakfast_dwelling": True}
+    c, cites, got = code(BNB, yes)
+    assert c == code_scope.RESIDENTIAL and cites[0] == "RCNYS R101.2 item 4"
+    assert "rooms_let_for_profit" not in got["facts"]["assumed"] and "no rooms let" not in " ".join(got["assumes"])
+    assert code(BNB, {**yes, "stories_above_grade_plane": 4})[0] == code_scope.BUILDING
+    assert code(dict(BNB, stories=None), yes)[0] is None
+    assert code(dict(BNB, rooms_let_for_profit=5), yes)[0] == code_scope.RESIDENTIAL
+    c, _, got = code(dict(BNB, rooms_let_for_profit=6), yes)
+    assert c is None and "not more than five bedrooms" in got["why"]
+    assert code(BNB, {**yes, "separate_means_of_egress": False})[0] is None
+    assert code(BNB, {**yes, "occupancy_groups": ["R-1"]})[0] == code_scope.BUILDING    # the Building Code's group
+
+
+def test_a_bed_and_breakfast_said_not_r202s_is_the_building_codes():
+    c, cites, got = code(BNB, {"bed_and_breakfast_dwelling": False})
+    assert c == code_scope.BUILDING and "BCNYS 101.2" in cites and "stated not to be an R202" in got["why"]

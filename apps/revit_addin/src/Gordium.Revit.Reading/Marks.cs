@@ -425,6 +425,13 @@ public static class Marks
         MarkBinding.Instance, [ProjectInformation], "building.care_facility",
         "Yes when people outside the household receive custodial, medical or personal care, or day care, in the building (BCNYS 308.2.4, 310.4.1: five or fewer in a dwelling may stay under the Residential Code with a sprinkler system). Yes: which code governs needs review, and 308.5's day care classification is a person's check. No (the building not Group I-4, I-1, I-2 or R-4, its Gordium: Use no day care, nursing home or hospital use, and no room's Gordium: Function or Use a day care, inpatient, outpatient or institutional sleeping area): 308.5's classification flags set aside. Blank: they stay a person's check.");
 
+    /// <summary>Whether a bed and breakfast is an R202 bed and breakfast dwelling (<c>building.bed_and_breakfast_dwelling</c>,
+    /// RCNYS R101.2 item 4).</summary>
+    public static readonly MarkDefinition BedAndBreakfastDwelling = new(
+        "Gordium: Bed and breakfast dwelling", new("879c1238-691e-468e-b13c-a929d1764d7a"), MarkValueKind.YesNo,
+        MarkBinding.Instance, [ProjectInformation], "building.bed_and_breakfast_dwelling",
+        "For a bed and breakfast: Yes when it is an R202 bed and breakfast dwelling (RCNYS R202: \"An owner-occupied residence resulting from a conversion of a one-family dwelling, used for providing overnight accommodations and a morning meal to not more than ten transient lodgers, and containing not more than five bedrooms for such lodgers.\"): the Residential Code then covers it as R101.2 item 4, three stories or fewer above grade plane with a separate means of egress. No: the Building Code. Blank: which code governs needs review.");
+
     /// <summary>The building's occupancy groups (BCNYS Chapter 3), comma separated (<c>building.occupancy_groups</c>).</summary>
     public static readonly MarkDefinition OccupancyGroups = new(
         "Gordium: Occupancy groups", new("ea50d05c-05a2-46b3-aafc-6cbb22bf19ac"), MarkValueKind.Text,
@@ -1085,7 +1092,7 @@ public static class Marks
         NoStairs, NoDoors, NoGuards, NoBasements, NoHabitableAttics, NoSleepingLofts, NoRamps, NoAlternatingTreadDevices,
         NoShipLadders, NoPatioCovers, NoProjectionOverEscapeOpening, NoRoomsOnLevel, NotAStory, NotAStair, SiteSlab, SiteObject,
         CanBeLocked, PassThrough, Exit, Stories, NotOccupied, RoomFunction, RoomUnit,
-        FollowsBuildingCode, StoriesAboveGradePlane, SeparateMeansOfEgress, TownhouseUnits, CareFacility, OccupancyGroups,
+        FollowsBuildingCode, StoriesAboveGradePlane, SeparateMeansOfEgress, TownhouseUnits, CareFacility, BedAndBreakfastDwelling, OccupancyGroups,
         SprinklerSystem, AssemblyFixedSeating, SpecialEgressSpaces, MerchandisePads, EgressBalconyIncrease, R2SleepingUnits,
         EscapeOpenings1031, Atrium, OccupiedOutdoorAreas, OccupantLoadIncreased, OtherLevelsReachCorridors,
         AmbulatoryCareFacility, CorridorsWithinDwellingUnits, EmergencyVoiceAlarm, Mezzanines, LoadsNotByArea, HighRiseBuilding, UndergroundBuilding,

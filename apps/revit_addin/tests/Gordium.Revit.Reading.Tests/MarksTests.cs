@@ -84,6 +84,7 @@ public sealed class MarksTests
             ("Gordium: Separate means of egress", "489999a0-b6a0-4d36-a186-a7874e8e78ff", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Townhouse units", "81480188-21b7-4786-b2b3-c3da847439c2", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Care facility", "58d76f42-7618-4c1c-8765-3af6c45b31d2", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
+            ("Gordium: Bed and breakfast dwelling", "879c1238-691e-468e-b13c-a929d1764d7a", MarkValueKind.YesNo, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Occupancy groups", "ea50d05c-05a2-46b3-aafc-6cbb22bf19ac", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
             ("Gordium: Sprinkler system", "4b542577-d04e-463a-87fa-019dbc102374", MarkValueKind.Text, MarkBinding.Instance, ["OST_ProjectInformation"]),
             // what the Building Code's Chapter 10 rules read of the whole building (code_scope.FACTS)

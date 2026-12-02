@@ -221,6 +221,7 @@ building:
                                        # or the lot's use is a day care, nursing home or hospital one
                                        # (which code governs: true too where a room states care,
                                        # so never the Residential Code beside one)
+  bed_and_breakfast_dwelling: true     # a bed and breakfast that is an R202 bed and breakfast dwelling (RCNYS R101.2 item 4)
   occupancy_groups: [R-2]              # BCNYS Chapter 3 groups (A-1 ... U)
   sprinkler_system: none               # none, nfpa_13 (903.3.1.1), nfpa_13r (903.3.1.2), nfpa_13d (903.3.1.3)
   egress_balcony_increase_taken: false # BCNYS 1017.2.1 (a fact the Building Code's flags read)
