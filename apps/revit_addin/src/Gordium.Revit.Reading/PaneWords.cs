@@ -145,7 +145,7 @@ public static class PaneWords
         words.AddRange(blockers);
         if (unsetFacts.Count > 0)
             words.Add($"{Capital(And(unsetFacts))} {(unsetFacts.Count == 1 ? "isn't" : "aren't")} set yet: {(unsetFacts.Count == 1 ? "its" : "their")} rules will need review.");
-        // every checklist line is many elements ("escape openings", "the rooms not ticked"): their rules, never "its"
+        // every checklist line is many elements ("escape openings", "the rooms left blank"): their rules, never "its"
         if (unmarked.Count > 0)
             words.Add($"{Capital(And(unmarked))} still need marking: their rules will need review.");
         return string.Join(" ", words);
@@ -183,15 +183,17 @@ public static class PaneWords
                            blockers.Select(b => b.Words).ToList(), rooms);
     }
 
-    /// <summary>The rooms Save leaves blank, as the footer names them once some are ticked: never "sleeping rooms still
-    /// need marking" beside "Marks 4 rooms as sleeping rooms" (2026-12-02: the two read as a contradiction).</summary>
-    public const string RoomsNotTicked = "the rooms not ticked";
+    /// <summary>The rooms Save leaves blank, as the footer names them once Save marks some, in the tab's own words ("Left
+    /// blank after Save: ..."): never "sleeping rooms still need marking" beside "Marks 4 rooms as sleeping rooms"
+    /// (2026-12-02: the two read as a contradiction), and never "not ticked" (review round 1: a room not ticked may be
+    /// marked No by an untick or the "not sleeping rooms" statement, and a room shown ticked may still be blank).</summary>
+    public const string RoomsLeftBlank = "the rooms left blank";
 
     /// <summary>An open checklist step as the footer names it: its title, or, for the sleeping rooms once Save marks some
-    /// (<paramref name="rooms"/>: SleepingRooms.SaveWords), <see cref="RoomsNotTicked"/> (the step stays open only while
+    /// (<paramref name="rooms"/>: SleepingRooms.SaveWords), <see cref="RoomsLeftBlank"/> (the step stays open only while
     /// a room is left blank: SetupSteps.Of).</summary>
     private static string LineWords(SetupTask step, string? rooms) =>
-        step.Key == SetupSteps.SleepingRoomsKey && rooms is not null ? RoomsNotTicked : step.Title.ToLowerInvariant();
+        step.Key == SetupSteps.SleepingRoomsKey && rooms is not null ? RoomsLeftBlank : step.Title.ToLowerInvariant();
 
     /// <summary>The fields the draft changes (a choice that differs from what the model holds): what Save writes and
     /// counts ("Save 3 facts"), and what the footer calls chosen, not saved yet.</summary>
