@@ -262,7 +262,12 @@ def test_the_code_choice_quotes_the_architects_value_as_typed_and_says_blank_yes
 # rule's formula ("occupancy_group in [...] and (sprinklered_903_3_1_1 or ...) is not so", False): now what the
 # architect stated (design_checker/set_aside.py, the restaurant's wording PR). Left: the scan's false alarms, to be
 # taught to it, never reworded: the standpipe ask's "None", the dropdown's own choice word (Marks.cs), and Equation
-# 7-1 ("Ae = A"), the law's own formula in a flag's words.
+# 7-1 ("Ae = A"), the law's own formula in a flag's words. The walkthrough's round 3 (its rooms marked Gordium:
+# Function; the room uses read from them, PR fix/room-use-from-function) is the first golden whose corridors' loads ask
+# for the building's other-levels fact: that ask names the description's field (other_level_egress_into_corridors)
+# beside Revit's mark, on purpose (occupant_load.CORRIDOR_NOT_RULED_OUT, group 3 review round 2: a host without the
+# mark, the command line, is told what states it; test_occupant_load pins it), so it is pinned here as it is, a
+# wording for its own PR to settle, never reworded in passing.
 KNOWN_WORDS = {
     'permit_models/365_connecticut/after_setup': {
         "view.groups.causes.words: name = value 'Ae = A'": 1,
@@ -271,6 +276,20 @@ KNOWN_WORDS = {
         "view.items.asks.why: name = value 'Ae = A'": 1,
         "view.items.causes.words: name = value 'Ae = A'": 1,
         "view.items.detail.line: name = value 'Ae = A'": 1,
+        "view.items.reason: name = value 'Ae = A'": 1},
+    'permit_models/365_connecticut/round_3': {
+        "view.groups.causes.words: identifier 'other_level_egress_into_corridors'": 1,
+        "view.groups.causes.words: name = value 'Ae = A'": 1,
+        "view.groups.lines.title: identifier 'other_level_egress_into_corridors'": 2,
+        "view.groups.lines.title: name = value 'Ae = A'": 1,
+        "view.items.asks.why: identifier 'other_level_egress_into_corridors'": 20,
+        "view.items.asks.why: name = value 'Ae = A'": 1,
+        "view.items.causes.words: identifier 'other_level_egress_into_corridors'": 20,
+        "view.items.causes.words: name = value 'Ae = A'": 1,
+        "view.items.detail.line: identifier 'other_level_egress_into_corridors'": 2,
+        "view.items.detail.line: name = value 'Ae = A'": 1,
+        "view.items.open.inputs: identifier 'other_level_egress_into_corridors'": 2,
+        "view.items.reason: identifier 'other_level_egress_into_corridors'": 2,
         "view.items.reason: name = value 'Ae = A'": 1},
     'permit_models/365_connecticut/as_received': {
         "view.groups.causes.words: name = value 'Ae = A'": 1,
