@@ -167,7 +167,7 @@ public static class SleepingRooms
         var yes = writes.Count(w => w.Value.Integer == 1);
         var no = writes.Count - yes;
         string Rooms(int n) => n == 1 ? "1 room" : $"{n} rooms";
-        return yes > 0 && no > 0 ? $"Marks {Rooms(yes)} as sleeping rooms and {no} as not."
+        return yes > 0 && no > 0 ? $"Marks {Rooms(yes)} as {(yes == 1 ? "a sleeping room" : "sleeping rooms")} and {no} as not."
             : yes > 0 ? $"Marks {Rooms(yes)} as {(yes == 1 ? "a sleeping room" : "sleeping rooms")}."
             : $"Marks {Rooms(no)} as not {(no == 1 ? "a sleeping room" : "sleeping rooms")}.";
     }
