@@ -21,10 +21,10 @@ And any one of these stopped **every** route on the story.
 ## What Gordium does now
 
 **The reader (Revit):**
-- **Topography:** read from its triangles (the ground reader already has them). Under the floor everywhere over a room, nothing of it stands there. Above the floor anywhere over the room, the room is refused: ground inside a room is a modelling gap, never floor walked round.
+- **Topography:** read from its triangles (the ground reader already has them). Under the floor everywhere over a room, or over the 80 in headroom everywhere (a basement under a lawn with no building pad), nothing of it is in the room's way. Above the floor anywhere over the room, the room is refused: ground inside a room is a modelling gap, never floor walked round.
 - **Things standing on the floor:** shelving and other Generic Models, columns that don't bound the room, a railing standing alone and the newer equipment categories are sent as obstructions (fixed fixtures), as walls standing in a room already were. Two checks guard each one:
   - It must reach the floor (its lowest within 1 in). A thing hung off the floor may have a person under it: refused.
-  - It must have no low open tops (4 ft up or less, nothing of it over them, 24 in or more across both ways taken together). That could be a platform, a stage or steps a person stands on: refused. A standing thing with nothing of it within 80 in of the floor (a loft or a deck) is refused too.
+  - It must have no low open tops (4 ft up or less, nothing of it over them, 24 in or more across both ways taken together). That could be a platform, a stage or steps a person stands on: refused. A standing thing with nothing of it within 80 in of the floor, or with a top higher than 4 ft over floor it doesn't stand on (a loft or a storage mezzanine on posts), is refused too. A tall shelf's top is over its own shelves, so it is walked round.
 - **Slabs, ramps, stairs that aren't a Revit stair's, ground:** these are floor people stand on, so they're never walked round. The room's floor is left out, and the reason says so.
 - **Sleeping rooms:** unchanged. Their floor area would count what stands in them.
 
@@ -46,7 +46,7 @@ And any one of these stopped **every** route on the story.
 
 ## Not done here
 
-- **A platform higher than 4 ft** (a stand-alone deck 4 to 6.7 ft up, with no steps of its own lower down) drawn as a generic model is walked round: a tall shelf's top can't be told from it yet.
+- **A solid platform 4 to 6.7 ft high** (a box drawn as a generic model, its top over its own body, with no steps of its own lower down) is walked round: a tall cabinet's top can't be told from it yet.
 - **Verdicts for the rooms read.** A sound ceiling on a room's figures would need every door left out kept as a closed opening (its jambs' rings standing), and a room's exit count and whether it is an exit measured first. Every rule reading a space's common path checks those first. That is a later PR.
 - A **sloped slab** under a kitchen floor (to its drains) leaves the floor unconfirmed. Reading a gentle slope as floor would let the kitchen's exit be reached. That is a later PR: a sloped floor's length is longer than its plan, so the slope must be bounded first.
 - **Room marks** (whether a room can be locked, whether a route may pass through it) are the architect's answers. Without them, a room is end-only, and a route never crosses it.
