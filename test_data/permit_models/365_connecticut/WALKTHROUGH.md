@@ -10,10 +10,10 @@
 - **Six rounds of answers cut the list to review from 7,614 rows to 1,587.** The answers were: the architect's own notes in Setup, the facts he knows about his building, each room's use, which levels are only datums, and each door type's clear opening.
 - **The first decided answers.** With each door type's clear opening confirmed, 19 doors meet the 80 in clear height and the kitchen door meets the 32 in clear width. The cold-room door (21, 76 in) doesn't meet 80 in. Each is held for the Existing Building Code. The three doors marked as exits still aren't read as exits: one has no clear opening, and the other two open from rooms that aren't read.
 - **It still can't compare its numbers with the architect's.** Gordium doesn't yet work out a room's floor area for the Building Code, so it can't give an occupant load (the architect's 82 and 40). And no exit route is traced yet (his 2 exits and 114 ft): on the first floor, 11 rooms' floor contents and 8 rooms' floor outlines aren't read, so the doors beside them aren't either. Those are Gordium's reading, not answers the architect can give.
-- **Since this walkthrough (merge train 8):** Gordium measures a room's floor area whatever its routes (#415). On a later live run of a marked copy, the banquet room reads 595.1 sq ft / 15 = 39.7, so 40 occupants, the architect's figure. The first floor's routes are traced from the rooms that are read, every figure still needing review, because several rooms are still left out (#416, #418). The rounds below weren't run again.
+- **Since this walkthrough (merge train 8):** Gordium measures a room's floor area whatever its routes (#415). On #415's live run of a later marked copy (its PR describes it), the banquet room reads 595.1 sq ft / 15 = 39.7, so 40 occupants, the architect's figure. The first floor's routes are traced from the rooms that are read, every figure still needing review, because several rooms are still left out (#416, #418). The rounds below weren't run again.
 - **The documents print, but aren't ready to submit.** The Excel workbook is a clear code-analysis form, but every line the architect answered with a number reads "needs review". The permit sheets run to 139 pages, and they are made for houses: the life-safety plan says no exit door was read, though three were marked.
 
-**Bottom line:** the flow works from Setup to the printed sheets on a real 2011 model. The next steps that would let Gordium stand beside the architect's numbers are measuring room areas for the Building Code, and reading what stands in each room and each room's outline, so the routes can be traced to the exits.
+**Bottom line:** the flow works from Setup to the printed sheets on a real 2011 model. The next steps that would let Gordium stand beside the architect's numbers are measuring room areas for the Building Code, and reading what stands in each room and each room's outline, so the routes can be traced to the exits. Merge train 8 takes the first of these and part of the second (see "Since this walkthrough" above).
 
 ## Words used here
 
@@ -221,7 +221,7 @@ These go on the roadmap in [../EVAL.md](../EVAL.md).
 
 | Gap | Why it matters here |
 |---|---|
-| A room's floor area isn't measured for the Building Code (measured since merge train 8, #415: see "The answer") | no occupant load, so the architect's 82 and 40 can't be compared |
+| A room's floor area isn't measured for the Building Code (measured since merge train 8, #415: see "The answer") | in these rounds, no occupant load, so the architect's 82 and 40 couldn't be compared |
 | A door's plan is read only once its type's clear opening is confirmed, and a room's floor contents and outline aren't always read | no route traced: no exit count or travel distance, and no marked exit read |
 | In a building of two or more groups, the Group A-2 sprinkler question is one person's-check line | the architect's "not required" isn't tested against 903.2.1.2 item 3 (an A-2 fire area on a floor other than the exit discharge level: the banquet room) |
 | Sketched stairs aren't read | no stair or enclosure rule settles |

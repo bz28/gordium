@@ -1606,6 +1606,13 @@ public static class RouteReader
         // any other face by the hull of its points and its triangles' corners (a curve that isn't an arc sends its start
         // alone, so its points may hold no area: merge train 8, F4)
         List<P2>? Hulled(SurfaceRecord f) => Hull(HullPoints(model, f).Select(p => new P2(p.X - origin.X, p.Y - origin.Y)));
+        // a face's arcs sent with points, each as the polyline its outline holds (its start, its points, the next curve's
+        // start), in plan
+        List<List<P2>> ArcLines(SurfaceRecord f) =>
+            f.Loops.SelectMany(l => l.Select((c, i) => (c, i)).Where(x => !x.c.IsLine && x.c.Along is { Count: > 0 })
+                                     .Select(x => x.c.Along!.Prepend(x.c.Start).Append(l[(x.i + 1) % l.Count].Start)
+                                                   .Select(model.InternalToShared.Apply).Select(q => new P2(q.X, q.Y)).ToList()))
+             .ToList();
         // what of its low tops nothing of it covers, judged together (review round 3: each tread of a stair drawn as a
         // generic model is under 24 in deep alone; together they are a stair people stand on)
         var open = new List<P2>();
@@ -1662,29 +1669,53 @@ public static class RouteReader
         // never what the deck stands on (its verify pass: a loft 5.5 to 6 ft up on posts was "over itself")
         var footprint = faces.Where(x => Read(x.Face) && Math.Abs(InteriorReader.Turned(model, x.Face.Normal).Z) > 1e-9
                                          && x.Points.Max(p => p.Z) <= floor + PlatformTop)
-                             .Select(x => Local(PlanLoops(model, x.Face))).ToList();
+                             .Select(x => (Loops: Local(PlanLoops(model, x.Face)), Arcs: Local(ArcLines(x.Face)))).ToList();
         // a tip left a hair beyond what it stands on: a round column's top and its band's cap, each drawn round its circle
         // with corners at other turns, stand up to 1/16 in out of each other all round, tips that together spanned 24 in
         // (merge train 8, F2: a round column refused as a loft). A piece under 1/8 in thick (twice its area over its
-        // perimeter) every corner of which lies within 1/8 in of the footprint's edge; never a piece judged by thickness
-        // alone (round 2: a room or a top that isn't convex is cut into thin triangles, a whole platform among them)
-        bool Tip(List<P2> piece)
+        // perimeter) all of whose edges, looked at every inch, lie within 1/8 in both of an arc of a footprint (its start,
+        // its points along it and the next curve's start: never a straight edge of the same face, round 4: a cabinet with
+        // one rounded corner) and of the top's own outline; never a piece judged by thickness alone (round 2: a room or a
+        // top that isn't convex is cut into thin triangles, a whole platform among them), nor a strip along a straight
+        // footprint (round 3, skeptic R1: a walkway beside a cabinet, a post standing proud of it, lost its 1/8 in edge),
+        // nor one whose corners alone are near (round 3, its cold reviewer: a strip along a catwalk's edge)
+        bool Tip(List<P2> piece, List<List<P2>> top)
         {
             var perimeter = piece.Select((p, i) => Math.Sqrt(Math.Pow(piece[(i + 1) % piece.Count].X - p.X, 2) + Math.Pow(piece[(i + 1) % piece.Count].Y - p.Y, 2))).Sum();
-            return perimeter > 0 && 2 * PlanGeometry.Area(piece) / perimeter < CurveSlack
-                   && piece.All(v => footprint.Any(loops => loops.Any(l => Distance(v, l) <= CurveSlack)));
+            if (perimeter <= 0 || 2 * PlanGeometry.Area(piece) / perimeter >= CurveSlack)
+                return false;
+            bool Near(P2 v) => footprint.Any(x => x.Arcs.Any(arc => Along(arc, v) is not null)) && top.Any(l => Distance(v, l) <= CurveSlack);
+            for (var i = 0; i < piece.Count; i++)
+            {
+                var (a, b) = (piece[i], piece[(i + 1) % piece.Count]);
+                var steps = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(Math.Pow(b.X - a.X, 2) + Math.Pow(b.Y - a.Y, 2)) * 12));
+                for (var k = 0; k < steps; k++)
+                    if (!Near(new P2(a.X + (b.X - a.X) * k / steps, a.Y + (b.Y - a.Y) * k / steps)))
+                        return false;
+            }
+            return true;
         }
+        // a footprint's arcs stand up to 1/16 in outside them (the polygon round a bulging arc), so a clear 24 in of deck
+        // beside one may read up to that short on each side: judged 1/8 in looser there, as a curved hole is (round 4,
+        // skeptic T2: a deck 24.04 in out from a round pedestal read 23.98 in). A deck meeting an arc at a grazing angle
+        // can read shorter still in its box, but has no clear 24 in there (its verify pass)
+        var reach = footprint.Any(x => x.Arcs.Count > 0) ? Stand - CurveSlack : Stand;
+        // what of its high tops is over floor it doesn't stand on, judged together (round 4, skeptic T1: a loft drawn as
+        // three boards, each 16 in, was walked round: its open parts are judged together, as its low tops' are)
+        var decks = new List<P2>();
+        var deckTop = double.PositiveInfinity;
         foreach (var f in e.Faces)
         {
             var pts = InteriorReader.Shared(model, f.Points);
             if (pts.Count == 0 || pts.Min(p => p.Z) <= floor + PlatformTop || (f.Planar && InteriorReader.Turned(model, f.Normal).Z <= 1e-9))
                 continue;                                    // low (read above), a side or an underside
-            var region = Read(f) ? PlanGeometry.Over(room, Local(PlanLoops(model, f)))
-                : Hulled(f) is { } hull ? PlanGeometry.Overlap(room, hull) : new List<List<P2>>();
+            var outline = Read(f) ? Local(PlanLoops(model, f)) : Hulled(f) is { } hull ? new List<List<P2>> { hull } : new List<List<P2>>();
+            var region = Read(f) ? PlanGeometry.Over(room, outline)
+                : outline.Count > 0 ? PlanGeometry.Overlap(room, outline[0]) : new List<List<P2>>();
             if (region is null)
                 return $"a top of {InteriorReader.Named(e)} in it isn't a simple outline in plan, so whether a person may stand on it isn't read";
             var left = region;
-            foreach (var loops in footprint)
+            foreach (var (loops, _) in footprint)
             {
                 var next = new List<List<P2>>();
                 foreach (var piece in left)
@@ -1698,11 +1729,15 @@ public static class RouteReader
                 }
                 left = next;
             }
-            var all = left.Where(p => Standable(p) && !Tip(p)).SelectMany(p => p).ToList();
-            if (all.Count > 0 && all.Max(p => p.X) - all.Min(p => p.X) >= Stand - 1e-9 && all.Max(p => p.Y) - all.Min(p => p.Y) >= Stand - 1e-9)
-                return $"{InteriorReader.Named(e)} has a top {ClearStamp.Inches(pts.Max(p => p.Z) - floor)} above its floor over floor it doesn't stand " +
-                       "on (a loft or a mezzanine people may stand on?), so where it stands isn't read";
+            var kept = left.Where(p => Standable(p) && !Tip(p, outline)).SelectMany(p => p).ToList();
+            if (kept.Count == 0)
+                continue;
+            decks.AddRange(kept);
+            deckTop = Math.Min(deckTop, pts.Max(p => p.Z));
         }
+        if (decks.Count > 0 && decks.Max(p => p.X) - decks.Min(p => p.X) >= reach - 1e-9 && decks.Max(p => p.Y) - decks.Min(p => p.Y) >= reach - 1e-9)
+            return $"{InteriorReader.Named(e)} has a top {ClearStamp.Inches(deckTop - floor)} above its floor over floor it doesn't stand " +
+                   "on (a loft or a mezzanine people may stand on?), so where it stands isn't read";
         // a curved top any part of which is at the platform height or lower (a curved ramp crossing 4 ft too: merge train
         // 8, round 2; a curved face standing upright, a column's or a shelf's side, is no top): its hull refuses the same
         // way where it is 24 in across
