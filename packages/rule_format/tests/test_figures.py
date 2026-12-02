@@ -208,3 +208,10 @@ def test_a_strict_law_limit_failed_by_equality_reads_as_the_law_writes_it():
     """Cold review round 3: 0.375 against > 0.375 (failed by equality) read "0.38, needs > 0.38"."""
     assert figures.failing(0.375, 0.375, ">") == ("0.375", "0.375")
     assert figures.failing(0.3125, 0.3125, "<") == ("0.3125", "0.3125")
+
+
+def test_a_strict_limit_failed_a_hair_past_reads_as_the_limit():
+    """Cold review round 4: 70.00000000001 against < 70 (equal to the checker: a fail) read "70.000000001, needs < 70"
+    ("0.000000001 over"); a worked-out 34.6645 read "34.66, needs > 34.66", kinder than the table's "> 34.6645"."""
+    assert figures.failing(70.00000000001, 70, "<") == ("70", "70")
+    assert figures.failing(34.6645003, 34.6645000001, ">") == ("34.6645", "34.6645")

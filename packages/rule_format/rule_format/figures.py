@@ -62,11 +62,12 @@ def failing(value, limit, sign: str) -> tuple[str, str]:
     passing_side = value > limit if sign in ("≥", ">") else value < limit if sign in ("≤", "<") else None
     if passing_side is None:
         return apart(value, limit)
-    if passing_side or value == limit:
-        said = exact(float(limit))               # a strict limit failed by equality: the law's own number if it is one
-        if float(said.replace(",", "")) == float(limit) and (len(said.split(".")[1]) <= LAW_PLACES if "." in said else True):
-            return said, said
-        return l, l
+    if passing_side or value == limit or (sign in ("<", ">") and _equal(value, limit)):
+        # a strict limit failed by equality (a hair past it counts too): both as the limit, to within the checker's
+        # equality, as the workbook writes it (round 4: "70.000000001, needs < 70"; "34.66, needs > 34.66" for 34.6645).
+        # An at-least or at-most fail is never equal to the checker, so it never reads equal here
+        said = exact(float(limit))
+        return said, said
     # the figure rounded toward the fail side (a yard down, a height up: the coordinator, 2026-12-02), so the shortfall
     # reads at least as large as it is ("19.98 ft, needs ≥ 20 ft (0.02 ft short)" for 19.9851, never "19.99"), to 2
     # decimals or as many more as the shortfall needs to show (a step no larger than it). The limit: a number the law
