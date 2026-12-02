@@ -551,12 +551,15 @@ def _deduped(asks: list[dict]) -> list[dict]:
 
 
 FALLBACK_HEADLINE = "A person decides this: see why"
+FALLBACK, FALLBACK_KEY = "fallback", "fallback:"        # a card made because the asks couldn't be worked out
 
 
 def _fallback_asks(item: dict) -> list[dict] | None:
     """A row in review whose asks can't be worked out (never a crash): one card, a person's to decide, its why the
     row's whole reason (nothing it says lost) and its elements every cause's, never one alike card per cause (Europa's
-    804.6.2 rows once carried six "A person decides this: see why" each). None for a row not in review."""
+    804.6.2 rows once carried six "A person decides this: see why" each). None for a row not in review. The card says
+    it is one (FALLBACK: true; its key FALLBACK_KEY's), so a scan finds it, never mistaken for a worked-out ask
+    (test_ui_data.class_problems: a crash that no card shows was how Europa's KeyError hid, review round 1)."""
     if item.get("status") != present.REVIEW:
         return None
     causes = [c for c in item.get("causes") or [] if isinstance(c, dict)]
@@ -564,7 +567,8 @@ def _fallback_asks(item: dict) -> list[dict] | None:
     if not why and not causes:
         return []
     elements = list(dict.fromkeys(e for c in causes for e in c.get("elements") or []))
-    return [{"kind": DECIDE, "key": f"reason:{why}", "headline": FALLBACK_HEADLINE, "why": why, "elements": elements}]
+    return [{"kind": DECIDE, "key": FALLBACK_KEY + why, "headline": FALLBACK_HEADLINE, "why": why, "elements": elements,
+             FALLBACK: True}]
 
 
 def _scope_field(fact: str) -> str:

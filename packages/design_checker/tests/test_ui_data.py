@@ -678,6 +678,9 @@ def class_problems(view: dict, ctx: dict) -> list[str]:
         scope_facts = (i.get("code_scope") or {}).get("ask_facts") if isinstance(i.get("code_scope"), dict) else None
         if all(a["headline"] == "A person decides this: see why" for a in asks) and (specific or scope_facts):
             out.append(f"{i['id']}: only the generic ask, though it says {specific or scope_facts}")
+        # a card made because the asks couldn't be worked out (ui_data._fallback_asks: a crash): never in an answer
+        out += [f"{i['id']}: a fallback card (its asks weren't worked out)" for a in asks
+                if a.get(ui_data.FALLBACK) or str(a.get("key") or "").startswith(ui_data.FALLBACK_KEY)]
         seen = [(a["kind"], a["headline"]) for a in asks]
         out += [f"{i['id']}: two asks alike: {k}" for k in dict.fromkeys(seen) if seen.count(k) > 1]
         if parts and "".join(p.get("sep", "") + p["words"] for p in parts) != str(i.get("reason") or ""):
@@ -1178,10 +1181,34 @@ def test_a_row_whose_asks_cant_be_worked_out_has_one_ask_with_its_whole_reason(m
     item = {"id": "egress.x", "status": present.REVIEW, "reason": "L1: a: not stated; b: not measured", "causes": causes}
     view = {"items": [item, {"id": "egress.y", "status": present.COMPLIES, "reason": "complies"}]}
     ui_data.add(view, rules_by_id={}, laws=[], site=None, values={})
-    assert item["asks"] == [{"kind": ui_data.DECIDE, "key": "reason:L1: a: not stated; b: not measured",
-                             "headline": ui_data.FALLBACK_HEADLINE, "why": item["reason"], "elements": ["e1", "e2"]}]
+    assert item["asks"] == [{"kind": ui_data.DECIDE, "key": "fallback:L1: a: not stated; b: not measured",
+                             "headline": ui_data.FALLBACK_HEADLINE, "why": item["reason"], "elements": ["e1", "e2"],
+                             "fallback": True}]
     assert "asks" not in view["items"][1]
-    assert not class_problems({"items": [item]}, _ctx())
+    # marked as what it is, so a scan never takes a crash for a worked-out card (review round 1)
+    assert class_problems({"items": [item]}, _ctx()) == ["egress.x: a fallback card (its asks weren't worked out)"]
+
+
+def test_every_golden_rows_asks_are_worked_out_without_a_crash():
+    """Every row in review of every stored golden: its asks worked out again (ui_data.asks_of) raise nothing and are
+    no fallback card, so a crash like Europa's KeyError (a mark with no headline) can't hide behind the fallback."""
+    import copy
+    from design_checker import goldens
+    _, answers = goldens.stored()
+    ctx, crashes, rows = _ctx(), [], 0
+    for name, answer in answers.items():
+        for view in _views(answer):
+            for item in view.get("items") or []:
+                if item.get("status") != present.REVIEW:
+                    continue
+                rows += 1
+                try:
+                    ui_data.asks_of(copy.deepcopy(item), ctx)
+                except Exception as e:                       # noqa: BLE001 (every crash, named)
+                    crashes.append(f"{name}: {item.get('id')}: {e!r}"[:200])
+                crashes += [f"{name}: {item.get('id')}: a fallback card" for a in item.get("asks") or []
+                            if a.get(ui_data.FALLBACK)]
+    assert rows > 1000 and not crashes, crashes[:10]
 
 
 def test_rooms_not_sent_is_the_models_fix_never_a_field():

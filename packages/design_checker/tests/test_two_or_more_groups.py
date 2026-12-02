@@ -63,11 +63,11 @@ def test_a_rule_set_aside_says_what_was_stated(when, building, want):
 
 def test_what_the_model_shows_is_never_said_as_stated():
     """A fact whose value isn't the statement's own (a No the model contradicts, set aside; a Yes it shows) is named
-    by its mark in a neutral sentence, never "as you stated"."""
+    by its mark in a neutral sentence, never "as you stated" (nor "what the model shows": it may not be the model)."""
     values = _values(occupancy_groups=["B"], care_facility=False)
     values["care_facility"] = True                     # as the rooms showing care would make it
     got = set_aside.words("not care_facility", values, KINDS)
-    assert got == "Not applicable to what you stated and what the model shows: Care facility"
+    assert got == "Not applicable to the building's facts as Gordium has them: Care facility"
     assert not ENGINEERS.search(got)
 
 
@@ -148,3 +148,79 @@ def test_a_flag_for_a_stated_group_is_a_persons_check(mixed):
     assert note_a["status"] == present.REVIEW and got["egress"]["results"][note_a["rule"]] == "needs_review"
     assert "reaches Group I-2 among them" in note_a["reason"]
     assert note_a["asks"] and not class_problems({"items": [note_a]}, _ctx())
+
+
+# ---- review round 1: a certain fail kept, cards only for what can change a row, 13R said ------------------------
+
+BUILDING_KINDS = next(law for law in egress.laws("regulations/jurisdictions/new_york/ithaca_city")["laws"]
+                      if law["scope"] == code_scope.BUILDING)["kinds"]
+RULES = {r.get("id"): r for law in egress.laws("regulations/jurisdictions/new_york/ithaca_city")["laws"]
+         for r in law["rules"] if isinstance(r, dict)}
+STATED = {"sprinkler_system": "nfpa_13", "special_egress_spaces": False, "other_level_egress_into_corridors": False,
+          "ambulatory_care_facility": False, "corridors_within_dwelling_units": False}
+
+
+def _corridor(rule_id, groups, **measures):
+    from design_checker import each_part
+    values = _values(occupancy_groups=groups, **STATED)
+    got = each_part.check_parts([RULES[rule_id]], {"corridor": [{"id": "c1", "name": "C1", "measures": measures}]},
+                                values, BUILDING_KINDS)
+    row, = got["rows"]
+    return row
+
+
+DEAD_END = {"corridor_width": 60, "corridor_occupant_load": 10, "corridor_dead_end_length": 200,
+            "corridor_dead_end_least_width": 44, "corridor_dead_end_through_door": False}
+
+
+@pytest.mark.parametrize("rule_id, groups, measures", [
+    ("general.bc_table_1020_3_corridor_width", ["A-2", "B"], {"corridor_width": 20, "corridor_occupant_load": 10}),
+    ("general.bc_1020_5_dead_end_other_groups", ["A-2", "B"], DEAD_END),
+])
+def test_a_fail_under_every_stated_group_is_a_fail(rule_id, groups, measures):
+    """1004.4: a means of egress serving several occupancies meets the more stringent of all, and each portion its own
+    (508): a fail under each stated group's own requirement is certain, never hidden as needs review."""
+    for g in groups:
+        assert _corridor(rule_id, [g], **measures)["outcome"] == "fail", g
+    row = _corridor(rule_id, groups, **measures)
+    assert row["outcome"] == "fail" and row["groups_fail"] == groups
+    assert all(f"as Group {g}: " in row["reason"] for g in groups) and "1004.4" in row["reason"]
+    assert "which rooms are which group" not in row["reason"]
+
+
+def test_a_rule_not_failing_under_every_stated_group_stays_a_persons_check():
+    # passes under each: never a pass (requirements can add up across groups)
+    assert _corridor("general.bc_table_1020_3_corridor_width", ["A-1"], corridor_width=60,
+                     corridor_occupant_load=10)["outcome"] == "pass"
+    row = _corridor("general.bc_table_1020_3_corridor_width", ["A-2", "B"], corridor_width=60, corridor_occupant_load=10)
+    assert row["outcome"] == "needs_review" and "groups_fail" not in row
+    # a stated group the rule isn't for (R-2 beside B, Table 1020.2's A, B, E, F, M, S, U row): needs review
+    row = _corridor("general.bc_table_1020_2_a_b_e_f_m_s_u", ["R-2", "B"], corridor_occupant_load=60,
+                    corridor_fire_rating_hours=0)
+    assert row["outcome"] == "needs_review" and row["groups_reached"] == ["B"]
+
+
+def test_a_moved_rows_cards_ask_only_what_can_change_it(mixed):
+    """903.2.1.2 in a building of A-2 and B: no answer but the groups takes it out of review, so no card asks the
+    sprinkler system or a room's function (their words stay in its reason); its person's check card stays."""
+    rows = [i for i in mixed[("A-2", "B")]["view"]["items"] if i.get("rule") == PER_GROUP[0]]
+    assert rows
+    for row in rows:
+        kinds = [a["kind"] for a in row["asks"]]
+        assert ui_data.MARK not in kinds and ui_data.FIX_MODEL not in kinds and ui_data.MEASURE not in kinds, row["asks"]
+        assert any(a["kind"] == ui_data.CONFIRM and a["why"] in row["reason"] and "reaches Group A-2" in a["why"]
+                   for a in row["asks"]), row["asks"]
+    said = [r for r in rows if "Once that is decided, it also needs: " in r["reason"]]
+    assert said and any("sprinkler system" in r["reason"] for r in said)
+
+
+def test_a_13r_system_903_3_1_2_does_not_count_is_said_why():
+    """An R-2 building of five stories stated with NFPA 13R: 903.3.1.2 doesn't count it (four stories at most), and the
+    Table 803.13 sprinklered rows say so, never "what the model shows"."""
+    values = _values(occupancy_groups=["R-2"], sprinkler_system="nfpa_13r", stories_above_grade_plane=5)
+    got = set_aside.words('occupancy_group in ["R-2", "mixed"] and (sprinklered_903_3_1_1 or sprinklered_903_3_1_2)',
+                          values, KINDS)
+    assert got == ("Not applicable, as you stated: the building's sprinkler system is NFPA 13R, which 903.3.1.2 doesn't "
+                   "count above four stories above grade plane (Gordium: Sprinkler system; Gordium: Stories above grade "
+                   "plane: 5)")
+    assert not ENGINEERS.search(got) and "model" not in got
