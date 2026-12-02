@@ -98,4 +98,18 @@ public sealed class AreaOutlineTests
         var whole = InteriorReader.AreaOutline(house.Rooms[i] with { Boundary = [outer] }, house.Model().InternalToShared, out _)!;
         Assert.Equal(PlanGeometry.Area(whole), PlanGeometry.Area(outline), 9);
     }
+
+    [Fact]
+    public void A_room_with_no_area_outline_is_a_route_note_never_a_houses_value_left_out()
+    {
+        // the area outline is the Building Code's (the occupant load): a house's count of values left out stays as it
+        // was (InteriorReadResult.RouteNotes), so a curved-wall bedroom reports no more than before (review round 1)
+        var house = FakeHouse.Draw("1_ranch_compliant");
+        var i = house.RoomIndex("bed1");
+        var outer = house.Rooms[i].Boundary![0];
+        house.Rooms[i] = house.Rooms[i] with { Boundary = [[outer[0] with { IsLine = false }, .. outer.Skip(1)]] };
+        var read = InteriorReader.Read(house.Model());
+        Assert.DoesNotContain(read.Notes, n => n.Field == "area_outline");
+        Assert.Contains("curved segment", read.RouteNotes.Single(n => n.Part == FakeHouse.Uid("bed1") && n.Field == "area_outline").Why);
+    }
 }

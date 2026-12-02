@@ -137,7 +137,7 @@ public static class InteriorReader
                 else if (rec is null)
                     notes.Add(new(r.Id, "floor", "the Revit layer gave nothing for this room"));
                 else
-                    ReadRoom(model, records, rec, room, notes, r.Sleeping, plans);
+                    ReadRoom(model, records, rec, room, notes, r.Sleeping, plans, routeNotes);
                 RouteReader.RoomMarks(r, room, routeNotes);
                 if (rec is not null && marked[r.Id].Placement is RoomPlacement.Placed)
                     RouteReader.BoundaryRatings(exitDoors, records, rec, room, routeNotes, evidence);
@@ -661,7 +661,8 @@ public static class InteriorReader
     }
 
     private static void ReadRoom(RevitModel model, InteriorRecords records, RoomRecord rec, JsonObject room,
-                                 List<InteriorNote> notes, bool? sleeping, Dictionary<string, RoomPlan> plans)
+                                 List<InteriorNote> notes, bool? sleeping, Dictionary<string, RoomPlan> plans,
+                                 List<InteriorNote> routeNotes)
     {
         var id = rec.UniqueId;
         var t = model.InternalToShared;
@@ -672,8 +673,8 @@ public static class InteriorReader
         // column): the measuring reads it for the floor area alone, never for routes or a minimum area
         if (AreaOutline(rec, t, out var areaWhy) is { } areaOutline)
             room["area_outline"] = new JsonArray(areaOutline.Select(p => (JsonNode)new JsonArray(p.X, p.Y)).ToArray());
-        else
-            Out("area_outline", areaWhy!);
+        else                            // the Building Code's (occupant load), never a house's value left out
+            routeNotes.Add(new(id, "area_outline", areaWhy!));
 
         // the floor's outline: loops of straight segments at the finished faces, nothing inside it unbounded; a loop
         // inside the outline is a hole (a column, a chase), sent as one for any room but one marked a sleeping room: the

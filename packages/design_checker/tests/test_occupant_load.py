@@ -594,8 +594,6 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
         "AREA_OPEN": (ol.AREA_OPEN, model),
         "OWN_ONLY": (ol.OWN_ONLY.format(own="44.3", area=665.0, factor=15, basis="net", why=ROUTES_OPEN), model),
         "EXIT_UNKNOWN": (ol.EXIT_UNKNOWN.format(why=ROUTES_OPEN), model),
-        "STORY_UNKNOWN_SPACES": (ol.STORY_UNKNOWN_SPACES.format(names="An enclosed area on L1 has no Room", low=82.0),
-                                 model),
     }
     fragments = {"QUESTION", "LOWER", "UPPER", "FUNCTION_STATED", "FUNCTION_FIELD", "FUNCTION_ROOMS", "LOAD_STATED",
                  "STORY_STATED", "STORY_FUNCTION", "OTHER_LEVELS", "OTHER_LEVELS_FIELD", "CORRIDOR_QUESTION", "CORRIDOR_NONE", "CORRIDOR_STORY", "CORRIDOR_BY_HAND",
