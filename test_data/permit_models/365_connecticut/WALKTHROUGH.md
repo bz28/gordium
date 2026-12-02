@@ -7,8 +7,9 @@
 ## The answer
 
 - **Gordium now reads Europa's rooms on its own:** 24 Rooms, with no fixing by hand. (Yesterday it read none.)
-- **Five rounds of answers cut the list to review from 7,614 rows to 1,757.** The answers were: the architect's own notes in Setup, the facts he knows about his building, each room's use, and which levels are only datums.
-- **It still can't compare its numbers with the architect's.** Gordium doesn't yet work out a room's floor area for the Building Code, so it can't give an occupant load (the architect's 82 and 40). And no exit route is traced yet (his 2 exits and 114 ft): on the first floor, 20 doors' plans and 11 rooms' floor contents aren't read, and 8 rooms have no floor outline read.
+- **Six rounds of answers cut the list to review from 7,614 rows to 1,587.** The answers were: the architect's own notes in Setup, the facts he knows about his building, each room's use, which levels are only datums, and each door type's clear opening.
+- **The three exits now read.** Doors 3, 26 and 1 count as exits, and the first decided answers appear: 20 doors meet the 80 in clear height and the kitchen door meets the 32 in clear width (each held for the Existing Building Code).
+- **It still can't compare its numbers with the architect's.** Gordium doesn't yet work out a room's floor area for the Building Code, so it can't give an occupant load (the architect's 82 and 40). And no exit route is traced yet (his 2 exits and 114 ft): on the first floor, 11 rooms' floor contents and 8 rooms' floor outlines aren't read, so the doors beside them aren't either. Those are Gordium's reading, not answers the architect can give.
 - **The documents print, but aren't ready to submit.** The Excel workbook is a clear code-analysis form, but every line the architect answered with a number reads "needs review". The permit sheets run to 139 pages, and they are made for houses: the life-safety plan says no exit door was read, though three were marked.
 
 **Bottom line:** the flow works from Setup to the printed sheets on a real 2011 model. The next steps that would let Gordium stand beside the architect's numbers are measuring room areas for the Building Code, and reading the doors' clear openings and what stands in each room, so the routes can be traced.
@@ -35,9 +36,10 @@ All rounds ran on a trial copy, with main's build (2026-12-02, 16c0087cf). The a
 | 2, building facts | 15 facts he knows: no atrium, not a high-rise, no fixed seating, no standpipe ... | 24 | 16 | 111 | 2,827 | 19 s / 13 s |
 | 3, room uses and exits | 23 of 24 rooms' uses (dining, bar, kitchen, storage ...); 3 doors to outside marked as exits | 24 | 16 | 111 | 2,790 | 17 s / 13 s |
 | 4, sleeping rooms | "not a sleeping room" on all 24 rooms | 24 | 16 | 111 | 2,899 | 16 s / 12 s |
-| 5, datum levels | 13 datum levels marked "not a story, no rooms" | 24 | **6** | **27** | **1,757** | 18 s / 11 s |
+| 5, datum levels | 13 datum levels marked "not a story, no rooms" | 24 | 6 | 27 | 1,757 | 18 s / 11 s |
+| 6, doors and room uses | each door type's clear opening (20 doors); a Use on 17 rooms | 24 | **6** | **27** | **1,587** | 20 s / 18 s |
 
-Rows rise in round 4 by 111 escape-window rows (BCNYS 1031.2), one for each enclosed area with no Room: once every Room says it isn't a sleeping room, those areas are the only places a bedroom could still be.
+Rows rise in round 4 by 109: 1031.2's escape-window rows go from 1 to 111, one for each enclosed area with no Room, while the general "sleeping rooms aren't read yet" row and the kitchen's sleeping-room question drop out: once every Room says it isn't a sleeping room, those areas are the only places a bedroom could still be.
 
 ## Round 0: as received
 
@@ -130,13 +132,51 @@ The arithmetic: of the 16 stories, 10 of the marked levels drop out. Roof and Bu
 | 824 | A person's check: things Gordium doesn't decide (lighting, alarms, fire walls, the Existing Building Code's sections) | a person, or future rules |
 | 390 | Enclosed areas with no Room (27 left: 1st floor 7, 2nd floor 8, banquet 6, basement 5, 3rd floor 1) | place Rooms there |
 | 336 | A value not measured (room areas, route lengths, ratings) | the floor-area measuring; the doors' clear openings |
-| 111 | Other reasons: 108 of them say a room "has no use given" (126 such rows in all): rooms marked with a function in round 3 but no Gordium: Use, so no route passes through them | a Use on each room |
+| 111 | Other reasons: 108 of them say a room "has no use given" (126 such rows in all): rooms with no Gordium: Use (14 marked with a function in round 3, plus the unmarked Stairway and the three unexcavated rooms), so no route passes through them | a Use on each room |
 | 62 | A kind of part not read (the 3 sketched stairs, guards) | redraw the stairs as runs and landings |
 | 18 | A door whose rooms aren't read | the patio doors' rooms |
 | 16 | Zoning (the stand-in, 15) and the existing-building line (1) | out of this walkthrough |
 | **1,757** | **in all** | |
 
 Train 7's #406 (one card for each enclosed area with no Room) counts Europa's items at about 2,890 before and 1,750 after: about what round 5's level marks already do by hand. Once it lands, an architect reaches that list without marking the levels.
+
+## Round 6: the doors' clear openings, and each room's Use
+
+*(Screenshot at the recording: Mark for egress, a door type's clear opening.)*
+
+**What was marked** (eval assumptions; every mark in `walkthrough/rounds_input.yaml`):
+
+| What | Marked as | Why |
+|---|---|---|
+| The 20 doors whose type names give a size (36" x 84", 44" x 84" ...) | clear opening: the nominal width less 2 in, at the nominal height; side-hinged; one leaf | a swinging door's stops and leaf take about 2 in. Gordium reads a door's plan only once its clear opening is confirmed. |
+| Door 1 ("Apartment main door") and the two sliding patio doors | nothing | their type names give no size |
+| Dining, New Dining, Bar, the banquet room, the showroom, the unexcavated rooms | Use: Other | rooms people use; "Other" lets a route pass through |
+| Commercial Kitchen | Use: Kitchen | |
+| The storage and plant rooms and the basement | Use: Accessory storage | |
+| Employee | Use: Workroom | |
+| Stairway (37) | nothing | the stair to the upper floors |
+
+**What changed:**
+- **The three exits read.** Doors 3, 26 and 1 count as exits, and "no door on the story is marked as an exit" is gone.
+- **The first decided answers.** 20 doors meet the 80 in clear height (1010.1.1), and the kitchen door (26, 42 in clear) meets the 32 in clear width. Each says "The Building Code's limit is met", held for the Existing Building Code.
+- **The rows to review fall from 1,757 to 1,587.** The "no use given" rows fall from 126 to 7.
+- **The routes still aren't traced.** On the first floor, 10 rooms' floor contents ("what stands on its floor isn't given") and 8 rooms' floor outlines aren't read, and 14 doors have a side in one of those rooms. These are Gordium's reading, not marks.
+
+**Kitchen Crawl Space is left as it is.** It was marked "not a story" in round 5 but stays one, because three doors (8, 9 and 10) sit on it. A level that holds doors is one people use, so Gordium won't drop it on the architect's say-so alone. That is cautious; the architect would move the doors to the first floor's level in Revit.
+
+**Why the rest is still left for review** (round 6):
+
+| Rows | Why |
+|---|---|
+| 824 | A person's check (what Gordium doesn't decide) |
+| 390 | Enclosed areas with no Room (27) |
+| 251 | A value not measured (room areas, route lengths, ratings) |
+| 54 | A kind of part not read (the 3 sketched stairs, guards) |
+| 22 | A Building Code answer held for the Existing Building Code (the 21 doors above, and the line saying so) |
+| 17 | A door whose rooms aren't read |
+| 15 | Zoning (the stand-in) |
+| 14 | Other reasons |
+| **1,587** | **in all** |
 
 ## The documents
 
@@ -171,7 +211,7 @@ Made from round 5's check, the same way the button makes it. Its tabs: a Zoning 
 | "114'-0" exit access travel distance (200'-0" allowed)" | "Table 1017.2 in a building of two or more groups": a person's check | the same |
 | "total occupant load: 82" (first floor; another working in the model gives 89), "40" (second floor) | no occupant load | no occupant load |
 | "1 hr vertical exit enclosure per BCNYS 1020.1" | 1023.2: needs review (stairs not read) | the same |
-| "An automated sprinkler system is not required for the work area" | Sprinkler system: None (from Setup). In a building of two or more groups, 903.2.1.2's 49 room lines read "not applicable" by design, Dining (19) and the banquet room among them; one line, "Sprinkler systems in a building of two or more groups (BCNYS 903.2)", leaves each group's section to a person | the same: 95 "NOT APPLICABLE" lines in the code analysis, the A-2 room lines among them |
+| "An automated sprinkler system is not required for the work area" | Sprinkler system: None (from Setup). The Group A-2 room rule (903.2.1.2) prints no line: in a building of two or more groups its room lines are "not applicable" by design and stay in the checker's own rows. One line, "Sprinkler systems in a building of two or more groups (BCNYS 903.2)", needs review: a person checks each group's section | the same |
 
 ## What Gordium can't do yet on this model, and why
 
@@ -181,7 +221,7 @@ These go on the roadmap in [../EVAL.md](../EVAL.md).
 |---|---|
 | A room's floor area isn't measured for the Building Code | no occupant load, so the architect's 82 and 40 can't be compared |
 | A door's plan is read only once its type's clear opening is confirmed, and a room's floor contents and outline aren't always read | no route traced: no exit count or travel distance, and no marked exit read |
-| A room's sprinkler line in a building of two or more groups reads "not applicable" | a reader of the code analysis may take Dining (19)'s "Group A-2 ... not applicable" for an answer; the real answer is one person's-check line for the whole building |
+| In a building of two or more groups, the Group A-2 sprinkler question is one person's-check line | the architect's "not required" isn't tested against 903.2.1.2 item 3 (an A-2 fire area on a floor other than the exit discharge level: the banquet room) |
 | Sketched stairs aren't read | no stair or enclosure rule settles |
 | The permit sheets are a house's | for a restaurant, LS-101 misses the exits and A-601 is meaningless |
 | The code-analysis sheets run to 135 pages | too long to submit |
