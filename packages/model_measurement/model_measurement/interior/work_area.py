@@ -262,7 +262,7 @@ def stair_rooms(description) -> dict[str, frozenset]:
     at or below it, of `levels` and `all_levels`), so a head on a mid-flight landing reads in the stair's room below it, and a
     point over no room on its own story is never read in a room on a story under it (review round 1 of part d4: a
     stair room not drawn upstairs read the changed one below). A flight with a point over no room on its story, a room
-    with no id, the levels' elevations not read, anything that can't be read, or an id given twice is left out (not
+    with no id, no all_levels given or the levels' elevations not read, anything that can't be read, or an id given twice is left out (not
     known). Its overhead isn't read: which rooms a flight stands in, not those over it (the Existing Building
     Code's change of part of a building: design_checker/existing_work.py, part d4)."""
     reader, rooms = _reader(description), _rooms(description)
@@ -273,6 +273,10 @@ def stair_rooms(description) -> dict[str, frozenset]:
     # every level the model has, the stories (`levels`) and every other (`all_levels`: a story with nothing drawn on it
     # is only there; review round 2 of part d4: left out, a flight reaching it read the changed room on the story
     # below). A roof or datum among them only bounds more tightly; a level that can't be read, no flight known
+    # without all_levels (an older host) a story with nothing drawn can't be told from none: no flight known, as
+    # routes._discharging traces no stair without it (review round 3 of part d4)
+    if not isinstance(description.get("all_levels"), list) or not description["all_levels"]:
+        return {}
     levels = [lv for key in ("levels", "all_levels") for lv in (description.get(key) if isinstance(description.get(key), list)
                                                                else [])]
     if not all(isinstance(lv, dict) for lv in levels):

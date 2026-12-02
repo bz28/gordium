@@ -562,3 +562,8 @@ def test_a_story_with_nothing_drawn_still_bounds_its_flights():
     assert got == ["0005b94e", "0005b9c0"]
     interior["all_levels"].append("not a level")                    # a level that can't be read: no flight known
     assert stair_rooms(interior) == {}
+    # review round 3: without all_levels (an older host) or with it empty, a story with nothing drawn can't be told
+    # from none: no flight known, never one read on the story below
+    for missing in (None, []):
+        bare = {**interior, "all_levels": missing} if missing is not None else             {k: v for k, v in interior.items() if k != "all_levels"}
+        assert stair_rooms(bare) == {}, missing
