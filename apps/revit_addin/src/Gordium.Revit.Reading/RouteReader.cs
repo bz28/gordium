@@ -1586,17 +1586,8 @@ public static class RouteReader
     {
         // a piece of an open top left after what covers it is taken off, more than a hair: Revit's cut can move a corner
         // by about 1e-7 ft, and slivers along a shelf's edges (areas near 1e-6 sq ft), together, could span 24 in (its
-        // verify pass); 1e-4 sq ft (1/70 sq in) is far above that and far below anything a person stands on. Nor a piece
-        // under 1/8 in thick (twice its area over its perimeter): a round column's top less its band's footprint, each
-        // drawn round the circle with its corners at other turns, leaves tips up to 1/16 in out all round, which
-        // together spanned 24 in (merge train 8, F2: a round column refused as a loft)
-        static bool Standable(List<P2> piece)
-        {
-            if (piece.Count < 3 || PlanGeometry.Area(piece) <= 1e-4)
-                return false;
-            var perimeter = piece.Select((p, i) => Math.Sqrt(Math.Pow(piece[(i + 1) % piece.Count].X - p.X, 2) + Math.Pow(piece[(i + 1) % piece.Count].Y - p.Y, 2))).Sum();
-            return 2 * PlanGeometry.Area(piece) / perimeter >= CurveSlack;
-        }
+        // verify pass); 1e-4 sq ft (1/70 sq in) is far above that and far below anything a person stands on
+        static bool Standable(List<P2> piece) => piece.Count >= 3 && PlanGeometry.Area(piece) > 1e-4;
         var faces = (e.Banded ?? []).Select(f => (Face: f, Points: InteriorReader.Shared(model, f.Points))).Where(x => x.Points.Count > 0).ToList();
         if (faces.Count == 0)
             return null;
@@ -1672,6 +1663,17 @@ public static class RouteReader
         var footprint = faces.Where(x => Read(x.Face) && Math.Abs(InteriorReader.Turned(model, x.Face.Normal).Z) > 1e-9
                                          && x.Points.Max(p => p.Z) <= floor + PlatformTop)
                              .Select(x => Local(PlanLoops(model, x.Face))).ToList();
+        // a tip left a hair beyond what it stands on: a round column's top and its band's cap, each drawn round its circle
+        // with corners at other turns, stand up to 1/16 in out of each other all round, tips that together spanned 24 in
+        // (merge train 8, F2: a round column refused as a loft). A piece under 1/8 in thick (twice its area over its
+        // perimeter) every corner of which lies within 1/8 in of the footprint's edge; never a piece judged by thickness
+        // alone (round 2: a room or a top that isn't convex is cut into thin triangles, a whole platform among them)
+        bool Tip(List<P2> piece)
+        {
+            var perimeter = piece.Select((p, i) => Math.Sqrt(Math.Pow(piece[(i + 1) % piece.Count].X - p.X, 2) + Math.Pow(piece[(i + 1) % piece.Count].Y - p.Y, 2))).Sum();
+            return perimeter > 0 && 2 * PlanGeometry.Area(piece) / perimeter < CurveSlack
+                   && piece.All(v => footprint.Any(loops => loops.Any(l => Distance(v, l) <= CurveSlack)));
+        }
         foreach (var f in e.Faces)
         {
             var pts = InteriorReader.Shared(model, f.Points);
@@ -1696,19 +1698,22 @@ public static class RouteReader
                 }
                 left = next;
             }
-            var all = left.Where(Standable).SelectMany(p => p).ToList();
+            var all = left.Where(p => Standable(p) && !Tip(p)).SelectMany(p => p).ToList();
             if (all.Count > 0 && all.Max(p => p.X) - all.Min(p => p.X) >= Stand - 1e-9 && all.Max(p => p.Y) - all.Min(p => p.Y) >= Stand - 1e-9)
                 return $"{InteriorReader.Named(e)} has a top {ClearStamp.Inches(pts.Max(p => p.Z) - floor)} above its floor over floor it doesn't stand " +
                        "on (a loft or a mezzanine people may stand on?), so where it stands isn't read";
         }
-        // a curved top lower than the platform height: its hull refuses the same way where it is 24 in across
+        // a curved top any part of which is at the platform height or lower (a curved ramp crossing 4 ft too: merge train
+        // 8, round 2; a curved face standing upright, a column's or a shelf's side, is no top): its hull refuses the same
+        // way where it is 24 in across
         foreach (var (f, pts) in faces.Where(x => !x.Face.Planar))
         {
-            if (pts.Max(p => p.Z) > floor + PlatformTop)
-                continue;
+            if (pts.Min(p => p.Z) > floor + PlatformTop || f.Triangles is { Count: > 0 } tris && tris.All(Upright)
+                || f.Triangles is not { Count: > 0 } && pts.Max(p => p.Z) > floor + PlatformTop)
+                continue;                                    // high, upright, or (no triangles: a record read before) not low
             if (Hulled(f) is { } h
                 && h.Max(p => p.X) - h.Min(p => p.X) >= Stand - 1e-9 && h.Max(p => p.Y) - h.Min(p => p.Y) >= Stand - 1e-9)
-                return $"{InteriorReader.Named(e)} has a curved top lower than {PlatformTop * 12:0} in over its floor, 24 in or more across, " +
+                return $"{InteriorReader.Named(e)} has a curved top, part of it {PlatformTop * 12:0} in or less over its floor, 24 in or more across, " +
                        "so whether a person may stand on it isn't read";
         }
         return null;
