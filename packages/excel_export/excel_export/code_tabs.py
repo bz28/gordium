@@ -176,11 +176,14 @@ def code_tabs(view: dict, which_code: dict | None = None) -> dict:
                 for p in s.get("pieces") or []:
                     if p.get("coverage") == "not_checked_yet":
                         missing.append(f"{p.get('id')} {_clean(p.get('title'))}")
-                # a section only partly brought in: the rest of it is a person's check too, as the pane says it
-                # (ResultViews.Unchecked); a missing "whole" reads as partly (merge train 5: R302.3 brought in by
-                # #383 left the rest of R302, the fire-resistant construction, off this list)
+                # a section not known to be brought in whole: the rest of it, if any, is a person's check too, as the
+                # pane says it (ResultViews.Unchecked); a missing "whole" reads as partly (merge train 5: R302.3
+                # brought in by #383 left the rest of R302, the fire-resistant construction, off this list). "If any":
+                # contents' "whole" knows only sections listed whole in sources.yaml, so a section brought in piece by
+                # piece to its end (1020's 1020.1 to 1020.7) reads as partly (round 2 of the train's review)
                 if s.get("coverage") != "not_brought_in" and s.get("whole") is not True:
-                    missing.append(f"The rest of {s.get('number')} {_clean(s.get('title'))}: not brought in by Gordium")
+                    missing.append(f"The rest of {s.get('number')} {_clean(s.get('title'))}, if any: "
+                                   "not brought in by Gordium")
         chapters = []
         for number, ch in sorted(law["chapters"].items(), key=lambda kv: _book_order(kv[0], book)):
             pieces = sorted(ch["pieces"].items(), key=lambda kv: _clause_order(kv[0]))
