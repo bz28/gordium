@@ -81,12 +81,14 @@ revit_layer_enclosed_areas:
   93.7 sq ft at (-59.03, -7.17) internal, 94.9 sq ft at (-65.56, -7.17) internal, 1.4 sq ft at (-3.13, -45.98) internal, 1.1
   sq ft at (1.38, -45.98) internal, 81.2 sq ft at (-1.05, -39.86) internal, 39.3 sq ft at (23.11, -38.9) internal, 60.7 sq
   ft at (-18.82, -3.89) internal, 75.6 sq ft at (19.02, -44.1) internal, 20.8 sq ft at (5.85, -44.11) internal, 110.8 sq ft
-  at (-10.35, -40) internal, 22 sq ft at (-21.04, -12.16) internal, 616 sq ft at (3.24, -11.37) internal, 594'
+  at (-10.35, -40) internal, 22 sq ft at (-21.04, -12.16) internal, 616 sq ft at (3.24, -11.37) internal, 594.7 sq ft at (-36.13,
+  -11.98) internal, 1187.9 sq ft at (-9.55, -34) internal, 62.5 sq ft at (-5.71, -27.61) internal)'
 - 'enclosed areas on Kitchen Slab Level: 16 (16 with no Room: 2 sq ft at (14.89, 0.91) internal, 93.7 sq ft at (-52.53, -7.17)
   internal, 93.7 sq ft at (-59.03, -7.17) internal, 94.9 sq ft at (-65.56, -7.17) internal, 1.4 sq ft at (-3.13, -45.98) internal,
   1.1 sq ft at (1.38, -45.98) internal, 81.2 sq ft at (-1.05, -39.86) internal, 39.3 sq ft at (23.11, -38.9) internal, 60.7
   sq ft at (-18.82, -3.89) internal, 75.6 sq ft at (19.02, -44.1) internal, 20.8 sq ft at (5.85, -44.11) internal, 110.8 sq
-  ft at (-10.35, -40) internal, 22 sq ft at (-21.04, -12.16) internal, 594.7 sq ft at (-36.13, -11.98) in'
+  ft at (-10.35, -40) internal, 22 sq ft at (-21.04, -12.16) internal, 594.7 sq ft at (-36.13, -11.98) internal, 1187.9 sq
+  ft at (-9.55, -34) internal, 62.5 sq ft at (-5.71, -27.61) internal)'
 - 'enclosed areas on Basement Floor: 7 (5 with no Room: 1 sq ft at (-32.53, -40.35) internal, 0 sq ft, no point inside, 0
   sq ft, no point inside, 0 sq ft, no point inside, 0 sq ft, no point inside)'
 - 'enclosed areas on banquet: 7 (6 with no Room: 8.7 sq ft at (15.99, -0.18) internal, 7.7 sq ft at (12.69, -0.41) internal,
@@ -96,7 +98,10 @@ revit_layer_enclosed_areas:
   internal, 20.2 sq ft at (-2.35, -10.21) internal, 8.5 sq ft at (-1.41, -6.46) internal, 6.4 sq ft at (-4.52, -6.56) internal,
   93.7 sq ft at (-52.53, -7.17) internal, 93.7 sq ft at (-59.03, -7.17) internal, 94.9 sq ft at (-65.56, -7.17) internal,
   1.4 sq ft at (-3.13, -45.98) internal, 1.1 sq ft at (1.38, -45.98) internal, 81.2 sq ft at (-1.05, -39.86) internal, 1.2
-  sq ft at (-6.75, 0.05) internal, 91.6 sq ft at (-6.83, -3.73) internal, 39.3 sq ft at (23.11, -38.9) internal,'
+  sq ft at (-6.75, 0.05) internal, 91.6 sq ft at (-6.83, -3.73) internal, 39.3 sq ft at (23.11, -38.9) internal, 60.7 sq ft
+  at (-18.82, -3.89) internal, 75.6 sq ft at (19.02, -44.1) internal, 20.8 sq ft at (5.85, -44.11) internal, 110.8 sq ft at
+  (-10.35, -40) internal, 22 sq ft at (-21.04, -12.16) internal, 122.7 sq ft at (-17.3, -16.2) internal, 594.7 sq ft at (-36.13,
+  -11.98) internal, 1187.9 sq ft at (-9.55, -34) internal, 62.5 sq ft at (-5.71, -27.61) internal)'
 - 'enclosed areas on Mercantile: 3 (3 with no Room: 18.7 sq ft at (-36.24, -43.43) internal, 531.6 sq ft at (7.45, -5.39)
   internal, 11.1 sq ft at (-7.85, -25.51) internal)'
 - 'enclosed areas on Banquet Top Plate: 3 (3 with no Room: 1321.3 sq ft at (-1.58, -34.23) internal, 526.5 sq ft at (-0.2,

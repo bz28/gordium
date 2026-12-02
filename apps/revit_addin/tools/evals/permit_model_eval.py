@@ -99,7 +99,7 @@ def first_line(log: Path, slug: str, what: str, offset: int = 0) -> dict:
     raise SystemExit(f"{log}: no {what} line for {slug}_2027.rvt from byte {offset}")
 
 
-def last_check(log: Path, slug: str, offset: int = 0) -> dict:
+def check_line(log: Path, slug: str, offset: int = 0) -> dict:
     return first_line(log, slug, "check_project", offset)
 
 
@@ -113,7 +113,7 @@ def inside_record(entry: dict) -> dict:
             "unknown_spaces": len(entry.get("unknown_spaces") or []), "routes": entry.get("routes") or [],
             "stair_candidates": entry.get("stair_candidates") or [],
             "revit_layer_stairs": [line for line in layer if line.startswith(("stair ", "stairs:", "railings:"))],
-            "revit_layer_enclosed_areas": [line[:600] for line in layer if line.startswith("enclosed areas on ")]}
+            "revit_layer_enclosed_areas": [line for line in layer if line.startswith("enclosed areas on ")]}
 
 
 def recorded_request(entry: dict) -> dict:
@@ -228,7 +228,7 @@ def main(argv: list[str] | None = None) -> int:
             _dump(a.trial / f"{a.slug}_check_{which}.json", check_request(a.slug, a.trial, which), as_json=True)
         print(f"wrote {a.slug}_upgrade.json and {a.slug}_check_<pass>.json under {a.trial}")
         return 0
-    entry = last_check(a.log, a.slug, a.offset)
+    entry = check_line(a.log, a.slug, a.offset)
     out = FOLDER / a.slug
     request = recorded_request(entry)
     _dump(out / f"revit_request_{a.which}.json", request, as_json=True)

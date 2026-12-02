@@ -16,6 +16,10 @@ facts:
     value: None
     from: sprinklers
     quote: "1.5 Sprinkler System: Not required for F-2, M and U occupancy per BCNYS 903.2."
+    why: >-
+      a permit set that says the system isn't required designs none, and None is the cautious statement: every limit
+      a sprinkler system loosens stays at its strict value. (The manual fire alarm is left blank instead: blank reads
+      as No for that mark, so stating it would change nothing.)
   "Gordium: Project work":
     value: Existing building work
     from: work
@@ -32,4 +36,4 @@ facts:
 left_blank:
   "Gordium: Stories": "the brewery is \"a one story brick building\", attached to \"a two story building\" (statement attached_building), and the plan gives a second floor's occupant load: the count for what the model holds isn't stated"
   "Gordium: Stories above grade plane": as Gordium Stories
-  "Gordium: Manual fire alarm system": "\"Not required\" (1.6) says what the code asks, not that the building has none"
+  "Gordium: Manual fire alarm system": "\"not required\" says what the code asks; the mark's blank reads as No (Marks.cs: \"Blank: as for No\"), so it is left blank"

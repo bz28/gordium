@@ -16,6 +16,10 @@ facts:
     value: None
     from: sprinklers
     quote: "1.4 Sprinkler System: Not required for F-1 occupancy per BCNYS 903.2.3 and R-3 per EBNYS 704.2.2"
+    why: >-
+      a permit set that says the system isn't required designs none, and None is the cautious statement: every limit
+      a sprinkler system loosens stays at its strict value. (The manual fire alarm is left blank instead: blank reads
+      as No for that mark, so stating it would change nothing.)
   "Gordium: Project work":
     value: Existing building work
     from: work
@@ -47,4 +51,4 @@ facts:
     quote: "a two story wood frame building (type VB)"
 left_blank:
   "Gordium: Alteration level": "Level 3 is stated for the second floor's dwelling unit only; the first floor is a change of occupancy, so no one level is stated for the whole work"
-  "Gordium: Manual fire alarm system": "\"not required\" (1.5) says what the code asks, not that the building has none"
+  "Gordium: Manual fire alarm system": "\"not required\" says what the code asks; the mark's blank reads as No (Marks.cs: \"Blank: as for No\"), so it is left blank"

@@ -29,7 +29,7 @@ grades:
 - id: sprinklers
   gordium: >-
     903.2.4 (Group F-1) and 903.2.7 (Group M) "not applicable: no spaces", left out of the pane; "Repair garages
-    (903.2.9.1)": a person's check
+    (BCNYS 903.2.9.1)": a person's check
   agree: "no"
   label: gordium_bug
   why: >-
@@ -46,8 +46,8 @@ grades:
     the alarm sections are 907.2 in both codes.)
 - id: one_exit
   gordium: >-
-    "Tables 1006.3.4(1) and (2) in a building of two or more groups": a person's check; each story's "Exits per story
-    (1006.3.3)": needs review, "no room is read"
+    "Tables 1006.3.4(1) and (2) in a building of two or more groups (BCNYS)": a person's check; each story's "Exits per
+    story by occupant load, one where 1006.3.4 allows (BCNYS 1006.3.3)": needs review, "the story's routes aren't measured: the model doesn't give its rooms: no room is read"
   agree: "no"
   label: cant_tell
   why: >-
@@ -67,7 +67,7 @@ grades:
   why: The 2010 EBCNYS 912.6 is 2025's 1011.6, in the chapter Gordium doesn't check yet.
 - id: travel_distance
   gordium: >-
-    not measured ("the story's routes aren't measured: no room is read"); Table 1017.2 for two or more groups is a person's check
+    not measured ("the story's routes aren't measured: the model doesn't give its rooms: no room is read"); "Table 1017.2 in a building of two or more groups (BCNYS)": a person's check
   agree: "no"
   label: cant_tell
   why: No room read.
@@ -84,8 +84,9 @@ grades:
   agree: "no"
   label: cant_tell
   why: >-
-    This statement's "(U)" supported the Setup fact occupancy groups. By hand, 587.5 / 200 = 2.9 → 3, the same in
-    2025.
+    This statement's "(U)" supported the Setup fact occupancy groups. By hand, 587.5 / 200 = 2.9 → 3: 200 gross is
+    the factor of commercial kitchens and parking garages in both codes. Storage, stock and shipping areas (300 gross)
+    would give 2. Which use the architect took for deliveries isn't stated.
 - id: room_future_mercantile
   gordium: not measured (no Room is drawn)
   agree: "no"
@@ -132,13 +133,15 @@ grades:
   why: Construction type ratings aren't checked yet.
 - id: rated_door
   gordium: >-
-    no rule for the door in an occupancy separation; Table 716.1(2)'s rows are for doors in exit enclosure walls ("A
-    door in an exit enclosure's wall rated", a person's check on each door) and in rated corridors
+    each door's "A door in an exit enclosure's wall rated (BCNYS Table 716.1(2))" row: needs review, "door required
+    rating hours not measured" (the wall it is in "may be an exit enclosure's, a corridor's, a shaft's, a fire
+    barrier's or a fire wall's, up to 3 hours"), the door type's Fire Rating blank
   agree: "no"
   label: cant_tell
   why: >-
-    The opening the note rates is in the 2-hour wall between the occupancies (statement wall_rating), and separated
-    occupancies (2025 Table 508.4) aren't among Gordium's rules.
+    Gordium covers the door with a review row but measures no rating: the wall's required rating (the 2-hour
+    occupancy separation, statement wall_rating; 2025 Table 508.4) isn't among its rules, and the door type gives no
+    Fire Rating.
 - id: beams_rated
   gordium: no check (structural fire resistance)
   agree: "no"

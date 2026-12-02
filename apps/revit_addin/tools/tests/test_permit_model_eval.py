@@ -1,10 +1,12 @@
 """The real permit models' eval (test_data/permit_models/EVAL.md): each check request the add-in sent from a permit model
-read in Revit 2027 (revit_check_site_request.json) replays on today's checker to the answer recorded with it
-(gordium_result.yaml); and each Setup fact the eval stated is the permit set's own (setup_facts.yaml: every fact names
-statements of statements.yaml, and its quote is their words). Plain code, no AI."""
+read in Revit 2027, in each pass (revit_request_<pass>.json), replays on today's checker to the answer recorded with it
+(gordium_result_<pass>.yaml); each Setup fact the eval stated is the permit set's own (setup_facts.yaml: every fact
+names statements of statements.yaml, and its quote is their words); every statement is graded once (grades.yaml), and
+EVAL.md shows the grades and their totals as recorded. Plain code, no AI."""
 
 from __future__ import annotations
 
+import collections
 import importlib.util
 import json
 import re
@@ -78,6 +80,39 @@ def test_eval_md_shows_every_grade_as_recorded():
         assert f"<!-- grades:{slug} -->" in text
 
 
+ORDER = ("365_connecticut", "422_auburn_ave", "385_rhode_island", "288_linwood_ave")     # EVAL.md's columns
+
+
+def _grades(slug):
+    return yaml.safe_load((FOLDER / slug / "grades.yaml").read_text(encoding="utf-8"))["grades"]
+
+
+def test_eval_md_s_totals_are_the_grades():
+    """Review round 2: EVAL.md's counts were typed by hand. Its short version and scorecard rows are the grades'."""
+    text = (FOLDER / "EVAL.md").read_text(encoding="utf-8")
+    graded = [g for s in ORDER for g in _grades(s) if g["agree"] != "input"]
+    n = collections.Counter(g["label"] for g in graded)
+    assert len(graded) == 58 and not n["match"] and not n["real_finding"]
+    assert (f"**So Gordium settles none of the {len(graded)} statements it could be graded on** (the other "
+            f"{64 - len(graded)} were given to it whole as Setup answers). {n['cant_tell']} are \"can't tell\", "
+            f"{n['gordium_bug']} are Gordium bugs and {n['code_changed']} is a code change since 2010.") in text
+    agree = " | ".join(f"0 of {sum(g['agree'] != 'input' for g in _grades(s))}" for s in ORDER)
+    assert f"| Agree | {agree} |" in text
+    bugs = " | ".join(str(sum(g["label"] == "gordium_bug" for g in _grades(s))) for s in ORDER)
+    assert f"| Gordium bugs among the grades | {bugs} |" in text
+    inputs = " | ".join(str(sum(g["agree"] == "input" for g in _grades(s))) for s in ORDER)
+    assert f"| Setup input | {inputs} |" in text
+
+
+def test_a_rule_not_applicable_for_want_of_rooms_makes_its_row_a_bug():
+    """The grades' own rule (each grades.yaml's header): a statement any of whose cited rules came back "not
+    applicable: no spaces" or "no corridors" is a Gordium bug (review round 2: Europa's 1023.2 was graded can't tell)."""
+    for slug in tool.MODELS:
+        for g in _grades(slug):
+            if re.search(r"not applicable: no (spaces|corridors)", g["gordium"]):
+                assert g["label"] == "gordium_bug", (slug, g["id"])
+
+
 def test_the_grades_cover_the_64_statements():
     n = sum(len(yaml.safe_load((FOLDER / s / "grades.yaml").read_text(encoding="utf-8"))["grades"]) for s in tool.MODELS)
     assert n == 64
@@ -129,6 +164,14 @@ def test_eval_md_s_reader_findings_are_in_the_read_inside_records():
     assert any(line.startswith("stairs: 7 component stairs") for line in ri["revit_layer_stairs"])
     assert any("riser 7.145833 in, tread 8.5 in, risers 18" in line for line in ri["revit_layer_stairs"])
     assert ri["stairs_not_read"][0].startswith("Gordium: These are all the stairs is not set")
+
+
+@pytest.mark.parametrize("slug", sorted(tool.MODELS))
+def test_no_committed_record_holds_a_path_of_the_laptops(slug):
+    """Review round 2: every committed record of a model, the read records too, not only the requests."""
+    for path in sorted((FOLDER / slug).glob("revit_*")) + sorted((FOLDER / slug).glob("gordium_result_*")):
+        text = path.read_text(encoding="utf-8")
+        assert "Users" not in text and "AppData" not in text and "benja" not in text, path.name
 
 
 def test_every_model_is_recorded_in_both_passes():

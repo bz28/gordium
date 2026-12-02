@@ -52,7 +52,8 @@ revit_layer_enclosed_areas:
   internal, 13.2 sq ft at (9.48, 24.02) internal, 0.5 sq ft at (-8.2, 32.24) internal, 168.4 sq ft at (-0.32, 28.66) internal,
   124.3 sq ft at (-14.5, 27.72) internal, 120.7 sq ft at (-26.51, 25.75) internal, 27.7 sq ft at (-18.07, 20.76) internal,
   233.9 sq ft at (1.86, 13.98) internal, 14.8 sq ft at (-29.41, 11.06) internal, 18.7 sq ft at (-29.41, 16.27) internal, 78.3
-  sq ft at (-22.85, 13.88) internal, 56.5 sq ft at (-9.74, 17.94) internal, 69.7 sq ft at (-14.65, 13.97) intern'
+  sq ft at (-22.85, 13.88) internal, 56.5 sq ft at (-9.74, 17.94) internal, 69.7 sq ft at (-14.65, 13.97) internal, 9.9 sq
+  ft at (-9.16, 11.06) internal, 3 sq ft at (0.17, 5.75) internal)'
 - 'enclosed areas on Basement: 0 (0 with no Room: )'
 - 'enclosed areas on T.O. Footing: 0 (0 with no Room: )'
 - 'enclosed areas on B.O. Footing: 0 (0 with no Room: )'
@@ -61,4 +62,6 @@ revit_layer_enclosed_areas:
   internal, 14.8 sq ft at (-29.41, 11.06) internal, 18.7 sq ft at (-29.41, 16.27) internal, 78.3 sq ft at (-22.85, 13.88)
   internal, 29.2 sq ft at (-10.43, 17.94) internal, 69.7 sq ft at (-14.65, 13.97) internal, 9.9 sq ft at (-9.16, 11.06) internal,
   116 sq ft at (-14.5, 27.47) internal, 0.6 sq ft at (-8.2, 32.29) internal, 3 sq ft at (0.17, 5.75) internal, 70.3 sq ft
-  at (17.15, 13.52) internal, 201.4 sq ft at (19.76, 24.87) internal, 263.2 sq ft at (1.86, 13.98) internal, 109'
+  at (17.15, 13.52) internal, 201.4 sq ft at (19.76, 24.87) internal, 263.2 sq ft at (1.86, 13.98) internal, 109.4 sq ft at
+  (-2.26, 29.63) internal, 15.4 sq ft at (-2.12, 23.09) internal, 68.3 sq ft at (7.53, 28.47) internal, 2.5 sq ft at (10.7,
+  23.2) internal, 2 sq ft at (10.7, 25.15) internal)'

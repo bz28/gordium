@@ -66,13 +66,17 @@ revit_layer_enclosed_areas:
   13.1 sq ft at (-10.57, -35.22) internal, 341.1 sq ft at (-8.65, -26.49) internal, 275.9 sq ft at (-5.75, -5.2) internal,
   104 sq ft at (-15.95, -5.2) internal, 12.3 sq ft at (-16.95, 21.62) internal, 17.3 sq ft at (-1.42, 22.02) internal, 266.6
   sq ft at (-6.79, 14.63) internal, 23 sq ft at (-17, 15.11) internal, 17.8 sq ft at (-17, 8.12) internal, 18.2 sq ft at (-6.4,
-  26.38) internal, 26.4 sq ft at (-0.43, 82.36) internal, 3554.8 sq ft at (-28.42, 55.38) internal, 156.9'
+  26.38) internal, 26.4 sq ft at (-0.43, 82.36) internal, 3554.8 sq ft at (-28.42, 55.38) internal, 156.9 sq ft at (-37.28,
+  -9.95) internal, 51.4 sq ft at (-35.77, 20.01) internal, 1329.3 sq ft at (-44.63, -6.47) internal, 563.2 sq ft at (-25.13,
+  0.53) internal)'
 - 'enclosed areas on Roof: 2 (2 with no Room: 3.2 sq ft at (-18.64, -29.11) internal, 0 sq ft, no point inside)'
 - 'enclosed areas on First Floor: 19 (19 with no Room: 554.2 sq ft at (-32.36, 72.05) internal, 45 sq ft at (-0.68, -30.95)
   internal, 13.1 sq ft at (-10.57, -35.22) internal, 341.1 sq ft at (-8.65, -26.49) internal, 275.9 sq ft at (-5.75, -5.2)
   internal, 104 sq ft at (-15.95, -5.2) internal, 12.3 sq ft at (-16.95, 21.62) internal, 17.3 sq ft at (-1.42, 22.02) internal,
   266.6 sq ft at (-6.79, 14.63) internal, 23 sq ft at (-17, 15.11) internal, 17.8 sq ft at (-17, 8.12) internal, 18.2 sq ft
-  at (-6.4, 26.38) internal, 26.4 sq ft at (-0.43, 82.36) internal, 3554.8 sq ft at (-28.42, 55.38) internal, 1'
+  at (-6.4, 26.38) internal, 26.4 sq ft at (-0.43, 82.36) internal, 3554.8 sq ft at (-28.42, 55.38) internal, 156.9 sq ft
+  at (-37.28, -9.95) internal, 11.5 sq ft at (-34.33, -36.1) internal, 51.4 sq ft at (-35.77, 20.01) internal, 1351.3 sq ft
+  at (-44.71, -6.47) internal, 563.2 sq ft at (-25.13, 0.53) internal)'
 - 'enclosed areas on B.O. Footing: 3 (3 with no Room: 1114.2 sq ft at (-8.65, -6.47) internal, 2152.3 sq ft at (-38.51, -6.47)
   internal, 36.8 sq ft at (-36.63, -39.54) internal)'
 - 'enclosed areas on Second Floor: 11 (11 with no Room: 75.5 sq ft at (-2.79, -22.07) internal, 6.4 sq ft at (-4.02, 10.18)

@@ -59,7 +59,8 @@ grades:
   why: Smoke alarms aren't read from the model.
 - id: means_of_egress
   gordium: >-
-    each story's "Exits per story (1006.3.3)": needs review, "no room is read"; "Single-exit buildings and stories
+    each story's "Exits per story by occupant load, one where 1006.3.4 allows (BCNYS 1006.3.3)": needs review, "the story's routes aren't measured: the model doesn't give its rooms: no room is read";
+    "Single-exit buildings and stories
     (EBCNYS 804.5.1.1)": needs review
   agree: "no"
   label: cant_tell

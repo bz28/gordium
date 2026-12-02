@@ -17,6 +17,10 @@ facts:
     value: None
     from: sprinklers
     quote: "1.5 Sprinkler System: Not required, third floor apartment has been previously approved."
+    why: >-
+      a permit set that says the system isn't required designs none, and None is the cautious statement: every limit
+      a sprinkler system loosens stays at its strict value. (The manual fire alarm is left blank instead: blank reads
+      as No for that mark, so stating it would change nothing.)
   "Gordium: Project work":
     value: Existing building work
     from: work
