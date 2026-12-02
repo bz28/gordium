@@ -262,16 +262,16 @@ def _unknown_spaces(description: dict, problems: list):
     return got
 
 
-def _unread_stories(description: dict) -> list[dict]:
+def _unread_stories(description: dict, what: str = "a sleeping room") -> list[dict]:
     """A sleeping room that may be on each story listed (`levels`) with nothing on it read: no room drawn (indoors or
     out) and no enclosed space with no room. Unread (rule_format.parts `unread`): every rule over sleeping rooms, and
     over what sits in one, needs review in its words, never complying on the bedrooms drawn elsewhere (the no-rooms
     fix, 2026-12-01: a story with only a door read, its walls not enclosing an area the reader could find). A level
-    that isn't a mapping with a text id is no story listed here (the routes say it), nor one the architect marks no
-    story (`all_levels[].not_a_story`)."""
+    that isn't a mapping with a text id is no story listed here (the routes say it), nor one the architect states
+    holds no room (`all_levels[].not_a_story` or `no_rooms`)."""
     from rule_format.parts import UNREAD
-    from model_measurement.routes import not_stories          # a level the architect states is no story: none
-    taken = not_stories(description) | {p.get("level") for key in ("rooms", "unknown_spaces")
+    from model_measurement.routes import stated_roomless      # a level the architect states holds no room: none
+    taken = stated_roomless(description) | {p.get("level") for key in ("rooms", "unknown_spaces")
              for p in (description.get(key) if isinstance(description.get(key), list) else []) if isinstance(p, dict)
              and isinstance(p.get("level"), str)}
     out = []
@@ -280,7 +280,7 @@ def _unread_stories(description: dict) -> list[dict]:
         if isinstance(lid, str) and lid.strip() and lid not in taken:
             name = name_of(lv)
             out.append({"id": f"{lid} (no rooms)", "name": name, "measures": {}, "not_measured": {}, "more": {},
-                        UNREAD: Stop("unread_story", name=name).reason})
+                        UNREAD: Stop("unread_story", name=name, what=what).reason})
     return out
 
 
@@ -341,6 +341,13 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING)
     problems += claims_refused
 
     rooms = _given(description, "sleeping_room", problems)
+    from model_measurement.routes import _host_words
+    if rooms is None and description.get("rooms") is None and (host := _host_words(description)):
+        # the host said why it read no room (`rooms_not_read`): every sleeping-room rule needs review in its words
+        from rule_format.parts import UNREAD
+        why = Stop("unread_model", reason=host, what="sleeping rooms").reason
+        parts["sleeping_room"] = [{"id": "rooms not read", "name": "Rooms", "measures": {}, "not_measured": {},
+                                   "more": {}, UNREAD: why}]
     spaces = _unknown_spaces(description, problems) if rooms is not None else None
     if rooms is not None and spaces is not None:
         parts["sleeping_room"] = [_part(r, measure_room(r, reader)) for r in rooms if r["sleeping"]] \

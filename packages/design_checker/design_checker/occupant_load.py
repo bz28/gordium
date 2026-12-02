@@ -338,7 +338,7 @@ def assembly_seating(parts: dict, description: dict, factors: dict, building: di
     unknown = description.get("unknown_spaces") if isinstance(description, dict) else None
     spaces = [p for p in parts.get("space") or [] if isinstance(p, dict)]
     corridors = [c for c in parts.get("corridor") or [] if isinstance(c, dict)]
-    placed = {p.get("id") for p in spaces + corridors}
+    placed = {p.get("id") for p in spaces + corridors if not p.get(part_rules.UNREAD)}   # (an unread part is no room)
     unseen = not every or bool(unknown) or any(r not in placed for r in rooms)
     # an exit or a corridor stating a function: its use isn't known, and it shows no assembly room
     aside = ({p.get("id") for p in spaces if p["measures"].get("space_is_exit") is True}

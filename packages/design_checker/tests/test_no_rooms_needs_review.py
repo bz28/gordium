@@ -81,6 +81,13 @@ def test_no_room_on_level_2_keeps_every_space_and_corridor_rule_open_naming_the_
     for r in rows:
         if r["outcome"] == "not_applicable":               # only a room of Level 1 the rule doesn't reach
             assert r["id"] is not None, r
+    # and Level 2 may hold a bedroom: every sleeping-room rule needs review there, never "no sleeping rooms" (review
+    # round 2: with the escape openings' reading kept without the levels, 12 of 1031's rules read not applicable)
+    from model_measurement.interior.stops import Stop as InteriorStop
+    bedroom = InteriorStop("unread_story", name="Level 2", what="a sleeping room").reason
+    sleeping = [r for r in got["rows"] if r["part"] in ("sleeping_room", "emergency_escape_opening")]
+    assert sleeping and not [r for r in sleeping if r["outcome"] == "not_applicable"]
+    assert {r["reason"] for r in sleeping if r["part"] == "sleeping_room"} == {bedroom}
     story = next(s for s in got["interior"]["parts"]["story"] if s["id"] == level2["id"])
     for m in ("story_occupant_load", "story_dwelling_units", "story_accessory_area", "egress_travel_distance"):
         assert m not in story["measures"], m             # never 0 people, 0 units or 0 sq ft on a story unread

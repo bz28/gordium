@@ -56,8 +56,8 @@ def _rooms_known(story: Story, uses: dict, unknown_spaces: list) -> None:
     isn't known)."""
     for name in unknown_spaces:
         raise Stop("area_unknown_space", name=name)
-    if not story.rooms:
-        raise Stop("area_no_rooms", name=story.name)
+    if not story.rooms and not getattr(story, "roomless_stated", False):   # (a deck's level, one stated with no
+        raise Stop("area_no_rooms", name=story.name)                          # room: none, as drawn or stated)
     for rid, room in sorted(story.rooms.items()):
         if room is None:
             raise Stop("area_room_not_read", name=rid)

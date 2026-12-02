@@ -210,7 +210,7 @@ def test_a_story_with_nothing_read_may_hold_a_sleeping_room():
         r["level"] = "L1"
     d["levels"] = [{"id": "L1", "name": "Level 1", "elevation": 0}, {"id": "L2", "name": "Level 2", "elevation": 10}]
     got = measure_interior(d)
-    why = InteriorStop("unread_story", name="Level 2").reason
+    why = InteriorStop("unread_story", name="Level 2", what="a sleeping room").reason
     assert [(p["id"], p.get(part_rules.UNREAD)) for p in got["parts"]["sleeping_room"] if part_rules.UNREAD in p] == \
         [("L2 (no rooms)", why)]
     rows = part_rules.rows(next(r for r in load(CHAPTERS / "chapter_10.yaml")["rules"]
@@ -220,3 +220,80 @@ def test_a_story_with_nothing_read_may_hold_a_sleeping_room():
     assert part_rules.rule_result(rows) != "pass"
     d["all_levels"] = [dict(d["levels"][0]), dict(d["levels"][1], not_a_story=True)]
     assert not [p for p in measure_interior(d)["parts"]["sleeping_room"] if part_rules.UNREAD in p]
+
+
+def test_a_level_stated_to_hold_no_room_is_set_aside_and_a_decks_level_is_drawn():
+    """Review round 2 (F4, F5): a level ticked Gordium: No rooms on this level (`no_rooms`) is the architect's word,
+    as Not a story is; and neither it nor a level holding only a deck is "no room drawn" for its routes or areas."""
+    d = room_on_corridor()
+    d["levels"].append({"id": "G", "name": "Garage level", "elevation": 12})
+    d["all_levels"] = [dict(lv) for lv in d["levels"]]
+    d["all_levels"][-1]["no_rooms"] = True
+    got = measure(d)
+    assert not _unread(got, "space") and not _unread(got, "corridor")
+    g = next(s for s in got["parts"]["story"] if s["id"] == "G")
+    assert Stop("story_no_rooms", name="Garage level").reason not in g["not_measured"]["egress_travel_distance"]
+    assert g["measures"].get("story_day_care_net_area") == 0      # none, as stated
+    d = room_on_corridor()
+    d["levels"].append({"id": "L2", "name": "Roof deck level", "elevation": 12})
+    deck = copy.deepcopy(d["rooms"][0])
+    deck.update(id="k", name="Deck", level="L2", function="deck", floor_elevation=12)
+    deck.pop("use", None)
+    d["rooms"].append(deck)
+    l2 = next(s for s in measure(d)["parts"]["story"] if s["id"] == "L2")
+    assert Stop("story_no_rooms", name="Roof deck level").reason not in l2["not_measured"]["egress_travel_distance"]
+
+
+def test_a_room_on_no_story_is_given_its_own_cause_never_a_room_of_a_like_name():
+    """Review round 2 (F6): "Room 1" was given "Room 10"'s cause too (a name matched inside another)."""
+    d = room_on_corridor()
+    one, ten = copy.deepcopy(d["rooms"][0]), copy.deepcopy(d["rooms"][0])
+    one.update(id="r1", name="Room 1", level="L9")
+    ten.update(id="r10", name="Room 10")
+    del ten["level"]
+    d["rooms"] += [one, ten]
+    got = {p["id"]: p[part_rules.UNREAD] for p in _unread(measure(d), "space")}
+    assert got["r1"] == Stop("unread_room", name="Room 1",
+                             reason=Stop("level_unknown", what="room", name="Room 1", level="L9").reason).reason
+    assert got["r10"] == Stop("unread_room", name="Room 10",
+                              reason=Stop("no_level", what="room", name="Room 10").reason).reason
+
+
+def test_work_area_and_addition_rooms_may_be_on_a_story_with_nothing_read():
+    """Review round 2 (F1, on main too): with the basement's rooms not drawn, R313.1.2 (each room in the work area)
+    read not applicable, "no work area rooms". A story listed with nothing on it may hold one: an unread part."""
+    from test_interior_measures import base
+    from model_measurement.interior import work_area
+    from model_measurement.interior.stops import Stop as InteriorStop
+    d = base()
+    for r in d["rooms"]:
+        r["level"] = "L1"
+    d["levels"] = [{"id": "L1", "name": "Level 1", "elevation": 0}, {"id": "B", "name": "Basement", "elevation": -9}]
+    got = work_area.work_area_rooms(d)
+    assert [(p["id"], p[part_rules.UNREAD]) for p in got if part_rules.UNREAD in p] == \
+        [("B (no rooms) (work area)", InteriorStop("unread_story", name="Basement", what="a room in the work area").reason)]
+    got = work_area.addition_rooms(d)
+    assert [p["id"] for p in got if part_rules.UNREAD in p] == ["B (no rooms) (addition)"]
+    house = REPO / "regulations/jurisdictions/new_york/new_york_state/5_building_code_rules/drafted/general.yaml"
+    rule = next(r for r in load(house)["rules"] if r["id"] == "general.r313_1_2_work_area_room_ceiling_height")
+    rows = part_rules.rows(rule, {"work_area_room": work_area.work_area_rooms(d)}, {}, {})
+    assert part_rules.rule_result(rows) == "needs_review"          # main: not applicable, "no work area rooms"
+
+
+def test_the_hosts_words_reach_the_sleeping_room_rules_too():
+    """Review round 2 (F7): with no rooms sent, the sleeping-room rows said only "the sleeping rooms aren't read
+    yet"; with the host's words they say why, as the space rows do."""
+    from test_interior_measures import base
+    from model_measurement.interior import measure as measure_interior
+    from model_measurement.interior.stops import Stop as InteriorStop
+    d = base()
+    del d["rooms"]
+    d["rooms_not_read"] = ["No Rooms are drawn in the model"]
+    got = measure_interior(d)
+    why = InteriorStop("unread_model", reason="no Rooms are drawn in the model", what="sleeping rooms").reason
+    assert [(p["id"], p[part_rules.UNREAD]) for p in got["parts"]["sleeping_room"]] == [("rooms not read", why)]
+    rule = next(r for r in load(CHAPTERS / "chapter_10.yaml")["rules"]
+                if r["id"] == "general.bc_1031_2_escape_opening_where_required")
+    assert [(r["outcome"], r["reason"]) for r in part_rules.rows(rule, got["parts"], {}, {})] == [("needs_review", why)]
+    del d["rooms_not_read"]                                   # no words: not read, as before
+    assert measure_interior(d)["parts"]["sleeping_room"] is None

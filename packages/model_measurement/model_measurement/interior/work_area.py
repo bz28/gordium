@@ -99,7 +99,7 @@ def work_area_rooms(description) -> list | None:
             measures, more, stopped = measure_work_area_room(r, reader)
             parts.append({"id": part_id(r), "name": name_of(r), "measures": measures, "not_measured": stopped,
                           "more": more})
-    return parts
+    return parts + _unread_stories(description, KIND)
 
 
 def addition_rooms(description) -> list | None:
@@ -131,7 +131,16 @@ def addition_rooms(description) -> list | None:
             parts.append({"id": part_id(r, ADDITION_KIND), "name": name_of(r),
                           "measures": {names[k]: v for k, v in measures.items()},
                           "not_measured": {names[k]: v for k, v in stopped.items()}, "more": more})
-    return parts
+    return parts + _unread_stories(description, ADDITION_KIND)
+
+
+def _unread_stories(description, kind) -> list:
+    """A room of the work area (or of the addition) that may be on each story listed with nothing read on it
+    (interior._unread_stories): its rules need review there, never "no work area rooms" (review round 2 of the
+    no-rooms fix: R313.1.2 read not applicable with the basement's rooms not drawn)."""
+    from model_measurement.interior import _unread_stories as unread
+    what = "a room of the addition" if kind == ADDITION_KIND else "a room in the work area"
+    return [{**p, "id": part_id(p, kind)} for p in unread(description, what)]
 
 
 def _covering(rooms, reader, x, y, z, low):

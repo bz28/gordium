@@ -1876,6 +1876,7 @@ STOP_CASES = {
     "unknown_spaces_entry": _set(("unknown_spaces",), [{"name": "no id"}]),
     "unknown_space": _set(("unknown_spaces",), [{"id": "a1", "name": "Area on L1"}]),
     "unread_story": _set(("levels",), [{"id": "L9", "name": "Level 9", "elevation": 0}]),
+    "unread_model": _with(base, lambda d: d.pop("rooms"), lambda d: d.update(rooms_not_read=["No Rooms are drawn"])),
     "has_none_unknown_space": _with(base, lambda d: d.update(has_none=[{"kind": "habitable_attic", "source": "A-1"}],
                                                              unknown_spaces=[{"id": "a1"}])),
     "missing": _set(("doors", 0, "threshold_top"), _DELETE),
