@@ -63,6 +63,9 @@ class Room:
     slope: float = 0.0               # its floor's slope (rise over run, at most 1:20: a walking surface), 0 where level
     unconfirmed: object = None       # shapely (Multi)Polygon: the part of its floor no slab top was found under (an
                                      # opening, a floor not read), slivers under 1/16 in dropped; None: none
+    plan_pieces: list = field(default_factory=list)   # [(name, Polygon)]: its obstructions drawn in plan alone, each
+                                     # also in `obstructions` (walked round), but maybe floor a person stands on (a rug, a
+                                     # curbless shower): the most remote point is bounded inside them too (remote.py)
 
 
 @dataclass
@@ -662,7 +665,7 @@ def _room(item, reader, level) -> Room:
         if item.get("floor_unconfirmed") is None:
             raise InteriorStop("missing", what="where its floor has no slab under it (an empty list for nowhere)")
         on_no_slab = _outlines_of(item, "floor_unconfirmed", reader, "a part of its floor on no slab")
-        obstructions = []
+        obstructions, plan_pieces = [], []
         why_unwalked = item.get("floor_unconfirmed_why")
         why_unwalked = " ".join(why_unwalked.split()) if isinstance(why_unwalked, str) and why_unwalked.strip() else None
         slope = item.get("floor_slope", 0)
@@ -679,12 +682,17 @@ def _room(item, reader, level) -> Room:
             if not isinstance(ob, dict):
                 raise InteriorStop("not_a_mapping", what="obstruction", n=n)
             if ob.get("outline") is None and ob.get("plan_lines") is not None:
-                obstructions.extend(_symbol(ob, n, reader, name))   # a fixture drawn in plan alone: its drawing
+                pieces = _symbol(ob, n, reader, name)          # a fixture drawn in plan alone: its drawing
+                label = ob["name"] if isinstance(ob.get("name"), str) and ob["name"].strip() else f"obstruction #{n}"
+                obstructions.extend(pieces)
+                plan_pieces.extend((label, p) for p in pieces)
             else:
                 obstructions.append(reader.outline(ob.get("outline"), f"obstruction #{n}'s outline"))
             choice(ob.get("kind"), OBSTRUCTION_KINDS, f"obstruction #{n}'s kind")
             yes_no(ob, "fixed", f"obstruction #{n}", "it is fixed", required=True)
-        unconfirmed = _unconfirmed(on_no_slab, outline, holes + obstructions, holes)
+        plan = {id(p) for _, p in plan_pieces}           # a piece drawn in plan alone never hides floor on no slab:
+        unconfirmed = _unconfirmed(on_no_slab, outline,  # it may be floor (remote.py takes it so)
+                                   holes + [o for o in obstructions if id(o) not in plan], holes)
     except InteriorStop as s:
         raise Stop("room_not_read", name=name, reason=s.reason) from None
     # decision 1b: a room whose own use is occupancy (sleeping, the day care's rooms) is never one nobody occupies
@@ -708,7 +716,7 @@ def _room(item, reader, level) -> Room:
     return Room(item["id"], name, level, outline, holes, obstructions, crossable=not why, end_only_why=why, use=use,
                 function=fn.strip().lower() if isinstance(fn, str) else None,
                 lockable=lockable, not_occupied=not_occupied, end_only_stated=stated, unconfirmed=unconfirmed,
-                slope=float(slope), unconfirmed_why=why_unwalked)
+                slope=float(slope), unconfirmed_why=why_unwalked, plan_pieces=plan_pieces)
 
 
 def _words(text) -> str:
@@ -1043,6 +1051,34 @@ def _served(story: Story) -> None:
         story.served_by[rid] = host.id
 
 
+def _under_plan(rooms) -> list:
+    """The corners under the zone's pieces drawn in plan alone (each corner and crossing of its rooms' outlines, holes
+    and obstructions there, every room's together: a corner of the next room on this room's wall): rings, as if each
+    piece were floor (a rug over a column's corner), so a route with the pieces solid keeps clear of every corner it
+    would have with any of them floor (round 4 of the plan-symbol PR: remote.py bounds the most remote point inside
+    them on that)."""
+    pieces = [p for r in rooms for _, p in r.plan_pieces]
+    if not pieces:
+        return []
+    under = unary_union(pieces).buffer(SAME)
+    lines = unary_union([r.outline.boundary for r in rooms] + [h.boundary for r in rooms for h in r.holes]
+                        + [o.boundary for r in rooms for o in r.obstructions])
+    return [tuple(c[:2]) for g in getattr(lines, "geoms", [lines]) for c in g.coords if under.covers(Point(c[:2]))]
+
+
+def with_floor(story: Story, rid, pieces) -> Story:
+    """The story with these pieces of the room drawn in plan alone taken as floor (taken out of its obstructions), its
+    zones made again: remote.py bounds the most remote point on them so (round 4 of the plan-symbol PR)."""
+    room = story.rooms[rid]
+    gone = {id(p) for p in pieces}
+    rooms = dict(story.rooms)
+    rooms[rid] = replace(room, obstructions=[o for o in room.obstructions if id(o) not in gone],
+                         plan_pieces=[(n, p) for n, p in room.plan_pieces if id(p) not in gone])
+    world = replace(story, rooms=rooms, zones=[], zone_of={}, stops=[])
+    _zones(world)
+    return world
+
+
 def region(story: Story, room_ids, crossable: bool = False, joined=()) -> Zone:
     """The free floor of these rooms (joined by the passages between them), with its corners and rings. `joined`:
     extra passages to take (an end-only room's, for a start in it)."""
@@ -1067,7 +1103,7 @@ def region(story: Story, room_ids, crossable: bool = False, joined=()) -> Zone:
     corners = [v for p in polys for v in _reflex(p)]
     rings = []
     for c in [j for d in doors for k in story.doors[d].face if k in ids for j in story.doors[d].jambs(k)] + corners \
-            + [v for r in rooms for o in r.obstructions for v in o.exterior.coords[:-1]]:
+            + [v for r in rooms for o in r.obstructions for v in o.exterior.coords[:-1]] + _under_plan(rooms):
         if all(math.dist(c, q) > SAME for q in rings):
             rings.append(tuple(c))
     for d in doors:                                  # decision 2: no route is defined through it

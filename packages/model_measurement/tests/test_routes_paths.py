@@ -414,7 +414,8 @@ LATER_KEYS = {"corridor_not_legs", "corridor_end_only", "door_off_legs", "dead_e
               "area_not_read", "area_off_plan", "area_no_outline",                   # test_routes_floor_area.py (#415)
               "floor_not_walked", "floor_slope_ramp",                                # test_routes_under_floor.py
               "symbol_pattern_unread", "symbol_not_closed", "symbol_face_may_be_floor",
-              "symbol_fill_outside", "symbol_unseen_outside"}   # test_routes_plan_symbols.py
+              "symbol_fill_outside", "symbol_unseen_outside",
+              "plan_piece_common_path", "plan_piece_unbounded"}   # test_routes_plan_symbols.py
 
 
 def test_every_reason_has_a_case():

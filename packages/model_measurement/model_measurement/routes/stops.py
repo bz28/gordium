@@ -139,6 +139,11 @@ STOPS = {
                     "opening too narrow for NFPA 7.6.1's 12-in clearance from both sides)",
     "nothing_to_sample": "the story has no clear floor to sample (every room's floor is under obstructions or "
                          "within 12 in of a corner): its travel figure isn't measured",
+    "plan_piece_common_path": "a room sampled holds a fixture drawn in plan alone, which may be floor a person stands "
+                              "on (a rug, a curbless shower): taken as floor, two ways out may part later, so the "
+                              "common path isn't bounded with it either way (needs review)",
+    "plan_piece_unbounded": "a room sampled holds a fixture drawn in plan alone, which may be floor a person stands on "
+                            "(a rug, a curbless shower), and this figure isn't worked with it taken as floor",
     "walk_shut": "a point within 12 in of a corner has no walk on the floor out to its rings' clear "
                  "edge",
     # dead ends and corridor widths (dead_ends.py)

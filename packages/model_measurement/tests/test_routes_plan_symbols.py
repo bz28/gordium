@@ -243,3 +243,242 @@ def test_a_swing_or_a_turning_circle_inside_an_outline_says_it_holds_floor():
     circle = _ring([(23, 1), (26, 1), (26, 4), (23, 4)], style="Clearances")
     for inside in (swing, circle):
         assert _story(_kitchen(stall + inside)).left_out["k"] ==             Stop("symbol_face_may_be_floor", name='Casework "Kitchen"', room="k").reason
+
+
+# round 4's skeptic: a piece drawn as one plain outline (a rug, a curbless shower) is walked round, but it may be floor
+# a person stands on, the most remote point on it: farthest() works each room's figure again with each set of pieces
+# over some face taken as floor, the others solid (remote.py), and the figure is the greater; each pin compares it
+# with a real route in the world where the piece is floor
+
+
+def _plain(w, h, door_y, lines, extra=()):
+    k = room("k", rect(0, 0, w, h), use="other", lockable=False)
+    k["obstructions"] = ([{"name": 'Furniture "Rug"', "plan_lines": lines, "fills": [], "kind": "furniture",
+                           "fixed": False}] if lines else []) + list(extra)
+    return description([k], [door("x", (-0.25, door_y), (0, 1), ("k", "outside"), exit_id="x")])
+
+
+def _travel(desc):
+    return measure(desc)["parts"]["story"][0]["more"]["egress_travel_distance"]
+
+
+def test_a_rug_in_the_far_corner_never_hides_the_most_remote_point():
+    # a 12 by 9 ft rug in the far corner of a 24 by 16 ft room: read 25.70 ft before, the route from the corner it
+    # covers (were it floor) 28.00 ft; now the figure bounds it (28.24), named for the rug
+    floor = _travel(_plain(24, 16, 14, []))
+    assert floor["at"] == [24.0, 0.0] and floor["greatest_sample"] > 28.0
+    rug = _travel(_plain(24, 16, 14, _ring([(12, 0), (24, 0), (24, 9), (12, 9)])))
+    assert rug["figure"] >= floor["greatest_sample"]
+    assert rug["from"] == 'the Furniture "Rug" drawn in plan alone, taken as floor'
+
+
+def test_an_l_rug_round_a_column_is_walked_inside_round_its_corner():
+    # the coordinator's pin: an L-shaped rug wrapping a column (3D) in the far corner: the figure is at least the
+    # greatest route with the rug floor (25.87 ft)
+    col = {"outline": [[20, 0], [24, 0], [24, 4], [20, 4]], "kind": "fixture", "fixed": True}
+    floor = _travel(_plain(24, 16, 14, [], [col]))
+    rug = _travel(_plain(24, 16, 14, _ring([(14, 0), (20, 0), (20, 4), (24, 4), (24, 10), (14, 10)]), [col]))
+    assert rug["figure"] >= floor["greatest_sample"]
+
+
+def test_a_3d_table_on_a_rug_is_never_walked_through():
+    # a 3D table standing on a 2D rug in the far corner: the rug taken as floor, routes go round the table
+    table = {"outline": [[16, 2], [20, 2], [20, 6], [16, 6]], "kind": "furniture", "fixed": False}
+    rug = _travel(_plain(24, 16, 14, _ring([(12, 0), (24, 0), (24, 9), (12, 9)]), [table]))
+    assert rug["figure"] >= _travel(_plain(24, 16, 14, [], [table]))["greatest_sample"]
+
+
+def test_a_piece_touching_no_floor_isnt_measured_from():
+    # a 2D rug in a corner shut in by two 3D counters: were it floor, no route from it: the figure isn't measured
+    counters = [{"outline": [[19, 0], [20, 0], [20, 5], [19, 5]], "kind": "casework", "fixed": True},
+                {"outline": [[20, 4], [24, 4], [24, 5], [20, 5]], "kind": "casework", "fixed": True}]
+    got = measure(_plain(24, 16, 14, _ring([(20, 0), (24, 0), (24, 4), (20, 4)]), counters))["parts"]["story"][0]
+    assert "egress_travel_distance" not in got["measures"]
+
+
+def test_the_walk_inside_a_rug_keeps_its_clearance_round_what_stands_on_it():
+    # the farthest-bound skeptics: a walk inside a rug with no clearance slipped through a gap a route can't (a 3D
+    # sideboard 10 in off the wall, two boxes 6 in apart: 8 ft short), or turned round a fin's end with none (1.2 ft
+    # short); the figure is at least the greatest route with the rug floor
+    rug = _ring([(17, 0), (30, 0), (30, 20), (17, 20)])
+    side = [{"outline": [[22, 10 / 12], [23.5, 10 / 12], [23.5, 16.5], [22, 16.5]], "kind": "casework", "fixed": True}]
+    boxes = [{"outline": [[22, 0], [22.5, 0], [22.5, 9.75], [22, 9.75]], "kind": "casework", "fixed": True},
+             {"outline": [[22, 10.25], [22.5, 10.25], [22.5, 16.5], [22, 16.5]], "kind": "casework", "fixed": True}]
+    for stands in (side, boxes):
+        assert _travel(_plain(30, 20, 10, rug, stands))["figure"] >= _travel(_plain(30, 20, 10, [], stands))["greatest_sample"]
+    fin = [{"outline": [[19.9, 9.9], [28, 9.9], [28, 10], [19.9, 10]], "kind": "casework", "fixed": True},
+           {"outline": [[19.9, 10], [20, 10], [20, 20], [19.9, 20]], "kind": "casework", "fixed": True}]
+    bay = _ring([(20, 8), (31, 8), (31, 20), (20, 20)])
+    assert _travel(_plain(31, 20, 3, bay, fin))["figure"] >= _travel(_plain(31, 20, 3, [], fin))["greatest_sample"]
+
+
+def test_a_rug_drawn_over_a_wall_is_never_walked_through_it():
+    # its skeptic: a rug drawn across a wall stub of a J-shaped room was walked straight through the wall (7.7 ft short)
+    j = [[0, 0], [31, 0], [31, 20], [20, 20], [20, 10.5], [28, 10.5], [28, 10], [0, 10]]
+    rug, bare = _plain(31, 20, 3, _ring([(20, 8), (31, 8), (31, 20), (20, 20)])), _plain(31, 20, 3, [])
+    rug["rooms"][0]["floor"] = bare["rooms"][0]["floor"] = j
+    assert _travel(rug)["figure"] >= _travel(bare)["greatest_sample"]
+
+
+def test_a_2d_chair_under_a_2d_table_is_measured():
+    # its skeptic: a chair wholly under a table stopped the figure; whenever the part under both is floor, so is the
+    # table, so it is walked out through the table: measured, at least the room's with neither
+    k = room("k", rect(0, 0, 24, 16), use="other", lockable=False)
+    k["obstructions"] = [{"name": 'Furniture "Table"', "plan_lines": _ring([(10, 5), (16, 5), (16, 9), (10, 9)]),
+                          "fills": [], "kind": "furniture", "fixed": False},
+                         {"name": 'Furniture "Chair"', "plan_lines": _ring([(11.2, 6.2), (12.3, 6.2), (12.3, 7.3), (11.2, 7.3)]),
+                          "fills": [], "kind": "furniture", "fixed": False}]
+    got = _travel(description([k], [door("x", (-0.25, 3), (0, 1), ("k", "outside"), exit_id="x")]))
+    assert got["figure"] >= _travel(_plain(24, 16, 3, []))["greatest_sample"]
+
+
+def test_a_corner_under_a_rug_keeps_its_ring():
+    # a column's corner under a rug is no ring while the rug is solid, but is once it is floor: a fin's end and the
+    # column 22 in apart (a route needs 24) shut the east side in. With the rug drawn, routes along its edge through
+    # that gap read 36.48 ft; with it floor, 50.26 ft. floor.region rings every corner under a piece drawn in plan alone
+    def desc(rug):
+        k = room("k", rect(0, 0, 30, 20), use="other", lockable=False, holes=[rect(10, 15 + 22 / 12, 10.5, 19.5)])
+        k["obstructions"] = [{"outline": [[10, 0], [10.5, 0], [10.5, 15], [10, 15]], "kind": "casework", "fixed": True}]
+        if rug:
+            k["obstructions"].append({"name": 'Furniture "Rug"', "fills": [], "kind": "furniture", "fixed": False,
+                                      "plan_lines": _ring([(8, 15 + 20 / 12), (13, 15 + 20 / 12), (13, 20), (8, 20)])})
+        return description([k], [door("x", (-0.25, 18), (0, 1), ("k", "outside"), exit_id="x")])
+    floor = measure(desc(False))["parts"]["story"][0]["measures"]["egress_travel_distance"]
+    got = measure(desc(True))["parts"]["story"][0]
+    assert got["measures"].get("egress_travel_distance", math.inf) >= floor - 1e-9
+
+
+
+def _piece(name, pts):
+    return {"name": f'Furniture "{name}"', "plan_lines": _ring(pts), "fills": [], "kind": "furniture", "fixed": False}
+
+
+def _solid(pts):
+    return {"outline": [list(p) for p in pts], "kind": "casework", "fixed": True}
+
+
+def _held(with_piece, floor):
+    """The figure with the piece is at least the greatest route with it floor, or isn't measured (needs review)."""
+    got = measure(with_piece)["parts"]["story"][0]
+    if "egress_travel_distance" not in got["measures"]:
+        return True
+    return got["more"]["egress_travel_distance"]["figure"] >= _travel(floor)["greatest_sample"] - 1e-9
+
+
+def test_a_chair_on_a_rug_keeps_the_rugs_clearance_round_a_wall_end_far_from_the_chair():
+    # the farthest-bound skeptics, round 2: a J-shaped room, a rug over its bay, a 2D chair in its far corner (43.06 ft
+    # read; both floor, 44.11 ft)
+    j = [[0, 0], [31, 0], [31, 20], [20, 20], [20, 10.5], [28, 10.5], [28, 10], [0, 10]]
+
+    def desc(obs):
+        k = room("k", rect(0, 0, 31, 20), use="other", lockable=False)
+        k["floor"], k["obstructions"] = j, obs
+        return description([k], [door("x", (-0.25, 3), (0, 1), ("k", "outside"), exit_id="x")])
+    rug, chair = _piece("Rug", [(20, 8), (31, 8), (31, 20), (20, 20)]), _piece("Chair", [(20, 16), (24, 16), (24, 20), (20, 20)])
+    assert _held(desc([rug, chair]), desc([]))
+
+
+def test_a_gap_a_route_passes_is_never_closed():
+    # a rug over a partition whose south gap is 24.2 in (a route passes): read 35.26 ft; with it floor, 40.56 ft
+    g = 24.2 / 12
+
+    def desc(obs):
+        k = room("k", rect(0, 0, 40, 20), use="other", lockable=False)
+        k["obstructions"] = [_solid([(30, 0), (30.5, 0), (30.5, 1), (30, 1)]),
+                             _solid([(30, 1 + g), (30.5, 1 + g), (30.5, 19.2), (30, 19.2)])] + obs
+        return description([k], [door("x", (24, 20.25), (1, 0), ("k", "outside"), exit_id="x")])
+    assert _held(desc([_piece("Rug", [(28, 0), (40, 0), (40, 20), (28, 20)])]), desc([]))
+
+
+def test_a_rug_across_an_opening_never_shortens_the_common_path():
+    # two exits reached through an alcove's opening: a 2D rug across the opening read as solid split the routes at once
+    # (3.59 ft); were it floor, they part only past it (30.41 ft). The common path isn't bounded so: needs review
+    def desc(obs):
+        k = room("k", rect(0, 0, 40, 40), use="other", lockable=False)
+        k["obstructions"] = [_solid([(0, 9.75), (15.25, 9.75), (15.25, 10.25), (0, 10.25)]),
+                             _solid([(14.75, 10.25), (15.25, 10.25), (15.25, 19.75), (14.75, 19.75)]),
+                             _solid([(0, 19.75), (10, 19.75), (10, 20.25), (0, 20.25)]),
+                             _solid([(13.5, 19.75), (15.25, 19.75), (15.25, 20.25), (13.5, 20.25)])] + obs
+        return description([k], [door("a1", (-0.25, 18), (0, 1), ("k", "outside"), exit_id="e1"),
+                                 door("a2", (-0.25, 12), (0, 1), ("k", "outside"), exit_id="e2"),
+                                 door("n1", (2.5, 40.25), (1, 0), ("k", "outside"), exit_id="e1"),
+                                 door("s2", (2.5, -0.25), (1, 0), ("k", "outside"), exit_id="e2")])
+    got = measure(desc([_piece("Rug", [(9, 19), (14.5, 19), (14.5, 21), (9, 21)])]))["parts"]["story"][0]
+    assert "common_path_of_travel" not in got["measures"]
+    assert Stop("plan_piece_common_path").reason in str(got["not_measured"]["common_path_of_travel"])
+
+
+def test_a_2d_chair_beside_a_table_is_measured():
+    # a 1.5 ft 2D chair 1 ft from a 2D table: measured, at least the greatest route with both floor
+    def desc(obs):
+        k = room("k", rect(0, 0, 24, 16), use="other", lockable=False)
+        k["obstructions"] = obs
+        return description([k], [door("x", (-0.25, 4), (0, 1), ("k", "outside"), exit_id="x")])
+    chair = _piece("Chair", [(11, 2.5), (12.5, 2.5), (12.5, 4), (11, 4)])
+    got = measure(desc([chair, _piece("Table", [(10, 5), (16, 5), (16, 9), (10, 9)])]))["parts"]["story"][0]
+    assert got["measures"]["egress_travel_distance"] >= _travel(desc([]))["greatest_sample"]
+
+
+def _in(*pts):
+    return [[x / 12, y / 12] for x, y in pts]
+
+
+def _box(x0, y0, x1, y1):
+    return {"outline": _in((x0, y0), (x1, y0), (x1, y1), (x0, y1)), "kind": "casework", "fixed": True}
+
+
+def _plan(name, *pts):
+    p = _in(*pts)
+    return {"name": name, "fills": [], "kind": "furniture", "fixed": False,
+            "plan_lines": [{"points": [p[i], p[(i + 1) % len(p)]], "style": "Furniture", "solid": True}
+                           for i in range(len(p))]}
+
+
+def _one(outline, obs, exit_at):
+    k = room("k", _in(*outline), use="other", lockable=False)
+    k["obstructions"] = obs
+    return description([k], [door("x", (exit_at[0] / 12, exit_at[1] / 12), (0, 1), ("k", "outside"), exit_id="x")])
+
+
+def test_a_rug_shut_behind_posts_is_never_bounded_by_a_walk_between_them():
+    # round 2's skeptic: a rug's east part behind posts 4 in apart (no route between them) was bounded by a walk through
+    # the gap (307 in); with the rug floor, its route goes out east and round (393 in)
+    outline = [(0, 0), (320, 0), (320, 100), (0, 100)]
+    fixed = [_box(198, 0, 202, 2), _box(198, 6, 202, 20), _box(198, 20, 280, 24)]
+    rug = _plan('Furniture "Rug"', (150, 0), (280, 0), (280, 20), (150, 20))
+    assert _held(_one(outline, fixed + [rug], (-3, 50)), _one(outline, fixed, (-3, 50)))
+
+
+def test_a_corner_of_the_next_room_under_a_rug_keeps_its_ring():
+    # round 2's skeptic: room b's wall corner lies on room a's straight wall, under a's rug: a route passed 3 in from it
+    # through a gap it shuts (24.71 ft); with the rug floor, 39.20 ft
+    def two(with_rug):
+        a = room("a", _in((100, 0), (200, 0), (200, 110), (100, 110)), use="other", lockable=False, pass_through=True)
+        b = room("b", _in((200, 40), (420, 40), (420, 160), (200, 160)), use="other", lockable=False, pass_through=True)
+        a["obstructions"] = [_plan('Furniture "Rug"', (100, 0), (200, 0), (200, 82), (100, 82))] if with_rug else []
+        b["obstructions"] = [_box(215, 58, 400, 62)]
+        return description([a, b], [door("x", (300 / 12, 37 / 12), (1, 0), ("b", "outside"), exit_id="x")],
+                           passages=[(("a", "b"), _in((200, 40), (200, 110)))])
+    assert _held(two(True), two(False))
+
+
+def test_overlapping_pieces_keep_clear_of_posts_far_from_their_overlap():
+    # round 2's skeptic: a runner crossing a line of posts (14 in apart) overlaps a rug in the far corner (45.80 ft
+    # read); with both floor, 48.08 ft
+    outline = [(0, 0), (400, 0), (400, 300), (0, 300)]
+    posts = [_box(198, y, 202, y + 4) for y in range(0, 200, 18)]
+    runner = _plan('Furniture "Runner"', (150, 0), (400, 0), (400, 60), (150, 60))
+    rug = _plan('Furniture "Rug"', (250, 0), (400, 0), (400, 100), (250, 100))
+    assert _held(_one(outline, posts + [rug, runner], (-3, 20)), _one(outline, posts, (-3, 20)))
+
+
+def test_every_corner_under_a_piece_is_a_ring_while_it_is_solid():
+    # each world samples only its piece's own room, so routes from the next room along a rug's edge must keep clear of
+    # the corners the rug hides (a column's, the next room's wall corner, a crossing): floor.region rings them
+    k = room("k", rect(0, 0, 24, 16), use="other", lockable=False, holes=[rect(16, 4, 17, 5)])
+    k["obstructions"] = [_piece("Rug", [(14, 2), (20, 2), (20, 8), (14, 8)])]
+    story = next(iter(read(description([k], [door("x", (-0.25, 4), (0, 1), ("k", "outside"), exit_id="x")])).stories.values()))
+    from model_measurement.routes.floor import region
+    rings = region(story, ["k"]).rings
+    for corner in [(16, 4), (17, 4), (17, 5), (16, 5)]:
+        assert any(math.dist(c, (corner[0] * FT, corner[1] * FT)) < 1e-6 for c in rings), corner
