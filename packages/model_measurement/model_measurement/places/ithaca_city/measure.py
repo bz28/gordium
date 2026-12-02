@@ -40,7 +40,7 @@ SAME = 1e-6               # ft: readings closer than this give the same value
 # not on Linux, from the same numbers (Europa, a real permit model: the permit-model eval's bug 6, PR #391). On a fixed
 # grid the union is snap-rounded, the same on every computer; each face is repaired (buffer(0)) before it is snapped,
 # so a bow-tie never reaches the grid. Fine enough that snapping moves an outline far less than the closed-solid
-# test's 0.1% (review round 3: at 1/256 in, a closed 2x4 stud read as open), far below TOL.
+# test's 0.1% (review round 3: at 1/256 in, a closed 1.75 x 3.5 in stud read as open), far below TOL.
 GRID = 1e-6
 FLAT = math.cos(math.radians(2.39))   # a roof face flatter than 1/2 inch per foot (a drainage slope) is level
 MAX_UNCLEAR_EDGES = 6     # more lot lines than this that could be side or rear: too many readings to list
@@ -1573,8 +1573,8 @@ def _unenclosed(building: dict) -> str | None:
     """open_solid when a building object encloses no volume, read from its own faces (the reader also checks it;
     this never relies on that). Seen along each axis (from above, from the front, from the side), a closed solid's
     faces cover its outline there at least twice, once on each side: every face counts as it is drawn, so a leaning
-    wall still counts (on the GRID, a face seen edge-on is at most a millionth of a foot wide, never a sliver the
-    union can't take). Walls only or faces of no area (nothing seen from above), or a face missing
+    wall still counts (on the GRID, a sliver narrower than the grid vanishes, and any face seen edge-on is noded on
+    the grid, never one the union can't take). Walls only or faces of no area (nothing seen from above), or a face missing
     (a wall: seen from the side, covered once), is open. A top missing over walls on a floor is left to no_roof,
     its own words."""
     faces = building["faces"]

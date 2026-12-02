@@ -62,8 +62,8 @@ def test_europa_s_zoning_is_one_answer_on_every_computer(replayed):
 
 def test_no_geometry_error_and_the_lot_is_measured_as_drawn(replayed):
     """The geometry is worked out (no measurement carries the geometry error the whole check fell back to on
-    Windows), and the lot's area is the drawn outline's: the grid is only the closed-solid test's, so it never moves
-    the lot area or a yard (11,609.225 sf, the 99.6 by 116.5 ft rectangle drawn)."""
+    Windows), and the lot's area is the drawn outline's: the new grid decides only whether a solid is closed, so it
+    never moves the lot area or a yard (11,609.225 sf, the 99.65 by 116.5 ft rectangle drawn)."""
     _, result = replayed
     measured = result["measurements"]
     assert not [k for k, m in measured.items() if m.get("geometry_error")]
