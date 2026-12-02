@@ -122,11 +122,12 @@ def _plan(limit_text, value, unit: str) -> dict:
     lim = limit_text if isinstance(limit_text, str) else ""
     single = re.fullmatch(_SINGLE, lim)
     if single and type(value) in (int, float) and type(value) is not bool and unit in ("ft", "sf"):
-        compares, given = {"": [(single.group(1), _limit_value(single.group(2), unit))]}, {"": (float(value), unit)}
+        compares = {"": [(single.group(1), _value(single.group(2)), _limit_value(single.group(2), unit))]}
+        given = {"": (float(value), unit)}
     elif isinstance(value, str):
         compares = {}
         for name, op, raw in re.findall(_COMPARE, lim):
-            compares.setdefault(name, []).append((op, _limit_value(raw, _unit(name))))
+            compares.setdefault(name, []).append((op, _value(raw), _limit_value(raw, _unit(name))))
         given = {n: (_value(raw), _unit(n)) for n, raw in re.findall(_GIVEN, value) if _unit(n) in ("ft", "sf")}
     else:
         return {}
@@ -135,28 +136,31 @@ def _plan(limit_text, value, unit: str) -> dict:
         steps = [(1 / 96 if u == "ft" else 1.0) / (2 ** k if u == "ft" else 10 ** k) for k in range(GRIDS)]
         grid, as_limit = 0, None
         mine = compares.get(name, [])
-        def equal(n):
-            return v == n or figures.equal(v, n)
-
-        def met(op, n):
-            # as the checker reads it: equal meets an at-least or at-most and fails a strict limit (the limit may be
-            # snapped onto an eighth, _limit_value, a hair off the value written as it: skeptic round 4)
-            return (equal(n) or figures.meets(v, n, op)) if op in ("≥", "≤") else                 (figures.meets(v, n, op) and not equal(n))
-        misses = any(op in figures.TOWARD_FAILING and not met(op, n) for op, n in mine)
-        for op, limit_number in mine:
-            if op not in figures.TOWARD_FAILING or not met(op, limit_number):
+        def met(op, raw):
+            # as the texts read, and the report wrote them to read as the checker does: equal to the checker, written
+            # as one number (report.limit_and_proposed), meets an at-least or at-most and fails a strict limit; never
+            # "equal" from a tolerance on the texts (skeptic round 5: 9.9999988 written "9.999999" beside ≥ 10, a fail,
+            # read as equal and written as the limit), nor from the limit snapped onto an eighth (_limit_value)
+            return figures.meets(v, raw, op) if v != raw else op in ("≥", "≤")
+        misses = any(op in figures.TOWARD_FAILING and not met(op, raw) for op, raw, _ in mine)
+        for op, raw, limit_number in mine:
+            if op not in figures.TOWARD_FAILING or not met(op, raw):
                 continue                             # a fail: rounded the cautious way, as ever
-            if equal(limit_number):
+            if v == raw:
                 if misses:                           # equal to this limit, missing another: the exact decimals, where
                     grid = -1                        # both read true (never the limit's rounding: skeptic round 2)
                 else:
                     as_limit = (limit_number, _direction(op, False))   # equal: written as the limit is
                 continue
-            got = figures.meeting(v, limit_number, op, steps, _rounded)
-            if got is None:
+            # the coarsest grid where, each rounded the cautious way, they read as met (never figures.meeting's
+            # tolerance shortcut: two texts the report wrote apart are apart, skeptic round 5)
+            found = next((k for k, step in enumerate(steps) if figures.meets(
+                _rounded(v, step, figures.TOWARD_FAILING[op]), _rounded(limit_number, step, figures.TOWARD_STRICT[op]),
+                op)), None)
+            if found is None:
                 grid = -1                            # no grid reads it as met: the exact decimals
             elif grid >= 0:
-                grid = max(grid, steps.index(got[2]))
+                grid = max(grid, found)
         plan[name] = (grid, as_limit)
     return plan
 
@@ -170,12 +174,12 @@ def limit(text, unit: str, use_names=None, value=None) -> str:
     single = re.fullmatch(_SINGLE, text)
     if single and unit in ("ft", "sf"):
         grid = plan.get("", (0, None))[0]
-        return f"{single.group(1)} {number(_limit_value(single.group(2), unit), unit, _direction(single.group(1), False), grid)}"
+        return f"{single.group(1)} {number(_value(single.group(2)) if grid < 0 else _limit_value(single.group(2), unit), unit, _direction(single.group(1), False), grid)}"
 
     def each(m):
         name, op, value = m.group(1), m.group(2), m.group(3)
         grid = plan.get(name, (0, None))[0]
-        return f"{name} {op} {number(_limit_value(value, _unit(name)), _unit(name), _direction(op, False), grid)}" \
+        return f"{name} {op} {number(_value(value) if grid < 0 else _limit_value(value, _unit(name)), _unit(name), _direction(op, False), grid)}" \
             if _unit(name) in ("ft", "sf") else m.group(0)
     text = re.sub(_COMPARE, each, text)
     return names(text, use_names)

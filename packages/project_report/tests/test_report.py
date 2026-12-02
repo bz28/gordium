@@ -558,3 +558,30 @@ def test_round_4_a_snapped_limit_a_strict_equal_fail_and_a_range_each_read_the_r
     limit, proposed, _ = report.limit_and_proposed("front_yard <= 8.00305 and front_yard >= 8.003",
                                                    {"front_yard": 8.0025}, MEASURE_KINDS, {})
     assert float(proposed) < 8.003, (limit, proposed)
+
+
+def test_round_5_a_fail_within_a_millionth_of_its_limit_never_reads_as_met_in_the_workbook():
+    """Skeptic round 5: plain._plan read "equal" from a tolerance on the texts, so a fail within the equality band of
+    the texts (not of the checker) was written as the limit: side_yard_larger 9.9999988 against ≥ 10 read "≥ 10'-0"" /
+    "= 10'-0""; a rear yard of 22.4999992 against 0.25 × 90.0000016 read "≥ 22'-6"" / "22'-6"."""
+    from project_report import plain
+    from rule_format.rulebook import MEASURE_KINDS
+    from rule_format import formula
+    cases = [("side_yard_smaller >= 5 and side_yard_larger >= 10", {"side_yard_smaller": 6.0, "side_yard_larger": 9.9999988}),
+             ("lot_area >= 20000 and lot_width >= 100", {"lot_area": 30000.0, "lot_width": 99.9999986}),
+             ("rear_yard >= max(min(0.25 * lot_depth, 50), 20)", {"rear_yard": 22.4999992, "lot_depth": 90.0000016})]
+    for check, values in cases:
+        assert formula.evaluate(check, values, MEASURE_KINDS) is False
+        limit, proposed, unit = report.limit_and_proposed(check, values, MEASURE_KINDS, {})
+        said_limit, said = plain.limit(limit, "ft", None, proposed), plain.proposed(proposed, "ft", limit)
+        assert "10'-0\"" not in str(said) and "100'-0\"" not in str(said) and "22'-6\"" != str(said), (said_limit, said)
+
+
+def test_round_5_a_pass_a_hair_apart_from_its_limit_reads_as_met():
+    """Skeptic A round 5: 42.4251699 against ≥ 42.42516875 (apart to the checker) took figures.meeting's tolerance
+    shortcut: "42'-5"" beside "≥ 42'-5 1/8"", a pass read as a fail."""
+    from project_report import plain
+    from rule_format.rulebook import MEASURE_KINDS
+    limit, proposed, _ = report.limit_and_proposed("rear_yard >= 42.42516875", {"rear_yard": 42.4251699}, MEASURE_KINDS, {})
+    said, need = plain.proposed(proposed, "ft", limit), plain.limit(limit, "ft", None, proposed)
+    assert (need, said) == ("≥ 42.425169 ft", "42.4251699 ft"), (need, said)      # was 42'-5" beside ≥ 42'-5 1/8"
