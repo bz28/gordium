@@ -3,11 +3,11 @@ worked out from its drawing (floor._symbol), never its box or its name. Train 8'
 hid floor round a U kitchen (5.3 ft short) and a counter turned 45 degrees (2.3 ft short).
 
 Lines alone can't tell a solid face from an enclosed void, so only solid, visible lines close the outline; a line in a
-style marking where something goes or floor (a swing, a clearance) is left out; a dashed, hidden or overhead line
-reaching past the outline shows something at a height that isn't known (refused); a fill is no evidence of material;
-and a piece of the drawing 24 in or more across with a line or fill inside it refuses (it may be floor). Furniture
-named as floor covering (a rug) is walked over; no other name changes anything. Each test fails if the change is
-undone."""
+style marking where something goes or floor (a swing, a clearance) never closes it, and outside it is left out; a
+dashed, hidden or overhead line reaching past the outline shows something at a height that isn't known (refused); a
+fill is no evidence of material; and a piece of the drawing 24 in or more across with any line (of any style) or fill
+inside it refuses (it may be floor). No name changes anything: a rug drawn as one plain outline is read as solid.
+Each test fails if the change is undone."""
 
 import math
 import sys

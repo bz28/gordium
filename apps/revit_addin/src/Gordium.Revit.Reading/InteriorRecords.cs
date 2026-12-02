@@ -83,8 +83,8 @@ public sealed record InteriorRecords
 
     /// <summary>Each casework, furniture, equipment or fixture drawn in plan alone (no 3D geometry), by
     /// <c>UniqueId</c>: its plan drawing as a plan view made for the read gives it (<see cref="PlanSymbol"/>), from which
-    /// the route code works out its outline. Null when they weren't read (then such an element stops its room's
-    /// obstructions, as before).</summary>
+    /// the route code works out its outline. Null when they weren't read (a test's fake model): then such an element
+    /// refuses its room.</summary>
     public IReadOnlyDictionary<string, PlanSymbol>? PlanSymbols { get; init; }
 
     /// <summary>What the Revit layer looked at and what Revit said (each level's enclosed areas, an error), for the
@@ -168,7 +168,7 @@ public sealed record SwingDrawing(IReadOnlyList<SwingArc> Arcs, string? NotRead 
 /// says why it couldn't be read.</summary>
 public sealed record PlanSymbol(IReadOnlyList<PlanLine> Lines, IReadOnlyList<IReadOnlyList<IReadOnlyList<Xyz>>> Fills, string? NotRead = null)
 {
-    /// <summary>Its family's name, for the card (never a reason to walk over it); null where not read.</summary>
+    /// <summary>Its family's name, sent for the record (not shown on a card yet; never a reason to walk over it); null where not read.</summary>
     public string? Family { get; init; }
 }
 

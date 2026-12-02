@@ -383,11 +383,12 @@ internal static class RevitInterior
         return result;
     }
 
-    /// <summary>Each casework, furniture, equipment or fixture instance with no 3D geometry (a plan symbol), by
+    /// <summary>Each casework, furniture, equipment or fixture instance (food service and medical equipment too) with no
+    /// 3D geometry (a plan symbol), by
     /// <c>UniqueId</c>, with its plan drawing (<see cref="PlanSymbol"/>): read as <see cref="SwingsOf"/> reads door swings,
     /// in a floor plan made for the read on its level (Fine, no template or filters, its categories and their
-    /// subcategories and every user workset shown), inside a transaction always rolled back. Null when nothing could be
-    /// read (the route reader then refuses each such element, as before).</summary>
+    /// subcategories and every user workset shown), inside a transaction always rolled back. Never null: an element whose
+    /// drawing couldn't be read carries why (<see cref="PlanSymbol.NotRead"/>), and the route reader refuses its room.</summary>
     internal static Dictionary<string, PlanSymbol>? PlanSymbolsOf(Document doc, List<string> diagnostics)
     {
         var categories = RouteReader.ObstructionKinds.Keys.Concat(RouteReader.PlanStanding).Select(k => Enum.TryParse<BuiltInCategory>(k, out var c) ? c : (BuiltInCategory?)null)
