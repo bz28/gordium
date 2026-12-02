@@ -529,8 +529,8 @@ the jurisdiction is the City of Ithaca). Why each choice:
     stopped worker's error, is ignored if it still comes. The panel goes back to what it showed before: the earlier
     results **marked stale** ("These results are from 14:32, before the check you cancelled"), never shown as the new
     ones; or the empty, the "fill these in first" or the error state; its words say which was restored (never "the
-    results below" with none below). Clicked during the read, it is handled when the read ends (Revit's thread is
-    busy until then) but before anything is sent: the read's end keeps the edit count at once, and the send is
+    results below" with none below). Clicked during the read, it stops the read at once, between two of its slices
+    (GOD-6; the read in one go, by file, has no Cancel), and nothing is sent; clicked after the read but before the send: the read's end keeps the edit count at once, and the send is
     queued behind the input Revit queued during the read (WPF runs Background work only once no input is pending),
     so the click comes first; nothing is sent, the worker keeps running (never killed and restarted), and the log
     line says `cancelled_before_send`.

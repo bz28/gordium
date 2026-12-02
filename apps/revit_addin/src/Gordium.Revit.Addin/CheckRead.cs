@@ -103,7 +103,7 @@ internal sealed class CheckRead
         (_outside, _inside) = (outside, inside);
     }
 
-    /// <summary>What changes without a transaction (so with no DocumentChanged), compared at the read's start and end:
+    /// <summary>What changes without a transaction (so with no DocumentChanged), compared at every slice and at the read's end:
     /// the design option being edited, the phases, which worksets are open, each linked model's status.</summary>
     internal static string Settled(Document doc)
     {

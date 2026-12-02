@@ -26,8 +26,9 @@ public enum SliceEnd
 /// <item>an edit counted between two slices (<c>edits</c>: the check's count of committed changes to the document, the
 /// read's own transactions left out, since they happen inside a slice) throws the read away and begins it again;</item>
 /// <item>what changes without an edit (<c>settled</c>: the design option being edited, the phases, the worksets open,
-/// each linked model) is compared with the read's start at every slice and at the read's end, and a difference begins
-/// it again too (one made and undone between two slices included: review round 1);</item>
+/// each linked model) is compared with the read's start at every slice and at the read's end (a read run whole: at its
+/// start only, since nothing can come between its pieces), and a difference begins it again too (one made and undone
+/// between two slices included: review round 1);</item>
 /// <item>after <see cref="WholeAfter"/> restarts the read runs in one slice (no edit can come between its pieces), so a
 /// check always ends;</item>
 /// <item>between slices every <see cref="ReadMemo{TKey, TValue}"/> is set aside (<see cref="ReadMemos"/>), so another
